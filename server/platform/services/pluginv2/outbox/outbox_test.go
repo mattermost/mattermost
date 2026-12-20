@@ -21,6 +21,8 @@ func openTestOutboxDB(t testing.TB) *sql.DB {
 	t.Helper()
 	db, err := sql.Open("postgres", testPGDSN)
 	require.NoError(t, err)
+	db.SetMaxIdleConns(16)
+	db.SetMaxOpenConns(32)
 	if err := db.Ping(); err != nil {
 		db.Close()
 		t.Skipf("local Docker PG 16 not reachable: %v", err)

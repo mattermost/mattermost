@@ -8,8 +8,11 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 const (
@@ -96,6 +99,13 @@ type Outbox struct {
 	db        *sql.DB
 	cfg       Config
 	shedCount atomic.Int64
+
+	backlogMu sync.RWMutex
+	backlog   map[string]*atomic.Int64
+
+	stmtMu    sync.Mutex
+	claimStmt *sql.Stmt
+	ackStmt   *sql.Stmt
 }
 
 func New(db *sql.DB, cfg Config) *Outbox {
@@ -117,7 +127,66 @@ func New(db *sql.DB, cfg Config) *Outbox {
 	if cfg.LeaseTTL <= 0 {
 		cfg.LeaseTTL = 5 * time.Second
 	}
-	return &Outbox{db: db, cfg: cfg}
+	return &Outbox{
+		db:      db,
+		cfg:     cfg,
+		backlog: make(map[string]*atomic.Int64),
+	}
+}
+
+func (o *Outbox) backlogGauge(pluginID string) *atomic.Int64 {
+	o.backlogMu.RLock()
+	g, ok := o.backlog[pluginID]
+	o.backlogMu.RUnlock()
+	if ok {
+		return g
+	}
+	o.backlogMu.Lock()
+	defer o.backlogMu.Unlock()
+	if g, ok = o.backlog[pluginID]; ok {
+		return g
+	}
+	g = &atomic.Int64{}
+	o.backlog[pluginID] = g
+	return g
+}
+
+// RefreshBacklogGauge periodically reconciles the in-memory per-plugin backlog gauges
+// against Postgres off the CreatePost hot path.
+func (o *Outbox) RefreshBacklogGauge(ctx context.Context) error {
+	rows, err := o.db.QueryContext(ctx,
+		`SELECT plugin_id, count(*) FROM plugin_event_deliveries WHERE status IN ('pending', 'leased') GROUP BY plugin_id`,
+	)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	seen := make(map[string]int64)
+	for rows.Next() {
+		var pid string
+		var cnt int64
+		if err := rows.Scan(&pid, &cnt); err != nil {
+			return err
+		}
+		seen[pid] = cnt
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	o.backlogMu.Lock()
+	for pid, g := range o.backlog {
+		g.Store(seen[pid])
+	}
+	for pid, cnt := range seen {
+		if _, ok := o.backlog[pid]; !ok {
+			g := &atomic.Int64{}
+			g.Store(cnt)
+			o.backlog[pid] = g
+		}
+	}
+	o.backlogMu.Unlock()
+	return nil
 }
 
 func (o *Outbox) ShedCount() int64 {
@@ -155,11 +224,9 @@ CREATE TABLE IF NOT EXISTS plugin_event_deliveries (
 );
 
 CREATE INDEX IF NOT EXISTS idx_ped_pending
-    ON plugin_event_deliveries (plugin_id, status, next_attempt_at, id);
+    ON plugin_event_deliveries (plugin_id, id) WHERE status IN ('pending', 'leased');
 CREATE INDEX IF NOT EXISTS idx_ped_ordering
-    ON plugin_event_deliveries (plugin_id, ordering_key, status, id);
-CREATE INDEX IF NOT EXISTS idx_ped_event_ts
-    ON plugin_event_deliveries (event_created_at) WHERE status IN ('pending', 'leased');
+    ON plugin_event_deliveries (plugin_id, ordering_key, id) WHERE status IN ('pending', 'leased');
 
 CREATE TABLE IF NOT EXISTS plugin_events_dlq (
     id           bigserial   PRIMARY KEY,
@@ -187,7 +254,9 @@ func (o *Outbox) CreateTimePartition(ctx context.Context, name string, from, to 
 
 // EnqueueTx writes the event and matching subscriber delivery rows inside tx (for transactional events).
 //   - Zero subscribers -> zero delivery rows (GC3 #9).
-//   - Backlog cap -> sheds deliveries above max_backlog and increments ShedCount (GC3 #7).
+//   - Backlog cap -> checked against the in-memory cached backlog gauge (zero synchronous SELECT count(*))
+//     and sheds deliveries above max_backlog, incrementing ShedCount (GC3 #7).
+//   - Batches all eligible subscriber deliveries into a single unnest-based INSERT CTE per event.
 //   - WakeupListen -> emits payload-free NOTIFY (0 bytes, GC3 #8).
 func (o *Outbox) EnqueueTx(ctx context.Context, tx *sql.Tx, ev Event, subscribers []string) (int, error) {
 	if len(subscribers) == 0 {
@@ -196,42 +265,49 @@ func (o *Outbox) EnqueueTx(ctx context.Context, tx *sql.Tx, ev Event, subscriber
 	if ev.CreatedAt.IsZero() {
 		ev.CreatedAt = time.Now().UTC()
 	}
-	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO plugin_events (id, event_type, ordering_key, payload_json, created_at) VALUES ($1, $2, $3, $4, $5)`,
-		ev.ID, ev.EventType, ev.OrderingKey, ev.PayloadJSON, ev.CreatedAt,
-	); err != nil {
-		return 0, err
-	}
 
-	inserted := 0
+	eligible := make([]string, 0, len(subscribers))
+	gauges := make([]*atomic.Int64, 0, len(subscribers))
+	maxBacklog := int64(o.cfg.MaxBacklog)
 	for _, pluginID := range subscribers {
-		var pending int
-		if err := tx.QueryRowContext(ctx,
-			`SELECT count(*) FROM plugin_event_deliveries WHERE plugin_id = $1 AND status IN ('pending', 'leased')`,
-			pluginID,
-		).Scan(&pending); err != nil {
-			return inserted, err
-		}
-		if pending >= o.cfg.MaxBacklog {
+		g := o.backlogGauge(pluginID)
+		if g.Load() >= maxBacklog {
 			o.shedCount.Add(1)
 			continue
 		}
-		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO plugin_event_deliveries (event_id, event_created_at, plugin_id, ordering_key, status) VALUES ($1, $2, $3, $4, 'pending')`,
-			ev.ID, ev.CreatedAt, pluginID, ev.OrderingKey,
-		); err != nil {
-			return inserted, err
-		}
-		inserted++
+		eligible = append(eligible, pluginID)
+		gauges = append(gauges, g)
+	}
+	if len(eligible) == 0 {
+		return 0, nil
 	}
 
-	if inserted > 0 && o.cfg.WakeupMode == WakeupListen {
+	// Single round-trip CTE: insert the shared event row and batch all subscriber deliveries via unnest.
+	if _, err := tx.ExecContext(ctx, `
+WITH ev AS (
+    INSERT INTO plugin_events (id, event_type, ordering_key, payload_json, created_at)
+    VALUES ($1, $2, $3, $4, $5)
+    RETURNING id, created_at, ordering_key
+)
+INSERT INTO plugin_event_deliveries (event_id, event_created_at, plugin_id, ordering_key, status)
+SELECT ev.id, ev.created_at, sub.plugin_id, ev.ordering_key, 'pending'
+FROM ev
+CROSS JOIN unnest($6::text[]) AS sub(plugin_id)
+`, ev.ID, ev.EventType, ev.OrderingKey, ev.PayloadJSON, ev.CreatedAt, pq.Array(eligible)); err != nil {
+		return 0, err
+	}
+
+	for _, g := range gauges {
+		g.Add(1)
+	}
+
+	if o.cfg.WakeupMode == WakeupListen {
 		// Payload-free NOTIFY (0 bytes, GC3 #8).
 		if _, err := tx.ExecContext(ctx, `SELECT pg_notify($1, '')`, NotifyChannel); err != nil {
-			return inserted, err
+			return len(eligible), err
 		}
 	}
-	return inserted, nil
+	return len(eligible), nil
 }
 
 // ShedExpiredBacklog drops pending deliveries older than max_age (24h default, GC3 #7).
@@ -249,22 +325,12 @@ func (o *Outbox) ShedExpiredBacklog(ctx context.Context) (int64, error) {
 	return n, nil
 }
 
-// ClaimNext leases the next eligible delivery for pluginID while strictly preserving
-// per-(plugin_id, ordering_key) FIFO ordering under redelivery (GC3 #2).
-func (o *Outbox) ClaimNext(ctx context.Context, pluginID, holderID string) (*Delivery, error) {
-	tx, err := o.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	// Select oldest pending/expired-lease delivery whose ordering_key has no earlier unacked row.
-	var d Delivery
-	err = tx.QueryRowContext(ctx, `
+const claimNextSQL = `
 WITH candidate AS (
     SELECT d.id
     FROM plugin_event_deliveries d
     WHERE d.plugin_id = $1
+      AND d.status IN ('pending', 'leased')
       AND (
           (d.status = 'pending' AND d.next_attempt_at <= now())
           OR (d.status = 'leased' AND d.lease_expires_at <= now())
@@ -289,7 +355,67 @@ WHERE d.id = candidate.id
   AND e.id = d.event_id
   AND e.created_at = d.event_created_at
 RETURNING d.id, d.event_id, e.event_type, d.plugin_id, d.ordering_key, e.payload_json, d.attempts, e.created_at
-`, pluginID, holderID, o.cfg.LeaseTTL.Milliseconds()).Scan(
+`
+
+const ackSQL = `UPDATE plugin_event_deliveries SET status = 'acked', lease_holder = '', lease_expires_at = NULL WHERE id = $1 AND status <> 'acked' RETURNING plugin_id`
+
+func (o *Outbox) getClaimStmt() (*sql.Stmt, error) {
+	o.stmtMu.Lock()
+	defer o.stmtMu.Unlock()
+	if o.claimStmt != nil {
+		return o.claimStmt, nil
+	}
+	stmt, err := o.db.PrepareContext(context.Background(), claimNextSQL)
+	if err != nil {
+		return nil, err
+	}
+	o.claimStmt = stmt
+	return stmt, nil
+}
+
+func (o *Outbox) getAckStmt() (*sql.Stmt, error) {
+	o.stmtMu.Lock()
+	defer o.stmtMu.Unlock()
+	if o.ackStmt != nil {
+		return o.ackStmt, nil
+	}
+	stmt, err := o.db.PrepareContext(context.Background(), ackSQL)
+	if err != nil {
+		return nil, err
+	}
+	o.ackStmt = stmt
+	return stmt, nil
+}
+
+// Close releases any lazily prepared statements held by the Outbox.
+func (o *Outbox) Close() error {
+	o.stmtMu.Lock()
+	defer o.stmtMu.Unlock()
+	var firstErr error
+	if o.claimStmt != nil {
+		if err := o.claimStmt.Close(); err != nil && firstErr == nil {
+			firstErr = err
+		}
+		o.claimStmt = nil
+	}
+	if o.ackStmt != nil {
+		if err := o.ackStmt.Close(); err != nil && firstErr == nil {
+			firstErr = err
+		}
+		o.ackStmt = nil
+	}
+	return firstErr
+}
+
+// ClaimNext leases the next eligible delivery for pluginID while strictly preserving
+// per-(plugin_id, ordering_key) FIFO ordering under redelivery (GC3 #2).
+func (o *Outbox) ClaimNext(ctx context.Context, pluginID, holderID string) (*Delivery, error) {
+	stmt, err := o.getClaimStmt()
+	if err != nil {
+		return nil, err
+	}
+	var d Delivery
+	err = stmt.QueryRowContext(ctx, pluginID, holderID, o.cfg.LeaseTTL.Milliseconds()).Scan(
 		&d.ID, &d.EventID, &d.EventType, &d.PluginID, &d.OrderingKey, &d.PayloadJSON, &d.Attempts, &d.CreatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -298,19 +424,27 @@ RETURNING d.id, d.event_id, e.event_type, d.plugin_id, d.ordering_key, e.payload
 	if err != nil {
 		return nil, err
 	}
-	if err := tx.Commit(); err != nil {
-		return nil, err
-	}
 	return &d, nil
 }
 
-// Ack marks a leased delivery as acknowledged.
+// Ack marks a leased delivery as acknowledged and decrements the cached backlog gauge.
 func (o *Outbox) Ack(ctx context.Context, deliveryID int64) error {
-	_, err := o.db.ExecContext(ctx,
-		`UPDATE plugin_event_deliveries SET status = 'acked', lease_holder = '', lease_expires_at = NULL WHERE id = $1`,
-		deliveryID,
-	)
-	return err
+	stmt, err := o.getAckStmt()
+	if err != nil {
+		return err
+	}
+	var pluginID string
+	err = stmt.QueryRowContext(ctx, deliveryID).Scan(&pluginID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if g := o.backlogGauge(pluginID); g.Add(-1) < 0 {
+		g.Store(0)
+	}
+	return nil
 }
 
 // Fail records a delivery attempt failure. After MaxRetries fast retries, the event payload
@@ -338,7 +472,13 @@ func (o *Outbox) Fail(ctx context.Context, d *Delivery, errMsg string) (deadLett
 		); err != nil {
 			return false, err
 		}
-		return true, tx.Commit()
+		if err := tx.Commit(); err != nil {
+			return false, err
+		}
+		if g := o.backlogGauge(d.PluginID); g.Add(-1) < 0 {
+			g.Store(0)
+		}
+		return true, nil
 	}
 
 	if _, err := tx.ExecContext(ctx,

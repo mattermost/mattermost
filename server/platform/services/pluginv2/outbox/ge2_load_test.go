@@ -81,6 +81,7 @@ func TestGE2_OutboxFiveSubscribersLoadWALAndRollingRestart(t *testing.T) {
 	// and execute a rolling restart of subscriber 1 mid-flight.
 	var acked atomic.Int64
 	var lagMu sync.Mutex
+	ackedIDs := make(map[int64]struct{}, totalDeliveries)
 	lags := make([]time.Duration, 0, totalDeliveries)
 
 	workerCtx, stopWorkers := context.WithCancel(ctx)
@@ -97,9 +98,12 @@ func TestGE2_OutboxFiveSubscribersLoadWALAndRollingRestart(t *testing.T) {
 				}
 				lag := time.Since(d.CreatedAt)
 				if ackErr := ob.Ack(ctx, d.ID); ackErr == nil {
-					acked.Add(1)
 					lagMu.Lock()
-					lags = append(lags, lag)
+					if _, dup := ackedIDs[d.ID]; !dup {
+						ackedIDs[d.ID] = struct{}{}
+						acked.Add(1)
+						lags = append(lags, lag)
+					}
 					lagMu.Unlock()
 				}
 			}
