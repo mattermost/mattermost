@@ -5,6 +5,7 @@ package cache
 
 import (
 	"container/list"
+	"slices"
 	"sync"
 	"time"
 
@@ -25,6 +26,11 @@ type LRU struct {
 	defaultExpiry          time.Duration
 	name                   string
 	invalidateClusterEvent model.ClusterEvent
+
+	// tags maps each tag to the keys that carry it. It is updated whenever a
+	// key is set, removed, evicted or purged, so it never holds a key the
+	// cache doesn't.
+	tags map[string]map[string]struct{}
 }
 
 // entry is used to hold a value in the evictList.
@@ -33,6 +39,7 @@ type entry struct {
 	value      []byte
 	expires    time.Time
 	generation int64
+	tags       []string
 }
 
 // NewLRU creates an LRU of the given size.
@@ -54,6 +61,9 @@ func (l *LRU) Purge() error {
 
 	l.len = 0
 	l.currentGeneration++
+	// Purged entries keep their tags until they are set again or removed;
+	// untag tolerates the missing index entries.
+	l.tags = nil
 	return nil
 }
 
@@ -66,7 +76,37 @@ func (l *LRU) SetWithDefaultExpiry(key string, value any) error {
 // SetWithExpiry adds the given key and value to the cache with the given expiry. If the key
 // already exists, it will overwrite the previous value
 func (l *LRU) SetWithExpiry(key string, value any, ttl time.Duration) error {
-	return l.set(key, value, ttl)
+	return l.set(key, value, ttl, nil)
+}
+
+// SetWithExpiryAndTags adds the given key and value to the cache with the given expiry and
+// tags. If the key already exists, it will overwrite the previous value and tags.
+func (l *LRU) SetWithExpiryAndTags(key string, value any, ttl time.Duration, tags ...string) error {
+	return l.set(key, value, ttl, tags)
+}
+
+// RemoveByTag deletes every key that carries the tag and returns how many unexpired
+// keys it removed.
+func (l *LRU) RemoveByTag(tag string) (int, error) {
+	l.lock.Lock()
+	defer l.lock.Unlock()
+
+	now := time.Now()
+	removed := 0
+	for key := range l.tags[tag] {
+		ent, ok := l.items[key]
+		if !ok {
+			continue
+		}
+		e := ent.Value.(*entry)
+		if e.generation == l.currentGeneration && (e.expires.IsZero() || now.Before(e.expires)) {
+			removed++
+		}
+		// removeElement untags the key, which deletes from l.tags[tag] while
+		// we range over it. Go allows deleting during iteration.
+		l.removeElement(ent)
+	}
+	return removed, nil
 }
 
 // Get the content stored in the cache for the given key, and decode it into the value interface.
@@ -147,7 +187,7 @@ func (l *LRU) Name() string {
 	return l.name
 }
 
-func (l *LRU) set(key string, value any, ttl time.Duration) error {
+func (l *LRU) set(key string, value any, ttl time.Duration, tags []string) error {
 	var expires time.Time
 	if ttl > 0 {
 		expires = time.Now().Add(ttl)
@@ -175,6 +215,14 @@ func (l *LRU) set(key string, value any, ttl time.Duration) error {
 		e := ent.Value.(*entry)
 		e.value = buf
 		e.expires = expires
+		// Re-setting a live key with the same tags, as GetSession does for
+		// every request, leaves the index alone. A purged key was dropped
+		// from the index, so it is always re-tagged.
+		if e.generation != l.currentGeneration || !slices.Equal(e.tags, tags) {
+			l.untag(e)
+			e.tags = tags
+			l.tag(e)
+		}
 		if e.generation != l.currentGeneration {
 			e.generation = l.currentGeneration
 			l.len++
@@ -183,7 +231,8 @@ func (l *LRU) set(key string, value any, ttl time.Duration) error {
 	}
 
 	// Add new item
-	ent := &entry{key, buf, expires, l.currentGeneration}
+	ent := &entry{key, buf, expires, l.currentGeneration, tags}
+	l.tag(ent)
 	entry := l.evictList.PushFront(ent)
 	l.items[key] = entry
 	l.len++
@@ -234,4 +283,37 @@ func (l *LRU) removeElement(e *list.Element) {
 		l.len--
 	}
 	delete(l.items, kv.key)
+	l.untag(kv)
+}
+
+// tag adds e's key to the index of each of its tags. The caller must hold the write lock.
+func (l *LRU) tag(e *entry) {
+	if len(e.tags) == 0 {
+		return
+	}
+	if l.tags == nil {
+		l.tags = make(map[string]map[string]struct{})
+	}
+	for _, t := range e.tags {
+		keys, ok := l.tags[t]
+		if !ok {
+			keys = make(map[string]struct{})
+			l.tags[t] = keys
+		}
+		keys[e.key] = struct{}{}
+	}
+}
+
+// untag removes e's key from the index of each of its tags. The caller must hold the write lock.
+func (l *LRU) untag(e *entry) {
+	for _, t := range e.tags {
+		keys, ok := l.tags[t]
+		if !ok {
+			continue
+		}
+		delete(keys, e.key)
+		if len(keys) == 0 {
+			delete(l.tags, t)
+		}
+	}
 }

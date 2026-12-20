@@ -47,11 +47,11 @@ func (ps *PlatformService) GetLRUSessions(rctx request.CTX, userID string, limit
 }
 
 func (ps *PlatformService) AddSessionToCache(session *model.Session) error {
-	return ps.sessionCache.add(session, time.Duration(int64(*ps.Config().ServiceSettings.SessionCacheInMinutes))*time.Minute)
+	return ps.sessionCache.SetWithExpiryAndTags(session.Token, session, time.Duration(int64(*ps.Config().ServiceSettings.SessionCacheInMinutes))*time.Minute, session.UserId)
 }
 
 func (ps *PlatformService) ClearUserSessionCacheLocal(userID string) {
-	removed, err := ps.sessionCache.clearUser(userID)
+	removed, err := ps.sessionCache.RemoveByTag(userID)
 	if err != nil {
 		ps.logger.Warn("Error while removing keys in ClearUserSessionCacheLocal", mlog.Err(err))
 		return
@@ -64,7 +64,7 @@ func (ps *PlatformService) ClearUserSessionCacheLocal(userID string) {
 }
 
 func (ps *PlatformService) ClearAllUsersSessionCacheLocal() error {
-	return ps.sessionCache.purge()
+	return ps.sessionCache.Purge()
 }
 
 func (ps *PlatformService) ClearUserSessionCache(userID string) {
@@ -108,7 +108,7 @@ func (ps *PlatformService) invalidateSessionAttributes(sessionID string) {
 
 func (ps *PlatformService) GetSession(rctx request.CTX, token string) (*model.Session, error) {
 	var session model.Session
-	if err := ps.sessionCache.get(token, &session); err == nil {
+	if err := ps.sessionCache.Get(token, &session); err == nil {
 		if m := ps.metricsIFace; m != nil {
 			m.IncrementMemCacheHitCounterSession()
 		}

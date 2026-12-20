@@ -61,7 +61,7 @@ type PlatformService struct {
 
 	cacheProvider cache.Provider
 	statusCache   cache.Cache
-	sessionCache  *sessionCache
+	sessionCache  cache.TaggedCache
 
 	asymmetricSigningKey atomic.Pointer[ecdsa.PrivateKey]
 	clientConfig         atomic.Value
@@ -387,9 +387,9 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 
 	// Note: we hardcode the session and status cache to LRU. The status cache
 	// is scanned by GetAllStatuses, which would mean a lot of SCAN calls in
-	// Redis. The session cache is wrapped in sessionCache, whose user -> token
-	// index is node-local: with a shared Redis cache it would miss sessions
-	// other nodes added.
+	// Redis. The session cache tags each session with its user ID so that
+	// ClearUserSessionCacheLocal doesn't scan, and only the in-memory LRU
+	// implements cache.TaggedCache.
 	ps.statusCache, err = cache.NewProvider().NewCache(&cache.CacheOptions{
 		Name:           "Status",
 		Size:           model.StatusCacheSize,
@@ -410,7 +410,10 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 	if err != nil {
 		return nil, fmt.Errorf("could not create session cache: %w", err)
 	}
-	ps.sessionCache = newSessionCache(sessionLRU, 2*model.SessionCacheSize)
+	var ok bool
+	if ps.sessionCache, ok = sessionLRU.(cache.TaggedCache); !ok {
+		return nil, fmt.Errorf("session cache %T does not support tags", sessionLRU)
+	}
 
 	// Step 8: Init License
 	if model.BuildEnterpriseReady == "true" {

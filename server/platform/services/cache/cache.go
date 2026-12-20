@@ -53,6 +53,26 @@ type Cache interface {
 	Name() string
 }
 
+// TaggedCache is a Cache that can group keys under tags and remove a whole
+// group without scanning the cache. The in-memory LRU caches implement it.
+//
+// A key's tags are set with the value: a later SetWithExpiryAndTags replaces
+// them, and a plain SetWithExpiry or SetWithDefaultExpiry leaves the key with
+// no tags. A key leaves its tags when it is removed, evicted, expires or is
+// purged, so RemoveByTag only ever sees keys the cache still holds.
+type TaggedCache interface {
+	Cache
+
+	// SetWithExpiryAndTags adds the given key and value to the cache with the
+	// given expiry and tags. If the key already exists, it overwrites the
+	// previous value and tags.
+	SetWithExpiryAndTags(key string, value any, ttl time.Duration, tags ...string) error
+
+	// RemoveByTag deletes every key that carries the tag and returns how many
+	// unexpired keys it removed.
+	RemoveByTag(tag string) (int, error)
+}
+
 // ExternalCache is a super-set of the Cache interface with
 // a couple of more methods that allows for more efficient cache updates.
 // This can be achieved because the cache is external and an update
