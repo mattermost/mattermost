@@ -624,6 +624,12 @@ func TestParseWWWAutolink(t *testing.T) {
 			Position:    7,
 			Expected:    "www2.example.com",
 		},
+		{
+			Description: "link followed by invalid UTF-8",
+			Input:       "www.example.com\x80",
+			Position:    0,
+			Expected:    "www.example.com\x80",
+		},
 	}
 
 	for _, testCase := range testCases {

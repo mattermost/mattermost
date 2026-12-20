@@ -253,7 +253,13 @@ func trimTrailingCharactersFromLink(markdown string, start int, end int) int {
 		}
 	}
 
-	return start + len(string(runes[:linkEnd]))
+	byteEnd := start
+	for range linkEnd {
+		_, size := utf8.DecodeRuneInString(markdown[byteEnd:end])
+		byteEnd += size
+	}
+
+	return byteEnd
 }
 
 func canEndAutolink(c rune) bool {
