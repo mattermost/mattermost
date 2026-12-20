@@ -27,23 +27,11 @@ type LRU struct {
 	name                   string
 	invalidateClusterEvent model.ClusterEvent
 
-	// tags maps each tag to the keys that carry it, for keys with at most
-	// maxIndexedTags tags. wide holds the keys with more tags than that; each
-	// keeps its own tag set in entry.wideTags. Both are updated whenever a key
-	// is set, removed, evicted or purged, so they never hold a key the cache
-	// doesn't.
+	// tags maps each tag to the keys that carry it. It is updated whenever a
+	// key is set, removed, evicted or purged, so it never holds a key the
+	// cache doesn't.
 	tags map[string]map[string]struct{}
-	wide map[string]struct{}
 }
-
-// maxIndexedTags is the most tags a key can have and still be indexed per
-// tag. Indexing a tag costs a map insert under the cache lock when the key is
-// set and a delete when it is removed, so a key with thousands of tags (a
-// large channel tagged with its members) would hold the lock for
-// milliseconds. Such a key instead gets a tag set built before the lock is
-// taken, and is added to or removed from the index in one step. RemoveByTag
-// checks each of these wide keys with one map lookup.
-const maxIndexedTags = 128
 
 // entry is used to hold a value in the evictList.
 type entry struct {
@@ -51,10 +39,7 @@ type entry struct {
 	value      []byte
 	expires    time.Time
 	generation int64
-	// tags holds the key's tags when there are at most maxIndexedTags of
-	// them, and wideTags holds them when there are more. At most one is set.
-	tags     []string
-	wideTags map[string]struct{}
+	tags       []string
 }
 
 // NewLRU creates an LRU of the given size.
@@ -79,7 +64,6 @@ func (l *LRU) Purge() error {
 	// Purged entries keep their tags until they are set again or removed;
 	// untag tolerates the missing index entries.
 	l.tags = nil
-	l.wide = nil
 	return nil
 }
 
@@ -107,27 +91,19 @@ func (l *LRU) RemoveByTag(tag string) ([]string, error) {
 	l.lock.Lock()
 	defer l.lock.Unlock()
 
-	var victims []*list.Element
-	for key := range l.tags[tag] {
-		if ent, ok := l.items[key]; ok {
-			victims = append(victims, ent)
-		}
-	}
-	for key := range l.wide {
-		if ent, ok := l.items[key]; ok {
-			if _, tagged := ent.Value.(*entry).wideTags[tag]; tagged {
-				victims = append(victims, ent)
-			}
-		}
-	}
-
 	now := time.Now()
 	var removed []string
-	for _, ent := range victims {
+	for key := range l.tags[tag] {
+		ent, ok := l.items[key]
+		if !ok {
+			continue
+		}
 		e := ent.Value.(*entry)
 		if e.generation == l.currentGeneration && (e.expires.IsZero() || now.Before(e.expires)) {
-			removed = append(removed, e.key)
+			removed = append(removed, key)
 		}
+		// removeElement untags the key, which deletes from l.tags[tag] while
+		// we range over it. Go allows deleting during iteration.
 		l.removeElement(ent)
 	}
 	return removed, nil
@@ -230,17 +206,6 @@ func (l *LRU) set(key string, value any, ttl time.Duration, tags []string) error
 		return err
 	}
 
-	// Build a wide key's tag set before taking the lock, so that the lock is
-	// held for one map operation however many tags the key has.
-	var wideTags map[string]struct{}
-	if len(tags) > maxIndexedTags {
-		wideTags = make(map[string]struct{}, len(tags))
-		for _, t := range tags {
-			wideTags[t] = struct{}{}
-		}
-		tags = nil
-	}
-
 	l.lock.Lock()
 	defer l.lock.Unlock()
 
@@ -253,10 +218,9 @@ func (l *LRU) set(key string, value any, ttl time.Duration, tags []string) error
 		// Re-setting a live key with the same tags, as GetSession does for
 		// every request, leaves the index alone. A purged key was dropped
 		// from the index, so it is always re-tagged.
-		if e.generation != l.currentGeneration || wideTags != nil || e.wideTags != nil || !slices.Equal(e.tags, tags) {
+		if e.generation != l.currentGeneration || !slices.Equal(e.tags, tags) {
 			l.untag(e)
 			e.tags = tags
-			e.wideTags = wideTags
 			l.tag(e)
 		}
 		if e.generation != l.currentGeneration {
@@ -267,7 +231,7 @@ func (l *LRU) set(key string, value any, ttl time.Duration, tags []string) error
 	}
 
 	// Add new item
-	ent := &entry{key: key, value: buf, expires: expires, generation: l.currentGeneration, tags: tags, wideTags: wideTags}
+	ent := &entry{key, buf, expires, l.currentGeneration, tags}
 	l.tag(ent)
 	entry := l.evictList.PushFront(ent)
 	l.items[key] = entry
@@ -324,13 +288,6 @@ func (l *LRU) removeElement(e *list.Element) {
 
 // tag adds e's key to the index of each of its tags. The caller must hold the write lock.
 func (l *LRU) tag(e *entry) {
-	if e.wideTags != nil {
-		if l.wide == nil {
-			l.wide = make(map[string]struct{})
-		}
-		l.wide[e.key] = struct{}{}
-		return
-	}
 	if len(e.tags) == 0 {
 		return
 	}
@@ -349,9 +306,6 @@ func (l *LRU) tag(e *entry) {
 
 // untag removes e's key from the index of each of its tags. The caller must hold the write lock.
 func (l *LRU) untag(e *entry) {
-	if e.wideTags != nil {
-		delete(l.wide, e.key)
-	}
 	for _, t := range e.tags {
 		keys, ok := l.tags[t]
 		if !ok {
