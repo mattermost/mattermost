@@ -200,6 +200,15 @@ func TestHandleIncomingWebhookDirectMessage(t *testing.T) {
 		})
 		require.Nil(t, err)
 	})
+
+	t.Run("allows DM to a bot owned by the webhook owner", func(t *testing.T) {
+		bot := th.CreateBot(t)
+		err := th.App.HandleIncomingWebhook(th.Context, hook.Id, &model.IncomingWebhookRequest{
+			Text:        "bot dm",
+			ChannelName: "@" + bot.Username,
+		})
+		require.Nil(t, err)
+	})
 }
 
 func TestHandleIncomingWebhookDirectMessageTeamScope(t *testing.T) {

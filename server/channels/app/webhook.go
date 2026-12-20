@@ -1016,7 +1016,15 @@ func (a *App) HandleIncomingWebhook(rctx request.CTX, hookID string, req *model.
 			// be the webhook's own team, which is the team a #channel target resolves
 			// against below.
 			restrictedToTeam := *a.Config().TeamSettings.RestrictDirectMessage == model.DirectMessageTeam
-			if hook.UserId != result.Id || restrictedToTeam {
+			ownedBot := false
+			if result.IsBot {
+				bot, botErr := a.GetBot(rctx, result.Id, false)
+				if botErr != nil {
+					return botErr
+				}
+				ownedBot = bot.OwnerId == hook.UserId
+			}
+			if (hook.UserId != result.Id || restrictedToTeam) && !ownedBot {
 				commonTeamIDs, teamErr := a.GetCommonTeamIDsForTwoUsers(hook.UserId, result.Id)
 				if teamErr != nil {
 					return teamErr
