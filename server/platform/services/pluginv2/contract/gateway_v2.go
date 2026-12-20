@@ -82,7 +82,34 @@ var SanitizedConfigDenyList = []string{
 	"EmailSettings.SMTPPassword",
 	"FileSettings.AmazonS3SecretAccessKey",
 	"CacheSettings.RedisPassword",
-	"ServiceSettings.PostEditTimeLimit", // example non-secret would not be here; keep secrets only
+}
+
+var coreConfigSectionPrefixes = []string{
+	"sqlsettings.",
+	"emailsettings.",
+	"filesettings.",
+	"cachesettings.",
+	"ldapsettings.",
+	"samlsettings.",
+	"gitlabsettings.",
+	"openidsettings.",
+}
+
+// IsCoreSecretConfigPath returns true if key names a Core server config path that is
+// unconditionally denied regardless of a plugin's own settings_schema declarations.
+func IsCoreSecretConfigPath(key string) bool {
+	lower := strings.ToLower(strings.TrimSpace(key))
+	for _, p := range coreConfigSectionPrefixes {
+		if strings.HasPrefix(lower, p) {
+			return true
+		}
+	}
+	for _, denied := range SanitizedConfigDenyList {
+		if strings.EqualFold(lower, denied) {
+			return true
+		}
+	}
+	return false
 }
 
 func IsSecretConfigKey(key string) bool {
@@ -97,13 +124,37 @@ func IsSecretConfigKey(key string) bool {
 	return false
 }
 
+// NewDeclaredSecretKeys builds a normalized set of secret config keys declared in a
+// plugin's own plugin.json settings_schema.
+func NewDeclaredSecretKeys(keys ...string) map[string]struct{} {
+	out := make(map[string]struct{}, len(keys))
+	for _, k := range keys {
+		if trimmed := strings.TrimSpace(k); trimmed != "" {
+			out[strings.ToLower(trimmed)] = struct{}{}
+		}
+	}
+	return out
+}
+
 // PluginGrant holds a registered v2 plugin's approved scopes and QPS quota.
 type PluginGrant struct {
-	PluginID        string
-	Scopes          map[string]struct{}
-	QPSLimit        int
-	OwnConfig       map[string]any
-	Manifest        ManifestPermissions
+	PluginID           string
+	Scopes             map[string]struct{}
+	QPSLimit           int
+	OwnConfig          map[string]any
+	DeclaredSecretKeys map[string]struct{} // Keys declared as secret:true in this plugin's own settings_schema.
+	Manifest           ManifestPermissions
+}
+
+func (p *PluginGrant) isDeclaredSecretKey(key string) bool {
+	if len(p.DeclaredSecretKeys) == 0 {
+		return false
+	}
+	if _, ok := p.DeclaredSecretKeys[key]; ok {
+		return true
+	}
+	_, ok := p.DeclaredSecretKeys[strings.ToLower(key)]
+	return ok
 }
 
 type qpsBucket struct {
@@ -202,7 +253,9 @@ func (g *ScopedGateway) AuthorizeRPC(pluginID, rpcName, actorToken string) (*Plu
 	return grant, claims, nil
 }
 
-// GetOwnPluginConfig returns ONLY the caller plugin's own non-secret configuration.
+// GetOwnPluginConfig returns ONLY the caller plugin's own configuration, allowing secret
+// keys only when declared in that plugin's own settings_schema (DeclaredSecretKeys) and
+// unconditionally denying undeclared secrets and all Core secret config paths.
 func (g *ScopedGateway) GetOwnPluginConfig(callerPluginID, targetPluginID string) (map[string]any, error) {
 	grant, _, err := g.AuthorizeRPC(callerPluginID, "GetOwnPluginConfig", "")
 	if err != nil {
@@ -213,7 +266,10 @@ func (g *ScopedGateway) GetOwnPluginConfig(callerPluginID, targetPluginID string
 	}
 	out := make(map[string]any, len(grant.OwnConfig))
 	for k, v := range grant.OwnConfig {
-		if IsSecretConfigKey(k) {
+		if IsCoreSecretConfigPath(k) {
+			return nil, fmt.Errorf("%w: %s", ErrConfigSecretDeny, k)
+		}
+		if IsSecretConfigKey(k) && !grant.isDeclaredSecretKey(k) {
 			return nil, fmt.Errorf("%w: %s", ErrConfigSecretDeny, k)
 		}
 		out[k] = v

@@ -193,6 +193,81 @@ func TestGC1_RedTeamActorTokenPayloadProjectionAndQuotas(t *testing.T) {
 	require.GreaterOrEqual(t, gw.ThrottledTotal(), int64(1))
 }
 
+func TestGetOwnPluginConfig_DeclaredSecretKeysAllowlist(t *testing.T) {
+	gw := NewScopedGateway(nil, NewConsentEvaluator(), nil, nil)
+
+	// 1. Plugin declares its own settings_schema secret keys (Zoom/GitHub pattern) -> allowed.
+	zoomManifest := ManifestPermissions{
+		PluginID:       "zoom",
+		Scopes:         []string{"config:own"},
+		DatabaseTier:   DatabaseTierDurableKV,
+		IsolationLevel: IsolationNone,
+	}
+	gw.RegisterGrant(PluginGrant{
+		PluginID: "zoom",
+		Scopes:   map[string]struct{}{"config:own": {}},
+		OwnConfig: map[string]any{
+			"ZoomURL":           "https://zoom.us",
+			"OAuthClientSecret": "oauth-sec-1",
+			"EncryptionKey":     "enc-key-1",
+			"WebhookSecret":     "wh-sec-1",
+			"ZoomWebhookSecret": "zwh-sec-1",
+		},
+		DeclaredSecretKeys: NewDeclaredSecretKeys(
+			"OAuthClientSecret",
+			"EncryptionKey",
+			"WebhookSecret",
+			"ZoomWebhookSecret",
+		),
+		Manifest: zoomManifest,
+	})
+
+	cfg, err := gw.GetOwnPluginConfig("zoom", "zoom")
+	require.NoError(t, err)
+	require.Equal(t, "oauth-sec-1", cfg["OAuthClientSecret"])
+	require.Equal(t, "enc-key-1", cfg["EncryptionKey"])
+	require.Equal(t, "wh-sec-1", cfg["WebhookSecret"])
+	require.Equal(t, "zwh-sec-1", cfg["ZoomWebhookSecret"])
+
+	// 2. Undeclared secret key is STILL denied with ErrConfigSecretDeny.
+	gw.RegisterGrant(PluginGrant{
+		PluginID: "undeclared",
+		Scopes:   map[string]struct{}{"config:own": {}},
+		OwnConfig: map[string]any{
+			"WebhookSecret":   "declared-ok",
+			"UndeclaredToken": "must-deny",
+		},
+		DeclaredSecretKeys: NewDeclaredSecretKeys("WebhookSecret"),
+		Manifest: ManifestPermissions{
+			PluginID:       "undeclared",
+			Scopes:         []string{"config:own"},
+			DatabaseTier:   "none",
+			IsolationLevel: IsolationNone,
+		},
+	})
+	_, err = gw.GetOwnPluginConfig("undeclared", "")
+	require.ErrorIs(t, err, ErrConfigSecretDeny)
+	require.Contains(t, err.Error(), "UndeclaredToken")
+
+	// 3. Core secret config paths are ALWAYS denied even if listed in DeclaredSecretKeys.
+	gw.RegisterGrant(PluginGrant{
+		PluginID: "core-probe",
+		Scopes:   map[string]struct{}{"config:own": {}},
+		OwnConfig: map[string]any{
+			"SqlSettings.DataSource": "postgres://root@db/mm",
+		},
+		DeclaredSecretKeys: NewDeclaredSecretKeys("SqlSettings.DataSource"),
+		Manifest: ManifestPermissions{
+			PluginID:       "core-probe",
+			Scopes:         []string{"config:own"},
+			DatabaseTier:   "none",
+			IsolationLevel: IsolationNone,
+		},
+	})
+	_, err = gw.GetOwnPluginConfig("core-probe", "")
+	require.ErrorIs(t, err, ErrConfigSecretDeny)
+}
+
 // TestGC1_CacheServiceQuotasClusterDeleteAndRedisPGParity verifies S8 & GC5 #5:
 //   - Per-plugin key/byte quotas
 //   - Cluster-bus Delete invalidation on LRU
