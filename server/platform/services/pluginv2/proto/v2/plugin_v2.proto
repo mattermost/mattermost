@@ -376,6 +376,41 @@ service CoreGatewayService {
   rpc RecordPostDeliveryToPlugins(RecordPostDeliveryRequest) returns (EmptyResponse) {
     option (required_scope) = "audit:delivery";
   }
+
+  // Properties API (11 pluginapi.PropertyService methods for Boards & post attributes)
+  rpc GetPropertyGroup(GetPropertyGroupRequest) returns (PropertyGroupResponse) {
+    option (required_scope) = "properties:read";
+  }
+  rpc GetPropertyField(GetPropertyFieldRequest) returns (PropertyFieldResponse) {
+    option (required_scope) = "properties:read";
+  }
+  rpc CreatePropertyField(CreatePropertyFieldRequest) returns (PropertyFieldResponse) {
+    option (required_scope) = "properties:write";
+  }
+  rpc UpdatePropertyField(UpdatePropertyFieldRequest) returns (PropertyFieldResponse) {
+    option (required_scope) = "properties:write";
+  }
+  rpc DeletePropertyField(DeletePropertyFieldRequest) returns (EmptyResponse) {
+    option (required_scope) = "properties:write";
+  }
+  rpc SearchPropertyFields(SearchPropertyFieldsRequest) returns (PropertyFieldsListResponse) {
+    option (required_scope) = "properties:read";
+  }
+  rpc GetPropertyFieldOptions(GetPropertyFieldOptionsRequest) returns (PropertyFieldOptionsResponse) {
+    option (required_scope) = "properties:read";
+  }
+  rpc SearchPropertyValues(SearchPropertyValuesRequest) returns (PropertyValuesListResponse) {
+    option (required_scope) = "properties:read";
+  }
+  rpc UpsertPropertyValue(UpsertPropertyValueRequest) returns (PropertyValueResponse) {
+    option (required_scope) = "properties:write";
+  }
+  rpc UpsertPropertyValues(UpsertPropertyValuesRequest) returns (PropertyValuesListResponse) {
+    option (required_scope) = "properties:write";
+  }
+  rpc DeletePropertyValue(DeletePropertyValueRequest) returns (EmptyResponse) {
+    option (required_scope) = "properties:write";
+  }
 }
 
 message EmptyRequest {}
@@ -826,4 +861,107 @@ message KVListRequest {
 
 message KVListResponse {
   repeated string keys = 1;
+}
+
+message GetPropertyGroupRequest {
+  string name = 1;
+}
+
+message PropertyGroupResponse {
+  string id = 1;
+  string name = 2;
+}
+
+message PropertyFieldResponse {
+  string id = 1;
+  string group_id = 2;
+  string name = 3;
+  string type = 4;
+  bytes attrs_json = 5;
+  string target_id = 6;
+  string target_type = 7;
+  string object_type = 8;
+  int64 create_at = 9;
+  int64 update_at = 10;
+  int64 delete_at = 11;
+}
+
+message GetPropertyFieldRequest {
+  string group_id = 1;
+  string field_id = 2;
+}
+
+message CreatePropertyFieldRequest {
+  PropertyFieldResponse field = 1;
+}
+
+message UpdatePropertyFieldRequest {
+  PropertyFieldResponse field = 1;
+}
+
+message DeletePropertyFieldRequest {
+  string group_id = 1;
+  string field_id = 2;
+}
+
+message SearchPropertyFieldsRequest {
+  string group_id = 1;
+  string target_type = 2;
+  repeated string target_ids = 3;
+  string object_type = 4;
+  bool include_deleted = 5;
+  int32 per_page = 6;
+  string cursor_id = 7;
+}
+
+message PropertyFieldsListResponse {
+  repeated PropertyFieldResponse fields = 1;
+}
+
+message GetPropertyFieldOptionsRequest {
+  string field_id = 1;
+}
+
+message PropertyFieldOptionsResponse {
+  bytes options_json = 1;
+}
+
+message PropertyValueResponse {
+  string id = 1;
+  string target_id = 2;
+  string target_type = 3;
+  string group_id = 4;
+  string field_id = 5;
+  bytes value_json = 6;
+  int64 create_at = 7;
+  int64 update_at = 8;
+  int64 delete_at = 9;
+}
+
+message SearchPropertyValuesRequest {
+  string group_id = 1;
+  string target_type = 2;
+  repeated string target_ids = 3;
+  string field_id = 4;
+  bool include_deleted = 5;
+  int64 since_update_at = 6;
+  int32 per_page = 7;
+  string cursor_id = 8;
+}
+
+message PropertyValuesListResponse {
+  repeated PropertyValueResponse values = 1;
+}
+
+message UpsertPropertyValueRequest {
+  PropertyValueResponse value = 1;
+}
+
+message UpsertPropertyValuesRequest {
+  repeated PropertyValueResponse values = 1;
+}
+
+message DeletePropertyValueRequest {
+  string group_id = 1;
+  string value_id = 2;
 }

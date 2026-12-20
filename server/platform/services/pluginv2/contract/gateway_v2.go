@@ -71,6 +71,17 @@ var RPCScopeTable = map[string]string{
 	"LeaseRenew":                  "leases:own",
 	"LeaseRelease":                "leases:own",
 	"RecordPostDeliveryToPlugins": "audit:delivery",
+	"GetPropertyGroup":            "properties:read",
+	"GetPropertyField":            "properties:read",
+	"CreatePropertyField":         "properties:write",
+	"UpdatePropertyField":         "properties:write",
+	"DeletePropertyField":         "properties:write",
+	"SearchPropertyFields":        "properties:read",
+	"GetPropertyFieldOptions":     "properties:read",
+	"SearchPropertyValues":        "properties:read",
+	"UpsertPropertyValue":         "properties:write",
+	"UpsertPropertyValues":        "properties:write",
+	"DeletePropertyValue":         "properties:write",
 }
 
 // SanitizedConfigDenyList lists Core secret config paths derived from Config.Sanitize()

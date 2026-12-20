@@ -675,6 +675,9 @@ func NewV2Dispatcher(b V2CoreBackend) V2RPCHandler {
 			resp, err := kvb.KVList(ctx, pluginID, &req)
 			return marshalV2Resp(resp, err)
 		default:
+			if out, handled, err := dispatchV2PropertyRPC(ctx, b, pluginID, rpcName, payload); handled {
+				return out, err
+			}
 			return nil, fmt.Errorf("%w: %s", ErrUnknownV2RPC, rpcName)
 		}
 	}
