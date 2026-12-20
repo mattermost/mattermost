@@ -917,6 +917,58 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
     });
 
+    describe('message sent announcement', () => {
+        const getMessageStatus = (container: HTMLElement) => {
+            const statuses = container.querySelectorAll<HTMLElement>('.sr-only[aria-live="assertive"]');
+            return statuses[statuses.length - 1];
+        };
+
+        it('should announce a sent message only after the submit succeeds', async () => {
+            let resolveSubmit = () => {};
+            mockedOnSubmit.mockImplementationOnce((() => () => new Promise((resolve) => {
+                resolveSubmit = () => resolve({error: 'failed'});
+            })) as unknown as typeof onSubmit);
+
+            const {container} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            await userEvent.type(screen.getByPlaceholderText('Write to Test Channel'), 'a message');
+            await userEvent.click(screen.getByTestId('SendMessageButton'));
+
+            expect(getMessageStatus(container).textContent).toBe('');
+
+            await act(async () => {
+                resolveSubmit();
+            });
+
+            expect(getMessageStatus(container).textContent).toBe('');
+        });
+
+        it('should re-announce sent messages without the literal &nbsp; text', async () => {
+            const {container} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            const submit = async (message: string) => {
+                await userEvent.type(screen.getByPlaceholderText('Write to Test Channel'), message);
+                await userEvent.click(screen.getByTestId('SendMessageButton'));
+            };
+
+            await submit('first message');
+            await waitFor(() => expect(getMessageStatus(container).textContent).toBe('Message Sent'));
+
+            await submit('second message');
+            await waitFor(() => expect(getMessageStatus(container).textContent).toBe('Message Sent\u00A0'));
+        });
+    });
+
     it('should save a new draft when changing channels', async () => {
         const {rerender} = renderWithContext(
             <AdvancedTextEditor

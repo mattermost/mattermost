@@ -676,30 +676,20 @@ const AdvancedTextEditor = ({
                 return;
             }
             if (messageStatusElement.textContent === 'Message Sent') {
-                messageStatusElement.textContent = 'Message Sent &nbsp;';
+                messageStatusElement.textContent = 'Message Sent\u00A0';
             } else {
                 messageStatusElement.textContent = 'Message Sent';
             }
         };
 
         const sanitizedSubmittingDraft = submittingDraft ? sanitizeDraftForSubmit(submittingDraft) : undefined;
-        const result = handleSubmit(sanitizedSubmittingDraft, schedulingInfo, options);
-        if (errorClass) {
-            return result;
-        }
-
-        if (!schedulingInfo) {
-            announceMessageSent();
-            return result;
-        }
-
-        return result.then((response) => {
+        return handleSubmit(sanitizedSubmittingDraft, schedulingInfo, options).then((response) => {
             if (!response?.error && !response?.skipped) {
                 announceMessageSent();
             }
             return response;
         });
-    }, [errorClass, handleSubmit, sanitizeDraftForSubmit]);
+    }, [handleSubmit, sanitizeDraftForSubmit]);
 
     const handleCancel = useCallback(() => {
         handleDraftChange({
