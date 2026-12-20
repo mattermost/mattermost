@@ -577,6 +577,17 @@ describe('WysiwygEditor', () => {
             expect(domAttributes()).toMatchObject({role: 'textbox', 'aria-disabled': 'false'});
         });
 
+        test('the textbox is named by the placeholder, like the markdown editor', () => {
+            renderWithContext(
+                <WysiwygEditor
+                    {...baseProps}
+                    placeholder='Write to Test Channel'
+                />,
+            );
+
+            expect(domAttributes()).toMatchObject({'aria-label': 'Write to Test Channel'});
+        });
+
         test('disabled is a textbox the user is locked out of', () => {
             const {container} = renderWithContext(
                 <WysiwygEditor

@@ -405,6 +405,7 @@ const WysiwygEditor = forwardRef<WysiwygEditorHandle, Props>(({
                 ...(id ? {id, 'data-testid': id} : {}),
                 ...(readOnlyRef.current ? {} : {
                     role: 'textbox',
+                    ...(placeholderRef.current ? {'aria-label': placeholderRef.current} : {}),
                     ...(disabledRef.current ? {'aria-disabled': 'true', 'data-disabled': 'true'} : {'aria-disabled': 'false'}),
                 }),
             }),
