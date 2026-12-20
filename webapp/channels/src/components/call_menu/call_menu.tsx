@@ -5,9 +5,19 @@ import React, {useCallback, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
+import PhoneIcon from '@mattermost/compass-icons/components/phone';
+import PhoneInTalkIcon from '@mattermost/compass-icons/components/phone-in-talk';
+import {Icon} from '@mattermost/compass-ui/components/icon';
+import {IconButton} from '@mattermost/compass-ui/components/icon-button';
+import {Spinner} from '@mattermost/compass-ui/components/spinner';
+import {SplitButtonTrigger, SplitIconButton} from '@mattermost/compass-ui/components/split-button';
+import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {Channel} from '@mattermost/types/channels';
 
 import {getOtherPluginsCallButtonAction} from 'selectors/calls';
+
+import * as Menu from 'components/menu';
+import type {MenuButtonComponentProps} from 'components/menu/menu';
 
 import {useReadout} from 'hooks/useReadout';
 import {copyPendingTextToClipboard} from 'utils/utils';
@@ -15,14 +25,19 @@ import {copyPendingTextToClipboard} from 'utils/utils';
 import type {CallButtonAction} from 'types/store/plugins';
 
 import {CallLinkCopyToast, callLinkCopyMessages} from './call_link_copy_toast';
+import {getCallMenuItems, getCallMenuListProps} from './call_menu_items';
 import type {CallMenuRows} from './call_menu_items';
 import {getOtherPluginItems} from './call_menu_items_other_plugins';
-import {CallMenuWithSplitIconButton} from './call_menu_with_split_icon_button';
 import useCall from './use_call';
 import usePhoneCallOptions from './use_phone_call_options';
 import type {DialablePhone} from './use_phone_call_options';
 
 import './call_menu.scss';
+
+const SIZE = 'small';
+
+// The icon size of a small IconButton, which it would give its own spinner.
+const SPINNER_SIZE = '16';
 
 type Props = {
     menuId: string;
@@ -63,12 +78,14 @@ async function getCallLinkForChannel(getLink: (channel: Channel) => string, chan
 }
 
 /**
- * The call menu: the button for the call's state in this channel or DM, the menu of ways to call behind it, and the
- * toast that confirms Copy call link. It works out the state once and hands it to the button menu it shows.
+ * The call menu, as in the channel header and the profile popover: a split button whose phone starts or joins the
+ * call in this channel or DM and, when there is more to offer, whose chevron opens the menu of other ways to call;
+ * and the toast that confirms Copy call link.
  */
 export const CallMenu = (props: Props) => {
     const {menuId, channel, getDMChannel, dmUserId, onStartCall, closeContainer} = props;
     const {formatMessage} = useIntl();
+    const [splitGroup, setSplitGroup] = useState<HTMLDivElement | null>(null);
 
     // Mattermost Calls, v1 or v2, fills the "Mattermost call" group. Every other calling plugin gets its own row under
     // "Others", even when it is the only one installed.
@@ -169,27 +186,91 @@ export const CallMenu = (props: Props) => {
         return null;
     }
 
-    let onCall: (() => void) | undefined;
-    if (canJoin || canStartNewCall) {
-        onCall = handleMattermostCall;
+    const items = getCallMenuItems(menuId, rows);
+    const reasonId = `${props.buttonId}-startUnavailableReason`;
+    const callOptionsLabel = formatMessage({
+        id: 'call_menu.call_options',
+        defaultMessage: 'Call options',
+        description: 'Accessible name and tooltip of the chevron button, beside the call button in the channel header and profile popover, that opens the menu of other ways to call.',
+    });
+
+    // While connecting, in a call, or with no call to start or join, the phone ignores clicks.
+    const onCall = canJoin || canStartNewCall ? handleMattermostCall : undefined;
+    const callOngoing = callStatus === 'connected' || canJoin;
+
+    let icon;
+    if (connecting) {
+        icon = (
+            <Spinner
+                size={SPINNER_SIZE}
+                aria-hidden={true}
+            />
+        );
+    } else {
+        icon = <Icon glyph={callOngoing ? <PhoneInTalkIcon/> : <PhoneIcon/>}/>;
     }
 
+    // The phone stays natively enabled, so it keeps keyboard focus as it becomes unavailable. Through asChild, it is
+    // aria-disabled with Compass's disabled style instead. It draws the spinner itself, since a loading
+    // IconButton would disable the chevron. The phone stays the same element whatever its state, and the SplitIconButton
+    // stays around it when the chevron goes, so it keeps focus through both.
+    // TODO(compass-design#454): once compass-ui includes #456, pass loading={connecting} to IconButton and drop
+    // asChild, the inner <button> and the hand-placed Spinner: loading then keeps focus and leaves the chevron usable.
     return (
         <span
             ref={setToastAnchor}
             className='CallMenu'
         >
-            <CallMenuWithSplitIconButton
-                menuId={menuId}
-                buttonId={props.buttonId}
-                label={label}
-                onCall={onCall}
-                inCall={callStatus === 'connected'}
-                callOngoing={callStatus === 'connected' || canJoin}
-                connecting={connecting}
-                startUnavailableReason={unavailableReason}
-                rows={rows}
-            />
+            <SplitIconButton
+                ref={setSplitGroup}
+                size={SIZE}
+            >
+                <WithTooltip title={unavailableReason || label}>
+                    <IconButton
+                        asChild={true}
+                        aria-label={label}
+                        icon={icon}
+                        disabled={!onCall}
+                    >
+                        <button
+                            id={props.buttonId}
+                            type='button'
+                            aria-busy={connecting || undefined}
+                            aria-pressed={callStatus === 'connected' || undefined}
+                            aria-describedby={unavailableReason ? reasonId : undefined}
+                            onClick={onCall}
+                        />
+                    </IconButton>
+                </WithTooltip>
+                {items.length > 0 && (
+                    <Menu.Container
+                        menuButton={{
+                            id: `${props.buttonId}-options`,
+                            as: CallOptionsTrigger,
+                            'aria-label': callOptionsLabel,
+                        }}
+                        menuButtonTooltip={{text: callOptionsLabel}}
+
+                        // Opens under the whole split button, not under the chevron alone.
+                        anchorEl={splitGroup}
+                        menu={getCallMenuListProps(menuId, callOptionsLabel)}
+                        anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
+                        transformOrigin={{vertical: 'top', horizontal: 'right'}}
+                    >
+                        {items}
+                    </Menu.Container>
+                )}
+            </SplitIconButton>
+
+            {/* Outside SplitIconButton, which lays out every span inside it, hidden or not. */}
+            {unavailableReason && (
+                <span
+                    id={reasonId}
+                    hidden={true}
+                >
+                    {unavailableReason}
+                </span>
+            )}
             {callLinkToast && (
                 <CallLinkCopyToast
                     key={callLinkToast.id}
@@ -201,3 +282,16 @@ export const CallMenu = (props: Props) => {
         </span>
     );
 };
+
+// The split button's chevron, as the menu's trigger. SplitButtonTrigger sets aria-expanded from open, so pass the
+// menu's open state through. It draws its own chevron.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped: SplitButtonTrigger takes none of them
+function CallOptionsTrigger({children, count, ...props}: MenuButtonComponentProps) {
+    const open = props['aria-expanded'] === true || props['aria-expanded'] === 'true';
+    return (
+        <SplitButtonTrigger
+            {...props}
+            open={open}
+        />
+    );
+}

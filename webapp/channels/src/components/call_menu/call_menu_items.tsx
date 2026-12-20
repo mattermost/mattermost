@@ -24,31 +24,6 @@ export type CallMenuRows = {
     onOpenCallSettings?: () => void;
 };
 
-// What the call button takes from CallMenu.
-export type CallMenuButtonProps = {
-    menuId: string;
-    buttonId: string;
-
-    // The call's state as the button names it, such as Start call or Joining call…
-    label: string;
-
-    // Starts or joins the call. Missing where the button can do neither now: while connecting, in the call, or where
-    // a call can't be started or joined.
-    onCall?: () => void;
-
-    // This user is in the call, which the button shows as pressed.
-    inCall: boolean;
-
-    // There is a call to be in or join, which rings the button's phone.
-    callOngoing: boolean;
-    connecting: boolean;
-
-    // Why the button can't start or join a call, as in an archived channel, with a deactivated user, or without
-    // Mattermost Calls. The button shows it as its tooltip.
-    startUnavailableReason?: string;
-    rows: CallMenuRows;
-};
-
 type MenuListProps = React.ComponentProps<typeof Menu.Container>['menu'];
 
 // getCallMenuListProps is the menu list behind the call button's chevron, labelled for the chevron.

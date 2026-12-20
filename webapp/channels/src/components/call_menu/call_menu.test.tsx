@@ -354,6 +354,120 @@ describe('CallMenu', () => {
         expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveFocus();
     });
 
+    test('starts the call from the phone without opening the menu, and names it in a tooltip', async () => {
+        const calls = makeStartMenuCallButton(false);
+        const {onStartCall} = renderCallMenu(makeState({callButtons: [calls]}));
+
+        const start = phone('Start call');
+        expect(screen.getByRole('group')).toContainElement(start);
+        expect(start).not.toHaveAttribute('aria-pressed');
+        expect(start).not.toHaveAttribute('aria-haspopup');
+
+        await userEvent.hover(start);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('Start call');
+
+        await userEvent.click(start);
+        expect(onStartCall).toHaveBeenCalledWith(calls);
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    test('reaches each half of the split button separately from the keyboard, and the chevron opens the menu', async () => {
+        const {onStartCall} = renderCallMenu(makeState({callButtons: [makeStartMenuCallButton(false)]}));
+        const start = phone('Start call');
+        const options = phone('Call options');
+        expect(options).toHaveAttribute('aria-haspopup', 'true');
+        expect(options).toHaveAttribute('aria-expanded', 'false');
+
+        act(() => start.focus());
+        await userEvent.tab();
+        expect(options).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+
+        expect(options).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByRole('menu', {name: 'Call options'})).toBeInTheDocument();
+        expect(onStartCall).not.toHaveBeenCalled();
+    });
+
+    test('while connecting, shows a spinner on the phone, which ignores clicks but stays reachable, and leaves the chevron usable', async () => {
+        const {onStartCall} = renderCallMenu(makeState({callButtons: [makeStartMenuCallButton(false)], clientConnecting: true, currentCallChannelId: dmChannel.id}));
+
+        const start = phone('Starting call…');
+        expect(start).toHaveAttribute('aria-disabled', 'true');
+        expect(start).toHaveAttribute('aria-busy', 'true');
+        expect(start.querySelector('[class*="spinner"]')).not.toBeNull();
+
+        await userEvent.tab();
+        expect(start).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        expect(onStartCall).not.toHaveBeenCalled();
+
+        const options = phone('Call options');
+        expect(options).not.toHaveAttribute('aria-disabled');
+        expect(options.querySelector('[class*="spinner"]')).toBeNull();
+        await userEvent.click(options);
+        expect(screen.getByRole('menu', {name: 'Call options'})).toBeInTheDocument();
+    });
+
+    test('keeps focus on the phone when it starts connecting', () => {
+        const calls = makeStartMenuCallButton(false);
+        const {updateStoreState} = renderCallMenu(makeState({callButtons: [calls]}));
+        const button = phone('Start call');
+        act(() => button.focus());
+
+        updateStoreState(makeState({callButtons: [calls], clientConnecting: true, currentCallChannelId: dmChannel.id}));
+
+        expect(button).toHaveFocus();
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    test('keeps focus on the phone when the chevron comes or goes', () => {
+        const withSettings = makeStartMenuCallButton(false);
+        const withoutSettings = makeCallButton(false);
+        const {updateStoreState} = renderCallMenu(makeState({callButtons: [withSettings]}));
+        const button = phone('Start call');
+        act(() => button.focus());
+
+        updateStoreState(makeState({callButtons: [withoutSettings]}));
+        expect(screen.queryByRole('button', {name: 'Call options'})).not.toBeInTheDocument();
+        expect(button).toHaveFocus();
+
+        updateStoreState(makeState({callButtons: [withSettings]}));
+        expect(phone('Call options')).toBeInTheDocument();
+        expect(button).toHaveFocus();
+    });
+
+    test('keeps focus on the phone when the reason a call can\'t be started comes or goes', () => {
+        const calls = makeStartMenuCallButton(false);
+        const {updateStoreState} = renderCallMenu(makeState({callButtons: [calls]}));
+        const button = phone('Start call');
+        act(() => button.focus());
+
+        updateStoreState(makeState({callButtons: [calls], otherUserDeleteAt: 1}));
+        expect(button).toHaveFocus();
+        expect(button).toHaveAccessibleDescription('Calls are not available with a deactivated user.');
+
+        updateStoreState(makeState({callButtons: [calls], otherUserDeleteAt: 0}));
+        expect(button).toHaveFocus();
+        expect(button).not.toHaveAttribute('aria-describedby');
+    });
+
+    test('explains why a call can\'t be started in the phone\'s tooltip on keyboard focus, and leaves the chevron opening the menu', async () => {
+        const reason = 'Calls are not available in archived channels.';
+        renderCallMenu(makeState({callButtons: [makeStartMenuCallButton(false)]}), {channel: {...dmChannel, delete_at: 1}});
+
+        const button = phone('Start call');
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        expect(button).toHaveAccessibleDescription(reason);
+
+        await userEvent.tab();
+        expect(button).toHaveFocus();
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(reason);
+
+        await openMenu();
+        expect(menuItemNames()).toEqual(['Call settings']);
+        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveFocus());
+    });
+
     describe.each([
         ['the plugin is not installed', {callsInstalled: false}, {}, 'Mattermost Calls is not installed.'],
         ['calls are turned off in the channel', {channels: {[dmChannel.id]: {enabled: false}}}, {}, 'Mattermost calls are not available here.'],
