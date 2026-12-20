@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import uniqBy from 'lodash/uniqBy';
 import semver from 'semver';
 
 import type {CallsConfig, UserSessionState} from '@mattermost/calls-common/lib/types';
@@ -80,15 +81,11 @@ export function isCallsClientConnecting(state: GlobalState): boolean {
     return Boolean(pluginState(state)?.clientConnecting);
 }
 
-// isCallAtParticipantLimit is whether the channel's call holds as many people as MaxCallParticipants allows, counted as
-// Calls counts them: each user once, however many sessions they have. Zero means no limit.
+// isCallAtParticipantLimit follows Calls' isLimitRestricted: the call holds as many users as MaxCallParticipants
+// allows, each counted once however many sessions they have. Zero means no limit.
 export function isCallAtParticipantLimit(state: GlobalState, channelId: string): boolean {
-    const max = pluginState(state)?.callsConfig?.MaxCallParticipants;
-    if (!max || max <= 0) {
-        return false;
-    }
-    const users = new Set(Object.values(getSessionsInCalls(state)[channelId] ?? {}).map((session) => session.user_id));
-    return users.size >= max;
+    const max = getCallsConfig(state).MaxCallParticipants;
+    return max > 0 && uniqBy(Object.values(getSessionsInCalls(state)[channelId] ?? {}), 'user_id').length >= max;
 }
 
 // areGroupCallsAllowed is false when the license only allows calls in direct messages. Calls versions before v1.0.0
@@ -144,10 +141,9 @@ const NEW_DM: Pick<Channel, 'id' | 'type'> = {id: '', type: General.DM_CHANNEL};
 // turned off there and allowed by the license. A missing channel is a DM that doesn't exist yet. Test mode doesn't
 // count: Calls explains it when the button is clicked, and lets anyone join a call already going.
 export function canMattermostCallsRunIn(state: GlobalState, channel?: Pick<Channel, 'id' | 'type'> | null): boolean {
-    const callButtonAction = getMattermostCallsRegisteredCallButtonAction(state);
-    if (!callButtonAction || !isCallsEnabled(state)) {
-        return false;
-    }
-    const target = channel ?? NEW_DM;
-    return !callsChannelExplicitlyDisabled(state, target.id) && (target.type === General.DM_CHANNEL || areGroupCallsAllowed(state));
+    const {id, type} = channel ?? NEW_DM;
+    return Boolean(getMattermostCallsRegisteredCallButtonAction(state)) &&
+        isCallsEnabled(state) &&
+        !callsChannelExplicitlyDisabled(state, id) &&
+        (type === General.DM_CHANNEL || areGroupCallsAllowed(state));
 }
