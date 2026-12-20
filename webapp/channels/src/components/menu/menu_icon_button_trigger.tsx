@@ -49,6 +49,9 @@ export function createMenuIconButtonTrigger(options: MenuIconButtonTriggerOption
         // IconButton shows the same spinner and disabled style but is only aria-disabled: it ignores clicks and keeps
         // focus. Both render the same <button>, so React keeps the element, and its focus, when loading starts. An
         // aria-disabled trigger (`menuButton['aria-disabled']`) gets the disabled style the same way.
+        // TODO(compass-design#454): once compass-ui includes #456, drop this asChild branch: a native IconButton with
+        // loading keeps focus, and aria-disabled gets Compass's disabled style. Keep passing aria-disabled and leaving
+        // out onClick while unavailable, since Compass doesn't block clicks for a bare aria-disabled.
         const ariaDisabled = props['aria-disabled'] === true || props['aria-disabled'] === 'true';
         if (loading || ariaDisabled) {
             return (

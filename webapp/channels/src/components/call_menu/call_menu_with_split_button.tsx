@@ -45,6 +45,8 @@ export const CallMenuWithSplitButton = (props: CallMenuButtonProps) => {
     // the primary uses aria-disabled and matching disabled styles instead. It renders the spinner itself, since
     // SplitButton loading would disable the chevron. The tooltip and description expose an unavailable reason to
     // mouse, keyboard, and screen-reader users. Keep the tooltip wrapper mounted regardless of reason to preserve focus.
+    // TODO(compass-design#454): once compass-ui includes #456, pass loading={props.connecting} to Button and drop
+    // asChild, the inner <button> and the hand-placed Spinner: loading then keeps focus and leaves the chevron usable.
     const primary = (
         <WithTooltip
             title={startReason ?? ''}

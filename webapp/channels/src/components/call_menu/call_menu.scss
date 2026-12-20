@@ -29,6 +29,8 @@
 // closes, or with nothing to offer, it ignores clicks but keeps focus, so it is aria-disabled rather than disabled.
 // SplitButton styles only a disabled chevron, so give it the disabled colors it reads from the split button's
 // variables, at rest and on hover or press.
+// TODO(compass-design#454): once compass-ui includes #456, delete this rule: Compass styles an aria-disabled split
+// trigger itself.
 .CallMenu__optionsTrigger[aria-disabled='true'] {
     --button-fg-rest: var(--button-fg-disabled);
     --button-fg-hover: var(--button-fg-disabled);

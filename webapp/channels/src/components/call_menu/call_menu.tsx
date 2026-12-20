@@ -303,6 +303,9 @@ export const CallMenu = (props: Props) => {
     }
 
     // The split button's left half starts Mattermost Calls' call, so without it there is only the icon button.
+    // TODO(compass-design#454): once compass-ui includes #456, the header (isSplitButton) uses the split button even
+    // without Mattermost Calls: its left half aria-disabled with a reason tooltip, its chevron opening the other
+    // plugins' menu. The profile popover keeps the icon button.
     const CallMenuVariant = props.isSplitButton && mattermostCallsPlugin ? CallMenuWithSplitButton : CallMenuWithIconButton;
 
     return (
