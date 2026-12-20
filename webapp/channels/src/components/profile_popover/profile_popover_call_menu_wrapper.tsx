@@ -59,6 +59,7 @@ const ProfilePopoverCallMenuWrapper = ({userId, currentUserId, hide}: Props) => 
 
     return (
         <CallMenu
+            key={userId}
             menuId='profilePopoverStartCallMenu'
             buttonId='startCallButton'
             channel={dmChannel}

@@ -20,9 +20,9 @@ export default function ChannelHeaderCallMenuWrapper() {
     const isDM = Boolean(currentChannel && isDirectChannel(currentChannel));
     const otherUserId = isDM && currentChannel ? getUserIdFromChannelName(currentUserId, currentChannel.name) : undefined;
 
-    // The membership is read on click rather than subscribed to, since it changes with nearly every post.
     const handleStartCall = useCallback((button: CallButtonAction) => {
         if (currentChannel) {
+            // The membership is read on click rather than subscribed to, since it changes with nearly every post.
             button.startCallAction?.(currentChannel, getMyCurrentChannelMembership(store.getState()));
         }
     }, [currentChannel, store]);
