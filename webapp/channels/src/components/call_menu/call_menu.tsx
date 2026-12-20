@@ -23,8 +23,7 @@ import type {CallButtonAction} from 'types/store/plugins';
 import {CallLinkCopyToast, callLinkCopyMessages} from './call_link_copy_toast';
 import type {CallMenuRows} from './call_menu_items';
 import {getOtherPluginItems} from './call_menu_items_other_plugins';
-import {CallMenuWithIconButton} from './call_menu_with_icon_button';
-import {CallMenuWithSplitButton} from './call_menu_with_split_button';
+import {CallMenuWithSplitIconButton} from './call_menu_with_split_icon_button';
 import useCallStatus from './use_call_status';
 import usePhoneCallOptions from './use_phone_call_options';
 import type {DialablePhone} from './use_phone_call_options';
@@ -35,9 +34,6 @@ import './call_menu.scss';
 type Props = {
     menuId: string;
     buttonId: string;
-
-    /** Shows Start call beside a chevron, as in the channel header. Without Mattermost Calls, the icon button shows. */
-    isSplitButton: boolean;
 
     /** The channel whose call the button shows. Missing for a DM that doesn't exist yet. */
     channel?: Channel | null;
@@ -151,7 +147,7 @@ export const CallMenu = (props: Props) => {
     const connecting = callStatus === 'starting' || callStatus === 'joining';
     const canJoin = callStatus === 'joinable' && !channel?.delete_at;
 
-    // Connecting counts as in the call for every row, so Start and Join can't be clicked again meanwhile.
+    // Connecting counts as in the call, so the button gives no reason a call can't be started or joined meanwhile.
     const inCall = connecting || callStatus === 'connected';
 
     // Start call and phone calls are offered only with no call in the channel: not while connecting, in the call, or
@@ -220,9 +216,6 @@ export const CallMenu = (props: Props) => {
     const rows = useMemo((): CallMenuRows => ({
         phones,
         pluginItems,
-        inCall: callStatus === 'connected',
-        onStartCall: canStartNewCall ? handleMattermostCall : undefined,
-        onJoinCall: canJoin ? handleMattermostCall : undefined,
         onPhoneCall: handlePhoneCall,
 
         // A link isn't offered where a call can't be started, such as an archived channel: it couldn't be used.
@@ -231,10 +224,6 @@ export const CallMenu = (props: Props) => {
     }), [
         phones,
         pluginItems,
-        callStatus,
-        canStartNewCall,
-        canJoin,
-        handleMattermostCall,
         handlePhoneCall,
         getCallLink,
         startUnavailableReason,
@@ -284,14 +273,21 @@ export const CallMenu = (props: Props) => {
         label = formatMessage({
             id: 'call_menu.button',
             defaultMessage: 'Start call',
-            description: 'Label of the channel header button that starts a Mattermost call, and the accessible name and tooltip of the profile popover button that opens the call menu.',
+            description: 'Accessible name and tooltip of the call button, in the channel header and profile popover, that starts a Mattermost call.',
         });
     }
 
     // Why the button can't start or join a call, where it would otherwise: the reason a call can't be started, or, for
-    // a call to join, that it is full.
+    // a call to join, that it is full. Without Mattermost Calls, the button has no call of its own, and only the
+    // chevron's other plugins can be used.
     let unavailableReason: string | undefined;
-    if (mattermostCallsPlugin && !inCall && !canJoin) {
+    if (!mattermostCallsPlugin) {
+        unavailableReason = startUnavailableReason ?? formatMessage({
+            id: 'call_menu.unavailable.no_mattermost_calls',
+            defaultMessage: 'Mattermost calls are not available here.',
+            description: 'Why the call button cannot start a call: Mattermost Calls is not installed or is turned off for the channel, so only other calling plugins, such as Zoom, can be used from the menu beside it. Read by screen readers with the call button, and shown as its tooltip.',
+        });
+    } else if (!inCall && !canJoin) {
         unavailableReason = startUnavailableReason;
         if (!unavailableReason && callStatus === 'full') {
             unavailableReason = formatMessage({
@@ -302,21 +298,23 @@ export const CallMenu = (props: Props) => {
         }
     }
 
-    // The split button's left half starts Mattermost Calls' call, so without it there is only the icon button.
-    // TODO(compass-design#454): once compass-ui includes #456, the header (isSplitButton) uses the split button even
-    // without Mattermost Calls: its left half aria-disabled with a reason tooltip, its chevron opening the other
-    // plugins' menu. The profile popover keeps the icon button.
-    const CallMenuVariant = props.isSplitButton && mattermostCallsPlugin ? CallMenuWithSplitButton : CallMenuWithIconButton;
+    let onCall: (() => void) | undefined;
+    if (canJoin || canStartNewCall) {
+        onCall = handleMattermostCall;
+    }
 
     return (
         <span
             ref={setToastAnchor}
             className='CallMenu'
         >
-            <CallMenuVariant
+            <CallMenuWithSplitIconButton
                 menuId={menuId}
                 buttonId={props.buttonId}
                 label={label}
+                onCall={onCall}
+                inCall={callStatus === 'connected'}
+                callOngoing={callStatus === 'connected' || canJoin}
                 disabled={rhsJustClosed}
                 connecting={connecting}
                 startUnavailableReason={unavailableReason}

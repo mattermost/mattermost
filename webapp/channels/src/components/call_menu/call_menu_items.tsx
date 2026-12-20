@@ -7,63 +7,57 @@ import {FormattedMessage} from 'react-intl';
 import CellphoneIcon from '@mattermost/compass-icons/components/cellphone';
 import CogOutlineIcon from '@mattermost/compass-icons/components/cog-outline';
 import LinkVariantIcon from '@mattermost/compass-icons/components/link-variant';
-import PhoneIcon from '@mattermost/compass-icons/components/phone';
-import PhoneInTalkIcon from '@mattermost/compass-icons/components/phone-in-talk';
 
 import * as Menu from 'components/menu';
 
 import type {DialablePhone} from './use_phone_call_options';
 
-// What the call menu offers, and what each row does. Both button menus fill their list from it. A row whose action is
-// missing is left out.
+// What the call menu offers beside the call button, and what each row does. A row whose action is missing is left
+// out. Starting or joining the call is the button's own action, so it has no row.
 export type CallMenuRows = {
     phones: DialablePhone[];
     pluginItems: React.ReactElement[];
-    inCall: boolean;
-
-    // Set only where a call can be started now. Where it can't, as in an archived channel or with a deactivated
-    // user, the menu leaves the Start call row out, and the call button explains why.
-    onStartCall?: () => void;
-    onJoinCall?: () => void;
     onPhoneCall: (phone: DialablePhone) => void;
+
+    // Left out where a call can't be started, as in an archived channel: the link couldn't be used.
     onCopyCallLink?: () => void;
     onOpenCallSettings?: () => void;
 };
 
-// What both button menus take from CallMenu.
+// What the call button takes from CallMenu.
 export type CallMenuButtonProps = {
     menuId: string;
     buttonId: string;
 
     // The call's state as the button names it, such as Start call or Joining call…
     label: string;
+
+    // Starts or joins the call. Missing where the button can do neither now: while connecting, in the call, or where
+    // a call can't be started or joined.
+    onCall?: () => void;
+
+    // This user is in the call, which the button shows as pressed.
+    inCall: boolean;
+
+    // There is a call to be in or join, which rings the button's phone.
+    callOngoing: boolean;
     disabled?: boolean;
     connecting: boolean;
 
-    // Why a call can't be started here, as in an archived channel or with a deactivated user. The button shows it as
-    // its tooltip.
+    // Why the button can't start or join a call, as in an archived channel, with a deactivated user, or without
+    // Mattermost Calls. The button shows it as its tooltip.
     startUnavailableReason?: string;
     rows: CallMenuRows;
 };
 
-// getCallIcon is the call button's phone: ringing once there's a call to be in or join.
-export function getCallIcon(rows: CallMenuRows) {
-    return rows.inCall || rows.onJoinCall ? <PhoneInTalkIcon/> : <PhoneIcon/>;
-}
-
 type MenuListProps = React.ComponentProps<typeof Menu.Container>['menu'];
 
-// getCallMenuListProps is the menu list both button menus open, labelled for the button that opens it.
-export function getCallMenuListProps(menuId: string, ariaLabel: string, rows: CallMenuRows): MenuListProps {
-    // MUI never focuses a disabled row on open. Without this, a menu whose first row is In call, which is disabled,
-    // would open with nothing focused, and the arrow keys would do nothing when that row is the only one. That row
-    // takes focus itself instead, so it is read.
+// getCallMenuListProps is the menu list behind the call button's chevron, labelled for the chevron.
+export function getCallMenuListProps(menuId: string, ariaLabel: string): MenuListProps {
     return {
         id: menuId,
         'aria-label': ariaLabel,
         minWidth: '240px',
-        disabledItemsFocusable: true,
-        autoFocusItem: !rows.inCall,
     };
 }
 
@@ -72,8 +66,8 @@ export function getCallMenuListProps(menuId: string, ariaLabel: string, rows: Ca
  * direct children as its rows and gives the first one focus, which a wrapping component or fragment would swallow.
  */
 export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.ReactElement[] {
-    const {phones, pluginItems, inCall, onStartCall, onJoinCall, onCopyCallLink, onOpenCallSettings} = rows;
-    const hasMattermostItems = Boolean(onStartCall || inCall || onJoinCall || onCopyCallLink);
+    const {phones, pluginItems, onCopyCallLink, onOpenCallSettings} = rows;
+    const hasMattermostItems = Boolean(onCopyCallLink);
     const mattermostHeadingId = `${menuId}-mattermostCallHeading`;
     const mattermostDescribedBy = hasMattermostItems ? mattermostHeadingId : undefined;
     const phoneHeadingId = `${menuId}-phoneCallHeading`;
@@ -99,65 +93,6 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
                     />
                 </span>
             </Menu.Title>,
-        );
-    }
-
-    if (onStartCall) {
-        items.push(
-            <Menu.Item
-                key='startCall'
-                id={`${menuId}-startCall`}
-                aria-describedby={mattermostDescribedBy}
-                leadingElement={<PhoneIcon size={18}/>}
-                labels={
-                    <FormattedMessage
-                        id='call_menu.start_call'
-                        defaultMessage='Start call'
-                        description='Call menu item that starts a Mattermost call in the channel or direct message.'
-                    />
-                }
-                onClick={onStartCall}
-            />,
-        );
-    }
-
-    if (inCall) {
-        items.push(
-            <Menu.Item
-                key='inCall'
-                id={`${menuId}-inCall`}
-                autoFocus={true}
-                disableCloseOnSelect={true}
-                aria-describedby={mattermostDescribedBy}
-                leadingElement={<PhoneInTalkIcon size={18}/>}
-                labels={
-                    <FormattedMessage
-                        id='call_menu.in_call_item'
-                        defaultMessage='In call'
-                        description='Label of the call menu item once the user has started or joined a Mattermost call, including while it still rings the other person.'
-                    />
-                }
-                disabled={true}
-            />,
-        );
-    }
-
-    if (onJoinCall) {
-        items.push(
-            <Menu.Item
-                key='joinCall'
-                id={`${menuId}-joinCall`}
-                aria-describedby={mattermostDescribedBy}
-                leadingElement={<PhoneInTalkIcon size={18}/>}
-                labels={
-                    <FormattedMessage
-                        id='call_menu.join_call_item'
-                        defaultMessage='Join call'
-                        description='Label of the call menu item when a call is already going in the channel and this user has not joined it.'
-                    />
-                }
-                onClick={onJoinCall}
-            />,
         );
     }
 

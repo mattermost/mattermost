@@ -128,11 +128,10 @@ export const callLink = 'https://example.com/team/channels/town-square?join_call
 
 export const dsnPhone: DialablePhone = {fieldId: 'dsn', label: 'DSN', number: '312-555-0174'};
 
-// makeRows is what a button menu offers: nothing unless the test passes rows to show and what they do.
+// makeRows is what the call button's menu offers: nothing unless the test passes rows to show and what they do.
 export const makeRows = (rows: Partial<CallMenuRows> = {}): CallMenuRows => ({
     phones: [],
     pluginItems: [],
-    inCall: false,
     onPhoneCall: jest.fn(),
     ...rows,
 });

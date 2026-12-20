@@ -44,7 +44,6 @@ export default function ChannelHeaderCallMenuWrapper() {
                 key={currentChannel.id}
                 menuId='startCallMenu'
                 buttonId='startCallMenuButton'
-                isSplitButton={true}
                 channel={currentChannel}
                 dmUserId={otherUserId}
                 onStartCall={handleStartCall}

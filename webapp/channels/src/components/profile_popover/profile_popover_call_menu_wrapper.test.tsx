@@ -77,9 +77,10 @@ describe('ProfilePopoverCallMenuWrapper', () => {
     test('shows In call while this user is in the direct-message call', () => {
         renderWrapper(makeState({callButtons, ...inCall}));
 
-        // It only shows a state, and opens the call menu, so it isn't announced as a toggle that pressing would turn off.
+        // As in the channel header, the phone shows the call pressed and ignores clicks.
         const button = screen.getByRole('button', {name: 'In call'});
-        expect(button).not.toHaveAttribute('aria-pressed');
+        expect(button).toHaveAttribute('aria-pressed', 'true');
+        expect(button).toHaveAttribute('aria-disabled', 'true');
     });
 });
 
@@ -94,6 +95,9 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         renderOptions,
     );
 
+    // The phone starts or joins the call, and the chevron beside it opens the menu of other ways to call.
+    const openPopoverMenu = () => userEvent.click(screen.getByRole('button', {name: 'Call options'}));
+
     afterEach(() => {
         jest.restoreAllMocks();
         resetClipboard();
@@ -106,14 +110,13 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
-    test('opens the menu with the other person\'s numbers instead of starting a call', async () => {
+    test('offers the other person\'s numbers behind the chevron, without starting a call', async () => {
         const callButton = makeCallButton();
         renderPopoverButton(makeState({callButtons: [callButton]}));
 
-        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await openPopoverMenu();
 
-        expect(screen.getByRole('menuitem', {name: 'Start call'})).toBeInTheDocument();
-        expect(screen.getByText('Call DSN')).toBeInTheDocument();
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Call DSN312-555-0174']);
         expect(callButton.startCallAction).not.toHaveBeenCalled();
     });
 
@@ -122,7 +125,7 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         const hide = jest.fn();
         renderPopoverButton(makeState({callButtons: [callButton]}), hide);
 
-        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await openPopoverMenu();
         await userEvent.click(screen.getByText('Call DSN'));
 
         await waitFor(() => expect(callButton.startPhoneCallAction).toHaveBeenCalledWith({number: '312-555-0174', userId: otherUser, label: 'DSN', fieldId: 'dsn'}));
@@ -137,7 +140,6 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         renderPopoverButton(state, hide);
 
         await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
-        await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
 
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
         expect(hide).toHaveBeenCalledTimes(1);
@@ -148,7 +150,7 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', dropdownText: 'Audio meeting'});
         renderPopoverButton(makeState({callButtons: [calls, other]}));
 
-        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await openPopoverMenu();
         await userEvent.click(screen.getByRole('menuitem', {name: 'Audio meeting'}));
 
         await waitFor(() => expect(other.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
@@ -166,23 +168,22 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         });
         renderPopoverButton(makeState({callButtons: [calls, old]}));
 
-        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await openPopoverMenu();
 
-        expect(screen.getByRole('menuitem', {name: 'Start call'})).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', {name: 'Call settings'})).toBeInTheDocument();
         expect(screen.queryByText('Old meeting')).not.toBeInTheDocument();
     });
 
-    test('offers Join call when the other person is already in the DM call', async () => {
+    test('joins from the phone when the other person is already in the DM call', async () => {
         const callButton = makeCallButton();
         renderPopoverButton(makeState({callButtons: [callButton], sessions: {[dmChannel.id]: {session1: {user_id: otherUser}}}}));
 
         await userEvent.click(screen.getByRole('button', {name: 'Join call'}));
-        await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
 
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
     });
 
-    test('leaves Start call out of the menu for a deactivated user, and shows the reason as the button\'s tooltip', async () => {
+    test('makes Start call ignore clicks for a deactivated user, and shows the reason as the button\'s tooltip', async () => {
         const callButton = makeStartMenuCallButton();
         renderPopoverButton(makeState({callButtons: [callButton], otherUserDeleteAt: 1}));
 
@@ -190,6 +191,9 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         await userEvent.hover(button);
         expect(await screen.findByRole('tooltip')).toHaveTextContent('Calls are not available with a deactivated user.');
         await userEvent.click(button);
+        expect(callButton.startCallAction).not.toHaveBeenCalled();
+
+        await openPopoverMenu();
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Call settings']);
     });
 
@@ -205,13 +209,13 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         const hide = jest.fn();
         renderPopoverButton(state, hide);
 
-        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await openPopoverMenu();
         expect(createDM).not.toHaveBeenCalled();
         await userEvent.click(screen.getByRole('menuitem', {name: 'Copy call link'}));
         expect(await screen.findByRole('status')).toHaveTextContent('Couldn\'t copy call link');
         expect(callButton.getCallLink).not.toHaveBeenCalled();
 
-        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await openPopoverMenu();
         await userEvent.click(screen.getByRole('menuitem', {name: 'Copy call link'}));
         await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Call link copied'));
         expect(createDM).toHaveBeenCalledWith(currentUser, otherUser);
@@ -230,7 +234,6 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         renderPopoverButton(state);
 
         await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
-        await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
 
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
         expect(createDM).toHaveBeenCalledWith(currentUser, otherUser);
@@ -247,7 +250,6 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         renderPopoverButton(state);
 
         await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
-        await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
 
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
         expect(fetchMember).toHaveBeenCalledWith(dmChannel.id);

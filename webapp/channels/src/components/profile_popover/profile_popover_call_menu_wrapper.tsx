@@ -72,7 +72,6 @@ const ProfilePopoverCallMenuWrapper = ({userId, currentUserId, hide}: Props) => 
         <CallMenu
             menuId='profilePopoverStartCallMenu'
             buttonId='startCallButton'
-            isSplitButton={false}
             channel={dmChannel}
             getDMChannel={getDMChannel}
             dmUserId={userId}

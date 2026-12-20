@@ -14,8 +14,8 @@ import {MenuItem} from './menu_item';
 
 const Trigger = createMenuIconButtonTrigger({size: 'small', padding: 'compact', style: 'inverted', className: 'base-class'});
 
-function menuElement(menuButtonOverrides = {}) {
-    return (
+function renderMenu(menuButtonOverrides = {}) {
+    return renderWithContext(
         <Menu
             menuButton={{
                 id: 'trigger',
@@ -32,12 +32,8 @@ function menuElement(menuButtonOverrides = {}) {
                 labels={<span>{'First item'}</span>}
                 onClick={jest.fn()}
             />
-        </Menu>
+        </Menu>,
     );
-}
-
-function renderMenu(menuButtonOverrides = {}) {
-    return renderWithContext(menuElement(menuButtonOverrides));
 }
 
 describe('createMenuIconButtonTrigger', () => {
@@ -94,34 +90,6 @@ describe('createMenuIconButtonTrigger', () => {
         await userEvent.click(button);
 
         expect(screen.queryByText('First item')).not.toBeInTheDocument();
-    });
-
-    test('while loading, shows a spinner and ignores clicks, but stays reachable by keyboard', async () => {
-        renderMenu({loading: true});
-
-        const button = screen.getByRole('button', {name: 'More options'});
-        expect(button).not.toBeDisabled();
-        expect(button).toHaveAttribute('aria-disabled', 'true');
-        expect(button).toHaveAttribute('aria-busy', 'true');
-        expect(button.querySelector('[class*="spinner"]')).not.toBeNull();
-
-        await userEvent.tab();
-        expect(button).toHaveFocus();
-
-        await userEvent.click(button);
-        expect(screen.queryByText('First item')).not.toBeInTheDocument();
-    });
-
-    test('keeps focus on the same button when loading starts', async () => {
-        const {rerender} = renderMenu();
-        const button = screen.getByRole('button', {name: 'More options'});
-        await userEvent.tab();
-        expect(button).toHaveFocus();
-
-        rerender(menuElement({loading: true}));
-
-        expect(screen.getByRole('button', {name: 'More options'})).toBe(button);
-        expect(button).toHaveFocus();
     });
 
     test('forwards count to IconButton', () => {

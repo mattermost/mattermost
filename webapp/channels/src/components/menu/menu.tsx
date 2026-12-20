@@ -57,7 +57,6 @@ export type MenuButtonComponentProps = ButtonHTMLAttributes<HTMLButtonElement> &
      * native button/div triggers.
      */
     count?: number;
-    loading?: boolean;
 };
 
 type MenuButtonProps = {
@@ -85,12 +84,6 @@ type MenuButtonProps = {
      * Not applied to native button/div triggers.
      */
     count?: number;
-
-    /**
-     * Shows a spinner in place of a Compass IconButton trigger's icon, and makes it ignore clicks while keeping
-     * keyboard focus: it is aria-disabled, not disabled (`menuButton.as`). Not applied to native button/div triggers.
-     */
-    loading?: boolean;
 
     /**
      * Opt-in passthrough for callers that need to inspect or adjust the
@@ -146,19 +139,6 @@ type MenuProps = {
      * focus itself (e.g. keyboard reordering).
      */
     disableRestoreFocus?: boolean;
-
-    /**
-     * When true, the arrow keys also stop on disabled items, so a screen reader can read a disabled
-     * item and what it points to with aria-describedby, such as why it is disabled. Pass
-     * disableCloseOnSelect to such an item so Enter on it doesn't close the menu. MenuItem draws the
-     * menu's focus ring on a focused disabled item, which MUI otherwise leaves without one.
-     *
-     * Turn it on when a disabled item must stay discoverable, as the WAI-ARIA Authoring Practices
-     * recommend for menu items: "Disabled menu items are focusable but cannot be activated."
-     * - https://www.w3.org/WAI/ARIA/apg/patterns/menubar/ (Keyboard Interaction)
-     * - https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols
-     */
-    disabledItemsFocusable?: boolean;
 
     /**
      * When true, hovering the trigger opens the menu, and moving the pointer off both the trigger
@@ -529,7 +509,7 @@ export function Menu(props: Props) {
         }
 
         const isNativeTrigger = MenuButtonComponent === 'button' || MenuButtonComponent === 'div';
-        const customTriggerProps = isNativeTrigger ? undefined : {count: props.menuButton.count, loading: props.menuButton.loading};
+        const customTriggerProps = isNativeTrigger ? undefined : {count: props.menuButton.count};
 
         const triggerElement = (
             <MenuButtonComponent
@@ -754,7 +734,6 @@ export function Menu(props: Props) {
                                             maxWidth: props.menu.maxWidth,
                                         }}
                                         autoFocusItem={(props.menu.autoFocusItem ?? true) && isMenuOpen && !openedByHover}
-                                        disabledItemsFocusable={props.menu.disabledItemsFocusable}
                                         onKeyDown={handleMenuListKeyDown}
                                     >
                                         {props.children}
