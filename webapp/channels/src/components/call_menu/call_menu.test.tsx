@@ -355,10 +355,10 @@ describe('CallMenu', () => {
     });
 
     describe.each([
-        ['the plugin is not installed', {callsInstalled: false}, {}],
-        ['calls are turned off in the channel', {channels: {[dmChannel.id]: {enabled: false}}}, {}],
-        ['the license only allows DM calls and the channel is a group message', {groupCallsAllowed: false}, {channel: groupChannel, dmUserId: undefined}],
-    ])('where Mattermost Calls can\'t run because %s', (_label, stateOptions, props) => {
+        ['the plugin is not installed', {callsInstalled: false}, {}, 'Mattermost Calls is not installed.'],
+        ['calls are turned off in the channel', {channels: {[dmChannel.id]: {enabled: false}}}, {}, 'Mattermost calls are not available here.'],
+        ['the license only allows DM calls and the channel is a group message', {groupCallsAllowed: false}, {channel: groupChannel, dmUserId: undefined}, 'Mattermost calls are not available here.'],
+    ])('where Mattermost Calls can\'t run because %s', (_label, stateOptions, props, reason) => {
         test('makes the phone ignore clicks and say why, keeping the other plugins behind the chevron', async () => {
             const calls = makeStartMenuCallButton();
             const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
@@ -366,7 +366,7 @@ describe('CallMenu', () => {
 
             const button = phone('Start call');
             expect(button).toHaveAttribute('aria-disabled', 'true');
-            expect(button).toHaveAccessibleDescription('Mattermost calls are not available here.');
+            expect(button).toHaveAccessibleDescription(reason);
             await userEvent.click(button);
             expect(onStartCall).not.toHaveBeenCalled();
 

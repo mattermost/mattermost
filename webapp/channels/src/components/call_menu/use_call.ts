@@ -8,7 +8,7 @@ import type {Channel} from '@mattermost/types/channels';
 
 import {getUser} from 'mattermost-redux/selectors/entities/users';
 
-import {canMattermostCallsRunIn, getCallStatus, getMattermostCallsRegisteredCallButtonAction} from 'selectors/calls';
+import {canMattermostCallsRunIn, getCallStatus, getMattermostCallsRegisteredCallButtonAction, isCallsEnabled} from 'selectors/calls';
 
 import type {GlobalState} from 'types/store';
 
@@ -24,6 +24,7 @@ export default function useCall(channel?: Channel | null, dmUserId?: string) {
     const registeredMattermostCalls = useSelector(getMattermostCallsRegisteredCallButtonAction);
     const callsCanRun = useSelector((state: GlobalState) => canMattermostCallsRunIn(state, channel));
     const plugin = callsCanRun ? registeredMattermostCalls : undefined;
+    const callsInstalled = useSelector((state: GlobalState) => isCallsEnabled(state));
 
     // Why a call can't be started here: an archived channel or a deactivated user. It leaves out Start call and phone
     // calls. Join call is still offered with a deactivated user, but not in an archived channel, where the server
@@ -100,14 +101,24 @@ export default function useCall(channel?: Channel | null, dmUserId?: string) {
 
     // Why the control can't start or join a call, where it would otherwise: the reason a call can't be started, or, for
     // a call to join, that it is full. Without Mattermost Calls, there is no call of its own, and only other plugins
-    // can be used.
+    // can be used: either Calls isn't on the server, or it is but can't run in this channel.
     let unavailableReason: string | undefined;
     if (!plugin) {
-        unavailableReason = startUnavailableReason ?? formatMessage({
-            id: 'call_menu.unavailable.no_mattermost_calls',
-            defaultMessage: 'Mattermost calls are not available here.',
-            description: 'Why the call button cannot start a call: Mattermost Calls is not installed or is turned off for the channel, so only other calling plugins, such as Zoom, can be used from the menu beside it. Read by screen readers with the call button, and shown as its tooltip.',
-        });
+        if (startUnavailableReason) {
+            unavailableReason = startUnavailableReason;
+        } else if (callsInstalled) {
+            unavailableReason = formatMessage({
+                id: 'call_menu.unavailable.no_mattermost_calls',
+                defaultMessage: 'Mattermost calls are not available here.',
+                description: 'Why the call button cannot start a call: Mattermost Calls is on the server but cannot be used in this channel, such as when it is turned off for the channel, so only other calling plugins, such as Zoom, can be used from the menu beside it. Read by screen readers with the call button, and shown as its tooltip.',
+            });
+        } else {
+            unavailableReason = formatMessage({
+                id: 'call_menu.unavailable.calls_not_installed',
+                defaultMessage: 'Mattermost Calls is not installed.',
+                description: 'Why the call button cannot start a call: the Mattermost Calls plugin is not installed or enabled on the server, so only other calling plugins, such as Zoom, can be used from the menu beside it. Read by screen readers with the call button, and shown as its tooltip.',
+            });
+        }
     } else if (!inCall && !canJoin) {
         unavailableReason = startUnavailableReason;
         if (!unavailableReason && callStatus === 'full') {

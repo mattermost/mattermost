@@ -20,13 +20,13 @@ type Props = Omit<React.ComponentProps<typeof Menu.Item>, 'labels' | 'leadingEle
 };
 
 /**
- * MattermostCallMenuItem is Mattermost Calls' row in a menu, as the call menu's button is on desktop: Start call, Join
+ * CallMenuItemStartJoinCall is Mattermost Calls' row in a menu, as the call menu's button is on desktop: Start call, Join
  * call, or the call's state while connecting or in it, drawn by Mattermost rather than from the plugin's markup. It
  * can't be chosen when there is no call to start or join, and then says why, if there is a reason. Where Mattermost
  * Calls can't run, it shows nothing. It reads the call's state itself, so it stays current in a menu that copies its
  * rows when it opens, as the mobile one does.
  */
-export default function MattermostCallMenuItem({channel, dmUserId, onStartCall, ...menuItemProps}: Props) {
+export default function CallMenuItemStartJoinCall({channel, dmUserId, onStartCall, ...menuItemProps}: Props) {
     const {plugin, callStatus, canJoin, canStartNewCall, unavailableReason, label} = useCall(channel, dmUserId);
     if (!plugin) {
         return null;

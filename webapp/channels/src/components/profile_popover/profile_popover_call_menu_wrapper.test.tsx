@@ -117,7 +117,7 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         const zoom = makeCallButton(false, {pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
         renderPopoverButton(makeState({callButtons: [zoom], callsInstalled: false}));
 
-        expect(screen.getByRole('button', {name: 'Start call'})).toHaveAccessibleDescription('Mattermost calls are not available here.');
+        expect(screen.getByRole('button', {name: 'Start call'})).toHaveAccessibleDescription('Mattermost Calls is not installed.');
         await userEvent.click(screen.getByRole('button', {name: 'Call options'}));
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Zoom meeting']);
     });
