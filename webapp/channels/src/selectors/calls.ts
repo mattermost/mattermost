@@ -75,10 +75,17 @@ export function isCallsPhoneDialingEnabled(state: GlobalState) {
 }
 
 // getChannelIdForCurrentCall is the channel of this client's own call, connecting or connected, as Calls reads it:
-// its client, else its client state. A call the user is in on another device or tab isn't this client's.
+// its client, else its client state, else, while this client is still connecting, the channel Calls says it connects
+// to. On Desktop the call runs in its own window, so until it has joined that last is the only place the channel is
+// known; Calls older than connectingChannelID doesn't say, and a phone call being placed has no channel. A connected
+// call's channel always wins. A call the user is in on another device or tab isn't this client's.
 export function getChannelIdForCurrentCall(state: GlobalState): string {
     const callsClient = (window as Window & {callsClient?: {channelID?: string}}).callsClient;
-    return callsClient?.channelID || pluginState(state)?.clientStateReducer?.channelID || '';
+    const callsState = pluginState(state);
+    return callsClient?.channelID ||
+        callsState?.clientStateReducer?.channelID ||
+        (isCallsClientConnecting(state) && callsState?.connectingChannelID) ||
+        '';
 }
 
 // isCallsClientConnecting is whether this client is starting or joining a call, which doesn't say which.

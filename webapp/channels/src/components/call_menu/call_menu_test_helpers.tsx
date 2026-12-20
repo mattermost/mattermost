@@ -70,6 +70,9 @@ export type StateOptions = {
     // This client's own call, as Calls keeps it: the channel it is in or connecting to, and whether it connects.
     currentCallChannelId?: string;
     clientConnecting?: boolean;
+
+    // The channel this client is starting or joining a call in, as newer Calls keeps it; left out as older Calls does.
+    connectingChannelId?: string;
     maxCallParticipants?: number;
 };
 
@@ -87,6 +90,7 @@ export const makeState = (opts: StateOptions) => ({
         channels: opts.channels ?? {},
         clientStateReducer: opts.currentCallChannelId ? {channelID: opts.currentCallChannelId} : null,
         clientConnecting: opts.clientConnecting ?? false,
+        ...(opts.connectingChannelId === undefined ? {} : {connectingChannelID: opts.connectingChannelId}),
     },
     plugins: {
         plugins: opts.callsInstalled === false ? {} : {'com.mattermost.calls': {id: 'com.mattermost.calls', version: '1.0.0'}},

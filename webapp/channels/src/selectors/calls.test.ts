@@ -7,7 +7,7 @@ import type {StateOptions} from 'components/call_menu/call_menu_test_helpers';
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction} from 'types/store/plugins';
 
-import {canMattermostCallsRunIn, getCallStatus, getCallsConfig, getCallsPluginId, getMattermostCallsRegisteredCallButtonAction, getOtherPluginsCallButtonAction, isCallsEnabled} from './calls';
+import {canMattermostCallsRunIn, getCallStatus, getCallsConfig, getChannelIdForCurrentCall, getCallsPluginId, getMattermostCallsRegisteredCallButtonAction, getOtherPluginsCallButtonAction, isCallsEnabled} from './calls';
 
 function makeState(pluginId?: string, version = '1.0.0') {
     const state: Record<string, unknown> = {
@@ -148,6 +148,33 @@ describe('selectors/calls', () => {
     // A call going in the DM, as the plugin's own state lists it.
     const callGoing = {calls: {[dmChannel.id]: {id: 'call'}}};
 
+    describe('getChannelIdForCurrentCall', () => {
+        afterEach(() => {
+            delete (window as Window & {callsClient?: unknown}).callsClient;
+        });
+
+        test('is the channel Calls connects to while connecting, when neither its client nor client state has one, as on Desktop', () => {
+            expect(getChannelIdForCurrentCall(callStatusStateFor({clientConnecting: true, connectingChannelId: dmChannel.id}))).toBe(dmChannel.id);
+        });
+
+        test('ignores the channel Calls connects to when it isn\'t connecting', () => {
+            expect(getChannelIdForCurrentCall(callStatusStateFor({clientConnecting: false, connectingChannelId: dmChannel.id}))).toBe('');
+        });
+
+        test('is empty while connecting with Calls that doesn\'t say where, or a phone call with no channel', () => {
+            expect(getChannelIdForCurrentCall(callStatusStateFor({clientConnecting: true}))).toBe('');
+            expect(getChannelIdForCurrentCall(callStatusStateFor({clientConnecting: true, connectingChannelId: ''}))).toBe('');
+        });
+
+        test('prefers the channel of Calls\' client, then its client state, to the one it connects to', () => {
+            const connectingElsewhere = {clientConnecting: true, connectingChannelId: 'other_channel'};
+            expect(getChannelIdForCurrentCall(callStatusStateFor({...connectingElsewhere, currentCallChannelId: dmChannel.id}))).toBe(dmChannel.id);
+
+            (window as Window & {callsClient?: unknown}).callsClient = {channelID: 'client_channel'};
+            expect(getChannelIdForCurrentCall(callStatusStateFor({...connectingElsewhere, currentCallChannelId: dmChannel.id}))).toBe('client_channel');
+        });
+    });
+
     describe('getCallStatus', () => {
         test('is idle without the plugin or a channel', () => {
             const connecting = {clientConnecting: true, currentCallChannelId: dmChannel.id};
@@ -187,6 +214,14 @@ describe('selectors/calls', () => {
                 expect(getCallStatus(callStatusStateFor(connecting), makeCallButton(), dmChannel.id)).toBe('starting');
                 expect(getCallStatus(callStatusStateFor({...connecting, ...sessionOf(currentUserId)}), makeCallButton(), dmChannel.id)).toBe('starting');
                 expect(getCallStatus(callStatusStateFor({...connecting, ...sessionOf(userId)}), makeCallButton(), dmChannel.id)).toBe('joining');
+            });
+
+            test('is starting or joining while Calls connects to the channel only it names, as on Desktop', () => {
+                const connecting = {clientConnecting: true, connectingChannelId: dmChannel.id};
+                expect(getCallStatus(callStatusStateFor(connecting), makeCallButton(), dmChannel.id)).toBe('starting');
+                expect(getCallStatus(callStatusStateFor({...connecting, ...sessionOf(currentUserId)}), makeCallButton(), dmChannel.id)).toBe('starting');
+                expect(getCallStatus(callStatusStateFor({...connecting, ...sessionOf(userId)}), makeCallButton(), dmChannel.id)).toBe('joining');
+                expect(getCallStatus(callStatusStateFor({clientConnecting: true, connectingChannelId: 'other_channel'}), makeCallButton(), dmChannel.id)).toBe('idle');
             });
 
             test('is not connecting in a channel other than the one this client connects to', () => {
