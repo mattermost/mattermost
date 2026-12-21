@@ -41,6 +41,7 @@ export function mapStateToProps(state: GlobalState, ownProps: Props) {
         isCurrentChannelManuallyUnread: isManuallyUnread(state, currentChannelId),
         mfaRequired: checkIfMFARequired(getCurrentUser(state), license, config, ownProps.match.url),
         showTermsOfService,
+        passkeyEnrollmentPromptEnabled: config.PasskeyEnrollmentPrompt === 'after_login',
         customProfileAttributesEnabled: isEnterpriseLicense(license),
     };
 }

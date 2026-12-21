@@ -15942,10 +15942,6 @@
     "translation": "Der Export enthält {{.Provider}}-Benutzer, aber die Anmeldung über {{.Provider}} ist auf diesem Server nicht aktiviert."
   },
   {
-    "id": "app.import.preflight.ldap_id_attribute_empty.error",
-    "translation": "Der Export enthält AD/LDAP-Benutzer, aber die AD/LDAP-Einstellung „Attribut-ID“ ist auf diesem Server nicht festgelegt, sodass sie ihren Verzeichniskonten nicht zugeordnet werden können."
-  },
-  {
     "id": "app.import.validate_user_import_data.invalid_theme.error",
     "translation": "Ungültiges {{.Field}} für Benutzer: Der Wert muss ein Motiv-Objekt in JSON sein."
   },

@@ -8,6 +8,7 @@ import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 
 import {ChevronDownIcon, SyncIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
+import {Radio} from '@mattermost/compass-ui/components/radio';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {FieldVisibility} from '@mattermost/types/properties';
 
@@ -97,28 +98,24 @@ function AttributeAppliesToUserItem({
     const whoCanSetDisabled = disabled || Boolean(whoCanSetLockedTooltip);
     const whoCanSetRadioList = (
         <div className='AttributeAppliesToItem__radioList'>
-            <label className='AttributeAppliesToItem__radioOption'>
-                <input
-                    type='radio'
-                    name='attribute-applies-to-user-who-can-set'
-                    checked={managed === ''}
-                    disabled={whoCanSetDisabled}
-                    onChange={() => onManagedChange?.('')}
-                    data-testid='attributeAppliesToUserWhoCanSet-member'
-                />
+            <Radio
+                name='attribute-applies-to-user-who-can-set'
+                checked={managed === ''}
+                disabled={whoCanSetDisabled}
+                onChange={() => onManagedChange?.('')}
+                data-testid='attributeAppliesToUserWhoCanSet-member'
+            >
                 <FormattedMessage {...messages.whoCanSetMemberLabel}/>
-            </label>
-            <label className='AttributeAppliesToItem__radioOption'>
-                <input
-                    type='radio'
-                    name='attribute-applies-to-user-who-can-set'
-                    checked={managed === 'admin'}
-                    disabled={whoCanSetDisabled}
-                    onChange={() => onManagedChange?.('admin')}
-                    data-testid='attributeAppliesToUserWhoCanSet-admin'
-                />
+            </Radio>
+            <Radio
+                name='attribute-applies-to-user-who-can-set'
+                checked={managed === 'admin'}
+                disabled={whoCanSetDisabled}
+                onChange={() => onManagedChange?.('admin')}
+                data-testid='attributeAppliesToUserWhoCanSet-admin'
+            >
                 <FormattedMessage {...messages.whoCanSetAdminLabel}/>
-            </label>
+            </Radio>
         </div>
     );
 

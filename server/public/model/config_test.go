@@ -339,6 +339,38 @@ func TestAnnouncementSettingsIsValid(t *testing.T) {
 	})
 }
 
+func TestThemeSettingsIsValid(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		light string
+		dark  string
+		errID string
+	}{
+		{"unset", "", "", ""},
+		{"light and dark presets", "quartz", "indigo", ""},
+		{"names are case-insensitive", " Sapphire ", "ONYX", ""},
+		{"dark preset as the light default", "indigo", "onyx", "model.config.is_valid.theme_settings.default_light_theme.app_error"},
+		{"unknown light theme", "default", "", "model.config.is_valid.theme_settings.default_light_theme.app_error"},
+		{"light preset as the dark default", "denim", "quartz", "model.config.is_valid.theme_settings.default_dark_theme.app_error"},
+		{"unknown dark theme", "", "mattermost dark", "model.config.is_valid.theme_settings.default_dark_theme.app_error"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := &Config{}
+			cfg.SetDefaults()
+			cfg.ThemeSettings.DefaultLightTheme = NewPointer(tc.light)
+			cfg.ThemeSettings.DefaultDarkTheme = NewPointer(tc.dark)
+
+			appErr := cfg.IsValid()
+			if tc.errID == "" {
+				require.Nil(t, appErr)
+				return
+			}
+			require.NotNil(t, appErr)
+			require.Equal(t, tc.errID, appErr.Id)
+		})
+	}
+}
+
 func TestFeatureFlagsIsValid(t *testing.T) {
 	t.Run("defaults are valid", func(t *testing.T) {
 		f := &FeatureFlags{}
@@ -452,6 +484,24 @@ func TestServiceSettingsIsValid(t *testing.T) {
 		"DefaultMessageEditor is invalid": {
 			ServiceSettings: ServiceSettings{
 				DefaultMessageEditor: new("wysiwyg"),
+			},
+			ExpectError: true,
+		},
+		"PasskeyEnrollmentPrompt is after_login": {
+			ServiceSettings: ServiceSettings{
+				PasskeyEnrollmentPrompt: new(PasskeyEnrollmentPromptAfterLogin),
+			},
+			ExpectError: false,
+		},
+		"PasskeyEnrollmentPrompt is never": {
+			ServiceSettings: ServiceSettings{
+				PasskeyEnrollmentPrompt: new(PasskeyEnrollmentPromptNever),
+			},
+			ExpectError: false,
+		},
+		"PasskeyEnrollmentPrompt is invalid": {
+			ServiceSettings: ServiceSettings{
+				PasskeyEnrollmentPrompt: new("sometimes"),
 			},
 			ExpectError: true,
 		},
@@ -2584,6 +2634,67 @@ func TestListenAddressIsValidated(t *testing.T) {
 			require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
 		}
 	}
+}
+
+func TestProbeListenAddressIsValidated(t *testing.T) {
+	for _, addr := range []string{"", ":8088", "0.0.0.0:8088", "[::]:8088"} {
+		ss := &ServiceSettings{
+			ListenAddress:      new(":8065"),
+			ProbeListenAddress: new(addr),
+		}
+		ss.SetDefaults(true)
+		require.Nil(t, ss.isValid(), fmt.Sprintf("expected %q to be valid", addr))
+		require.NotNil(t, ss.ProbeListenAddress)
+	}
+
+	for _, addr := range []string{"   ", ":8088 ", " :8088", "8088", "127.0.0.1", "http://127.0.0.1:8088"} {
+		ss := &ServiceSettings{
+			ListenAddress:      new(":8065"),
+			ProbeListenAddress: new(addr),
+		}
+		ss.SetDefaults(true)
+		appErr := ss.isValid()
+		require.NotNil(t, appErr, fmt.Sprintf("expected %q to be invalid", addr))
+		require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
+	}
+
+	ss := &ServiceSettings{ListenAddress: new(":8065")}
+	ss.SetDefaults(true)
+	require.Equal(t, "", *ss.ProbeListenAddress)
+	require.Nil(t, ss.isValid())
+
+	// Ephemeral :0 addresses do not collide.
+	ssZero := &ServiceSettings{
+		ListenAddress:      new("127.0.0.1:0"),
+		ProbeListenAddress: new("127.0.0.1:0"),
+	}
+	ssZero.SetDefaults(true)
+	require.Nil(t, ssZero.isValid())
+
+	// Colliding with ListenAddress is rejected, including zero-padded ports.
+	for _, probeAddr := range []string{":8065", ":08065"} {
+		ssCollide := &ServiceSettings{
+			ListenAddress:      new(":8065"),
+			ProbeListenAddress: new(probeAddr),
+		}
+		ssCollide.SetDefaults(true)
+		appErr := ssCollide.isValid()
+		require.NotNil(t, appErr, fmt.Sprintf("expected %q to collide with :8065", probeAddr))
+		require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
+	}
+
+	// Colliding with MetricsSettings.ListenAddress is rejected only when metrics are enabled.
+	cfg := &Config{}
+	cfg.SetDefaults()
+	*cfg.ServiceSettings.ProbeListenAddress = ":8067"
+	*cfg.MetricsSettings.ListenAddress = ":8067"
+	*cfg.MetricsSettings.Enable = false
+	require.Nil(t, cfg.IsValid())
+
+	*cfg.MetricsSettings.Enable = true
+	appErr := cfg.IsValid()
+	require.NotNil(t, appErr)
+	require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
 }
 
 func TestImageProxySettingsSetDefaults(t *testing.T) {
@@ -5642,6 +5753,18 @@ func TestConfigAccessTagsMapToValidPermissions(t *testing.T) {
 	}
 
 	checkStruct(t, reflect.TypeFor[Config](), "Config")
+}
+
+func TestPasskeySettingsDefaults(t *testing.T) {
+	c := Config{}
+	c.SetDefaults()
+
+	require.NotNil(t, c.ServiceSettings.EnablePasskeyEnrollment)
+	require.False(t, *c.ServiceSettings.EnablePasskeyEnrollment)
+	require.NotNil(t, c.ServiceSettings.PasskeyEnrollmentPrompt)
+	require.Equal(t, PasskeyEnrollmentPromptAfterLogin, *c.ServiceSettings.PasskeyEnrollmentPrompt)
+	require.NotNil(t, c.ServiceSettings.EnablePasskeyLogin)
+	require.False(t, *c.ServiceSettings.EnablePasskeyLogin)
 }
 
 func TestMobileEphemeralModeSettingsDefaults(t *testing.T) {
