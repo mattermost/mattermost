@@ -786,6 +786,7 @@
         "OpenIdAttributeSync": false,
         "SamlResponseXMLLimits": false,
         "WebSocketFrameLimits": false,
-        "ContentTypeHeaderLimit": false
+        "ContentTypeHeaderLimit": false,
+        "PluginEventBus": false
     }
 }
