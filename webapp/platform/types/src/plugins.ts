@@ -188,3 +188,39 @@ export type NewChannelFormResult =
     {status: 'created'; channel: Channel} |
     {status: 'deferred'} |
     {status: 'error'; message: string};
+
+export type PluginV2RiskTier = 'standard' | 'elevated' | 'critical';
+
+export type PluginV2ApprovalState = 'approved' | 'pending' | 'revoked' | 'expired' | 'auto_allowed';
+
+export type PluginV2ApprovalStatus = {
+    plugin_id: string;
+    name?: string;
+    version?: string;
+    installed: boolean;
+    active: boolean;
+    risk_tier: PluginV2RiskTier;
+    permissions_sha256: string;
+    database_tier?: string;
+    isolation_level?: string;
+    scopes: string[];
+    privileged: boolean;
+    privileged_warning?: string;
+    approval_state: PluginV2ApprovalState;
+    allowed: boolean;
+    requires_reapproval: boolean;
+    reason?: string;
+    approved_by?: string;
+    approved_at?: number;
+    expires_at?: number;
+    revoked: boolean;
+    privileged_acknowledged: boolean;
+};
+
+export type PluginV2ApproveRequest = {
+    permissions_sha256?: string;
+    tier?: PluginV2RiskTier;
+    isolation_level?: string;
+    privileged_acknowledged: boolean;
+    expires_at?: number;
+};

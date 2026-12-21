@@ -136,6 +136,7 @@ type Server struct {
 	pluginV2FilterStore            *filters.FilterStore
 	pluginV2Consent                *contract.ConsentEvaluator
 	pluginV2GrantEntries           map[string]registeredEntry
+	pluginV2OnApprovalRevoked      func(pluginID string)
 	pluginV2GatewayBackend         *PluginV2GatewayBackend
 
 	didFinishListen chan struct{}

@@ -87,6 +87,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/utils"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 )
 
@@ -494,6 +495,19 @@ func (ch *Channels) installExtractedPlugin(manifest *model.Manifest, fromPluginD
 		}
 	}
 
+	// For Plugin v2 manifests:
+	// - A new or disabled plugin installs and waits for admin approval at enable.
+	// - An already-enabled plugin whose upgrade widens its permissions gets a
+	//   pending approval record and 403 BEFORE the running version is removed.
+	existingState := ch.cfgSvc.Config().PluginSettings.PluginStates[manifest.Id]
+	isAlreadyEnabled := existingManifest != nil && existingState != nil && existingState.Enable
+	if isAlreadyEnabled {
+		if appErr := ch.checkPluginV2Consent(manifest, "installExtractedPlugin"); appErr != nil {
+			ch.recordPendingPluginV2Approval(manifest)
+			return nil, appErr
+		}
+	}
+
 	if existingManifest != nil {
 		// Return an error if already installed and strategy disallows installation.
 		if installationStrategy == installPluginLocallyOnlyIfNew {
@@ -539,6 +553,13 @@ func (ch *Channels) installExtractedPlugin(manifest *model.Manifest, fromPluginD
 		manifest = updatedManifest
 	}
 
+	if usesPluginV2Permissions(manifest) {
+		ch.srv.SyncPluginV2GrantFromManifest(manifest)
+		if eval := ch.srv.PluginV2ConsentEvaluator(); eval != nil {
+			eval.SetActiveManifest(ManifestPermissionsFromModel(manifest))
+		}
+	}
+
 	// Activate the plugin if enabled.
 	pluginState := ch.cfgSvc.Config().PluginSettings.PluginStates[manifest.Id]
 	if pluginState != nil && pluginState.Enable {
@@ -556,6 +577,56 @@ func (ch *Channels) installExtractedPlugin(manifest *model.Manifest, fromPluginD
 	}
 
 	return manifest, nil
+}
+
+// usesPluginV2Permissions reports whether manifest is subject to Plugin v2 grants and consent.
+func usesPluginV2Permissions(manifest *model.Manifest) bool {
+	return manifest != nil && (manifest.IsV2() || manifest.Permissions != nil)
+}
+
+// recordPendingPluginV2Approval records a pending approval entry so System Console
+// and mmctl show the awaiting-approval permissions_sha256 for an upgraded plugin.
+func (ch *Channels) recordPendingPluginV2Approval(manifest *model.Manifest) {
+	eval := ch.srv.PluginV2ConsentEvaluator()
+	if eval == nil {
+		return
+	}
+	mp := ManifestPermissionsFromModel(manifest)
+	_ = eval.RecordApproval(contract.ApprovalRecord{
+		PluginID:          manifest.Id,
+		PermissionsSHA256: mp.PermissionsSHA256(),
+		State:             contract.ApprovalStatePending,
+		Tier:              contract.ClassifyRiskTier(mp),
+		IsolationLevel:    mp.IsolationLevel,
+		GrantedScopes:     mp.Scopes,
+		ApprovalSource:    "system_console",
+	})
+}
+
+// checkPluginV2Consent evaluates Plugin v2 risk tier and persisted approval before
+// enabling a Plugin v2 manifest or upgrading an already-enabled plugin.
+func (ch *Channels) checkPluginV2Consent(manifest *model.Manifest, where string) *model.AppError {
+	if !usesPluginV2Permissions(manifest) {
+		return nil
+	}
+	dec := ch.srv.EvaluatePluginV2Consent(contract.SurfaceSystemConsole, manifest)
+	if dec.Allowed {
+		return nil
+	}
+	mp := ManifestPermissionsFromModel(manifest)
+	tier := contract.ClassifyRiskTier(mp)
+	sha := mp.PermissionsSHA256()
+	details := fmt.Sprintf("plugin %q requires %s tier consent approval (permissions_sha256=%s): %s",
+		manifest.Id, tier, sha, dec.Reason)
+	if dec.PrivilegedWarning != "" {
+		details += "; " + dec.PrivilegedWarning
+	}
+	return model.NewAppError(where, "app.plugin.consent_required.app_error", map[string]any{
+		"Id":                manifest.Id,
+		"RiskTier":          string(tier),
+		"PermissionsSHA256": sha,
+		"PrivilegedWarning": dec.PrivilegedWarning,
+	}, details, http.StatusForbidden)
 }
 
 // RemovePlugin removes a plugin from all servers.
