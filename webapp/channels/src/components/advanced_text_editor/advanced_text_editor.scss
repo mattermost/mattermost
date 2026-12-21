@@ -349,7 +349,7 @@
         // Breathes while the response streams; hover takes over so the pointer still gets feedback.
         animation: stop-generating-pulse 2.4s ease-in-out infinite;
         background: transparent;
-        color: rgba(var(--center-channel-color-rgb), 0.75);
+        color: var(--button-bg);
         cursor: pointer;
 
         @media (prefers-reduced-motion: reduce) {
@@ -358,8 +358,8 @@
 
         &:hover {
             animation: none;
-            background: rgba(var(--center-channel-color-rgb), 0.08);
-            color: rgba(var(--center-channel-color-rgb), 0.8);
+            background: color-mix(in srgb, var(--button-bg) 12%, transparent);
+            color: var(--button-bg);
         }
 
         &:focus-visible {
@@ -450,7 +450,7 @@
 @keyframes stop-generating-pulse {
     0% {
         background: color-mix(in srgb, var(--button-bg) 4%, transparent);
-        color: rgba(var(--center-channel-color-rgb), 0.75);
+        color: color-mix(in srgb, var(--button-bg) 55%, transparent);
     }
 
     40%,
@@ -462,6 +462,6 @@
     95%,
     100% {
         background: color-mix(in srgb, var(--button-bg) 4%, transparent);
-        color: rgba(var(--center-channel-color-rgb), 0.75);
+        color: color-mix(in srgb, var(--button-bg) 55%, transparent);
     }
 }
