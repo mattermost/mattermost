@@ -1,0 +1,319 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package sdk
+
+import (
+	"bytes"
+	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"database/sql"
+	"database/sql/driver"
+	"encoding/json"
+	"encoding/pem"
+	"io"
+	"log/slog"
+	"math/big"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+)
+
+// Minimal in-memory sql/driver to verify StableDB auto-wiring in sdk.Run without external Postgres.
+var registerStubDriverOnce sync.Once
+
+type stubSQLDriver struct{}
+type stubSQLConn struct{}
+
+func (stubSQLDriver) Open(string) (driver.Conn, error)  { return stubSQLConn{}, nil }
+func (stubSQLConn) Prepare(string) (driver.Stmt, error) { return nil, nil }
+func (stubSQLConn) Close() error                        { return nil }
+func (stubSQLConn) Begin() (driver.Tx, error)           { return nil, nil }
+func (stubSQLConn) Ping(_ context.Context) error        { return nil }
+
+func registerStubSQLDriver() {
+	registerStubDriverOnce.Do(func() {
+		sql.Register("sdk_test_stub", stubSQLDriver{})
+	})
+}
+
+type lifecycleTestPlugin struct {
+	BasePlugin
+
+	mu          sync.Mutex
+	events      []string
+	serverVer   string
+	sawDB       bool
+	sawLogger   bool
+	sawPluginID string
+}
+
+func (p *lifecycleTestPlugin) OnConfigurationChange(_ context.Context) error {
+	p.mu.Lock()
+	p.events = append(p.events, "OnConfigurationChange")
+	p.mu.Unlock()
+	return nil
+}
+
+func (p *lifecycleTestPlugin) OnActivate(ctx context.Context) error {
+	ver, err := p.Gateway().GetServerVersion(ctx)
+	if err != nil {
+		return err
+	}
+	p.mu.Lock()
+	p.events = append(p.events, "OnActivate")
+	p.serverVer = ver
+	p.sawDB = p.DB() != nil && p.DB().Primary() != nil
+	p.sawLogger = p.Logger() != nil
+	p.sawPluginID = p.PluginID()
+	p.mu.Unlock()
+	p.Logger().Info("plugin activated", "version", ver)
+	return nil
+}
+
+func (p *lifecycleTestPlugin) OnDeactivate(_ context.Context) error {
+	p.mu.Lock()
+	p.events = append(p.events, "OnDeactivate")
+	p.mu.Unlock()
+	return nil
+}
+
+func (p *lifecycleTestPlugin) ExecuteCommand(_ context.Context, req *ExecuteCommandRequest) (*ExecuteCommandResponse, error) {
+	return &ExecuteCommandResponse{
+		ResponseType: "ephemeral",
+		Text:         "echo:" + req.Command,
+	}, nil
+}
+
+func (p *lifecycleTestPlugin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusOK)
+	_, _ = io.WriteString(w, "ok:"+r.URL.Path)
+}
+
+func (p *lifecycleTestPlugin) MetricsHandler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, "my_plugin_custom_metric 7\n")
+	})
+}
+
+func TestRun_UDS_FullLifecycle_FromEnv(t *testing.T) {
+	registerStubSQLDriver()
+
+	// Mock Core Gateway server.
+	gwSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, GatewayV2RPCPathPrefix+"GetServerVersion", r.URL.Path)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"version":"10.8.0"}`)
+	}))
+	defer gwSrv.Close()
+
+	dsnFile := filepath.Join(t.TempDir(), "plugin.dsn")
+	require.NoError(t, WriteDSNFile0600(dsnFile, "stub://primary"))
+	udsPath := SocketPathForPlugin(t.TempDir(), "run-uds")
+
+	t.Setenv("MM_PLUGIN_ID", "com.example.demo")
+	t.Setenv("MM_PLUGIN_SOCKET_PATH", udsPath)
+	t.Setenv("MM_PLUGIN_PROBE_ADDR", "127.0.0.1:0")
+	t.Setenv("MM_CORE_GATEWAY_URL", gwSrv.URL)
+	t.Setenv("MM_PLUGIN_DB_DSN_FILE", dsnFile)
+	t.Setenv("MM_PLUGIN_DB_DRIVER", "sdk_test_stub")
+	t.Setenv("MM_PLUGIN_DRAIN_TIMEOUT", "2s")
+
+	plugin := &lifecycleTestPlugin{}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	readyCh := make(chan *Runtime, 1)
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- Run(ctx, plugin,
+			WithLogger(slog.New(slog.NewTextHandler(io.Discard, nil))),
+			WithOnReady(func(rt *Runtime) { readyCh <- rt }),
+		)
+	}()
+
+	var rt *Runtime
+	select {
+	case rt = <-readyCh:
+	case err := <-errCh:
+		t.Fatalf("Run exited unexpectedly: %v", err)
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for sdk.Run ready")
+	}
+
+	require.Equal(t, ModeUDS, rt.Mode)
+	require.Equal(t, udsPath, rt.ListenAddr)
+	require.NotEmpty(t, rt.ProbeAddr)
+
+	// Verify BasePlugin runtime injection & lifecycle ordering.
+	plugin.mu.Lock()
+	require.Equal(t, []string{"OnConfigurationChange", "OnActivate"}, plugin.events)
+	require.Equal(t, "10.8.0", plugin.serverVer)
+	require.True(t, plugin.sawDB)
+	require.True(t, plugin.sawLogger)
+	require.Equal(t, "com.example.demo", plugin.sawPluginID)
+	plugin.mu.Unlock()
+
+	// Probe server: /readyz=200 and custom /metrics from MetricsProvider.
+	resp, err := http.Get("http://" + rt.ProbeAddr + "/readyz")
+	require.NoError(t, err)
+	resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+
+	resp, err = http.Get("http://" + rt.ProbeAddr + "/metrics")
+	require.NoError(t, err)
+	metricsBody, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	require.Contains(t, string(metricsBody), "my_plugin_custom_metric 7")
+
+	// Typed hook invocation over UDS with zero switch boilerplate.
+	cli := NewUDSClient(udsPath)
+	raw, _ := json.Marshal(&ExecuteCommandRequest{Command: "/hello"})
+	out, err := cli.Call(context.Background(), HookExecuteCommand, raw)
+	require.NoError(t, err)
+	var cmdResp ExecuteCommandResponse
+	require.NoError(t, json.Unmarshal(out, &cmdResp))
+	require.Equal(t, "echo:/hello", cmdResp.Text)
+
+	// Graceful shutdown triggers Drain + OnDeactivate.
+	cancel()
+	require.NoError(t, <-errCh)
+
+	plugin.mu.Lock()
+	require.Equal(t, []string{"OnConfigurationChange", "OnActivate", "OnDeactivate"}, plugin.events)
+	plugin.mu.Unlock()
+}
+
+func generateTestMTLSBundle(t *testing.T, serverSAN, clientSAN string) (serverDir, clientDir string) {
+	t.Helper()
+
+	caKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	caTmpl := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "test-ca"},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(time.Hour),
+		IsCA:                  true,
+		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
+		BasicConstraintsValid: true,
+	}
+	caDER, err := x509.CreateCertificate(rand.Reader, caTmpl, caTmpl, &caKey.PublicKey, caKey)
+	require.NoError(t, err)
+	caCert, err := x509.ParseCertificate(caDER)
+	require.NoError(t, err)
+	caPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caDER})
+
+	writeLeaf := func(dir, san string, serial int64) {
+		key, kErr := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		require.NoError(t, kErr)
+		tmpl := &x509.Certificate{
+			SerialNumber: big.NewInt(serial),
+			Subject:      pkix.Name{CommonName: san},
+			DNSNames:     []string{san},
+			IPAddresses:  []net.IP{net.ParseIP("127.0.0.1")},
+			NotBefore:    time.Now().Add(-time.Hour),
+			NotAfter:     time.Now().Add(time.Hour),
+			KeyUsage:     x509.KeyUsageDigitalSignature,
+			ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth, x509.ExtKeyUsageClientAuth},
+		}
+		der, cErr := x509.CreateCertificate(rand.Reader, tmpl, caCert, &key.PublicKey, caKey)
+		require.NoError(t, cErr)
+		keyDER, mErr := x509.MarshalECPrivateKey(key)
+		require.NoError(t, mErr)
+
+		require.NoError(t, os.WriteFile(filepath.Join(dir, CertFileName), pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0600))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, KeyFileName), pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER}), 0600))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, CAFileName), caPEM, 0600))
+	}
+
+	serverDir = t.TempDir()
+	clientDir = t.TempDir()
+	writeLeaf(serverDir, serverSAN, 2)
+	writeLeaf(clientDir, clientSAN, 3)
+	return serverDir, clientDir
+}
+
+type minimalMTLSPlugin struct{}
+
+func (p *minimalMTLSPlugin) MessageWillBePosted(_ context.Context, req *MessageHookRequest) (*MessageHookResponse, error) {
+	return &MessageHookResponse{ModifiedMessage: "mtls:" + req.Message}, nil
+}
+
+func TestRun_MTLS_AutoConfigAndServe(t *testing.T) {
+	serverSAN := "demo-plugin.mattermost.svc"
+	serverDir, clientDir := generateTestMTLSBundle(t, serverSAN, "mm-core.mattermost.svc")
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	readyCh := make(chan *Runtime, 1)
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- Run(ctx, &minimalMTLSPlugin{},
+			WithRunConfig(RunConfig{
+				TLSDir:     serverDir,
+				ListenAddr: "127.0.0.1:0",
+				ProbeAddr:  "disabled",
+				Logger:     slog.New(slog.NewTextHandler(io.Discard, nil)),
+				OnReady:    func(rt *Runtime) { readyCh <- rt },
+			}),
+		)
+	}()
+
+	var rt *Runtime
+	select {
+	case rt = <-readyCh:
+	case err := <-errCh:
+		t.Fatalf("Run exited unexpectedly: %v", err)
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for mTLS sdk.Run ready")
+	}
+
+	require.Equal(t, ModeMTLS, rt.Mode)
+	require.Empty(t, rt.ProbeAddr)
+
+	clientRel, err := NewCertReloader(clientDir)
+	require.NoError(t, err)
+	defer func() { _ = clientRel.Close() }()
+
+	httpCli := &http.Client{
+		Transport: &http.Transport{
+			TLSClientConfig:   clientRel.ClientTLSConfig(serverSAN),
+			ForceAttemptHTTP2: true,
+		},
+	}
+
+	payload, _ := json.Marshal(&MessageHookRequest{Message: "secure"})
+	resp, err := httpCli.Post("https://"+rt.ListenAddr+"/v2/hook/"+HookMessageWillBePosted, "application/json", bytes.NewReader(payload))
+	require.NoError(t, err)
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+
+	var msgResp MessageHookResponse
+	require.NoError(t, json.Unmarshal(body, &msgResp))
+	require.Equal(t, "mtls:secure", msgResp.ModifiedMessage)
+
+	cancel()
+	require.NoError(t, <-errCh)
+}
+
+func TestRun_ValidationErrors(t *testing.T) {
+	require.Error(t, Run(context.Background(), nil))
+
+	err := Run(context.Background(), &minimalMTLSPlugin{}, WithRunConfig(RunConfig{ProbeAddr: "disabled"}))
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "MM_PLUGIN_SOCKET_PATH")
+}

@@ -5,6 +5,26 @@ package sdk
 
 import "encoding/json"
 
+// Hook method names matching PluginHooksService in proto/v2/plugin_v2.proto.
+const (
+	HookMessageWillBePosted           = "MessageWillBePosted"
+	HookMessageWillBeUpdated          = "MessageWillBeUpdated"
+	HookMessageHasBeenPosted          = "MessageHasBeenPosted"
+	HookMessageHasBeenUpdated         = "MessageHasBeenUpdated"
+	HookValidateMessage               = "ValidateMessage"
+	HookExecuteCommand                = "ExecuteCommand"
+	HookEntityLookup                  = "EntityLookup"
+	HookDeliverEvent                  = "DeliverEvent"
+	HookReceiveReplicaEvent           = "ReceiveReplicaEvent"
+	HookOnConfigurationChange         = "OnConfigurationChange"
+	HookOnInstall                     = "OnInstall"
+	HookOnClusterDisable              = "OnClusterDisable"
+	HookChannelWillBeArchived         = "ChannelWillBeArchived"
+	HookChannelWillBeRestored         = "ChannelWillBeRestored"
+	HookPropertyValuesHaveBeenUpdated = "PropertyValuesHaveBeenUpdated"
+	HookGenerateSupportData           = "GenerateSupportData"
+)
+
 // Typed hook wire DTOs matching PluginHooksService in proto/v2/plugin_v2.proto.
 
 type PostSnapshot struct {
@@ -43,6 +63,74 @@ type MessageHookResponse struct {
 	ModifiedProps     map[string]string `json:"modified_props,omitempty"`
 	ModifiedFileIDs   []string          `json:"modified_file_ids,omitempty"`
 	ModifiedPropsJSON json.RawMessage   `json:"modified_props_json,omitempty"`
+}
+
+type ValidationResponse struct {
+	Allow        bool   `json:"allow"`
+	RejectReason string `json:"reject_reason,omitempty"`
+}
+
+type ExecuteCommandRequest struct {
+	TeamID     string `json:"team_id,omitempty"`
+	ChannelID  string `json:"channel_id,omitempty"`
+	UserID     string `json:"user_id,omitempty"`
+	Command    string `json:"command"`
+	ActorToken string `json:"actor_token,omitempty"`
+	RootID     string `json:"root_id,omitempty"`
+	ParentID   string `json:"parent_id,omitempty"`
+	SiteURL    string `json:"site_url,omitempty"`
+}
+
+type ExecuteCommandResponse struct {
+	ResponseType string `json:"response_type,omitempty"`
+	Text         string `json:"text,omitempty"`
+	Username     string `json:"username,omitempty"`
+	IconURL      string `json:"icon_url,omitempty"`
+}
+
+type EntityLookupRequest struct {
+	EntityRef  string `json:"entity_ref"`
+	UserID     string `json:"user_id,omitempty"`
+	ActorToken string `json:"actor_token,omitempty"`
+}
+
+type EntityLookupResponse struct {
+	Found    bool   `json:"found"`
+	Title    string `json:"title,omitempty"`
+	Subtitle string `json:"subtitle,omitempty"`
+	URL      string `json:"url,omitempty"`
+}
+
+type DeliverEventRequest struct {
+	EventID     string          `json:"event_id"`
+	EventType   string          `json:"event_type"`
+	OrderingKey string          `json:"ordering_key,omitempty"`
+	PayloadJSON json.RawMessage `json:"payload_json,omitempty"`
+	CreatedAtMS int64           `json:"created_at_ms,omitempty"`
+}
+
+type DeliverEventResponse struct {
+	Ack          bool   `json:"ack"`
+	ErrorMessage string `json:"error_message,omitempty"`
+}
+
+type ReplicaEvent struct {
+	Topic   string `json:"topic"`
+	Payload []byte `json:"payload,omitempty"`
+}
+
+type ConfigurationChangeRequest struct {
+	PluginID   string          `json:"plugin_id,omitempty"`
+	ConfigJSON json.RawMessage `json:"config_json,omitempty"`
+}
+
+type LifecycleRequest struct {
+	PluginID string `json:"plugin_id,omitempty"`
+	Version  string `json:"version,omitempty"`
+}
+
+type LifecycleResponse struct {
+	ErrorMessage string `json:"error_message,omitempty"`
 }
 
 type ChannelHookRequest struct {
