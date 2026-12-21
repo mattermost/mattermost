@@ -195,6 +195,7 @@ func (a *App) ApprovePluginV2PermissionsFromAPI(ctx context.Context, pluginID, a
 		return nil, model.NewAppError("ApprovePluginV2PermissionsFromAPI", "app.plugin.approvals.save.app_error", nil, err.Error(), http.StatusInternalServerError)
 	}
 	a.Srv().InvalidatePluginV2ConsentCache(pluginID, true)
+	a.ch.syncPluginV2OperatorOnApprovalChange(pluginID)
 	if rt := a.ch.GetPluginRuntime(); rt != nil {
 		rt.V2().runners.allowAnotherSwitch(pluginID)
 	}

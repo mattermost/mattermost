@@ -608,6 +608,70 @@ func (mr *MockClientMockRecorder) DisablePlugin(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DisablePlugin", reflect.TypeOf((*MockClient)(nil).DisablePlugin), ctx, id)
 }
 
+// SuspendPluginFilters mocks base method.
+func (m *MockClient) SuspendPluginFilters(ctx context.Context, id string) (*model.PluginFilterSuspendResponse, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SuspendPluginFilters", ctx, id)
+	ret0, _ := ret[0].(*model.PluginFilterSuspendResponse)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// SuspendPluginFilters indicates an expected call of SuspendPluginFilters.
+func (mr *MockClientMockRecorder) SuspendPluginFilters(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SuspendPluginFilters", reflect.TypeOf((*MockClient)(nil).SuspendPluginFilters), ctx, id)
+}
+
+// GetPluginV2Statuses mocks base method.
+func (m *MockClient) GetPluginV2Statuses(ctx context.Context, pluginID string) ([]*model.PluginV2Diagnostic, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetPluginV2Statuses", ctx, pluginID)
+	ret0, _ := ret[0].([]*model.PluginV2Diagnostic)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetPluginV2Statuses indicates an expected call of GetPluginV2Statuses.
+func (mr *MockClientMockRecorder) GetPluginV2Statuses(ctx, pluginID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPluginV2Statuses", reflect.TypeOf((*MockClient)(nil).GetPluginV2Statuses), ctx, pluginID)
+}
+
+// GetPluginV2DBStatus mocks base method.
+func (m *MockClient) GetPluginV2DBStatus(ctx context.Context, pluginID string) ([]*model.PluginV2DBStatus, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetPluginV2DBStatus", ctx, pluginID)
+	ret0, _ := ret[0].([]*model.PluginV2DBStatus)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetPluginV2DBStatus indicates an expected call of GetPluginV2DBStatus.
+func (mr *MockClientMockRecorder) GetPluginV2DBStatus(ctx, pluginID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPluginV2DBStatus", reflect.TypeOf((*MockClient)(nil).GetPluginV2DBStatus), ctx, pluginID)
+}
+
+// RunPluginV2DBDoctor mocks base method.
+func (m *MockClient) RunPluginV2DBDoctor(ctx context.Context, pluginID string) (*model.PluginV2DBDoctorReport, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RunPluginV2DBDoctor", ctx, pluginID)
+	ret0, _ := ret[0].(*model.PluginV2DBDoctorReport)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// RunPluginV2DBDoctor indicates an expected call of RunPluginV2DBDoctor.
+func (mr *MockClientMockRecorder) RunPluginV2DBDoctor(ctx, pluginID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunPluginV2DBDoctor", reflect.TypeOf((*MockClient)(nil).RunPluginV2DBDoctor), ctx, pluginID)
+}
+
 // DoAPIPost mocks base method.
 func (m *MockClient) DoAPIPost(ctx context.Context, url, data string) (*http.Response, error) {
 	m.ctrl.T.Helper()

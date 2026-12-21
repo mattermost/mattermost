@@ -9,7 +9,7 @@ Synopsis
 ~~~~~~~~
 
 
-List all enabled and disabled plugins installed on your Mattermost server.
+List all enabled and disabled plugins installed on your Mattermost server. Pass --v2 to include Plugin v2 runtime diagnostics (mode, runtime, DB tier, endpoints, health).
 
 ::
 
@@ -21,6 +21,7 @@ Examples
 ::
 
     plugin list
+    plugin list --v2
 
 Options
 ~~~~~~~
@@ -28,6 +29,7 @@ Options
 ::
 
   -h, --help[=true|false]   help for list
+      --v2[=true|false]     Include Plugin v2 runtime diagnostics (mode, runtime, DB tier, endpoints, health)
 
 Options inherited from parent commands
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
