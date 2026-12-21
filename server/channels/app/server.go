@@ -9,6 +9,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -26,6 +27,7 @@ import (
 	"github.com/rs/cors"
 	"golang.org/x/crypto/acme/autocert"
 	"golang.org/x/net/idna"
+	"google.golang.org/grpc"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/pluginapi/cluster"
@@ -76,6 +78,11 @@ import (
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/platform/services/awsmeter"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 	"github.com/mattermost/mattermost/server/v8/platform/services/remotecluster"
 	"github.com/mattermost/mattermost/server/v8/platform/services/sharedchannel"
 	"github.com/mattermost/mattermost/server/v8/platform/services/telemetry"
@@ -104,15 +111,32 @@ type Server struct {
 	// from RootRouter only if the SiteURL contains a /subpath.
 	Router *mux.Router
 
-	Server          *http.Server
-	ListenAddr      *net.TCPAddr
-	ProbeListenAddr *net.TCPAddr
-	RateLimiter     *RateLimiter
+	Server                    *http.Server
+	ListenAddr                *net.TCPAddr
+	ProbeListenAddr           *net.TCPAddr
+	PluginV2GatewayListenAddr *net.TCPAddr
+	RateLimiter               *RateLimiter
 
-	localModeServer      *http.Server
-	probeListenAddr      string
-	probeServer          *http.Server
-	probeDidFinishListen chan struct{}
+	localModeServer                *http.Server
+	probeListenAddr                string
+	probeServer                    *http.Server
+	probeDidFinishListen           chan struct{}
+	pluginV2Mu                     sync.Mutex
+	pluginV2GatewayServer          *grpc.Server
+	pluginV2GatewayHTTPServer      *http.Server
+	pluginV2GatewayDidFinishListen chan struct{}
+	pluginV2CertReloader           *mtls.CertReloader
+	pluginV2Registry               registry.PluginRegistry
+	pluginV2RegistryCloser         io.Closer
+	pluginV2OperatorStore          gateway.OperatorBundleStore
+	pluginV2ScopedGateway          *contract.ScopedGateway
+	pluginV2ActorAuthority         *contract.ActorTokenAuthority
+	pluginV2KV                     contract.DurableKVService
+	pluginV2Leases                 contract.LeaseStore
+	pluginV2FilterStore            *filters.FilterStore
+	pluginV2Consent                *contract.ConsentEvaluator
+	pluginV2ConsentCache           *ConsentDecisionCache
+	pluginV2GatewayBackend         *PluginV2GatewayBackend
 
 	didFinishListen chan struct{}
 
@@ -1057,6 +1081,7 @@ func (s *Server) Shutdown() {
 	s.StopHTTPServer()
 	s.stopProbeServer()
 	s.stopLocalModeServer()
+	s.stopPluginV2Gateway()
 	if s.dbReadiness != nil {
 		s.dbReadiness.Stop()
 	}
@@ -1283,6 +1308,10 @@ func (s *Server) Start() error {
 	// available when plugins activate during channels startup.
 	if err := s.startInterClusterServices(s.License()); err != nil {
 		mlog.Error("Error starting inter-cluster services", mlog.Err(err))
+	}
+
+	if err := s.startPluginV2Gateway(); err != nil {
+		return errors.Wrap(err, "Unable to start plugin v2 gateway")
 	}
 
 	// Start channels.
