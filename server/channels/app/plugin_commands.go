@@ -16,12 +16,29 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 )
 
+// PluginCommandOwner identifies which PluginRuntime adapter registered a slash command
+// so dispatch routes to the owning adapter instead of assuming Mode 1 (go-plugin).
+type PluginCommandOwner string
+
+const (
+	PluginCommandOwnerV1 PluginCommandOwner = "v1"
+	PluginCommandOwnerV2 PluginCommandOwner = "v2"
+)
+
 type PluginCommand struct {
 	Command  *model.Command
 	PluginId string
+	Owner    PluginCommandOwner
 }
 
 func (a *App) RegisterPluginCommand(pluginID string, command *model.Command) error {
+	return a.RegisterPluginCommandWithOwner(pluginID, PluginCommandOwnerV1, command)
+}
+
+func (a *App) RegisterPluginCommandWithOwner(pluginID string, owner PluginCommandOwner, command *model.Command) error {
+	if owner == "" {
+		owner = PluginCommandOwnerV1
+	}
 	if command.Trigger == "" {
 		return errors.New("invalid command")
 	}
@@ -71,6 +88,7 @@ func (a *App) RegisterPluginCommand(pluginID string, command *model.Command) err
 		}
 		if pc.PluginId == pluginID && pc.Command.TeamId == command.TeamId {
 			pc.Command = command
+			pc.Owner = owner
 			return nil
 		}
 		if pc.PluginId != pluginID && (pc.Command.TeamId == "" || command.TeamId == "" || pc.Command.TeamId == command.TeamId) {
@@ -81,6 +99,7 @@ func (a *App) RegisterPluginCommand(pluginID string, command *model.Command) err
 	a.ch.pluginCommands = append(a.ch.pluginCommands, &PluginCommand{
 		Command:  command,
 		PluginId: pluginID,
+		Owner:    owner,
 	})
 	return nil
 }

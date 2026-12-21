@@ -6,6 +6,8 @@ package app
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -28,39 +30,67 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
+const (
+	pluginV2ActorTokenSystemKey = "PluginV2ActorTokenSecret"
+	pluginV2ActorTokenKeyID     = "v1"
+)
+
+type registeredReplicaInfo struct {
+	PluginID          string
+	Version           string
+	PermissionsSHA256 string
+	IsolationLevel    string
+	RegisteredAt      time.Time
+}
+
 // PluginV2GatewayBackend adapts Mattermost Core (*App) to the Plugin v2 Gateway
-// backend interfaces (V2CoreBackend, V2PropertyBackend, V2KVBackend, V2LeaseBackend).
+// backend interfaces (V2CoreBackend, V2PropertyBackend, V2KVBackend, V2LeaseBackend,
+// V2PostAndFileExtBackend, V2PluginAPIExtBackend, V2FilestoreBackend, V2ExtendedGatewayBackend).
 type PluginV2GatewayBackend struct {
 	app         *App
 	scoped      *contract.ScopedGateway
 	kv          contract.DurableKVService
-	leases      *contract.LeaseService
+	leases      contract.LeaseStore
+	cache       contract.CacheService
 	filterStore *filters.FilterStore
 	broadcaster func(ctx context.Context, pluginID, topic string, payload []byte) error
+
+	mu        sync.RWMutex
+	manifests map[string]*model.Manifest
+	replicas  map[string]*registeredReplicaInfo
 }
 
 var (
-	_ gateway.V2CoreBackend           = (*PluginV2GatewayBackend)(nil)
-	_ gateway.V2PropertyBackend       = (*PluginV2GatewayBackend)(nil)
-	_ gateway.V2KVBackend             = (*PluginV2GatewayBackend)(nil)
-	_ gateway.V2LeaseBackend          = (*PluginV2GatewayBackend)(nil)
-	_ gateway.V2PostAndFileExtBackend = (*PluginV2GatewayBackend)(nil)
-	_ gateway.V2PluginAPIExtBackend   = (*PluginV2GatewayBackend)(nil)
-	_ gateway.V2FilestoreBackend      = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2CoreBackend            = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2PropertyBackend        = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2KVBackend              = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2LeaseBackend           = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2PostAndFileExtBackend  = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2PluginAPIExtBackend    = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2FilestoreBackend       = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2ExtendedGatewayBackend = (*PluginV2GatewayBackend)(nil)
 )
 
 // NewPluginV2GatewayBackend constructs a Core production backend for the Plugin v2 Gateway.
-func NewPluginV2GatewayBackend(a *App, scoped *contract.ScopedGateway, kv contract.DurableKVService, leases *contract.LeaseService) *PluginV2GatewayBackend {
+func NewPluginV2GatewayBackend(a *App, scoped *contract.ScopedGateway, kv contract.DurableKVService, leases contract.LeaseStore) *PluginV2GatewayBackend {
 	return &PluginV2GatewayBackend{
 		app:         a,
 		scoped:      scoped,
 		kv:          kv,
 		leases:      leases,
+		cache:       contract.NewLRUCacheService(0, 0, nil, nil),
 		filterStore: filters.NewFilterStore(100),
+		manifests:   make(map[string]*model.Manifest),
+		replicas:    make(map[string]*registeredReplicaInfo),
 	}
 }
 
-// SetFilterStore overrides the FilterStore used for RegisterChannelGuard / UnregisterChannelGuard.
+// SetCacheService overrides the CacheService used for Cache* RPCs.
+func (b *PluginV2GatewayBackend) SetCacheService(c contract.CacheService) {
+	b.cache = c
+}
+
+// SetFilterStore overrides the FilterStore used for RegisterChannelGuard / UnregisterChannelGuard / UpdateHookFilter.
 func (b *PluginV2GatewayBackend) SetFilterStore(fs *filters.FilterStore) {
 	b.filterStore = fs
 }
@@ -70,8 +100,18 @@ func (b *PluginV2GatewayBackend) SetReplicaBroadcaster(fn func(ctx context.Conte
 	b.broadcaster = fn
 }
 
+// SetManifest records a plugin's manifest for secret key sanitization in GetOwnPluginConfig.
+func (b *PluginV2GatewayBackend) SetManifest(m *model.Manifest) {
+	if m == nil || m.Id == "" {
+		return
+	}
+	b.mu.Lock()
+	b.manifests[strings.ToLower(m.Id)] = m
+	b.mu.Unlock()
+}
+
 // PluginV2GatewayHandler returns a V2RPCHandler wired to this App's production Core and Property backends.
-func (a *App) PluginV2GatewayHandler(scoped *contract.ScopedGateway, kv contract.DurableKVService, leases *contract.LeaseService) gateway.V2RPCHandler {
+func (a *App) PluginV2GatewayHandler(scoped *contract.ScopedGateway, kv contract.DurableKVService, leases contract.LeaseStore) gateway.V2RPCHandler {
 	return gateway.NewV2Dispatcher(NewPluginV2GatewayBackend(a, scoped, kv, leases))
 }
 
@@ -82,6 +122,7 @@ func (a *App) PluginV2LegacyAPIHandler() gateway.LegacyAPIHandler {
 			return fn.(plugin.LegacyCallFunc)(ctx, method, payload)
 		}
 		api := NewPluginAPI(a, request.EmptyContext(a.Log()), &model.Manifest{Id: pluginID})
+		api.commandOwner = PluginCommandOwnerV2
 		created := plugin.NewLegacyAPIDispatcher(api)
 		actual, _ := dispatchers.LoadOrStore(pluginID, created)
 		return actual.(plugin.LegacyCallFunc)(ctx, method, payload)
@@ -90,7 +131,7 @@ func (a *App) PluginV2LegacyAPIHandler() gateway.LegacyAPIHandler {
 
 // NewPluginV2GatewayServer constructs a gateway.Server with ServerConfig.V2Handler wired to
 // this App's production V2CoreBackend and V2PropertyBackend (unless cfg.V2Handler is already set).
-func (a *App) NewPluginV2GatewayServer(cfg gateway.ServerConfig, kv contract.DurableKVService, leases *contract.LeaseService) *gateway.Server {
+func (a *App) NewPluginV2GatewayServer(cfg gateway.ServerConfig, kv contract.DurableKVService, leases contract.LeaseStore) *gateway.Server {
 	if cfg.V2Handler == nil {
 		cfg.V2Handler = a.PluginV2GatewayHandler(cfg.ScopedGateway, kv, leases)
 	}
@@ -119,7 +160,282 @@ func (s *registryConsentStore) Check(pluginID string, needsSharedDB bool) error 
 }
 
 func (s *Server) PluginV2Registry() registry.PluginRegistry {
+	s.pluginV2Mu.Lock()
+	defer s.pluginV2Mu.Unlock()
 	return s.pluginV2Registry
+}
+
+func (s *Server) PluginV2ScopedGateway() *contract.ScopedGateway {
+	s.pluginV2Mu.Lock()
+	defer s.pluginV2Mu.Unlock()
+	return s.pluginV2ScopedGateway
+}
+
+func (s *Server) PluginV2ActorAuthority() *contract.ActorTokenAuthority {
+	s.pluginV2Mu.Lock()
+	defer s.pluginV2Mu.Unlock()
+	return s.pluginV2ActorAuthority
+}
+
+func (s *Server) PluginV2FilterStore() *filters.FilterStore {
+	s.pluginV2Mu.Lock()
+	defer s.pluginV2Mu.Unlock()
+	return s.pluginV2FilterStore
+}
+
+func (s *Server) PluginV2CertReloader() *mtls.CertReloader {
+	s.pluginV2Mu.Lock()
+	defer s.pluginV2Mu.Unlock()
+	return s.pluginV2CertReloader
+}
+
+func (s *Server) initPluginV2ActorAuthorityLocked() *contract.ActorTokenAuthority {
+	if s.pluginV2ActorAuthority != nil {
+		return s.pluginV2ActorAuthority
+	}
+
+	var secret []byte
+	if s.Store() != nil && s.Store().System() != nil {
+		if sys, err := s.Store().System().GetByName(pluginV2ActorTokenSystemKey); err == nil && sys != nil && sys.Value != "" {
+			if decoded, decErr := base64.StdEncoding.DecodeString(sys.Value); decErr == nil && len(decoded) >= 32 {
+				secret = decoded
+			}
+		}
+		if len(secret) == 0 {
+			generated := make([]byte, 32)
+			_, _ = rand.Read(generated)
+			encoded := base64.StdEncoding.EncodeToString(generated)
+			if saveErr := s.Store().System().Save(&model.System{
+				Name:  pluginV2ActorTokenSystemKey,
+				Value: encoded,
+			}); saveErr != nil {
+				// Another HA node may have raced and saved the key first; re-read it.
+				if sys, getErr := s.Store().System().GetByName(pluginV2ActorTokenSystemKey); getErr == nil && sys != nil {
+					if decoded, decErr := base64.StdEncoding.DecodeString(sys.Value); decErr == nil && len(decoded) >= 32 {
+						secret = decoded
+					}
+				}
+			} else {
+				secret = generated
+			}
+		}
+	}
+
+	s.pluginV2ActorAuthority = contract.NewActorTokenAuthority(pluginV2ActorTokenKeyID, secret)
+	return s.pluginV2ActorAuthority
+}
+
+// ensurePluginV2Services initializes the shared PostgreSQL-backed KV, Lease, Cache,
+// ActorTokenAuthority, FilterStore, ScopedGateway, and PluginV2GatewayBackend used by
+// both Mode 4 (:8444 mTLS) and Mode 3 (local UDS) plugins.
+func (s *Server) ensurePluginV2Services() error {
+	s.pluginV2Mu.Lock()
+	defer s.pluginV2Mu.Unlock()
+	return s.ensurePluginV2ServicesLocked()
+}
+
+func (s *Server) ensurePluginV2ServicesLocked() error {
+	if s.pluginV2ScopedGateway != nil && s.pluginV2GatewayBackend != nil {
+		return nil
+	}
+
+	authority := s.initPluginV2ActorAuthorityLocked()
+
+	var kv contract.DurableKVService
+	var leases contract.LeaseStore
+	var cacheSvc contract.CacheService
+
+	var masterDB = func() interface{ Ping() error } { return nil }()
+	_ = masterDB
+	if s.Store() != nil && s.Store().GetInternalMasterDB() != nil {
+		db := s.Store().GetInternalMasterDB()
+		initCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+
+		if err := contract.EnsurePGDurableKVTable(initCtx, db); err != nil {
+			return fmt.Errorf("ensure plugin_durable_kv table: %w", err)
+		}
+		if err := contract.EnsurePGLeaseTable(initCtx, db); err != nil {
+			return fmt.Errorf("ensure plugin_leases table: %w", err)
+		}
+		if err := contract.EnsurePGCounterTable(initCtx, db); err != nil {
+			return fmt.Errorf("ensure plugin_cache_counters table: %w", err)
+		}
+		kv = contract.NewPGDurableKVService(db)
+		leases = contract.NewPGLeaseService(db)
+		cacheSvc = contract.NewLRUCacheService(0, 0, db, nil)
+	} else {
+		kv = contract.NewMemoryDurableKVService()
+		leases = contract.NewLeaseService()
+		cacheSvc = contract.NewLRUCacheService(0, 0, nil, nil)
+	}
+
+	filterStore := filters.NewFilterStore(0)
+	scoped := contract.NewScopedGateway(authority, nil, cacheSvc, leases)
+	scoped.SetDurableKV(kv)
+
+	a := New(ServerConnector(s.Channels()))
+	backend := NewPluginV2GatewayBackend(a, scoped, kv, leases)
+	backend.SetCacheService(cacheSvc)
+	backend.SetFilterStore(filterStore)
+
+	s.pluginV2KV = kv
+	s.pluginV2Leases = leases
+	s.pluginV2Cache = cacheSvc
+	s.pluginV2FilterStore = filterStore
+	s.pluginV2ScopedGateway = scoped
+	s.pluginV2GatewayBackend = backend
+
+	if s.pluginV2Registry != nil {
+		for _, entry := range s.pluginV2Registry.List() {
+			s.registerGrantFromRegistryEntryLocked(entry)
+		}
+	}
+	return nil
+}
+
+func (s *Server) registerGrantFromRegistryEntryLocked(entry *registry.PluginEntry) {
+	if s.pluginV2ScopedGateway == nil || entry == nil || entry.PluginID == "" {
+		return
+	}
+	scopes := make(map[string]struct{}, len(entry.Scopes))
+	for _, sc := range entry.Scopes {
+		if trimmed := strings.TrimSpace(sc); trimmed != "" {
+			scopes[trimmed] = struct{}{}
+		}
+	}
+	// Preserve any previously merged scopes/secrets from an installed manifest.
+	var existing *contract.PluginGrant
+	if prev, ok := s.pluginV2ScopedGateway.GetGrant(entry.PluginID); ok {
+		existing = prev
+		for sc := range prev.Scopes {
+			scopes[sc] = struct{}{}
+		}
+	}
+	// Lifecycle handshake is always granted to registered v2 plugins.
+	if entry.ProtocolVersion >= 2 || entry.Runtime == registry.RuntimeNative {
+		scopes["lifecycle:register"] = struct{}{}
+	}
+
+	prefixes := append([]string(nil), entry.AllowedFilestorePrefixes...)
+	if existing != nil && len(prefixes) == 0 {
+		prefixes = append([]string(nil), existing.AllowedFilestorePrefixes...)
+	}
+	qps := entry.QPSLimit
+	if qps <= 0 && existing != nil {
+		qps = existing.QPSLimit
+	}
+	declaredSecrets := contract.NewDeclaredSecretKeys(entry.DeclaredSecretKeys...)
+	if existing != nil {
+		for k := range existing.DeclaredSecretKeys {
+			declaredSecrets[k] = struct{}{}
+		}
+	}
+
+	dbTier := "none"
+	if entry.Privileged {
+		dbTier = "privileged"
+	}
+	scopeSlice := make([]string, 0, len(scopes))
+	for sc := range scopes {
+		scopeSlice = append(scopeSlice, sc)
+	}
+	s.pluginV2ScopedGateway.RegisterGrant(contract.PluginGrant{
+		PluginID:                 entry.PluginID,
+		Scopes:                   scopes,
+		QPSLimit:                 qps,
+		DeclaredSecretKeys:       declaredSecrets,
+		AllowedFilestorePrefixes: prefixes,
+		Manifest: contract.ManifestPermissions{
+			PluginID:     entry.PluginID,
+			Scopes:       scopeSlice,
+			DatabaseTier: dbTier,
+		},
+	})
+}
+
+// SyncPluginV2GrantFromManifest registers or updates a plugin's ScopedGateway grant
+// from its parsed model.Manifest (used for Mode 3 local UDS plugins and installed Mode 4 manifests).
+func (s *Server) SyncPluginV2GrantFromManifest(manifest *model.Manifest) {
+	if manifest == nil || manifest.Id == "" {
+		return
+	}
+	if err := s.ensurePluginV2Services(); err != nil {
+		s.Log().Warn("Failed to ensure plugin v2 services while syncing manifest grant", mlog.String("plugin_id", manifest.Id), mlog.Err(err))
+		return
+	}
+
+	s.pluginV2Mu.Lock()
+	defer s.pluginV2Mu.Unlock()
+
+	if s.pluginV2GatewayBackend != nil {
+		s.pluginV2GatewayBackend.SetManifest(manifest)
+	}
+
+	scopes := make(map[string]struct{})
+	var prefixes []string
+	var qps int
+	var privileged bool
+	var dbTier string
+
+	if manifest.Permissions != nil {
+		for _, sc := range manifest.Permissions.APIScopes {
+			if trimmed := strings.TrimSpace(sc); trimmed != "" {
+				scopes[trimmed] = struct{}{}
+			}
+		}
+		prefixes = append(prefixes, manifest.Permissions.AllowedFilestorePrefixes...)
+		qps = manifest.Permissions.QPSLimit
+		privileged = manifest.Permissions.Privileged
+		dbTier = manifest.Permissions.DatabaseTier
+	}
+	if manifest.IsV2() {
+		scopes["lifecycle:register"] = struct{}{}
+	}
+
+	declaredSecrets := contract.NewDeclaredSecretKeys(manifest.DeclaredSecretKeys()...)
+
+	// Merge with any registry entry scopes/prefixes/limits if present.
+	if s.pluginV2Registry != nil {
+		if entry, ok := s.pluginV2Registry.Get(manifest.Id); ok {
+			for _, sc := range entry.Scopes {
+				if trimmed := strings.TrimSpace(sc); trimmed != "" {
+					scopes[trimmed] = struct{}{}
+				}
+			}
+			if len(prefixes) == 0 {
+				prefixes = append(prefixes, entry.AllowedFilestorePrefixes...)
+			}
+			if qps <= 0 {
+				qps = entry.QPSLimit
+			}
+			for _, k := range entry.DeclaredSecretKeys {
+				if trimmed := strings.TrimSpace(k); trimmed != "" {
+					declaredSecrets[strings.ToLower(trimmed)] = struct{}{}
+				}
+			}
+		}
+	}
+
+	if privileged && dbTier == "" {
+		dbTier = "privileged"
+	}
+	scopeSlice := make([]string, 0, len(scopes))
+	for sc := range scopes {
+		scopeSlice = append(scopeSlice, sc)
+	}
+	s.pluginV2ScopedGateway.RegisterGrant(contract.PluginGrant{
+		PluginID:                 manifest.Id,
+		Scopes:                   scopes,
+		QPSLimit:                 qps,
+		DeclaredSecretKeys:       declaredSecrets,
+		AllowedFilestorePrefixes: prefixes,
+		Manifest: contract.ManifestPermissions{
+			PluginID:     manifest.Id,
+			Scopes:       scopeSlice,
+			DatabaseTier: dbTier,
+		},
+	})
 }
 
 func (s *Server) startPluginV2Gateway() error {
@@ -158,6 +474,25 @@ func (s *Server) startPluginV2Gateway() error {
 		return fmt.Errorf("init plugin v2 gateway tls: %w", err)
 	}
 
+	s.pluginV2Mu.Lock()
+	s.pluginV2Registry = reg
+	s.pluginV2RegistryCloser = regCloser
+	if svcErr := s.ensurePluginV2ServicesLocked(); svcErr != nil {
+		s.pluginV2Registry = nil
+		s.pluginV2RegistryCloser = nil
+		s.pluginV2Mu.Unlock()
+		_ = reloader.Close()
+		if regCloser != nil {
+			_ = regCloser.Close()
+		}
+		return fmt.Errorf("init plugin v2 gateway services: %w", svcErr)
+	}
+	scoped := s.pluginV2ScopedGateway
+	kv := s.pluginV2KV
+	leases := s.pluginV2Leases
+	backend := s.pluginV2GatewayBackend
+	s.pluginV2Mu.Unlock()
+
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		_ = reloader.Close()
@@ -167,17 +502,35 @@ func (s *Server) startPluginV2Gateway() error {
 		return fmt.Errorf("listen plugin v2 gateway on %q: %w", addr, err)
 	}
 
-	leases := contract.NewLeaseService()
-	kv := contract.NewMemoryDurableKVService()
-	scoped := contract.NewScopedGateway(nil, nil, nil, leases)
+	// Sync grants for any registry entry dynamically on reload (e.g., StaticYAMLRegistry fsnotify updates).
+	baseDispatcher := gateway.NewV2Dispatcher(backend)
+	dynamicDispatcher := func(ctx context.Context, pluginID, rpcName, actorToken string, payload []byte) ([]byte, error) {
+		return baseDispatcher(ctx, pluginID, rpcName, actorToken, payload)
+	}
 	gwHandler := New(ServerConnector(s.Channels())).NewPluginV2GatewayServer(gateway.ServerConfig{
 		Registry:      reg,
 		Consent:       &registryConsentStore{reg: reg},
 		ScopedGateway: scoped,
+		V2Handler:     dynamicDispatcher,
 	}, kv, leases)
 
+	// Wrap handler so any newly added registry.yaml entry gets its grant registered before AuthorizeRPC.
+	wrappedHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.TLS != nil && len(r.TLS.PeerCertificates) > 0 && len(r.TLS.PeerCertificates[0].DNSNames) > 0 {
+			san := r.TLS.PeerCertificates[0].DNSNames[0]
+			if entry, ok := reg.LookupBySAN(san); ok {
+				if _, hasGrant := scoped.GetGrant(entry.PluginID); !hasGrant {
+					s.pluginV2Mu.Lock()
+					s.registerGrantFromRegistryEntryLocked(entry)
+					s.pluginV2Mu.Unlock()
+				}
+			}
+		}
+		gwHandler.ServeHTTP(w, r)
+	})
+
 	srv := &http.Server{
-		Handler:           gwHandler,
+		Handler:           wrappedHandler,
 		TLSConfig:         reloader.ServerTLSConfig(),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       90 * time.Second,
@@ -185,12 +538,12 @@ func (s *Server) startPluginV2Gateway() error {
 	}
 
 	done := make(chan struct{})
+	s.pluginV2Mu.Lock()
 	s.PluginV2GatewayListenAddr = ln.Addr().(*net.TCPAddr)
 	s.pluginV2GatewayServer = srv
 	s.pluginV2GatewayDidFinishListen = done
 	s.pluginV2CertReloader = reloader
-	s.pluginV2Registry = reg
-	s.pluginV2RegistryCloser = regCloser
+	s.pluginV2Mu.Unlock()
 
 	s.Log().Info("Plugin v2 gateway is listening", mlog.String("address", ln.Addr().String()))
 
@@ -205,37 +558,123 @@ func (s *Server) startPluginV2Gateway() error {
 }
 
 func (s *Server) stopPluginV2Gateway() {
-	if s.pluginV2GatewayServer != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), TimeToWaitForConnectionsToCloseOnServerShutdown)
-		defer cancel()
-		if err := s.pluginV2GatewayServer.Shutdown(ctx); err != nil {
-			s.Log().Warn("Unable to shutdown plugin v2 gateway", mlog.Err(err))
-		}
-		if s.pluginV2GatewayDidFinishListen != nil {
-			<-s.pluginV2GatewayDidFinishListen
-		}
-		_ = s.pluginV2GatewayServer.Close()
-		s.pluginV2GatewayServer = nil
-		s.pluginV2GatewayDidFinishListen = nil
-	}
-	if s.pluginV2CertReloader != nil {
-		_ = s.pluginV2CertReloader.Close()
-		s.pluginV2CertReloader = nil
-	}
-	if s.pluginV2RegistryCloser != nil {
-		_ = s.pluginV2RegistryCloser.Close()
-		s.pluginV2RegistryCloser = nil
-	}
+	s.pluginV2Mu.Lock()
+	srv := s.pluginV2GatewayServer
+	done := s.pluginV2GatewayDidFinishListen
+	reloader := s.pluginV2CertReloader
+	regCloser := s.pluginV2RegistryCloser
+	s.pluginV2GatewayServer = nil
+	s.pluginV2GatewayDidFinishListen = nil
+	s.pluginV2CertReloader = nil
+	s.pluginV2RegistryCloser = nil
 	s.pluginV2Registry = nil
 	s.PluginV2GatewayListenAddr = nil
+	s.pluginV2Mu.Unlock()
+
+	if srv != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), TimeToWaitForConnectionsToCloseOnServerShutdown)
+		defer cancel()
+		if err := srv.Shutdown(ctx); err != nil {
+			s.Log().Warn("Unable to shutdown plugin v2 gateway", mlog.Err(err))
+		}
+		if done != nil {
+			<-done
+		}
+		_ = srv.Close()
+	}
+	if reloader != nil {
+		_ = reloader.Close()
+	}
+	if regCloser != nil {
+		_ = regCloser.Close()
+	}
 }
 
 func (b *PluginV2GatewayBackend) apiFor(pluginID string) *PluginAPI {
-	return NewPluginAPI(b.app, request.EmptyContext(b.app.Log()), &model.Manifest{Id: pluginID})
+	api := NewPluginAPI(b.app, request.EmptyContext(b.app.Log()), &model.Manifest{Id: pluginID})
+	api.commandOwner = PluginCommandOwnerV2
+	return api
 }
 
+// verifiedActorClaims extracts Core-verified ActorClaims from ctx (populated by gateway.dispatchV2RPC),
+// or verifies the raw actor token from ctx against b.scoped.Authority() when invoked directly.
+func (b *PluginV2GatewayBackend) verifiedActorClaims(ctx context.Context, pluginID string) (*contract.ActorClaims, error) {
+	if claims := gateway.ActorClaimsFromContext(ctx); claims != nil {
+		if claims.PluginID != "" && claims.PluginID != pluginID {
+			return nil, contract.ErrActorTokenPluginMatch
+		}
+		return claims, nil
+	}
+	rawToken := gateway.ActorTokenFromContext(ctx)
+	if rawToken == "" {
+		return nil, nil
+	}
+	if b.scoped == nil || b.scoped.Authority() == nil {
+		return nil, contract.ErrActorTokenInvalidSig
+	}
+	return b.scoped.Authority().Verify(rawToken, pluginID)
+}
+
+// enforceActorUserMatch verifies that if an actor token is present in ctx, the RPC does not
+// spoof a different user_id. When requestedUserID is empty and an actor is present, returns
+// the verified ActingUserID.
+func (b *PluginV2GatewayBackend) enforceActorUserMatch(ctx context.Context, pluginID, requestedUserID string) (string, error) {
+	claims, err := b.verifiedActorClaims(ctx, pluginID)
+	if err != nil {
+		return "", err
+	}
+	if claims == nil {
+		return requestedUserID, nil
+	}
+	if requestedUserID != "" && requestedUserID != claims.ActingUserID {
+		return "", fmt.Errorf("%w: requested user_id %q does not match verified actor %q", contract.ErrScopeDenied, requestedUserID, claims.ActingUserID)
+	}
+	if requestedUserID == "" {
+		return claims.ActingUserID, nil
+	}
+	return requestedUserID, nil
+}
+
+func (b *PluginV2GatewayBackend) declaredSecretKeysFor(pluginID string) map[string]struct{} {
+	out := make(map[string]struct{})
+	lowerID := strings.ToLower(pluginID)
+
+	b.mu.RLock()
+	m := b.manifests[lowerID]
+	b.mu.RUnlock()
+	if m != nil {
+		for _, k := range m.DeclaredSecretKeys() {
+			out[strings.ToLower(k)] = struct{}{}
+		}
+	}
+	if b.app != nil {
+		if env := b.app.GetPluginsEnvironment(); env != nil {
+			if manifests, err := env.Available(); err == nil {
+				for _, bundle := range manifests {
+					if bundle != nil && bundle.Manifest != nil && strings.EqualFold(bundle.Manifest.Id, pluginID) {
+						for _, k := range bundle.Manifest.DeclaredSecretKeys() {
+							out[strings.ToLower(k)] = struct{}{}
+						}
+					}
+				}
+			}
+		}
+	}
+	if b.scoped != nil {
+		if grant, ok := b.scoped.GetGrant(pluginID); ok {
+			for k := range grant.DeclaredSecretKeys {
+				out[strings.ToLower(k)] = struct{}{}
+			}
+		}
+	}
+	return out
+}
+
+// GetOwnPluginConfig returns only the caller plugin's own configuration with v1 secret
+// sanitization (replacing manifest secret:true keys with model.FakeSetting) plus unconditional
+// 403 denial of Core secret config paths and undeclared secret-looking keys.
 func (b *PluginV2GatewayBackend) GetOwnPluginConfig(_ context.Context, pluginID string, req *gateway.V2GetOwnPluginConfigRequest) (*gateway.V2GetOwnPluginConfigResponse, error) {
-	if req != nil && req.PluginID != "" && req.PluginID != pluginID {
+	if req != nil && req.PluginID != "" && !strings.EqualFold(req.PluginID, pluginID) {
 		return nil, fmt.Errorf("%w: plugin %q requested config for %q", contract.ErrCrossPluginDeny, pluginID, req.PluginID)
 	}
 	cfg := b.app.Config()
@@ -251,7 +690,24 @@ func (b *PluginV2GatewayBackend) GetOwnPluginConfig(_ context.Context, pluginID 
 			}
 		}
 	}
-	return &gateway.V2GetOwnPluginConfigResponse{Config: raw}, nil
+
+	declaredSecrets := b.declaredSecretKeysFor(pluginID)
+	filtered := make(map[string]any, len(raw))
+	for k, v := range raw {
+		if contract.IsCoreSecretConfigPath(k) {
+			return nil, fmt.Errorf("%w: %s", contract.ErrConfigSecretDeny, k)
+		}
+		if _, isDeclaredSecret := declaredSecrets[strings.ToLower(k)]; isDeclaredSecret {
+			// Match v1 PluginSettings.Sanitize: mask declared secret settings with model.FakeSetting.
+			filtered[k] = model.FakeSetting
+			continue
+		}
+		if contract.IsSecretConfigKey(k) {
+			return nil, fmt.Errorf("%w: undeclared secret key %s", contract.ErrConfigSecretDeny, k)
+		}
+		filtered[k] = v
+	}
+	return &gateway.V2GetOwnPluginConfigResponse{Config: filtered}, nil
 }
 
 func (b *PluginV2GatewayBackend) GetConfig(_ context.Context, _ string) (*gateway.V2SiteConfigResponse, error) {
@@ -281,10 +737,14 @@ func (b *PluginV2GatewayBackend) GetPost(_ context.Context, pluginID string, req
 	return modelPostToV2(p), nil
 }
 
-func (b *PluginV2GatewayBackend) CreatePost(_ context.Context, pluginID string, req *gateway.V2CreatePostRequest) (*gateway.V2Post, error) {
+func (b *PluginV2GatewayBackend) CreatePost(ctx context.Context, pluginID string, req *gateway.V2CreatePostRequest) (*gateway.V2Post, error) {
+	userID, err := b.enforceActorUserMatch(ctx, pluginID, req.UserID)
+	if err != nil {
+		return nil, err
+	}
 	post := &model.Post{
 		ChannelId: req.ChannelID,
-		UserId:    req.UserID,
+		UserId:    userID,
 		Message:   req.Message,
 		Type:      req.Type,
 		RootId:    req.RootID,
@@ -303,11 +763,15 @@ func (b *PluginV2GatewayBackend) CreatePost(_ context.Context, pluginID string, 
 	return modelPostToV2(created), nil
 }
 
-func (b *PluginV2GatewayBackend) UpdatePost(_ context.Context, pluginID string, req *gateway.V2UpdatePostRequest) (*gateway.V2Post, error) {
+func (b *PluginV2GatewayBackend) UpdatePost(ctx context.Context, pluginID string, req *gateway.V2UpdatePostRequest) (*gateway.V2Post, error) {
+	userID, err := b.enforceActorUserMatch(ctx, pluginID, req.UserID)
+	if err != nil {
+		return nil, err
+	}
 	post := &model.Post{
 		Id:        req.ID,
 		ChannelId: req.ChannelID,
-		UserId:    req.UserID,
+		UserId:    userID,
 		Message:   req.Message,
 		Type:      req.Type,
 		RootId:    req.RootID,
@@ -356,19 +820,29 @@ func (b *PluginV2GatewayBackend) GetPostsForChannel(_ context.Context, pluginID 
 	return modelPostListToV2(pl), nil
 }
 
-// GetFile enforces actor-scoped channel read permission before returning file content
-// (fail-closed: never bypasses membership like privileged FilesReadContent).
-func (b *PluginV2GatewayBackend) GetFile(_ context.Context, pluginID string, req *gateway.V2GetFileRequest) (*gateway.V2GetFileResponse, error) {
-	if req.UserID == "" {
-		return nil, fmt.Errorf("%w: GetFile requires user_id for actor-scoped authorization", contract.ErrScopeDenied)
+// GetFile enforces verified Core-signed actor-token authorization (never trusting plugin-supplied
+// req.UserID) before returning file content. Fails closed with 403 when the actor token is absent,
+// invalid, mismatched, or lacks channel read permission.
+func (b *PluginV2GatewayBackend) GetFile(ctx context.Context, pluginID string, req *gateway.V2GetFileRequest) (*gateway.V2GetFileResponse, error) {
+	claims, err := b.verifiedActorClaims(ctx, pluginID)
+	if err != nil {
+		return nil, err
 	}
+	if claims == nil || claims.ActingUserID == "" {
+		return nil, fmt.Errorf("%w: GetFile requires verified X-MM-Actor-Token", contract.ErrActorTokenRequired)
+	}
+	if req.UserID != "" && req.UserID != claims.ActingUserID {
+		return nil, fmt.Errorf("%w: GetFile user_id %q does not match verified actor %q", contract.ErrScopeDenied, req.UserID, claims.ActingUserID)
+	}
+	actingUserID := claims.ActingUserID
+
 	api := b.apiFor(pluginID)
 	fi, appErr := api.GetFileInfo(req.FileID)
 	if appErr != nil {
 		return nil, appErr
 	}
-	if fi.ChannelId == "" || !api.HasPermissionToChannel(req.UserID, fi.ChannelId, model.PermissionReadChannel) {
-		return nil, fmt.Errorf("%w: user %q lacks read access to file %q", contract.ErrScopeDenied, req.UserID, req.FileID)
+	if fi.ChannelId == "" || !api.HasPermissionToChannel(actingUserID, fi.ChannelId, model.PermissionReadChannel) {
+		return nil, fmt.Errorf("%w: actor %q lacks read access to file %q", contract.ErrScopeDenied, actingUserID, req.FileID)
 	}
 	data, appErr := api.GetFile(req.FileID)
 	if appErr != nil {
@@ -377,7 +851,11 @@ func (b *PluginV2GatewayBackend) GetFile(_ context.Context, pluginID string, req
 	return &gateway.V2GetFileResponse{Data: data}, nil
 }
 
-func (b *PluginV2GatewayBackend) SendEphemeralPost(_ context.Context, pluginID string, req *gateway.V2SendEphemeralPostRequest) (*gateway.V2Post, error) {
+func (b *PluginV2GatewayBackend) SendEphemeralPost(ctx context.Context, pluginID string, req *gateway.V2SendEphemeralPostRequest) (*gateway.V2Post, error) {
+	userID, err := b.enforceActorUserMatch(ctx, pluginID, req.UserID)
+	if err != nil {
+		return nil, err
+	}
 	post := &model.Post{
 		ChannelId: req.ChannelID,
 		Message:   req.Message,
@@ -389,7 +867,7 @@ func (b *PluginV2GatewayBackend) SendEphemeralPost(_ context.Context, pluginID s
 	} else if len(props) > 0 {
 		post.SetProps(props)
 	}
-	sent := b.apiFor(pluginID).SendEphemeralPost(req.UserID, post)
+	sent := b.apiFor(pluginID).SendEphemeralPost(userID, post)
 	return modelPostToV2(sent), nil
 }
 
@@ -449,8 +927,12 @@ func (b *PluginV2GatewayBackend) GetDirectChannel(_ context.Context, pluginID st
 	return modelChannelToV2(ch), nil
 }
 
-func (b *PluginV2GatewayBackend) GetChannelsForTeamForUser(_ context.Context, pluginID string, req *gateway.V2GetChannelsForTeamForUserRequest) (*gateway.V2ChannelsListResponse, error) {
-	chs, appErr := b.apiFor(pluginID).GetChannelsForTeamForUser(req.TeamID, req.UserID, req.IncludeDeleted)
+func (b *PluginV2GatewayBackend) GetChannelsForTeamForUser(ctx context.Context, pluginID string, req *gateway.V2GetChannelsForTeamForUserRequest) (*gateway.V2ChannelsListResponse, error) {
+	userID, err := b.enforceActorUserMatch(ctx, pluginID, req.UserID)
+	if err != nil {
+		return nil, err
+	}
+	chs, appErr := b.apiFor(pluginID).GetChannelsForTeamForUser(req.TeamID, userID, req.IncludeDeleted)
 	if appErr != nil {
 		return nil, appErr
 	}
@@ -469,8 +951,12 @@ func (b *PluginV2GatewayBackend) GetTeam(_ context.Context, pluginID string, req
 	return modelTeamToV2(t), nil
 }
 
-func (b *PluginV2GatewayBackend) GetTeamsForUser(_ context.Context, pluginID string, req *gateway.V2GetTeamsForUserRequest) (*gateway.V2TeamsListResponse, error) {
-	teams, appErr := b.apiFor(pluginID).GetTeamsForUser(req.UserID)
+func (b *PluginV2GatewayBackend) GetTeamsForUser(ctx context.Context, pluginID string, req *gateway.V2GetTeamsForUserRequest) (*gateway.V2TeamsListResponse, error) {
+	userID, err := b.enforceActorUserMatch(ctx, pluginID, req.UserID)
+	if err != nil {
+		return nil, err
+	}
+	teams, appErr := b.apiFor(pluginID).GetTeamsForUser(userID)
 	if appErr != nil {
 		return nil, appErr
 	}
@@ -481,13 +967,21 @@ func (b *PluginV2GatewayBackend) GetTeamsForUser(_ context.Context, pluginID str
 	return &gateway.V2TeamsListResponse{Teams: out}, nil
 }
 
-func (b *PluginV2GatewayBackend) HasPermissionToChannel(_ context.Context, pluginID string, req *gateway.V2HasPermissionToChannelRequest) (*gateway.V2PermissionResponse, error) {
-	allowed := b.apiFor(pluginID).HasPermissionToChannel(req.UserID, req.ChannelID, &model.Permission{Id: req.Permission})
+func (b *PluginV2GatewayBackend) HasPermissionToChannel(ctx context.Context, pluginID string, req *gateway.V2HasPermissionToChannelRequest) (*gateway.V2PermissionResponse, error) {
+	userID, err := b.enforceActorUserMatch(ctx, pluginID, req.UserID)
+	if err != nil {
+		return nil, err
+	}
+	allowed := b.apiFor(pluginID).HasPermissionToChannel(userID, req.ChannelID, &model.Permission{Id: req.Permission})
 	return &gateway.V2PermissionResponse{Allowed: allowed}, nil
 }
 
-func (b *PluginV2GatewayBackend) HasPermissionToTeam(_ context.Context, pluginID string, req *gateway.V2HasPermissionToTeamRequest) (*gateway.V2PermissionResponse, error) {
-	allowed := b.apiFor(pluginID).HasPermissionToTeam(req.UserID, req.TeamID, &model.Permission{Id: req.Permission})
+func (b *PluginV2GatewayBackend) HasPermissionToTeam(ctx context.Context, pluginID string, req *gateway.V2HasPermissionToTeamRequest) (*gateway.V2PermissionResponse, error) {
+	userID, err := b.enforceActorUserMatch(ctx, pluginID, req.UserID)
+	if err != nil {
+		return nil, err
+	}
+	allowed := b.apiFor(pluginID).HasPermissionToTeam(userID, req.TeamID, &model.Permission{Id: req.Permission})
 	return &gateway.V2PermissionResponse{Allowed: allowed}, nil
 }
 
@@ -543,9 +1037,13 @@ func (b *PluginV2GatewayBackend) GetReactions(_ context.Context, pluginID string
 	return &gateway.V2ReactionsListResponse{Reactions: out}, nil
 }
 
-func (b *PluginV2GatewayBackend) AddReaction(_ context.Context, pluginID string, req *gateway.V2Reaction) (*gateway.V2Reaction, error) {
+func (b *PluginV2GatewayBackend) AddReaction(ctx context.Context, pluginID string, req *gateway.V2Reaction) (*gateway.V2Reaction, error) {
+	userID, err := b.enforceActorUserMatch(ctx, pluginID, req.UserID)
+	if err != nil {
+		return nil, err
+	}
 	r, appErr := b.apiFor(pluginID).AddReaction(&model.Reaction{
-		UserId:    req.UserID,
+		UserId:    userID,
 		PostId:    req.PostID,
 		EmojiName: req.EmojiName,
 	})
@@ -854,12 +1352,16 @@ func (b *PluginV2GatewayBackend) GetUserByUsername(_ context.Context, pluginID s
 	return modelUserToV2(u), nil
 }
 
-func (b *PluginV2GatewayBackend) UpdateUser(_ context.Context, pluginID string, req *gateway.V2UpdateUserRequest) (*gateway.V2User, error) {
+func (b *PluginV2GatewayBackend) UpdateUser(ctx context.Context, pluginID string, req *gateway.V2UpdateUserRequest) (*gateway.V2User, error) {
 	if req == nil || req.User == nil {
 		return nil, errors.New("pluginv2: user is required")
 	}
+	userID, err := b.enforceActorUserMatch(ctx, pluginID, req.User.ID)
+	if err != nil {
+		return nil, err
+	}
 	u := &model.User{
-		Id:        req.User.ID,
+		Id:        userID,
 		Username:  req.User.Username,
 		Email:     req.User.Email,
 		FirstName: req.User.FirstName,
@@ -966,6 +1468,241 @@ func (b *PluginV2GatewayBackend) FilesReadContent(_ context.Context, pluginID st
 		return nil, appErr
 	}
 	return &gateway.V2FilesReadContentResponse{Data: data}, nil
+}
+
+// --- V2ExtendedGatewayBackend (12 additional CoreGatewayService RPCs) ---
+
+func (b *PluginV2GatewayBackend) RegisterReplica(_ context.Context, pluginID string, req *gateway.V2RegisterReplicaRequest) (*gateway.V2RegisterReplicaResponse, error) {
+	if req != nil && req.PluginID != "" && !strings.EqualFold(req.PluginID, pluginID) {
+		return nil, fmt.Errorf("%w: replica plugin_id %q does not match caller %q", contract.ErrCrossPluginDeny, req.PluginID, pluginID)
+	}
+	iso := "isolated"
+	if req != nil && strings.TrimSpace(req.IsolationLevel) != "" {
+		iso = strings.TrimSpace(req.IsolationLevel)
+	}
+	if b.app != nil && b.app.Srv() != nil {
+		if reg := b.app.Srv().PluginV2Registry(); reg != nil {
+			if entry, ok := reg.Get(pluginID); ok && entry.LegacySharedDBOptIn {
+				iso = "shared"
+			}
+		}
+	}
+	info := &registeredReplicaInfo{
+		PluginID:       pluginID,
+		IsolationLevel: iso,
+		RegisteredAt:   time.Now().UTC(),
+	}
+	if req != nil {
+		info.Version = req.Version
+		info.PermissionsSHA256 = req.PermissionsSHA256
+	}
+	b.mu.Lock()
+	b.replicas[strings.ToLower(pluginID)] = info
+	b.mu.Unlock()
+	return &gateway.V2RegisterReplicaResponse{
+		Accepted:       true,
+		IsolationLevel: iso,
+	}, nil
+}
+
+func (b *PluginV2GatewayBackend) UpdateHookFilter(ctx context.Context, pluginID string, req *gateway.V2UpdateHookFilterRequest) (*gateway.V2UpdateHookFilterResponse, error) {
+	if b.filterStore == nil {
+		return nil, errors.New("pluginv2: filter store not configured")
+	}
+	if req.HookName == "" {
+		return nil, errors.New("pluginv2: hook_name is required")
+	}
+	newRev, err := b.filterStore.UpdateHookFilter(
+		ctx,
+		pluginID,
+		req.HookName,
+		req.ExpectedRevision,
+		req.ChannelIDs,
+		filters.FailPolicy(req.FailPolicy),
+		nil,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &gateway.V2UpdateHookFilterResponse{NewRevision: newRev}, nil
+}
+
+func (b *PluginV2GatewayBackend) CacheGet(ctx context.Context, pluginID string, req *gateway.V2CacheGetRequest) (*gateway.V2CacheGetResponse, error) {
+	if b.cache == nil {
+		return nil, errors.New("pluginv2: cache service not configured")
+	}
+	val, found, err := b.cache.Get(ctx, registry.PGSlug(pluginID), req.Key)
+	if err != nil {
+		return nil, err
+	}
+	return &gateway.V2CacheGetResponse{Found: found, Value: val}, nil
+}
+
+func (b *PluginV2GatewayBackend) CacheSet(ctx context.Context, pluginID string, req *gateway.V2CacheSetRequest) error {
+	if b.cache == nil {
+		return errors.New("pluginv2: cache service not configured")
+	}
+	return b.cache.Set(ctx, registry.PGSlug(pluginID), req.Key, req.Value, time.Duration(req.TTLSeconds)*time.Second)
+}
+
+func (b *PluginV2GatewayBackend) CacheDelete(ctx context.Context, pluginID string, req *gateway.V2CacheDeleteRequest) error {
+	if b.cache == nil {
+		return errors.New("pluginv2: cache service not configured")
+	}
+	return b.cache.Delete(ctx, registry.PGSlug(pluginID), req.Key)
+}
+
+func (b *PluginV2GatewayBackend) CacheIncrWithTTL(ctx context.Context, pluginID string, req *gateway.V2CacheIncrWithTTLRequest) (*gateway.V2CacheIncrWithTTLResponse, error) {
+	if b.cache == nil {
+		return nil, errors.New("pluginv2: cache service not configured")
+	}
+	val, err := b.cache.IncrWithTTL(ctx, registry.PGSlug(pluginID), req.Key, req.Delta, time.Duration(req.TTLSeconds)*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	return &gateway.V2CacheIncrWithTTLResponse{Value: val}, nil
+}
+
+func (b *PluginV2GatewayBackend) ClusterListNodes(_ context.Context, _ string) (*gateway.V2ClusterNodesResponse, error) {
+	rctx := request.EmptyContext(b.app.Log())
+	infos, err := b.app.GetClusterStatus(rctx)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(infos))
+	for _, info := range infos {
+		if info != nil && info.Id != "" {
+			ids = append(ids, info.Id)
+		}
+	}
+	if len(ids) == 0 {
+		if host, hErr := os.Hostname(); hErr == nil && host != "" {
+			ids = append(ids, host)
+		} else {
+			ids = append(ids, "local")
+		}
+	}
+	return &gateway.V2ClusterNodesResponse{NodeIDs: ids}, nil
+}
+
+func (b *PluginV2GatewayBackend) ChannelsGetAdmins(_ context.Context, _ string, req *gateway.V2ChannelsGetAdminsRequest) (*gateway.V2UserIDsResponse, error) {
+	if req.ChannelID == "" {
+		return nil, errors.New("pluginv2: channel_id is required")
+	}
+	limit := int(req.Limit)
+	if limit <= 0 {
+		limit = 100
+	}
+	if limit > 1000 {
+		limit = 1000
+	}
+	rctx := request.EmptyContext(b.app.Log())
+	admins := make([]string, 0)
+	const pageSize = 200
+	for page := 0; len(admins) < limit; page++ {
+		members, appErr := b.app.GetChannelMembersPage(rctx, req.ChannelID, page, pageSize)
+		if appErr != nil {
+			return nil, appErr
+		}
+		if len(members) == 0 {
+			break
+		}
+		for _, m := range members {
+			if m.SchemeAdmin || strings.Contains(m.Roles, model.ChannelAdminRoleId) {
+				admins = append(admins, m.UserId)
+				if len(admins) >= limit {
+					break
+				}
+			}
+		}
+		if len(members) < pageSize {
+			break
+		}
+	}
+	return &gateway.V2UserIDsResponse{UserIDs: admins}, nil
+}
+
+func (b *PluginV2GatewayBackend) ChannelsGetSchemeRoles(_ context.Context, _ string, req *gateway.V2ChannelsGetSchemeRolesRequest) (*gateway.V2SchemeRolesResponse, error) {
+	if req.ChannelID == "" {
+		return nil, errors.New("pluginv2: channel_id is required")
+	}
+	rctx := request.EmptyContext(b.app.Log())
+	guestRole, userRole, adminRole, appErr := b.app.GetSchemeRolesForChannel(rctx, req.ChannelID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return &gateway.V2SchemeRolesResponse{
+		ChannelUserRole:  userRole,
+		ChannelAdminRole: adminRole,
+		ChannelGuestRole: guestRole,
+	}, nil
+}
+
+func (b *PluginV2GatewayBackend) PostsQueryByProp(_ context.Context, pluginID string, req *gateway.V2PostsQueryByPropRequest) (*gateway.V2PostsListResponse, error) {
+	if req.ChannelID == "" || req.Key == "" {
+		return nil, errors.New("pluginv2: channel_id and key are required")
+	}
+	api := b.apiFor(pluginID)
+	const perPage = 200
+	const maxPages = 10
+	matched := make([]*gateway.V2Post, 0)
+	for page := 0; page < maxPages; page++ {
+		pl, appErr := api.GetPostsForChannel(req.ChannelID, page, perPage)
+		if appErr != nil {
+			return nil, appErr
+		}
+		if pl == nil || len(pl.Order) == 0 {
+			break
+		}
+		for _, id := range pl.Order {
+			p := pl.Posts[id]
+			if p == nil {
+				continue
+			}
+			val, exists := p.GetProps()[req.Key]
+			if exists && fmt.Sprint(val) == req.Value {
+				matched = append(matched, modelPostToV2(p))
+			}
+		}
+		if len(pl.Order) < perPage {
+			break
+		}
+	}
+	return &gateway.V2PostsListResponse{Posts: matched}, nil
+}
+
+func (b *PluginV2GatewayBackend) FilesAttachToPost(_ context.Context, pluginID string, req *gateway.V2FilesAttachToPostRequest) error {
+	if req.FileID == "" || req.PostID == "" || req.ChannelID == "" {
+		return errors.New("pluginv2: file_id, channel_id, and post_id are required")
+	}
+	api := b.apiFor(pluginID)
+	fi, appErr := api.GetFileInfo(req.FileID)
+	if appErr != nil {
+		return appErr
+	}
+	rctx := request.EmptyContext(b.app.Log())
+	return b.app.Srv().Store().FileInfo().AttachToPost(rctx, req.FileID, req.PostID, req.ChannelID, fi.CreatorId)
+}
+
+func (b *PluginV2GatewayBackend) RecordPostDeliveryToPlugins(_ context.Context, pluginID string, req *gateway.V2RecordPostDeliveryRequest) error {
+	if req.PostID == "" {
+		return errors.New("pluginv2: post_id is required")
+	}
+	rec := &model.AuditRecord{
+		EventName: "plugin_v2_post_delivery",
+		Status:    model.AuditStatusSuccess,
+		Actor: model.AuditEventActor{
+			UserId: pluginID,
+		},
+		EventData: model.AuditEventData{
+			Parameters: map[string]any{
+				"post_id":    req.PostID,
+				"plugin_ids": req.PluginIDs,
+			},
+		},
+	}
+	b.apiFor(pluginID).LogAuditRec(rec)
+	return nil
 }
 
 // --- Conversion helpers ---

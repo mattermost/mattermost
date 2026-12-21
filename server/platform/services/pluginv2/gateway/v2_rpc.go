@@ -38,14 +38,19 @@ func dispatchV2RPC(w http.ResponseWriter, r *http.Request, pluginID, rpcName str
 	}
 
 	actorToken := r.Header.Get(ActorTokenHeader)
+	ctx := r.Context()
 	if scoped != nil {
-		if _, _, err := scoped.AuthorizeRPC(pluginID, rpcName, actorToken); err != nil {
+		_, claims, err := scoped.AuthorizeRPC(pluginID, rpcName, actorToken)
+		if err != nil {
 			status := http.StatusForbidden
 			if errors.Is(err, contract.ErrRateLimited) {
 				status = http.StatusTooManyRequests
 			}
 			writeV2Error(w, status, err.Error())
 			return
+		}
+		if claims != nil {
+			ctx = ContextWithActorClaims(ctx, claims)
 		}
 	}
 
@@ -55,14 +60,25 @@ func dispatchV2RPC(w http.ResponseWriter, r *http.Request, pluginID, rpcName str
 		return
 	}
 
-	out, err := handler(r.Context(), pluginID, rpcName, actorToken, body)
+	out, err := handler(ctx, pluginID, rpcName, actorToken, body)
 	if err != nil {
 		status := http.StatusInternalServerError
 		switch {
-		case errors.Is(err, contract.ErrScopeDenied), errors.Is(err, contract.ErrCrossPluginDeny), errors.Is(err, contract.ErrConfigSecretDeny), errors.Is(err, contract.ErrFilestorePrefixDenied):
+		case errors.Is(err, contract.ErrScopeDenied),
+			errors.Is(err, contract.ErrCrossPluginDeny),
+			errors.Is(err, contract.ErrConfigSecretDeny),
+			errors.Is(err, contract.ErrFilestorePrefixDenied),
+			errors.Is(err, contract.ErrActorTokenRequired),
+			errors.Is(err, contract.ErrActorTokenMalformed),
+			errors.Is(err, contract.ErrActorTokenInvalidSig),
+			errors.Is(err, contract.ErrActorTokenExpired),
+			errors.Is(err, contract.ErrActorTokenPluginMatch):
 			status = http.StatusForbidden
-		case errors.Is(err, contract.ErrRateLimited):
+		case errors.Is(err, contract.ErrRateLimited),
+			errors.Is(err, contract.ErrCacheQuotaExceeded):
 			status = http.StatusTooManyRequests
+		case errors.Is(err, contract.ErrCacheTTLExceeded):
+			status = http.StatusBadRequest
 		case errors.Is(err, ErrUnknownV2RPC):
 			status = http.StatusNotFound
 		}
@@ -459,10 +475,22 @@ type V2PostAndFileExtBackend interface {
 }
 
 type actorTokenContextKey struct{}
+type actorClaimsContextKey struct{}
 
-// ActorTokenFromContext extracts the verified X-MM-Actor-Token passed to a V2RPCHandler.
+// ActorTokenFromContext extracts the raw X-MM-Actor-Token passed to a V2RPCHandler.
 func ActorTokenFromContext(ctx context.Context) string {
 	v, _ := ctx.Value(actorTokenContextKey{}).(string)
+	return v
+}
+
+// ContextWithActorClaims attaches verified ActorClaims to ctx.
+func ContextWithActorClaims(ctx context.Context, claims *contract.ActorClaims) context.Context {
+	return context.WithValue(ctx, actorClaimsContextKey{}, claims)
+}
+
+// ActorClaimsFromContext extracts the Core-verified ActorClaims from ctx, or nil if absent.
+func ActorClaimsFromContext(ctx context.Context) *contract.ActorClaims {
+	v, _ := ctx.Value(actorClaimsContextKey{}).(*contract.ActorClaims)
 	return v
 }
 
@@ -806,6 +834,9 @@ func NewV2Dispatcher(b V2CoreBackend) V2RPCHandler {
 				return out, err
 			}
 			if out, handled, err := dispatchV2FilestoreRPC(ctx, b, pluginID, rpcName, payload); handled {
+				return out, err
+			}
+			if out, handled, err := dispatchV2ExtendedRPC(ctx, b, pluginID, rpcName, payload); handled {
 				return out, err
 			}
 			return nil, fmt.Errorf("%w: %s", ErrUnknownV2RPC, rpcName)

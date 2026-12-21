@@ -77,6 +77,8 @@ import (
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/platform/services/awsmeter"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 	"github.com/mattermost/mattermost/server/v8/platform/services/remotecluster"
@@ -117,11 +119,19 @@ type Server struct {
 	probeListenAddr                string
 	probeServer                    *http.Server
 	probeDidFinishListen           chan struct{}
+	pluginV2Mu                     sync.Mutex
 	pluginV2GatewayServer          *http.Server
 	pluginV2GatewayDidFinishListen chan struct{}
 	pluginV2CertReloader           *mtls.CertReloader
 	pluginV2Registry               registry.PluginRegistry
 	pluginV2RegistryCloser         io.Closer
+	pluginV2ScopedGateway          *contract.ScopedGateway
+	pluginV2ActorAuthority         *contract.ActorTokenAuthority
+	pluginV2KV                     contract.DurableKVService
+	pluginV2Leases                 contract.LeaseStore
+	pluginV2Cache                  contract.CacheService
+	pluginV2FilterStore            *filters.FilterStore
+	pluginV2GatewayBackend         *PluginV2GatewayBackend
 
 	didFinishListen chan struct{}
 

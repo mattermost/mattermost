@@ -16,18 +16,20 @@ import (
 )
 
 var (
+	ErrActorTokenRequired    = errors.New("contract: actor token required")
 	ErrActorTokenMalformed   = errors.New("contract: actor token malformed")
 	ErrActorTokenInvalidSig  = errors.New("contract: actor token signature invalid")
 	ErrActorTokenExpired     = errors.New("contract: actor token expired")
 	ErrActorTokenPluginMatch = errors.New("contract: actor token not minted for this plugin")
 )
 
-// ActorClaims binds a Core-minted actor token to a specific plugin, acting user, and expiry.
+// ActorClaims binds a Core-minted actor token to a specific plugin, acting user, request, and expiry.
 type ActorClaims struct {
 	KeyID        string   `json:"kid"`
 	PluginID     string   `json:"pid"`
 	ActingUserID string   `json:"uid"`
 	SessionID    string   `json:"sid,omitempty"`
+	RequestID    string   `json:"rid,omitempty"`
 	Scopes       []string `json:"scp,omitempty"`
 	ExpiresAt    int64    `json:"exp"`
 }
@@ -62,6 +64,11 @@ func (a *ActorTokenAuthority) RotateKey(newKeyID string, secret []byte) {
 }
 
 func (a *ActorTokenAuthority) Mint(pluginID, actingUserID, sessionID string, scopes []string, ttl time.Duration) (string, error) {
+	return a.MintWithRequestID(pluginID, actingUserID, sessionID, "", scopes, ttl)
+}
+
+// MintWithRequestID mints a Core-signed actor token bound to (pluginID, actingUserID, requestID, exp).
+func (a *ActorTokenAuthority) MintWithRequestID(pluginID, actingUserID, sessionID, requestID string, scopes []string, ttl time.Duration) (string, error) {
 	a.mu.RLock()
 	kid := a.activeID
 	key := a.keys[kid]
@@ -73,6 +80,7 @@ func (a *ActorTokenAuthority) Mint(pluginID, actingUserID, sessionID string, sco
 		PluginID:     pluginID,
 		ActingUserID: actingUserID,
 		SessionID:    sessionID,
+		RequestID:    requestID,
 		Scopes:       scopes,
 		ExpiresAt:    now.Add(ttl).Unix(),
 	}

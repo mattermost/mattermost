@@ -693,3 +693,131 @@ func (c *GatewayClient) LeaseRelease(ctx context.Context, key, holderID string) 
 		"holder_id": holderID,
 	}, nil)
 }
+
+type RegisterReplicaRequest struct {
+	PluginID          string `json:"plugin_id,omitempty"`
+	Version           string `json:"version,omitempty"`
+	PermissionsSHA256 string `json:"permissions_sha256,omitempty"`
+	IsolationLevel    string `json:"isolation_level,omitempty"`
+}
+
+type RegisterReplicaResponse struct {
+	Accepted       bool   `json:"accepted"`
+	IsolationLevel string `json:"isolation_level,omitempty"`
+	RejectReason   string `json:"reject_reason,omitempty"`
+}
+
+func (c *GatewayClient) RegisterReplica(ctx context.Context, req *RegisterReplicaRequest) (*RegisterReplicaResponse, error) {
+	var resp RegisterReplicaResponse
+	err := c.CallRPC(ctx, "RegisterReplica", "", req, &resp)
+	return &resp, err
+}
+
+type UpdateHookFilterRequest struct {
+	HookName         string   `json:"hook_name"`
+	ExpectedRevision int64    `json:"expected_revision"`
+	ChannelIDs       []string `json:"channel_ids,omitempty"`
+	FailPolicy       string   `json:"fail_policy,omitempty"`
+}
+
+func (c *GatewayClient) UpdateHookFilter(ctx context.Context, req *UpdateHookFilterRequest) (int64, error) {
+	var resp struct {
+		NewRevision int64 `json:"new_revision"`
+	}
+	err := c.CallRPC(ctx, "UpdateHookFilter", "", req, &resp)
+	return resp.NewRevision, err
+}
+
+func (c *GatewayClient) CacheGet(ctx context.Context, key string) ([]byte, bool, error) {
+	var resp struct {
+		Found bool   `json:"found"`
+		Value []byte `json:"value"`
+	}
+	err := c.CallRPC(ctx, "CacheGet", "", map[string]string{"key": key}, &resp)
+	return resp.Value, resp.Found, err
+}
+
+func (c *GatewayClient) CacheSet(ctx context.Context, key string, val []byte, ttlSeconds int64) error {
+	return c.CallRPC(ctx, "CacheSet", "", map[string]any{
+		"key":         key,
+		"value":       val,
+		"ttl_seconds": ttlSeconds,
+	}, nil)
+}
+
+func (c *GatewayClient) CacheDelete(ctx context.Context, key string) error {
+	return c.CallRPC(ctx, "CacheDelete", "", map[string]string{"key": key}, nil)
+}
+
+func (c *GatewayClient) CacheIncrWithTTL(ctx context.Context, key string, delta, ttlSeconds int64) (int64, error) {
+	var resp struct {
+		Value int64 `json:"value"`
+	}
+	err := c.CallRPC(ctx, "CacheIncrWithTTL", "", map[string]any{
+		"key":         key,
+		"delta":       delta,
+		"ttl_seconds": ttlSeconds,
+	}, &resp)
+	return resp.Value, err
+}
+
+func (c *GatewayClient) ClusterListNodes(ctx context.Context) ([]string, error) {
+	var resp struct {
+		NodeIDs []string `json:"node_ids"`
+	}
+	err := c.CallRPC(ctx, "ClusterListNodes", "", map[string]any{}, &resp)
+	return resp.NodeIDs, err
+}
+
+func (c *GatewayClient) ChannelsGetAdmins(ctx context.Context, actorToken, channelID string, limit int32) ([]string, error) {
+	var resp struct {
+		UserIDs []string `json:"user_ids"`
+	}
+	err := c.CallRPC(ctx, "ChannelsGetAdmins", actorToken, map[string]any{
+		"channel_id": channelID,
+		"limit":      limit,
+	}, &resp)
+	return resp.UserIDs, err
+}
+
+type SchemeRoles struct {
+	ChannelUserRole  string `json:"channel_user_role"`
+	ChannelAdminRole string `json:"channel_admin_role"`
+	ChannelGuestRole string `json:"channel_guest_role"`
+}
+
+func (c *GatewayClient) ChannelsGetSchemeRoles(ctx context.Context, actorToken, channelID, teamID string) (*SchemeRoles, error) {
+	var resp SchemeRoles
+	err := c.CallRPC(ctx, "ChannelsGetSchemeRoles", actorToken, map[string]string{
+		"channel_id": channelID,
+		"team_id":    teamID,
+	}, &resp)
+	return &resp, err
+}
+
+func (c *GatewayClient) PostsQueryByProp(ctx context.Context, actorToken, channelID, key, value string) ([]*Post, error) {
+	var resp struct {
+		Posts []*Post `json:"posts"`
+	}
+	err := c.CallRPC(ctx, "PostsQueryByProp", actorToken, map[string]string{
+		"channel_id": channelID,
+		"key":        key,
+		"value":      value,
+	}, &resp)
+	return resp.Posts, err
+}
+
+func (c *GatewayClient) FilesAttachToPost(ctx context.Context, actorToken, fileID, channelID, postID string) error {
+	return c.CallRPC(ctx, "FilesAttachToPost", actorToken, map[string]string{
+		"file_id":    fileID,
+		"channel_id": channelID,
+		"post_id":    postID,
+	}, nil)
+}
+
+func (c *GatewayClient) RecordPostDeliveryToPlugins(ctx context.Context, postID string, pluginIDs []string) error {
+	return c.CallRPC(ctx, "RecordPostDeliveryToPlugins", "", map[string]any{
+		"post_id":    postID,
+		"plugin_ids": pluginIDs,
+	}, nil)
+}

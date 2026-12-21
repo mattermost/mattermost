@@ -141,7 +141,7 @@ func IsCoreSecretConfigPath(key string) bool {
 func IsSecretConfigKey(key string) bool {
 	lower := strings.ToLower(key)
 	for _, secret := range []string{
-		"datasource", "password", "secret", "encryptkey", "privatekey", "token", "apikey",
+		"datasource", "password", "secret", "encryptkey", "encrypt_key", "privatekey", "private_key", "token", "apikey", "api_key",
 	} {
 		if strings.Contains(lower, secret) {
 			return true
@@ -249,7 +249,7 @@ type ScopedGateway struct {
 	consent   *ConsentEvaluator
 	cache     CacheService
 	kv        DurableKVService
-	leases    *LeaseService
+	leases    LeaseStore
 
 	mu             sync.RWMutex
 	grants         map[string]*PluginGrant
@@ -257,7 +257,7 @@ type ScopedGateway struct {
 	throttledTotal atomic.Int64
 }
 
-func NewScopedGateway(authority *ActorTokenAuthority, consent *ConsentEvaluator, cache CacheService, leases *LeaseService) *ScopedGateway {
+func NewScopedGateway(authority *ActorTokenAuthority, consent *ConsentEvaluator, cache CacheService, leases LeaseStore) *ScopedGateway {
 	return &ScopedGateway{
 		authority: authority,
 		consent:   consent,
@@ -268,12 +268,34 @@ func NewScopedGateway(authority *ActorTokenAuthority, consent *ConsentEvaluator,
 	}
 }
 
+func (g *ScopedGateway) Authority() *ActorTokenAuthority {
+	return g.authority
+}
+
 func (g *ScopedGateway) RegisterGrant(grant PluginGrant) {
 	if grant.QPSLimit <= 0 {
 		grant.QPSLimit = 1000
 	}
 	g.mu.Lock()
 	g.grants[grant.PluginID] = &grant
+	g.mu.Unlock()
+}
+
+func (g *ScopedGateway) GetGrant(pluginID string) (*PluginGrant, bool) {
+	g.mu.RLock()
+	grant, ok := g.grants[pluginID]
+	g.mu.RUnlock()
+	if !ok {
+		return nil, false
+	}
+	cp := *grant
+	return &cp, true
+}
+
+func (g *ScopedGateway) RemoveGrant(pluginID string) {
+	g.mu.Lock()
+	delete(g.grants, pluginID)
+	delete(g.qps, pluginID)
 	g.mu.Unlock()
 }
 
@@ -322,7 +344,10 @@ func (g *ScopedGateway) AuthorizeRPC(pluginID, rpcName, actorToken string) (*Plu
 	}
 
 	var claims *ActorClaims
-	if actorToken != "" && g.authority != nil {
+	if actorToken != "" {
+		if g.authority == nil {
+			return nil, nil, ErrActorTokenInvalidSig
+		}
 		var err error
 		claims, err = g.authority.Verify(actorToken, pluginID)
 		if err != nil {

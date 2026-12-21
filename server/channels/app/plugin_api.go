@@ -26,11 +26,12 @@ import (
 )
 
 type PluginAPI struct {
-	id       string
-	app      *App
-	ctx      request.CTX
-	logger   mlog.Sugar
-	manifest *model.Manifest
+	id           string
+	app          *App
+	ctx          request.CTX
+	logger       mlog.Sugar
+	manifest     *model.Manifest
+	commandOwner PluginCommandOwner
 }
 
 func NewPluginAPI(a *App, rctx request.CTX, manifest *model.Manifest) *PluginAPI {
@@ -92,7 +93,7 @@ func (api *PluginAPI) LoadPluginConfiguration(dest any) error {
 }
 
 func (api *PluginAPI) RegisterCommand(command *model.Command) error {
-	return api.app.RegisterPluginCommand(api.id, command)
+	return api.app.RegisterPluginCommandWithOwner(api.id, api.commandOwner, command)
 }
 
 func (api *PluginAPI) RegisterEntityType(t *model.EntityType) *model.AppError {

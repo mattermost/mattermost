@@ -40,6 +40,13 @@ type PluginEntry struct {
 	PrivilegedApproved  bool                    `yaml:"privileged_approved,omitempty" json:"privilegedApproved,omitempty"`
 	ManagedBy           string                  `yaml:"managed_by,omitempty" json:"managedBy,omitempty"` // "gitops" | "console"
 
+	// Plugin v2 Gateway grant declarations (populated from registry.yaml / MattermostPlugin CR).
+	Scopes                   []string `yaml:"scopes,omitempty" json:"scopes,omitempty"`
+	AllowedFilestorePrefixes []string `yaml:"allowed_filestore_prefixes,omitempty" json:"allowed_filestore_prefixes,omitempty"`
+	QPSLimit                 int      `yaml:"qps_limit,omitempty" json:"qps_limit,omitempty"`
+	Hooks                    []string `yaml:"hooks,omitempty" json:"hooks,omitempty"`
+	DeclaredSecretKeys       []string `yaml:"declared_secret_keys,omitempty" json:"declared_secret_keys,omitempty"`
+
 	// Derived canonical identity fields populated on load/upsert.
 	DNSSlug string `yaml:"-" json:"dns_slug"`
 	PGSlug  string `yaml:"-" json:"pg_slug"`
@@ -93,7 +100,11 @@ func buildSnapshot(entries []PluginEntry) (*snapshot, error) {
 			return nil, fmt.Errorf("plugin %q has invalid placement %q", e.PluginID, e.Placement)
 		}
 		if e.ProtocolVersion == 0 {
-			e.ProtocolVersion = 1
+			if e.Runtime == RuntimeNative {
+				e.ProtocolVersion = 2
+			} else {
+				e.ProtocolVersion = 1
+			}
 		}
 		if e.Port == 0 && e.Placement == PlacementRemote {
 			e.Port = 8443
