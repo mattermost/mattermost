@@ -757,7 +757,7 @@ export function unsetActiveChannelOnServer(): ActionFuncAsync {
     return async (dispatch, getState) => {
         try {
             // The view channel api in the server handles the active channel
-            await Client4.viewMyChannel('', takePendingChannelView());
+            await Client4.viewMyChannel('', takePendingChannelView(getState));
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
             dispatch(logError(error));
@@ -1235,13 +1235,14 @@ let lastChannelViewSentAt = 0;
 let pendingChannelViewId = '';
 let pendingChannelViewTimeout: ReturnType<typeof setTimeout> | undefined;
 
-function takePendingChannelView() {
+// Returns an empty id when the user marked the pending channel unread meanwhile, so a view can't clear that.
+function takePendingChannelView(getState: GetStateFunc) {
     clearTimeout(pendingChannelViewTimeout);
     pendingChannelViewTimeout = undefined;
 
     const channelId = pendingChannelViewId;
     pendingChannelViewId = '';
-    return channelId;
+    return isManuallyUnread(getState(), channelId) ? '' : channelId;
 }
 
 // Views the channel on the server at most once per CHANNEL_VIEW_THROTTLE_MS. Later calls in that window are folded
@@ -1264,8 +1265,13 @@ export function markChannelAsViewedOnServerThrottled(channelId: string): ActionF
 }
 
 export function flushPendingChannelViewOnServer(keepalive = false): ActionFuncAsync {
-    return async (dispatch) => {
+    return async (dispatch, getState) => {
         if (!pendingChannelViewId) {
+            return {data: false};
+        }
+
+        if (isManuallyUnread(getState(), pendingChannelViewId)) {
+            takePendingChannelView(getState);
             return {data: false};
         }
 
@@ -1275,7 +1281,7 @@ export function flushPendingChannelViewOnServer(keepalive = false): ActionFuncAs
 
 export function markChannelAsViewedOnServer(channelId: string, keepalive = false): ActionFuncAsync {
     return async (dispatch, getState) => {
-        const pendingChannelId = takePendingChannelView();
+        const pendingChannelId = takePendingChannelView(getState);
         const prevChannelId = pendingChannelId === channelId ? '' : pendingChannelId;
         lastChannelViewSentAt = Date.now();
 

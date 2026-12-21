@@ -1111,6 +1111,43 @@ describe('Actions.Channels', () => {
             expect(viewRequests).toHaveLength(2);
         });
 
+        it('drops the trailing view when the channel was marked unread meanwhile', async () => {
+            const channelId = generateChannelId();
+
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            store.dispatch({type: ChannelTypes.ADD_MANUALLY_UNREAD, data: {channelId}});
+
+            await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS * 2);
+            expect(viewRequests).toHaveLength(1);
+        });
+
+        it('drops the flushed view when the channel was marked unread meanwhile', async () => {
+            const channelId = generateChannelId();
+
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            store.dispatch({type: ChannelTypes.ADD_MANUALLY_UNREAD, data: {channelId}});
+            await store.dispatch(Actions.flushPendingChannelViewOnServer());
+
+            await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS * 2);
+            expect(viewRequests).toHaveLength(1);
+        });
+
+        it('does not send a pending view of an unread channel along with another request', async () => {
+            const channelId = generateChannelId();
+            const otherChannelId = generateChannelId();
+
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            store.dispatch({type: ChannelTypes.ADD_MANUALLY_UNREAD, data: {channelId}});
+            await store.dispatch(Actions.markChannelAsViewedOnServer(otherChannelId));
+
+            expect(viewRequests[1]).toEqual({channel_id: otherChannelId, collapsed_threads_supported: true});
+            await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS * 2);
+            expect(viewRequests).toHaveLength(2);
+        });
+
         it('sends only the flush asked for on page unload as a keepalive request', async () => {
             const channelId = generateChannelId();
             const fetchSpy = jest.spyOn(global, 'fetch');
