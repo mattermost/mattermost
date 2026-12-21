@@ -291,6 +291,7 @@ const (
 	PluginSettingsDefaultHookTimeoutMode            = PluginSettingsHookTimeoutModeLog
 	PluginSettingsDefaultHookTimeoutSeconds         = 30
 	PluginSettingsDefaultOnDeactivateTimeoutSeconds = 30
+	PluginSettingsDefaultV2GatewayListenAddress     = ":8444"
 
 	TracingSettingsDefaultEnable        = false
 	TracingSettingsDefaultSamplingRatio = 0.01
@@ -3914,7 +3915,10 @@ type PluginSettings struct {
 	// HookTimeouts sets per-plugin or per-"plugin_id:hook_name" watchdog overrides in seconds (<=0 exempts).
 	HookTimeouts map[string]int `access:"plugins,write_restrictable,cloud_restrictable"`
 	// OnDeactivateTimeoutSeconds controls how long Core waits for OnDeactivate before tearing down the plugin.
-	OnDeactivateTimeoutSeconds *int `access:"plugins,write_restrictable,cloud_restrictable"`
+	OnDeactivateTimeoutSeconds   *int    `access:"plugins,write_restrictable,cloud_restrictable"`
+	PluginV2GatewayListenAddress *string `access:"plugins,write_restrictable,cloud_restrictable"` // telemetry: none
+	PluginV2GatewayTLSDir        *string `access:"plugins,write_restrictable,cloud_restrictable"` // telemetry: none
+	PluginV2RegistryPath         *string `access:"plugins,write_restrictable,cloud_restrictable"` // telemetry: none
 }
 
 func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
@@ -4022,6 +4026,18 @@ func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
 
 	if s.OnDeactivateTimeoutSeconds == nil || *s.OnDeactivateTimeoutSeconds <= 0 {
 		s.OnDeactivateTimeoutSeconds = new(PluginSettingsDefaultOnDeactivateTimeoutSeconds)
+	}
+
+	if s.PluginV2GatewayListenAddress == nil || *s.PluginV2GatewayListenAddress == "" {
+		s.PluginV2GatewayListenAddress = new(PluginSettingsDefaultV2GatewayListenAddress)
+	}
+
+	if s.PluginV2GatewayTLSDir == nil {
+		s.PluginV2GatewayTLSDir = new("")
+	}
+
+	if s.PluginV2RegistryPath == nil {
+		s.PluginV2RegistryPath = new("")
 	}
 }
 
