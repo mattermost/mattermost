@@ -50,8 +50,9 @@ type HookPolicy struct {
 // FilterStore entries for a plugin may tighten a hook from FailOpen to FailClosed
 // (e.g., channel guards), and the server enforces these caps on every outbound call.
 var V2HookPolicies = map[string]HookPolicy{
-	sdk.HookMessageWillBePosted:   {Timeout: filters.CapClass2Validator, FailPolicy: filters.FailOpen},
-	sdk.HookMessageWillBeUpdated:  {Timeout: filters.CapClass2Validator, FailPolicy: filters.FailOpen},
+	sdk.HookMessageWillBePosted:   {Timeout: filters.CapClass1Transformer, FailPolicy: filters.FailOpen},
+	sdk.HookMessageWillBeUpdated:  {Timeout: filters.CapClass1Transformer, FailPolicy: filters.FailOpen},
+	sdk.HookValidateMessage:       {Timeout: filters.CapClass2Validator, FailPolicy: filters.FailOpen},
 	sdk.HookMessageHasBeenPosted:  {Timeout: 3 * time.Second, FailPolicy: filters.FailOpen},
 	sdk.HookExecuteCommand:        {Timeout: filters.CapClass3Interactive, FailPolicy: filters.FailClosed},
 	sdk.HookOnConfigurationChange: {Timeout: filters.CapClass4Lifecycle, FailPolicy: filters.FailOpen},
@@ -236,6 +237,24 @@ type V2PluginRuntime struct {
 func (r *V2PluginRuntime) SetEndpointSliceInformerFactory(fn EndpointSliceInformerFactory) {
 	r.mu.Lock()
 	r.informerFactory = fn
+	r.mu.Unlock()
+}
+
+// SyncChainBudget returns the total chain budget enforced across sync hooks (default 12s).
+func (r *V2PluginRuntime) SyncChainBudget() time.Duration {
+	r.mu.RLock()
+	d := r.syncChainBudget
+	r.mu.RUnlock()
+	if d > 0 {
+		return d
+	}
+	return filters.DefaultChainBudget
+}
+
+// SetSyncChainBudget overrides the total sync-hook chain budget (primarily for tests).
+func (r *V2PluginRuntime) SetSyncChainBudget(d time.Duration) {
+	r.mu.Lock()
+	r.syncChainBudget = d
 	r.mu.Unlock()
 }
 
@@ -1173,15 +1192,19 @@ func (r *V2PluginRuntime) ExecuteCommand(ctx context.Context, pluginID string, p
 	}, nil
 }
 
-// DispatchMessageWillBePosted runs Contract A ordered sync interceptors across active
-// Mode 2 / Mode 3 / Mode 4 plugins in deterministic PluginId-sorted order.
+// DispatchMessageWillBePosted runs Phase 1 sequential transformers (MessageWillBePosted)
+// followed by Phase 2 parallel validators (ValidateMessage) across active Mode 2/3/4
+// plugins within one shared 12s chain budget.
 // FilterStore entries short-circuit non-matching plugins (0 RPCs) and escalate
-// FailClosed entries to 503 on error or timeout.
+// FailClosed entries to 503 on error, timeout, or chain budget exhaustion.
 func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx *plugin.Context, post *model.Post) (*model.Post, string, []string, *model.AppError) {
 	list := r.snapshotActiveSorted()
 	if len(list) == 0 {
 		return post, "", nil, nil
 	}
+
+	chainCtx, chainCancel := context.WithTimeout(ctx, r.SyncChainBudget())
+	defer chainCancel()
 
 	var metadata *model.PostMetadata
 	if post.Metadata != nil {
@@ -1190,8 +1213,10 @@ func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx 
 
 	cur := post
 	var delivered []string
+	deliveredSet := make(map[string]struct{}, len(list))
 	policy := hookPolicyFor(sdk.HookMessageWillBePosted)
 
+	// Phase 1: Sequential transformers in deterministic PluginId order.
 	for _, mp := range list {
 		if !mp.implemented[sdk.HookMessageWillBePosted] {
 			continue
@@ -1202,7 +1227,15 @@ func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx 
 			continue // Short-circuit: 0 RPCs when filtered out.
 		}
 
+		if chainCtx.Err() != nil {
+			if failPolicy == filters.FailClosed {
+				return nil, "", delivered, appErrHookFailed(mp.pluginID, "CreatePost", chainCtx.Err())
+			}
+			continue
+		}
+
 		delivered = append(delivered, mp.pluginID)
+		deliveredSet[mp.pluginID] = struct{}{}
 
 		if mp.mode == PluginMode2RemoteRunner && mp.mode2HooksErr != nil {
 			replacement, reason, rpcErr := mp.mode2HooksErr.MessageWillBePostedWithRPCErr(pctx, cur.ForPlugin())
@@ -1222,7 +1255,7 @@ func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx 
 			continue
 		}
 
-		callCtx, cancel := context.WithTimeout(ctx, r.effectiveTimeout(mp, policy.Timeout))
+		callCtx, cancel := context.WithTimeout(chainCtx, r.effectiveTimeout(mp, policy.Timeout))
 		wireReq := buildMessageHookRequest(cur, nil, pctx, r.mintActorTokenForPost(mp.pluginID, cur, pctx))
 		var wireResp *sdk.MessageHookResponse
 		err := r.withV2Client(callCtx, mp, func(cli *sdk.UDSClient) error {
@@ -1254,18 +1287,41 @@ func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx 
 		}
 	}
 
+	// Phase 2: Parallel ValidateMessage validators sharing the remaining chain budget.
+	if reason, valDelivered, appErr := r.dispatchParallelValidators(chainCtx, pctx, cur, nil, "CreatePost", "createPost", list); appErr != nil {
+		for _, id := range valDelivered {
+			if _, seen := deliveredSet[id]; !seen {
+				delivered = append(delivered, id)
+				deliveredSet[id] = struct{}{}
+			}
+		}
+		return nil, reason, delivered, appErr
+	} else {
+		for _, id := range valDelivered {
+			if _, seen := deliveredSet[id]; !seen {
+				delivered = append(delivered, id)
+				deliveredSet[id] = struct{}{}
+			}
+		}
+	}
+
 	return cur, "", delivered, nil
 }
 
-// DispatchMessageWillBeUpdated runs Contract A ordered sync interceptors for post updates.
+// DispatchMessageWillBeUpdated runs Phase 1 sequential transformers (MessageWillBeUpdated)
+// followed by Phase 2 parallel validators (ValidateMessage) within one shared 12s chain budget.
 func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx *plugin.Context, newPost, oldPost *model.Post) (*model.Post, string, []string, *model.AppError) {
 	list := r.snapshotActiveSorted()
 	if len(list) == 0 {
 		return newPost, "", nil, nil
 	}
 
+	chainCtx, chainCancel := context.WithTimeout(ctx, r.SyncChainBudget())
+	defer chainCancel()
+
 	cur := newPost
 	var delivered []string
+	deliveredSet := make(map[string]struct{}, len(list))
 	policy := hookPolicyFor(sdk.HookMessageWillBeUpdated)
 
 	for _, mp := range list {
@@ -1275,6 +1331,13 @@ func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx
 
 		ok, failPolicy := r.shouldDispatchPostHook(mp.pluginID, sdk.HookMessageWillBeUpdated, cur, policy.FailPolicy)
 		if !ok {
+			continue
+		}
+
+		if chainCtx.Err() != nil {
+			if failPolicy == filters.FailClosed {
+				return nil, "", delivered, appErrHookFailed(mp.pluginID, "UpdatePost", chainCtx.Err())
+			}
 			continue
 		}
 
@@ -1291,12 +1354,13 @@ func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx
 			}
 			if replacement != nil {
 				delivered = append(delivered, mp.pluginID)
+				deliveredSet[mp.pluginID] = struct{}{}
 				cur = replacement
 			}
 			continue
 		}
 
-		callCtx, cancel := context.WithTimeout(ctx, r.effectiveTimeout(mp, policy.Timeout))
+		callCtx, cancel := context.WithTimeout(chainCtx, r.effectiveTimeout(mp, policy.Timeout))
 		wireReq := buildMessageHookRequest(cur, oldPost, pctx, r.mintActorTokenForPost(mp.pluginID, cur, pctx))
 		var wireResp *sdk.MessageHookResponse
 		err := r.withV2Client(callCtx, mp, func(cli *sdk.UDSClient) error {
@@ -1318,12 +1382,141 @@ func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx
 			return nil, reason, delivered, buildV2RejectAppError("UpdatePost", reason)
 		}
 		delivered = append(delivered, mp.pluginID)
+		deliveredSet[mp.pluginID] = struct{}{}
 		if nextPost != nil {
 			cur = nextPost
 		}
 	}
 
+	if reason, valDelivered, appErr := r.dispatchParallelValidators(chainCtx, pctx, cur, oldPost, "UpdatePost", "UpdatePost", list); appErr != nil {
+		for _, id := range valDelivered {
+			if _, seen := deliveredSet[id]; !seen {
+				delivered = append(delivered, id)
+				deliveredSet[id] = struct{}{}
+			}
+		}
+		return nil, reason, delivered, appErr
+	} else {
+		for _, id := range valDelivered {
+			if _, seen := deliveredSet[id]; !seen {
+				delivered = append(delivered, id)
+				deliveredSet[id] = struct{}{}
+			}
+		}
+	}
+
 	return cur, "", delivered, nil
+}
+
+type validatorTarget struct {
+	mp         *managedV2Plugin
+	failPolicy filters.FailPolicy
+}
+
+type validatorOutcome struct {
+	pluginID  string
+	delivered bool
+	reason    string
+	appErr    *model.AppError
+}
+
+func (r *V2PluginRuntime) dispatchParallelValidators(
+	chainCtx context.Context,
+	pctx *plugin.Context,
+	post, oldPost *model.Post,
+	errWhere, rejectWhere string,
+	list []*managedV2Plugin,
+) (string, []string, *model.AppError) {
+	valPolicy := hookPolicyFor(sdk.HookValidateMessage)
+	var targets []validatorTarget
+	for _, mp := range list {
+		if !mp.implemented[sdk.HookValidateMessage] || mp.mode == PluginMode2RemoteRunner {
+			continue
+		}
+		ok, failPolicy := r.shouldDispatchPostHook(mp.pluginID, sdk.HookValidateMessage, post, valPolicy.FailPolicy)
+		if !ok {
+			continue
+		}
+		targets = append(targets, validatorTarget{mp: mp, failPolicy: failPolicy})
+	}
+	if len(targets) == 0 {
+		return "", nil, nil
+	}
+
+	valCtx, valCancel := context.WithCancel(chainCtx)
+	defer valCancel()
+
+	outcomes := make([]validatorOutcome, len(targets))
+	var wg sync.WaitGroup
+	for i, target := range targets {
+		wg.Add(1)
+		go func(idx int, tgt validatorTarget) {
+			defer wg.Done()
+			out := validatorOutcome{pluginID: tgt.mp.pluginID}
+			if chainCtx.Err() != nil {
+				if tgt.failPolicy == filters.FailClosed {
+					out.appErr = appErrHookFailed(tgt.mp.pluginID, errWhere, chainCtx.Err())
+				}
+				outcomes[idx] = out
+				return
+			}
+			out.delivered = true
+			callCtx, cancel := context.WithTimeout(valCtx, r.effectiveTimeout(tgt.mp, valPolicy.Timeout))
+			wireReq := buildMessageHookRequest(post, oldPost, pctx, r.mintActorTokenForPost(tgt.mp.pluginID, post, pctx))
+			var wireResp *sdk.ValidationResponse
+			err := r.withV2Client(callCtx, tgt.mp, func(cli *sdk.UDSClient) error {
+				var callErr error
+				wireResp, callErr = cli.ValidateMessage(callCtx, &wireReq)
+				return callErr
+			})
+			cancel()
+
+			if err != nil {
+				// If a sibling validator already rejected/failed and canceled valCtx while
+				// chainCtx is still active, don't misclassify the sibling cancellation as a failure.
+				if chainCtx.Err() == nil && valCtx.Err() != nil {
+					outcomes[idx] = out
+					return
+				}
+				r.log().Warn("Plugin v2 ValidateMessage failed",
+					mlog.String("plugin_id", tgt.mp.pluginID),
+					mlog.String("fail_policy", string(tgt.failPolicy)),
+					mlog.Err(err),
+				)
+				if tgt.failPolicy == filters.FailClosed {
+					out.appErr = appErrHookFailed(tgt.mp.pluginID, errWhere, err)
+					valCancel()
+				}
+				outcomes[idx] = out
+				return
+			}
+			if wireResp != nil && (!wireResp.Allow || wireResp.RejectReason != "") {
+				reason := wireResp.RejectReason
+				if reason == "" {
+					reason = "rejected by plugin"
+				}
+				out.reason = reason
+				out.appErr = buildV2RejectAppError(rejectWhere, reason)
+				valCancel()
+			}
+			outcomes[idx] = out
+		}(i, target)
+	}
+	wg.Wait()
+
+	var delivered []string
+	var firstReason string
+	var firstErr *model.AppError
+	for _, out := range outcomes {
+		if out.delivered {
+			delivered = append(delivered, out.pluginID)
+		}
+		if firstErr == nil && out.appErr != nil {
+			firstReason = out.reason
+			firstErr = out.appErr
+		}
+	}
+	return firstReason, delivered, firstErr
 }
 
 // DispatchMessageHasBeenPosted delivers post-created notifications to active Mode 2/3/4 plugins.

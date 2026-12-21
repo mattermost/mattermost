@@ -374,3 +374,153 @@ func TestPluginV2_FilterStoreReplicaBroadcastSync(t *testing.T) {
 	})
 	require.ErrorIs(t, err, filters.ErrBarrierTimeout)
 }
+
+// TestPluginRuntime_V2ParallelSyncHooksAndChainBudget proves that DispatchMessageWillBePosted
+// runs sequential transformers followed by parallel ValidateMessage validators within one
+// shared 12s chain budget (instead of an unbounded serial N*5s chain).
+func TestPluginRuntime_V2ParallelSyncHooksAndChainBudget(t *testing.T) {
+	th := Setup(t)
+	th.InitBasic(t)
+
+	env, err := plugin.NewEnvironment(
+		func(m *model.Manifest) plugin.API { return th.App.NewPluginAPI(th.Context, m) },
+		NewDriverImpl(th.App.Srv()),
+		t.TempDir(),
+		t.TempDir(),
+		th.App.Log(),
+		nil,
+	)
+	require.NoError(t, err)
+	th.App.ch.SetPluginsEnvironment(env)
+	rt := th.App.ch.GetPluginRuntime()
+	t.Cleanup(rt.Shutdown)
+
+	// 1. Sequential transformer runs first and mutates the message.
+	txID := "com.example.a.transformer"
+	txSrv := sdk.NewServer(nil)
+	txSrv.OnMessageWillBePosted(func(_ context.Context, req *sdk.MessageHookRequest) (*sdk.MessageHookResponse, error) {
+		return &sdk.MessageHookResponse{ModifiedMessage: req.Message + " [tx]"}, nil
+	})
+	txSock := sdk.SocketPathForPlugin(t.TempDir(), "tx")
+	require.NoError(t, txSrv.ServeUDS(txSock))
+	require.NoError(t, txSrv.Activate(context.Background()))
+	t.Cleanup(func() { _ = txSrv.Drain(context.Background()) })
+	require.NoError(t, rt.V2().AttachExternalUDSPlugin(&model.Manifest{
+		Id: txID, Name: "TX", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native",
+	}, txSock))
+
+	// 2. Three parallel ValidateMessage validators, each sleeping 120ms.
+	var (
+		inFlight    atomic.Int64
+		maxInFlight atomic.Int64
+		valCalls    atomic.Int64
+		rejectNext  atomic.Bool
+	)
+	for i := 0; i < 3; i++ {
+		valID := fmt.Sprintf("com.example.v%d.validator", i)
+		idx := i
+		valSrv := sdk.NewServer(nil)
+		valSrv.OnValidateMessage(func(ctx context.Context, req *sdk.MessageHookRequest) (*sdk.ValidationResponse, error) {
+			valCalls.Add(1)
+			cur := inFlight.Add(1)
+			for {
+				prev := maxInFlight.Load()
+				if cur <= prev || maxInFlight.CompareAndSwap(prev, cur) {
+					break
+				}
+			}
+			defer inFlight.Add(-1)
+
+			// Validators must see the post after Phase 1 transformer mutation.
+			if req.Message != "hello [tx]" {
+				return &sdk.ValidationResponse{Allow: false, RejectReason: "missing transformer output: " + req.Message}, nil
+			}
+			select {
+			case <-time.After(120 * time.Millisecond):
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+			if idx == 1 && rejectNext.Load() {
+				return &sdk.ValidationResponse{Allow: false, RejectReason: "blocked by validator-1"}, nil
+			}
+			return &sdk.ValidationResponse{Allow: true}, nil
+		})
+		sock := sdk.SocketPathForPlugin(t.TempDir(), fmt.Sprintf("val-%d", i))
+		require.NoError(t, valSrv.ServeUDS(sock))
+		require.NoError(t, valSrv.Activate(context.Background()))
+		t.Cleanup(func() { _ = valSrv.Drain(context.Background()) })
+		require.NoError(t, rt.V2().AttachExternalUDSPlugin(&model.Manifest{
+			Id: valID, Name: valID, Version: "1.0.0", ProtocolVersion: 2, Runtime: "native",
+		}, sock))
+	}
+
+	start := time.Now()
+	post := &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "hello"}
+	res, _, _, appErr := rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, post)
+	elapsed := time.Since(start)
+	require.Nil(t, appErr)
+	require.Equal(t, "hello [tx]", res.Message)
+	require.Equal(t, int64(3), valCalls.Load(), "all 3 ValidateMessage validators must be dispatched")
+	require.GreaterOrEqual(t, maxInFlight.Load(), int64(2), "validators must execute in parallel")
+	require.Less(t, elapsed, 300*time.Millisecond, "3x120ms parallel validators must complete well under serial 360ms")
+
+	// Validator rejection short-circuits and returns HTTP 400.
+	rejectNext.Store(true)
+	_, reason, _, appErr := rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, &model.Post{
+		ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "hello",
+	})
+	require.NotNil(t, appErr)
+	require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+	require.Equal(t, "blocked by validator-1", reason)
+
+	// 3. Verify default chain budget is 12s and single shared budget caps total latency.
+	require.Equal(t, 12*time.Second, rt.V2().SyncChainBudget())
+	rejectNext.Store(false)
+
+	// Attach a slow transformer (sleeps 140ms) and set shared chain budget to 160ms so
+	// Phase 2 validators (120ms each) exhaust the single shared budget.
+	slowTxID := "com.example.b.slow-tx"
+	slowSrv := sdk.NewServer(nil)
+	slowSrv.OnMessageWillBePosted(func(ctx context.Context, req *sdk.MessageHookRequest) (*sdk.MessageHookResponse, error) {
+		select {
+		case <-time.After(140 * time.Millisecond):
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		return &sdk.MessageHookResponse{ModifiedMessage: req.Message}, nil
+	})
+	slowSock := sdk.SocketPathForPlugin(t.TempDir(), "slow-tx")
+	require.NoError(t, slowSrv.ServeUDS(slowSock))
+	require.NoError(t, slowSrv.Activate(context.Background()))
+	t.Cleanup(func() { _ = slowSrv.Drain(context.Background()) })
+	require.NoError(t, rt.V2().AttachExternalUDSPlugin(&model.Manifest{
+		Id: slowTxID, Name: "SlowTX", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native",
+	}, slowSock))
+
+	rt.V2().SetSyncChainBudget(160 * time.Millisecond)
+
+	// With fail-open validators, exhausting the shared budget finishes near 160ms and passes.
+	budgetStart := time.Now()
+	res, _, _, appErr = rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, &model.Post{
+		ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "hello",
+	})
+	budgetElapsed := time.Since(budgetStart)
+	require.Nil(t, appErr)
+	require.Equal(t, "hello [tx]", res.Message)
+	require.Less(t, budgetElapsed, 240*time.Millisecond, "shared chain budget must cap total sync dispatch time")
+
+	// With a fail-closed validator, exhausting the shared budget returns 503.
+	fs := th.Server.PluginV2FilterStore()
+	require.NotNil(t, fs)
+	fs.RegisterStatic(filters.HookFilterEntry{
+		PluginID:   "com.example.v0.validator",
+		HookName:   sdk.HookValidateMessage,
+		FailPolicy: filters.FailClosed,
+	})
+	_, _, _, appErr = rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, &model.Post{
+		ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "hello",
+	})
+	require.NotNil(t, appErr)
+	require.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
+	require.Equal(t, "app.plugin.guard_hook_failed.app_error", appErr.Id)
+}
