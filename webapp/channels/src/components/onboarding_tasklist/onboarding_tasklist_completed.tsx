@@ -10,8 +10,9 @@ import styled from 'styled-components';
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
 import type {GlobalState} from '@mattermost/types/store';
 
-import {getPrevTrialLicense} from 'mattermost-redux/actions/admin';
 import {getLicense} from 'mattermost-redux/selectors/entities/general';
+
+import {getPrevTrialLicenseIfNeeded} from 'actions/admin_actions';
 
 import ExternalLink from 'components/external_link';
 import StartTrialBtn from 'components/learn_more_trial_modal/start_trial_btn';
@@ -133,7 +134,7 @@ const Completed = (props: Props): JSX.Element => {
     const wrapperRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        dispatch(getPrevTrialLicense());
+        dispatch(getPrevTrialLicenseIfNeeded());
     }, []);
 
     const prevTrialLicense = useSelector((state: GlobalState) => state.entities.admin.prevTrialLicense);

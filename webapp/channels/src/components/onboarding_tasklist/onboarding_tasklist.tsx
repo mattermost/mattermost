@@ -9,7 +9,6 @@ import styled, {css} from 'styled-components';
 
 import {CloseIcon, PlaylistCheckIcon} from '@mattermost/compass-icons/components';
 
-import {getPrevTrialLicense} from 'mattermost-redux/actions/admin';
 import {getMyPreferences, savePreferences} from 'mattermost-redux/actions/preferences';
 import {getCloudSubscription} from 'mattermost-redux/selectors/entities/cloud';
 import {getConfig, getLicense} from 'mattermost-redux/selectors/entities/general';
@@ -19,6 +18,7 @@ import {
 } from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentUserId, isFirstAdmin, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
 
+import {getPrevTrialLicenseIfNeeded} from 'actions/admin_actions';
 import {getShowTaskListBool} from 'selectors/onboarding';
 
 import {
@@ -137,7 +137,7 @@ const OnBoardingTaskList = (): JSX.Element | null => {
     const isCloudPreview = subscription?.is_cloud_preview === true;
 
     useEffect(() => {
-        dispatch(getPrevTrialLicense());
+        dispatch(getPrevTrialLicenseIfNeeded());
         if (!hasPreferences) {
             dispatch(getMyPreferences());
         }
