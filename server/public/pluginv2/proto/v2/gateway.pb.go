@@ -27,7 +27,7 @@ var File_gateway_proto protoreflect.FileDescriptor
 
 const file_gateway_proto_rawDesc = "" +
 	"\n" +
-	"\rgateway.proto\x12\x14mattermost.plugin.v2\x1a\fcommon.proto\x1a\x18gateway_messages_a.proto\x1a\x18gateway_messages_b.proto\x1a\vhooks.proto2\xc9G\n" +
+	"\rgateway.proto\x12\x14mattermost.plugin.v2\x1a\fcommon.proto\x1a\x18gateway_messages_a.proto\x1a\x18gateway_messages_b.proto\x1a\vhooks.proto2\xcaG\n" +
 	"\x12CoreGatewayService\x12\x86\x01\n" +
 	"\x0fRegisterReplica\x12,.mattermost.plugin.v2.RegisterReplicaRequest\x1a-.mattermost.plugin.v2.RegisterReplicaResponse\"\x16\xca\xf3\x18\x12lifecycle:register\x12\x87\x01\n" +
 	"\x12GetOwnPluginConfig\x12/.mattermost.plugin.v2.GetOwnPluginConfigRequest\x1a0.mattermost.plugin.v2.GetOwnPluginConfigResponse\"\x0e\xca\xf3\x18\n" +
@@ -43,9 +43,9 @@ const file_gateway_proto_rawDesc = "" +
 	"\n" +
 	"CreatePost\x12'.mattermost.plugin.v2.CreatePostRequest\x1a\".mattermost.plugin.v2.PostResponse\"\x0f\xca\xf3\x18\vposts:write\x12j\n" +
 	"\n" +
-	"UpdatePost\x12'.mattermost.plugin.v2.UpdatePostRequest\x1a\".mattermost.plugin.v2.PostResponse\"\x0f\xca\xf3\x18\vposts:write\x12k\n" +
+	"UpdatePost\x12'.mattermost.plugin.v2.UpdatePostRequest\x1a\".mattermost.plugin.v2.PostResponse\"\x0f\xca\xf3\x18\vposts:write\x12l\n" +
 	"\n" +
-	"DeletePost\x12'.mattermost.plugin.v2.DeletePostRequest\x1a#.mattermost.plugin.v2.EmptyResponse\"\x0f\xca\xf3\x18\vposts:write\x12t\n" +
+	"DeletePost\x12'.mattermost.plugin.v2.DeletePostRequest\x1a#.mattermost.plugin.v2.EmptyResponse\"\x10\xca\xf3\x18\fposts:delete\x12t\n" +
 	"\rGetPostsSince\x12*.mattermost.plugin.v2.GetPostsSinceRequest\x1a'.mattermost.plugin.v2.PostsListResponse\"\x0e\xca\xf3\x18\n" +
 	"posts:read\x12t\n" +
 	"\rGetPostThread\x12*.mattermost.plugin.v2.GetPostThreadRequest\x1a'.mattermost.plugin.v2.PostsListResponse\"\x0e\xca\xf3\x18\n" +
