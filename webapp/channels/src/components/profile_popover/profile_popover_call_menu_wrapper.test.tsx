@@ -128,7 +128,7 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
 
         const button = screen.getByRole('button', {name: 'Start call'});
         expect(button).toHaveAttribute('aria-disabled', 'true');
-        expect(button).toHaveAccessibleDescription('Mattermost calls are not available here.');
+        expect(button).toHaveAccessibleDescription('Mattermost Calls is not available here.');
 
         await userEvent.click(screen.getByRole('button', {name: 'Call options'}));
         await userEvent.click(screen.getByRole('menuitem', {name: 'Zoom meeting'}));

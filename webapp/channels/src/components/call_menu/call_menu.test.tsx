@@ -497,8 +497,8 @@ describe('CallMenu', () => {
 
     describe.each([
         ['the plugin is not installed', {callsInstalled: false}, {}, 'Mattermost Calls is not installed.'],
-        ['calls are turned off in the channel', {channels: {[dmChannel.id]: {enabled: false}}}, {}, 'Mattermost calls are not available here.'],
-        ['the license only allows DM calls and the channel is a group message', {groupCallsAllowed: false}, {channel: groupChannel, dmUserId: undefined}, 'Mattermost calls are not available here.'],
+        ['calls are turned off in the channel', {channels: {[dmChannel.id]: {enabled: false}}}, {}, 'Mattermost Calls is not available here.'],
+        ['the license only allows DM calls and the channel is a group message', {groupCallsAllowed: false}, {channel: groupChannel, dmUserId: undefined}, 'Mattermost Calls is not available here.'],
     ])('where Mattermost Calls can\'t run because %s', (_label, stateOptions, props, reason) => {
         test('makes the phone ignore clicks and say why, keeping the other plugins behind the chevron', async () => {
             const calls = makeStartMenuCallButton();
@@ -528,7 +528,7 @@ describe('CallMenu', () => {
 
         await userEvent.tab();
         expect(phone('Start call')).toHaveFocus();
-        expect(await screen.findByRole('tooltip')).toHaveTextContent('Mattermost calls are not available here.');
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('Mattermost Calls is not available here.');
 
         await openMenu();
         await userEvent.click(screen.getByRole('menuitem', {name: 'Zoom meeting'}));

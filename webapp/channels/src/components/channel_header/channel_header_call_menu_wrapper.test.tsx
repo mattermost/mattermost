@@ -132,7 +132,7 @@ describe('ChannelHeaderCallMenuWrapper', () => {
         renderHeaderButton([callButton, other], openChannel, makeState({callButtons: [callButton, other], ...disabledHere}));
         const button = screen.getByRole('button', {name: 'Start call'});
         expect(button).toHaveAttribute('aria-disabled', 'true');
-        expect(button).toHaveAccessibleDescription('Mattermost calls are not available here.');
+        expect(button).toHaveAccessibleDescription('Mattermost Calls is not available here.');
         await openHeaderMenu();
         expect(menuItemNames()).toEqual(['Meet elsewhere']);
     });

@@ -20232,8 +20232,8 @@
     "description": "Call button label and tooltip, shown with a spinner, while the user is joining a Mattermost call that has not connected yet."
   },
   "call_menu.mattermost_call": {
-    "defaultMessage": "Mattermost call",
-    "description": "Heading of the call menu group with ways to call someone within Mattermost."
+    "defaultMessage": "Mattermost Calls",
+    "description": "Heading of the call menu group with ways to call someone with Mattermost Calls, the product name of the Calls plugin."
   },
   "call_menu.others": {
     "defaultMessage": "Others",
@@ -20264,7 +20264,7 @@
     "description": "Why a call cannot be started with a deactivated user, in their direct message or profile popover. Read by screen readers with the call button, and shown as its tooltip in the channel header."
   },
   "call_menu.unavailable.no_mattermost_calls": {
-    "defaultMessage": "Mattermost calls are not available here.",
+    "defaultMessage": "Mattermost Calls is not available here.",
     "description": "Why the call button cannot start a call: Mattermost Calls is on the server but cannot be used in this channel, such as when it is turned off for the channel, so only other calling plugins, such as Zoom, can be used from the menu beside it. Read by screen readers with the call button, and shown as its tooltip."
   },
   "call_options.phone": {

@@ -397,7 +397,7 @@ export default class PluginRegistry {
      * startCallAction, or with no label in either element, gets no row.
      *
      * The fields below are read only from Mattermost Calls (com.mattermost.calls), which fills the menu's
-     * "Mattermost call" group, and are ignored for any other plugin:
+     * "Mattermost Calls" group, and are ignored for any other plugin:
      * - startPhoneCallAction - Optional. A function that places an outbound phone call. It is passed one object with
      *   `number`, `userId` (the user the number belongs to), `label`, and `fieldId` (the profile attribute it came from).
      *   When given, Calls' EnableSIPOutbound setting is on, and the other person in a DM or profile popover has a

@@ -88,7 +88,7 @@ export const CallMenu = (props: Props) => {
     const [splitGroup, setSplitGroup] = useState<HTMLDivElement | null>(null);
     const setPhone = useKeepFocusAcrossRemount();
 
-    // Mattermost Calls, v1 or v2, fills the "Mattermost call" group. Every other calling plugin gets its own row under
+    // Mattermost Calls, v1 or v2, fills the "Mattermost Calls" group. Every other calling plugin gets its own row under
     // "Others", even when it is the only one installed.
     const otherCallingPlugins = useSelector(getOtherPluginsCallButtonAction);
     const {

@@ -40,7 +40,7 @@ describe('getCallMenuItems', () => {
         await openRows(makeRows({onCopyCallLink: jest.fn(), onOpenCallSettings: jest.fn()}));
 
         expect(menuItemNames()).toEqual(['Copy call link', 'Call settings']);
-        expect(screen.queryByText('Mattermost call')).not.toBeInTheDocument();
+        expect(screen.queryByText('Mattermost Calls')).not.toBeInTheDocument();
         expect(screen.queryByRole('separator')).not.toBeInTheDocument();
         expect(screen.getByRole('menuitem', {name: 'Copy call link'})).not.toHaveAttribute('aria-describedby');
         await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Copy call link'})).toHaveFocus());
@@ -51,7 +51,7 @@ describe('getCallMenuItems', () => {
 
         expect(menuItemNames()).toEqual(['Copy call link', 'Call settings', 'Call DSN312-555-0174']);
         expect(screen.getAllByRole('separator')).toHaveLength(1);
-        expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveAccessibleDescription('Mattermost call');
+        expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveAccessibleDescription('Mattermost Calls');
         expect(screen.getByRole('menuitem', {name: /Call DSN/})).toHaveAccessibleDescription('Phone call');
     });
 
@@ -59,7 +59,7 @@ describe('getCallMenuItems', () => {
         await openRows(makeRows({onCopyCallLink: jest.fn()}));
 
         expect(menuItemNames()).toEqual(['Copy call link']);
-        expect(screen.queryByText('Mattermost call')).not.toBeInTheDocument();
+        expect(screen.queryByText('Mattermost Calls')).not.toBeInTheDocument();
         expect(screen.queryByRole('separator')).not.toBeInTheDocument();
     });
 
@@ -67,7 +67,7 @@ describe('getCallMenuItems', () => {
         await openRows(makeRows({onOpenCallSettings: jest.fn()}));
 
         expect(menuItemNames()).toEqual(['Call settings']);
-        expect(screen.queryByText('Mattermost call')).not.toBeInTheDocument();
+        expect(screen.queryByText('Mattermost Calls')).not.toBeInTheDocument();
         expect(screen.queryByRole('separator')).not.toBeInTheDocument();
         await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveFocus());
     });
@@ -122,7 +122,7 @@ describe('getCallMenuItems', () => {
 
         expect(menuItemNames()).toEqual(['First service', 'Second service']);
         expect(screen.queryByText('Others')).not.toBeInTheDocument();
-        expect(screen.queryByText('Mattermost call')).not.toBeInTheDocument();
+        expect(screen.queryByText('Mattermost Calls')).not.toBeInTheDocument();
         expect(screen.queryByRole('separator')).not.toBeInTheDocument();
         await waitFor(() => expect(screen.getByRole('menuitem', {name: 'First service'})).toHaveFocus());
     });

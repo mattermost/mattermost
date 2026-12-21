@@ -109,7 +109,7 @@ export default function useCall(channel?: Channel | null, dmUserId?: string) {
         } else if (callsInstalled) {
             unavailableReason = formatMessage({
                 id: 'call_menu.unavailable.no_mattermost_calls',
-                defaultMessage: 'Mattermost calls are not available here.',
+                defaultMessage: 'Mattermost Calls is not available here.',
                 description: 'Why the call button cannot start a call: Mattermost Calls is on the server but cannot be used in this channel, such as when it is turned off for the channel, so only other calling plugins, such as Zoom, can be used from the menu beside it. Read by screen readers with the call button, and shown as its tooltip.',
             });
         } else {
