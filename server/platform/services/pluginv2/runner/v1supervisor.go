@@ -42,6 +42,16 @@ type V1SupervisorConfig struct {
 	// Driver is an optional AppDriver for legacy shared-DB opt-in plugins.
 	Driver plugin.AppDriver
 
+	// DSNFile is an optional 0600/0400 Postgres DSN file (MM_PLUGIN_DB_DSN_FILE)
+	// opened via sdk.OpenStableDB inside plugin-runner and never exposed to the v1 child.
+	DSNFile string
+
+	// DBTier selects the Mode 2 DB tier ("dedicated" or "privileged"); defaults to V1PluginDBTier(pluginID).
+	DBTier string
+
+	// SQLDriverName overrides the database/sql driver name (defaults to "postgres").
+	SQLDriverName string
+
 	// Logger receives child stdout/stderr and supervisor lifecycle logs.
 	Logger *mlog.Logger
 
@@ -66,12 +76,13 @@ type V1Supervisor struct {
 	bundleRoot string
 	execPath   string
 
-	mu         sync.RWMutex
-	sup        *plugin.BundleSupervisor
-	dispatcher plugin.LegacyCallFunc
-	apiCloser  io.Closer
-	activated  atomic.Bool
-	stopped    atomic.Bool
+	mu          sync.RWMutex
+	sup         *plugin.BundleSupervisor
+	dispatcher  plugin.LegacyCallFunc
+	apiCloser   io.Closer
+	ownedDriver *StableDBDriver
+	activated   atomic.Bool
+	stopped     atomic.Bool
 }
 
 var (
@@ -99,11 +110,29 @@ func NewV1Supervisor(cfg V1SupervisorConfig) (*V1Supervisor, error) {
 		return nil, err
 	}
 
+	var ownedDriver *StableDBDriver
+	if cfg.Driver == nil && strings.TrimSpace(cfg.DSNFile) != "" {
+		tier := strings.TrimSpace(cfg.DBTier)
+		if tier == "" {
+			tier = V1PluginDBTier(bundleInfo.Manifest.Id)
+		}
+		if tier == DBTierNone {
+			tier = DBTierDedicated
+		}
+		drv, err := NewStableDBDriverFromFile(cfg.SQLDriverName, cfg.DSNFile, tier)
+		if err != nil {
+			return nil, fmt.Errorf("v1supervisor: init DB driver for %q: %w", bundleInfo.Manifest.Id, err)
+		}
+		cfg.Driver = drv
+		ownedDriver = drv
+	}
+
 	return &V1Supervisor{
-		cfg:        cfg,
-		bundleInfo: bundleInfo,
-		bundleRoot: bundleRoot,
-		execPath:   execPath,
+		cfg:         cfg,
+		bundleInfo:  bundleInfo,
+		bundleRoot:  bundleRoot,
+		execPath:    execPath,
+		ownedDriver: ownedDriver,
 	}, nil
 }
 
@@ -240,18 +269,29 @@ func (s *V1Supervisor) Stop() error {
 	s.mu.Lock()
 	sup := s.sup
 	apiCloser := s.apiCloser
+	ownedDriver := s.ownedDriver
 	s.sup = nil
 	s.dispatcher = nil
 	s.apiCloser = nil
+	s.ownedDriver = nil
 	s.mu.Unlock()
 
 	if sup != nil {
 		sup.Shutdown()
 	}
-	if apiCloser != nil {
-		return apiCloser.Close()
+	if s.cfg.Driver != nil {
+		s.cfg.Driver.ShutdownConns(s.bundleInfo.Manifest.Id)
 	}
-	return nil
+	var firstErr error
+	if ownedDriver != nil {
+		firstErr = ownedDriver.Close()
+	}
+	if apiCloser != nil {
+		if err := apiCloser.Close(); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	return firstErr
 }
 
 // HandleBridgeCall forwards an inbound :8443 mTLS Bridge v1 RPC (slash commands, hooks,

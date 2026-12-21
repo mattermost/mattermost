@@ -13,6 +13,8 @@ import (
 	"syscall"
 	"time"
 
+	_ "github.com/lib/pq"
+
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/loader"
@@ -55,6 +57,8 @@ func main() {
 	}
 
 	legacySharedOptIn := strings.EqualFold(strings.TrimSpace(os.Getenv("MM_PLUGIN_LEGACY_SHARED_DB_OPT_IN")), "true")
+	dsnFile := firstNonEmpty(os.Getenv("MM_PLUGIN_DB_DSN_FILE"))
+	dbTier := firstNonEmpty(os.Getenv("MM_PLUGIN_DB_TIER"))
 
 	reloader, err := mtls.NewCertReloader(tlsDir)
 	if err != nil {
@@ -75,6 +79,8 @@ func main() {
 		BundleDir:         bundleDir,
 		GatewayClient:     gwClient,
 		LegacySharedOptIn: legacySharedOptIn,
+		DSNFile:           dsnFile,
+		DBTier:            dbTier,
 		Logger:            logger,
 	})
 	if err != nil {
