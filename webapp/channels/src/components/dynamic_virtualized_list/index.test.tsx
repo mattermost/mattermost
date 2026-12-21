@@ -6,6 +6,8 @@
 import {act, fireEvent, render, screen} from '@testing-library/react';
 import React, {createRef} from 'react';
 
+import {COMBINED_USER_ACTIVITY, DATE_LINE, START_OF_NEW_MESSAGES} from 'mattermost-redux/utils/post_list';
+
 import DynamicVirtualizedList from './index';
 import type {DynamicVirtualizedChildProps, DynamicVirtualizedListProps} from './index';
 
@@ -105,10 +107,10 @@ describe('DynamicVirtualizedList', () => {
         rowHeights = Object.fromEntries(currentItemData.map((id) => [id, ROW_HEIGHT]));
     });
 
-    const Row = ({data, itemId}: DynamicVirtualizedChildProps) => (
+    const Row = ({itemId, previousItemId}: DynamicVirtualizedChildProps) => (
         <div
             data-testid={itemId}
-            data-top={String(data[data.length - 1] === itemId)}
+            data-top={String(!previousItemId)}
         >
             {itemId}
         </div>
@@ -145,6 +147,15 @@ describe('DynamicVirtualizedList', () => {
 
         return {
             scroller,
+            setProps: (nextProps: Partial<DynamicVirtualizedListProps>) => {
+                result.rerender(
+                    <DynamicVirtualizedList
+                        {...baseProps}
+                        {...nextProps}
+                        itemData={currentItemData}
+                    />,
+                );
+            },
             setItemData: (itemData: string[]) => {
                 currentItemData = itemData;
                 result.rerender(
@@ -499,6 +510,80 @@ describe('DynamicVirtualizedList', () => {
         resizeRow('item-8', 250);
 
         expect(scroller.scrollTop).toBe(590);
+    });
+
+    describe('rows', () => {
+        let renderedRows: DynamicVirtualizedChildProps[];
+
+        const RecordingRow = (props: DynamicVirtualizedChildProps) => {
+            renderedRows.push(props);
+            return <Row {...props}/>;
+        };
+
+        beforeEach(() => {
+            renderedRows = [];
+        });
+
+        test('passes each row its neighbors and the previous item that is a post', () => {
+            const dateLine = DATE_LINE + 1551711600000;
+            const combinedActivity = COMBINED_USER_ACTIVITY + 'joined-1_joined-2';
+            currentItemData = ['item-0', dateLine, 'item-1', combinedActivity];
+            renderList({children: RecordingRow});
+
+            const rowsById = Object.fromEntries(renderedRows.map((row) => [row.itemId, row]));
+            expect(rowsById['item-0']).toEqual({itemId: 'item-0', previousItemId: dateLine, nextItemId: '', previousPostId: 'item-1'});
+            expect(rowsById['item-1']).toEqual({itemId: 'item-1', previousItemId: combinedActivity, nextItemId: dateLine, previousPostId: 'joined-1'});
+            expect(rowsById[combinedActivity]).toEqual({itemId: combinedActivity, previousItemId: '', nextItemId: 'item-1', previousPostId: ''});
+        });
+
+        test('only renders the new row and the one it was added next to when an item is added at the bottom', () => {
+            const {setItemData} = renderList({children: RecordingRow});
+            expect(renderedRows).toHaveLength(10);
+            renderedRows = [];
+
+            setItemData(['item-new', ...currentItemData]);
+
+            expect(renderedRows).toEqual([
+                {itemId: 'item-0', previousItemId: 'item-1', nextItemId: 'item-new', previousPostId: 'item-1'},
+                {itemId: 'item-new', previousItemId: 'item-0', nextItemId: '', previousPostId: 'item-0'},
+            ]);
+            expect(screen.getByTestId('item-new')).toBeInTheDocument();
+            expect(screen.getByTestId('item-9')).toBeInTheDocument();
+        });
+
+        test('renders the row above a removed post again with its new previous post', () => {
+            const dateLine = DATE_LINE + 1551711600000;
+            currentItemData = ['item-0', dateLine, 'item-1', 'item-2'];
+            const {setItemData} = renderList({children: RecordingRow});
+            renderedRows = [];
+
+            setItemData(['item-0', dateLine, 'item-2']);
+
+            expect(renderedRows).toContainEqual({itemId: 'item-0', previousItemId: dateLine, nextItemId: '', previousPostId: 'item-2'});
+        });
+
+        test('renders the row above a removed separator again with its new previous item', () => {
+            const newMessagesLine = START_OF_NEW_MESSAGES + 1551711600000;
+            currentItemData = ['item-0', newMessagesLine, 'item-1', 'item-2'];
+            const {setItemData} = renderList({children: RecordingRow});
+            renderedRows = [];
+
+            setItemData(['item-0', 'item-1', 'item-2']);
+
+            expect(renderedRows).toEqual([
+                {itemId: 'item-1', previousItemId: 'item-2', nextItemId: 'item-0', previousPostId: 'item-2'},
+                {itemId: 'item-0', previousItemId: 'item-1', nextItemId: '', previousPostId: 'item-1'},
+            ]);
+        });
+
+        test('renders every row again when the children function changes', () => {
+            const {setProps} = renderList({children: RecordingRow});
+            renderedRows = [];
+
+            setProps({children: (props) => <RecordingRow {...props}/>});
+
+            expect(renderedRows.map((row) => row.itemId).sort()).toEqual([...currentItemData].sort());
+        });
     });
 });
 
