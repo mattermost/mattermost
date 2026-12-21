@@ -622,6 +622,8 @@ DECLARE
     s      mm_provision.settings;
     marker text;
     owner  text;
+    v_tbl  record;
+    v_cols text;
 BEGIN
     IF NOT pg_has_role(session_user, 'mm_provision_privileged_callers', 'MEMBER') THEN
         RAISE EXCEPTION 'mm_provision: privileged grant requires mm_provision_privileged_callers'
@@ -640,7 +642,47 @@ BEGIN
     PERFORM mm_provision._assert_managed(owner, marker);
 
     EXECUTE format('GRANT USAGE ON SCHEMA public TO %I', owner);
-    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO %I', owner);
+    EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', owner);
+
+    FOR v_tbl IN
+        SELECT cls.relname, cls.relkind
+        FROM pg_catalog.pg_class cls
+        JOIN pg_catalog.pg_namespace n ON n.oid = cls.relnamespace
+        WHERE n.nspname = 'public'
+          AND cls.relkind IN ('r', 'p', 'v', 'm', 'f')
+          AND lower(cls.relname) NOT IN ('sessions', 'tokens', 'users')
+    LOOP
+        IF v_tbl.relkind = 'm' THEN
+            EXECUTE format('GRANT SELECT ON TABLE public.%I TO %I', v_tbl.relname, owner);
+        ELSE
+            EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO %I', v_tbl.relname, owner);
+        END IF;
+    END LOOP;
+
+    IF EXISTS (
+        SELECT 1
+        FROM pg_catalog.pg_class cls
+        JOIN pg_catalog.pg_namespace n ON n.oid = cls.relnamespace
+        WHERE n.nspname = 'public'
+          AND cls.relkind IN ('r', 'p')
+          AND cls.relname = 'users'
+    ) THEN
+        SELECT string_agg(quote_ident(a.attname), ', ' ORDER BY a.attnum)
+        INTO v_cols
+        FROM pg_catalog.pg_attribute a
+        JOIN pg_catalog.pg_class cls ON cls.oid = a.attrelid
+        JOIN pg_catalog.pg_namespace n ON n.oid = cls.relnamespace
+        WHERE n.nspname = 'public'
+          AND cls.relname = 'users'
+          AND a.attnum > 0
+          AND NOT a.attisdropped
+          AND lower(a.attname) NOT IN ('password', 'authdata', 'mfasecret');
+
+        IF v_cols IS NOT NULL AND v_cols <> '' THEN
+            EXECUTE format('GRANT SELECT (%s), INSERT (%s), UPDATE (%s) ON TABLE public.users TO %I', v_cols, v_cols, v_cols, owner);
+        END IF;
+    END IF;
+
     EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO %I', owner);
 
     PERFORM mm_provision._audit('grant_privileged', c.base);
@@ -676,7 +718,7 @@ BEGIN
     owner := c.base || '_o';
     PERFORM mm_provision._assert_managed(owner, marker);
 
-    EXECUTE format('REVOKE SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public FROM %I', owner);
+    EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', owner);
     EXECUTE format('REVOKE USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public FROM %I', owner);
     EXECUTE format('REVOKE USAGE ON SCHEMA public FROM %I', owner);
 
