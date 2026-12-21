@@ -1,0 +1,152 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+.PluginApprovals {
+    &__topAlert {
+        margin-bottom: var(--spacing-l);
+    }
+
+    &__notice {
+        padding: var(--spacing-l) var(--spacing-xl);
+    }
+
+    &__empty {
+        padding: var(--spacing-xxl) var(--spacing-xl);
+    }
+
+    &__list {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__row {
+        display: flex;
+        flex-direction: column;
+        padding: var(--spacing-l) var(--spacing-xl);
+        border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+        gap: var(--spacing-m);
+
+        &:first-child {
+            border-top: none;
+        }
+    }
+
+    &__rowHeader {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--spacing-m);
+    }
+
+    &__identity {
+        display: flex;
+        min-width: 0;
+        flex: 1 1 auto;
+        flex-direction: column;
+        gap: var(--spacing-xs);
+    }
+
+    &__titleLine {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--spacing-s);
+    }
+
+    &__name {
+        color: var(--center-channel-color);
+        font-size: var(--font-size-200);
+        font-weight: 600;
+    }
+
+    &__meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        color: var(--center-channel-color-muted, rgba(var(--center-channel-color-rgb), 0.75));
+        font-size: var(--font-size-75);
+        gap: var(--spacing-m);
+    }
+
+    &__sha,
+    &__shaFull {
+        padding: var(--spacing-xxs) var(--spacing-xs);
+        border-radius: var(--radius-s);
+        background: rgba(var(--center-channel-color-rgb), 0.06);
+        color: var(--center-channel-color);
+        font-family: var(--font-family-monospace, monospace);
+        font-size: var(--font-size-75);
+    }
+
+    &__shaFull {
+        display: inline-block;
+        word-break: break-all;
+    }
+
+    &__actions {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: var(--spacing-s);
+    }
+
+    &__rowWarning {
+        width: 100%;
+    }
+
+    &__details {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows var(--duration-quick, 150ms) var(--ease-standard, ease);
+
+        &--open {
+            grid-template-rows: 1fr;
+        }
+    }
+
+    &__detailsInner {
+        overflow: hidden;
+    }
+
+    &__detailGrid {
+        display: grid;
+        margin: 0;
+        gap: var(--spacing-xs) var(--spacing-l);
+        grid-template-columns: max-content minmax(0, 1fr);
+
+        dt {
+            color: var(--center-channel-color-muted, rgba(var(--center-channel-color-rgb), 0.75));
+            font-size: var(--font-size-75);
+            font-weight: 600;
+        }
+
+        dd {
+            margin: 0;
+            color: var(--center-channel-color);
+            font-size: var(--font-size-75);
+        }
+    }
+
+    &__modalBody {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-m);
+
+        p {
+            margin: 0;
+        }
+    }
+
+    &__modalFooter {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--spacing-s);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .PluginApprovals__details {
+        transition: none;
+    }
+}
