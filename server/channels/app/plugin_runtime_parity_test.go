@@ -1043,3 +1043,98 @@ func int64Str(n int64) string {
 	_ = json.NewEncoder(&buf).Encode(n)
 	return strings.TrimSpace(buf.String())
 }
+
+func TestPluginRuntime_Mode3RelativeBundleExecPath(t *testing.T) {
+	t.Run("resolveMode3ExecPaths resolves relative paths and rejects traversal", func(t *testing.T) {
+		base := t.TempDir()
+		relBundle := filepath.Join("plugins", "com.example.mode3.rel")
+		require.NoError(t, os.MkdirAll(filepath.Join(base, relBundle, "server", "dist"), 0755))
+
+		origWD, err := os.Getwd()
+		require.NoError(t, err)
+		require.NoError(t, os.Chdir(base))
+		t.Cleanup(func() { _ = os.Chdir(origWD) })
+
+		tests := []struct {
+			name        string
+			bundlePath  string
+			execRel     string
+			wantErr     string
+			wantRelExec string
+		}{
+			{
+				name:        "relative bundle and executable",
+				bundlePath:  relBundle,
+				execRel:     filepath.Join("server", "dist", "plugin"),
+				wantRelExec: filepath.Join(relBundle, "server", "dist", "plugin"),
+			},
+			{
+				name:        "relative bundle and top-level executable",
+				bundlePath:  relBundle,
+				execRel:     "plugin",
+				wantRelExec: filepath.Join(relBundle, "plugin"),
+			},
+			{
+				name:       "path traversal rejected",
+				bundlePath: relBundle,
+				execRel:    filepath.Join("..", "outside"),
+				wantErr:    "escapes bundle dir",
+			},
+		}
+
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				gotDir, gotExec, err := resolveMode3ExecPaths(tc.bundlePath, tc.execRel)
+				if tc.wantErr != "" {
+					require.Error(t, err)
+					require.Contains(t, err.Error(), tc.wantErr)
+					return
+				}
+				require.NoError(t, err)
+				require.True(t, filepath.IsAbs(gotDir), "bundleDir must be absolute")
+				require.True(t, filepath.IsAbs(gotExec), "execPath must be absolute")
+				wantDir, err := filepath.Abs(tc.bundlePath)
+				require.NoError(t, err)
+				wantExec, err := filepath.Abs(tc.wantRelExec)
+				require.NoError(t, err)
+				require.Equal(t, wantDir, gotDir)
+				require.Equal(t, wantExec, gotExec)
+			})
+		}
+	})
+
+	t.Run("activateMode3LocalUDS executes binary from relative bundle path without ENOENT", func(t *testing.T) {
+		base := t.TempDir()
+		relBundle := filepath.Join("plugins", "com.example.mode3.rel")
+		absBundle := filepath.Join(base, relBundle)
+		require.NoError(t, os.MkdirAll(absBundle, 0755))
+
+		scriptPath := filepath.Join(absBundle, "plugin")
+		require.NoError(t, os.WriteFile(scriptPath, []byte("#!/bin/sh\necho \"started-from:$(pwd)\" >&2\nexit 1\n"), 0755))
+
+		origWD, err := os.Getwd()
+		require.NoError(t, err)
+		require.NoError(t, os.Chdir(base))
+		t.Cleanup(func() { _ = os.Chdir(origWD) })
+
+		rt := NewV2PluginRuntime(nil, nil)
+		t.Cleanup(rt.Shutdown)
+
+		bundle := &model.BundleInfo{
+			Path: relBundle,
+			Manifest: &model.Manifest{
+				Id:              "com.example.mode3.rel",
+				ProtocolVersion: 2,
+				Runtime:         "native",
+				Server: &model.ManifestServer{
+					Executable: "plugin",
+				},
+			},
+		}
+
+		_, err = rt.activateMode3LocalUDS(bundle)
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "exited before ready")
+		require.Contains(t, err.Error(), "started-from:"+absBundle)
+	})
+}
