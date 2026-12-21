@@ -368,3 +368,15 @@ func BenchmarkGC1_ScopedGatewayOverhead(b *testing.B) {
 	b.ReportMetric(float64(durs[int(float64(len(durs)-1)*0.99)].Nanoseconds())/1000.0, "p99_us")
 	_ = strings.Builder{}
 }
+
+func TestGoldenWeavePermissionsSHA256(t *testing.T) {
+	// Cross-language golden hash lock: Go == TypeScript == Python.
+	const goldenWeaveSHA256 = "fc204922f5dcfe530ba300b24ce02977ca0baf3dbf86bf40a838f48a44773614"
+	gotSHA := ManifestPermissions{
+		PluginID:       "com.mattermost.weave",
+		Scopes:         []string{"posts:read", "cache:own", "leases:own"},
+		DatabaseTier:   "own_tables",
+		IsolationLevel: IsolationIsolated,
+	}.PermissionsSHA256()
+	require.Equal(t, goldenWeaveSHA256, gotSHA, "Go, TypeScript, and Python golden permissions_sha256 must match")
+}
