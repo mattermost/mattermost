@@ -193,11 +193,6 @@ func TestEnvOSSupport(t *testing.T) {
 		return firing("health.rule.env_os_support_ending.message", map[string]string{"distro": distro, "version": version})
 	}
 
-	withOS := func(os string) *healthcheck.NodeSnapshot {
-		return diagNode("app-1", false, func(diag *model.SupportPacketDiagnostics) {
-			diag.Server.OS = os
-		})
-	}
 	osReleaseFailed := osReleaseNode("app-1", "11.11.2", nil)
 	osReleaseFailed.Diagnostics.Errors[model.SectionServerHost] = errors.New("error while reading os-release")
 	hostnameFailed := osReleaseNode("app-1", "12.3.0", rhel9)
@@ -225,8 +220,8 @@ func TestEnvOSSupport(t *testing.T) {
 		unsupported want
 		ending      want
 	}{
-		{name: "windows", node: withOS("windows"), unsupported: notLinux("windows"), ending: resolved},
-		{name: "darwin", node: withOS("darwin"), unsupported: notLinux("darwin"), ending: resolved},
+		{name: "windows", node: onOS("windows"), unsupported: notLinux("windows"), ending: resolved},
+		{name: "darwin", node: onOS("darwin"), unsupported: notLinux("darwin"), ending: resolved},
 
 		{name: "rhel 9", node: osReleaseNode("app-1", "12.3.0", rhel9), unsupported: resolved, ending: resolved},
 		{name: "almalinux 9 matches rhel by platform", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "almalinux", VersionID: "9.5", PlatformID: "platform:el9", PrettyName: "AlmaLinux 9.5 (Teal Serval)"}), unsupported: resolved, ending: resolved},
@@ -270,8 +265,8 @@ func TestEnvOSSupport(t *testing.T) {
 		{name: "default linux id", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "linux"}), unsupported: diagUnknown, ending: diagUnknown},
 		{name: "empty id", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{}), unsupported: diagUnknown, ending: diagUnknown},
 		{name: "listed distribution without a version", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "rhel", PrettyName: "Red Hat Enterprise Linux"}), unsupported: diagUnknown, ending: diagUnknown},
-		{name: "server_host absent", node: withoutSection(withOS("windows"), model.SectionServerHost), unsupported: diagUnknown, ending: diagUnknown},
-		{name: "empty OS", node: withOS(""), unsupported: diagUnknown, ending: diagUnknown},
+		{name: "server_host absent", node: withoutSection(onOS("windows"), model.SectionServerHost), unsupported: diagUnknown, ending: diagUnknown},
+		{name: "empty OS", node: onOS(""), unsupported: diagUnknown, ending: diagUnknown},
 		{name: "nil diagnostics", node: &healthcheck.NodeSnapshot{Hostname: "app-1"}, unsupported: diagUnknown, ending: diagUnknown},
 	}
 
