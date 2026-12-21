@@ -275,6 +275,18 @@ func (s *FilterStore) SuspendClosedFiltersLocal(pluginID string) int {
 	return cleared
 }
 
+// Entry returns a copy of the registered HookFilterEntry for (pluginID, hookName), if any.
+func (s *FilterStore) Entry(pluginID, hookName string) (*HookFilterEntry, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	e, ok := s.entries[filterKey{pluginID: pluginID, hookName: hookName}]
+	if !ok {
+		return nil, false
+	}
+	cp := *e
+	return &cp, true
+}
+
 // MatchingEntries returns all active entries for hookName that match in.
 func (s *FilterStore) MatchingEntries(hookName string, in registry.FilterInput) []*HookFilterEntry {
 	s.mu.RLock()

@@ -170,8 +170,33 @@ func (a *App) tryExecutePluginCommand(rctx request.CTX, args *model.CommandArgs)
 	rctx = rctx.WithLogFields(mlog.String("plugin_id", matched.PluginId))
 
 	pluginsEnvironment := a.GetPluginsEnvironment()
-	if pluginsEnvironment == nil {
+	rt := a.ch.GetPluginRuntime()
+	if pluginsEnvironment == nil && (rt == nil || !rt.IsActive(matched.PluginId)) {
 		return nil, nil, nil
+	}
+
+	for username, userID := range a.MentionsToTeamMembers(rctx, args.Command, args.TeamId) {
+		args.AddUserMention(username, userID)
+	}
+
+	for channelName, channelID := range a.MentionsToPublicChannels(rctx, args.Command, args.TeamId) {
+		args.AddChannelMention(channelName, channelID)
+	}
+
+	if rt != nil && (matched.Owner == PluginCommandOwnerV2 || rt.V2().IsActive(matched.PluginId)) {
+		if err := rt.PerformHealthCheck(matched.PluginId, matched.Owner); err != nil {
+			return matched.Command, nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command_error.error.app_error", map[string]any{"Command": trigger}, "err= Plugin has recently crashed: "+matched.PluginId, http.StatusInternalServerError).Wrap(err)
+		}
+		response, appErr := rt.ExecuteCommand(rctx.Context(), matched.Owner, matched.PluginId, pluginContext(rctx), args)
+		if err := rt.PerformHealthCheck(matched.PluginId, matched.Owner); err != nil {
+			errMessage := fmt.Sprintf("err= Plugin %s crashed due to /%s command", matched.PluginId, trigger)
+			return matched.Command, nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command_crash.error.app_error", map[string]any{"Command": trigger, "PluginId": matched.PluginId}, errMessage, http.StatusInternalServerError)
+		}
+		if appErr != nil && (appErr.StatusCode < 100 || appErr.StatusCode > 999) {
+			rctx.Logger().Warn("Invalid status code returned from plugin. Converting to internal server error.", mlog.String("plugin_id", matched.PluginId), mlog.Int("status_code", appErr.StatusCode))
+			appErr.StatusCode = http.StatusInternalServerError
+		}
+		return matched.Command, response, appErr
 	}
 
 	// Checking if plugin is working or not
@@ -182,14 +207,6 @@ func (a *App) tryExecutePluginCommand(rctx request.CTX, args *model.CommandArgs)
 	pluginHooks, err := pluginsEnvironment.HooksForPlugin(matched.PluginId)
 	if err != nil {
 		return matched.Command, nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command.error.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	for username, userID := range a.MentionsToTeamMembers(rctx, args.Command, args.TeamId) {
-		args.AddUserMention(username, userID)
-	}
-
-	for channelName, channelID := range a.MentionsToPublicChannels(rctx, args.Command, args.TeamId) {
-		args.AddChannelMention(channelName, channelID)
 	}
 
 	response, appErr := pluginHooks.ExecuteCommand(pluginContext(rctx), args)

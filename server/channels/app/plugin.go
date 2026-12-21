@@ -5,6 +5,7 @@ package app
 
 import (
 	"cmp"
+	"context"
 	"encoding/base64"
 	"fmt"
 	"io"
@@ -64,11 +65,23 @@ func (a *App) GetPluginsEnvironment() *plugin.Environment {
 	return a.ch.GetPluginsEnvironment()
 }
 
+func (ch *Channels) GetPluginRuntime() *PluginRuntimeManager {
+	ch.pluginsLock.RLock()
+	defer ch.pluginsLock.RUnlock()
+
+	return ch.pluginRuntime
+}
+
 func (ch *Channels) SetPluginsEnvironment(pluginsEnvironment *plugin.Environment) {
 	ch.pluginsLock.Lock()
 	defer ch.pluginsLock.Unlock()
 
 	ch.pluginsEnvironment = pluginsEnvironment
+	if pluginsEnvironment == nil {
+		ch.pluginRuntime = nil
+	} else if ch.pluginRuntime == nil || ch.pluginRuntime.v1.env != pluginsEnvironment {
+		ch.pluginRuntime = NewPluginRuntimeManager(ch, pluginsEnvironment)
+	}
 	ch.srv.Platform().SetPluginsEnvironment(ch)
 }
 
@@ -119,12 +132,18 @@ func (ch *Channels) syncPluginsActiveState() {
 		var wg sync.WaitGroup
 
 		// Deactivate any plugins that have been disabled.
+		rt := ch.GetPluginRuntime()
 		for _, plugin := range disabledPlugins {
 			wg.Add(1)
 			go func(plugin *model.BundleInfo) {
 				defer wg.Done()
 
-				deactivated := pluginsEnvironment.Deactivate(plugin.Manifest.Id)
+				var deactivated bool
+				if rt != nil {
+					deactivated = rt.Deactivate(plugin.Manifest.Id)
+				} else {
+					deactivated = pluginsEnvironment.Deactivate(plugin.Manifest.Id)
+				}
 				if deactivated && plugin.Manifest.HasClient() {
 					message := model.NewWebSocketEvent(model.WebsocketEventPluginDisabled, "", "", "", nil, "")
 					message.Add("manifest", plugin.Manifest.ClientManifest())
@@ -142,7 +161,16 @@ func (ch *Channels) syncPluginsActiveState() {
 				pluginID := plugin.Manifest.Id
 				logger := ch.srv.Log().With(mlog.String("plugin_id", pluginID), mlog.String("bundle_path", plugin.Path))
 
-				updatedManifest, activated, err := pluginsEnvironment.Activate(pluginID)
+				var (
+					updatedManifest *model.Manifest
+					activated       bool
+					err             error
+				)
+				if rt != nil {
+					updatedManifest, activated, err = rt.ActivateBundle(plugin)
+				} else {
+					updatedManifest, activated, err = pluginsEnvironment.Activate(pluginID)
+				}
 				if err != nil {
 					logger.Error("Unable to activate plugin", mlog.Err(err))
 					return
@@ -158,6 +186,10 @@ func (ch *Channels) syncPluginsActiveState() {
 		}
 		wg.Wait()
 
+		if rt != nil {
+			rt.SyncRemoteRegistryPlugins(true)
+		}
+
 		if len(disabledPlugins) > 0 {
 			ids := make([]string, 0, len(disabledPlugins))
 			for _, plugin := range disabledPlugins {
@@ -166,7 +198,11 @@ func (ch *Channels) syncPluginsActiveState() {
 			ch.revokeScopedSessionsForPlugins(ids)
 		}
 	} else { // If plugins are disabled, shutdown plugins.
-		pluginsEnvironment.Shutdown()
+		if rt := ch.GetPluginRuntime(); rt != nil {
+			rt.Shutdown()
+		} else {
+			pluginsEnvironment.Shutdown()
+		}
 		ch.revokeAllScopedSessions()
 	}
 
@@ -228,6 +264,7 @@ func (ch *Channels) initPlugins(rctx request.CTX, pluginDir, webappPluginDir str
 	}
 	ch.pluginsLock.Lock()
 	ch.pluginsEnvironment = env
+	ch.pluginRuntime = NewPluginRuntimeManager(ch, env)
 	ch.pluginsLock.Unlock()
 
 	ch.pluginsEnvironment.SetHookWatchdogConfig(ch.cfgSvc.Config().PluginSettings)
@@ -264,6 +301,10 @@ func (ch *Channels) initPlugins(rctx request.CTX, pluginDir, webappPluginDir str
 			}
 			return true
 		}, plugin.OnConfigurationChangeID)
+
+		if rt := ch.GetPluginRuntime(); rt != nil {
+			rt.OnConfigurationChange(context.Background())
+		}
 	})
 
 	ch.srv.RemoveLicenseListener(ch.pluginLicenseListenerID)
@@ -388,7 +429,11 @@ func (ch *Channels) ShutDownPlugins() {
 
 	ch.srv.Log().Info("Shutting down plugins")
 
-	pluginsEnvironment.Shutdown()
+	if rt := ch.GetPluginRuntime(); rt != nil {
+		rt.Shutdown()
+	} else {
+		pluginsEnvironment.Shutdown()
+	}
 
 	ch.RemoveConfigListener(ch.pluginConfigListenerID)
 	ch.pluginConfigListenerID = ""
@@ -432,7 +477,12 @@ func (a *App) GetActivePluginManifests() ([]*model.Manifest, error) {
 		return nil, model.NewAppError("GetActivePluginManifests", "app.plugin.disabled.app_error", nil, "", http.StatusNotImplemented)
 	}
 
-	plugins := pluginsEnvironment.Active()
+	var plugins []*model.BundleInfo
+	if rt := a.ch.GetPluginRuntime(); rt != nil {
+		plugins = rt.Active()
+	} else {
+		plugins = pluginsEnvironment.Active()
+	}
 
 	manifests := make([]*model.Manifest, len(plugins))
 	for i, plugin := range plugins {
@@ -564,7 +614,13 @@ func (a *App) GetPlugins() (*model.PluginsResponse, *model.AppError) {
 			Manifest: *plugin.Manifest,
 		}
 
-		if pluginsEnvironment.IsActive(plugin.Manifest.Id) {
+		isActive := pluginsEnvironment.IsActive(plugin.Manifest.Id)
+		if !isActive {
+			if rt := a.ch.GetPluginRuntime(); rt != nil {
+				isActive = rt.IsActive(plugin.Manifest.Id)
+			}
+		}
+		if isActive {
 			resp.Active = append(resp.Active, info)
 		} else {
 			resp.Inactive = append(resp.Inactive, info)
@@ -861,7 +917,13 @@ func (ch *Channels) notifyPluginEnabled(manifest *model.Manifest) error {
 	if pluginsEnvironment == nil {
 		return errors.New("pluginsEnvironment is nil")
 	}
-	if !manifest.HasClient() || !pluginsEnvironment.IsActive(manifest.Id) {
+	isActive := pluginsEnvironment.IsActive(manifest.Id)
+	if !isActive {
+		if rt := ch.GetPluginRuntime(); rt != nil {
+			isActive = rt.IsActive(manifest.Id)
+		}
+	}
+	if !manifest.HasClient() || !isActive {
 		return nil
 	}
 

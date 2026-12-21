@@ -83,10 +83,13 @@ type ExecuteCommandRequest struct {
 }
 
 type ExecuteCommandResponse struct {
-	ResponseType string `json:"response_type,omitempty"`
-	Text         string `json:"text,omitempty"`
-	Username     string `json:"username,omitempty"`
-	IconURL      string `json:"icon_url,omitempty"`
+	ResponseType string         `json:"response_type,omitempty"`
+	Text         string         `json:"text,omitempty"`
+	Username     string         `json:"username,omitempty"`
+	IconURL      string         `json:"icon_url,omitempty"`
+	Type         string         `json:"type,omitempty"`
+	Props        map[string]any `json:"props,omitempty"`
+	GotoLocation string         `json:"goto_location,omitempty"`
 }
 
 type EntityLookupRequest struct {

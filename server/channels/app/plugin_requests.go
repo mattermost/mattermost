@@ -37,7 +37,15 @@ func (ch *Channels) ServePluginRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hooks, err := pluginsEnvironment.HooksForPlugin(pluginID)
+	var (
+		hooks plugin.Hooks
+		err   error
+	)
+	if rt := ch.GetPluginRuntime(); rt != nil {
+		hooks, err = rt.HooksForPlugin(pluginID)
+	} else {
+		hooks, err = pluginsEnvironment.HooksForPlugin(pluginID)
+	}
 	if err != nil {
 		// Log the path only; the query string can carry an access_token.
 		ch.srv.Log().Debug("Access to route for non-existent plugin",
@@ -69,6 +77,19 @@ func (a *App) ServeInternalPluginRequest(userID string, w http.ResponseWriter, r
 		w.Header().Set("Content-Type", "application/json")
 		if _, err := w.Write([]byte(appErr.ToJSON())); err != nil {
 			mlog.Warn("Error while writing response", mlog.Err(err))
+		}
+		return
+	}
+
+	if rt := a.ch.GetPluginRuntime(); rt != nil && rt.V2().IsActive(targetPluginID) {
+		if err := rt.V2().ServeInternalPluginRequest(userID, w, r, sourcePluginID, targetPluginID); err != nil {
+			a.Log().Error("Internal plugin request failed for v2 plugin",
+				mlog.String("source_plugin_id", sourcePluginID),
+				mlog.String("target_plugin_id", targetPluginID),
+				mlog.String("url", r.URL.Path),
+				mlog.Err(err),
+			)
+			http.NotFound(w, r)
 		}
 		return
 	}
@@ -200,6 +221,9 @@ func (ch *Channels) servePluginRequest(w http.ResponseWriter, r *http.Request, h
 
 	// Mattermost-Plugin-ID can only be set by inter-plugin requests
 	r.Header.Del("Mattermost-Plugin-ID")
+
+	// Strip any client-supplied Plugin v2 actor token; Core mints this header when proxying.
+	r.Header.Del("X-MM-Actor-Token")
 
 	// Clean Mattermost-User-Id header. The server sets this header for authenticated requests
 	r.Header.Del("Mattermost-User-Id")

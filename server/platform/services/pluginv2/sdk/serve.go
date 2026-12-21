@@ -19,6 +19,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -130,6 +131,19 @@ func NewServer(handler HookHandler, opts ...ServerOption) *Server {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/v2/hook/", s.handleHook)
+	mux.HandleFunc("/v2/implemented", s.handleImplemented)
+	mux.HandleFunc("/livez", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok\n"))
+	})
+	mux.HandleFunc("/readyz", func(w http.ResponseWriter, _ *http.Request) {
+		if s.ready.Load() && !s.draining.Load() {
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte("ready\n"))
+			return
+		}
+		http.Error(w, "not ready", http.StatusServiceUnavailable)
+	})
 	mux.HandleFunc("/", s.handleDirectHTTP)
 
 	s.srv = &http.Server{
@@ -158,10 +172,21 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 	s.hooksMu.RLock()
 	httpH := s.httpHandler
 	typedHandler := s.hooks[method]
+	onConfigChange := s.onConfigChange
 	s.hooksMu.RUnlock()
 
 	if method == ServeHTTPHookMethod && httpH != nil {
 		s.handleServeHTTPEnvelope(w, r, body, httpH)
+		return
+	}
+
+	if method == HookOnConfigurationChange && typedHandler == nil && onConfigChange != nil {
+		if err := onConfigChange(r.Context()); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("{}"))
 		return
 	}
 
@@ -205,6 +230,40 @@ func (s *Server) handleDirectHTTP(w http.ResponseWriter, r *http.Request) {
 	s.totalCalls.Add(1)
 	defer s.inFlight.Add(-1)
 	httpH.ServeHTTP(w, r)
+}
+
+// ImplementedHooks returns the sorted list of hook names registered on this Server.
+func (s *Server) ImplementedHooks() []string {
+	s.hooksMu.RLock()
+	defer s.hooksMu.RUnlock()
+
+	seen := make(map[string]struct{}, len(s.hooks)+3)
+	for name := range s.hooks {
+		seen[name] = struct{}{}
+	}
+	if s.httpHandler != nil {
+		seen[ServeHTTPHookMethod] = struct{}{}
+	}
+	if s.onConfigChange != nil {
+		seen[HookOnConfigurationChange] = struct{}{}
+	}
+	if s.onActivate != nil {
+		seen["OnActivate"] = struct{}{}
+	}
+	out := make([]string, 0, len(seen))
+	for name := range seen {
+		out = append(out, name)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func (s *Server) handleImplemented(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(struct {
+		Hooks []string `json:"hooks"`
+	}{Hooks: s.ImplementedHooks()})
 }
 
 func (s *Server) handleServeHTTPEnvelope(w http.ResponseWriter, r *http.Request, payload []byte, httpH http.Handler) {

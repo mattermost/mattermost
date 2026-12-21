@@ -1,0 +1,782 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package app
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk"
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/plugin/utils"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
+)
+
+func TestResolvePluginPlacement_Precedence(t *testing.T) {
+	v1Manifest := &model.Manifest{Id: "com.example.v1", Name: "V1"}
+	v2ProtoManifest := &model.Manifest{Id: "com.example.v2p", Name: "V2P", ProtocolVersion: 2}
+	v2RuntimeManifest := &model.Manifest{Id: "com.example.v2r", Name: "V2R", Runtime: "native"}
+
+	tests := []struct {
+		name     string
+		manifest *model.Manifest
+		regEntry *registry.PluginEntry
+		want     PluginMode
+	}{
+		{
+			name:     "v1 manifest without registry defaults to Mode 1 local go-plugin",
+			manifest: v1Manifest,
+			regEntry: nil,
+			want:     PluginMode1InProcessV1,
+		},
+		{
+			name:     "v1 manifest with local registry stays Mode 1",
+			manifest: v1Manifest,
+			regEntry: &registry.PluginEntry{PluginID: "com.example.v1", Placement: registry.PlacementInProcess, Runtime: registry.RuntimeRunner},
+			want:     PluginMode1InProcessV1,
+		},
+		{
+			name:     "v1 manifest with remote runner registry resolves to Mode 2",
+			manifest: v1Manifest,
+			regEntry: &registry.PluginEntry{PluginID: "com.example.v1", Placement: registry.PlacementRemote, Runtime: registry.RuntimeRunner},
+			want:     PluginMode2RemoteRunner,
+		},
+		{
+			name:     "v1 manifest overridden by remote native registry resolves to Mode 4",
+			manifest: v1Manifest,
+			regEntry: &registry.PluginEntry{PluginID: "com.example.v1", Placement: registry.PlacementRemote, Runtime: registry.RuntimeNative, ProtocolVersion: 2},
+			want:     PluginMode4RemoteV2,
+		},
+		{
+			name:     "v2 protocol_version=2 manifest without registry resolves to Mode 3 local UDS",
+			manifest: v2ProtoManifest,
+			regEntry: nil,
+			want:     PluginMode3LocalUDS,
+		},
+		{
+			name:     "v2 runtime=native manifest without registry resolves to Mode 3 local UDS",
+			manifest: v2RuntimeManifest,
+			regEntry: nil,
+			want:     PluginMode3LocalUDS,
+		},
+		{
+			name:     "v2 manifest with remote registry (empty runtime) resolves to Mode 4",
+			manifest: v2ProtoManifest,
+			regEntry: &registry.PluginEntry{PluginID: "com.example.v2p", Placement: registry.PlacementRemote},
+			want:     PluginMode4RemoteV2,
+		},
+		{
+			name:     "remote runner entry explicitly overrides v2 manifest if runtime=runner",
+			manifest: v2ProtoManifest,
+			regEntry: &registry.PluginEntry{PluginID: "com.example.v2p", Placement: registry.PlacementRemote, Runtime: registry.RuntimeRunner, ProtocolVersion: 1},
+			want:     PluginMode2RemoteRunner,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := ResolvePluginPlacement(tc.manifest, tc.regEntry)
+			require.Equal(t, tc.want, got)
+		})
+	}
+}
+
+// TestPluginRuntime_V1V2Parity runs identical plugin business logic under BOTH
+// V1PluginRuntime (Mode 1 go-plugin) and V2PluginRuntime (Mode 3 UDS sdk.Server)
+// and verifies bit-identical behavior across:
+//   - Implemented() capability bitmap
+//   - MessageWillBePosted (pass, modify message+props, reject reason, DismissPostError)
+//   - MessageWillBeUpdated (modify, reject)
+//   - MessageHasBeenPosted (async delivery)
+//   - ExecuteCommand (with PluginCommandOwner routing)
+//   - ServeHTTP (streaming flush + client actor-token stripping + Core-signed token)
+//   - ServeInternalPluginRequest
+//   - OnConfigurationChange
+//   - Statuses() (running=2, stopped=1)
+func TestPluginRuntime_V1V2Parity(t *testing.T) {
+	th := Setup(t)
+	th.InitBasic(t)
+
+	pluginDir := t.TempDir()
+	webappDir := t.TempDir()
+
+	// Compile a real Mode 1 v1 plugin implementing the shared parity behavior.
+	v1ID := "com.example.parity.v1"
+	v1Dir := filepath.Join(pluginDir, v1ID)
+	require.NoError(t, os.MkdirAll(v1Dir, 0755))
+
+	v1Code := `package main
+
+import (
+	"fmt"
+	"net/http"
+	"strings"
+	"sync/atomic"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin"
+)
+
+type ParityPlugin struct {
+	plugin.MattermostPlugin
+	configChanges atomic.Int64
+	postedCount   atomic.Int64
+}
+
+func (p *ParityPlugin) OnConfigurationChange() error {
+	p.configChanges.Add(1)
+	return nil
+}
+
+func (p *ParityPlugin) MessageWillBePosted(_ *plugin.Context, post *model.Post) (*model.Post, string) {
+	switch {
+	case strings.Contains(post.Message, "REJECT_ME"):
+		return nil, "forbidden phrase"
+	case strings.Contains(post.Message, "DISMISS_ME"):
+		return nil, plugin.DismissPostError
+	case strings.Contains(post.Message, "MODIFY_ME"):
+		cloned := post.Clone()
+		cloned.Message = post.Message + " [rewritten]"
+		cloned.AddProp("rewritten", "yes")
+		return cloned, ""
+	default:
+		return post, ""
+	}
+}
+
+func (p *ParityPlugin) MessageWillBeUpdated(_ *plugin.Context, newPost, _ *model.Post) (*model.Post, string) {
+	if strings.Contains(newPost.Message, "REJECT_UPDATE") {
+		return nil, "update forbidden"
+	}
+	if strings.Contains(newPost.Message, "MODIFY_UPDATE") {
+		cloned := newPost.Clone()
+		cloned.Message = newPost.Message + " [edited]"
+		return cloned, ""
+	}
+	return newPost, ""
+}
+
+func (p *ParityPlugin) MessageHasBeenPosted(_ *plugin.Context, _ *model.Post) {
+	p.postedCount.Add(1)
+}
+
+func (p *ParityPlugin) ExecuteCommand(_ *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, *model.AppError) {
+	return &model.CommandResponse{
+		ResponseType: model.CommandResponseTypeEphemeral,
+		Text:         "echo:" + args.Command,
+		Username:     "parity-bot",
+		Props:        map[string]any{"source": "parity"},
+	}, nil
+}
+
+func (p *ParityPlugin) ServeHTTP(_ *plugin.Context, w http.ResponseWriter, r *http.Request) {
+	switch r.URL.Path {
+	case "/stats":
+		fmt.Fprintf(w, "cfg=%d posted=%d user=%s src=%s",
+			p.configChanges.Load(), p.postedCount.Load(),
+			r.Header.Get("Mattermost-User-Id"), r.Header.Get("Mattermost-Plugin-ID"))
+	case "/stream":
+		w.Header().Set("Content-Type", "text/event-stream")
+		flusher, _ := w.(http.Flusher)
+		fmt.Fprint(w, "chunk1\n")
+		if flusher != nil {
+			flusher.Flush()
+		}
+		fmt.Fprint(w, "chunk2\n")
+		if flusher != nil {
+			flusher.Flush()
+		}
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func main() {
+	plugin.ClientMain(&ParityPlugin{})
+}
+`
+	v1Bin := filepath.Join(v1Dir, "plugin.exe")
+	utils.CompileGo(t, v1Code, v1Bin)
+	v1ManifestJSON := `{"id":"` + v1ID + `","name":"Parity V1","version":"1.0.0","server":{"executable":"plugin.exe"}}`
+	require.NoError(t, os.WriteFile(filepath.Join(v1Dir, "plugin.json"), []byte(v1ManifestJSON), 0600))
+
+	newAPI := func(manifest *model.Manifest) plugin.API {
+		return th.App.NewPluginAPI(th.Context, manifest)
+	}
+	env, err := plugin.NewEnvironment(newAPI, NewDriverImpl(th.App.Srv()), pluginDir, webappDir, th.App.Log(), nil)
+	require.NoError(t, err)
+	th.App.ch.SetPluginsEnvironment(env)
+	t.Cleanup(func() {
+		if rt := th.App.ch.GetPluginRuntime(); rt != nil {
+			rt.Shutdown()
+		}
+	})
+
+	rt := th.App.ch.GetPluginRuntime()
+	require.NotNil(t, rt)
+
+	// Activate v1 plugin under V1PluginRuntime.
+	_, activated, err := rt.V1().Activate(v1ID)
+	require.NoError(t, err)
+	require.True(t, activated)
+
+	// Start an in-process v2 sdk.Server over Linux UDS implementing the EXACT same logic.
+	v2ID := "com.example.parity.v2"
+	var (
+		v2ConfigChanges atomic.Int64
+		v2PostedCount   atomic.Int64
+		v2SeenActorTok  atomic.Value
+		v2LastPostedID  atomic.Value
+	)
+	v2Srv := sdk.NewServer(nil)
+	v2Srv.OnConfigurationChange(func(_ context.Context) error {
+		v2ConfigChanges.Add(1)
+		return nil
+	})
+	v2Srv.OnMessageWillBePosted(func(_ context.Context, req *sdk.MessageHookRequest) (*sdk.MessageHookResponse, error) {
+		switch {
+		case strings.Contains(req.Message, "REJECT_ME"):
+			return &sdk.MessageHookResponse{RejectReason: "forbidden phrase"}, nil
+		case strings.Contains(req.Message, "DISMISS_ME"):
+			return &sdk.MessageHookResponse{RejectReason: plugin.DismissPostError}, nil
+		case strings.Contains(req.Message, "MODIFY_ME"):
+			return &sdk.MessageHookResponse{
+				ModifiedMessage: req.Message + " [rewritten]",
+				ModifiedProps:   map[string]string{"rewritten": "yes"},
+			}, nil
+		default:
+			return &sdk.MessageHookResponse{}, nil
+		}
+	})
+	v2Srv.OnMessageWillBeUpdated(func(_ context.Context, req *sdk.MessageHookRequest) (*sdk.MessageHookResponse, error) {
+		if strings.Contains(req.Message, "REJECT_UPDATE") {
+			return &sdk.MessageHookResponse{RejectReason: "update forbidden"}, nil
+		}
+		if strings.Contains(req.Message, "MODIFY_UPDATE") {
+			return &sdk.MessageHookResponse{ModifiedMessage: req.Message + " [edited]"}, nil
+		}
+		return &sdk.MessageHookResponse{}, nil
+	})
+	v2Srv.OnMessageHasBeenPosted(func(_ context.Context, req *sdk.MessageHookRequest) error {
+		v2PostedCount.Add(1)
+		v2LastPostedID.Store(req.PostID)
+		return nil
+	})
+	v2Srv.OnExecuteCommand(func(_ context.Context, req *sdk.ExecuteCommandRequest) (*sdk.ExecuteCommandResponse, error) {
+		return &sdk.ExecuteCommandResponse{
+			ResponseType: model.CommandResponseTypeEphemeral,
+			Text:         "echo:" + req.Command,
+			Username:     "parity-bot",
+			Props:        map[string]any{"source": "parity"},
+		}, nil
+	})
+	streamChunk1Gate := make(chan struct{})
+	v2Srv.SetHTTPHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if tok := r.Header.Get(gateway.ActorTokenHeader); tok != "" {
+			v2SeenActorTok.Store(tok)
+		}
+		switch r.URL.Path {
+		case "/stats":
+			_, _ = w.Write([]byte(
+				"cfg=" + int64Str(v2ConfigChanges.Load()) +
+					" posted=" + int64Str(v2PostedCount.Load()) +
+					" user=" + r.Header.Get("Mattermost-User-Id") +
+					" src=" + r.Header.Get("Mattermost-Plugin-ID"),
+			))
+		case "/stream":
+			w.Header().Set("Content-Type", "text/event-stream")
+			flusher, _ := w.(http.Flusher)
+			_, _ = w.Write([]byte("chunk1\n"))
+			if flusher != nil {
+				flusher.Flush()
+			}
+			select {
+			case <-streamChunk1Gate:
+			case <-r.Context().Done():
+				return
+			}
+			_, _ = w.Write([]byte("chunk2\n"))
+			if flusher != nil {
+				flusher.Flush()
+			}
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	udsSock := sdk.SocketPathForPlugin(t.TempDir(), "parity-v2")
+	require.NoError(t, v2Srv.ServeUDS(udsSock))
+	require.NoError(t, v2Srv.Activate(context.Background()))
+	t.Cleanup(func() {
+		_ = v2Srv.Drain(context.Background())
+	})
+
+	v2Manifest := &model.Manifest{
+		Id:              v2ID,
+		Name:            "Parity V2",
+		Version:         "1.0.0",
+		ProtocolVersion: 2,
+		Runtime:         "native",
+	}
+	require.NoError(t, rt.V2().AttachExternalUDSPlugin(v2Manifest, udsSock))
+
+	// 1. Implemented() capability bitmap parity.
+	v1Hooks, err := rt.V1().HooksForPlugin(v1ID)
+	require.NoError(t, err)
+	v2Hooks, err := rt.V2().HooksForPlugin(v2ID)
+	require.NoError(t, err)
+
+	v1Impl, err := v1Hooks.Implemented()
+	require.NoError(t, err)
+	v2Impl, err := v2Hooks.Implemented()
+	require.NoError(t, err)
+
+	expectedCoreHooks := []string{
+		"ExecuteCommand",
+		"MessageHasBeenPosted",
+		"MessageWillBePosted",
+		"MessageWillBeUpdated",
+		"OnConfigurationChange",
+		"ServeHTTP",
+	}
+	for _, h := range expectedCoreHooks {
+		require.Contains(t, v1Impl, h, "v1 Implemented missing %s", h)
+		require.Contains(t, v2Impl, h, "v2 Implemented missing %s", h)
+	}
+	require.NotContains(t, v1Impl, "FileWillBeUploaded")
+	require.NotContains(t, v2Impl, "FileWillBeUploaded")
+
+	// 2. MessageWillBePosted parity: pass, modify, reject, DismissPostError.
+	pctx := &plugin.Context{RequestId: model.NewId(), SessionId: model.NewId()}
+	cases := []struct {
+		name         string
+		msg          string
+		expectMsg    string
+		expectProp   string
+		expectReject bool
+		expectErrID  string
+	}{
+		{name: "pass", msg: "hello world", expectMsg: "hello world"},
+		{name: "modify", msg: "please MODIFY_ME", expectMsg: "please MODIFY_ME [rewritten]", expectProp: "yes"},
+		{name: "reject", msg: "do REJECT_ME now", expectReject: true, expectErrID: "Post rejected by plugin. forbidden phrase"},
+		{name: "dismiss", msg: "please DISMISS_ME", expectReject: true, expectErrID: plugin.DismissPostError},
+	}
+	for _, tc := range cases {
+		t.Run("MessageWillBePosted/"+tc.name, func(t *testing.T) {
+			post1 := &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: tc.msg}
+			post2 := post1.Clone()
+
+			res1, reason1, _, err1 := rt.V1().DispatchMessageWillBePosted(context.Background(), pctx, post1)
+			res2, reason2, _, err2 := rt.V2().DispatchMessageWillBePosted(context.Background(), pctx, post2)
+
+			require.Equal(t, reason1, reason2)
+			if tc.expectReject {
+				require.NotNil(t, err1)
+				require.NotNil(t, err2)
+				require.Equal(t, err1.StatusCode, err2.StatusCode)
+				require.Equal(t, tc.expectErrID, err1.Id)
+				require.Equal(t, tc.expectErrID, err2.Id)
+				require.Nil(t, res1)
+				require.Nil(t, res2)
+			} else {
+				require.Nil(t, err1)
+				require.Nil(t, err2)
+				require.Equal(t, tc.expectMsg, res1.Message)
+				require.Equal(t, tc.expectMsg, res2.Message)
+				if tc.expectProp != "" {
+					require.Equal(t, tc.expectProp, res1.GetProp("rewritten"))
+					require.Equal(t, tc.expectProp, res2.GetProp("rewritten"))
+				}
+			}
+		})
+	}
+
+	// 3. MessageWillBeUpdated parity: modify + reject.
+	t.Run("MessageWillBeUpdated", func(t *testing.T) {
+		oldPost := &model.Post{Id: model.NewId(), ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "orig"}
+		mod1 := &model.Post{Id: oldPost.Id, ChannelId: oldPost.ChannelId, UserId: oldPost.UserId, Message: "MODIFY_UPDATE"}
+		mod2 := mod1.Clone()
+
+		r1, _, _, e1 := rt.V1().DispatchMessageWillBeUpdated(context.Background(), pctx, mod1, oldPost)
+		r2, _, _, e2 := rt.V2().DispatchMessageWillBeUpdated(context.Background(), pctx, mod2, oldPost)
+		require.Nil(t, e1)
+		require.Nil(t, e2)
+		require.Equal(t, r1.Message, r2.Message)
+		require.Equal(t, "MODIFY_UPDATE [edited]", r2.Message)
+
+		rej1 := &model.Post{Id: oldPost.Id, ChannelId: oldPost.ChannelId, UserId: oldPost.UserId, Message: "REJECT_UPDATE"}
+		rej2 := rej1.Clone()
+		_, _, _, re1 := rt.V1().DispatchMessageWillBeUpdated(context.Background(), pctx, rej1, oldPost)
+		_, _, _, re2 := rt.V2().DispatchMessageWillBeUpdated(context.Background(), pctx, rej2, oldPost)
+		require.NotNil(t, re1)
+		require.NotNil(t, re2)
+		require.Equal(t, re1.Id, re2.Id)
+		require.Equal(t, re1.StatusCode, re2.StatusCode)
+	})
+
+	// 4. MessageHasBeenPosted parity.
+	posted := &model.Post{Id: model.NewId(), ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "posted!"}
+	d1 := rt.V1().DispatchMessageHasBeenPosted(context.Background(), pctx, posted)
+	d2 := rt.V2().DispatchMessageHasBeenPosted(context.Background(), pctx, posted)
+	require.Contains(t, d1, v1ID)
+	require.Contains(t, d2, v2ID)
+	require.Equal(t, posted.Id, v2LastPostedID.Load())
+
+	// 5. OnConfigurationChange parity.
+	rt.V1().OnConfigurationChange(context.Background())
+	rt.V2().OnConfigurationChange(context.Background())
+	require.Equal(t, int64(2), v2ConfigChanges.Load()) // 1 on Activate + 1 on explicit OnConfigurationChange
+
+	// 6. ExecuteCommand parity (including owning-adapter routing via PluginCommandOwner).
+	cmdArgs := &model.CommandArgs{
+		TeamId:    th.BasicTeam.Id,
+		ChannelId: th.BasicChannel.Id,
+		UserId:    th.BasicUser.Id,
+		Command:   "/parity hello",
+	}
+	cmdResp1, cmdErr1 := rt.ExecuteCommand(context.Background(), PluginCommandOwnerV1, v1ID, pctx, cmdArgs)
+	cmdResp2, cmdErr2 := rt.ExecuteCommand(context.Background(), PluginCommandOwnerV2, v2ID, pctx, cmdArgs)
+	require.Nil(t, cmdErr1)
+	require.Nil(t, cmdErr2)
+	require.Equal(t, cmdResp1.ResponseType, cmdResp2.ResponseType)
+	require.Equal(t, cmdResp1.Text, cmdResp2.Text)
+	require.Equal(t, cmdResp1.Username, cmdResp2.Username)
+	require.Equal(t, cmdResp1.Props, cmdResp2.Props)
+
+	// 7. ServeInternalPluginRequest parity + Core-signed X-MM-Actor-Token injection & spoof stripping.
+	req1 := httptest.NewRequest(http.MethodGet, "/stats", nil)
+	rec1 := httptest.NewRecorder()
+	require.NoError(t, rt.V1().ServeInternalPluginRequest(th.BasicUser.Id, rec1, req1, "com.example.caller", v1ID))
+
+	req2 := httptest.NewRequest(http.MethodGet, "/stats", nil)
+	req2.Header.Set(gateway.ActorTokenHeader, "spoofed.invalid.token")
+	rec2 := httptest.NewRecorder()
+	require.NoError(t, rt.V2().ServeInternalPluginRequest(th.BasicUser.Id, rec2, req2, "com.example.caller", v2ID))
+
+	require.Equal(t, http.StatusOK, rec1.Code)
+	require.Equal(t, http.StatusOK, rec2.Code)
+	require.Equal(t, rec1.Body.String(), rec2.Body.String())
+
+	// Verify the spoofed client actor token was stripped and replaced with a valid Core-signed token.
+	gotTok, _ := v2SeenActorTok.Load().(string)
+	require.NotEmpty(t, gotTok)
+	require.NotEqual(t, "spoofed.invalid.token", gotTok)
+	claims, err := th.Server.PluginV2ActorAuthority().Verify(gotTok, v2ID)
+	require.NoError(t, err)
+	require.Equal(t, th.BasicUser.Id, claims.ActingUserID)
+
+	// 8. ServeHTTP streaming proof: chunk1 must arrive BEFORE chunk2 is written (proving non-buffering proxy).
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Header.Set("Mattermost-User-Id", th.BasicUser.Id)
+		_ = rt.V2().ServeHTTP(v2ID, pctx, w, r)
+	}))
+	defer ts.Close()
+
+	streamResp, err := http.Get(ts.URL + "/stream")
+	require.NoError(t, err)
+	defer streamResp.Body.Close()
+	buf := make([]byte, len("chunk1\n"))
+	_, err = io.ReadFull(streamResp.Body, buf)
+	require.NoError(t, err)
+	require.Equal(t, "chunk1\n", string(buf))
+	// Only release chunk2 AFTER chunk1 was already streamed to the caller!
+	close(streamChunk1Gate)
+	rest, err := io.ReadAll(streamResp.Body)
+	require.NoError(t, err)
+	require.Equal(t, "chunk2\n", string(rest))
+
+	// 9. Statuses() parity: both report State=Running(2), then NotRunning(1) after Deactivate.
+	statuses, err := rt.Statuses()
+	require.NoError(t, err)
+	statusByID := map[string]int{}
+	for _, st := range statuses {
+		statusByID[st.PluginId] = st.State
+	}
+	require.Equal(t, model.PluginStateRunning, statusByID[v1ID])
+	require.Equal(t, model.PluginStateRunning, statusByID[v2ID])
+
+	require.True(t, rt.Deactivate(v1ID))
+	require.True(t, rt.Deactivate(v2ID))
+	statusesAfter, err := rt.Statuses()
+	require.NoError(t, err)
+	for _, st := range statusesAfter {
+		if st.PluginId == v1ID || st.PluginId == v2ID {
+			require.Equal(t, model.PluginStateNotRunning, st.State)
+		}
+	}
+}
+
+func TestPluginRuntime_V2FilterStoreAndFailPolicies(t *testing.T) {
+	th := Setup(t)
+	th.InitBasic(t)
+
+	env, err := plugin.NewEnvironment(
+		func(m *model.Manifest) plugin.API { return th.App.NewPluginAPI(th.Context, m) },
+		NewDriverImpl(th.App.Srv()),
+		t.TempDir(),
+		t.TempDir(),
+		th.App.Log(),
+		nil,
+	)
+	require.NoError(t, err)
+	th.App.ch.SetPluginsEnvironment(env)
+	rt := th.App.ch.GetPluginRuntime()
+	t.Cleanup(rt.Shutdown)
+
+	pluginID := "com.example.filtered.v2"
+	var rpcCalls atomic.Int64
+	var sleepHook atomic.Bool
+
+	srv := sdk.NewServer(nil)
+	srv.OnMessageWillBePosted(func(ctx context.Context, req *sdk.MessageHookRequest) (*sdk.MessageHookResponse, error) {
+		rpcCalls.Add(1)
+		if sleepHook.Load() {
+			select {
+			case <-time.After(500 * time.Millisecond):
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+		}
+		return &sdk.MessageHookResponse{ModifiedMessage: req.Message + " [guarded]"}, nil
+	})
+	sock := sdk.SocketPathForPlugin(t.TempDir(), "filtered-v2")
+	require.NoError(t, srv.ServeUDS(sock))
+	require.NoError(t, srv.Activate(context.Background()))
+	t.Cleanup(func() { _ = srv.Drain(context.Background()) })
+
+	manifest := &model.Manifest{Id: pluginID, Name: "Filtered V2", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native"}
+	require.NoError(t, rt.V2().AttachExternalUDSPlugin(manifest, sock))
+
+	fs := th.Server.PluginV2FilterStore()
+	require.NotNil(t, fs)
+
+	guardedChannel := model.NewId()
+	otherChannel := model.NewId()
+
+	// Register a fail-closed dynamic channel guard for guardedChannel ONLY.
+	_, err = fs.RegisterChannelGuard(pluginID, []string{guardedChannel})
+	require.NoError(t, err)
+
+	// 1. Non-matching channel short-circuits with ZERO RPCs.
+	postOther := &model.Post{ChannelId: otherChannel, UserId: th.BasicUser.Id, Message: "hi"}
+	res, _, _, appErr := rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, postOther)
+	require.Nil(t, appErr)
+	require.Equal(t, "hi", res.Message)
+	require.Equal(t, int64(0), rpcCalls.Load(), "FilterStore must short-circuit non-matching channels with 0 RPCs")
+
+	// 2. Matching channel invokes the plugin.
+	postGuarded := &model.Post{ChannelId: guardedChannel, UserId: th.BasicUser.Id, Message: "hi"}
+	res, _, _, appErr = rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, postGuarded)
+	require.Nil(t, appErr)
+	require.Equal(t, "hi [guarded]", res.Message)
+	require.Equal(t, int64(1), rpcCalls.Load())
+
+	// 3. Timeout with FailClosed (channel guard) rejects with 503.
+	sleepHook.Store(true)
+	rt.V2().SetHookTimeoutOverride(pluginID, 40*time.Millisecond)
+	_, _, _, appErr = rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, postGuarded)
+	require.NotNil(t, appErr)
+	require.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
+	require.Equal(t, "app.plugin.guard_hook_failed.app_error", appErr.Id)
+
+	// 4. Timeout with FailOpen passes post through without error.
+	fs.DeleteForPlugin(pluginID)
+	res, _, _, appErr = rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, postGuarded)
+	require.Nil(t, appErr)
+	require.Equal(t, "hi", res.Message)
+}
+
+// TestPluginRuntime_Mode3RealChildProcess launches a real compiled standalone native v2
+// Go binary via V2PluginRuntime Mode 3 (direct exec over 0600 Linux UDS, NO go-plugin)
+// and proves end-to-end outbound UDS Gateway RPCs, inbound hooks, ServeHTTP, commands,
+// statuses, and explicit OnDeactivate on deactivation.
+func TestPluginRuntime_Mode3RealChildProcess(t *testing.T) {
+	th := Setup(t)
+	th.InitBasic(t)
+
+	pluginDir := t.TempDir()
+	webappDir := t.TempDir()
+	pluginID := "com.example.mode3.real"
+	bundleDir := filepath.Join(pluginDir, pluginID)
+	require.NoError(t, os.MkdirAll(bundleDir, 0755))
+
+	deactivatedMarker := filepath.Join(t.TempDir(), "deactivated.txt")
+	childCode := `package main
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"os"
+
+	"github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk"
+)
+
+type mode3Plugin struct {
+	gw *sdk.GatewayClient
+}
+
+func (p *mode3Plugin) SetRuntime(rt *sdk.Runtime) { p.gw = rt.Gateway }
+
+func (p *mode3Plugin) OnActivate(ctx context.Context) error {
+	if p.gw != nil {
+		return p.gw.KVSet(ctx, "boot_key", []byte("boot_val"), 0)
+	}
+	return nil
+}
+
+func (p *mode3Plugin) OnDeactivate(_ context.Context) error {
+	return os.WriteFile(` + "`" + deactivatedMarker + "`" + `, []byte("deactivated"), 0600)
+}
+
+func (p *mode3Plugin) MessageWillBePosted(_ context.Context, req *sdk.MessageHookRequest) (*sdk.MessageHookResponse, error) {
+	if req.Message == "block" {
+		return &sdk.MessageHookResponse{RejectReason: "blocked by mode3"}, nil
+	}
+	return &sdk.MessageHookResponse{ModifiedMessage: req.Message + " [mode3]"}, nil
+}
+
+func (p *mode3Plugin) ExecuteCommand(_ context.Context, req *sdk.ExecuteCommandRequest) (*sdk.ExecuteCommandResponse, error) {
+	return &sdk.ExecuteCommandResponse{
+		ResponseType: "ephemeral",
+		Text:         "mode3-cmd:" + req.Command,
+	}, nil
+}
+
+func (p *mode3Plugin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	val, _, err := p.gw.KVGet(r.Context(), "boot_key")
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(map[string]string{
+		"kv":   string(val),
+		"user": r.Header.Get("Mattermost-User-Id"),
+	})
+}
+
+func main() {
+	if err := sdk.Run(context.Background(), &mode3Plugin{}); err != nil {
+		os.Exit(1)
+	}
+}
+`
+	binPath := filepath.Join(bundleDir, "plugin-v2")
+	utils.CompileGo(t, childCode, binPath)
+
+	manifest := &model.Manifest{
+		Id:              pluginID,
+		Name:            "Mode 3 Real Child",
+		Version:         "2.0.0",
+		ProtocolVersion: 2,
+		Runtime:         "native",
+		Server:          &model.ManifestServer{Executable: "plugin-v2"},
+		Permissions: &model.ManifestPermissions{
+			APIScopes: []string{"kv:own", "posts:write", "commands:register"},
+		},
+	}
+	rawManifest, err := json.Marshal(manifest)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(bundleDir, "plugin.json"), rawManifest, 0600))
+
+	env, err := plugin.NewEnvironment(
+		func(m *model.Manifest) plugin.API { return th.App.NewPluginAPI(th.Context, m) },
+		NewDriverImpl(th.App.Srv()),
+		pluginDir,
+		webappDir,
+		th.App.Log(),
+		nil,
+	)
+	require.NoError(t, err)
+	th.App.ch.SetPluginsEnvironment(env)
+	rt := th.App.ch.GetPluginRuntime()
+	t.Cleanup(rt.Shutdown)
+
+	// Activate via PluginRuntimeManager (must choose Mode 3 UDS, NOT go-plugin).
+	updated, activated, err := rt.ActivateBundle(&model.BundleInfo{Path: bundleDir, Manifest: manifest})
+	require.NoError(t, err)
+	require.True(t, activated)
+	require.Equal(t, pluginID, updated.Id)
+	require.True(t, rt.V2().IsActive(pluginID))
+	require.False(t, rt.V1().IsActive(pluginID), "v2 plugin must NOT run on V1 go-plugin")
+
+	// Verify /statuses reports Running (2).
+	statuses, err := rt.Statuses()
+	require.NoError(t, err)
+	foundRunning := false
+	for _, st := range statuses {
+		if st.PluginId == pluginID {
+			require.Equal(t, model.PluginStateRunning, st.State)
+			foundRunning = true
+		}
+	}
+	require.True(t, foundRunning)
+
+	// Verify ServeHTTP hits the Mode 3 UDS child, which calls outbound KVGet over its 0600 UDS gateway!
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/kv-check", nil)
+	req.Header.Set("Mattermost-User-Id", th.BasicUser.Id)
+	require.NoError(t, rt.V2().ServeHTTP(pluginID, &plugin.Context{RequestId: model.NewId()}, rec, req))
+	require.Equal(t, http.StatusOK, rec.Code)
+	var httpBody map[string]string
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &httpBody))
+	require.Equal(t, "boot_val", httpBody["kv"])
+	require.Equal(t, th.BasicUser.Id, httpBody["user"])
+
+	// Verify MessageWillBePosted modify & reject.
+	modPost, _, _, appErr := rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, &model.Post{
+		ChannelId: th.BasicChannel.Id,
+		UserId:    th.BasicUser.Id,
+		Message:   "hello",
+	})
+	require.Nil(t, appErr)
+	require.Equal(t, "hello [mode3]", modPost.Message)
+
+	_, _, _, rejErr := rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, &model.Post{
+		ChannelId: th.BasicChannel.Id,
+		UserId:    th.BasicUser.Id,
+		Message:   "block",
+	})
+	require.NotNil(t, rejErr)
+	require.Equal(t, http.StatusBadRequest, rejErr.StatusCode)
+
+	// Verify ExecuteCommand via PluginCommandOwnerV2 routing.
+	cmdResp, cmdErr := rt.ExecuteCommand(context.Background(), PluginCommandOwnerV2, pluginID, &plugin.Context{}, &model.CommandArgs{
+		TeamId:    th.BasicTeam.Id,
+		ChannelId: th.BasicChannel.Id,
+		UserId:    th.BasicUser.Id,
+		Command:   "/m3 hi",
+	})
+	require.Nil(t, cmdErr)
+	require.Equal(t, "mode3-cmd:/m3 hi", cmdResp.Text)
+
+	// Verify Deactivate dispatches OnDeactivate explicitly and shuts down child cleanly.
+	require.True(t, rt.Deactivate(pluginID))
+	require.False(t, rt.IsActive(pluginID))
+	markerBytes, err := os.ReadFile(deactivatedMarker)
+	require.NoError(t, err)
+	require.Equal(t, "deactivated", string(markerBytes))
+}
+
+var _ = sync.Mutex{}
+
+func int64Str(n int64) string {
+	var buf bytes.Buffer
+	_ = json.NewEncoder(&buf).Encode(n)
+	return strings.TrimSpace(buf.String())
+}

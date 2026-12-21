@@ -146,7 +146,7 @@ type registryConsentStore struct {
 }
 
 func (s *registryConsentStore) Approve(_ gateway.ConsentRecord) error { return nil }
-func (s *registryConsentStore) Revoke(_ string) error                { return nil }
+func (s *registryConsentStore) Revoke(_ string) error                 { return nil }
 
 func (s *registryConsentStore) Check(pluginID string, needsSharedDB bool) error {
 	entry, ok := s.reg.Get(pluginID)
@@ -187,6 +187,12 @@ func (s *Server) PluginV2CertReloader() *mtls.CertReloader {
 	s.pluginV2Mu.Lock()
 	defer s.pluginV2Mu.Unlock()
 	return s.pluginV2CertReloader
+}
+
+func (s *Server) PluginV2GatewayBackend() *PluginV2GatewayBackend {
+	s.pluginV2Mu.Lock()
+	defer s.pluginV2Mu.Unlock()
+	return s.pluginV2GatewayBackend
 }
 
 func (s *Server) initPluginV2ActorAuthorityLocked() *contract.ActorTokenAuthority {

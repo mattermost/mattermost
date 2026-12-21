@@ -16,7 +16,15 @@ func (ch *Channels) GetPluginStatus(id string) (*model.PluginStatus, *model.AppE
 		return nil, model.NewAppError("GetPluginStatus", "app.plugin.disabled.app_error", nil, "", http.StatusNotImplemented)
 	}
 
-	pluginStatuses, err := pluginsEnvironment.Statuses()
+	var (
+		pluginStatuses model.PluginStatuses
+		err            error
+	)
+	if rt := ch.GetPluginRuntime(); rt != nil {
+		pluginStatuses, err = rt.Statuses()
+	} else {
+		pluginStatuses, err = pluginsEnvironment.Statuses()
+	}
 	if err != nil {
 		return nil, model.NewAppError("GetPluginStatus", "app.plugin.get_statuses.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -56,7 +64,15 @@ func (ch *Channels) GetPluginStatuses() (model.PluginStatuses, *model.AppError) 
 		return nil, model.NewAppError("GetPluginStatuses", "app.plugin.disabled.app_error", nil, "", http.StatusNotImplemented)
 	}
 
-	pluginStatuses, err := pluginsEnvironment.Statuses()
+	var (
+		pluginStatuses model.PluginStatuses
+		err            error
+	)
+	if rt := ch.GetPluginRuntime(); rt != nil {
+		pluginStatuses, err = rt.Statuses()
+	} else {
+		pluginStatuses, err = pluginsEnvironment.Statuses()
+	}
 	if err != nil {
 		return nil, model.NewAppError("GetPluginStatuses", "app.plugin.get_statuses.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}

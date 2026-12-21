@@ -49,9 +49,11 @@ func (a *App) resolveGuards(rctx request.CTX, channelID, callerName string) (gua
 		// channel. Operator action: flip PluginSettings.Enable on, or remove the guards.
 		return sorted, logAndErrPluginsDisabled(rctx, channelID, callerName)
 	}
+	rt := ch.GetPluginRuntime()
 	var inactive []string
 	for _, g := range sorted {
-		if !env.IsActive(g.PluginId) {
+		isActive := env.IsActive(g.PluginId) || (rt != nil && rt.V2().IsActive(g.PluginId))
+		if !isActive {
 			inactive = append(inactive, g.PluginId)
 		}
 	}
@@ -181,6 +183,20 @@ func (a *App) runGuardedMessageWillBePosted(rctx request.CTX, post *model.Post) 
 		}
 	}
 
+	if rt := a.ch.GetPluginRuntime(); rt != nil {
+		v2Post, _, v2Delivered, v2Err := rt.V2().DispatchMessageWillBePosted(rctx.Context(), pCtx, post)
+		if trackPluginDelivery && len(v2Delivered) > 0 {
+			deliveredPluginIDs = append(deliveredPluginIDs, v2Delivered...)
+		}
+		if v2Err != nil {
+			return nil, nil, v2Err
+		}
+		if v2Post != nil {
+			post = v2Post
+			restorePriorityAndValues(post, metadata)
+		}
+	}
+
 	return post, deliveredPluginIDs, nil
 }
 
@@ -262,6 +278,19 @@ func (a *App) runGuardedMessageWillBeUpdated(rctx request.CTX, newPost, oldPost 
 		// the post content. A (nil, "", nil) result means nothing was delivered to them.
 		if trackPluginDelivery && replacement != nil {
 			deliveredPluginIDs = append(deliveredPluginIDs, g.PluginId)
+		}
+	}
+
+	if rt := a.ch.GetPluginRuntime(); rt != nil {
+		v2Post, _, v2Delivered, v2Err := rt.V2().DispatchMessageWillBeUpdated(rctx.Context(), pCtx, newPost, oldPost)
+		if trackPluginDelivery && len(v2Delivered) > 0 {
+			deliveredPluginIDs = append(deliveredPluginIDs, v2Delivered...)
+		}
+		if v2Err != nil {
+			return nil, v2Err
+		}
+		if v2Post != nil {
+			newPost = v2Post
 		}
 	}
 

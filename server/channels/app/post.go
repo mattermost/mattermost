@@ -528,6 +528,13 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 				return true
 			}, plugin.MessageHasBeenPostedID)
 
+			if rt := a.ch.GetPluginRuntime(); rt != nil {
+				v2Delivered := rt.V2().DispatchMessageHasBeenPosted(rctx.Context(), pluginContext, pluginPost)
+				if trackPluginDelivery && len(v2Delivered) > 0 {
+					pluginIDs = append(pluginIDs, v2Delivered...)
+				}
+			}
+
 			a.RecordPostDeliveryToPlugins(rctx, pluginIDs, pluginPost)
 		})
 	}
