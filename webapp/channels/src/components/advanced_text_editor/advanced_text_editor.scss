@@ -360,43 +360,11 @@
             animation: none;
             background: color-mix(in srgb, var(--button-bg) 12%, transparent);
             color: var(--button-bg);
-
-            .AdvancedTextEditor__stop-icon::after {
-                animation: none;
-            }
         }
 
         &:focus-visible {
             outline: 2px solid var(--button-bg);
             outline-offset: 2px;
-        }
-    }
-
-    &__stop-icon {
-        position: relative;
-        display: inline-flex;
-        overflow: hidden;
-        width: 18px;
-        height: 18px;
-        align-items: center;
-        justify-content: center;
-        clip-path: inset(2.25px round 1px);
-
-        &::after {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            animation: stop-generating-shimmer 2.4s ease-in-out infinite;
-            background: linear-gradient(120deg, transparent 25%, rgba(255, 255, 255, 0.55) 50%, transparent 75%);
-            content: '';
-            pointer-events: none;
-            transform: translateX(-150%);
-
-            @media (prefers-reduced-motion: reduce) {
-                animation: none;
-            }
         }
     }
 
@@ -492,17 +460,5 @@
     95%,
     100% {
         background: color-mix(in srgb, var(--button-bg) 4%, transparent);
-    }
-}
-
-@keyframes stop-generating-shimmer {
-    0%,
-    15% {
-        transform: translateX(-150%);
-    }
-
-    55%,
-    100% {
-        transform: translateX(150%);
     }
 }
