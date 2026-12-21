@@ -354,6 +354,22 @@ func (s *Server) registerGrantFromRegistryEntryLocked(entry *registry.PluginEntr
 			DatabaseTier: dbTier,
 		},
 	})
+
+	if s.pluginV2FilterStore != nil && len(entry.StaticFilters) > 0 {
+		for hookName, sf := range entry.StaticFilters {
+			if sf.IsEmpty() {
+				continue
+			}
+			if _, exists := s.pluginV2FilterStore.Entry(entry.PluginID, hookName); !exists {
+				s.pluginV2FilterStore.RegisterStatic(filters.HookFilterEntry{
+					PluginID:   entry.PluginID,
+					HookName:   hookName,
+					Privileged: entry.Privileged,
+					Static:     sf,
+				})
+			}
+		}
+	}
 }
 
 // SyncPluginV2GrantFromManifest registers or updates a plugin's ScopedGateway grant

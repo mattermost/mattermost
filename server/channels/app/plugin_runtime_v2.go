@@ -1077,16 +1077,9 @@ func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx 
 			continue
 		}
 
-		failPolicy := policy.FailPolicy
-		if fs := r.filterStore(); fs != nil {
-			if entry, ok := fs.Entry(mp.pluginID, sdk.HookMessageWillBePosted); ok {
-				if !entry.Matches(buildFilterInput(cur)) {
-					continue // Short-circuit: 0 RPCs when filtered out.
-				}
-				if entry.FailPolicy != "" {
-					failPolicy = entry.FailPolicy
-				}
-			}
+		ok, failPolicy := r.shouldDispatchPostHook(mp.pluginID, sdk.HookMessageWillBePosted, cur, policy.FailPolicy)
+		if !ok {
+			continue // Short-circuit: 0 RPCs when filtered out.
 		}
 
 		delivered = append(delivered, mp.pluginID)
@@ -1160,16 +1153,9 @@ func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx
 			continue
 		}
 
-		failPolicy := policy.FailPolicy
-		if fs := r.filterStore(); fs != nil {
-			if entry, ok := fs.Entry(mp.pluginID, sdk.HookMessageWillBeUpdated); ok {
-				if !entry.Matches(buildFilterInput(cur)) {
-					continue
-				}
-				if entry.FailPolicy != "" {
-					failPolicy = entry.FailPolicy
-				}
-			}
+		ok, failPolicy := r.shouldDispatchPostHook(mp.pluginID, sdk.HookMessageWillBeUpdated, cur, policy.FailPolicy)
+		if !ok {
+			continue
 		}
 
 		if mp.mode == PluginMode2RemoteRunner && mp.mode2HooksErr != nil {
@@ -1238,12 +1224,8 @@ func (r *V2PluginRuntime) DispatchMessageHasBeenPosted(ctx context.Context, pctx
 		if !mp.implemented[sdk.HookMessageHasBeenPosted] {
 			continue
 		}
-		if fs := r.filterStore(); fs != nil {
-			if entry, ok := fs.Entry(mp.pluginID, sdk.HookMessageHasBeenPosted); ok {
-				if !entry.Matches(buildFilterInput(post)) {
-					continue
-				}
-			}
+		if ok, _ := r.shouldDispatchPostHook(mp.pluginID, sdk.HookMessageHasBeenPosted, post, policy.FailPolicy); !ok {
+			continue
 		}
 
 		if mp.mode == PluginMode2RemoteRunner && mp.mode2Hooks != nil {
@@ -1393,14 +1375,74 @@ func (r *V2PluginRuntime) mintActorTokenForPost(pluginID string, post *model.Pos
 	return r.mintActorToken(pluginID, post.UserId, sessionID, requestID)
 }
 
-func buildFilterInput(post *model.Post) registry.FilterInput {
+func (r *V2PluginRuntime) shouldDispatchPostHook(pluginID, hookName string, post *model.Post, defaultFailPolicy filters.FailPolicy) (bool, filters.FailPolicy) {
+	failPolicy := defaultFailPolicy
+
+	var regEntry *registry.PluginEntry
+	if r.ch != nil && r.ch.srv != nil {
+		if reg := r.ch.srv.PluginV2Registry(); reg != nil {
+			if e, ok := reg.Get(pluginID); ok && e != nil {
+				regEntry = e
+			}
+		}
+	}
+
+	var fsEntry *filters.HookFilterEntry
+	if fs := r.filterStore(); fs != nil {
+		if e, ok := fs.Entry(pluginID, hookName); ok {
+			fsEntry = e
+		}
+	}
+
+	hasRegFilter := regEntry != nil && len(regEntry.StaticFilters) > 0
+	if !hasRegFilter && fsEntry == nil {
+		return true, failPolicy
+	}
+
+	needChannel := false
+	if hasRegFilter {
+		if sf, ok := regEntry.StaticFilters[hookName]; ok && (len(sf.TeamIDs) > 0 || len(sf.ChannelTypes) > 0) {
+			needChannel = true
+		}
+	}
+	if fsEntry != nil && (len(fsEntry.Static.TeamIDs) > 0 || len(fsEntry.Static.ChannelTypes) > 0) {
+		needChannel = true
+	}
+
+	var ch *model.Channel
+	if needChannel && post != nil && post.ChannelId != "" && r.ch != nil && r.ch.srv != nil && r.ch.srv.Store() != nil {
+		ch, _ = r.ch.srv.Store().Channel().Get(post.ChannelId, true)
+	}
+	in := buildFilterInput(post, ch)
+
+	if hasRegFilter && !regEntry.ShouldDispatchHook(hookName, in) {
+		return false, failPolicy
+	}
+	if fsEntry != nil {
+		if !fsEntry.Matches(in) {
+			return false, failPolicy
+		}
+		if fsEntry.FailPolicy != "" {
+			failPolicy = fsEntry.FailPolicy
+		}
+	}
+	return true, failPolicy
+}
+
+func buildFilterInput(post *model.Post, ch *model.Channel) registry.FilterInput {
 	if post == nil {
 		return registry.FilterInput{}
 	}
-	return registry.FilterInput{
+	in := registry.FilterInput{
 		ChannelID: post.ChannelId,
 		PostType:  post.Type,
+		Message:   post.Message,
 	}
+	if ch != nil {
+		in.TeamID = ch.TeamId
+		in.ChannelType = string(ch.Type)
+	}
+	return in
 }
 
 func buildMessageHookRequest(post, oldPost *model.Post, pctx *plugin.Context, actorToken string) sdk.MessageHookRequest {

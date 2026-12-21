@@ -24,6 +24,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/plugin/utils"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
@@ -774,6 +775,239 @@ func main() {
 }
 
 var _ = sync.Mutex{}
+
+// TestPluginRuntime_V2HotPathFilterMatrix is the golden filter matrix verifying that
+// buildFilterInput populates Message, TeamID, ChannelType, ChannelID, and PostType,
+// and that both FilterStore entries and registry.PluginEntry.StaticFilters
+// (ShouldDispatchHook) accurately short-circuit non-matching posts (0 RPCs) and
+// dispatch matching posts (1 RPC) across MessageWillBePosted, MessageWillBeUpdated,
+// and MessageHasBeenPosted.
+func TestPluginRuntime_V2HotPathFilterMatrix(t *testing.T) {
+	th := Setup(t)
+	th.InitBasic(t)
+
+	env, err := plugin.NewEnvironment(
+		func(m *model.Manifest) plugin.API { return th.App.NewPluginAPI(th.Context, m) },
+		NewDriverImpl(th.App.Srv()),
+		t.TempDir(),
+		t.TempDir(),
+		th.App.Log(),
+		nil,
+	)
+	require.NoError(t, err)
+	th.App.ch.SetPluginsEnvironment(env)
+	rt := th.App.ch.GetPluginRuntime()
+	t.Cleanup(rt.Shutdown)
+
+	// Create a second team + private channel so team_ids and channel_types predicates
+	// can distinguish matching vs non-matching channels on real PG rows.
+	otherTeam := th.CreateTeam(t)
+	privateCh := th.CreatePrivateChannel(t, th.BasicTeam)
+	otherTeamOpenCh := th.CreateChannel(t, otherTeam)
+
+	pluginID := "com.example.filter.matrix"
+	var willPostCalls atomic.Int64
+	var willUpdateCalls atomic.Int64
+	var hasPostedCalls atomic.Int64
+
+	srv := sdk.NewServer(nil)
+	srv.OnMessageWillBePosted(func(_ context.Context, req *sdk.MessageHookRequest) (*sdk.MessageHookResponse, error) {
+		willPostCalls.Add(1)
+		return &sdk.MessageHookResponse{ModifiedMessage: req.Message}, nil
+	})
+	srv.OnMessageWillBeUpdated(func(_ context.Context, req *sdk.MessageHookRequest) (*sdk.MessageHookResponse, error) {
+		willUpdateCalls.Add(1)
+		return &sdk.MessageHookResponse{ModifiedMessage: req.Message}, nil
+	})
+	srv.OnMessageHasBeenPosted(func(_ context.Context, _ *sdk.MessageHookRequest) error {
+		hasPostedCalls.Add(1)
+		return nil
+	})
+	sock := sdk.SocketPathForPlugin(t.TempDir(), "filter-matrix")
+	require.NoError(t, srv.ServeUDS(sock))
+	require.NoError(t, srv.Activate(context.Background()))
+	t.Cleanup(func() { _ = srv.Drain(context.Background()) })
+
+	manifest := &model.Manifest{Id: pluginID, Name: "Filter Matrix", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native"}
+	require.NoError(t, rt.V2().AttachExternalUDSPlugin(manifest, sock))
+
+	fs := th.Server.PluginV2FilterStore()
+	require.NotNil(t, fs)
+
+	cases := []struct {
+		name       string
+		filter     registry.StaticFilter
+		post       *model.Post
+		wantCalled bool
+	}{
+		{
+			name:       "empty_filter_matches_everything",
+			filter:     registry.StaticFilter{},
+			post:       &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "plain hello"},
+			wantCalled: true,
+		},
+		{
+			name:       "message_contains_matches_case_insensitive",
+			filter:     registry.StaticFilter{MessageContains: []string{"github.com/"}},
+			post:       &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "See https://GitHub.com/mattermost/mattermost/pull/1"},
+			wantCalled: true,
+		},
+		{
+			name:       "message_contains_skips_non_matching",
+			filter:     registry.StaticFilter{MessageContains: []string{"github.com/"}},
+			post:       &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "ordinary chat message"},
+			wantCalled: false,
+		},
+		{
+			name:       "channel_ids_matches",
+			filter:     registry.StaticFilter{ChannelIDs: []string{th.BasicChannel.Id}},
+			post:       &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "hi"},
+			wantCalled: true,
+		},
+		{
+			name:       "channel_ids_skips",
+			filter:     registry.StaticFilter{ChannelIDs: []string{th.BasicChannel.Id}},
+			post:       &model.Post{ChannelId: privateCh.Id, UserId: th.BasicUser.Id, Message: "hi"},
+			wantCalled: false,
+		},
+		{
+			name:       "team_ids_matches",
+			filter:     registry.StaticFilter{TeamIDs: []string{th.BasicTeam.Id}},
+			post:       &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "hi"},
+			wantCalled: true,
+		},
+		{
+			name:       "team_ids_skips_other_team",
+			filter:     registry.StaticFilter{TeamIDs: []string{th.BasicTeam.Id}},
+			post:       &model.Post{ChannelId: otherTeamOpenCh.Id, UserId: th.BasicUser.Id, Message: "hi"},
+			wantCalled: false,
+		},
+		{
+			name:       "channel_types_matches_private",
+			filter:     registry.StaticFilter{ChannelTypes: []string{string(model.ChannelTypePrivate)}},
+			post:       &model.Post{ChannelId: privateCh.Id, UserId: th.BasicUser.Id, Message: "secret"},
+			wantCalled: true,
+		},
+		{
+			name:       "channel_types_skips_open",
+			filter:     registry.StaticFilter{ChannelTypes: []string{string(model.ChannelTypePrivate)}},
+			post:       &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "public"},
+			wantCalled: false,
+		},
+		{
+			name:       "post_types_matches",
+			filter:     registry.StaticFilter{PostTypes: []string{"custom_jira"}},
+			post:       &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Type: "custom_jira", Message: "issue"},
+			wantCalled: true,
+		},
+		{
+			name:       "post_types_skips",
+			filter:     registry.StaticFilter{PostTypes: []string{"custom_jira"}},
+			post:       &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Type: "", Message: "issue"},
+			wantCalled: false,
+		},
+		{
+			name: "and_across_all_fields_matches",
+			filter: registry.StaticFilter{
+				TeamIDs:         []string{th.BasicTeam.Id},
+				ChannelTypes:    []string{string(model.ChannelTypePrivate)},
+				MessageContains: []string{"github.com/"},
+			},
+			post:       &model.Post{ChannelId: privateCh.Id, UserId: th.BasicUser.Id, Message: "PR https://github.com/mattermost/mattermost/pull/42"},
+			wantCalled: true,
+		},
+		{
+			name: "and_across_all_fields_fails_when_one_mismatches",
+			filter: registry.StaticFilter{
+				TeamIDs:         []string{th.BasicTeam.Id},
+				ChannelTypes:    []string{string(model.ChannelTypePrivate)},
+				MessageContains: []string{"github.com/"},
+			},
+			post:       &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "PR https://github.com/mattermost/mattermost/pull/42"},
+			wantCalled: false,
+		},
+	}
+
+	// Column 1: FilterStore static predicates (all three message hooks).
+	for _, tc := range cases {
+		t.Run("FilterStore/"+tc.name, func(t *testing.T) {
+			fs.DeleteForPlugin(pluginID)
+			for _, hook := range []string{sdk.HookMessageWillBePosted, sdk.HookMessageWillBeUpdated, sdk.HookMessageHasBeenPosted} {
+				fs.RegisterStatic(filters.HookFilterEntry{
+					PluginID: pluginID,
+					HookName: hook,
+					Static:   tc.filter,
+				})
+			}
+
+			willPostCalls.Store(0)
+			willUpdateCalls.Store(0)
+			hasPostedCalls.Store(0)
+
+			_, _, _, appErr := rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, tc.post)
+			require.Nil(t, appErr)
+			_, _, _, appErr = rt.V2().DispatchMessageWillBeUpdated(context.Background(), &plugin.Context{}, tc.post, tc.post)
+			require.Nil(t, appErr)
+			rt.V2().DispatchMessageHasBeenPosted(context.Background(), &plugin.Context{}, tc.post)
+
+			want := int64(0)
+			if tc.wantCalled {
+				want = 1
+			}
+			require.Equal(t, want, willPostCalls.Load(), "MessageWillBePosted RPC count")
+			require.Equal(t, want, willUpdateCalls.Load(), "MessageWillBeUpdated RPC count")
+			require.Equal(t, want, hasPostedCalls.Load(), "MessageHasBeenPosted RPC count")
+		})
+	}
+
+	// Column 2: registry.PluginEntry.StaticFilters evaluated via PluginEntry.ShouldDispatchHook
+	// even when FilterStore has no entry for the plugin.
+	fs.DeleteForPlugin(pluginID)
+	reg := registry.NewOperatorRegistry()
+	th.Server.pluginV2Mu.Lock()
+	prevReg := th.Server.pluginV2Registry
+	th.Server.pluginV2Registry = reg
+	th.Server.pluginV2Mu.Unlock()
+	t.Cleanup(func() {
+		th.Server.pluginV2Mu.Lock()
+		th.Server.pluginV2Registry = prevReg
+		th.Server.pluginV2Mu.Unlock()
+	})
+
+	for _, tc := range cases {
+		t.Run("RegistryStaticFilters/"+tc.name, func(t *testing.T) {
+			require.NoError(t, reg.Upsert(registry.PluginEntry{
+				PluginID:  pluginID,
+				Placement: registry.PlacementRemote,
+				Runtime:   registry.RuntimeNative,
+				Namespace: "mm",
+				StaticFilters: map[string]registry.StaticFilter{
+					sdk.HookMessageWillBePosted:  tc.filter,
+					sdk.HookMessageWillBeUpdated: tc.filter,
+					sdk.HookMessageHasBeenPosted: tc.filter,
+				},
+			}))
+
+			willPostCalls.Store(0)
+			willUpdateCalls.Store(0)
+			hasPostedCalls.Store(0)
+
+			_, _, _, appErr := rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, tc.post)
+			require.Nil(t, appErr)
+			_, _, _, appErr = rt.V2().DispatchMessageWillBeUpdated(context.Background(), &plugin.Context{}, tc.post, tc.post)
+			require.Nil(t, appErr)
+			rt.V2().DispatchMessageHasBeenPosted(context.Background(), &plugin.Context{}, tc.post)
+
+			want := int64(0)
+			if tc.wantCalled {
+				want = 1
+			}
+			require.Equal(t, want, willPostCalls.Load(), "MessageWillBePosted RPC count via RegistryStaticFilters")
+			require.Equal(t, want, willUpdateCalls.Load(), "MessageWillBeUpdated RPC count via RegistryStaticFilters")
+			require.Equal(t, want, hasPostedCalls.Load(), "MessageHasBeenPosted RPC count via RegistryStaticFilters")
+		})
+	}
+}
 
 func int64Str(n int64) string {
 	var buf bytes.Buffer
