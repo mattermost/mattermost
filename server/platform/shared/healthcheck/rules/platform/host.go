@@ -60,14 +60,18 @@ type distroMinimum struct {
 
 // distroMinimums lists, newest release first, the oldest version of each production
 // distribution a Mattermost release supports, keyed by os-release ID. Like postgresMinimums, it
-// mirrors softwareRequirementsURL at each release tag; releases older than the last entry have
-// no minimum. List only minimums the page documents: it names no Ubuntu or Debian version, so
-// those are not judged. Add an entry in the release that announces a drop, and to the release
+// mirrors the documented requirements at each release tag; releases older than the last entry
+// have no minimum. Add an entry in the release that announces a drop, and to the release
 // branches still supported, so servers warn before the upgrade: a server whose glibc is too old
 // for its binary cannot start, so the rule can only warn while the running version supports the OS.
+//
+// From 12.0 the server is built on Debian Bookworm and needs glibc 2.34, so RHEL 7 and 8, Ubuntu
+// 20.04 and Debian 11 cannot run it; 11.11 is the last release to support them. The deprecation
+// notice names RHEL 9, Ubuntu 22.04/24.04 and Debian Bookworm as the supported versions.
 var distroMinimums = map[string][]distroMinimum{
-	// RHEL 7 and 8 are unsupported from 12.0; 11.11 is the last release to support them.
-	"rhel": {{since: versions.Line{Major: 12, Minor: 0}, minimum: "9"}},
+	"rhel":   {{since: versions.Line{Major: 12, Minor: 0}, minimum: "9"}},
+	"ubuntu": {{since: versions.Line{Major: 12, Minor: 0}, minimum: "22.04"}},
+	"debian": {{since: versions.Line{Major: 12, Minor: 0}, minimum: "12"}},
 }
 
 // rhelRebuilds share RHEL's minimums; PLATFORM_ID "platform:elN" also marks one.

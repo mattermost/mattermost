@@ -203,6 +203,8 @@ func TestEnvOSSupport(t *testing.T) {
 	hostnameFailed := osReleaseNode("app-1", "12.3.0", rhel9)
 	hostnameFailed.Diagnostics.Errors[model.SectionServerHost] = errors.New("error while getting hostname")
 
+	debian11 := &model.SupportPacketOSRelease{ID: "debian", VersionID: "11", PrettyName: "Debian GNU/Linux 11 (bullseye)"}
+	debian12 := &model.SupportPacketOSRelease{ID: "debian", VersionID: "12", PrettyName: "Debian GNU/Linux 12 (bookworm)"}
 	ubuntu := func(versionID string) *model.SupportPacketOSRelease {
 		return &model.SupportPacketOSRelease{ID: "ubuntu", VersionID: versionID, PrettyName: "Ubuntu " + versionID + " LTS"}
 	}
@@ -230,9 +232,15 @@ func TestEnvOSSupport(t *testing.T) {
 		{name: "almalinux 9 matches rhel by platform", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "almalinux", VersionID: "9.5", PlatformID: "platform:el9", PrettyName: "AlmaLinux 9.5 (Teal Serval)"}), unsupported: resolved, ending: resolved},
 		{name: "rhel 10", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "rhel", VersionID: "10.0", PlatformID: "platform:el10"}), unsupported: resolved, ending: resolved},
 
+		{name: "ubuntu 22.04", node: osReleaseNode("app-1", "12.3.0", ubuntu("22.04")), unsupported: resolved, ending: resolved},
+		{name: "ubuntu 24.04", node: osReleaseNode("app-1", "12.3.0", ubuntu("24.04")), unsupported: resolved, ending: resolved},
+		{name: "debian 12", node: osReleaseNode("app-1", "12.3.0", debian12), unsupported: resolved, ending: resolved},
+		{name: "ubuntu 20.04 running a release that dropped it", node: osReleaseNode("app-1", "12.3.0", ubuntu("20.04")), unsupported: belowMinimum("Ubuntu 20.04 LTS", "22.04"), ending: resolved},
+		{name: "ubuntu 20.04 on the last release to support it", node: osReleaseNode("app-1", "11.11.2", ubuntu("20.04")), unsupported: resolved, ending: dropped("Ubuntu 20.04 LTS", "12.0")},
+		{name: "debian 11 running a release that dropped it", node: osReleaseNode("app-1", "12.3.0", debian11), unsupported: belowMinimum("Debian GNU/Linux 11 (bullseye)", "12"), ending: resolved},
+		{name: "debian 11 on an ESR", node: osReleaseNode("app-1", "11.7.6", debian11), unsupported: resolved, ending: dropped("Debian GNU/Linux 11 (bullseye)", "12.0")},
+
 		// Only distributions with a documented minimum are judged.
-		{name: "ubuntu 20.04", node: osReleaseNode("app-1", "12.3.0", ubuntu("20.04")), unsupported: resolved, ending: resolved},
-		{name: "debian 11", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "debian", VersionID: "11", PrettyName: "Debian GNU/Linux 11 (bullseye)"}), unsupported: resolved, ending: resolved},
 		{name: "fedora", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "fedora", VersionID: "40", PlatformID: "platform:f40", PrettyName: "Fedora Linux 40 (Server Edition)"}), unsupported: resolved, ending: resolved},
 		{name: "arch without a version", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "arch", PrettyName: "Arch Linux"}), unsupported: resolved, ending: resolved},
 
