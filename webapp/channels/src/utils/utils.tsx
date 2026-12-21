@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import {getName} from 'country-list';
-import crypto from 'crypto';
 import cssVars from 'css-vars-ponyfill';
 import type {Locale} from 'date-fns';
 import isNil from 'lodash/isNil';
@@ -1685,8 +1684,13 @@ export function getBlankAddressWithCountry(country?: string): Address {
     };
 }
 
+export function generateRandomHex(byteLength: number): string {
+    const bytes = crypto.getRandomValues(new Uint8Array(byteLength));
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 export function generateSlug(): string {
-    return crypto.randomBytes(16).toString('hex');
+    return generateRandomHex(16);
 }
 export function sortUsersAndGroups(a: UserProfile | Group, b: UserProfile | Group) {
     let aSortString = '';
