@@ -1544,6 +1544,7 @@ func TestPluginAccessControlAudit(t *testing.T) {
 	})
 
 	t.Run("save: existence-probe error audits as fail with operation", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
 		mockACS := &mocks.AccessControlServiceInterface{}
 		th.App.Srv().ch.AccessControl = mockACS
 
@@ -1553,12 +1554,15 @@ func TestPluginAccessControlAudit(t *testing.T) {
 		rec := assertNextRecord(t, model.AuditEventSavePluginAccessControlPolicy, model.AuditStatusFail, func() {
 			_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, actingUserID, p)
 			require.NotNil(t, appErr)
+			assert.Equal(t, "app.pap.get_policy.app_error", appErr.Id)
+			assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
 		})
 		assert.Equal(t, "create_or_update", auditParam(t, rec, "operation"))
 		mockACS.AssertExpectations(t)
 	})
 
 	t.Run("save: cross-type conflict audits as fail with operation", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
 		mockACS := &mocks.AccessControlServiceInterface{}
 		th.App.Srv().ch.AccessControl = mockACS
 
@@ -1568,6 +1572,7 @@ func TestPluginAccessControlAudit(t *testing.T) {
 		rec := assertNextRecord(t, model.AuditEventSavePluginAccessControlPolicy, model.AuditStatusFail, func() {
 			_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, actingUserID, p)
 			require.NotNil(t, appErr)
+			assert.Equal(t, "app.access_control.plugin.type_conflict.app_error", appErr.Id)
 		})
 		assert.Equal(t, "create_or_update", auditParam(t, rec, "operation"))
 		mockACS.AssertExpectations(t)
