@@ -1,7 +1,13 @@
 # Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 # See LICENSE.txt for license information.
 
-"""mattermost-plugin-v2 Python SDK (outside -tags requirefips)."""
+"""Minimal Python reference implementation for the Mattermost Plugin v2 protocol.
+
+This module is kept strictly as a minimal, theoretical reference showing how a
+non-Go process can speak the Plugin v2 Linux UDS (Mode 3) hook protocol using
+only the Python standard library (outside ``-tags requirefips``). The supported
+production SDK is the Go module in ``server/platform/services/pluginv2/sdk/``.
+"""
 
 from __future__ import annotations
 
@@ -33,7 +39,7 @@ def permissions_sha256(
     fail_closed: bool = False,
     legacy_full: bool = False,
 ) -> str:
-    """Compute canonical permissions_sha256 identical to Go and TypeScript SDKs."""
+    """Compute canonical permissions_sha256 identical to Go's ManifestPermissions.PermissionsSHA256."""
     norm: dict[str, object] = {
         "plugin_id": plugin_id,
         "scopes": _sorted_unique(scopes),
@@ -51,45 +57,12 @@ def permissions_sha256(
     return hashlib.sha256(raw).hexdigest()
 
 
-def db_schema(namespace: str, pg_slug: str) -> str:
-    return f"{namespace}_p_{pg_slug}"
-
-
 def socket_path_for_plugin(base_dir: str, dns_slug: str) -> str:
     candidate = os.path.join(base_dir, f"p-{dns_slug}.sock")
     if len(candidate.encode("utf-8")) <= MAX_UDS_SOCKET_PATH_BYTES:
         return candidate
     h = hashlib.sha256(f"{base_dir}:{dns_slug}".encode("utf-8")).hexdigest()[:16]
     return os.path.join(tempfile.gettempdir(), f"mm-{h}.sock")
-
-
-class EventDeduper:
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._seen: set[str] = set()
-
-    def is_duplicate(self, event_id: str) -> bool:
-        with self._lock:
-            if event_id in self._seen:
-                return True
-            self._seen.add(event_id)
-            return False
-
-
-class StableDsnStore:
-    def __init__(self, dsn_file: str) -> None:
-        self._dsn_file = dsn_file
-        self._dsn = ""
-        self.reload()
-
-    def reload(self) -> str:
-        with open(self._dsn_file, "r", encoding="utf-8") as f:
-            self._dsn = f.read().strip()
-        return self._dsn
-
-    @property
-    def dsn(self) -> str:
-        return self._dsn
 
 
 class _UnixHTTPServer(socketserver.ThreadingUnixStreamServer):
@@ -99,7 +72,7 @@ class _UnixHTTPServer(socketserver.ThreadingUnixStreamServer):
 
 
 class PluginV2Server:
-    """Dual-mode Python Plugin v2 server supporting Linux UDS (Mode 3) and mTLS (Mode 4)."""
+    """Minimal Linux UDS (Mode 3) Plugin v2 reference server with SIGTERM drain."""
 
     def __init__(self, handler: Callable[[str, bytes], bytes]) -> None:
         self._handler = handler
