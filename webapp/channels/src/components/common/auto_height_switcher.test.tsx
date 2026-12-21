@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import {render, screen} from 'tests/react_testing_utils';
+import {act, render, screen} from 'tests/react_testing_utils';
 
 import AutoHeightSwitcher, {AutoHeightSlots} from './auto_height_switcher';
 
@@ -56,25 +56,36 @@ describe('AutoHeightSwitcher', () => {
     });
 
     test('should settle on the last slot when showSlot changes during a transition', () => {
-        const slots = {slot1: <div>{first}</div>, slot2: <div>{second}</div>};
-        const {rerender} = render(
-            <AutoHeightSwitcher
-                showSlot={AutoHeightSlots.SLOT1}
-                {...slots}
-            />,
-        );
+        jest.useFakeTimers();
 
-        for (const showSlot of [AutoHeightSlots.SLOT2, AutoHeightSlots.SLOT1]) {
-            rerender(
+        try {
+            const slots = {slot1: <div>{first}</div>, slot2: <div>{second}</div>};
+            const {container, rerender} = render(
                 <AutoHeightSwitcher
-                    showSlot={showSlot}
+                    showSlot={AutoHeightSlots.SLOT1}
                     {...slots}
                 />,
             );
-        }
 
-        expect(screen.getByText(first)).toBeInTheDocument();
-        expect(screen.queryByText(second)).not.toBeInTheDocument();
+            for (const showSlot of [AutoHeightSlots.SLOT2, AutoHeightSlots.SLOT1]) {
+                rerender(
+                    <AutoHeightSwitcher
+                        showSlot={showSlot}
+                        {...slots}
+                    />,
+                );
+            }
+
+            act(() => {
+                jest.advanceTimersByTime(250);
+            });
+
+            expect(screen.getByText(first)).toBeInTheDocument();
+            expect(screen.queryByText(second)).not.toBeInTheDocument();
+            expect(container.querySelector('.AutoHeight')).toHaveStyle({height: 'auto', overflow: 'visible'});
+        } finally {
+            jest.useRealTimers();
+        }
     });
 
     test('should not commit an extra render when the parent passes a new slot element with an unchanged slot', () => {
