@@ -4,16 +4,16 @@
 package app
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"net/http"
-	"net/http/httptest"
+	"net"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
+	"github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk"
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
@@ -34,51 +34,51 @@ func TestPluginV2Gateway_GetFile_RequiresVerifiedActorAndBlocksSpoofing(t *testi
 	})
 
 	backend := NewPluginV2GatewayBackend(th.App, scoped, contract.NewMemoryDurableKVService(), contract.NewLeaseService())
-	handler := gateway.NewMode3V2GatewayHandler("com.example.files", scoped, gateway.NewV2Dispatcher(backend))
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	srv := gateway.NewMode3V2GatewayGRPCServer("com.example.files", scoped, backend)
+	go func() { _ = srv.Serve(ln) }()
+	defer srv.Stop()
 
-	postRPC := func(rpc, token string, body any) *httptest.ResponseRecorder {
-		raw, err := json.Marshal(body)
-		require.NoError(t, err)
-		req := httptest.NewRequest(http.MethodPost, gateway.V2RPCPathPrefix+rpc, bytes.NewReader(raw))
-		req.Header.Set("Content-Type", "application/json")
-		if token != "" {
-			req.Header.Set(gateway.ActorTokenHeader, token)
-		}
-		rr := httptest.NewRecorder()
-		handler.ServeHTTP(rr, req)
-		return rr
-	}
+	cli := sdk.NewInsecureGatewayClient(ln.Addr().String())
+	defer func() { _ = cli.Close() }()
+	ctx := context.Background()
 
-	// 1. Missing actor token even when req.UserID is supplied MUST fail closed with 403.
-	rr := postRPC("GetFile", "", &gateway.V2GetFileRequest{FileID: "file-123", UserID: "spoofed-admin-id"})
-	require.Equal(t, http.StatusForbidden, rr.Code)
-	require.Contains(t, rr.Body.String(), "actor token required")
+	// 1. Missing actor token even when req.UserID is supplied MUST fail closed with PermissionDenied.
+	_, err = cli.GetFile(ctx, "", "file-123", "spoofed-admin-id")
+	require.Error(t, err)
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	require.Contains(t, err.Error(), "actor token required")
 
-	// 2. Forged/invalid actor token MUST fail closed with 403.
-	rr = postRPC("GetFile", "forged.signature", &gateway.V2GetFileRequest{FileID: "file-123", UserID: "spoofed-admin-id"})
-	require.Equal(t, http.StatusForbidden, rr.Code)
+	// 2. Forged/invalid actor token MUST fail closed with PermissionDenied.
+	_, err = cli.GetFile(ctx, "forged.signature", "file-123", "spoofed-admin-id")
+	require.Error(t, err)
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
 
-	// 3. Wrong-plugin actor token MUST fail closed with 403.
+	// 3. Wrong-plugin actor token MUST fail closed with PermissionDenied.
 	wrongPluginToken, err := auth.Mint("com.example.other", "user-1", "sess-1", nil, time.Minute)
 	require.NoError(t, err)
-	rr = postRPC("GetFile", wrongPluginToken, &gateway.V2GetFileRequest{FileID: "file-123"})
-	require.Equal(t, http.StatusForbidden, rr.Code)
+	_, err = cli.GetFile(ctx, wrongPluginToken, "file-123", "")
+	require.Error(t, err)
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
 
-	// 4. Valid actor token for user-alice attempting to spoof req.UserID=user-bob MUST fail with 403.
+	// 4. Valid actor token for user-alice attempting to spoof req.UserID=user-bob MUST fail with PermissionDenied.
 	aliceToken, err := auth.Mint("com.example.files", "user-alice", "sess-1", nil, time.Minute)
 	require.NoError(t, err)
-	rr = postRPC("GetFile", aliceToken, &gateway.V2GetFileRequest{FileID: "file-123", UserID: "user-bob"})
-	require.Equal(t, http.StatusForbidden, rr.Code)
-	require.Contains(t, rr.Body.String(), "does not match verified actor")
+	_, err = cli.GetFile(ctx, aliceToken, "file-123", "user-bob")
+	require.Error(t, err)
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	require.Contains(t, err.Error(), "does not match verified actor")
 
-	// 5. User-acting RPC (CreatePost) with actor token also rejects user_id spoofing with 403.
-	rr = postRPC("CreatePost", aliceToken, &gateway.V2CreatePostRequest{
+	// 5. User-acting RPC (CreatePost) with actor token also rejects user_id spoofing with PermissionDenied.
+	_, err = cli.CreatePost(ctx, aliceToken, &sdk.CreatePostRequest{
 		ChannelID: "ch-1",
 		UserID:    "user-bob",
 		Message:   "impersonated",
 	})
-	require.Equal(t, http.StatusForbidden, rr.Code)
-	require.Contains(t, rr.Body.String(), "does not match verified actor")
+	require.Error(t, err)
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	require.Contains(t, err.Error(), "does not match verified actor")
 }
 
 func TestPluginV2Gateway_GetOwnPluginConfig_SecretFilteringAndCoreDeny(t *testing.T) {
@@ -124,7 +124,7 @@ func TestPluginV2Gateway_GetOwnPluginConfig_SecretFilteringAndCoreDeny(t *testin
 	_, err = backend.GetOwnPluginConfig(context.Background(), pluginID, &gateway.V2GetOwnPluginConfigRequest{PluginID: "com.example.other"})
 	require.ErrorIs(t, err, contract.ErrCrossPluginDeny)
 
-	// 3. Undeclared secret-looking key is denied with ErrConfigSecretDeny (403).
+	// 3. Undeclared secret-looking key is denied with ErrConfigSecretDeny.
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		cfg.PluginSettings.Plugins[pluginID] = map[string]any{
 			"public_url":         "https://example.com",
@@ -134,7 +134,7 @@ func TestPluginV2Gateway_GetOwnPluginConfig_SecretFilteringAndCoreDeny(t *testin
 	_, err = backend.GetOwnPluginConfig(context.Background(), pluginID, &gateway.V2GetOwnPluginConfigRequest{})
 	require.ErrorIs(t, err, contract.ErrConfigSecretDeny)
 
-	// 4. Core secret config path is unconditionally denied with ErrConfigSecretDeny (403).
+	// 4. Core secret config path is unconditionally denied with ErrConfigSecretDeny.
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		cfg.PluginSettings.Plugins[pluginID] = map[string]any{
 			"SqlSettings.DataSource": "postgres://leak",

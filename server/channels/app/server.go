@@ -27,6 +27,7 @@ import (
 	"github.com/rs/cors"
 	"golang.org/x/crypto/acme/autocert"
 	"golang.org/x/net/idna"
+	"google.golang.org/grpc"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/pluginapi/cluster"
@@ -120,7 +121,7 @@ type Server struct {
 	probeServer                    *http.Server
 	probeDidFinishListen           chan struct{}
 	pluginV2Mu                     sync.Mutex
-	pluginV2GatewayServer          *http.Server
+	pluginV2GatewayServer          *grpc.Server
 	pluginV2GatewayDidFinishListen chan struct{}
 	pluginV2CertReloader           *mtls.CertReloader
 	pluginV2Registry               registry.PluginRegistry

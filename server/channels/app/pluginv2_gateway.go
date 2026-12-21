@@ -13,11 +13,12 @@ import (
 	"fmt"
 	"io"
 	"net"
-	"net/http"
 	"os"
 	"strings"
 	"sync"
 	"time"
+
+	"google.golang.org/grpc"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
@@ -110,11 +111,6 @@ func (b *PluginV2GatewayBackend) SetManifest(m *model.Manifest) {
 	b.mu.Unlock()
 }
 
-// PluginV2GatewayHandler returns a V2RPCHandler wired to this App's production Core and Property backends.
-func (a *App) PluginV2GatewayHandler(scoped *contract.ScopedGateway, kv contract.DurableKVService, leases contract.LeaseStore) gateway.V2RPCHandler {
-	return gateway.NewV2Dispatcher(NewPluginV2GatewayBackend(a, scoped, kv, leases))
-}
-
 func (a *App) PluginV2LegacyAPIHandler() gateway.LegacyAPIHandler {
 	var dispatchers sync.Map
 	return func(ctx context.Context, pluginID, method string, payload []byte) ([]byte, error) {
@@ -129,11 +125,11 @@ func (a *App) PluginV2LegacyAPIHandler() gateway.LegacyAPIHandler {
 	}
 }
 
-// NewPluginV2GatewayServer constructs a gateway.Server with ServerConfig.V2Handler wired to
-// this App's production V2CoreBackend and V2PropertyBackend (unless cfg.V2Handler is already set).
+// NewPluginV2GatewayServer constructs a gateway.Server with ServerConfig.V2Backend wired to
+// this App's production V2CoreBackend and V2PropertyBackend (unless cfg.V2Backend is already set).
 func (a *App) NewPluginV2GatewayServer(cfg gateway.ServerConfig, kv contract.DurableKVService, leases contract.LeaseStore) *gateway.Server {
-	if cfg.V2Handler == nil {
-		cfg.V2Handler = a.PluginV2GatewayHandler(cfg.ScopedGateway, kv, leases)
+	if cfg.V2Backend == nil {
+		cfg.V2Backend = NewPluginV2GatewayBackend(a, cfg.ScopedGateway, kv, leases)
 	}
 	if cfg.LegacyHandler == nil {
 		cfg.LegacyHandler = a.PluginV2LegacyAPIHandler()
@@ -509,39 +505,25 @@ func (s *Server) startPluginV2Gateway() error {
 	}
 
 	// Sync grants for any registry entry dynamically on reload (e.g., StaticYAMLRegistry fsnotify updates).
-	baseDispatcher := gateway.NewV2Dispatcher(backend)
-	dynamicDispatcher := func(ctx context.Context, pluginID, rpcName, actorToken string, payload []byte) ([]byte, error) {
-		return baseDispatcher(ctx, pluginID, rpcName, actorToken, payload)
-	}
-	gwHandler := New(ServerConnector(s.Channels())).NewPluginV2GatewayServer(gateway.ServerConfig{
+	gw := New(ServerConnector(s.Channels())).NewPluginV2GatewayServer(gateway.ServerConfig{
 		Registry:      reg,
 		Consent:       &registryConsentStore{reg: reg},
 		ScopedGateway: scoped,
-		V2Handler:     dynamicDispatcher,
+		V2Backend:     backend,
+		OnBeforeAuthorize: func(pluginID string) {
+			if _, hasGrant := scoped.GetGrant(pluginID); !hasGrant {
+				entry, ok := reg.Get(pluginID)
+				if !ok || entry == nil {
+					return
+				}
+				s.pluginV2Mu.Lock()
+				s.registerGrantFromRegistryEntryLocked(entry)
+				s.pluginV2Mu.Unlock()
+			}
+		},
 	}, kv, leases)
 
-	// Wrap handler so any newly added registry.yaml entry gets its grant registered before AuthorizeRPC.
-	wrappedHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.TLS != nil && len(r.TLS.PeerCertificates) > 0 && len(r.TLS.PeerCertificates[0].DNSNames) > 0 {
-			san := r.TLS.PeerCertificates[0].DNSNames[0]
-			if entry, ok := reg.LookupBySAN(san); ok {
-				if _, hasGrant := scoped.GetGrant(entry.PluginID); !hasGrant {
-					s.pluginV2Mu.Lock()
-					s.registerGrantFromRegistryEntryLocked(entry)
-					s.pluginV2Mu.Unlock()
-				}
-			}
-		}
-		gwHandler.ServeHTTP(w, r)
-	})
-
-	srv := &http.Server{
-		Handler:           wrappedHandler,
-		TLSConfig:         reloader.ServerTLSConfig(),
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       90 * time.Second,
-		ErrorLog:          s.Log().With(mlog.String("source", "pluginv2_gateway")).StdLogger(mlog.LvlError),
-	}
+	srv := gw.NewGRPCServer(reloader)
 
 	done := make(chan struct{})
 	s.pluginV2Mu.Lock()
@@ -551,12 +533,12 @@ func (s *Server) startPluginV2Gateway() error {
 	s.pluginV2CertReloader = reloader
 	s.pluginV2Mu.Unlock()
 
-	s.Log().Info("Plugin v2 gateway is listening", mlog.String("address", ln.Addr().String()))
+	s.Log().Info("Plugin v2 gRPC gateway is listening", mlog.String("address", ln.Addr().String()))
 
 	go func() {
 		defer close(done)
-		if serveErr := srv.ServeTLS(ln, "", ""); serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
-			s.Log().Error("Error serving plugin v2 gateway", mlog.Err(serveErr))
+		if serveErr := srv.Serve(ln); serveErr != nil && !errors.Is(serveErr, grpc.ErrServerStopped) && !errors.Is(serveErr, net.ErrClosed) {
+			s.Log().Error("Error serving plugin v2 gRPC gateway", mlog.Err(serveErr))
 		}
 	}()
 
@@ -584,15 +566,23 @@ func (s *Server) stopPluginV2Gateway() {
 	s.pluginV2Mu.Unlock()
 
 	if srv != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), TimeToWaitForConnectionsToCloseOnServerShutdown)
-		defer cancel()
-		if err := srv.Shutdown(ctx); err != nil {
-			s.Log().Warn("Unable to shutdown plugin v2 gateway", mlog.Err(err))
+		stopped := make(chan struct{})
+		go func() {
+			srv.GracefulStop()
+			close(stopped)
+		}()
+		timer := time.NewTimer(TimeToWaitForConnectionsToCloseOnServerShutdown)
+		select {
+		case <-stopped:
+			timer.Stop()
+		case <-timer.C:
+			s.Log().Warn("Plugin v2 gRPC gateway graceful stop timed out; forcing stop")
+			srv.Stop()
+			<-stopped
 		}
 		if done != nil {
 			<-done
 		}
-		_ = srv.Close()
 	}
 	if reloader != nil {
 		_ = reloader.Close()

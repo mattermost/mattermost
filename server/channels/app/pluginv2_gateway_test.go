@@ -4,11 +4,8 @@
 package app
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -19,7 +16,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
+	"github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk"
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/plugin/utils"
@@ -93,89 +93,61 @@ func TestPluginV2GatewayServerLive(t *testing.T) {
 		ScopedGateway: scoped,
 	}, kv, leases)
 
-	ts := httptest.NewUnstartedServer(gw)
-	ts.EnableHTTP2 = true
-	ts.TLS = coreReloader.ServerTLSConfig()
-	ts.StartTLS()
-	defer ts.Close()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	grpcSrv := gw.NewGRPCServer(coreReloader)
+	go func() { _ = grpcSrv.Serve(ln) }()
+	defer grpcSrv.Stop()
 
-	client := &http.Client{
-		Transport: &http.Transport{
-			TLSClientConfig:   cliReloader.ClientTLSConfig(coreSAN),
-			ForceAttemptHTTP2: true,
-		},
-	}
+	cli := sdk.NewMTLSGatewayClient(ln.Addr().String(), coreSAN, cliReloader)
+	defer func() { _ = cli.Close() }()
+	ctx := context.Background()
 
-	callRPC := func(rpc string, reqBody any) (int, []byte) {
-		t.Helper()
-		raw, err := json.Marshal(reqBody)
+	t.Run("GetConfig live over mTLS gRPC", func(t *testing.T) {
+		resp, err := cli.GetConfig(ctx)
 		require.NoError(t, err)
-		resp, err := client.Post(ts.URL+gateway.V2RPCPathPrefix+rpc, "application/json", bytes.NewReader(raw))
-		require.NoError(t, err)
-		defer resp.Body.Close()
-		out, err := io.ReadAll(resp.Body)
-		require.NoError(t, err)
-		return resp.StatusCode, out
-	}
-
-	t.Run("GetConfig live on /_mm/gateway.v2/rpc/", func(t *testing.T) {
-		code, body := callRPC("GetConfig", map[string]any{})
-		require.Equal(t, http.StatusOK, code, string(body))
-		var resp gateway.V2SiteConfigResponse
-		require.NoError(t, json.Unmarshal(body, &resp))
 		assert.Equal(t, "https://mm.example.test", resp.SiteURL)
 	})
 
 	t.Run("GetServerVersion live returns non-empty semver", func(t *testing.T) {
-		code, body := callRPC("GetServerVersion", map[string]any{})
-		require.Equal(t, http.StatusOK, code, string(body))
-		var resp gateway.V2ServerVersionResponse
-		require.NoError(t, json.Unmarshal(body, &resp))
-		assert.Regexp(t, `^\d+\.\d+\.\d+`, resp.Version)
+		ver, err := cli.GetServerVersion(ctx)
+		require.NoError(t, err)
+		assert.Regexp(t, `^\d+\.\d+\.\d+`, ver)
 	})
 
 	t.Run("GetOwnPluginConfig live", func(t *testing.T) {
-		code, body := callRPC("GetOwnPluginConfig", gateway.V2GetOwnPluginConfigRequest{})
-		require.Equal(t, http.StatusOK, code, string(body))
-		var resp gateway.V2GetOwnPluginConfigResponse
-		require.NoError(t, json.Unmarshal(body, &resp))
-		assert.Equal(t, true, resp.Config["enablepublicsharedboards"])
+		cfgMap, err := cli.GetOwnPluginConfig(ctx, "")
+		require.NoError(t, err)
+		assert.Equal(t, true, cfgMap["enablepublicsharedboards"])
 	})
 
 	t.Run("KVSet and KVGet live", func(t *testing.T) {
-		code, body := callRPC("KVSet", gateway.V2KVSetRequest{Key: "k1", Value: []byte("v1")})
-		require.Equal(t, http.StatusOK, code, string(body))
-		code, body = callRPC("KVGet", gateway.V2KVGetRequest{Key: "k1"})
-		require.Equal(t, http.StatusOK, code, string(body))
-		var resp gateway.V2KVGetResponse
-		require.NoError(t, json.Unmarshal(body, &resp))
-		assert.True(t, resp.Found)
-		assert.Equal(t, []byte("v1"), resp.Value)
+		require.NoError(t, cli.KVSet(ctx, "k1", []byte("v1"), 0))
+		val, found, err := cli.KVGet(ctx, "k1")
+		require.NoError(t, err)
+		assert.True(t, found)
+		assert.Equal(t, []byte("v1"), val)
 	})
 
 	t.Run("LeaseAcquire and LeaseRelease live", func(t *testing.T) {
-		code, body := callRPC("LeaseAcquire", gateway.V2LeaseRequest{Key: "job-1", HolderID: "pod-a", TTLSeconds: 30})
-		require.Equal(t, http.StatusOK, code, string(body))
-		var resp gateway.V2LeaseResponse
-		require.NoError(t, json.Unmarshal(body, &resp))
-		assert.True(t, resp.Acquired)
+		acquired, _, err := cli.LeaseAcquire(ctx, "job-1", "pod-a", 30)
+		require.NoError(t, err)
+		assert.True(t, acquired)
 
-		code, body = callRPC("LeaseRelease", gateway.V2LeaseRequest{Key: "job-1", HolderID: "pod-a"})
-		require.Equal(t, http.StatusOK, code, string(body))
+		require.NoError(t, cli.LeaseRelease(ctx, "job-1", "pod-a"))
 	})
 
 	t.Run("V2PropertyBackend is wired (not ErrPropertiesNotConfigured)", func(t *testing.T) {
-		code, body := callRPC("GetPropertyGroup", gateway.V2GetPropertyGroupRequest{
-			Name: model.DeprecatedCPAPropertyGroupName,
-		})
-		require.Equal(t, http.StatusInternalServerError, code)
-		assert.Contains(t, string(body), "deprecated")
-		assert.NotContains(t, string(body), gateway.ErrPropertiesNotConfigured.Error())
+		_, err := cli.GetPropertyGroup(ctx, model.DeprecatedCPAPropertyGroupName)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "deprecated")
+		assert.NotContains(t, err.Error(), gateway.ErrPropertiesNotConfigured.Error())
 	})
 
-	t.Run("ungranted scope rejected with 403", func(t *testing.T) {
-		code, _ := callRPC("CreatePost", gateway.V2CreatePostRequest{ChannelID: "c1", Message: "hi"})
-		assert.Equal(t, http.StatusForbidden, code)
+	t.Run("ungranted scope rejected with PermissionDenied", func(t *testing.T) {
+		_, err := cli.CreatePost(ctx, "", &sdk.CreatePostRequest{ChannelID: "c1", Message: "hi"})
+		require.Error(t, err)
+		assert.Equal(t, codes.PermissionDenied, status.Code(err))
 	})
 }
 
@@ -414,7 +386,8 @@ func main() {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = unconsentedRel.Close() })
 	unconsentedClient := gateway.NewClient(gwURL, coreSAN, unconsentedRel)
+	defer func() { _ = unconsentedClient.Close() }()
 	_, err = unconsentedClient.CallLegacyAPI(ctx, "GetConfig", nil)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "403")
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }

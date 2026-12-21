@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/gob"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -15,8 +14,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"net/http/httputil"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -26,6 +23,10 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk"
 	"github.com/mattermost/mattermost/server/public/model"
@@ -65,6 +66,103 @@ func hookPolicyFor(hookName string) HookPolicy {
 	return HookPolicy{Timeout: 5 * time.Second, FailPolicy: filters.FailOpen}
 }
 
+// mode4ClientPool caches one mTLS gRPC PluginHooksService client per Mode 4 replica endpoint
+// resolved via transport.EndpointResolver, with automatic replica failover on UNAVAILABLE.
+type mode4ClientPool struct {
+	serverSAN string
+	reloader  *mtls.CertReloader
+	resolver  *transport.EndpointResolver
+
+	mu      sync.RWMutex
+	clients map[string]*sdk.UDSClient
+}
+
+func newMode4ClientPool(serverSAN string, reloader *mtls.CertReloader, resolver *transport.EndpointResolver) *mode4ClientPool {
+	return &mode4ClientPool{
+		serverSAN: serverSAN,
+		reloader:  reloader,
+		resolver:  resolver,
+		clients:   make(map[string]*sdk.UDSClient),
+	}
+}
+
+func (p *mode4ClientPool) get(endpoint string) *sdk.UDSClient {
+	p.mu.RLock()
+	cli := p.clients[endpoint]
+	p.mu.RUnlock()
+	if cli != nil {
+		return cli
+	}
+
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if existing := p.clients[endpoint]; existing != nil {
+		return existing
+	}
+	created := sdk.NewMTLSPluginClient(endpoint, p.serverSAN, p.reloader)
+	p.clients[endpoint] = created
+	return created
+}
+
+func (p *mode4ClientPool) evict(endpoint string, failed *sdk.UDSClient) {
+	p.mu.Lock()
+	cur := p.clients[endpoint]
+	if cur != nil && (failed == nil || cur == failed) {
+		delete(p.clients, endpoint)
+	} else {
+		cur = nil
+	}
+	p.mu.Unlock()
+	if cur != nil {
+		go func() { _ = cur.Close() }()
+	}
+}
+
+func (p *mode4ClientPool) close() {
+	p.mu.Lock()
+	clients := p.clients
+	p.clients = make(map[string]*sdk.UDSClient)
+	p.mu.Unlock()
+	for _, cli := range clients {
+		_ = cli.Close()
+	}
+}
+
+func (p *mode4ClientPool) call(ctx context.Context, fn func(cli *sdk.UDSClient) error) error {
+	var lastErr error
+	for attempt := 0; attempt < 2; attempt++ {
+		eps, err := p.resolver.NextEndpoints()
+		if err != nil {
+			return err
+		}
+		var retryable bool
+		for _, ep := range eps {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			cli := p.get(ep)
+			callErr := fn(cli)
+			if callErr == nil {
+				return nil
+			}
+			lastErr = callErr
+			code := status.Code(callErr)
+			if code == codes.Unavailable || (code == codes.Canceled && ctx.Err() == nil) {
+				p.evict(ep, cli)
+				p.resolver.ResolveNow()
+				retryable = true
+				continue
+			}
+			return callErr
+		}
+		if !retryable {
+			break
+		}
+		_ = p.resolver.ResolveNowSync(ctx)
+	}
+	return lastErr
+}
+
 type managedV2Plugin struct {
 	pluginID    string
 	mode        PluginMode
@@ -75,20 +173,22 @@ type managedV2Plugin struct {
 	implemented map[string]bool
 
 	// Mode 3 (local UDS) fields.
-	pluginSock  string
-	gatewaySock string
-	gwSrv       *http.Server
-	gwLn        net.Listener
-	cmd         *exec.Cmd
-	procDone    chan struct{}
+	pluginSock   string
+	gatewaySock  string
+	gwSrv        *grpc.Server
+	gwLn         net.Listener
+	cmd          *exec.Cmd
+	procDone     chan struct{}
+	pluginClient *sdk.UDSClient
 
-	// Shared HTTP/UDS or mTLS client + streaming ServeHTTP reverse proxy.
-	httpClient  *http.Client
-	hookBaseURL string
-	httpProxy   http.Handler
-	resolver    *transport.EndpointResolver
+	// Mode 4 (remote native v2 mTLS gRPC) fields.
+	mode4Pool *mode4ClientPool
 
-	// Mode 2 (remote plugin-runner) fields.
+	// Shared streaming ServeHTTP gRPC proxy + endpoint resolver.
+	httpProxy http.Handler
+	resolver  *transport.EndpointResolver
+
+	// Mode 2 (remote plugin-runner mTLS gRPC) fields.
 	bridgeClient  *transport.BridgeClient
 	mode2Hooks    plugin.Hooks
 	mode2HooksErr plugin.HooksWithRPCErr
@@ -98,10 +198,10 @@ type managedV2Plugin struct {
 	hookTimeoutOverride time.Duration
 }
 
-// V2PluginRuntime implements PluginRuntime for:
-//   - Mode 2: v1 plugins hosted remotely behind plugin-runner over mTLS HTTP/2 (gob bridge + streaming reverse proxy)
-//   - Mode 3: native v2 plugins launched locally by Core over 0600 Linux UDS (no HashiCorp go-plugin)
-//   - Mode 4: native v2 plugins hosted remotely over mTLS HTTP/2
+// V2PluginRuntime implements PluginRuntime over protobuf/gRPC (HTTP/2) for:
+//   - Mode 2: v1 plugins hosted remotely behind plugin-runner over mTLS gRPC (:8443 BridgeService)
+//   - Mode 3: native v2 plugins launched locally by Core over 0600 Linux UDS gRPC (no HashiCorp go-plugin)
+//   - Mode 4: native v2 plugins hosted remotely over mTLS gRPC (:8443 PluginHooksService)
 type V2PluginRuntime struct {
 	ch  *Channels
 	env *plugin.Environment
@@ -254,7 +354,7 @@ func (r *V2PluginRuntime) ActivateWithBundle(bundle *model.BundleInfo, mode Plug
 	r.plugins[pluginID] = mp
 	r.mu.Unlock()
 
-	r.log().Info("Activated plugin via PluginRuntime v2",
+	r.log().Info("Activated plugin via PluginRuntime v2 (gRPC)",
 		mlog.String("plugin_id", pluginID),
 		mlog.String("mode", mode.String()),
 	)
@@ -274,20 +374,18 @@ func (r *V2PluginRuntime) AttachExternalUDSPlugin(manifest *model.Manifest, plug
 		r.ch.srv.SyncPluginV2GrantFromManifest(manifest)
 	}
 
-	tr := newUDSTransport(pluginSock)
-	client := &http.Client{Transport: tr}
+	cli := sdk.NewUDSClient(pluginSock)
 	mp := &managedV2Plugin{
-		pluginID:    manifest.Id,
-		mode:        PluginMode3LocalUDS,
-		bundle:      &model.BundleInfo{Path: "uds://" + pluginSock, Manifest: manifest},
-		manifest:    manifest,
-		state:       model.PluginStateRunning,
-		pluginSock:  pluginSock,
-		httpClient:  client,
-		hookBaseURL: "http://unix",
-		implemented: make(map[string]bool),
+		pluginID:     manifest.Id,
+		mode:         PluginMode3LocalUDS,
+		bundle:       &model.BundleInfo{Path: "uds://" + pluginSock, Manifest: manifest},
+		manifest:     manifest,
+		state:        model.PluginStateRunning,
+		pluginSock:   pluginSock,
+		pluginClient: cli,
+		implemented:  make(map[string]bool),
 	}
-	mp.httpProxy = r.buildMode3StreamingProxy(manifest.Id, tr)
+	mp.httpProxy = r.buildMode3StreamingProxy(cli)
 	r.discoverV2Implemented(context.Background(), mp)
 
 	r.mu.Lock()
@@ -327,7 +425,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 	_ = os.Remove(pluginSock)
 	_ = os.Remove(gwSock)
 
-	// Start per-plugin 0600 Linux UDS Gateway listener so the child can call Core RPCs immediately.
+	// Start per-plugin 0600 Linux UDS gRPC Gateway listener so the child can call Core RPCs immediately.
 	gwLn, err := net.Listen("unix", gwSock)
 	if err != nil {
 		return nil, fmt.Errorf("pluginv2 mode3: listen gateway UDS %q: %w", gwSock, err)
@@ -338,24 +436,20 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 		return nil, fmt.Errorf("pluginv2 mode3: chmod gateway UDS: %w", err)
 	}
 
-	var gwHandler http.Handler
+	var gwSrv *grpc.Server
 	if r.ch != nil && r.ch.srv != nil {
 		scoped := r.ch.srv.PluginV2ScopedGateway()
 		backend := r.ch.srv.PluginV2GatewayBackend()
 		if scoped != nil && backend != nil {
-			gwHandler = gateway.NewMode3V2GatewayHandler(pluginID, scoped, gateway.NewV2Dispatcher(backend))
+			gwSrv = gateway.NewMode3V2GatewayGRPCServer(pluginID, scoped, backend)
 		}
 	}
-	if gwHandler == nil {
-		gwHandler = http.NotFoundHandler()
-	}
-	gwSrv := &http.Server{
-		Handler:           gwHandler,
-		ReadHeaderTimeout: 10 * time.Second,
+	if gwSrv == nil {
+		gwSrv = grpc.NewServer()
 	}
 	go func() {
-		if srvErr := gwSrv.Serve(gwLn); srvErr != nil && !errors.Is(srvErr, http.ErrServerClosed) && !errors.Is(srvErr, net.ErrClosed) {
-			r.log().Warn("Mode 3 UDS gateway server stopped", mlog.String("plugin_id", pluginID), mlog.Err(srvErr))
+		if srvErr := gwSrv.Serve(gwLn); srvErr != nil && !errors.Is(srvErr, grpc.ErrServerStopped) && !errors.Is(srvErr, net.ErrClosed) {
+			r.log().Warn("Mode 3 UDS gRPC gateway server stopped", mlog.String("plugin_id", pluginID), mlog.Err(srvErr))
 		}
 	}()
 
@@ -372,7 +466,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 	cmd.Stderr = &stderrBuf
 
 	if err := cmd.Start(); err != nil {
-		_ = gwSrv.Close()
+		gwSrv.Stop()
 		_ = os.Remove(gwSock)
 		return nil, fmt.Errorf("pluginv2 mode3: start %q: %w", execPath, err)
 	}
@@ -383,64 +477,60 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 		close(procDone)
 	}()
 
-	tr := newUDSTransport(pluginSock)
-	client := &http.Client{Transport: tr}
+	pluginClient := sdk.NewUDSClient(pluginSock)
 
-	// Poll GET /readyz over the plugin UDS until 200 OK or activation timeout.
+	// Poll grpc.health.v1.Health/Check over the plugin UDS until SERVING or activation timeout.
 	timeout := hookPolicyFor("OnActivate").Timeout
 	deadline := time.Now().Add(timeout)
 	ready := false
 	for time.Now().Before(deadline) {
 		select {
 		case <-procDone:
-			_ = gwSrv.Close()
+			_ = pluginClient.Close()
+			gwSrv.Stop()
 			_ = os.Remove(gwSock)
 			_ = os.Remove(pluginSock)
 			return nil, fmt.Errorf("pluginv2 mode3: plugin %q exited before ready: %s", pluginID, strings.TrimSpace(stderrBuf.String()))
 		default:
 		}
 		reqCtx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
-		req, _ := http.NewRequestWithContext(reqCtx, http.MethodGet, "http://unix/readyz", nil)
-		resp, reqErr := client.Do(req)
+		isReady, readyErr := pluginClient.CheckReady(reqCtx)
 		cancel()
-		if reqErr == nil {
-			_ = resp.Body.Close()
-			if resp.StatusCode == http.StatusOK {
-				ready = true
-				break
-			}
+		if readyErr == nil && isReady {
+			ready = true
+			break
 		}
 		time.Sleep(30 * time.Millisecond)
 	}
 	if !ready {
+		_ = pluginClient.Close()
 		_ = cmd.Process.Signal(syscall.SIGTERM)
 		select {
 		case <-procDone:
 		case <-time.After(2 * time.Second):
 			_ = cmd.Process.Kill()
 		}
-		_ = gwSrv.Close()
+		gwSrv.Stop()
 		_ = os.Remove(gwSock)
 		_ = os.Remove(pluginSock)
-		return nil, fmt.Errorf("pluginv2 mode3: plugin %q timed out waiting for /readyz (%v): %s", pluginID, timeout, strings.TrimSpace(stderrBuf.String()))
+		return nil, fmt.Errorf("pluginv2 mode3: plugin %q timed out waiting for gRPC health SERVING (%v): %s", pluginID, timeout, strings.TrimSpace(stderrBuf.String()))
 	}
 
 	mp := &managedV2Plugin{
-		pluginID:    pluginID,
-		mode:        PluginMode3LocalUDS,
-		bundle:      bundle,
-		manifest:    bundle.Manifest,
-		state:       model.PluginStateRunning,
-		implemented: make(map[string]bool),
-		pluginSock:  pluginSock,
-		gatewaySock: gwSock,
-		gwSrv:       gwSrv,
-		gwLn:        gwLn,
-		cmd:         cmd,
-		procDone:    procDone,
-		httpClient:  client,
-		hookBaseURL: "http://unix",
-		httpProxy:   r.buildMode3StreamingProxy(pluginID, tr),
+		pluginID:     pluginID,
+		mode:         PluginMode3LocalUDS,
+		bundle:       bundle,
+		manifest:     bundle.Manifest,
+		state:        model.PluginStateRunning,
+		implemented:  make(map[string]bool),
+		pluginSock:   pluginSock,
+		gatewaySock:  gwSock,
+		gwSrv:        gwSrv,
+		gwLn:         gwLn,
+		cmd:          cmd,
+		procDone:     procDone,
+		pluginClient: pluginClient,
+		httpProxy:    r.buildMode3StreamingProxy(pluginClient),
 	}
 	r.discoverV2Implemented(context.Background(), mp)
 	return mp, nil
@@ -455,18 +545,14 @@ func (r *V2PluginRuntime) activateMode2RemoteRunner(bundle *model.BundleInfo) (*
 
 	bridgeClient := transport.NewBridgeClient(pluginID, entry.SAN, reloader, resolver)
 
-	// Query Implemented() from plugin-runner via gob-encoded Bridge RPC.
+	// Query Implemented() from plugin-runner via protobuf/gRPC BridgeService.Implemented.
 	ctx, cancel := context.WithTimeout(context.Background(), hookPolicyFor("OnActivate").Timeout)
 	defer cancel()
-	rawImpl, err := bridgeClient.Call(ctx, "Implemented", nil)
+	implList, err := bridgeClient.Implemented(ctx)
 	if err != nil {
+		_ = bridgeClient.Close()
+		resolver.Close()
 		return nil, fmt.Errorf("pluginv2 mode2: query Implemented for %q: %w", pluginID, err)
-	}
-	var implList []string
-	if len(rawImpl) > 0 {
-		if decErr := gob.NewDecoder(bytes.NewReader(rawImpl)).Decode(&implList); decErr != nil {
-			return nil, fmt.Errorf("pluginv2 mode2: decode Implemented for %q: %w", pluginID, decErr)
-		}
 	}
 
 	ml, _ := mlog.NewLogger()
@@ -476,7 +562,7 @@ func (r *V2PluginRuntime) activateMode2RemoteRunner(bundle *model.BundleInfo) (*
 		implMap[h] = true
 	}
 
-	proxy := r.buildRemoteStreamingProxy(pluginID, entry.SAN, reloader, resolver)
+	proxy := r.buildMode2StreamingProxy(bridgeClient)
 	return &managedV2Plugin{
 		pluginID:      pluginID,
 		mode:          PluginMode2RemoteRunner,
@@ -500,17 +586,24 @@ func (r *V2PluginRuntime) activateMode4RemoteV2(bundle *model.BundleInfo) (*mana
 		return nil, err
 	}
 
-	tr := &http.Transport{
-		TLSClientConfig:     reloader.ClientTLSConfig(entry.SAN),
-		ForceAttemptHTTP2:   true,
-		MaxIdleConns:        64,
-		MaxIdleConnsPerHost: 16,
-		IdleConnTimeout:     90 * time.Second,
-	}
-	client := &http.Client{Transport: tr}
-	eps, err := resolver.NextEndpoints()
-	if err != nil {
-		return nil, fmt.Errorf("pluginv2 mode4: resolve endpoints for %q: %w", pluginID, err)
+	pool := newMode4ClientPool(entry.SAN, reloader, resolver)
+
+	// Verify the remote Mode 4 pod is actually reachable and SERVING over mTLS gRPC before marking Running.
+	readyCtx, readyCancel := context.WithTimeout(context.Background(), hookPolicyFor("OnActivate").Timeout)
+	defer readyCancel()
+	if readyErr := pool.call(readyCtx, func(cli *sdk.UDSClient) error {
+		ok, checkErr := cli.CheckReady(readyCtx)
+		if checkErr != nil {
+			return checkErr
+		}
+		if !ok {
+			return fmt.Errorf("health status NOT_SERVING")
+		}
+		return nil
+	}); readyErr != nil {
+		pool.close()
+		resolver.Close()
+		return nil, fmt.Errorf("pluginv2 mode4: gRPC health check failed for %q: %w", pluginID, readyErr)
 	}
 
 	mp := &managedV2Plugin{
@@ -521,25 +614,8 @@ func (r *V2PluginRuntime) activateMode4RemoteV2(bundle *model.BundleInfo) (*mana
 		state:       model.PluginStateRunning,
 		implemented: make(map[string]bool),
 		resolver:    resolver,
-		httpClient:  client,
-		hookBaseURL: "https://" + eps[0],
-		httpProxy:   r.buildRemoteStreamingProxy(pluginID, entry.SAN, reloader, resolver),
-	}
-
-	// Verify the remote Mode 4 pod is actually reachable and ready before marking Running.
-	readyCtx, readyCancel := context.WithTimeout(context.Background(), hookPolicyFor("OnActivate").Timeout)
-	defer readyCancel()
-	readyReq, reqErr := http.NewRequestWithContext(readyCtx, http.MethodGet, r.pluginBaseURL(mp)+"/readyz", nil)
-	if reqErr != nil {
-		return nil, fmt.Errorf("pluginv2 mode4: build readyz request for %q: %w", pluginID, reqErr)
-	}
-	readyResp, doErr := client.Do(readyReq)
-	if doErr != nil {
-		return nil, fmt.Errorf("pluginv2 mode4: readyz probe failed for %q: %w", pluginID, doErr)
-	}
-	_ = readyResp.Body.Close()
-	if readyResp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("pluginv2 mode4: readyz returned HTTP %d for %q", readyResp.StatusCode, pluginID)
+		mode4Pool:   pool,
+		httpProxy:   r.buildMode4StreamingProxy(pool),
 	}
 
 	r.discoverV2Implemented(context.Background(), mp)
@@ -610,31 +686,40 @@ func (r *V2PluginRuntime) SyncRemoteRegistryPlugins(enabled bool) {
 	}
 }
 
+func (r *V2PluginRuntime) withV2Client(ctx context.Context, mp *managedV2Plugin, fn func(cli *sdk.UDSClient) error) error {
+	switch mp.mode {
+	case PluginMode3LocalUDS:
+		if mp.pluginClient == nil {
+			return errors.New("pluginv2 mode3: UDS client not initialized")
+		}
+		return fn(mp.pluginClient)
+	case PluginMode4RemoteV2:
+		if mp.mode4Pool == nil {
+			return errors.New("pluginv2 mode4: mTLS client pool not initialized")
+		}
+		return mp.mode4Pool.call(ctx, fn)
+	default:
+		return fmt.Errorf("pluginv2 runtime: mode %s does not use native v2 gRPC client", mp.mode)
+	}
+}
+
 func (r *V2PluginRuntime) discoverV2Implemented(ctx context.Context, mp *managedV2Plugin) {
 	for _, h := range mp.manifest.Hooks {
 		mp.implemented[h] = true
 	}
 	reqCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, r.pluginBaseURL(mp)+"/v2/implemented", nil)
+	var hooks []string
+	err := r.withV2Client(reqCtx, mp, func(cli *sdk.UDSClient) error {
+		var callErr error
+		hooks, callErr = cli.GetImplemented(reqCtx)
+		return callErr
+	})
 	if err != nil {
 		return
 	}
-	resp, err := mp.httpClient.Do(req)
-	if err != nil {
-		return
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return
-	}
-	var out struct {
-		Hooks []string `json:"hooks"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&out); err == nil {
-		for _, h := range out.Hooks {
-			mp.implemented[h] = true
-		}
+	for _, h := range hooks {
+		mp.implemented[h] = true
 	}
 }
 
@@ -665,15 +750,28 @@ func (r *V2PluginRuntime) Deactivate(pluginID string) bool {
 			if mp.bridgeClient != nil {
 				_, _ = mp.bridgeClient.Call(ctx, transport.MethodDeactivateCluster, nil)
 			}
-			if mp.mode2Closer != nil {
-				_ = mp.mode2Closer.Close()
-			}
 		case PluginMode3LocalUDS, PluginMode4RemoteV2:
-			if mp.httpClient != nil {
-				_, _ = r.invokeV2HookJSON(ctx, mp, sdk.HookOnDeactivate, []byte("{}"))
-			}
+			_ = r.withV2Client(ctx, mp, func(cli *sdk.UDSClient) error {
+				return cli.OnDeactivate(ctx)
+			})
 		}
 		cancel()
+	}
+
+	if mp.mode2Closer != nil {
+		_ = mp.mode2Closer.Close()
+	}
+	if mp.bridgeClient != nil {
+		_ = mp.bridgeClient.Close()
+	}
+	if mp.pluginClient != nil {
+		_ = mp.pluginClient.Close()
+	}
+	if mp.mode4Pool != nil {
+		mp.mode4Pool.close()
+	}
+	if mp.resolver != nil {
+		mp.resolver.Close()
 	}
 
 	if mp.cmd != nil && mp.cmd.Process != nil {
@@ -688,7 +786,7 @@ func (r *V2PluginRuntime) Deactivate(pluginID string) bool {
 		}
 	}
 	if mp.gwSrv != nil {
-		_ = mp.gwSrv.Close()
+		mp.gwSrv.Stop()
 	}
 	if mp.pluginSock != "" && mp.cmd != nil {
 		_ = os.Remove(mp.pluginSock)
@@ -789,33 +887,31 @@ func (r *V2PluginRuntime) PerformHealthCheck(pluginID string) error {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, r.pluginBaseURL(mp)+"/readyz", nil)
-		resp, reqErr := mp.httpClient.Do(req)
-		if reqErr != nil {
-			return reqErr
+		ok, err := mp.pluginClient.CheckReady(ctx)
+		if err != nil {
+			return err
 		}
-		_ = resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			return fmt.Errorf("pluginv2 mode3: /readyz returned %d", resp.StatusCode)
+		if !ok {
+			return fmt.Errorf("pluginv2 mode3: plugin %q health status NOT_SERVING", pluginID)
 		}
 		return nil
 	case PluginMode4RemoteV2:
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, r.pluginBaseURL(mp)+"/readyz", nil)
-		resp, reqErr := mp.httpClient.Do(req)
-		if reqErr != nil {
-			return reqErr
-		}
-		_ = resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			return fmt.Errorf("pluginv2 mode4: /readyz returned %d", resp.StatusCode)
-		}
-		return nil
+		return mp.mode4Pool.call(ctx, func(cli *sdk.UDSClient) error {
+			ok, err := cli.CheckReady(ctx)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return fmt.Errorf("pluginv2 mode4: plugin %q health status NOT_SERVING", pluginID)
+			}
+			return nil
+		})
 	case PluginMode2RemoteRunner:
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
-		_, err := mp.bridgeClient.Call(ctx, "Implemented", nil)
+		_, err := mp.bridgeClient.Implemented(ctx)
 		return err
 	default:
 		return ErrPluginNotManagedByRuntime
@@ -834,7 +930,9 @@ func (r *V2PluginRuntime) OnConfigurationChange(ctx context.Context) {
 		if mp.mode == PluginMode2RemoteRunner && mp.mode2Hooks != nil {
 			err = mp.mode2Hooks.OnConfigurationChange()
 		} else {
-			_, err = r.invokeV2HookJSON(callCtx, mp, sdk.HookOnConfigurationChange, []byte("{}"))
+			err = r.withV2Client(callCtx, mp, func(cli *sdk.UDSClient) error {
+				return cli.OnConfigurationChange(callCtx, &sdk.ConfigurationChangeRequest{PluginID: mp.pluginID})
+			})
 		}
 		cancel()
 		if err != nil {
@@ -931,20 +1029,18 @@ func (r *V2PluginRuntime) ExecuteCommand(ctx context.Context, pluginID string, p
 		SiteURL:    args.SiteURL,
 		ActorToken: r.mintActorToken(pluginID, args.UserId, sessionID, requestID),
 	}
-	payload, err := json.Marshal(wireReq)
+
+	var wireResp *sdk.ExecuteCommandResponse
+	err = r.withV2Client(callCtx, mp, func(cli *sdk.UDSClient) error {
+		var callErr error
+		wireResp, callErr = cli.ExecuteCommand(callCtx, &wireReq)
+		return callErr
+	})
 	if err != nil {
 		return nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command.error.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	rawResp, err := r.invokeV2HookJSON(callCtx, mp, sdk.HookExecuteCommand, payload)
-	if err != nil {
-		return nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command.error.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-	if len(bytes.TrimSpace(rawResp)) == 0 {
+	if wireResp == nil {
 		return &model.CommandResponse{}, nil
-	}
-	var wireResp sdk.ExecuteCommandResponse
-	if err := json.Unmarshal(rawResp, &wireResp); err != nil {
-		return nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command.error.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	return &model.CommandResponse{
 		ResponseType: wireResp.ResponseType,
@@ -1015,8 +1111,12 @@ func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx 
 
 		callCtx, cancel := context.WithTimeout(ctx, r.effectiveTimeout(mp, policy.Timeout))
 		wireReq := buildMessageHookRequest(cur, nil, pctx, r.mintActorTokenForPost(mp.pluginID, cur, pctx))
-		payload, _ := json.Marshal(wireReq)
-		rawResp, err := r.invokeV2HookJSON(callCtx, mp, sdk.HookMessageWillBePosted, payload)
+		var wireResp *sdk.MessageHookResponse
+		err := r.withV2Client(callCtx, mp, func(cli *sdk.UDSClient) error {
+			var callErr error
+			wireResp, callErr = cli.MessageWillBePosted(callCtx, &wireReq)
+			return callErr
+		})
 		cancel()
 
 		if err != nil {
@@ -1031,17 +1131,7 @@ func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx 
 			continue
 		}
 
-		var wireResp sdk.MessageHookResponse
-		if len(bytes.TrimSpace(rawResp)) > 0 {
-			if decErr := json.Unmarshal(rawResp, &wireResp); decErr != nil {
-				if failPolicy == filters.FailClosed {
-					return nil, "", delivered, appErrHookFailed(mp.pluginID, "CreatePost", decErr)
-				}
-				continue
-			}
-		}
-
-		nextPost, reason := applyV2MessageHookResponse(cur, &wireResp)
+		nextPost, reason := applyV2MessageHookResponse(cur, wireResp)
 		if reason != "" {
 			return nil, reason, delivered, buildV2RejectAppError("createPost", reason)
 		}
@@ -1102,8 +1192,12 @@ func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx
 
 		callCtx, cancel := context.WithTimeout(ctx, r.effectiveTimeout(mp, policy.Timeout))
 		wireReq := buildMessageHookRequest(cur, oldPost, pctx, r.mintActorTokenForPost(mp.pluginID, cur, pctx))
-		payload, _ := json.Marshal(wireReq)
-		rawResp, err := r.invokeV2HookJSON(callCtx, mp, sdk.HookMessageWillBeUpdated, payload)
+		var wireResp *sdk.MessageHookResponse
+		err := r.withV2Client(callCtx, mp, func(cli *sdk.UDSClient) error {
+			var callErr error
+			wireResp, callErr = cli.MessageWillBeUpdated(callCtx, &wireReq)
+			return callErr
+		})
 		cancel()
 
 		if err != nil {
@@ -1113,17 +1207,7 @@ func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx
 			continue
 		}
 
-		var wireResp sdk.MessageHookResponse
-		if len(bytes.TrimSpace(rawResp)) > 0 {
-			if decErr := json.Unmarshal(rawResp, &wireResp); decErr != nil {
-				if failPolicy == filters.FailClosed {
-					return nil, "", delivered, appErrHookFailed(mp.pluginID, "UpdatePost", decErr)
-				}
-				continue
-			}
-		}
-
-		nextPost, reason := applyV2MessageHookResponse(cur, &wireResp)
+		nextPost, reason := applyV2MessageHookResponse(cur, wireResp)
 		if reason != "" {
 			return nil, reason, delivered, buildV2RejectAppError("UpdatePost", reason)
 		}
@@ -1170,8 +1254,9 @@ func (r *V2PluginRuntime) DispatchMessageHasBeenPosted(ctx context.Context, pctx
 
 		callCtx, cancel := context.WithTimeout(ctx, r.effectiveTimeout(mp, policy.Timeout))
 		wireReq := buildMessageHookRequest(post, nil, pctx, r.mintActorTokenForPost(mp.pluginID, post, pctx))
-		payload, _ := json.Marshal(wireReq)
-		_, err := r.invokeV2HookJSON(callCtx, mp, sdk.HookMessageHasBeenPosted, payload)
+		err := r.withV2Client(callCtx, mp, func(cli *sdk.UDSClient) error {
+			return cli.MessageHasBeenPosted(callCtx, &wireReq)
+		})
 		cancel()
 		if err != nil {
 			r.log().Debug("Plugin v2 MessageHasBeenPosted best-effort dispatch failed",
@@ -1185,31 +1270,26 @@ func (r *V2PluginRuntime) DispatchMessageHasBeenPosted(ctx context.Context, pctx
 	return delivered
 }
 
-// --- Helpers ---
+// --- Streaming gRPC ServeHTTP Proxy Helpers ---
 
-func (r *V2PluginRuntime) buildMode3StreamingProxy(_ string, tr http.RoundTripper) http.Handler {
-	targetURL := &url.URL{Scheme: "http", Host: "unix"}
-	p := httputil.NewSingleHostReverseProxy(targetURL)
-	p.Transport = tr
-	p.FlushInterval = -1 // Immediate streaming flush (SSE / chunked HTTP) — never buffers.
-	origDirector := p.Director
-	p.Director = func(req *http.Request) {
-		userID := req.Header.Get("Mattermost-User-Id")
-		actorToken := req.Header.Get(gateway.ActorTokenHeader)
-		origDirector(req)
-		transport.SanitizePluginRequestHeaders(req.Header, userID, nil)
+func (r *V2PluginRuntime) buildMode3StreamingProxy(cli *sdk.UDSClient) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		cloned := req.Clone(req.Context())
+		userID := cloned.Header.Get("Mattermost-User-Id")
+		actorToken := cloned.Header.Get(gateway.ActorTokenHeader)
+		transport.SanitizePluginRequestHeaders(cloned.Header, userID, nil)
 		if actorToken != "" {
-			req.Header.Set(gateway.ActorTokenHeader, actorToken)
+			cloned.Header.Set(gateway.ActorTokenHeader, actorToken)
 		}
-	}
-	return p
+		if err := cli.ServeHTTP(req.Context(), w, cloned); err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+		}
+	})
 }
 
-func (r *V2PluginRuntime) buildRemoteStreamingProxy(_ string, serverSAN string, reloader *mtls.CertReloader, resolver *transport.EndpointResolver) http.Handler {
-	return transport.NewPluginReverseProxyWithAuditContext(
-		serverSAN,
-		reloader,
-		resolver,
+func (r *V2PluginRuntime) buildMode2StreamingProxy(bridgeClient *transport.BridgeClient) http.Handler {
+	return transport.NewGRPCBridgeHTTPProxy(
+		bridgeClient,
 		nil,
 		func(req *http.Request) transport.AuditContext {
 			return transport.AuditContext{
@@ -1221,35 +1301,31 @@ func (r *V2PluginRuntime) buildRemoteStreamingProxy(_ string, serverSAN string, 
 	)
 }
 
-func (r *V2PluginRuntime) invokeV2HookJSON(ctx context.Context, mp *managedV2Plugin, method string, payload []byte) ([]byte, error) {
-	urlStr := r.pluginBaseURL(mp) + "/v2/hook/" + method
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, urlStr, bytes.NewReader(payload))
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := mp.httpClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("pluginv2 hook %s HTTP %d: %s", method, resp.StatusCode, strings.TrimSpace(string(body)))
-	}
-	return body, nil
-}
-
-func (r *V2PluginRuntime) pluginBaseURL(mp *managedV2Plugin) string {
-	if mp.mode == PluginMode4RemoteV2 && mp.resolver != nil {
-		if eps, err := mp.resolver.NextEndpoints(); err == nil && len(eps) > 0 {
-			return "https://" + eps[0]
+func (r *V2PluginRuntime) buildMode4StreamingProxy(pool *mode4ClientPool) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		cloned := req.Clone(req.Context())
+		userID := cloned.Header.Get("Mattermost-User-Id")
+		actorToken := cloned.Header.Get(gateway.ActorTokenHeader)
+		ac := transport.AuditContext{
+			UserID:    userID,
+			SessionID: cloned.Header.Get(transport.HeaderMattermostSessionID),
+			RequestID: cloned.Header.Get(transport.HeaderRequestID),
 		}
-	}
-	return mp.hookBaseURL
+		transport.SanitizePluginRequestHeaders(cloned.Header, userID, nil)
+		transport.ApplyAuditContextHeaders(cloned.Header, ac)
+		if actorToken != "" {
+			cloned.Header.Set(gateway.ActorTokenHeader, actorToken)
+		}
+		eps, err := pool.resolver.NextEndpoints()
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		cli := pool.get(eps[0])
+		if err := cli.ServeHTTP(req.Context(), w, cloned); err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+		}
+	})
 }
 
 func (r *V2PluginRuntime) activePlugin(pluginID string) (*managedV2Plugin, error) {
@@ -1420,17 +1496,6 @@ func buildV2RejectAppError(where, reason string) *model.AppError {
 	return model.NewAppError(where, id, nil, "", http.StatusBadRequest)
 }
 
-func newUDSTransport(sockPath string) *http.Transport {
-	return &http.Transport{
-		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "unix", sockPath)
-		},
-		MaxIdleConns:        32,
-		MaxIdleConnsPerHost: 32,
-		IdleConnTimeout:     60 * time.Second,
-	}
-}
-
 func shortPluginSlug(pluginID string) string {
 	h := sha256.Sum256([]byte(pluginID))
 	return hex.EncodeToString(h[:8])
@@ -1489,8 +1554,9 @@ func (h *v2PluginHooks) OnConfigurationChange() error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), h.rt.effectiveTimeout(h.mp, hookPolicyFor(sdk.HookOnConfigurationChange).Timeout))
 	defer cancel()
-	_, err := h.rt.invokeV2HookJSON(ctx, h.mp, sdk.HookOnConfigurationChange, []byte("{}"))
-	return err
+	return h.rt.withV2Client(ctx, h.mp, func(cli *sdk.UDSClient) error {
+		return cli.OnConfigurationChange(ctx, &sdk.ConfigurationChangeRequest{PluginID: h.mp.pluginID})
+	})
 }
 
 func (h *v2PluginHooks) ServeHTTP(c *plugin.Context, w http.ResponseWriter, r *http.Request) {
@@ -1511,18 +1577,16 @@ func (h *v2PluginHooks) MessageWillBePosted(c *plugin.Context, post *model.Post)
 	ctx, cancel := context.WithTimeout(context.Background(), h.rt.effectiveTimeout(h.mp, hookPolicyFor(sdk.HookMessageWillBePosted).Timeout))
 	defer cancel()
 	wireReq := buildMessageHookRequest(post, nil, c, h.rt.mintActorTokenForPost(h.mp.pluginID, post, c))
-	payload, _ := json.Marshal(wireReq)
-	rawResp, err := h.rt.invokeV2HookJSON(ctx, h.mp, sdk.HookMessageWillBePosted, payload)
+	var wireResp *sdk.MessageHookResponse
+	err := h.rt.withV2Client(ctx, h.mp, func(cli *sdk.UDSClient) error {
+		var callErr error
+		wireResp, callErr = cli.MessageWillBePosted(ctx, &wireReq)
+		return callErr
+	})
 	if err != nil {
 		return post, ""
 	}
-	var wireResp sdk.MessageHookResponse
-	if len(bytes.TrimSpace(rawResp)) > 0 {
-		if err := json.Unmarshal(rawResp, &wireResp); err != nil {
-			return post, ""
-		}
-	}
-	return applyV2MessageHookResponse(post, &wireResp)
+	return applyV2MessageHookResponse(post, wireResp)
 }
 
 func (h *v2PluginHooks) MessageWillBeUpdated(c *plugin.Context, newPost, oldPost *model.Post) (*model.Post, string) {
@@ -1535,18 +1599,16 @@ func (h *v2PluginHooks) MessageWillBeUpdated(c *plugin.Context, newPost, oldPost
 	ctx, cancel := context.WithTimeout(context.Background(), h.rt.effectiveTimeout(h.mp, hookPolicyFor(sdk.HookMessageWillBeUpdated).Timeout))
 	defer cancel()
 	wireReq := buildMessageHookRequest(newPost, oldPost, c, h.rt.mintActorTokenForPost(h.mp.pluginID, newPost, c))
-	payload, _ := json.Marshal(wireReq)
-	rawResp, err := h.rt.invokeV2HookJSON(ctx, h.mp, sdk.HookMessageWillBeUpdated, payload)
+	var wireResp *sdk.MessageHookResponse
+	err := h.rt.withV2Client(ctx, h.mp, func(cli *sdk.UDSClient) error {
+		var callErr error
+		wireResp, callErr = cli.MessageWillBeUpdated(ctx, &wireReq)
+		return callErr
+	})
 	if err != nil {
 		return newPost, ""
 	}
-	var wireResp sdk.MessageHookResponse
-	if len(bytes.TrimSpace(rawResp)) > 0 {
-		if err := json.Unmarshal(rawResp, &wireResp); err != nil {
-			return newPost, ""
-		}
-	}
-	return applyV2MessageHookResponse(newPost, &wireResp)
+	return applyV2MessageHookResponse(newPost, wireResp)
 }
 
 func (h *v2PluginHooks) MessageHasBeenPosted(c *plugin.Context, post *model.Post) {
@@ -1560,6 +1622,7 @@ func (h *v2PluginHooks) MessageHasBeenPosted(c *plugin.Context, post *model.Post
 	ctx, cancel := context.WithTimeout(context.Background(), h.rt.effectiveTimeout(h.mp, hookPolicyFor(sdk.HookMessageHasBeenPosted).Timeout))
 	defer cancel()
 	wireReq := buildMessageHookRequest(post, nil, c, h.rt.mintActorTokenForPost(h.mp.pluginID, post, c))
-	payload, _ := json.Marshal(wireReq)
-	_, _ = h.rt.invokeV2HookJSON(ctx, h.mp, sdk.HookMessageHasBeenPosted, payload)
+	_ = h.rt.withV2Client(ctx, h.mp, func(cli *sdk.UDSClient) error {
+		return cli.MessageHasBeenPosted(ctx, &wireReq)
+	})
 }
