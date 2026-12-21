@@ -13392,8 +13392,12 @@
     "description": "Error message shown to the system admin in Plugin Management when the uploaded plugin archive cannot be extracted."
   },
   "admin.plugin.installedDesc": {
-    "defaultMessage": "Installed plugins on your Mattermost server.",
+    "defaultMessage": "Currently installed plugins on your Mattermost server.",
     "description": "Help text under the 'Installed Plugins' section in System Console > Plugin Management."
+  },
+  "admin.plugin.installedPanelTitle": {
+    "defaultMessage": "Installed Plugins",
+    "description": "Panel title for the installed plugins section in System Console > Plugin Management."
   },
   "admin.plugin.installedTitle": {
     "defaultMessage": "Installed Plugins: ",
@@ -13402,6 +13406,14 @@
   "admin.plugin.management.title": {
     "defaultMessage": "Plugin Management",
     "description": "Page title of the Plugin Management page in the System Console."
+  },
+  "admin.plugin.marketplacePanelDesc": {
+    "defaultMessage": "Control access to the Mattermost Marketplace and remote plugin directory.",
+    "description": "Panel subtitle for the Plugin Marketplace section in System Console > Plugin Management."
+  },
+  "admin.plugin.marketplacePanelTitle": {
+    "defaultMessage": "Plugin Marketplace",
+    "description": "Panel title for the Plugin Marketplace section in System Console > Plugin Management."
   },
   "admin.plugin.more_about.button": {
     "defaultMessage": "More about this plugin",
@@ -13438,6 +13450,14 @@
   "admin.plugin.settingsButton": {
     "defaultMessage": "Settings",
     "description": "Link label on an installed plugin entry in Plugin Management that navigates to that plugin's settings page in the System Console."
+  },
+  "admin.plugin.settingsPanelDesc": {
+    "defaultMessage": "Configure global plugin availability, security, and prepackaged plugin behavior.",
+    "description": "Panel subtitle for the Plugin Settings section in System Console > Plugin Management."
+  },
+  "admin.plugin.settingsPanelTitle": {
+    "defaultMessage": "Plugin Settings",
+    "description": "Panel title for the Plugin Settings section in System Console > Plugin Management."
   },
   "admin.plugin.state": {
     "defaultMessage": "State",
@@ -13622,6 +13642,82 @@
   "admin.plugin.viewLogs": {
     "defaultMessage": "View logs",
     "description": "Link and button on the System Console plugin pages (Plugin Management and each plugin's settings page) that open the Server Logs page showing only the log entries that plugin wrote."
+  },
+  "admin.plugins.eventBus.actOnBehalf": {
+    "defaultMessage": "Act on behalf of users",
+    "description": "Label of a setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management, where an admin selects the plugins allowed to call actions and emit events on behalf of a user."
+  },
+  "admin.plugins.eventBus.actOnBehalfAll": {
+    "defaultMessage": "All plugins",
+    "description": "Option in the Act on behalf of users plugin selector in the Plugin Event Configuration section of System Console > Plugins > Plugin Management. Selecting it lets every plugin, including ones installed later, call actions and emit events on behalf of a user."
+  },
+  "admin.plugins.eventBus.actOnBehalfAllWarningDesc": {
+    "defaultMessage": "This includes plugins installed in the future, which will get this access automatically without review. Select specific plugins instead unless you trust every plugin that may be installed on this server.",
+    "description": "Body of the warning shown under the Act on behalf of users setting in System Console > Plugins > Plugin Management when the admin selects All plugins. It explains that plugins installed later automatically get the same access."
+  },
+  "admin.plugins.eventBus.actOnBehalfAllWarningTitle": {
+    "defaultMessage": "Every plugin can act on behalf of users",
+    "description": "Title of the warning shown under the Act on behalf of users setting in System Console > Plugins > Plugin Management when the admin selects All plugins."
+  },
+  "admin.plugins.eventBus.actOnBehalfDesc": {
+    "defaultMessage": "Plugins that may call actions and emit events on behalf of a user.",
+    "description": "Help text under the Act on behalf of users setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management."
+  },
+  "admin.plugins.eventBus.actOnBehalfEmpty": {
+    "defaultMessage": "No installed plugins match. Type a plugin ID to add it.",
+    "description": "Shown in the Act on behalf of users plugin selector in the Plugin Event Configuration section of System Console > Plugins > Plugin Management when no installed plugin matches what the admin typed; the admin can still add the plugin by its ID."
+  },
+  "admin.plugins.eventBus.actOnBehalfPlaceholder": {
+    "defaultMessage": "Select plugins or type a plugin ID",
+    "description": "Placeholder text for the Act on behalf of users plugin selector in System Console > Plugin Management."
+  },
+  "admin.plugins.eventBus.maxQueueSize": {
+    "defaultMessage": "Max queue size",
+    "description": "Label of a number setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management: the largest event queue a plugin subscription may have."
+  },
+  "admin.plugins.eventBus.maxQueueSizeDesc": {
+    "defaultMessage": "The maximum number of events a plugin subscription can have waiting to be delivered.",
+    "description": "Help text under the Max queue size setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management."
+  },
+  "admin.plugins.eventBus.maxWorkers": {
+    "defaultMessage": "Max workers",
+    "description": "Label of a number setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management: the most events a plugin subscription may handle at once. Workers are the parallel handlers that process events."
+  },
+  "admin.plugins.eventBus.maxWorkersDesc": {
+    "defaultMessage": "The maximum number of events a plugin subscription can handle at the same time.",
+    "description": "Help text under the Max workers setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management."
+  },
+  "admin.plugins.eventBus.minError": {
+    "defaultMessage": "Enter a whole number of at least {min}.",
+    "description": "Validation error under a number setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management that has no upper limit, when the value entered is not a whole number of at least the minimum; {min} is the smallest allowed value."
+  },
+  "admin.plugins.eventBus.rangeError": {
+    "defaultMessage": "Enter a whole number from {min} to {max}.",
+    "description": "Validation error under a number setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management when the value entered is not a whole number in the allowed range; {min} and {max} are the smallest and largest allowed values."
+  },
+  "admin.plugins.eventBus.rootBurst": {
+    "defaultMessage": "Root burst",
+    "description": "Label of a number setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management: how many new chains of events a plugin may start at once before the Root rate limit applies."
+  },
+  "admin.plugins.eventBus.rootBurstDesc": {
+    "defaultMessage": "How many new chains a plugin can start at once before the root rate applies.",
+    "description": "Help text under the Root burst setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management; \"root rate\" refers to the Root rate setting."
+  },
+  "admin.plugins.eventBus.rootRate": {
+    "defaultMessage": "Root rate",
+    "description": "Label of a number setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management: how many new chains of events each plugin may start per second. A root is the first event of a chain, one not caused by another event."
+  },
+  "admin.plugins.eventBus.rootRateDesc": {
+    "defaultMessage": "How many new chains of events each plugin can start per second.",
+    "description": "Help text under the Root rate setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management."
+  },
+  "admin.plugins.eventBus.subtitle": {
+    "defaultMessage": "Control how plugins exchange events and call each other's actions.",
+    "description": "Subheading under the Plugin Event Configuration heading in System Console > Plugins > Plugin Management, explaining what the section's settings control."
+  },
+  "admin.plugins.eventBus.title": {
+    "defaultMessage": "Plugin Event Configuration",
+    "description": "Heading of the Plugin Event Configuration section in System Console > Plugins > Plugin Management, which holds the settings for how plugins exchange events and call each other's actions."
   },
   "admin.plugins.pluginManagement": {
     "defaultMessage": "Plugin Management",

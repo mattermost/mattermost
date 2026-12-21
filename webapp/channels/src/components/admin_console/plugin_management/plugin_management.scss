@@ -109,4 +109,47 @@
         left: 0;
         border-radius: 0 0 3px 3px;
     }
+
+    &__installedPanel {
+        .form-group + .PluginManagement__installedList {
+            padding-top: var(--spacing-xl);
+            border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+            margin-top: var(--spacing-xl);
+        }
+    }
+
+    &__pluginRow {
+        margin-bottom: 0;
+    }
+
+    &__pluginMeta {
+        overflow-wrap: anywhere;
+
+        .PluginMetadataPanel {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-xxs);
+        }
+
+        .PluginMetadataPanel__metadata {
+            display: block;
+            margin-left: 0;
+        }
+    }
+
+    &__installedItems {
+        hr {
+            border-color: rgba(var(--center-channel-color-rgb), 0.08);
+            margin: var(--spacing-l) 0;
+        }
+
+        > div:last-child hr {
+            display: none;
+        }
+    }
+
+    &__emptyPlugins {
+        margin: 0;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
 }
