@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -23,6 +24,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/plugin/utils"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
@@ -390,4 +392,82 @@ func main() {
 	_, err = unconsentedClient.CallLegacyAPI(ctx, "GetConfig", nil)
 	require.Error(t, err)
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
+}
+
+func TestPluginV2GatewayStartsBeforePluginInit(t *testing.T) {
+	const (
+		pluginID  = "com.mattermost.startup.remote"
+		namespace = "mattermost"
+		coreSAN   = "mm-core-gateway.mattermost.svc"
+	)
+
+	ca, err := mtls.GenerateInternalCA("mm-startup-order", 24*time.Hour)
+	require.NoError(t, err)
+	coreCert, coreKey, err := ca.IssueLeafCert(coreSAN, 24*time.Hour, net.ParseIP("127.0.0.1"))
+	require.NoError(t, err)
+
+	coreTLSDir := t.TempDir()
+	require.NoError(t, mtls.WriteCertDir(coreTLSDir, coreCert, coreKey, ca.CertPEM))
+
+	registryPath := filepath.Join(t.TempDir(), "registry.yaml")
+	registryYAML := fmt.Sprintf(`plugins:
+  - plugin_id: %s
+    placement: remote
+    runtime: runner
+    namespace: %s
+    service_name: mm-plugin-startup-remote.%s.svc
+    port: 8443
+    endpoints:
+      - 127.0.0.1:1
+    consent_approved: true
+`, pluginID, namespace, namespace)
+	require.NoError(t, os.WriteFile(registryPath, []byte(registryYAML), 0600))
+
+	// Place a local bundle on disk for the same plugin ID. Because registry.yaml
+	// must be loaded before initPlugins runs, Core must resolve this plugin to
+	// remote Mode 2 rather than starting it locally in V1PluginRuntime.
+	pluginDir := t.TempDir()
+	webappDir := t.TempDir()
+	bundleDir := filepath.Join(pluginDir, pluginID)
+	require.NoError(t, os.MkdirAll(bundleDir, 0755))
+	manifestJSON := fmt.Sprintf(`{"id": %q, "name": "Startup Remote", "version": "1.0.0", "server": {"executable": "missing-local-bin"}}`, pluginID)
+	require.NoError(t, os.WriteFile(filepath.Join(bundleDir, "plugin.json"), []byte(manifestJSON), 0600))
+
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PluginV2Gateway = true
+		cfg.PluginSettings.Enable = new(true)
+		cfg.PluginSettings.Directory = new(pluginDir)
+		cfg.PluginSettings.ClientDirectory = new(webappDir)
+		cfg.PluginSettings.PluginV2GatewayListenAddress = new("127.0.0.1:0")
+		cfg.PluginSettings.PluginV2GatewayTLSDir = new(coreTLSDir)
+		cfg.PluginSettings.PluginV2RegistryPath = new(registryPath)
+		cfg.PluginSettings.PluginStates = map[string]*model.PluginState{
+			pluginID: {Enable: true},
+		}
+	})
+
+	require.NotNil(t, th.Server.PluginV2GatewayListenAddr)
+	require.NotNil(t, th.Server.PluginV2Registry())
+
+	// Gateway listener must be bound before initPlugins logs "Starting up plugins".
+	require.NoError(t, th.TestLogger.Flush())
+	entries := testlib.ParseLogEntries(t, strings.NewReader(th.LogBuffer.String()))
+
+	gwListeningIdx, pluginInitIdx := -1, -1
+	for i, e := range entries {
+		if gwListeningIdx == -1 && e.Msg == "Plugin v2 gRPC gateway is listening" {
+			gwListeningIdx = i
+		}
+		if pluginInitIdx == -1 && e.Msg == "Starting up plugins" {
+			pluginInitIdx = i
+		}
+	}
+	require.NotEqual(t, -1, gwListeningIdx, "expected log message 'Plugin v2 gRPC gateway is listening'")
+	require.NotEqual(t, -1, pluginInitIdx, "expected log message 'Starting up plugins'")
+	require.Less(t, gwListeningIdx, pluginInitIdx, "Plugin v2 gateway must bind and load registry before plugin initialization")
+
+	rt := th.Server.Channels().GetPluginRuntime()
+	require.NotNil(t, rt)
+	assert.Equal(t, PluginMode2RemoteRunner, rt.ResolveMode(pluginID, &model.Manifest{Id: pluginID}))
+	assert.False(t, rt.V1().IsActive(pluginID), "remote plugin must not be started in local V1PluginRuntime")
 }
