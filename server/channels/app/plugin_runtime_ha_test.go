@@ -1,0 +1,295 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk"
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/transport"
+)
+
+func setupMode4MTLSFixtures(t *testing.T, pluginID, namespace string) (*mtls.CertReloader, *mtls.CertReloader, string) {
+	t.Helper()
+	ca, err := mtls.GenerateInternalCA("ha-test-ca", 24*time.Hour)
+	require.NoError(t, err)
+
+	pluginSAN := registry.SANForPlugin(pluginID, namespace)
+	coreSAN := "mm-core." + namespace + ".svc"
+
+	srvCert, srvKey, err := ca.IssueLeafCert(pluginSAN, 24*time.Hour, net.ParseIP("127.0.0.1"))
+	require.NoError(t, err)
+	cliCert, cliKey, err := ca.IssueLeafCert(coreSAN, 24*time.Hour)
+	require.NoError(t, err)
+
+	srvDir, cliDir := t.TempDir(), t.TempDir()
+	require.NoError(t, mtls.WriteCertDir(srvDir, srvCert, srvKey, ca.CertPEM))
+	require.NoError(t, mtls.WriteCertDir(cliDir, cliCert, cliKey, ca.CertPEM))
+
+	srvReloader, err := mtls.NewCertReloader(srvDir)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = srvReloader.Close() })
+
+	cliReloader, err := mtls.NewCertReloader(cliDir)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = cliReloader.Close() })
+
+	return srvReloader, cliReloader, pluginSAN
+}
+
+func startMode4HTTPReplica(t *testing.T, name string, srvReloader *mtls.CertReloader, hits *atomic.Int64) (*sdk.Server, string) {
+	t.Helper()
+	mux := http.NewServeMux()
+	mux.HandleFunc("/ping", func(w http.ResponseWriter, _ *http.Request) {
+		if hits != nil {
+			hits.Add(1)
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, "pong:"+name)
+	})
+	srv := sdk.NewServer(nil)
+	srv.SetHTTPHandler(mux)
+	addr, err := srv.ServeMTLS("127.0.0.1:0", srvReloader)
+	require.NoError(t, err)
+	require.NoError(t, srv.Activate(context.Background()))
+	t.Cleanup(func() { _ = srv.Drain(context.Background()) })
+	return srv, addr
+}
+
+// TestPluginRuntime_Mode4ProxyFailover proves that Mode 4 ServeHTTP fails over
+// from a dead replica (eps[0]) to a healthy replica (eps[1]) instead of returning 502.
+func TestPluginRuntime_Mode4ProxyFailover(t *testing.T) {
+	th := Setup(t)
+	th.InitBasic(t)
+
+	pluginID := "com.example.mode4.failover"
+	namespace := "mattermost"
+	srvReloader, cliReloader, _ := setupMode4MTLSFixtures(t, pluginID, namespace)
+
+	// Start two Mode 4 mTLS replicas.
+	var hitsA, hitsB atomic.Int64
+	srvA, addrA := startMode4HTTPReplica(t, "replica-a", srvReloader, &hitsA)
+	_, addrB := startMode4HTTPReplica(t, "replica-b", srvReloader, &hitsB)
+
+	reg := registry.NewOperatorRegistry()
+	require.NoError(t, reg.Upsert(registry.PluginEntry{
+		PluginID:        pluginID,
+		Placement:       registry.PlacementRemote,
+		Runtime:         registry.RuntimeNative,
+		ProtocolVersion: 2,
+		Namespace:       namespace,
+		ServiceName:     "mm-plugin-failover",
+		Endpoints:       []string{addrA, addrB},
+		ConsentApproved: true,
+	}))
+
+	th.Server.pluginV2Mu.Lock()
+	th.Server.pluginV2Registry = reg
+	th.Server.pluginV2CertReloader = cliReloader
+	th.Server.pluginV2Mu.Unlock()
+
+	env, err := plugin.NewEnvironment(
+		func(m *model.Manifest) plugin.API { return th.App.NewPluginAPI(th.Context, m) },
+		NewDriverImpl(th.App.Srv()),
+		t.TempDir(),
+		t.TempDir(),
+		th.App.Log(),
+		nil,
+	)
+	require.NoError(t, err)
+	th.App.ch.SetPluginsEnvironment(env)
+	rt := th.App.ch.GetPluginRuntime()
+	t.Cleanup(rt.Shutdown)
+
+	_, _, err = rt.V2().Activate(pluginID)
+	require.NoError(t, err)
+
+	// Kill replica A while it is still present in the resolver.
+	require.NoError(t, srvA.Drain(context.Background()))
+
+	// Every request must succeed via failover to replica B (previously eps[0] returned 502).
+	for i := 0; i < 6; i++ {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/ping", nil)
+		require.NoError(t, rt.V2().ServeHTTP(pluginID, &plugin.Context{RequestId: model.NewId()}, rec, req))
+		require.Equal(t, http.StatusOK, rec.Code, "iteration %d should fail over to healthy replica B, got body=%q", i, rec.Body.String())
+		require.Equal(t, "pong:replica-b", rec.Body.String())
+	}
+	require.GreaterOrEqual(t, hitsB.Load(), int64(6))
+}
+
+// TestPluginRuntime_Mode4EndpointSliceInformerRollout proves that a live Kubernetes
+// EndpointSlice informer drives transport.EndpointResolver.UpdateEndpoints for Mode 4
+// during a rolling pod update without any registry reload or dropped requests.
+func TestPluginRuntime_Mode4EndpointSliceInformerRollout(t *testing.T) {
+	th := Setup(t)
+	th.InitBasic(t)
+
+	pluginID := "com.example.mode4.rollout"
+	namespace := "mattermost"
+	serviceName := "mm-plugin-rollout"
+	srvReloader, cliReloader, _ := setupMode4MTLSFixtures(t, pluginID, namespace)
+
+	var hitsA, hitsB atomic.Int64
+	srvA, addrA := startMode4HTTPReplica(t, "replica-a", srvReloader, &hitsA)
+	_, addrB := startMode4HTTPReplica(t, "replica-b", srvReloader, &hitsB)
+
+	hostA, portAStr, err := net.SplitHostPort(addrA)
+	require.NoError(t, err)
+	portA, err := strconv.Atoi(portAStr)
+	require.NoError(t, err)
+
+	hostB, portBStr, err := net.SplitHostPort(addrB)
+	require.NoError(t, err)
+	portB, err := strconv.Atoi(portBStr)
+	require.NoError(t, err)
+
+	boolPtr := func(b bool) *bool { return &b }
+	i32Ptr := func(v int32) *int32 { return &v }
+
+	watchCh := make(chan transport.K8sWatchEvent, 8)
+	k8sAPI := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("watch") == "true" {
+			flusher, ok := w.(http.Flusher)
+			require.True(t, ok)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			flusher.Flush()
+			for {
+				select {
+				case <-r.Context().Done():
+					return
+				case ev, open := <-watchCh:
+					if !open {
+						return
+					}
+					raw, _ := json.Marshal(ev)
+					_, _ = fmt.Fprintf(w, "%s\n", raw)
+					flusher.Flush()
+				}
+			}
+		}
+		// Initial list: only replica A is ready.
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(transport.K8sEndpointSliceList{
+			Metadata: transport.K8sListMeta{ResourceVersion: "1"},
+			Items: []transport.K8sEndpointSlice{
+				{
+					Metadata: transport.K8sObjectMeta{Name: "slice-a", Namespace: namespace, ResourceVersion: "1"},
+					Ports:    []transport.K8sEndpointPort{{Name: "grpc", Port: i32Ptr(int32(portA))}},
+					Endpoints: []transport.K8sEndpoint{
+						{Addresses: []string{hostA}, Conditions: transport.K8sEndpointConditions{Ready: boolPtr(true)}},
+					},
+				},
+			},
+		})
+	}))
+	t.Cleanup(k8sAPI.Close)
+
+	// Note: static Endpoints is intentionally empty — the EndpointSlice informer discovers replica A.
+	reg := registry.NewOperatorRegistry()
+	require.NoError(t, reg.Upsert(registry.PluginEntry{
+		PluginID:        pluginID,
+		Placement:       registry.PlacementRemote,
+		Runtime:         registry.RuntimeNative,
+		ProtocolVersion: 2,
+		Namespace:       namespace,
+		ServiceName:     serviceName,
+		ConsentApproved: true,
+	}))
+
+	th.Server.pluginV2Mu.Lock()
+	th.Server.pluginV2Registry = reg
+	th.Server.pluginV2CertReloader = cliReloader
+	th.Server.pluginV2Mu.Unlock()
+
+	env, err := plugin.NewEnvironment(
+		func(m *model.Manifest) plugin.API { return th.App.NewPluginAPI(th.Context, m) },
+		NewDriverImpl(th.App.Srv()),
+		t.TempDir(),
+		t.TempDir(),
+		th.App.Log(),
+		nil,
+	)
+	require.NoError(t, err)
+	th.App.ch.SetPluginsEnvironment(env)
+	rt := th.App.ch.GetPluginRuntime()
+	t.Cleanup(rt.Shutdown)
+
+	rt.V2().SetEndpointSliceInformerFactory(func(entry registry.PluginEntry, resolver *transport.EndpointResolver) (*transport.EndpointSliceInformer, error) {
+		return transport.NewEndpointSliceInformer(transport.EndpointSliceInformerConfig{
+			APIServerURL: k8sAPI.URL,
+			Namespace:    entry.Namespace,
+			ServiceName:  entry.ServiceName,
+			HTTPClient:   k8sAPI.Client(),
+			RetryMin:     10 * time.Millisecond,
+			RetryMax:     50 * time.Millisecond,
+		}, resolver)
+	})
+
+	_, _, err = rt.V2().Activate(pluginID)
+	require.NoError(t, err)
+
+	// Step 1: requests route to replica A discovered via EndpointSlice list.
+	rec := httptest.NewRecorder()
+	require.NoError(t, rt.V2().ServeHTTP(pluginID, &plugin.Context{RequestId: model.NewId()}, rec, httptest.NewRequest(http.MethodGet, "/ping", nil)))
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, "pong:replica-a", rec.Body.String())
+
+	// Step 2: rolling update — EndpointSlice adds replica B and marks replica A terminating.
+	addB, _ := json.Marshal(transport.K8sEndpointSlice{
+		Metadata: transport.K8sObjectMeta{Name: "slice-b", Namespace: namespace, ResourceVersion: "2"},
+		Ports:    []transport.K8sEndpointPort{{Name: "grpc", Port: i32Ptr(int32(portB))}},
+		Endpoints: []transport.K8sEndpoint{
+			{Addresses: []string{hostB}, Conditions: transport.K8sEndpointConditions{Ready: boolPtr(true)}},
+		},
+	})
+	watchCh <- transport.K8sWatchEvent{Type: "ADDED", Object: addB}
+
+	termA, _ := json.Marshal(transport.K8sEndpointSlice{
+		Metadata: transport.K8sObjectMeta{Name: "slice-a", Namespace: namespace, ResourceVersion: "3"},
+		Ports:    []transport.K8sEndpointPort{{Name: "grpc", Port: i32Ptr(int32(portA))}},
+		Endpoints: []transport.K8sEndpoint{
+			{Addresses: []string{hostA}, Conditions: transport.K8sEndpointConditions{Ready: boolPtr(true), Terminating: boolPtr(true)}},
+		},
+	})
+	watchCh <- transport.K8sWatchEvent{Type: "MODIFIED", Object: termA}
+
+	// Wait for resolver to converge exclusively to replica B, then shut down replica A.
+	mp, err := rt.V2().activePlugin(pluginID)
+	require.NoError(t, err)
+	require.Eventually(t, func() bool {
+		eps := mp.resolver.Endpoints()
+		return len(eps) == 1 && eps[0] == addrB
+	}, 2*time.Second, 10*time.Millisecond)
+
+	hitsABefore := hitsA.Load()
+	require.NoError(t, srvA.Drain(context.Background()))
+
+	// Step 3: all subsequent requests land on replica B with 0 hits to replica A and 0 errors.
+	for i := 0; i < 5; i++ {
+		rec = httptest.NewRecorder()
+		require.NoError(t, rt.V2().ServeHTTP(pluginID, &plugin.Context{RequestId: model.NewId()}, rec, httptest.NewRequest(http.MethodGet, "/ping", nil)))
+		require.Equal(t, http.StatusOK, rec.Code)
+		require.Equal(t, "pong:replica-b", rec.Body.String())
+	}
+	require.Equal(t, hitsABefore, hitsA.Load(), "removed replica A must receive 0 requests after EndpointSlice drain")
+	require.GreaterOrEqual(t, hitsB.Load(), int64(5))
+}

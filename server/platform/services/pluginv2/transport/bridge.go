@@ -413,34 +413,99 @@ func (c *BridgeClient) Implemented(ctx context.Context) ([]string, error) {
 	return nil, lastErr
 }
 
+type headerTrackingWriter struct {
+	http.ResponseWriter
+	wroteHeader bool
+}
+
+func (w *headerTrackingWriter) WriteHeader(code int) {
+	w.wroteHeader = true
+	w.ResponseWriter.WriteHeader(code)
+}
+
+func (w *headerTrackingWriter) Write(p []byte) (int, error) {
+	w.wroteHeader = true
+	return w.ResponseWriter.Write(p)
+}
+
+func (w *headerTrackingWriter) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+func isRetryableStreamErr(ctx context.Context, err error) bool {
+	if err == nil || ctx.Err() != nil {
+		return false
+	}
+	code := status.Code(err)
+	return code == codes.Unavailable || code == codes.Canceled || errors.Is(err, context.Canceled)
+}
+
 // ServeHTTP proxies an HTTP request (including streaming SSE responses) to a healthy
 // Mode 2 plugin-runner replica over BridgeService.ServeHTTP bidi gRPC streaming.
 func (c *BridgeClient) ServeHTTP(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
-	eps, err := c.resolver.NextEndpoints()
-	if err != nil {
-		return err
-	}
-
 	var lastErr error
-	for _, ep := range eps {
-		conn, connErr := c.getConn(ep)
-		if connErr != nil {
-			lastErr = connErr
-			continue
+	for attempt := 0; attempt < 2; attempt++ {
+		eps, err := c.resolver.NextEndpoints()
+		if err != nil {
+			return err
 		}
-		streamCtx, cancel := context.WithCancel(ctx)
-		stream, streamErr := pb.NewBridgeServiceClient(conn).ServeHTTP(streamCtx)
-		if streamErr != nil {
-			cancel()
-			lastErr = streamErr
-			if status.Code(streamErr) == codes.Unavailable || (status.Code(streamErr) == codes.Canceled && ctx.Err() == nil) {
-				c.evictConn(ep, conn)
-				c.resolver.ResolveNow()
+		var retryable bool
+		for i, ep := range eps {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			body := r.Body
+			if i > 0 || attempt > 0 {
+				if body != nil && body != http.NoBody {
+					if r.GetBody == nil {
+						return lastErr
+					}
+					replayed, gbErr := r.GetBody()
+					if gbErr != nil {
+						return lastErr
+					}
+					body = replayed
+				}
+			}
+			conn, connErr := c.getConn(ep)
+			if connErr != nil {
+				lastErr = connErr
+				retryable = true
 				continue
 			}
-			return streamErr
+			streamCtx, cancel := context.WithCancel(ctx)
+			stream, streamErr := pb.NewBridgeServiceClient(conn).ServeHTTP(streamCtx)
+			if streamErr != nil {
+				cancel()
+				lastErr = streamErr
+				if isRetryableStreamErr(ctx, streamErr) {
+					c.evictConn(ep, conn)
+					c.resolver.ResolveNow()
+					retryable = true
+					continue
+				}
+				return streamErr
+			}
+			tw := &headerTrackingWriter{ResponseWriter: w}
+			proxyErr := sdk.ProxyHTTPViaStream(cancel, stream, sdk.RequestHeadFromHTTP(r, ""), body, tw)
+			if proxyErr == nil {
+				return nil
+			}
+			lastErr = proxyErr
+			if !tw.wroteHeader && isRetryableStreamErr(ctx, proxyErr) {
+				c.evictConn(ep, conn)
+				c.resolver.ResolveNow()
+				retryable = true
+				continue
+			}
+			return proxyErr
 		}
-		return sdk.ProxyHTTPViaStream(cancel, stream, sdk.RequestHeadFromHTTP(r, ""), r.Body, w)
+		if !retryable {
+			break
+		}
+		_ = c.resolver.ResolveNowSync(ctx)
 	}
 	return lastErr
 }

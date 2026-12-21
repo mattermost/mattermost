@@ -101,6 +101,21 @@ func (p *mode4ClientPool) get(endpoint string) *sdk.UDSClient {
 	}
 	created := sdk.NewMTLSPluginClient(endpoint, p.serverSAN, p.reloader)
 	p.clients[endpoint] = created
+
+	// Opportunistically prune pooled clients for endpoints removed by the resolver/informer.
+	if p.resolver != nil && len(p.clients) > 1 {
+		active := make(map[string]struct{})
+		for _, ep := range p.resolver.Endpoints() {
+			active[ep] = struct{}{}
+		}
+		active[endpoint] = struct{}{}
+		for ep, old := range p.clients {
+			if _, ok := active[ep]; !ok {
+				delete(p.clients, ep)
+				go func(c *sdk.UDSClient) { _ = c.Close() }(old)
+			}
+		}
+	}
 	return created
 }
 
@@ -184,9 +199,10 @@ type managedV2Plugin struct {
 	// Mode 4 (remote native v2 mTLS gRPC) fields.
 	mode4Pool *mode4ClientPool
 
-	// Shared streaming ServeHTTP gRPC proxy + endpoint resolver.
+	// Shared streaming ServeHTTP gRPC proxy + endpoint resolver + K8s informer.
 	httpProxy http.Handler
 	resolver  *transport.EndpointResolver
+	informer  *transport.EndpointSliceInformer
 
 	// Mode 2 (remote plugin-runner mTLS gRPC) fields.
 	bridgeClient  *transport.BridgeClient
@@ -198,6 +214,8 @@ type managedV2Plugin struct {
 	hookTimeoutOverride time.Duration
 }
 
+type EndpointSliceInformerFactory func(entry registry.PluginEntry, resolver *transport.EndpointResolver) (*transport.EndpointSliceInformer, error)
+
 // V2PluginRuntime implements PluginRuntime over protobuf/gRPC (HTTP/2) for:
 //   - Mode 2: v1 plugins hosted remotely behind plugin-runner over mTLS gRPC (:8443 BridgeService)
 //   - Mode 3: native v2 plugins launched locally by Core over 0600 Linux UDS gRPC (no HashiCorp go-plugin)
@@ -206,9 +224,19 @@ type V2PluginRuntime struct {
 	ch  *Channels
 	env *plugin.Environment
 
-	mu      sync.RWMutex
-	plugins map[string]*managedV2Plugin
-	runDir  string
+	mu              sync.RWMutex
+	plugins         map[string]*managedV2Plugin
+	runDir          string
+	informerFactory EndpointSliceInformerFactory
+	syncChainBudget time.Duration
+}
+
+// SetEndpointSliceInformerFactory overrides the Kubernetes EndpointSlice informer
+// constructor used for remote Mode 2/4 plugins (primarily for tests).
+func (r *V2PluginRuntime) SetEndpointSliceInformerFactory(fn EndpointSliceInformerFactory) {
+	r.mu.Lock()
+	r.informerFactory = fn
+	r.mu.Unlock()
 }
 
 func NewV2PluginRuntime(ch *Channels, env *plugin.Environment) *V2PluginRuntime {
@@ -568,7 +596,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 
 func (r *V2PluginRuntime) activateMode2RemoteRunner(bundle *model.BundleInfo) (*managedV2Plugin, error) {
 	pluginID := bundle.Manifest.Id
-	entry, reloader, resolver, err := r.remoteTransportPrereqs(pluginID)
+	entry, reloader, resolver, informer, err := r.remoteTransportPrereqs(pluginID)
 	if err != nil {
 		return nil, err
 	}
@@ -581,6 +609,9 @@ func (r *V2PluginRuntime) activateMode2RemoteRunner(bundle *model.BundleInfo) (*
 	implList, err := bridgeClient.Implemented(ctx)
 	if err != nil {
 		_ = bridgeClient.Close()
+		if informer != nil {
+			informer.Stop()
+		}
 		resolver.Close()
 		return nil, fmt.Errorf("pluginv2 mode2: query Implemented for %q: %w", pluginID, err)
 	}
@@ -601,6 +632,7 @@ func (r *V2PluginRuntime) activateMode2RemoteRunner(bundle *model.BundleInfo) (*
 		state:         model.PluginStateRunning,
 		implemented:   implMap,
 		resolver:      resolver,
+		informer:      informer,
 		bridgeClient:  bridgeClient,
 		mode2Hooks:    rpcHooks,
 		mode2HooksErr: rpcHooksErr,
@@ -611,7 +643,7 @@ func (r *V2PluginRuntime) activateMode2RemoteRunner(bundle *model.BundleInfo) (*
 
 func (r *V2PluginRuntime) activateMode4RemoteV2(bundle *model.BundleInfo) (*managedV2Plugin, error) {
 	pluginID := bundle.Manifest.Id
-	entry, reloader, resolver, err := r.remoteTransportPrereqs(pluginID)
+	entry, reloader, resolver, informer, err := r.remoteTransportPrereqs(pluginID)
 	if err != nil {
 		return nil, err
 	}
@@ -632,6 +664,9 @@ func (r *V2PluginRuntime) activateMode4RemoteV2(bundle *model.BundleInfo) (*mana
 		return nil
 	}); readyErr != nil {
 		pool.close()
+		if informer != nil {
+			informer.Stop()
+		}
 		resolver.Close()
 		return nil, fmt.Errorf("pluginv2 mode4: gRPC health check failed for %q: %w", pluginID, readyErr)
 	}
@@ -644,6 +679,7 @@ func (r *V2PluginRuntime) activateMode4RemoteV2(bundle *model.BundleInfo) (*mana
 		state:       model.PluginStateRunning,
 		implemented: make(map[string]bool),
 		resolver:    resolver,
+		informer:    informer,
 		mode4Pool:   pool,
 		httpProxy:   r.buildMode4StreamingProxy(pool),
 	}
@@ -652,31 +688,82 @@ func (r *V2PluginRuntime) activateMode4RemoteV2(bundle *model.BundleInfo) (*mana
 	return mp, nil
 }
 
-func (r *V2PluginRuntime) remoteTransportPrereqs(pluginID string) (registry.PluginEntry, *mtls.CertReloader, *transport.EndpointResolver, error) {
+func (r *V2PluginRuntime) remoteTransportPrereqs(pluginID string) (registry.PluginEntry, *mtls.CertReloader, *transport.EndpointResolver, *transport.EndpointSliceInformer, error) {
 	if r.ch == nil || r.ch.srv == nil {
-		return registry.PluginEntry{}, nil, nil, errors.New("pluginv2 runtime: server unavailable")
+		return registry.PluginEntry{}, nil, nil, nil, errors.New("pluginv2 runtime: server unavailable")
 	}
 	reg := r.ch.srv.PluginV2Registry()
 	if reg == nil {
-		return registry.PluginEntry{}, nil, nil, fmt.Errorf("pluginv2 runtime: registry unavailable for %q", pluginID)
+		return registry.PluginEntry{}, nil, nil, nil, fmt.Errorf("pluginv2 runtime: registry unavailable for %q", pluginID)
 	}
 	entry, ok := reg.Get(pluginID)
 	if !ok || entry == nil {
-		return registry.PluginEntry{}, nil, nil, fmt.Errorf("pluginv2 runtime: %q not in PluginV2Registry", pluginID)
+		return registry.PluginEntry{}, nil, nil, nil, fmt.Errorf("pluginv2 runtime: %q not in PluginV2Registry", pluginID)
 	}
 	reloader := r.ch.srv.PluginV2CertReloader()
 	if reloader == nil {
-		return registry.PluginEntry{}, nil, nil, fmt.Errorf("pluginv2 runtime: mTLS reloader unavailable for remote plugin %q", pluginID)
+		return registry.PluginEntry{}, nil, nil, nil, fmt.Errorf("pluginv2 runtime: mTLS reloader unavailable for remote plugin %q", pluginID)
 	}
-	if len(entry.Endpoints) == 0 {
-		return registry.PluginEntry{}, nil, nil, fmt.Errorf("pluginv2 runtime: no endpoints configured for remote plugin %q", pluginID)
+
+	defaultPort := "8443"
+	if entry.Port > 0 {
+		defaultPort = fmt.Sprintf("%d", entry.Port)
 	}
 	resolver := transport.NewEndpointResolver(transport.ResolverConfig{
 		Mode: transport.ModeEndpointSlice,
-		Port: "8443",
+		Port: defaultPort,
 	})
-	resolver.UpdateEndpoints(entry.Endpoints)
-	return *entry, reloader, resolver, nil
+	if len(entry.Endpoints) > 0 {
+		resolver.UpdateEndpoints(entry.Endpoints)
+	}
+
+	informer, infErr := r.startEndpointSliceInformer(*entry, defaultPort, resolver)
+	if infErr != nil {
+		r.log().Warn("Failed to start Kubernetes EndpointSlice informer; falling back to static endpoints",
+			mlog.String("plugin_id", pluginID),
+			mlog.Err(infErr),
+		)
+	}
+
+	if len(resolver.Endpoints()) == 0 && informer != nil {
+		syncTimeout := hookPolicyFor("OnActivate").Timeout
+		select {
+		case <-informer.Synced():
+		case <-time.After(syncTimeout):
+		}
+	}
+	if len(resolver.Endpoints()) == 0 {
+		if informer != nil {
+			informer.Stop()
+		}
+		resolver.Close()
+		return registry.PluginEntry{}, nil, nil, nil, fmt.Errorf("pluginv2 runtime: no endpoints configured for remote plugin %q", pluginID)
+	}
+	return *entry, reloader, resolver, informer, nil
+}
+
+func (r *V2PluginRuntime) startEndpointSliceInformer(entry registry.PluginEntry, defaultPort string, resolver *transport.EndpointResolver) (*transport.EndpointSliceInformer, error) {
+	if entry.Namespace == "" || entry.ServiceName == "" {
+		return nil, nil
+	}
+	r.mu.RLock()
+	factory := r.informerFactory
+	r.mu.RUnlock()
+
+	var (
+		informer *transport.EndpointSliceInformer
+		err      error
+	)
+	if factory != nil {
+		informer, err = factory(entry, resolver)
+	} else if cfg, ok := transport.InClusterEndpointSliceConfig(entry.Namespace, entry.ServiceName, defaultPort); ok {
+		informer, err = transport.NewEndpointSliceInformer(cfg, resolver)
+	}
+	if err != nil || informer == nil {
+		return nil, err
+	}
+	informer.Start(context.Background())
+	return informer, nil
 }
 
 func (r *V2PluginRuntime) SyncRemoteRegistryPlugins(enabled bool) {
@@ -799,6 +886,9 @@ func (r *V2PluginRuntime) Deactivate(pluginID string) bool {
 	}
 	if mp.mode4Pool != nil {
 		mp.mode4Pool.close()
+	}
+	if mp.informer != nil {
+		mp.informer.Stop()
 	}
 	if mp.resolver != nil {
 		mp.resolver.Close()
@@ -1313,29 +1403,105 @@ func (r *V2PluginRuntime) buildMode2StreamingProxy(bridgeClient *transport.Bridg
 	)
 }
 
+type mode4HeaderTrackingWriter struct {
+	http.ResponseWriter
+	wroteHeader bool
+}
+
+func (w *mode4HeaderTrackingWriter) WriteHeader(code int) {
+	w.wroteHeader = true
+	w.ResponseWriter.WriteHeader(code)
+}
+
+func (w *mode4HeaderTrackingWriter) Write(p []byte) (int, error) {
+	w.wroteHeader = true
+	return w.ResponseWriter.Write(p)
+}
+
+func (w *mode4HeaderTrackingWriter) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+func isRetryableMode4Err(ctx context.Context, err error) bool {
+	if err == nil || ctx.Err() != nil {
+		return false
+	}
+	code := status.Code(err)
+	return code == codes.Unavailable || code == codes.Canceled || errors.Is(err, context.Canceled)
+}
+
 func (r *V2PluginRuntime) buildMode4StreamingProxy(pool *mode4ClientPool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		cloned := req.Clone(req.Context())
-		userID := cloned.Header.Get("Mattermost-User-Id")
-		actorToken := cloned.Header.Get(gateway.ActorTokenHeader)
+		base := req.Clone(req.Context())
+		userID := base.Header.Get("Mattermost-User-Id")
+		actorToken := base.Header.Get(gateway.ActorTokenHeader)
 		ac := transport.AuditContext{
 			UserID:    userID,
-			SessionID: cloned.Header.Get(transport.HeaderMattermostSessionID),
-			RequestID: cloned.Header.Get(transport.HeaderRequestID),
+			SessionID: base.Header.Get(transport.HeaderMattermostSessionID),
+			RequestID: base.Header.Get(transport.HeaderRequestID),
 		}
-		transport.SanitizePluginRequestHeaders(cloned.Header, userID, nil)
-		transport.ApplyAuditContextHeaders(cloned.Header, ac)
+		transport.SanitizePluginRequestHeaders(base.Header, userID, nil)
+		transport.ApplyAuditContextHeaders(base.Header, ac)
 		if actorToken != "" {
-			cloned.Header.Set(gateway.ActorTokenHeader, actorToken)
+			base.Header.Set(gateway.ActorTokenHeader, actorToken)
 		}
-		eps, err := pool.resolver.NextEndpoints()
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadGateway)
-			return
+
+		var lastErr error
+		for attempt := 0; attempt < 2; attempt++ {
+			eps, err := pool.resolver.NextEndpoints()
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadGateway)
+				return
+			}
+			var retryable bool
+			for i, ep := range eps {
+				if req.Context().Err() != nil {
+					return
+				}
+				attemptReq := base
+				if i > 0 || attempt > 0 {
+					attemptReq = base.Clone(req.Context())
+					if base.Body != nil && base.Body != http.NoBody {
+						if base.GetBody == nil {
+							http.Error(w, lastErr.Error(), http.StatusBadGateway)
+							return
+						}
+						replayed, gbErr := base.GetBody()
+						if gbErr != nil {
+							http.Error(w, lastErr.Error(), http.StatusBadGateway)
+							return
+						}
+						attemptReq.Body = replayed
+					}
+				}
+				tw := &mode4HeaderTrackingWriter{ResponseWriter: w}
+				cli := pool.get(ep)
+				callErr := cli.ServeHTTP(req.Context(), tw, attemptReq)
+				if callErr == nil {
+					return
+				}
+				lastErr = callErr
+				if tw.wroteHeader {
+					return
+				}
+				if isRetryableMode4Err(req.Context(), callErr) {
+					pool.evict(ep, cli)
+					pool.resolver.ResolveNow()
+					retryable = true
+					continue
+				}
+				http.Error(w, callErr.Error(), http.StatusBadGateway)
+				return
+			}
+			if !retryable {
+				break
+			}
+			_ = pool.resolver.ResolveNowSync(req.Context())
 		}
-		cli := pool.get(eps[0])
-		if err := cli.ServeHTTP(req.Context(), w, cloned); err != nil {
-			http.Error(w, err.Error(), http.StatusBadGateway)
+		if lastErr != nil {
+			http.Error(w, lastErr.Error(), http.StatusBadGateway)
 		}
 	})
 }
