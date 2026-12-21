@@ -66,6 +66,21 @@ func (s *Server) clusterSharedChannelSyncTaskHandler(msg *model.ClusterMessage) 
 	}
 }
 
+func (s *Server) clusterPluginV2ReplicaEventHandler(msg *model.ClusterMessage) {
+	if msg == nil || msg.Props == nil {
+		return
+	}
+	pluginID := msg.Props["plugin_id"]
+	topic := msg.Props["topic"]
+	if err := s.HandlePluginV2ReplicaEvent(pluginID, topic, msg.Data); err != nil {
+		s.Log().Warn("Failed to handle Plugin v2 replica event",
+			mlog.String("plugin_id", pluginID),
+			mlog.String("topic", topic),
+			mlog.Err(err),
+		)
+	}
+}
+
 // registerClusterHandlers registers the cluster message handlers that are handled by the server.
 //
 // The cluster event handlers are spread across this function and NewLocalCacheLayer.
@@ -77,6 +92,7 @@ func (s *Server) registerClusterHandlers() {
 	s.platform.RegisterClusterMessageHandler(clusterEventInvalidateChannelGuardCache, s.Channels().clusterInvalidateGuardCacheHandler)
 	s.platform.RegisterClusterMessageHandler(model.ClusterEventReloadSaml, s.clusterReloadSamlHandler)
 	s.platform.RegisterClusterMessageHandler(model.ClusterEventSharedChannelSyncTask, s.clusterSharedChannelSyncTaskHandler)
+	s.platform.RegisterClusterMessageHandler(clusterEventPluginV2ReplicaEvent, s.clusterPluginV2ReplicaEventHandler)
 
 	s.platform.RegisterClusterHandlers()
 }

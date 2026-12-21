@@ -281,6 +281,13 @@ func (s *Server) ensurePluginV2ServicesLocked() error {
 	backend.SetCacheService(cacheSvc)
 	backend.SetFilterStore(filterStore)
 
+	filterStore.SetPeers(filters.NewReplicaEventPeerBarrier(filterStore, func(ctx context.Context, pluginID, topic string, payload []byte) error {
+		return backend.BroadcastReplicaEvent(ctx, pluginID, &gateway.V2ReplicaEvent{
+			Topic:   topic,
+			Payload: payload,
+		})
+	}))
+
 	s.pluginV2KV = kv
 	s.pluginV2Leases = leases
 	s.pluginV2Cache = cacheSvc
@@ -1445,9 +1452,37 @@ func (b *PluginV2GatewayBackend) HasPermissionToChannelAction(_ context.Context,
 	return &gateway.V2PermissionResponse{Allowed: allowed}, nil
 }
 
+const clusterEventPluginV2ReplicaEvent = model.ClusterEvent("plugin_v2_replica_event")
+
+// HandlePluginV2ReplicaEvent processes a replicated Plugin v2 event delivered from a
+// peer Core node (via ClusterMessage or an injected replica broadcaster).
+func (s *Server) HandlePluginV2ReplicaEvent(_ string, topic string, payload []byte) error {
+	if topic == filters.TopicFilterSync {
+		if fs := s.PluginV2FilterStore(); fs != nil {
+			_, err := filters.HandleReplicaFilterSync(fs, topic, payload)
+			return err
+		}
+	}
+	return nil
+}
+
 func (b *PluginV2GatewayBackend) BroadcastReplicaEvent(ctx context.Context, pluginID string, req *gateway.V2ReplicaEvent) error {
 	if b.broadcaster != nil {
 		return b.broadcaster(ctx, pluginID, req.Topic, req.Payload)
+	}
+	if b.app != nil && b.app.Cluster() != nil {
+		b.app.Cluster().SendClusterMessage(&model.ClusterMessage{
+			Event:    clusterEventPluginV2ReplicaEvent,
+			SendType: model.ClusterSendReliable,
+			Props: map[string]string{
+				"plugin_id": pluginID,
+				"topic":     req.Topic,
+			},
+			Data: req.Payload,
+		})
+	}
+	if req.Topic == filters.TopicFilterSync {
+		return nil
 	}
 	b.apiFor(pluginID).PublishWebSocketEvent("plugin_v2_replica_event", map[string]any{
 		"plugin_id": pluginID,

@@ -275,6 +275,39 @@ func (s *FilterStore) SuspendClosedFiltersLocal(pluginID string) int {
 	return cleared
 }
 
+func cloneEntry(e *HookFilterEntry) *HookFilterEntry {
+	cp := *e
+	if e.DynamicIDs != nil {
+		cp.DynamicIDs = make(map[string]struct{}, len(e.DynamicIDs))
+		for k := range e.DynamicIDs {
+			cp.DynamicIDs[k] = struct{}{}
+		}
+	}
+	return &cp
+}
+
+// ApplyReplicatedEntry applies a filter entry replicated from a peer Core node without
+// re-triggering peer barriers. Stale revisions are ignored so out-of-order deliveries
+// cannot roll back newer state.
+func (s *FilterStore) ApplyReplicatedEntry(entry HookFilterEntry) bool {
+	if entry.PluginID == "" || entry.HookName == "" {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := filterKey{pluginID: entry.PluginID, hookName: entry.HookName}
+	if cur, ok := s.entries[key]; ok {
+		if entry.Revision < cur.Revision {
+			return false
+		}
+		if entry.Revision == cur.Revision && entry.Active == cur.Active {
+			return false
+		}
+	}
+	s.entries[key] = cloneEntry(&entry)
+	return true
+}
+
 // Entry returns a copy of the registered HookFilterEntry for (pluginID, hookName), if any.
 func (s *FilterStore) Entry(pluginID, hookName string) (*HookFilterEntry, bool) {
 	s.mu.RLock()
@@ -283,8 +316,7 @@ func (s *FilterStore) Entry(pluginID, hookName string) (*HookFilterEntry, bool) 
 	if !ok {
 		return nil, false
 	}
-	cp := *e
-	return &cp, true
+	return cloneEntry(e), true
 }
 
 // MatchingEntries returns all active entries for hookName that match in.
@@ -294,8 +326,7 @@ func (s *FilterStore) MatchingEntries(hookName string, in registry.FilterInput) 
 	var matched []*HookFilterEntry
 	for _, e := range s.entries {
 		if e.HookName == hookName && e.Matches(in) {
-			cp := *e
-			matched = append(matched, &cp)
+			matched = append(matched, cloneEntry(e))
 		}
 	}
 	return matched

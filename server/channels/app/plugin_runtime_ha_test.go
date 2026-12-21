@@ -21,6 +21,8 @@ import (
 	"github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk"
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/transport"
@@ -292,4 +294,83 @@ func TestPluginRuntime_Mode4EndpointSliceInformerRollout(t *testing.T) {
 	}
 	require.Equal(t, hitsABefore, hitsA.Load(), "removed replica A must receive 0 requests after EndpointSlice drain")
 	require.GreaterOrEqual(t, hitsB.Load(), int64(5))
+}
+
+// TestPluginV2_FilterStoreReplicaBroadcastSync proves that FilterStore's PeerBarrierFunc
+// is wired into BroadcastReplicaEvent so UpdateHookFilter replicates filter state to peer
+// Core replicas before returning, and that cluster message delivery converges peer FilterStores.
+func TestPluginV2_FilterStoreReplicaBroadcastSync(t *testing.T) {
+	th := Setup(t)
+	require.NoError(t, th.Server.ensurePluginV2Services())
+
+	backend := th.Server.PluginV2GatewayBackend()
+	require.NotNil(t, backend)
+
+	// Simulate a second Core replica's FilterStore receiving BroadcastReplicaEvent synchronously.
+	peerStore := filters.NewFilterStore(100)
+	var broadcastCount atomic.Int64
+	var lastTopic atomic.Value
+	var lastPayload atomic.Value
+
+	backend.SetReplicaBroadcaster(func(_ context.Context, pluginID, topic string, payload []byte) error {
+		broadcastCount.Add(1)
+		lastTopic.Store(topic)
+		cp := append([]byte(nil), payload...)
+		lastPayload.Store(cp)
+		applied, err := filters.HandleReplicaFilterSync(peerStore, topic, payload)
+		require.NoError(t, err)
+		require.True(t, applied)
+		return nil
+	})
+
+	resp, err := backend.UpdateHookFilter(context.Background(), "com.example.guard", &gateway.V2UpdateHookFilterRequest{
+		HookName:         sdk.HookMessageWillBePosted,
+		ExpectedRevision: 0,
+		ChannelIDs:       []string{"ch-1", "ch-2"},
+		FailPolicy:       string(filters.FailClosed),
+	})
+	require.NoError(t, err)
+	require.Equal(t, int64(1), resp.NewRevision)
+	require.Equal(t, int64(1), broadcastCount.Load(), "UpdateHookFilter must invoke BroadcastReplicaEvent via FilterStore PeerBarrierFunc")
+	require.Equal(t, filters.TopicFilterSync, lastTopic.Load())
+
+	// Peer replica must already have the exact replicated revision and guarded channels.
+	peerEntry, ok := peerStore.Entry("com.example.guard", sdk.HookMessageWillBePosted)
+	require.True(t, ok)
+	require.Equal(t, int64(1), peerEntry.Revision)
+	require.Equal(t, filters.FailClosed, peerEntry.FailPolicy)
+	require.True(t, peerEntry.Matches(registry.FilterInput{ChannelID: "ch-1"}))
+	require.True(t, peerEntry.Matches(registry.FilterInput{ChannelID: "ch-2"}))
+	require.False(t, peerEntry.Matches(registry.FilterInput{ChannelID: "ch-other"}))
+
+	// Verify Server.clusterPluginV2ReplicaEventHandler applies a replicated ClusterMessage
+	// into the local Server's FilterStore.
+	th.Server.PluginV2FilterStore().DeleteForPlugin("com.example.guard")
+	_, exists := th.Server.PluginV2FilterStore().Entry("com.example.guard", sdk.HookMessageWillBePosted)
+	require.False(t, exists)
+
+	th.Server.clusterPluginV2ReplicaEventHandler(&model.ClusterMessage{
+		Event: clusterEventPluginV2ReplicaEvent,
+		Props: map[string]string{
+			"plugin_id": "com.example.guard",
+			"topic":     filters.TopicFilterSync,
+		},
+		Data: lastPayload.Load().([]byte),
+	})
+	restored, ok := th.Server.PluginV2FilterStore().Entry("com.example.guard", sdk.HookMessageWillBePosted)
+	require.True(t, ok)
+	require.Equal(t, int64(1), restored.Revision)
+	require.True(t, restored.Matches(registry.FilterInput{ChannelID: "ch-1"}))
+
+	// Verify peer barrier failure propagates as filters.ErrBarrierTimeout.
+	backend.SetReplicaBroadcaster(func(_ context.Context, _, _ string, _ []byte) error {
+		return context.DeadlineExceeded
+	})
+	_, err = backend.UpdateHookFilter(context.Background(), "com.example.guard", &gateway.V2UpdateHookFilterRequest{
+		HookName:         sdk.HookMessageWillBePosted,
+		ExpectedRevision: 1,
+		ChannelIDs:       []string{"ch-1"},
+		FailPolicy:       string(filters.FailClosed),
+	})
+	require.ErrorIs(t, err, filters.ErrBarrierTimeout)
 }
