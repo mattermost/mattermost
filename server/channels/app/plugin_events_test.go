@@ -333,7 +333,7 @@ func readPluginRecord[T any](t *testing.T, th *TestHelper, pluginID, key string)
 	t.Helper()
 	var value T
 	data, err := th.App.GetPluginKey(pluginID, key)
-	require.NoError(t, err)
+	require.Nil(t, err)
 	if data == nil {
 		return value, false
 	}
