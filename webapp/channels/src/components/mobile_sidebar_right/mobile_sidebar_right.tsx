@@ -25,7 +25,9 @@ const MobileRightDrawer = ({
 
     useEffect(() => {
         if (isOpen && sidebarRef.current) {
-            sidebarRef.current.focus();
+            // The drawer is still off-screen as it starts sliding in, so a scrolling focus would scroll
+            // .main-wrapper (overflow: hidden, but still scrollable) sideways and leave the drawer off to the left.
+            sidebarRef.current.focus({preventScroll: true});
         }
     }, [isOpen]);
 

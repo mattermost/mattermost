@@ -149,7 +149,7 @@ func reattachPlugin(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	err := c.App.ReattachPlugin(pluginReattachRequest.Manifest, pluginReattachRequest.PluginReattachConfig)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 }
@@ -165,7 +165,7 @@ func detachPlugin(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	err := c.App.DetachPlugin(c.Params.PluginId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 }

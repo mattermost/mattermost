@@ -17,7 +17,8 @@ func TestReattachReservedPlugin(t *testing.T) {
 	// including the detach of an existing instance.
 	ch := &Channels{}
 	err := ch.ReattachPlugin(&model.Manifest{Id: "Com.Mattermost.Server"}, nil)
-	require.NotNil(t, err)
-	require.Equal(t, "app.plugin.reserved_id.app_error", err.Id)
-	require.Equal(t, http.StatusBadRequest, err.StatusCode)
+	var appErr *model.AppError
+	require.ErrorAs(t, err, &appErr)
+	require.Equal(t, "app.plugin.reserved_id.app_error", appErr.Id)
+	require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 }

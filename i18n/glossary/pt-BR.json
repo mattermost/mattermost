@@ -508,5 +508,13 @@
   "server level": {
     "target": "nível do servidor",
     "note": "The catalogs translate no server-level string yet; built from its parts. Level is nível, as in admin.classification_markings.levels.title and channel_settings.classification.level_label; server is servidor. A noun naming the server's own value (acima do nível do servidor), not the locative no nível do sistema of system_policy_indicator.summary.single. Masculine: o nível do servidor."
+  },
+  "exposure report": {
+    "target": "relatório de exposição",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "provedor de identidade",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 29 more. Departs from 'Provedor Identidade', missing 'de', in `admin.saml.idpDescriptorUrlTitle`. Departs from `admin.saml.remove.idp_certificate`, which says 'Provedor de Serviço', the service provider, by mistake."
   }
 }

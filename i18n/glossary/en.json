@@ -57,7 +57,7 @@
     ]
   },
   "Channels": {
-    "definition": "Product name of the Mattermost messaging product; as a product name it stays in English, unlike the common noun 'channel'.",
+    "definition": "Product name of the Mattermost messaging product; as a product name it stays in English, unlike the common noun 'channel'. Where a setting applies to channels, as an attribute's Channels limit does, it is the ordinary plural noun and is translated.",
     "partOfSpeech": "noun",
     "doNotTranslate": true,
     "commonWord": true
@@ -207,12 +207,17 @@
     ]
   },
   "reply": {
-    "definition": "A message posted in a thread in response to a root message; also the act of doing so.",
+    "definition": "A message posted in a thread in response to a root message; also the act of doing so. Not an automatic reply, the out-of-office response a user can turn on.",
     "partOfSpeech": "noun/verb",
     "doNotTranslate": false,
     "aliases": [
       "replies",
       "Reply"
+    ],
+    "excludes": [
+      "automatic replies",
+      "automatic reply",
+      "automated reply"
     ]
   },
   "direct message": {
@@ -278,7 +283,7 @@
     "doNotTranslate": false,
     "aliases": [
       "Saved Messages",
-      "save",
+      "save message",
       "unsave"
     ]
   },
@@ -331,11 +336,17 @@
     ]
   },
   "status": {
-    "definition": "A user's availability indicator: online, away, do not disturb, or offline.",
+    "definition": "A user's availability indicator: online, away, do not disturb, or offline. Not the ordinary word for the state of a job, sync, plugin, connection or request.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [
       "Status"
+    ],
+    "excludes": [
+      "status code",
+      "job status",
+      "connection status",
+      "plugin status"
     ]
   },
   "custom status": {
@@ -486,7 +497,7 @@
     ]
   },
   "follow": {
-    "definition": "To subscribe to a thread (or message) so its replies appear in the Threads view and trigger notifications.",
+    "definition": "To subscribe to a thread (or message) so its replies appear in the Threads view and trigger notifications. Not the ordinary verb, as in following a policy or a provider's directions.",
     "partOfSpeech": "verb",
     "doNotTranslate": false,
     "aliases": [
@@ -610,7 +621,7 @@
     ]
   },
   "scheme": {
-    "definition": "A named set of role-to-permission mappings applied to teams or channels (permission scheme).",
+    "definition": "A named set of role-to-permission mappings applied to teams or channels (permission scheme). Not a color scheme: the light or dark theme choice is ordinary vocabulary.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [
@@ -826,13 +837,30 @@
     ]
   },
   "user group": {
-    "definition": "A named collection of users that can be @-mentioned together and used for membership management.",
+    "definition": "A named collection of users that can be @-mentioned together and used for membership management. Not an AD/LDAP group that group sync links to a team or channel (group-synced, group-constrained), which takes the ordinary word for group.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [
       "User Group",
       "user groups",
       "group"
+    ],
+    "excludes": [
+      "AD/LDAP group",
+      "LDAP group",
+      "group sync",
+      "group synced",
+      "group-synced",
+      "group-constrained",
+      "group_constrained",
+      "group constraints",
+      "linked group",
+      "group attribute",
+      "group filter",
+      "group ID attribute",
+      "group display name",
+      "group objects",
+      "group channel"
     ]
   },
   "permalink": {
@@ -1032,7 +1060,7 @@
     ]
   },
   "bounds": {
-    "definition": "The rules on a property field that limit which values its property values may take or how they may change, such as raise-only, lower-only or a parent rule that compares against a linked field. A write that breaks them is refused. Distinct from mutability, which controls whether a value can be changed at all.",
+    "definition": "The rules on a property field that limit which values its property values may take or how they may change, such as raise-only, lower-only or a parent rule that compares against a linked field. A write that breaks them is refused. Distinct from mutability, which controls whether a value can be changed at all. Where a string names the API field `bounds` as written, it is a field name and stays in English.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [
@@ -1042,7 +1070,7 @@
     ]
   },
   "mutability": {
-    "definition": "The setting on a property field that controls whether and when its values can be changed: mutable (any time), write once (locked once set) or set on create (only when the object is created). The System Console shows it as the 'Changing the value' setting of an attribute.",
+    "definition": "The setting on a property field that controls whether and when its values can be changed: mutable (any time), write once (locked once set) or set on create (only when the object is created). The System Console shows it as the 'Changing the value' setting of an attribute. Where a string names the API field `mutability` as written, it is a field name and stays in English.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [
@@ -1129,7 +1157,7 @@
     "doNotTranslate": true
   },
   "scoped session": {
-    "definition": "A short-lived, restricted session a plugin creates for a user with CreateScopedSession: it expires within 24 hours, carries only read permissions, and reaches only the channels and teams in its session scope. Distinct from an ordinary login session.",
+    "definition": "A short-lived, restricted session a plugin creates for a user with CreateScopedSession: it expires within 24 hours, carries only read permissions, and reaches only the channels and teams in its session scope. Distinct from an ordinary login session. A bare \"scope\" in a string about a scoped session is its session scope.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [
@@ -1139,7 +1167,10 @@
   "session scope": {
     "definition": "The limits attached to a scoped session: the plugin that created it, the user it acts for, its read permissions, and the channel and team IDs it may access. A request outside them is refused.",
     "partOfSpeech": "noun",
-    "doNotTranslate": false
+    "doNotTranslate": false,
+    "aliases": [
+      "scope of the session"
+    ]
   },
   "server classification level": {
     "definition": "The classification level of the server itself, set on the Classification Markings page in System Console. The global classification banner shows it, and when the Channels limit is on, no channel can be marked above it. Formerly labeled 'Global classification level'.",
@@ -1150,5 +1181,21 @@
     "definition": "Short name, in System Console > Attributes, for an attribute's single server-wide value: the server classification level for the classification attribute, or the value set in the System row for any other. With the Channels limit on, a channel's value can't be above it.",
     "partOfSpeech": "noun",
     "doNotTranslate": false
+  },
+  "exposure report": {
+    "definition": "In flagged-content (data spillage) review, the report a reviewer downloads from the Exposure report row of a quarantined post's review card, listing who was exposed to the post. Also written into the flagged post report.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "exposure reports"
+    ]
+  },
+  "Identity Provider": {
+    "definition": "The external service, such as Okta or Microsoft Entra ID, that authenticates users for SAML sign-in and sends Mattermost the assertions about them; the System Console's SAML settings name its certificate, issuer URL and metadata URL. The acronym IdP stays as written.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "identity providers"
+    ]
   }
 }

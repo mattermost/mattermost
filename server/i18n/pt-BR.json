@@ -15365,14 +15365,6 @@
     "translation": "A verificação de conectividade com o provedor OAuth/OIDC falhou"
   },
   {
-    "id": "health.rule.open_signup_unverified.message",
-    "translation": "O servidor aberto e o cadastro por e-mail estão ativados enquanto a verificação de e-mail está desativada, portanto qualquer pessoa que consiga acessar este servidor pode criar uma conta com um endereço de e-mail inventado e participar de equipes abertas. Se o cadastro aberto for intencional, silencie esta descoberta."
-  },
-  {
-    "id": "health.rule.open_signup_unverified.message.restricted",
-    "translation": "O servidor aberto e o cadastro por e-mail estão ativados enquanto a verificação de e-mail está desativada. `TeamSettings.RestrictCreationToDomains` limita o cadastro a alguns domínios, mas o Mattermost verifica apenas se o endereço termina em um domínio permitido, não se a pessoa é dona dele. Qualquer pessoa que consiga acessar este servidor pode se cadastrar com um domínio permitido e se passar por um colega. Se o cadastro aberto for intencional, silencie esta descoberta."
-  },
-  {
     "id": "health.rule.open_signup_unverified.remediation",
     "translation": "Defina `EmailSettings.RequireEmailVerification` como `true`. Antes, confirme que o SMTP funciona: os usuários existentes que nunca verificaram o endereço de e-mail precisarão verificá-lo no próximo login. Se você não quiser cadastro aberto, defina `TeamSettings.EnableOpenServer` como `false`; os usuários ainda podem entrar por links de convite de equipe, portanto a verificação de e-mail continua recomendada. Para limitar o cadastro à sua organização, defina `TeamSettings.RestrictCreationToDomains` junto com a verificação de e-mail; sem a verificação, essa restrição pode ser contornada."
   },
@@ -15419,10 +15411,6 @@
   {
     "id": "health.rule.push_id_only.message",
     "translation": "`PushNotificationContents` está definido como `full`, portanto o texto da mensagem e o remetente são incluídos no payload de push, que passa pelo proxy de push e pelos serviços de push da Apple e do Google."
-  },
-  {
-    "id": "health.rule.push_id_only.remediation",
-    "translation": "Para máxima privacidade nas notificações push, defina `EmailSettings.PushNotificationContents` como `id_loaded`. Apenas o ID da mensagem é enviado, e o aplicativo móvel busca o conteúdo da mensagem no servidor. Os dispositivos móveis então precisam conseguir alcançar o servidor quando uma notificação chega; por isso, em servidores acessíveis apenas por VPN ou rede interna, as notificações não podem mostrar o conteúdo da mensagem. Se `full` for uma escolha deliberada, silencie esta descoberta."
   },
   {
     "id": "health.rule.push_id_only.title",
@@ -16321,10 +16309,6 @@
   {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
     "translation": "O Intune MAM faz login por meio do SAML, e a sincronização do AD/LDAP substitui os dados de ligação do SAML pelo atributo ID do LDAP, que é `{{.attribute}}` em vez de `msDS-aadObjectId`. Assim, cada sincronização substitui o ID SAML de um usuário por um valor do LDAP diferente do ID de objeto do Microsoft Entra ID com o qual o Intune faz o login dos usuários, e o login do Intune no celular não encontra nenhuma conta correspondente."
-  },
-  {
-    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
-    "translation": "Defina o atributo ID do AD/LDAP como `msDS-aadObjectId`, o atributo do Microsoft Entra ID Domain Services que armazena o ID de objeto do Entra ID. Não use `objectGUID`: ele contém um valor diferente e não corresponderá. Como alternativa, desative Substituir dados de ligação de SAML com informações do AD/LDAP para que a sincronização mantenha o ID SAML."
   },
   {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.title",

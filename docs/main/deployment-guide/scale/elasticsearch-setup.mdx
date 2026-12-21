@@ -102,7 +102,7 @@ We highly recommend that you set up Elasticsearch server on a dedicated machine 
 >
 > </div>
 >
-> If you enable CJK analyzers on a server with existing indexed content, you must purge and rebuild the search index in **System Console \> Environment \> Elasticsearch** for the CJK analyzers to take effect on existing posts.
+> If you enable CJK analyzers on a server with existing indexed content, you must purge and rebuild the search index in **System Console \> Environment \> Search** for the CJK analyzers to take effect on existing posts.
 >
 > </div>
 
@@ -116,8 +116,8 @@ We highly recommend that you set up Elasticsearch server on a dedicated machine 
 
 Follow these steps to configure Mattermost to use your Elasticsearch server and to generate the post index:
 
-1.  Go to **System Console \> Environment \> Elasticsearch**.
-2.  Set **Enable Elasticsearch Indexing** to `true` to enable the other the settings on the page. Once the configuration is saved, new posts made to the database are automatically indexed on the Elasticsearch server.
-3.  Ensure **Backend type** is set to `elasticsearch`.
+1.  Go to **System Console \> Environment \> Search**.
+2.  Ensure **Elasticsearch** is selected in the **Backend type** dropdown. If you change it, select **Save** and restart the Mattermost server before continuing.
+3.  Set **Enable indexing** to `true` to enable the other the settings on the page. Once the configuration is saved, new posts made to the database are automatically indexed on the Elasticsearch server.
 
 <Inc0_common_configure_mattermost_for_enterprise_search />
