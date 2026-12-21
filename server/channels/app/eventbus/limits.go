@@ -248,20 +248,33 @@ func (l *rootLimiter) drop(publisher string) {
 type keyCounter struct {
 	mu     sync.Mutex
 	counts map[string]int
+	// report, if set, gets each new count under the lock, so reports arrive in order.
+	report func(key string, count int)
 }
 
-func newKeyCounter() *keyCounter {
-	return &keyCounter{counts: map[string]int{}}
+func newKeyCounter(report func(key string, count int)) *keyCounter {
+	return &keyCounter{counts: map[string]int{}, report: report}
 }
 
 func (c *keyCounter) add(key string, delta int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if n := c.counts[key] + delta; n > 0 {
+	n := max(c.counts[key]+delta, 0)
+	if n > 0 {
 		c.counts[key] = n
 	} else {
 		delete(c.counts, key)
 	}
+	if c.report != nil {
+		c.report(key, n)
+	}
+}
+
+// snapshot returns the keys with a count above zero.
+func (c *keyCounter) snapshot() map[string]int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return maps.Clone(c.counts)
 }
 
 func (c *keyCounter) count(key string) int {

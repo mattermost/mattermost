@@ -38,27 +38,68 @@ type HookInvoker interface {
 	// CanActOnBehalf reports whether an admin granted the plugin the right to act on behalf of
 	// users.
 	CanActOnBehalf(pluginID string) bool
-	// AuditActOnBehalf records that the plugin acted on behalf of userID in a trace: by emitting
-	// event to start it, or by calling the action named as target/action.
+	// AuditActOnBehalf records that the plugin started a trace on behalf of userID by emitting event.
 	AuditActOnBehalf(pluginID, event, userID, traceID string)
+	// AuditActionOnBehalf records that callerID had targetID run an action as userID, and the
+	// call's result. userID is the trace's origin user, including on a call that starts a trace on
+	// its behalf, or a user the caller was granted to act as.
+	AuditActionOnBehalf(callerID, targetID, action, userID, traceID, result string)
 }
 
-// Metrics receives the bus's counters. Every method must be cheap and non-blocking.
+// Metrics receives the bus's metrics. Every method must be cheap and non-blocking. Events are
+// named publisher/name.
 type Metrics interface {
-	IncrementPluginEventEmit(publisher string)
-	IncrementPluginEventDelivery(subscriber string)
+	IncrementPluginEventEmit(publisher, event string)
+	IncrementPluginEventDelivery(subscriber, event string)
 	IncrementPluginEventDrop(subscriber, event, reason string)
-	IncrementPluginEventTimeout(subscriber string)
-	IncrementPluginEventRefusal(limit string)
+	IncrementPluginEventTimeout(subscriber, event string)
+	// IncrementPluginEventRefusal counts an emit or action call refused by an admission check.
+	IncrementPluginEventRefusal(pluginID, limit string)
+	// IncrementPluginEventActionCall counts an action call by its result, one of the ActionResult* values.
+	IncrementPluginEventActionCall(caller, target, action, result string)
+	// ObservePluginEventActionCallDuration observes how long a call that reached the target took,
+	// up to its timeout.
+	ObservePluginEventActionCallDuration(target, action string, seconds float64)
+	// ObservePluginEventFanout observes how many subscribers matched an emitted event when it was
+	// dispatched, whether or not their deliveries were then queued.
+	ObservePluginEventFanout(publisher, event string, subscribers int)
+	ObservePluginEventQueueWait(subscriber string, seconds float64)
+	// ObservePluginEventDeliveryLatency observes the time from emit until OnEvent returned or timed out.
+	ObservePluginEventDeliveryLatency(subscriber, event string, seconds float64)
+	SetPluginEventQueueDepth(subscriber string, depth int)
+	SetPluginEventStuckCalls(subscriber string, calls int)
+	// SetPluginEventStuckActionCalls reports the target's action calls past their timeout that have
+	// not returned.
+	SetPluginEventStuckActionCalls(target string, calls int)
+	// ResetPluginEventSubscriber removes the subscriber's gauges once its queue is gone.
+	ResetPluginEventSubscriber(subscriber string)
 }
+
+// Results of an action call, as reported to metrics.
+const (
+	ActionResultOK          = "ok"
+	ActionResultRefused     = "refused"
+	ActionResultTargetError = "target_error"
+	ActionResultFailed      = "failed"
+	ActionResultTimeout     = "timeout"
+)
 
 type noopMetrics struct{}
 
-func (noopMetrics) IncrementPluginEventEmit(string)                 {}
-func (noopMetrics) IncrementPluginEventDelivery(string)             {}
-func (noopMetrics) IncrementPluginEventDrop(string, string, string) {}
-func (noopMetrics) IncrementPluginEventTimeout(string)              {}
-func (noopMetrics) IncrementPluginEventRefusal(string)              {}
+func (noopMetrics) IncrementPluginEventEmit(string, string)                       {}
+func (noopMetrics) IncrementPluginEventDelivery(string, string)                   {}
+func (noopMetrics) IncrementPluginEventDrop(string, string, string)               {}
+func (noopMetrics) IncrementPluginEventTimeout(string, string)                    {}
+func (noopMetrics) IncrementPluginEventRefusal(string, string)                    {}
+func (noopMetrics) IncrementPluginEventActionCall(string, string, string, string) {}
+func (noopMetrics) ObservePluginEventActionCallDuration(string, string, float64)  {}
+func (noopMetrics) ObservePluginEventFanout(string, string, int)                  {}
+func (noopMetrics) ObservePluginEventQueueWait(string, float64)                   {}
+func (noopMetrics) ObservePluginEventDeliveryLatency(string, string, float64)     {}
+func (noopMetrics) SetPluginEventQueueDepth(string, int)                          {}
+func (noopMetrics) SetPluginEventStuckCalls(string, int)                          {}
+func (noopMetrics) SetPluginEventStuckActionCalls(string, int)                    {}
+func (noopMetrics) ResetPluginEventSubscriber(string)                             {}
 
 type Options struct {
 	Hooks  HookInvoker
@@ -99,6 +140,7 @@ type Bus struct {
 	stuckActions *keyCounter
 	// handling counts, per delivery cause ID, OnEvent calls that have not returned.
 	handling *keyCounter
+	refusals refusalLog
 
 	registry    *registry
 	subs        *subscriptionSet
@@ -147,10 +189,10 @@ func New(opts Options) (*Bus, error) {
 		traces:       newExpiringCounter(opts.Now),
 		calls:        newExpiringCounter(opts.Now),
 		rootLimiter:  newRootLimiter(opts.Now),
-		stuckActions: newKeyCounter(),
-		handling:     newKeyCounter(),
+		stuckActions: newKeyCounter(opts.Metrics.SetPluginEventStuckActionCalls),
+		handling:     newKeyCounter(nil),
 		registry:     newRegistry(),
-		subs:         newSubscriptionSet(),
+		subs:         newSubscriptionSet(opts.Metrics),
 		transport:    newMemoryTransport(),
 	}
 
@@ -289,7 +331,17 @@ func (b *Bus) Emit(pluginID, name string, payload map[string]model.EventValue, c
 	if err := b.transport.Publish(env); err != nil {
 		return fmt.Errorf("failed to publish event %s: %w", event.FullName(), err)
 	}
-	b.metrics.IncrementPluginEventEmit(pluginID)
+	b.metrics.IncrementPluginEventEmit(pluginID, env.fullName())
+	if b.tracing() {
+		b.trace("Emitted plugin event",
+			mlog.String("event", env.fullName()),
+			mlog.String("envelope_id", env.ID),
+			mlog.String("trace_id", env.TraceID),
+			mlog.Int("hop", env.Hop),
+			mlog.String("origin_user_id", env.OriginUserID),
+			mlog.String("path", pathString(env.Path)),
+		)
+	}
 	return nil
 }
 
