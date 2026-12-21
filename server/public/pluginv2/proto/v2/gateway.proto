@@ -1,0 +1,262 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+syntax = "proto3";
+
+package mattermost.plugin.v2;
+
+option go_package = "github.com/mattermost/mattermost/server/public/pluginv2/proto/v2;v2";
+
+import "common.proto";
+import "gateway_messages_a.proto";
+import "gateway_messages_b.proto";
+import "hooks.proto";
+
+// CoreGatewayService is the scoped plugin-to-Core API, served over mTLS on :8444 or over a
+// Unix domain socket (Mode 3). GetUnsanitizedConfig is intentionally absent.
+service CoreGatewayService {
+  // Registers a replica after checking that its permissions are consented to.
+  rpc RegisterReplica(RegisterReplicaRequest) returns (RegisterReplicaResponse) {
+    option (required_scope) = "lifecycle:register";
+  }
+
+  // Own plugin config only (never another plugin's config, never Core secrets)
+  rpc GetOwnPluginConfig(GetOwnPluginConfigRequest) returns (GetOwnPluginConfigResponse) {
+    option (required_scope) = "config:own";
+  }
+
+  // Sanitized, non-secret site configuration such as SiteURL.
+  rpc GetConfig(EmptyRequest) returns (SiteConfigResponse) {
+    option (required_scope) = "config:site";
+  }
+  rpc SavePluginConfig(SavePluginConfigRequest) returns (EmptyResponse) {
+    option (required_scope) = "config:own";
+  }
+  rpc GetLicense(EmptyRequest) returns (LicenseResponse) {
+    option (required_scope) = "config:site";
+  }
+  rpc GetServerVersion(EmptyRequest) returns (ServerVersionResponse) {
+    option (required_scope) = "config:site";
+  }
+
+  rpc GetPost(GetPostRequest) returns (PostResponse) {
+    option (required_scope) = "posts:read";
+  }
+  rpc CreatePost(CreatePostRequest) returns (PostResponse) {
+    option (required_scope) = "posts:write";
+  }
+  rpc UpdatePost(UpdatePostRequest) returns (PostResponse) {
+    option (required_scope) = "posts:write";
+  }
+  rpc DeletePost(DeletePostRequest) returns (EmptyResponse) {
+    option (required_scope) = "posts:write";
+  }
+  rpc GetPostsSince(GetPostsSinceRequest) returns (PostsListResponse) {
+    option (required_scope) = "posts:read";
+  }
+  rpc GetPostThread(GetPostThreadRequest) returns (PostsListResponse) {
+    option (required_scope) = "posts:read";
+  }
+  rpc GetPostsForChannel(GetPostsForChannelRequest) returns (PostsListResponse) {
+    option (required_scope) = "posts:read";
+  }
+  rpc SendEphemeralPost(SendEphemeralPostRequest) returns (PostResponse) {
+    option (required_scope) = "posts:write";
+  }
+  rpc PostsQueryByProp(PostsQueryByPropRequest) returns (PostsListResponse) {
+    option (required_scope) = "posts:read";
+  }
+  rpc GetChannel(GetChannelRequest) returns (ChannelResponse) {
+    option (required_scope) = "channels:read";
+  }
+  rpc GetChannelMember(GetChannelMemberRequest) returns (ChannelMemberResponse) {
+    option (required_scope) = "channels:read";
+  }
+  rpc GetDirectChannel(GetDirectChannelRequest) returns (ChannelResponse) {
+    option (required_scope) = "channels:write";
+  }
+  rpc GetChannelsForTeamForUser(GetChannelsForTeamForUserRequest) returns (ChannelsListResponse) {
+    option (required_scope) = "channels:read";
+  }
+  rpc ChannelsGetAdmins(ChannelsGetAdminsRequest) returns (UserIDsResponse) {
+    option (required_scope) = "channels:read";
+  }
+  rpc ChannelsGetSchemeRoles(ChannelsGetSchemeRolesRequest) returns (SchemeRolesResponse) {
+    option (required_scope) = "channels:read";
+  }
+
+  rpc GetUser(GetUserRequest) returns (UserResponse) {
+    option (required_scope) = "users:read";
+  }
+  rpc GetUserByUsername(GetUserByUsernameRequest) returns (UserResponse) {
+    option (required_scope) = "users:read";
+  }
+  rpc UpdateUser(UpdateUserRequest) returns (UserResponse) {
+    option (required_scope) = "users:write";
+  }
+  rpc OpenInteractiveDialog(OpenInteractiveDialogRequest) returns (EmptyResponse) {
+    option (required_scope) = "dialogs:write";
+  }
+  rpc LogAuditRec(LogAuditRecRequest) returns (EmptyResponse) {
+    option (required_scope) = "audit:write";
+  }
+  rpc RegisterChannelGuard(ChannelGuardRequest) returns (EmptyResponse) {
+    option (required_scope) = "hooks:filter";
+  }
+  rpc UnregisterChannelGuard(ChannelGuardRequest) returns (EmptyResponse) {
+    option (required_scope) = "hooks:filter";
+  }
+  rpc HasPermissionToFileAction(HasPermissionToFileActionRequest) returns (PermissionResponse) {
+    option (required_scope) = "permissions:read";
+  }
+  rpc HasPermissionToChannelAction(HasPermissionToChannelActionRequest) returns (PermissionResponse) {
+    option (required_scope) = "permissions:read";
+  }
+  rpc GetTeam(GetTeamRequest) returns (TeamResponse) {
+    option (required_scope) = "teams:read";
+  }
+  rpc GetTeamsForUser(GetTeamsForUserRequest) returns (TeamsListResponse) {
+    option (required_scope) = "teams:read";
+  }
+  rpc HasPermissionToChannel(HasPermissionToChannelRequest) returns (PermissionResponse) {
+    option (required_scope) = "permissions:read";
+  }
+  rpc HasPermissionToTeam(HasPermissionToTeamRequest) returns (PermissionResponse) {
+    option (required_scope) = "permissions:read";
+  }
+
+  rpc EnsureBotUser(EnsureBotUserRequest) returns (EnsureBotUserResponse) {
+    option (required_scope) = "bots:write";
+  }
+  rpc SetProfileImage(SetProfileImageRequest) returns (EmptyResponse) {
+    option (required_scope) = "bots:write";
+  }
+
+  rpc PublishWebSocketEvent(PublishWebSocketEventRequest) returns (EmptyResponse) {
+    option (required_scope) = "websocket:write";
+  }
+
+  rpc GetReactions(GetReactionsRequest) returns (ReactionsListResponse) {
+    option (required_scope) = "reactions:read";
+  }
+  rpc AddReaction(AddReactionRequest) returns (ReactionResponse) {
+    option (required_scope) = "reactions:write";
+  }
+
+  rpc ClusterListNodes(EmptyRequest) returns (ClusterNodesResponse) {
+    option (required_scope) = "cluster:read";
+  }
+  rpc BroadcastReplicaEvent(ReplicaEvent) returns (ReplicaEventAck) {
+    option (required_scope) = "cluster:broadcast";
+  }
+
+  rpc GetFileInfo(GetFileInfoRequest) returns (FileInfoResponse) {
+    option (required_scope) = "files:read";
+  }
+  rpc GetFile(GetFileRequest) returns (GetFileResponse) {
+    option (required_scope) = "files:read";
+  }
+  rpc UploadFile(UploadFileRequest) returns (FileInfoResponse) {
+    option (required_scope) = "files:write";
+  }
+  rpc FilesAttachToPost(FilesAttachToPostRequest) returns (EmptyResponse) {
+    option (required_scope) = "files:write";
+  }
+  rpc FilesWritePrefix(FilesWritePrefixRequest) returns (FilesWritePrefixResponse) {
+    option (required_scope) = "files:write_prefix";
+  }
+  // Streams any file's content regardless of channel membership (used by legal hold).
+  rpc FilesReadContent(FilesReadContentRequest) returns (stream FileContentChunk) {
+    option (required_scope) = "files:read_all_bypass_membership";
+  }
+
+  rpc RegisterCommand(CommandRegistration) returns (EmptyResponse) {
+    option (required_scope) = "commands:write";
+  }
+  rpc UnregisterCommand(CommandUnregistration) returns (EmptyResponse) {
+    option (required_scope) = "commands:write";
+  }
+  rpc UpdateHookFilter(UpdateHookFilterRequest) returns (UpdateHookFilterResponse) {
+    option (required_scope) = "hooks:filter";
+  }
+
+  // Ephemeral cache with per-plugin quotas: 10k keys, 32 MiB and a QPS cap.
+  rpc CacheGet(CacheGetRequest) returns (CacheGetResponse) {
+    option (required_scope) = "cache:own";
+  }
+  rpc CacheSet(CacheSetRequest) returns (EmptyResponse) {
+    option (required_scope) = "cache:own";
+  }
+  rpc CacheDelete(CacheDeleteRequest) returns (EmptyResponse) {
+    option (required_scope) = "cache:own";
+  }
+  rpc CacheIncrWithTTL(CacheIncrWithTTLRequest) returns (CacheIncrWithTTLResponse) {
+    option (required_scope) = "cache:own";
+  }
+
+  // Durable PostgreSQL-backed KV store with atomic CAS, optional TTL and paginated prefix list.
+  rpc KVGet(KVGetRequest) returns (KVGetResponse) {
+    option (required_scope) = "kv:own";
+  }
+  rpc KVSet(KVSetRequest) returns (EmptyResponse) {
+    option (required_scope) = "kv:own";
+  }
+  rpc KVCompareAndSet(KVCompareAndSetRequest) returns (KVCompareAndSetResponse) {
+    option (required_scope) = "kv:own";
+  }
+  rpc KVDelete(KVDeleteRequest) returns (EmptyResponse) {
+    option (required_scope) = "kv:own";
+  }
+  rpc KVList(KVListRequest) returns (KVListResponse) {
+    option (required_scope) = "kv:own";
+  }
+
+  // Leases for HA leader election.
+  rpc LeaseAcquire(LeaseAcquireRequest) returns (LeaseResponse) {
+    option (required_scope) = "leases:own";
+  }
+  rpc LeaseRenew(LeaseRenewRequest) returns (LeaseResponse) {
+    option (required_scope) = "leases:own";
+  }
+  rpc LeaseRelease(LeaseReleaseRequest) returns (EmptyResponse) {
+    option (required_scope) = "leases:own";
+  }
+
+  rpc RecordPostDeliveryToPlugins(RecordPostDeliveryRequest) returns (EmptyResponse) {
+    option (required_scope) = "audit:delivery";
+  }
+
+  rpc GetPropertyGroup(GetPropertyGroupRequest) returns (PropertyGroupResponse) {
+    option (required_scope) = "properties:read";
+  }
+  rpc GetPropertyField(GetPropertyFieldRequest) returns (PropertyFieldResponse) {
+    option (required_scope) = "properties:read";
+  }
+  rpc CreatePropertyField(CreatePropertyFieldRequest) returns (PropertyFieldResponse) {
+    option (required_scope) = "properties:write";
+  }
+  rpc UpdatePropertyField(UpdatePropertyFieldRequest) returns (PropertyFieldResponse) {
+    option (required_scope) = "properties:write";
+  }
+  rpc DeletePropertyField(DeletePropertyFieldRequest) returns (EmptyResponse) {
+    option (required_scope) = "properties:write";
+  }
+  rpc SearchPropertyFields(SearchPropertyFieldsRequest) returns (PropertyFieldsListResponse) {
+    option (required_scope) = "properties:read";
+  }
+  rpc GetPropertyFieldOptions(GetPropertyFieldOptionsRequest) returns (PropertyFieldOptionsResponse) {
+    option (required_scope) = "properties:read";
+  }
+  rpc SearchPropertyValues(SearchPropertyValuesRequest) returns (PropertyValuesListResponse) {
+    option (required_scope) = "properties:read";
+  }
+  rpc UpsertPropertyValue(UpsertPropertyValueRequest) returns (PropertyValueResponse) {
+    option (required_scope) = "properties:write";
+  }
+  rpc UpsertPropertyValues(UpsertPropertyValuesRequest) returns (PropertyValuesListResponse) {
+    option (required_scope) = "properties:write";
+  }
+  rpc DeletePropertyValue(DeletePropertyValueRequest) returns (EmptyResponse) {
+    option (required_scope) = "properties:write";
+  }
+}
