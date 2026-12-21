@@ -27,7 +27,7 @@ var File_gateway_proto protoreflect.FileDescriptor
 
 const file_gateway_proto_rawDesc = "" +
 	"\n" +
-	"\rgateway.proto\x12\x14mattermost.plugin.v2\x1a\fcommon.proto\x1a\x18gateway_messages_a.proto\x1a\x18gateway_messages_b.proto\x1a\vhooks.proto2\xcaG\n" +
+	"\rgateway.proto\x12\x14mattermost.plugin.v2\x1a\fcommon.proto\x1a\x18gateway_messages_a.proto\x1a\x18gateway_messages_b.proto\x1a\vhooks.proto2\xbbQ\n" +
 	"\x12CoreGatewayService\x12\x86\x01\n" +
 	"\x0fRegisterReplica\x12,.mattermost.plugin.v2.RegisterReplicaRequest\x1a-.mattermost.plugin.v2.RegisterReplicaResponse\"\x16\xca\xf3\x18\x12lifecycle:register\x12\x87\x01\n" +
 	"\x12GetOwnPluginConfig\x12/.mattermost.plugin.v2.GetOwnPluginConfigRequest\x1a0.mattermost.plugin.v2.GetOwnPluginConfigResponse\"\x0e\xca\xf3\x18\n" +
@@ -133,7 +133,19 @@ const file_gateway_proto_rawDesc = "" +
 	"\x14SearchPropertyValues\x121.mattermost.plugin.v2.SearchPropertyValuesRequest\x1a0.mattermost.plugin.v2.PropertyValuesListResponse\"\x13\xca\xf3\x18\x0fproperties:read\x12\x8a\x01\n" +
 	"\x13UpsertPropertyValue\x120.mattermost.plugin.v2.UpsertPropertyValueRequest\x1a+.mattermost.plugin.v2.PropertyValueResponse\"\x14\xca\xf3\x18\x10properties:write\x12\x91\x01\n" +
 	"\x14UpsertPropertyValues\x121.mattermost.plugin.v2.UpsertPropertyValuesRequest\x1a0.mattermost.plugin.v2.PropertyValuesListResponse\"\x14\xca\xf3\x18\x10properties:write\x12\x82\x01\n" +
-	"\x13DeletePropertyValue\x120.mattermost.plugin.v2.DeletePropertyValueRequest\x1a#.mattermost.plugin.v2.EmptyResponse\"\x14\xca\xf3\x18\x10properties:writeBEZCgithub.com/mattermost/mattermost/server/public/pluginv2/proto/v2;v2b\x06proto3"
+	"\x13DeletePropertyValue\x120.mattermost.plugin.v2.DeletePropertyValueRequest\x1a#.mattermost.plugin.v2.EmptyResponse\"\x14\xca\xf3\x18\x10properties:write\x12}\n" +
+	"\x0fGetPluginStatus\x12,.mattermost.plugin.v2.GetPluginStatusRequest\x1a*.mattermost.plugin.v2.PluginStatusResponse\"\x10\xca\xf3\x18\fplugins:read\x12s\n" +
+	"\rDisablePlugin\x12*.mattermost.plugin.v2.DisablePluginRequest\x1a#.mattermost.plugin.v2.EmptyResponse\"\x11\xca\xf3\x18\rplugins:write\x12\x7f\n" +
+	"\x0fHasPermissionTo\x12,.mattermost.plugin.v2.HasPermissionToRequest\x1a(.mattermost.plugin.v2.PermissionResponse\"\x14\xca\xf3\x18\x10permissions:read\x12r\n" +
+	"\x0fGetDiagnosticId\x12\".mattermost.plugin.v2.EmptyRequest\x1a*.mattermost.plugin.v2.DiagnosticIdResponse\"\x0f\xca\xf3\x18\vconfig:site\x12~\n" +
+	"\x0fGetChannelStats\x12,.mattermost.plugin.v2.GetChannelStatsRequest\x1a*.mattermost.plugin.v2.ChannelStatsResponse\"\x11\xca\xf3\x18\rchannels:read\x12\x91\x01\n" +
+	"\x1bGetChannelByNameForTeamName\x128.mattermost.plugin.v2.GetChannelByNameForTeamNameRequest\x1a%.mattermost.plugin.v2.ChannelResponse\"\x11\xca\xf3\x18\rchannels:read\x12\x88\x01\n" +
+	"\x11GetChannelMembers\x12..mattermost.plugin.v2.GetChannelMembersRequest\x1a0.mattermost.plugin.v2.ChannelMembersListResponse\"\x11\xca\xf3\x18\rchannels:read\x12j\n" +
+	"\bGetUsers\x12%.mattermost.plugin.v2.GetUsersRequest\x1a'.mattermost.plugin.v2.UsersListResponse\"\x0e\xca\xf3\x18\n" +
+	"users:read\x12|\n" +
+	"\x11GetUsersInChannel\x12..mattermost.plugin.v2.GetUsersInChannelRequest\x1a'.mattermost.plugin.v2.UsersListResponse\"\x0e\xca\xf3\x18\n" +
+	"users:read\x12}\n" +
+	"\x13DeleteEphemeralPost\x120.mattermost.plugin.v2.DeleteEphemeralPostRequest\x1a#.mattermost.plugin.v2.EmptyResponse\"\x0f\xca\xf3\x18\vposts:writeBEZCgithub.com/mattermost/mattermost/server/public/pluginv2/proto/v2;v2b\x06proto3"
 
 var file_gateway_proto_goTypes = []any{
 	(*RegisterReplicaRequest)(nil),              // 0: mattermost.plugin.v2.RegisterReplicaRequest
@@ -206,45 +218,59 @@ var file_gateway_proto_goTypes = []any{
 	(*UpsertPropertyValueRequest)(nil),          // 67: mattermost.plugin.v2.UpsertPropertyValueRequest
 	(*UpsertPropertyValuesRequest)(nil),         // 68: mattermost.plugin.v2.UpsertPropertyValuesRequest
 	(*DeletePropertyValueRequest)(nil),          // 69: mattermost.plugin.v2.DeletePropertyValueRequest
-	(*RegisterReplicaResponse)(nil),             // 70: mattermost.plugin.v2.RegisterReplicaResponse
-	(*GetOwnPluginConfigResponse)(nil),          // 71: mattermost.plugin.v2.GetOwnPluginConfigResponse
-	(*SiteConfigResponse)(nil),                  // 72: mattermost.plugin.v2.SiteConfigResponse
-	(*EmptyResponse)(nil),                       // 73: mattermost.plugin.v2.EmptyResponse
-	(*LicenseResponse)(nil),                     // 74: mattermost.plugin.v2.LicenseResponse
-	(*ServerVersionResponse)(nil),               // 75: mattermost.plugin.v2.ServerVersionResponse
-	(*PostResponse)(nil),                        // 76: mattermost.plugin.v2.PostResponse
-	(*PostsListResponse)(nil),                   // 77: mattermost.plugin.v2.PostsListResponse
-	(*ChannelResponse)(nil),                     // 78: mattermost.plugin.v2.ChannelResponse
-	(*ChannelMemberResponse)(nil),               // 79: mattermost.plugin.v2.ChannelMemberResponse
-	(*ChannelsListResponse)(nil),                // 80: mattermost.plugin.v2.ChannelsListResponse
-	(*UserIDsResponse)(nil),                     // 81: mattermost.plugin.v2.UserIDsResponse
-	(*SchemeRolesResponse)(nil),                 // 82: mattermost.plugin.v2.SchemeRolesResponse
-	(*UserResponse)(nil),                        // 83: mattermost.plugin.v2.UserResponse
-	(*PermissionResponse)(nil),                  // 84: mattermost.plugin.v2.PermissionResponse
-	(*TeamResponse)(nil),                        // 85: mattermost.plugin.v2.TeamResponse
-	(*TeamsListResponse)(nil),                   // 86: mattermost.plugin.v2.TeamsListResponse
-	(*EnsureBotUserResponse)(nil),               // 87: mattermost.plugin.v2.EnsureBotUserResponse
-	(*ReactionsListResponse)(nil),               // 88: mattermost.plugin.v2.ReactionsListResponse
-	(*ReactionResponse)(nil),                    // 89: mattermost.plugin.v2.ReactionResponse
-	(*ClusterNodesResponse)(nil),                // 90: mattermost.plugin.v2.ClusterNodesResponse
-	(*ReplicaEventAck)(nil),                     // 91: mattermost.plugin.v2.ReplicaEventAck
-	(*FileInfoResponse)(nil),                    // 92: mattermost.plugin.v2.FileInfoResponse
-	(*GetFileResponse)(nil),                     // 93: mattermost.plugin.v2.GetFileResponse
-	(*FilesWritePrefixResponse)(nil),            // 94: mattermost.plugin.v2.FilesWritePrefixResponse
-	(*FileContentChunk)(nil),                    // 95: mattermost.plugin.v2.FileContentChunk
-	(*UpdateHookFilterResponse)(nil),            // 96: mattermost.plugin.v2.UpdateHookFilterResponse
-	(*CacheGetResponse)(nil),                    // 97: mattermost.plugin.v2.CacheGetResponse
-	(*CacheIncrWithTTLResponse)(nil),            // 98: mattermost.plugin.v2.CacheIncrWithTTLResponse
-	(*KVGetResponse)(nil),                       // 99: mattermost.plugin.v2.KVGetResponse
-	(*KVCompareAndSetResponse)(nil),             // 100: mattermost.plugin.v2.KVCompareAndSetResponse
-	(*KVListResponse)(nil),                      // 101: mattermost.plugin.v2.KVListResponse
-	(*LeaseResponse)(nil),                       // 102: mattermost.plugin.v2.LeaseResponse
-	(*PropertyGroupResponse)(nil),               // 103: mattermost.plugin.v2.PropertyGroupResponse
-	(*PropertyFieldResponse)(nil),               // 104: mattermost.plugin.v2.PropertyFieldResponse
-	(*PropertyFieldsListResponse)(nil),          // 105: mattermost.plugin.v2.PropertyFieldsListResponse
-	(*PropertyFieldOptionsResponse)(nil),        // 106: mattermost.plugin.v2.PropertyFieldOptionsResponse
-	(*PropertyValuesListResponse)(nil),          // 107: mattermost.plugin.v2.PropertyValuesListResponse
-	(*PropertyValueResponse)(nil),               // 108: mattermost.plugin.v2.PropertyValueResponse
+	(*GetPluginStatusRequest)(nil),              // 70: mattermost.plugin.v2.GetPluginStatusRequest
+	(*DisablePluginRequest)(nil),                // 71: mattermost.plugin.v2.DisablePluginRequest
+	(*HasPermissionToRequest)(nil),              // 72: mattermost.plugin.v2.HasPermissionToRequest
+	(*GetChannelStatsRequest)(nil),              // 73: mattermost.plugin.v2.GetChannelStatsRequest
+	(*GetChannelByNameForTeamNameRequest)(nil),  // 74: mattermost.plugin.v2.GetChannelByNameForTeamNameRequest
+	(*GetChannelMembersRequest)(nil),            // 75: mattermost.plugin.v2.GetChannelMembersRequest
+	(*GetUsersRequest)(nil),                     // 76: mattermost.plugin.v2.GetUsersRequest
+	(*GetUsersInChannelRequest)(nil),            // 77: mattermost.plugin.v2.GetUsersInChannelRequest
+	(*DeleteEphemeralPostRequest)(nil),          // 78: mattermost.plugin.v2.DeleteEphemeralPostRequest
+	(*RegisterReplicaResponse)(nil),             // 79: mattermost.plugin.v2.RegisterReplicaResponse
+	(*GetOwnPluginConfigResponse)(nil),          // 80: mattermost.plugin.v2.GetOwnPluginConfigResponse
+	(*SiteConfigResponse)(nil),                  // 81: mattermost.plugin.v2.SiteConfigResponse
+	(*EmptyResponse)(nil),                       // 82: mattermost.plugin.v2.EmptyResponse
+	(*LicenseResponse)(nil),                     // 83: mattermost.plugin.v2.LicenseResponse
+	(*ServerVersionResponse)(nil),               // 84: mattermost.plugin.v2.ServerVersionResponse
+	(*PostResponse)(nil),                        // 85: mattermost.plugin.v2.PostResponse
+	(*PostsListResponse)(nil),                   // 86: mattermost.plugin.v2.PostsListResponse
+	(*ChannelResponse)(nil),                     // 87: mattermost.plugin.v2.ChannelResponse
+	(*ChannelMemberResponse)(nil),               // 88: mattermost.plugin.v2.ChannelMemberResponse
+	(*ChannelsListResponse)(nil),                // 89: mattermost.plugin.v2.ChannelsListResponse
+	(*UserIDsResponse)(nil),                     // 90: mattermost.plugin.v2.UserIDsResponse
+	(*SchemeRolesResponse)(nil),                 // 91: mattermost.plugin.v2.SchemeRolesResponse
+	(*UserResponse)(nil),                        // 92: mattermost.plugin.v2.UserResponse
+	(*PermissionResponse)(nil),                  // 93: mattermost.plugin.v2.PermissionResponse
+	(*TeamResponse)(nil),                        // 94: mattermost.plugin.v2.TeamResponse
+	(*TeamsListResponse)(nil),                   // 95: mattermost.plugin.v2.TeamsListResponse
+	(*EnsureBotUserResponse)(nil),               // 96: mattermost.plugin.v2.EnsureBotUserResponse
+	(*ReactionsListResponse)(nil),               // 97: mattermost.plugin.v2.ReactionsListResponse
+	(*ReactionResponse)(nil),                    // 98: mattermost.plugin.v2.ReactionResponse
+	(*ClusterNodesResponse)(nil),                // 99: mattermost.plugin.v2.ClusterNodesResponse
+	(*ReplicaEventAck)(nil),                     // 100: mattermost.plugin.v2.ReplicaEventAck
+	(*FileInfoResponse)(nil),                    // 101: mattermost.plugin.v2.FileInfoResponse
+	(*GetFileResponse)(nil),                     // 102: mattermost.plugin.v2.GetFileResponse
+	(*FilesWritePrefixResponse)(nil),            // 103: mattermost.plugin.v2.FilesWritePrefixResponse
+	(*FileContentChunk)(nil),                    // 104: mattermost.plugin.v2.FileContentChunk
+	(*UpdateHookFilterResponse)(nil),            // 105: mattermost.plugin.v2.UpdateHookFilterResponse
+	(*CacheGetResponse)(nil),                    // 106: mattermost.plugin.v2.CacheGetResponse
+	(*CacheIncrWithTTLResponse)(nil),            // 107: mattermost.plugin.v2.CacheIncrWithTTLResponse
+	(*KVGetResponse)(nil),                       // 108: mattermost.plugin.v2.KVGetResponse
+	(*KVCompareAndSetResponse)(nil),             // 109: mattermost.plugin.v2.KVCompareAndSetResponse
+	(*KVListResponse)(nil),                      // 110: mattermost.plugin.v2.KVListResponse
+	(*LeaseResponse)(nil),                       // 111: mattermost.plugin.v2.LeaseResponse
+	(*PropertyGroupResponse)(nil),               // 112: mattermost.plugin.v2.PropertyGroupResponse
+	(*PropertyFieldResponse)(nil),               // 113: mattermost.plugin.v2.PropertyFieldResponse
+	(*PropertyFieldsListResponse)(nil),          // 114: mattermost.plugin.v2.PropertyFieldsListResponse
+	(*PropertyFieldOptionsResponse)(nil),        // 115: mattermost.plugin.v2.PropertyFieldOptionsResponse
+	(*PropertyValuesListResponse)(nil),          // 116: mattermost.plugin.v2.PropertyValuesListResponse
+	(*PropertyValueResponse)(nil),               // 117: mattermost.plugin.v2.PropertyValueResponse
+	(*PluginStatusResponse)(nil),                // 118: mattermost.plugin.v2.PluginStatusResponse
+	(*DiagnosticIdResponse)(nil),                // 119: mattermost.plugin.v2.DiagnosticIdResponse
+	(*ChannelStatsResponse)(nil),                // 120: mattermost.plugin.v2.ChannelStatsResponse
+	(*ChannelMembersListResponse)(nil),          // 121: mattermost.plugin.v2.ChannelMembersListResponse
+	(*UsersListResponse)(nil),                   // 122: mattermost.plugin.v2.UsersListResponse
 }
 var file_gateway_proto_depIdxs = []int32{
 	0,   // 0: mattermost.plugin.v2.CoreGatewayService.RegisterReplica:input_type -> mattermost.plugin.v2.RegisterReplicaRequest
@@ -321,82 +347,102 @@ var file_gateway_proto_depIdxs = []int32{
 	67,  // 71: mattermost.plugin.v2.CoreGatewayService.UpsertPropertyValue:input_type -> mattermost.plugin.v2.UpsertPropertyValueRequest
 	68,  // 72: mattermost.plugin.v2.CoreGatewayService.UpsertPropertyValues:input_type -> mattermost.plugin.v2.UpsertPropertyValuesRequest
 	69,  // 73: mattermost.plugin.v2.CoreGatewayService.DeletePropertyValue:input_type -> mattermost.plugin.v2.DeletePropertyValueRequest
-	70,  // 74: mattermost.plugin.v2.CoreGatewayService.RegisterReplica:output_type -> mattermost.plugin.v2.RegisterReplicaResponse
-	71,  // 75: mattermost.plugin.v2.CoreGatewayService.GetOwnPluginConfig:output_type -> mattermost.plugin.v2.GetOwnPluginConfigResponse
-	72,  // 76: mattermost.plugin.v2.CoreGatewayService.GetConfig:output_type -> mattermost.plugin.v2.SiteConfigResponse
-	73,  // 77: mattermost.plugin.v2.CoreGatewayService.SavePluginConfig:output_type -> mattermost.plugin.v2.EmptyResponse
-	74,  // 78: mattermost.plugin.v2.CoreGatewayService.GetLicense:output_type -> mattermost.plugin.v2.LicenseResponse
-	75,  // 79: mattermost.plugin.v2.CoreGatewayService.GetServerVersion:output_type -> mattermost.plugin.v2.ServerVersionResponse
-	76,  // 80: mattermost.plugin.v2.CoreGatewayService.GetPost:output_type -> mattermost.plugin.v2.PostResponse
-	76,  // 81: mattermost.plugin.v2.CoreGatewayService.CreatePost:output_type -> mattermost.plugin.v2.PostResponse
-	76,  // 82: mattermost.plugin.v2.CoreGatewayService.UpdatePost:output_type -> mattermost.plugin.v2.PostResponse
-	73,  // 83: mattermost.plugin.v2.CoreGatewayService.DeletePost:output_type -> mattermost.plugin.v2.EmptyResponse
-	77,  // 84: mattermost.plugin.v2.CoreGatewayService.GetPostsSince:output_type -> mattermost.plugin.v2.PostsListResponse
-	77,  // 85: mattermost.plugin.v2.CoreGatewayService.GetPostThread:output_type -> mattermost.plugin.v2.PostsListResponse
-	77,  // 86: mattermost.plugin.v2.CoreGatewayService.GetPostsForChannel:output_type -> mattermost.plugin.v2.PostsListResponse
-	76,  // 87: mattermost.plugin.v2.CoreGatewayService.SendEphemeralPost:output_type -> mattermost.plugin.v2.PostResponse
-	77,  // 88: mattermost.plugin.v2.CoreGatewayService.PostsQueryByProp:output_type -> mattermost.plugin.v2.PostsListResponse
-	78,  // 89: mattermost.plugin.v2.CoreGatewayService.GetChannel:output_type -> mattermost.plugin.v2.ChannelResponse
-	79,  // 90: mattermost.plugin.v2.CoreGatewayService.GetChannelMember:output_type -> mattermost.plugin.v2.ChannelMemberResponse
-	78,  // 91: mattermost.plugin.v2.CoreGatewayService.GetDirectChannel:output_type -> mattermost.plugin.v2.ChannelResponse
-	80,  // 92: mattermost.plugin.v2.CoreGatewayService.GetChannelsForTeamForUser:output_type -> mattermost.plugin.v2.ChannelsListResponse
-	81,  // 93: mattermost.plugin.v2.CoreGatewayService.ChannelsGetAdmins:output_type -> mattermost.plugin.v2.UserIDsResponse
-	82,  // 94: mattermost.plugin.v2.CoreGatewayService.ChannelsGetSchemeRoles:output_type -> mattermost.plugin.v2.SchemeRolesResponse
-	83,  // 95: mattermost.plugin.v2.CoreGatewayService.GetUser:output_type -> mattermost.plugin.v2.UserResponse
-	83,  // 96: mattermost.plugin.v2.CoreGatewayService.GetUserByUsername:output_type -> mattermost.plugin.v2.UserResponse
-	83,  // 97: mattermost.plugin.v2.CoreGatewayService.UpdateUser:output_type -> mattermost.plugin.v2.UserResponse
-	73,  // 98: mattermost.plugin.v2.CoreGatewayService.OpenInteractiveDialog:output_type -> mattermost.plugin.v2.EmptyResponse
-	73,  // 99: mattermost.plugin.v2.CoreGatewayService.LogAuditRec:output_type -> mattermost.plugin.v2.EmptyResponse
-	73,  // 100: mattermost.plugin.v2.CoreGatewayService.RegisterChannelGuard:output_type -> mattermost.plugin.v2.EmptyResponse
-	73,  // 101: mattermost.plugin.v2.CoreGatewayService.UnregisterChannelGuard:output_type -> mattermost.plugin.v2.EmptyResponse
-	84,  // 102: mattermost.plugin.v2.CoreGatewayService.HasPermissionToFileAction:output_type -> mattermost.plugin.v2.PermissionResponse
-	84,  // 103: mattermost.plugin.v2.CoreGatewayService.HasPermissionToChannelAction:output_type -> mattermost.plugin.v2.PermissionResponse
-	85,  // 104: mattermost.plugin.v2.CoreGatewayService.GetTeam:output_type -> mattermost.plugin.v2.TeamResponse
-	86,  // 105: mattermost.plugin.v2.CoreGatewayService.GetTeamsForUser:output_type -> mattermost.plugin.v2.TeamsListResponse
-	84,  // 106: mattermost.plugin.v2.CoreGatewayService.HasPermissionToChannel:output_type -> mattermost.plugin.v2.PermissionResponse
-	84,  // 107: mattermost.plugin.v2.CoreGatewayService.HasPermissionToTeam:output_type -> mattermost.plugin.v2.PermissionResponse
-	87,  // 108: mattermost.plugin.v2.CoreGatewayService.EnsureBotUser:output_type -> mattermost.plugin.v2.EnsureBotUserResponse
-	73,  // 109: mattermost.plugin.v2.CoreGatewayService.SetProfileImage:output_type -> mattermost.plugin.v2.EmptyResponse
-	73,  // 110: mattermost.plugin.v2.CoreGatewayService.PublishWebSocketEvent:output_type -> mattermost.plugin.v2.EmptyResponse
-	88,  // 111: mattermost.plugin.v2.CoreGatewayService.GetReactions:output_type -> mattermost.plugin.v2.ReactionsListResponse
-	89,  // 112: mattermost.plugin.v2.CoreGatewayService.AddReaction:output_type -> mattermost.plugin.v2.ReactionResponse
-	90,  // 113: mattermost.plugin.v2.CoreGatewayService.ClusterListNodes:output_type -> mattermost.plugin.v2.ClusterNodesResponse
-	91,  // 114: mattermost.plugin.v2.CoreGatewayService.BroadcastReplicaEvent:output_type -> mattermost.plugin.v2.ReplicaEventAck
-	92,  // 115: mattermost.plugin.v2.CoreGatewayService.GetFileInfo:output_type -> mattermost.plugin.v2.FileInfoResponse
-	93,  // 116: mattermost.plugin.v2.CoreGatewayService.GetFile:output_type -> mattermost.plugin.v2.GetFileResponse
-	92,  // 117: mattermost.plugin.v2.CoreGatewayService.UploadFile:output_type -> mattermost.plugin.v2.FileInfoResponse
-	73,  // 118: mattermost.plugin.v2.CoreGatewayService.FilesAttachToPost:output_type -> mattermost.plugin.v2.EmptyResponse
-	94,  // 119: mattermost.plugin.v2.CoreGatewayService.FilesWritePrefix:output_type -> mattermost.plugin.v2.FilesWritePrefixResponse
-	95,  // 120: mattermost.plugin.v2.CoreGatewayService.FilesReadContent:output_type -> mattermost.plugin.v2.FileContentChunk
-	73,  // 121: mattermost.plugin.v2.CoreGatewayService.RegisterCommand:output_type -> mattermost.plugin.v2.EmptyResponse
-	73,  // 122: mattermost.plugin.v2.CoreGatewayService.UnregisterCommand:output_type -> mattermost.plugin.v2.EmptyResponse
-	96,  // 123: mattermost.plugin.v2.CoreGatewayService.UpdateHookFilter:output_type -> mattermost.plugin.v2.UpdateHookFilterResponse
-	97,  // 124: mattermost.plugin.v2.CoreGatewayService.CacheGet:output_type -> mattermost.plugin.v2.CacheGetResponse
-	73,  // 125: mattermost.plugin.v2.CoreGatewayService.CacheSet:output_type -> mattermost.plugin.v2.EmptyResponse
-	73,  // 126: mattermost.plugin.v2.CoreGatewayService.CacheDelete:output_type -> mattermost.plugin.v2.EmptyResponse
-	98,  // 127: mattermost.plugin.v2.CoreGatewayService.CacheIncrWithTTL:output_type -> mattermost.plugin.v2.CacheIncrWithTTLResponse
-	99,  // 128: mattermost.plugin.v2.CoreGatewayService.KVGet:output_type -> mattermost.plugin.v2.KVGetResponse
-	73,  // 129: mattermost.plugin.v2.CoreGatewayService.KVSet:output_type -> mattermost.plugin.v2.EmptyResponse
-	100, // 130: mattermost.plugin.v2.CoreGatewayService.KVCompareAndSet:output_type -> mattermost.plugin.v2.KVCompareAndSetResponse
-	73,  // 131: mattermost.plugin.v2.CoreGatewayService.KVDelete:output_type -> mattermost.plugin.v2.EmptyResponse
-	101, // 132: mattermost.plugin.v2.CoreGatewayService.KVList:output_type -> mattermost.plugin.v2.KVListResponse
-	102, // 133: mattermost.plugin.v2.CoreGatewayService.LeaseAcquire:output_type -> mattermost.plugin.v2.LeaseResponse
-	102, // 134: mattermost.plugin.v2.CoreGatewayService.LeaseRenew:output_type -> mattermost.plugin.v2.LeaseResponse
-	73,  // 135: mattermost.plugin.v2.CoreGatewayService.LeaseRelease:output_type -> mattermost.plugin.v2.EmptyResponse
-	73,  // 136: mattermost.plugin.v2.CoreGatewayService.RecordPostDeliveryToPlugins:output_type -> mattermost.plugin.v2.EmptyResponse
-	103, // 137: mattermost.plugin.v2.CoreGatewayService.GetPropertyGroup:output_type -> mattermost.plugin.v2.PropertyGroupResponse
-	104, // 138: mattermost.plugin.v2.CoreGatewayService.GetPropertyField:output_type -> mattermost.plugin.v2.PropertyFieldResponse
-	104, // 139: mattermost.plugin.v2.CoreGatewayService.CreatePropertyField:output_type -> mattermost.plugin.v2.PropertyFieldResponse
-	104, // 140: mattermost.plugin.v2.CoreGatewayService.UpdatePropertyField:output_type -> mattermost.plugin.v2.PropertyFieldResponse
-	73,  // 141: mattermost.plugin.v2.CoreGatewayService.DeletePropertyField:output_type -> mattermost.plugin.v2.EmptyResponse
-	105, // 142: mattermost.plugin.v2.CoreGatewayService.SearchPropertyFields:output_type -> mattermost.plugin.v2.PropertyFieldsListResponse
-	106, // 143: mattermost.plugin.v2.CoreGatewayService.GetPropertyFieldOptions:output_type -> mattermost.plugin.v2.PropertyFieldOptionsResponse
-	107, // 144: mattermost.plugin.v2.CoreGatewayService.SearchPropertyValues:output_type -> mattermost.plugin.v2.PropertyValuesListResponse
-	108, // 145: mattermost.plugin.v2.CoreGatewayService.UpsertPropertyValue:output_type -> mattermost.plugin.v2.PropertyValueResponse
-	107, // 146: mattermost.plugin.v2.CoreGatewayService.UpsertPropertyValues:output_type -> mattermost.plugin.v2.PropertyValuesListResponse
-	73,  // 147: mattermost.plugin.v2.CoreGatewayService.DeletePropertyValue:output_type -> mattermost.plugin.v2.EmptyResponse
-	74,  // [74:148] is the sub-list for method output_type
-	0,   // [0:74] is the sub-list for method input_type
+	70,  // 74: mattermost.plugin.v2.CoreGatewayService.GetPluginStatus:input_type -> mattermost.plugin.v2.GetPluginStatusRequest
+	71,  // 75: mattermost.plugin.v2.CoreGatewayService.DisablePlugin:input_type -> mattermost.plugin.v2.DisablePluginRequest
+	72,  // 76: mattermost.plugin.v2.CoreGatewayService.HasPermissionTo:input_type -> mattermost.plugin.v2.HasPermissionToRequest
+	2,   // 77: mattermost.plugin.v2.CoreGatewayService.GetDiagnosticId:input_type -> mattermost.plugin.v2.EmptyRequest
+	73,  // 78: mattermost.plugin.v2.CoreGatewayService.GetChannelStats:input_type -> mattermost.plugin.v2.GetChannelStatsRequest
+	74,  // 79: mattermost.plugin.v2.CoreGatewayService.GetChannelByNameForTeamName:input_type -> mattermost.plugin.v2.GetChannelByNameForTeamNameRequest
+	75,  // 80: mattermost.plugin.v2.CoreGatewayService.GetChannelMembers:input_type -> mattermost.plugin.v2.GetChannelMembersRequest
+	76,  // 81: mattermost.plugin.v2.CoreGatewayService.GetUsers:input_type -> mattermost.plugin.v2.GetUsersRequest
+	77,  // 82: mattermost.plugin.v2.CoreGatewayService.GetUsersInChannel:input_type -> mattermost.plugin.v2.GetUsersInChannelRequest
+	78,  // 83: mattermost.plugin.v2.CoreGatewayService.DeleteEphemeralPost:input_type -> mattermost.plugin.v2.DeleteEphemeralPostRequest
+	79,  // 84: mattermost.plugin.v2.CoreGatewayService.RegisterReplica:output_type -> mattermost.plugin.v2.RegisterReplicaResponse
+	80,  // 85: mattermost.plugin.v2.CoreGatewayService.GetOwnPluginConfig:output_type -> mattermost.plugin.v2.GetOwnPluginConfigResponse
+	81,  // 86: mattermost.plugin.v2.CoreGatewayService.GetConfig:output_type -> mattermost.plugin.v2.SiteConfigResponse
+	82,  // 87: mattermost.plugin.v2.CoreGatewayService.SavePluginConfig:output_type -> mattermost.plugin.v2.EmptyResponse
+	83,  // 88: mattermost.plugin.v2.CoreGatewayService.GetLicense:output_type -> mattermost.plugin.v2.LicenseResponse
+	84,  // 89: mattermost.plugin.v2.CoreGatewayService.GetServerVersion:output_type -> mattermost.plugin.v2.ServerVersionResponse
+	85,  // 90: mattermost.plugin.v2.CoreGatewayService.GetPost:output_type -> mattermost.plugin.v2.PostResponse
+	85,  // 91: mattermost.plugin.v2.CoreGatewayService.CreatePost:output_type -> mattermost.plugin.v2.PostResponse
+	85,  // 92: mattermost.plugin.v2.CoreGatewayService.UpdatePost:output_type -> mattermost.plugin.v2.PostResponse
+	82,  // 93: mattermost.plugin.v2.CoreGatewayService.DeletePost:output_type -> mattermost.plugin.v2.EmptyResponse
+	86,  // 94: mattermost.plugin.v2.CoreGatewayService.GetPostsSince:output_type -> mattermost.plugin.v2.PostsListResponse
+	86,  // 95: mattermost.plugin.v2.CoreGatewayService.GetPostThread:output_type -> mattermost.plugin.v2.PostsListResponse
+	86,  // 96: mattermost.plugin.v2.CoreGatewayService.GetPostsForChannel:output_type -> mattermost.plugin.v2.PostsListResponse
+	85,  // 97: mattermost.plugin.v2.CoreGatewayService.SendEphemeralPost:output_type -> mattermost.plugin.v2.PostResponse
+	86,  // 98: mattermost.plugin.v2.CoreGatewayService.PostsQueryByProp:output_type -> mattermost.plugin.v2.PostsListResponse
+	87,  // 99: mattermost.plugin.v2.CoreGatewayService.GetChannel:output_type -> mattermost.plugin.v2.ChannelResponse
+	88,  // 100: mattermost.plugin.v2.CoreGatewayService.GetChannelMember:output_type -> mattermost.plugin.v2.ChannelMemberResponse
+	87,  // 101: mattermost.plugin.v2.CoreGatewayService.GetDirectChannel:output_type -> mattermost.plugin.v2.ChannelResponse
+	89,  // 102: mattermost.plugin.v2.CoreGatewayService.GetChannelsForTeamForUser:output_type -> mattermost.plugin.v2.ChannelsListResponse
+	90,  // 103: mattermost.plugin.v2.CoreGatewayService.ChannelsGetAdmins:output_type -> mattermost.plugin.v2.UserIDsResponse
+	91,  // 104: mattermost.plugin.v2.CoreGatewayService.ChannelsGetSchemeRoles:output_type -> mattermost.plugin.v2.SchemeRolesResponse
+	92,  // 105: mattermost.plugin.v2.CoreGatewayService.GetUser:output_type -> mattermost.plugin.v2.UserResponse
+	92,  // 106: mattermost.plugin.v2.CoreGatewayService.GetUserByUsername:output_type -> mattermost.plugin.v2.UserResponse
+	92,  // 107: mattermost.plugin.v2.CoreGatewayService.UpdateUser:output_type -> mattermost.plugin.v2.UserResponse
+	82,  // 108: mattermost.plugin.v2.CoreGatewayService.OpenInteractiveDialog:output_type -> mattermost.plugin.v2.EmptyResponse
+	82,  // 109: mattermost.plugin.v2.CoreGatewayService.LogAuditRec:output_type -> mattermost.plugin.v2.EmptyResponse
+	82,  // 110: mattermost.plugin.v2.CoreGatewayService.RegisterChannelGuard:output_type -> mattermost.plugin.v2.EmptyResponse
+	82,  // 111: mattermost.plugin.v2.CoreGatewayService.UnregisterChannelGuard:output_type -> mattermost.plugin.v2.EmptyResponse
+	93,  // 112: mattermost.plugin.v2.CoreGatewayService.HasPermissionToFileAction:output_type -> mattermost.plugin.v2.PermissionResponse
+	93,  // 113: mattermost.plugin.v2.CoreGatewayService.HasPermissionToChannelAction:output_type -> mattermost.plugin.v2.PermissionResponse
+	94,  // 114: mattermost.plugin.v2.CoreGatewayService.GetTeam:output_type -> mattermost.plugin.v2.TeamResponse
+	95,  // 115: mattermost.plugin.v2.CoreGatewayService.GetTeamsForUser:output_type -> mattermost.plugin.v2.TeamsListResponse
+	93,  // 116: mattermost.plugin.v2.CoreGatewayService.HasPermissionToChannel:output_type -> mattermost.plugin.v2.PermissionResponse
+	93,  // 117: mattermost.plugin.v2.CoreGatewayService.HasPermissionToTeam:output_type -> mattermost.plugin.v2.PermissionResponse
+	96,  // 118: mattermost.plugin.v2.CoreGatewayService.EnsureBotUser:output_type -> mattermost.plugin.v2.EnsureBotUserResponse
+	82,  // 119: mattermost.plugin.v2.CoreGatewayService.SetProfileImage:output_type -> mattermost.plugin.v2.EmptyResponse
+	82,  // 120: mattermost.plugin.v2.CoreGatewayService.PublishWebSocketEvent:output_type -> mattermost.plugin.v2.EmptyResponse
+	97,  // 121: mattermost.plugin.v2.CoreGatewayService.GetReactions:output_type -> mattermost.plugin.v2.ReactionsListResponse
+	98,  // 122: mattermost.plugin.v2.CoreGatewayService.AddReaction:output_type -> mattermost.plugin.v2.ReactionResponse
+	99,  // 123: mattermost.plugin.v2.CoreGatewayService.ClusterListNodes:output_type -> mattermost.plugin.v2.ClusterNodesResponse
+	100, // 124: mattermost.plugin.v2.CoreGatewayService.BroadcastReplicaEvent:output_type -> mattermost.plugin.v2.ReplicaEventAck
+	101, // 125: mattermost.plugin.v2.CoreGatewayService.GetFileInfo:output_type -> mattermost.plugin.v2.FileInfoResponse
+	102, // 126: mattermost.plugin.v2.CoreGatewayService.GetFile:output_type -> mattermost.plugin.v2.GetFileResponse
+	101, // 127: mattermost.plugin.v2.CoreGatewayService.UploadFile:output_type -> mattermost.plugin.v2.FileInfoResponse
+	82,  // 128: mattermost.plugin.v2.CoreGatewayService.FilesAttachToPost:output_type -> mattermost.plugin.v2.EmptyResponse
+	103, // 129: mattermost.plugin.v2.CoreGatewayService.FilesWritePrefix:output_type -> mattermost.plugin.v2.FilesWritePrefixResponse
+	104, // 130: mattermost.plugin.v2.CoreGatewayService.FilesReadContent:output_type -> mattermost.plugin.v2.FileContentChunk
+	82,  // 131: mattermost.plugin.v2.CoreGatewayService.RegisterCommand:output_type -> mattermost.plugin.v2.EmptyResponse
+	82,  // 132: mattermost.plugin.v2.CoreGatewayService.UnregisterCommand:output_type -> mattermost.plugin.v2.EmptyResponse
+	105, // 133: mattermost.plugin.v2.CoreGatewayService.UpdateHookFilter:output_type -> mattermost.plugin.v2.UpdateHookFilterResponse
+	106, // 134: mattermost.plugin.v2.CoreGatewayService.CacheGet:output_type -> mattermost.plugin.v2.CacheGetResponse
+	82,  // 135: mattermost.plugin.v2.CoreGatewayService.CacheSet:output_type -> mattermost.plugin.v2.EmptyResponse
+	82,  // 136: mattermost.plugin.v2.CoreGatewayService.CacheDelete:output_type -> mattermost.plugin.v2.EmptyResponse
+	107, // 137: mattermost.plugin.v2.CoreGatewayService.CacheIncrWithTTL:output_type -> mattermost.plugin.v2.CacheIncrWithTTLResponse
+	108, // 138: mattermost.plugin.v2.CoreGatewayService.KVGet:output_type -> mattermost.plugin.v2.KVGetResponse
+	82,  // 139: mattermost.plugin.v2.CoreGatewayService.KVSet:output_type -> mattermost.plugin.v2.EmptyResponse
+	109, // 140: mattermost.plugin.v2.CoreGatewayService.KVCompareAndSet:output_type -> mattermost.plugin.v2.KVCompareAndSetResponse
+	82,  // 141: mattermost.plugin.v2.CoreGatewayService.KVDelete:output_type -> mattermost.plugin.v2.EmptyResponse
+	110, // 142: mattermost.plugin.v2.CoreGatewayService.KVList:output_type -> mattermost.plugin.v2.KVListResponse
+	111, // 143: mattermost.plugin.v2.CoreGatewayService.LeaseAcquire:output_type -> mattermost.plugin.v2.LeaseResponse
+	111, // 144: mattermost.plugin.v2.CoreGatewayService.LeaseRenew:output_type -> mattermost.plugin.v2.LeaseResponse
+	82,  // 145: mattermost.plugin.v2.CoreGatewayService.LeaseRelease:output_type -> mattermost.plugin.v2.EmptyResponse
+	82,  // 146: mattermost.plugin.v2.CoreGatewayService.RecordPostDeliveryToPlugins:output_type -> mattermost.plugin.v2.EmptyResponse
+	112, // 147: mattermost.plugin.v2.CoreGatewayService.GetPropertyGroup:output_type -> mattermost.plugin.v2.PropertyGroupResponse
+	113, // 148: mattermost.plugin.v2.CoreGatewayService.GetPropertyField:output_type -> mattermost.plugin.v2.PropertyFieldResponse
+	113, // 149: mattermost.plugin.v2.CoreGatewayService.CreatePropertyField:output_type -> mattermost.plugin.v2.PropertyFieldResponse
+	113, // 150: mattermost.plugin.v2.CoreGatewayService.UpdatePropertyField:output_type -> mattermost.plugin.v2.PropertyFieldResponse
+	82,  // 151: mattermost.plugin.v2.CoreGatewayService.DeletePropertyField:output_type -> mattermost.plugin.v2.EmptyResponse
+	114, // 152: mattermost.plugin.v2.CoreGatewayService.SearchPropertyFields:output_type -> mattermost.plugin.v2.PropertyFieldsListResponse
+	115, // 153: mattermost.plugin.v2.CoreGatewayService.GetPropertyFieldOptions:output_type -> mattermost.plugin.v2.PropertyFieldOptionsResponse
+	116, // 154: mattermost.plugin.v2.CoreGatewayService.SearchPropertyValues:output_type -> mattermost.plugin.v2.PropertyValuesListResponse
+	117, // 155: mattermost.plugin.v2.CoreGatewayService.UpsertPropertyValue:output_type -> mattermost.plugin.v2.PropertyValueResponse
+	116, // 156: mattermost.plugin.v2.CoreGatewayService.UpsertPropertyValues:output_type -> mattermost.plugin.v2.PropertyValuesListResponse
+	82,  // 157: mattermost.plugin.v2.CoreGatewayService.DeletePropertyValue:output_type -> mattermost.plugin.v2.EmptyResponse
+	118, // 158: mattermost.plugin.v2.CoreGatewayService.GetPluginStatus:output_type -> mattermost.plugin.v2.PluginStatusResponse
+	82,  // 159: mattermost.plugin.v2.CoreGatewayService.DisablePlugin:output_type -> mattermost.plugin.v2.EmptyResponse
+	93,  // 160: mattermost.plugin.v2.CoreGatewayService.HasPermissionTo:output_type -> mattermost.plugin.v2.PermissionResponse
+	119, // 161: mattermost.plugin.v2.CoreGatewayService.GetDiagnosticId:output_type -> mattermost.plugin.v2.DiagnosticIdResponse
+	120, // 162: mattermost.plugin.v2.CoreGatewayService.GetChannelStats:output_type -> mattermost.plugin.v2.ChannelStatsResponse
+	87,  // 163: mattermost.plugin.v2.CoreGatewayService.GetChannelByNameForTeamName:output_type -> mattermost.plugin.v2.ChannelResponse
+	121, // 164: mattermost.plugin.v2.CoreGatewayService.GetChannelMembers:output_type -> mattermost.plugin.v2.ChannelMembersListResponse
+	122, // 165: mattermost.plugin.v2.CoreGatewayService.GetUsers:output_type -> mattermost.plugin.v2.UsersListResponse
+	122, // 166: mattermost.plugin.v2.CoreGatewayService.GetUsersInChannel:output_type -> mattermost.plugin.v2.UsersListResponse
+	82,  // 167: mattermost.plugin.v2.CoreGatewayService.DeleteEphemeralPost:output_type -> mattermost.plugin.v2.EmptyResponse
+	84,  // [84:168] is the sub-list for method output_type
+	0,   // [0:84] is the sub-list for method input_type
 	0,   // [0:0] is the sub-list for extension type_name
 	0,   // [0:0] is the sub-list for extension extendee
 	0,   // [0:0] is the sub-list for field type_name

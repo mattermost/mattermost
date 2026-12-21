@@ -236,10 +236,17 @@ type Team struct {
 }
 
 type SiteConfig struct {
-	SiteURL               string `json:"site_url"`
-	MaxFileSize           int64  `json:"max_file_size,omitempty"`
-	EnableFileAttachments bool   `json:"enable_file_attachments,omitempty"`
-	ChimeraOAuthProxyURL  string `json:"chimera_oauth_proxy_url,omitempty"`
+	SiteURL                    string `json:"site_url"`
+	MaxFileSize                int64  `json:"max_file_size,omitempty"`
+	EnableFileAttachments      bool   `json:"enable_file_attachments,omitempty"`
+	ChimeraOAuthProxyURL       string `json:"chimera_oauth_proxy_url,omitempty"`
+	SiteName                   string `json:"site_name,omitempty"`
+	DefaultClientLocale        string `json:"default_client_locale,omitempty"`
+	EnableCustomEmoji          bool   `json:"enable_custom_emoji,omitempty"`
+	EnableLinkPreviews         bool   `json:"enable_link_previews,omitempty"`
+	EnablePostUsernameOverride bool   `json:"enable_post_username_override,omitempty"`
+	EnablePostIconOverride     bool   `json:"enable_post_icon_override,omitempty"`
+	EnableUserAccessTokens     bool   `json:"enable_user_access_tokens,omitempty"`
 }
 
 type License struct {
@@ -484,10 +491,17 @@ func (c *GatewayClient) GetConfig(ctx context.Context) (*SiteConfig, error) {
 		return nil, mapGRPCError(err)
 	}
 	return &SiteConfig{
-		SiteURL:               resp.GetSiteUrl(),
-		MaxFileSize:           resp.GetMaxFileSize(),
-		EnableFileAttachments: resp.GetEnableFileAttachments(),
-		ChimeraOAuthProxyURL:  resp.GetChimeraOauthProxyUrl(),
+		SiteURL:                    resp.GetSiteUrl(),
+		MaxFileSize:                resp.GetMaxFileSize(),
+		EnableFileAttachments:      resp.GetEnableFileAttachments(),
+		ChimeraOAuthProxyURL:       resp.GetChimeraOauthProxyUrl(),
+		SiteName:                   resp.GetSiteName(),
+		DefaultClientLocale:        resp.GetDefaultClientLocale(),
+		EnableCustomEmoji:          resp.GetEnableCustomEmoji(),
+		EnableLinkPreviews:         resp.GetEnableLinkPreviews(),
+		EnablePostUsernameOverride: resp.GetEnablePostUsernameOverride(),
+		EnablePostIconOverride:     resp.GetEnablePostIconOverride(),
+		EnableUserAccessTokens:     resp.GetEnableUserAccessTokens(),
 	}, nil
 }
 

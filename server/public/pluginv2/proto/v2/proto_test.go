@@ -82,10 +82,10 @@ func TestGRPCStubsRoundTripAndRequiredScopeExtension(t *testing.T) {
 		require.NotNil(t, desc)
 	}
 
-	// Verify CoreGatewayService has all 74 RPCs and every RPC declares required_scope.
+	// Verify CoreGatewayService has all 84 RPCs and every RPC declares required_scope.
 	svcDesc := File_gateway_proto.Services().ByName("CoreGatewayService")
 	require.NotNil(t, svcDesc)
-	require.Equal(t, 74, svcDesc.Methods().Len())
+	require.Equal(t, 84, svcDesc.Methods().Len())
 	for i := range svcDesc.Methods().Len() {
 		m := svcDesc.Methods().Get(i)
 		opts, ok := m.Options().(*descriptorpb.MethodOptions)

@@ -87,6 +87,11 @@ message ExecuteCommandRequest {
   string root_id = 6;
   string parent_id = 7;
   string site_url = 8;
+  string trigger_id = 9;
+  string session_id = 10;
+  string request_id = 11;
+  string source_ip = 12;
+  string user_agent = 13;
 }
 
 message ExecuteCommandResponse {

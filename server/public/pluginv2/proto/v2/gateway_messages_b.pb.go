@@ -3164,6 +3164,790 @@ func (x *FilesWritePrefixResponse) GetBytesWritten() int64 {
 	return 0
 }
 
+type GetPluginStatusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PluginId      string                 `protobuf:"bytes,1,opt,name=plugin_id,json=pluginId,proto3" json:"plugin_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPluginStatusRequest) Reset() {
+	*x = GetPluginStatusRequest{}
+	mi := &file_gateway_messages_b_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPluginStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPluginStatusRequest) ProtoMessage() {}
+
+func (x *GetPluginStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gateway_messages_b_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPluginStatusRequest.ProtoReflect.Descriptor instead.
+func (*GetPluginStatusRequest) Descriptor() ([]byte, []int) {
+	return file_gateway_messages_b_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *GetPluginStatusRequest) GetPluginId() string {
+	if x != nil {
+		return x.PluginId
+	}
+	return ""
+}
+
+type PluginStatusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PluginId      string                 `protobuf:"bytes,1,opt,name=plugin_id,json=pluginId,proto3" json:"plugin_id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Version       string                 `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
+	State         int32                  `protobuf:"varint,4,opt,name=state,proto3" json:"state,omitempty"`
+	ClusterId     string                 `protobuf:"bytes,5,opt,name=cluster_id,json=clusterId,proto3" json:"cluster_id,omitempty"`
+	IsActive      bool                   `protobuf:"varint,6,opt,name=is_active,json=isActive,proto3" json:"is_active,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PluginStatusResponse) Reset() {
+	*x = PluginStatusResponse{}
+	mi := &file_gateway_messages_b_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PluginStatusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PluginStatusResponse) ProtoMessage() {}
+
+func (x *PluginStatusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gateway_messages_b_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PluginStatusResponse.ProtoReflect.Descriptor instead.
+func (*PluginStatusResponse) Descriptor() ([]byte, []int) {
+	return file_gateway_messages_b_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *PluginStatusResponse) GetPluginId() string {
+	if x != nil {
+		return x.PluginId
+	}
+	return ""
+}
+
+func (x *PluginStatusResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PluginStatusResponse) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *PluginStatusResponse) GetState() int32 {
+	if x != nil {
+		return x.State
+	}
+	return 0
+}
+
+func (x *PluginStatusResponse) GetClusterId() string {
+	if x != nil {
+		return x.ClusterId
+	}
+	return ""
+}
+
+func (x *PluginStatusResponse) GetIsActive() bool {
+	if x != nil {
+		return x.IsActive
+	}
+	return false
+}
+
+type DisablePluginRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PluginId      string                 `protobuf:"bytes,1,opt,name=plugin_id,json=pluginId,proto3" json:"plugin_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DisablePluginRequest) Reset() {
+	*x = DisablePluginRequest{}
+	mi := &file_gateway_messages_b_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DisablePluginRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DisablePluginRequest) ProtoMessage() {}
+
+func (x *DisablePluginRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gateway_messages_b_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DisablePluginRequest.ProtoReflect.Descriptor instead.
+func (*DisablePluginRequest) Descriptor() ([]byte, []int) {
+	return file_gateway_messages_b_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *DisablePluginRequest) GetPluginId() string {
+	if x != nil {
+		return x.PluginId
+	}
+	return ""
+}
+
+type HasPermissionToRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	PermissionId  string                 `protobuf:"bytes,2,opt,name=permission_id,json=permissionId,proto3" json:"permission_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HasPermissionToRequest) Reset() {
+	*x = HasPermissionToRequest{}
+	mi := &file_gateway_messages_b_proto_msgTypes[58]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HasPermissionToRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HasPermissionToRequest) ProtoMessage() {}
+
+func (x *HasPermissionToRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gateway_messages_b_proto_msgTypes[58]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HasPermissionToRequest.ProtoReflect.Descriptor instead.
+func (*HasPermissionToRequest) Descriptor() ([]byte, []int) {
+	return file_gateway_messages_b_proto_rawDescGZIP(), []int{58}
+}
+
+func (x *HasPermissionToRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *HasPermissionToRequest) GetPermissionId() string {
+	if x != nil {
+		return x.PermissionId
+	}
+	return ""
+}
+
+type DiagnosticIdResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DiagnosticId  string                 `protobuf:"bytes,1,opt,name=diagnostic_id,json=diagnosticId,proto3" json:"diagnostic_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DiagnosticIdResponse) Reset() {
+	*x = DiagnosticIdResponse{}
+	mi := &file_gateway_messages_b_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DiagnosticIdResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DiagnosticIdResponse) ProtoMessage() {}
+
+func (x *DiagnosticIdResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gateway_messages_b_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DiagnosticIdResponse.ProtoReflect.Descriptor instead.
+func (*DiagnosticIdResponse) Descriptor() ([]byte, []int) {
+	return file_gateway_messages_b_proto_rawDescGZIP(), []int{59}
+}
+
+func (x *DiagnosticIdResponse) GetDiagnosticId() string {
+	if x != nil {
+		return x.DiagnosticId
+	}
+	return ""
+}
+
+type GetChannelStatsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ChannelId     string                 `protobuf:"bytes,1,opt,name=channel_id,json=channelId,proto3" json:"channel_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetChannelStatsRequest) Reset() {
+	*x = GetChannelStatsRequest{}
+	mi := &file_gateway_messages_b_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetChannelStatsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetChannelStatsRequest) ProtoMessage() {}
+
+func (x *GetChannelStatsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gateway_messages_b_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetChannelStatsRequest.ProtoReflect.Descriptor instead.
+func (*GetChannelStatsRequest) Descriptor() ([]byte, []int) {
+	return file_gateway_messages_b_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *GetChannelStatsRequest) GetChannelId() string {
+	if x != nil {
+		return x.ChannelId
+	}
+	return ""
+}
+
+type ChannelStatsResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ChannelId       string                 `protobuf:"bytes,1,opt,name=channel_id,json=channelId,proto3" json:"channel_id,omitempty"`
+	MemberCount     int64                  `protobuf:"varint,2,opt,name=member_count,json=memberCount,proto3" json:"member_count,omitempty"`
+	GuestCount      int64                  `protobuf:"varint,3,opt,name=guest_count,json=guestCount,proto3" json:"guest_count,omitempty"`
+	PinnedPostCount int64                  `protobuf:"varint,4,opt,name=pinned_post_count,json=pinnedPostCount,proto3" json:"pinned_post_count,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ChannelStatsResponse) Reset() {
+	*x = ChannelStatsResponse{}
+	mi := &file_gateway_messages_b_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChannelStatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChannelStatsResponse) ProtoMessage() {}
+
+func (x *ChannelStatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gateway_messages_b_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChannelStatsResponse.ProtoReflect.Descriptor instead.
+func (*ChannelStatsResponse) Descriptor() ([]byte, []int) {
+	return file_gateway_messages_b_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *ChannelStatsResponse) GetChannelId() string {
+	if x != nil {
+		return x.ChannelId
+	}
+	return ""
+}
+
+func (x *ChannelStatsResponse) GetMemberCount() int64 {
+	if x != nil {
+		return x.MemberCount
+	}
+	return 0
+}
+
+func (x *ChannelStatsResponse) GetGuestCount() int64 {
+	if x != nil {
+		return x.GuestCount
+	}
+	return 0
+}
+
+func (x *ChannelStatsResponse) GetPinnedPostCount() int64 {
+	if x != nil {
+		return x.PinnedPostCount
+	}
+	return 0
+}
+
+type GetChannelByNameForTeamNameRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	TeamName       string                 `protobuf:"bytes,1,opt,name=team_name,json=teamName,proto3" json:"team_name,omitempty"`
+	ChannelName    string                 `protobuf:"bytes,2,opt,name=channel_name,json=channelName,proto3" json:"channel_name,omitempty"`
+	IncludeDeleted bool                   `protobuf:"varint,3,opt,name=include_deleted,json=includeDeleted,proto3" json:"include_deleted,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *GetChannelByNameForTeamNameRequest) Reset() {
+	*x = GetChannelByNameForTeamNameRequest{}
+	mi := &file_gateway_messages_b_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetChannelByNameForTeamNameRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetChannelByNameForTeamNameRequest) ProtoMessage() {}
+
+func (x *GetChannelByNameForTeamNameRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gateway_messages_b_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetChannelByNameForTeamNameRequest.ProtoReflect.Descriptor instead.
+func (*GetChannelByNameForTeamNameRequest) Descriptor() ([]byte, []int) {
+	return file_gateway_messages_b_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *GetChannelByNameForTeamNameRequest) GetTeamName() string {
+	if x != nil {
+		return x.TeamName
+	}
+	return ""
+}
+
+func (x *GetChannelByNameForTeamNameRequest) GetChannelName() string {
+	if x != nil {
+		return x.ChannelName
+	}
+	return ""
+}
+
+func (x *GetChannelByNameForTeamNameRequest) GetIncludeDeleted() bool {
+	if x != nil {
+		return x.IncludeDeleted
+	}
+	return false
+}
+
+type GetChannelMembersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ChannelId     string                 `protobuf:"bytes,1,opt,name=channel_id,json=channelId,proto3" json:"channel_id,omitempty"`
+	Page          int32                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
+	PerPage       int32                  `protobuf:"varint,3,opt,name=per_page,json=perPage,proto3" json:"per_page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetChannelMembersRequest) Reset() {
+	*x = GetChannelMembersRequest{}
+	mi := &file_gateway_messages_b_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetChannelMembersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetChannelMembersRequest) ProtoMessage() {}
+
+func (x *GetChannelMembersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gateway_messages_b_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetChannelMembersRequest.ProtoReflect.Descriptor instead.
+func (*GetChannelMembersRequest) Descriptor() ([]byte, []int) {
+	return file_gateway_messages_b_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *GetChannelMembersRequest) GetChannelId() string {
+	if x != nil {
+		return x.ChannelId
+	}
+	return ""
+}
+
+func (x *GetChannelMembersRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *GetChannelMembersRequest) GetPerPage() int32 {
+	if x != nil {
+		return x.PerPage
+	}
+	return 0
+}
+
+type ChannelMembersListResponse struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Members       []*ChannelMemberResponse `protobuf:"bytes,1,rep,name=members,proto3" json:"members,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChannelMembersListResponse) Reset() {
+	*x = ChannelMembersListResponse{}
+	mi := &file_gateway_messages_b_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChannelMembersListResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChannelMembersListResponse) ProtoMessage() {}
+
+func (x *ChannelMembersListResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gateway_messages_b_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChannelMembersListResponse.ProtoReflect.Descriptor instead.
+func (*ChannelMembersListResponse) Descriptor() ([]byte, []int) {
+	return file_gateway_messages_b_proto_rawDescGZIP(), []int{64}
+}
+
+func (x *ChannelMembersListResponse) GetMembers() []*ChannelMemberResponse {
+	if x != nil {
+		return x.Members
+	}
+	return nil
+}
+
+type GetUsersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Page          int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
+	PerPage       int32                  `protobuf:"varint,2,opt,name=per_page,json=perPage,proto3" json:"per_page,omitempty"`
+	Active        bool                   `protobuf:"varint,3,opt,name=active,proto3" json:"active,omitempty"`
+	Inactive      bool                   `protobuf:"varint,4,opt,name=inactive,proto3" json:"inactive,omitempty"`
+	Role          string                 `protobuf:"bytes,5,opt,name=role,proto3" json:"role,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUsersRequest) Reset() {
+	*x = GetUsersRequest{}
+	mi := &file_gateway_messages_b_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUsersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUsersRequest) ProtoMessage() {}
+
+func (x *GetUsersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gateway_messages_b_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUsersRequest.ProtoReflect.Descriptor instead.
+func (*GetUsersRequest) Descriptor() ([]byte, []int) {
+	return file_gateway_messages_b_proto_rawDescGZIP(), []int{65}
+}
+
+func (x *GetUsersRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *GetUsersRequest) GetPerPage() int32 {
+	if x != nil {
+		return x.PerPage
+	}
+	return 0
+}
+
+func (x *GetUsersRequest) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+func (x *GetUsersRequest) GetInactive() bool {
+	if x != nil {
+		return x.Inactive
+	}
+	return false
+}
+
+func (x *GetUsersRequest) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
+type GetUsersInChannelRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ChannelId     string                 `protobuf:"bytes,1,opt,name=channel_id,json=channelId,proto3" json:"channel_id,omitempty"`
+	SortBy        string                 `protobuf:"bytes,2,opt,name=sort_by,json=sortBy,proto3" json:"sort_by,omitempty"`
+	Page          int32                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
+	PerPage       int32                  `protobuf:"varint,4,opt,name=per_page,json=perPage,proto3" json:"per_page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUsersInChannelRequest) Reset() {
+	*x = GetUsersInChannelRequest{}
+	mi := &file_gateway_messages_b_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUsersInChannelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUsersInChannelRequest) ProtoMessage() {}
+
+func (x *GetUsersInChannelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gateway_messages_b_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUsersInChannelRequest.ProtoReflect.Descriptor instead.
+func (*GetUsersInChannelRequest) Descriptor() ([]byte, []int) {
+	return file_gateway_messages_b_proto_rawDescGZIP(), []int{66}
+}
+
+func (x *GetUsersInChannelRequest) GetChannelId() string {
+	if x != nil {
+		return x.ChannelId
+	}
+	return ""
+}
+
+func (x *GetUsersInChannelRequest) GetSortBy() string {
+	if x != nil {
+		return x.SortBy
+	}
+	return ""
+}
+
+func (x *GetUsersInChannelRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *GetUsersInChannelRequest) GetPerPage() int32 {
+	if x != nil {
+		return x.PerPage
+	}
+	return 0
+}
+
+type UsersListResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Users         []*UserResponse        `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UsersListResponse) Reset() {
+	*x = UsersListResponse{}
+	mi := &file_gateway_messages_b_proto_msgTypes[67]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UsersListResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UsersListResponse) ProtoMessage() {}
+
+func (x *UsersListResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gateway_messages_b_proto_msgTypes[67]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UsersListResponse.ProtoReflect.Descriptor instead.
+func (*UsersListResponse) Descriptor() ([]byte, []int) {
+	return file_gateway_messages_b_proto_rawDescGZIP(), []int{67}
+}
+
+func (x *UsersListResponse) GetUsers() []*UserResponse {
+	if x != nil {
+		return x.Users
+	}
+	return nil
+}
+
+type DeleteEphemeralPostRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	PostId        string                 `protobuf:"bytes,2,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteEphemeralPostRequest) Reset() {
+	*x = DeleteEphemeralPostRequest{}
+	mi := &file_gateway_messages_b_proto_msgTypes[68]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteEphemeralPostRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteEphemeralPostRequest) ProtoMessage() {}
+
+func (x *DeleteEphemeralPostRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gateway_messages_b_proto_msgTypes[68]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteEphemeralPostRequest.ProtoReflect.Descriptor instead.
+func (*DeleteEphemeralPostRequest) Descriptor() ([]byte, []int) {
+	return file_gateway_messages_b_proto_rawDescGZIP(), []int{68}
+}
+
+func (x *DeleteEphemeralPostRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *DeleteEphemeralPostRequest) GetPostId() string {
+	if x != nil {
+		return x.PostId
+	}
+	return ""
+}
+
 var File_gateway_messages_b_proto protoreflect.FileDescriptor
 
 const file_gateway_messages_b_proto_rawDesc = "" +
@@ -3410,7 +4194,62 @@ const file_gateway_messages_b_proto_rawDesc = "" +
 	"\x04data\x18\x02 \x01(\fR\x04data\"S\n" +
 	"\x18FilesWritePrefixResponse\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12#\n" +
-	"\rbytes_written\x18\x02 \x01(\x03R\fbytesWrittenBEZCgithub.com/mattermost/mattermost/server/public/pluginv2/proto/v2;v2b\x06proto3"
+	"\rbytes_written\x18\x02 \x01(\x03R\fbytesWritten\"5\n" +
+	"\x16GetPluginStatusRequest\x12\x1b\n" +
+	"\tplugin_id\x18\x01 \x01(\tR\bpluginId\"\xb3\x01\n" +
+	"\x14PluginStatusResponse\x12\x1b\n" +
+	"\tplugin_id\x18\x01 \x01(\tR\bpluginId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\tR\aversion\x12\x14\n" +
+	"\x05state\x18\x04 \x01(\x05R\x05state\x12\x1d\n" +
+	"\n" +
+	"cluster_id\x18\x05 \x01(\tR\tclusterId\x12\x1b\n" +
+	"\tis_active\x18\x06 \x01(\bR\bisActive\"3\n" +
+	"\x14DisablePluginRequest\x12\x1b\n" +
+	"\tplugin_id\x18\x01 \x01(\tR\bpluginId\"V\n" +
+	"\x16HasPermissionToRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12#\n" +
+	"\rpermission_id\x18\x02 \x01(\tR\fpermissionId\";\n" +
+	"\x14DiagnosticIdResponse\x12#\n" +
+	"\rdiagnostic_id\x18\x01 \x01(\tR\fdiagnosticId\"7\n" +
+	"\x16GetChannelStatsRequest\x12\x1d\n" +
+	"\n" +
+	"channel_id\x18\x01 \x01(\tR\tchannelId\"\xa5\x01\n" +
+	"\x14ChannelStatsResponse\x12\x1d\n" +
+	"\n" +
+	"channel_id\x18\x01 \x01(\tR\tchannelId\x12!\n" +
+	"\fmember_count\x18\x02 \x01(\x03R\vmemberCount\x12\x1f\n" +
+	"\vguest_count\x18\x03 \x01(\x03R\n" +
+	"guestCount\x12*\n" +
+	"\x11pinned_post_count\x18\x04 \x01(\x03R\x0fpinnedPostCount\"\x8d\x01\n" +
+	"\"GetChannelByNameForTeamNameRequest\x12\x1b\n" +
+	"\tteam_name\x18\x01 \x01(\tR\bteamName\x12!\n" +
+	"\fchannel_name\x18\x02 \x01(\tR\vchannelName\x12'\n" +
+	"\x0finclude_deleted\x18\x03 \x01(\bR\x0eincludeDeleted\"h\n" +
+	"\x18GetChannelMembersRequest\x12\x1d\n" +
+	"\n" +
+	"channel_id\x18\x01 \x01(\tR\tchannelId\x12\x12\n" +
+	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x19\n" +
+	"\bper_page\x18\x03 \x01(\x05R\aperPage\"c\n" +
+	"\x1aChannelMembersListResponse\x12E\n" +
+	"\amembers\x18\x01 \x03(\v2+.mattermost.plugin.v2.ChannelMemberResponseR\amembers\"\x88\x01\n" +
+	"\x0fGetUsersRequest\x12\x12\n" +
+	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x19\n" +
+	"\bper_page\x18\x02 \x01(\x05R\aperPage\x12\x16\n" +
+	"\x06active\x18\x03 \x01(\bR\x06active\x12\x1a\n" +
+	"\binactive\x18\x04 \x01(\bR\binactive\x12\x12\n" +
+	"\x04role\x18\x05 \x01(\tR\x04role\"\x81\x01\n" +
+	"\x18GetUsersInChannelRequest\x12\x1d\n" +
+	"\n" +
+	"channel_id\x18\x01 \x01(\tR\tchannelId\x12\x17\n" +
+	"\asort_by\x18\x02 \x01(\tR\x06sortBy\x12\x12\n" +
+	"\x04page\x18\x03 \x01(\x05R\x04page\x12\x19\n" +
+	"\bper_page\x18\x04 \x01(\x05R\aperPage\"M\n" +
+	"\x11UsersListResponse\x128\n" +
+	"\x05users\x18\x01 \x03(\v2\".mattermost.plugin.v2.UserResponseR\x05users\"N\n" +
+	"\x1aDeleteEphemeralPostRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x17\n" +
+	"\apost_id\x18\x02 \x01(\tR\x06postIdBEZCgithub.com/mattermost/mattermost/server/public/pluginv2/proto/v2;v2b\x06proto3"
 
 var (
 	file_gateway_messages_b_proto_rawDescOnce sync.Once
@@ -3424,7 +4263,7 @@ func file_gateway_messages_b_proto_rawDescGZIP() []byte {
 	return file_gateway_messages_b_proto_rawDescData
 }
 
-var file_gateway_messages_b_proto_msgTypes = make([]protoimpl.MessageInfo, 56)
+var file_gateway_messages_b_proto_msgTypes = make([]protoimpl.MessageInfo, 70)
 var file_gateway_messages_b_proto_goTypes = []any{
 	(*HasPermissionToChannelRequest)(nil),       // 0: mattermost.plugin.v2.HasPermissionToChannelRequest
 	(*HasPermissionToTeamRequest)(nil),          // 1: mattermost.plugin.v2.HasPermissionToTeamRequest
@@ -3481,18 +4320,33 @@ var file_gateway_messages_b_proto_goTypes = []any{
 	(*HasPermissionToChannelActionRequest)(nil), // 52: mattermost.plugin.v2.HasPermissionToChannelActionRequest
 	(*FilesWritePrefixRequest)(nil),             // 53: mattermost.plugin.v2.FilesWritePrefixRequest
 	(*FilesWritePrefixResponse)(nil),            // 54: mattermost.plugin.v2.FilesWritePrefixResponse
-	nil,                                         // 55: mattermost.plugin.v2.PublishWebSocketEventRequest.OmitUsersEntry
-	(*ActorToken)(nil),                          // 56: mattermost.plugin.v2.ActorToken
-	(*UserResponse)(nil),                        // 57: mattermost.plugin.v2.UserResponse
+	(*GetPluginStatusRequest)(nil),              // 55: mattermost.plugin.v2.GetPluginStatusRequest
+	(*PluginStatusResponse)(nil),                // 56: mattermost.plugin.v2.PluginStatusResponse
+	(*DisablePluginRequest)(nil),                // 57: mattermost.plugin.v2.DisablePluginRequest
+	(*HasPermissionToRequest)(nil),              // 58: mattermost.plugin.v2.HasPermissionToRequest
+	(*DiagnosticIdResponse)(nil),                // 59: mattermost.plugin.v2.DiagnosticIdResponse
+	(*GetChannelStatsRequest)(nil),              // 60: mattermost.plugin.v2.GetChannelStatsRequest
+	(*ChannelStatsResponse)(nil),                // 61: mattermost.plugin.v2.ChannelStatsResponse
+	(*GetChannelByNameForTeamNameRequest)(nil),  // 62: mattermost.plugin.v2.GetChannelByNameForTeamNameRequest
+	(*GetChannelMembersRequest)(nil),            // 63: mattermost.plugin.v2.GetChannelMembersRequest
+	(*ChannelMembersListResponse)(nil),          // 64: mattermost.plugin.v2.ChannelMembersListResponse
+	(*GetUsersRequest)(nil),                     // 65: mattermost.plugin.v2.GetUsersRequest
+	(*GetUsersInChannelRequest)(nil),            // 66: mattermost.plugin.v2.GetUsersInChannelRequest
+	(*UsersListResponse)(nil),                   // 67: mattermost.plugin.v2.UsersListResponse
+	(*DeleteEphemeralPostRequest)(nil),          // 68: mattermost.plugin.v2.DeleteEphemeralPostRequest
+	nil,                                         // 69: mattermost.plugin.v2.PublishWebSocketEventRequest.OmitUsersEntry
+	(*ActorToken)(nil),                          // 70: mattermost.plugin.v2.ActorToken
+	(*UserResponse)(nil),                        // 71: mattermost.plugin.v2.UserResponse
+	(*ChannelMemberResponse)(nil),               // 72: mattermost.plugin.v2.ChannelMemberResponse
 }
 var file_gateway_messages_b_proto_depIdxs = []int32{
-	56, // 0: mattermost.plugin.v2.HasPermissionToChannelRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
-	56, // 1: mattermost.plugin.v2.HasPermissionToTeamRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
-	55, // 2: mattermost.plugin.v2.PublishWebSocketEventRequest.omit_users:type_name -> mattermost.plugin.v2.PublishWebSocketEventRequest.OmitUsersEntry
-	56, // 3: mattermost.plugin.v2.GetFileInfoRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
-	56, // 4: mattermost.plugin.v2.UploadFileRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
-	56, // 5: mattermost.plugin.v2.GetReactionsRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
-	56, // 6: mattermost.plugin.v2.AddReactionRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
+	70, // 0: mattermost.plugin.v2.HasPermissionToChannelRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
+	70, // 1: mattermost.plugin.v2.HasPermissionToTeamRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
+	69, // 2: mattermost.plugin.v2.PublishWebSocketEventRequest.omit_users:type_name -> mattermost.plugin.v2.PublishWebSocketEventRequest.OmitUsersEntry
+	70, // 3: mattermost.plugin.v2.GetFileInfoRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
+	70, // 4: mattermost.plugin.v2.UploadFileRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
+	70, // 5: mattermost.plugin.v2.GetReactionsRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
+	70, // 6: mattermost.plugin.v2.AddReactionRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
 	12, // 7: mattermost.plugin.v2.ReactionsListResponse.reactions:type_name -> mattermost.plugin.v2.ReactionResponse
 	24, // 8: mattermost.plugin.v2.CreatePropertyFieldRequest.field:type_name -> mattermost.plugin.v2.PropertyFieldResponse
 	24, // 9: mattermost.plugin.v2.UpdatePropertyFieldRequest.field:type_name -> mattermost.plugin.v2.PropertyFieldResponse
@@ -3500,12 +4354,14 @@ var file_gateway_messages_b_proto_depIdxs = []int32{
 	33, // 11: mattermost.plugin.v2.PropertyValuesListResponse.values:type_name -> mattermost.plugin.v2.PropertyValueResponse
 	33, // 12: mattermost.plugin.v2.UpsertPropertyValueRequest.value:type_name -> mattermost.plugin.v2.PropertyValueResponse
 	33, // 13: mattermost.plugin.v2.UpsertPropertyValuesRequest.values:type_name -> mattermost.plugin.v2.PropertyValueResponse
-	57, // 14: mattermost.plugin.v2.UpdateUserRequest.user:type_name -> mattermost.plugin.v2.UserResponse
-	15, // [15:15] is the sub-list for method output_type
-	15, // [15:15] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	71, // 14: mattermost.plugin.v2.UpdateUserRequest.user:type_name -> mattermost.plugin.v2.UserResponse
+	72, // 15: mattermost.plugin.v2.ChannelMembersListResponse.members:type_name -> mattermost.plugin.v2.ChannelMemberResponse
+	71, // 16: mattermost.plugin.v2.UsersListResponse.users:type_name -> mattermost.plugin.v2.UserResponse
+	17, // [17:17] is the sub-list for method output_type
+	17, // [17:17] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_gateway_messages_b_proto_init() }
@@ -3521,7 +4377,7 @@ func file_gateway_messages_b_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_gateway_messages_b_proto_rawDesc), len(file_gateway_messages_b_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   56,
+			NumMessages:   70,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

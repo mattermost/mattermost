@@ -345,10 +345,17 @@ func (g *coreGatewayGRPCServer) GetConfig(ctx context.Context, _ *pb.EmptyReques
 		return nil, err
 	}
 	return &pb.SiteConfigResponse{
-		SiteUrl:               resp.SiteURL,
-		MaxFileSize:           resp.MaxFileSize,
-		EnableFileAttachments: resp.EnableFileAttachments,
-		ChimeraOauthProxyUrl:  resp.ChimeraOAuthProxyURL,
+		SiteUrl:                    resp.SiteURL,
+		MaxFileSize:                resp.MaxFileSize,
+		EnableFileAttachments:      resp.EnableFileAttachments,
+		ChimeraOauthProxyUrl:       resp.ChimeraOAuthProxyURL,
+		SiteName:                   resp.SiteName,
+		DefaultClientLocale:        resp.DefaultClientLocale,
+		EnableCustomEmoji:          resp.EnableCustomEmoji,
+		EnableLinkPreviews:         resp.EnableLinkPreviews,
+		EnablePostUsernameOverride: resp.EnablePostUsernameOverride,
+		EnablePostIconOverride:     resp.EnablePostIconOverride,
+		EnableUserAccessTokens:     resp.EnableUserAccessTokens,
 	}, nil
 }
 

@@ -319,3 +319,80 @@ message FilesWritePrefixResponse {
   string path = 1;
   int64 bytes_written = 2;
 }
+
+message GetPluginStatusRequest {
+  string plugin_id = 1;
+}
+
+message PluginStatusResponse {
+  string plugin_id = 1;
+  string name = 2;
+  string version = 3;
+  int32 state = 4;
+  string cluster_id = 5;
+  bool is_active = 6;
+}
+
+message DisablePluginRequest {
+  string plugin_id = 1;
+}
+
+message HasPermissionToRequest {
+  string user_id = 1;
+  string permission_id = 2;
+}
+
+message DiagnosticIdResponse {
+  string diagnostic_id = 1;
+}
+
+message GetChannelStatsRequest {
+  string channel_id = 1;
+}
+
+message ChannelStatsResponse {
+  string channel_id = 1;
+  int64 member_count = 2;
+  int64 guest_count = 3;
+  int64 pinned_post_count = 4;
+}
+
+message GetChannelByNameForTeamNameRequest {
+  string team_name = 1;
+  string channel_name = 2;
+  bool include_deleted = 3;
+}
+
+message GetChannelMembersRequest {
+  string channel_id = 1;
+  int32 page = 2;
+  int32 per_page = 3;
+}
+
+message ChannelMembersListResponse {
+  repeated ChannelMemberResponse members = 1;
+}
+
+message GetUsersRequest {
+  int32 page = 1;
+  int32 per_page = 2;
+  bool active = 3;
+  bool inactive = 4;
+  string role = 5;
+}
+
+message GetUsersInChannelRequest {
+  string channel_id = 1;
+  string sort_by = 2;
+  int32 page = 3;
+  int32 per_page = 4;
+}
+
+message UsersListResponse {
+  repeated UserResponse users = 1;
+}
+
+message DeleteEphemeralPostRequest {
+  string user_id = 1;
+  string post_id = 2;
+}

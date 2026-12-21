@@ -302,6 +302,11 @@ type ExecuteCommandRequest struct {
 	RootId        string                 `protobuf:"bytes,6,opt,name=root_id,json=rootId,proto3" json:"root_id,omitempty"`
 	ParentId      string                 `protobuf:"bytes,7,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
 	SiteUrl       string                 `protobuf:"bytes,8,opt,name=site_url,json=siteUrl,proto3" json:"site_url,omitempty"`
+	TriggerId     string                 `protobuf:"bytes,9,opt,name=trigger_id,json=triggerId,proto3" json:"trigger_id,omitempty"`
+	SessionId     string                 `protobuf:"bytes,10,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	RequestId     string                 `protobuf:"bytes,11,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	SourceIp      string                 `protobuf:"bytes,12,opt,name=source_ip,json=sourceIp,proto3" json:"source_ip,omitempty"`
+	UserAgent     string                 `protobuf:"bytes,13,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -388,6 +393,41 @@ func (x *ExecuteCommandRequest) GetParentId() string {
 func (x *ExecuteCommandRequest) GetSiteUrl() string {
 	if x != nil {
 		return x.SiteUrl
+	}
+	return ""
+}
+
+func (x *ExecuteCommandRequest) GetTriggerId() string {
+	if x != nil {
+		return x.TriggerId
+	}
+	return ""
+}
+
+func (x *ExecuteCommandRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ExecuteCommandRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *ExecuteCommandRequest) GetSourceIp() string {
+	if x != nil {
+		return x.SourceIp
+	}
+	return ""
+}
+
+func (x *ExecuteCommandRequest) GetUserAgent() string {
+	if x != nil {
+		return x.UserAgent
 	}
 	return ""
 }
@@ -1470,7 +1510,7 @@ const file_hooks_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"O\n" +
 	"\x12ValidationResponse\x12\x14\n" +
 	"\x05allow\x18\x01 \x01(\bR\x05allow\x12#\n" +
-	"\rreject_reason\x18\x02 \x01(\tR\frejectReason\"\x96\x02\n" +
+	"\rreject_reason\x18\x02 \x01(\tR\frejectReason\"\xaf\x03\n" +
 	"\x15ExecuteCommandRequest\x12\x17\n" +
 	"\ateam_id\x18\x01 \x01(\tR\x06teamId\x12\x1d\n" +
 	"\n" +
@@ -1481,7 +1521,17 @@ const file_hooks_proto_rawDesc = "" +
 	"actorToken\x12\x17\n" +
 	"\aroot_id\x18\x06 \x01(\tR\x06rootId\x12\x1b\n" +
 	"\tparent_id\x18\a \x01(\tR\bparentId\x12\x19\n" +
-	"\bsite_url\x18\b \x01(\tR\asiteUrl\"\xe0\x01\n" +
+	"\bsite_url\x18\b \x01(\tR\asiteUrl\x12\x1d\n" +
+	"\n" +
+	"trigger_id\x18\t \x01(\tR\ttriggerId\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\n" +
+	" \x01(\tR\tsessionId\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\v \x01(\tR\trequestId\x12\x1b\n" +
+	"\tsource_ip\x18\f \x01(\tR\bsourceIp\x12\x1d\n" +
+	"\n" +
+	"user_agent\x18\r \x01(\tR\tuserAgent\"\xe0\x01\n" +
 	"\x16ExecuteCommandResponse\x12#\n" +
 	"\rresponse_type\x18\x01 \x01(\tR\fresponseType\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1a\n" +

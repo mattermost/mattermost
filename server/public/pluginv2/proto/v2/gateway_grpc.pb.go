@@ -96,6 +96,16 @@ const (
 	CoreGatewayService_UpsertPropertyValue_FullMethodName          = "/mattermost.plugin.v2.CoreGatewayService/UpsertPropertyValue"
 	CoreGatewayService_UpsertPropertyValues_FullMethodName         = "/mattermost.plugin.v2.CoreGatewayService/UpsertPropertyValues"
 	CoreGatewayService_DeletePropertyValue_FullMethodName          = "/mattermost.plugin.v2.CoreGatewayService/DeletePropertyValue"
+	CoreGatewayService_GetPluginStatus_FullMethodName              = "/mattermost.plugin.v2.CoreGatewayService/GetPluginStatus"
+	CoreGatewayService_DisablePlugin_FullMethodName                = "/mattermost.plugin.v2.CoreGatewayService/DisablePlugin"
+	CoreGatewayService_HasPermissionTo_FullMethodName              = "/mattermost.plugin.v2.CoreGatewayService/HasPermissionTo"
+	CoreGatewayService_GetDiagnosticId_FullMethodName              = "/mattermost.plugin.v2.CoreGatewayService/GetDiagnosticId"
+	CoreGatewayService_GetChannelStats_FullMethodName              = "/mattermost.plugin.v2.CoreGatewayService/GetChannelStats"
+	CoreGatewayService_GetChannelByNameForTeamName_FullMethodName  = "/mattermost.plugin.v2.CoreGatewayService/GetChannelByNameForTeamName"
+	CoreGatewayService_GetChannelMembers_FullMethodName            = "/mattermost.plugin.v2.CoreGatewayService/GetChannelMembers"
+	CoreGatewayService_GetUsers_FullMethodName                     = "/mattermost.plugin.v2.CoreGatewayService/GetUsers"
+	CoreGatewayService_GetUsersInChannel_FullMethodName            = "/mattermost.plugin.v2.CoreGatewayService/GetUsersInChannel"
+	CoreGatewayService_DeleteEphemeralPost_FullMethodName          = "/mattermost.plugin.v2.CoreGatewayService/DeleteEphemeralPost"
 )
 
 // CoreGatewayServiceClient is the client API for CoreGatewayService service.
@@ -186,6 +196,16 @@ type CoreGatewayServiceClient interface {
 	UpsertPropertyValue(ctx context.Context, in *UpsertPropertyValueRequest, opts ...grpc.CallOption) (*PropertyValueResponse, error)
 	UpsertPropertyValues(ctx context.Context, in *UpsertPropertyValuesRequest, opts ...grpc.CallOption) (*PropertyValuesListResponse, error)
 	DeletePropertyValue(ctx context.Context, in *DeletePropertyValueRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
+	GetPluginStatus(ctx context.Context, in *GetPluginStatusRequest, opts ...grpc.CallOption) (*PluginStatusResponse, error)
+	DisablePlugin(ctx context.Context, in *DisablePluginRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
+	HasPermissionTo(ctx context.Context, in *HasPermissionToRequest, opts ...grpc.CallOption) (*PermissionResponse, error)
+	GetDiagnosticId(ctx context.Context, in *EmptyRequest, opts ...grpc.CallOption) (*DiagnosticIdResponse, error)
+	GetChannelStats(ctx context.Context, in *GetChannelStatsRequest, opts ...grpc.CallOption) (*ChannelStatsResponse, error)
+	GetChannelByNameForTeamName(ctx context.Context, in *GetChannelByNameForTeamNameRequest, opts ...grpc.CallOption) (*ChannelResponse, error)
+	GetChannelMembers(ctx context.Context, in *GetChannelMembersRequest, opts ...grpc.CallOption) (*ChannelMembersListResponse, error)
+	GetUsers(ctx context.Context, in *GetUsersRequest, opts ...grpc.CallOption) (*UsersListResponse, error)
+	GetUsersInChannel(ctx context.Context, in *GetUsersInChannelRequest, opts ...grpc.CallOption) (*UsersListResponse, error)
+	DeleteEphemeralPost(ctx context.Context, in *DeleteEphemeralPostRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
 }
 
 type coreGatewayServiceClient struct {
@@ -945,6 +965,106 @@ func (c *coreGatewayServiceClient) DeletePropertyValue(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *coreGatewayServiceClient) GetPluginStatus(ctx context.Context, in *GetPluginStatusRequest, opts ...grpc.CallOption) (*PluginStatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PluginStatusResponse)
+	err := c.cc.Invoke(ctx, CoreGatewayService_GetPluginStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreGatewayServiceClient) DisablePlugin(ctx context.Context, in *DisablePluginRequest, opts ...grpc.CallOption) (*EmptyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyResponse)
+	err := c.cc.Invoke(ctx, CoreGatewayService_DisablePlugin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreGatewayServiceClient) HasPermissionTo(ctx context.Context, in *HasPermissionToRequest, opts ...grpc.CallOption) (*PermissionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PermissionResponse)
+	err := c.cc.Invoke(ctx, CoreGatewayService_HasPermissionTo_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreGatewayServiceClient) GetDiagnosticId(ctx context.Context, in *EmptyRequest, opts ...grpc.CallOption) (*DiagnosticIdResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DiagnosticIdResponse)
+	err := c.cc.Invoke(ctx, CoreGatewayService_GetDiagnosticId_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreGatewayServiceClient) GetChannelStats(ctx context.Context, in *GetChannelStatsRequest, opts ...grpc.CallOption) (*ChannelStatsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ChannelStatsResponse)
+	err := c.cc.Invoke(ctx, CoreGatewayService_GetChannelStats_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreGatewayServiceClient) GetChannelByNameForTeamName(ctx context.Context, in *GetChannelByNameForTeamNameRequest, opts ...grpc.CallOption) (*ChannelResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ChannelResponse)
+	err := c.cc.Invoke(ctx, CoreGatewayService_GetChannelByNameForTeamName_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreGatewayServiceClient) GetChannelMembers(ctx context.Context, in *GetChannelMembersRequest, opts ...grpc.CallOption) (*ChannelMembersListResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ChannelMembersListResponse)
+	err := c.cc.Invoke(ctx, CoreGatewayService_GetChannelMembers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreGatewayServiceClient) GetUsers(ctx context.Context, in *GetUsersRequest, opts ...grpc.CallOption) (*UsersListResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UsersListResponse)
+	err := c.cc.Invoke(ctx, CoreGatewayService_GetUsers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreGatewayServiceClient) GetUsersInChannel(ctx context.Context, in *GetUsersInChannelRequest, opts ...grpc.CallOption) (*UsersListResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UsersListResponse)
+	err := c.cc.Invoke(ctx, CoreGatewayService_GetUsersInChannel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreGatewayServiceClient) DeleteEphemeralPost(ctx context.Context, in *DeleteEphemeralPostRequest, opts ...grpc.CallOption) (*EmptyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyResponse)
+	err := c.cc.Invoke(ctx, CoreGatewayService_DeleteEphemeralPost_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CoreGatewayServiceServer is the server API for CoreGatewayService service.
 // All implementations must embed UnimplementedCoreGatewayServiceServer
 // for forward compatibility.
@@ -1033,6 +1153,16 @@ type CoreGatewayServiceServer interface {
 	UpsertPropertyValue(context.Context, *UpsertPropertyValueRequest) (*PropertyValueResponse, error)
 	UpsertPropertyValues(context.Context, *UpsertPropertyValuesRequest) (*PropertyValuesListResponse, error)
 	DeletePropertyValue(context.Context, *DeletePropertyValueRequest) (*EmptyResponse, error)
+	GetPluginStatus(context.Context, *GetPluginStatusRequest) (*PluginStatusResponse, error)
+	DisablePlugin(context.Context, *DisablePluginRequest) (*EmptyResponse, error)
+	HasPermissionTo(context.Context, *HasPermissionToRequest) (*PermissionResponse, error)
+	GetDiagnosticId(context.Context, *EmptyRequest) (*DiagnosticIdResponse, error)
+	GetChannelStats(context.Context, *GetChannelStatsRequest) (*ChannelStatsResponse, error)
+	GetChannelByNameForTeamName(context.Context, *GetChannelByNameForTeamNameRequest) (*ChannelResponse, error)
+	GetChannelMembers(context.Context, *GetChannelMembersRequest) (*ChannelMembersListResponse, error)
+	GetUsers(context.Context, *GetUsersRequest) (*UsersListResponse, error)
+	GetUsersInChannel(context.Context, *GetUsersInChannelRequest) (*UsersListResponse, error)
+	DeleteEphemeralPost(context.Context, *DeleteEphemeralPostRequest) (*EmptyResponse, error)
 	mustEmbedUnimplementedCoreGatewayServiceServer()
 }
 
@@ -1264,6 +1394,36 @@ func (UnimplementedCoreGatewayServiceServer) UpsertPropertyValues(context.Contex
 }
 func (UnimplementedCoreGatewayServiceServer) DeletePropertyValue(context.Context, *DeletePropertyValueRequest) (*EmptyResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeletePropertyValue not implemented")
+}
+func (UnimplementedCoreGatewayServiceServer) GetPluginStatus(context.Context, *GetPluginStatusRequest) (*PluginStatusResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPluginStatus not implemented")
+}
+func (UnimplementedCoreGatewayServiceServer) DisablePlugin(context.Context, *DisablePluginRequest) (*EmptyResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DisablePlugin not implemented")
+}
+func (UnimplementedCoreGatewayServiceServer) HasPermissionTo(context.Context, *HasPermissionToRequest) (*PermissionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method HasPermissionTo not implemented")
+}
+func (UnimplementedCoreGatewayServiceServer) GetDiagnosticId(context.Context, *EmptyRequest) (*DiagnosticIdResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetDiagnosticId not implemented")
+}
+func (UnimplementedCoreGatewayServiceServer) GetChannelStats(context.Context, *GetChannelStatsRequest) (*ChannelStatsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetChannelStats not implemented")
+}
+func (UnimplementedCoreGatewayServiceServer) GetChannelByNameForTeamName(context.Context, *GetChannelByNameForTeamNameRequest) (*ChannelResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetChannelByNameForTeamName not implemented")
+}
+func (UnimplementedCoreGatewayServiceServer) GetChannelMembers(context.Context, *GetChannelMembersRequest) (*ChannelMembersListResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetChannelMembers not implemented")
+}
+func (UnimplementedCoreGatewayServiceServer) GetUsers(context.Context, *GetUsersRequest) (*UsersListResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUsers not implemented")
+}
+func (UnimplementedCoreGatewayServiceServer) GetUsersInChannel(context.Context, *GetUsersInChannelRequest) (*UsersListResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUsersInChannel not implemented")
+}
+func (UnimplementedCoreGatewayServiceServer) DeleteEphemeralPost(context.Context, *DeleteEphemeralPostRequest) (*EmptyResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteEphemeralPost not implemented")
 }
 func (UnimplementedCoreGatewayServiceServer) mustEmbedUnimplementedCoreGatewayServiceServer() {}
 func (UnimplementedCoreGatewayServiceServer) testEmbeddedByValue()                            {}
@@ -2611,6 +2771,186 @@ func _CoreGatewayService_DeletePropertyValue_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CoreGatewayService_GetPluginStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPluginStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreGatewayServiceServer).GetPluginStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreGatewayService_GetPluginStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreGatewayServiceServer).GetPluginStatus(ctx, req.(*GetPluginStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreGatewayService_DisablePlugin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DisablePluginRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreGatewayServiceServer).DisablePlugin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreGatewayService_DisablePlugin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreGatewayServiceServer).DisablePlugin(ctx, req.(*DisablePluginRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreGatewayService_HasPermissionTo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HasPermissionToRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreGatewayServiceServer).HasPermissionTo(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreGatewayService_HasPermissionTo_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreGatewayServiceServer).HasPermissionTo(ctx, req.(*HasPermissionToRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreGatewayService_GetDiagnosticId_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EmptyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreGatewayServiceServer).GetDiagnosticId(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreGatewayService_GetDiagnosticId_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreGatewayServiceServer).GetDiagnosticId(ctx, req.(*EmptyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreGatewayService_GetChannelStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetChannelStatsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreGatewayServiceServer).GetChannelStats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreGatewayService_GetChannelStats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreGatewayServiceServer).GetChannelStats(ctx, req.(*GetChannelStatsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreGatewayService_GetChannelByNameForTeamName_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetChannelByNameForTeamNameRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreGatewayServiceServer).GetChannelByNameForTeamName(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreGatewayService_GetChannelByNameForTeamName_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreGatewayServiceServer).GetChannelByNameForTeamName(ctx, req.(*GetChannelByNameForTeamNameRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreGatewayService_GetChannelMembers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetChannelMembersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreGatewayServiceServer).GetChannelMembers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreGatewayService_GetChannelMembers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreGatewayServiceServer).GetChannelMembers(ctx, req.(*GetChannelMembersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreGatewayService_GetUsers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUsersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreGatewayServiceServer).GetUsers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreGatewayService_GetUsers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreGatewayServiceServer).GetUsers(ctx, req.(*GetUsersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreGatewayService_GetUsersInChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUsersInChannelRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreGatewayServiceServer).GetUsersInChannel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreGatewayService_GetUsersInChannel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreGatewayServiceServer).GetUsersInChannel(ctx, req.(*GetUsersInChannelRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreGatewayService_DeleteEphemeralPost_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteEphemeralPostRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreGatewayServiceServer).DeleteEphemeralPost(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreGatewayService_DeleteEphemeralPost_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreGatewayServiceServer).DeleteEphemeralPost(ctx, req.(*DeleteEphemeralPostRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CoreGatewayService_ServiceDesc is the grpc.ServiceDesc for CoreGatewayService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -2909,6 +3249,46 @@ var CoreGatewayService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeletePropertyValue",
 			Handler:    _CoreGatewayService_DeletePropertyValue_Handler,
+		},
+		{
+			MethodName: "GetPluginStatus",
+			Handler:    _CoreGatewayService_GetPluginStatus_Handler,
+		},
+		{
+			MethodName: "DisablePlugin",
+			Handler:    _CoreGatewayService_DisablePlugin_Handler,
+		},
+		{
+			MethodName: "HasPermissionTo",
+			Handler:    _CoreGatewayService_HasPermissionTo_Handler,
+		},
+		{
+			MethodName: "GetDiagnosticId",
+			Handler:    _CoreGatewayService_GetDiagnosticId_Handler,
+		},
+		{
+			MethodName: "GetChannelStats",
+			Handler:    _CoreGatewayService_GetChannelStats_Handler,
+		},
+		{
+			MethodName: "GetChannelByNameForTeamName",
+			Handler:    _CoreGatewayService_GetChannelByNameForTeamName_Handler,
+		},
+		{
+			MethodName: "GetChannelMembers",
+			Handler:    _CoreGatewayService_GetChannelMembers_Handler,
+		},
+		{
+			MethodName: "GetUsers",
+			Handler:    _CoreGatewayService_GetUsers_Handler,
+		},
+		{
+			MethodName: "GetUsersInChannel",
+			Handler:    _CoreGatewayService_GetUsersInChannel_Handler,
+		},
+		{
+			MethodName: "DeleteEphemeralPost",
+			Handler:    _CoreGatewayService_DeleteEphemeralPost_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

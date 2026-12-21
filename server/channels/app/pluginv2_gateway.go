@@ -885,6 +885,27 @@ func (b *PluginV2GatewayBackend) GetConfig(_ context.Context, _ string) (*gatewa
 		if cfg.FileSettings.EnableFileAttachments != nil {
 			resp.EnableFileAttachments = *cfg.FileSettings.EnableFileAttachments
 		}
+		if cfg.TeamSettings.SiteName != nil {
+			resp.SiteName = *cfg.TeamSettings.SiteName
+		}
+		if cfg.LocalizationSettings.DefaultClientLocale != nil {
+			resp.DefaultClientLocale = *cfg.LocalizationSettings.DefaultClientLocale
+		}
+		if cfg.ServiceSettings.EnableCustomEmoji != nil {
+			resp.EnableCustomEmoji = *cfg.ServiceSettings.EnableCustomEmoji
+		}
+		if cfg.ServiceSettings.EnableLinkPreviews != nil {
+			resp.EnableLinkPreviews = *cfg.ServiceSettings.EnableLinkPreviews
+		}
+		if cfg.ServiceSettings.EnablePostUsernameOverride != nil {
+			resp.EnablePostUsernameOverride = *cfg.ServiceSettings.EnablePostUsernameOverride
+		}
+		if cfg.ServiceSettings.EnablePostIconOverride != nil {
+			resp.EnablePostIconOverride = *cfg.ServiceSettings.EnablePostIconOverride
+		}
+		if cfg.ServiceSettings.EnableUserAccessTokens != nil {
+			resp.EnableUserAccessTokens = *cfg.ServiceSettings.EnableUserAccessTokens
+		}
 	}
 	return resp, nil
 }

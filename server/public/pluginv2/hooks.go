@@ -79,6 +79,11 @@ type ExecuteCommandRequest struct {
 	RootID     string `json:"root_id,omitempty"`
 	ParentID   string `json:"parent_id,omitempty"`
 	SiteURL    string `json:"site_url,omitempty"`
+	TriggerID  string `json:"trigger_id,omitempty"`
+	SessionID  string `json:"session_id,omitempty"`
+	RequestID  string `json:"request_id,omitempty"`
+	SourceIP   string `json:"source_ip,omitempty"`
+	UserAgent  string `json:"user_agent,omitempty"`
 }
 
 type ExecuteCommandResponse struct {
