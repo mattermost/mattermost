@@ -97,7 +97,7 @@ func assertResult(t *testing.T, rule healthcheck.Rule, s *healthcheck.Snapshot, 
 func TestConfigAbsentIsUnknown(t *testing.T) {
 	t.Parallel()
 
-	configRules := []healthcheck.Rule{esLocalhostURL, searchUnavailable, scaleESRequired, scaleESRecommended, esLiveBatchSync, esLiveBatchTooHigh, esVersionUnsupported, esMissingICU, esCJKPluginsMissing, esSkipTLSVerify}
+	configRules := []healthcheck.Rule{esLocalhostURL, searchUnavailable, scaleESRequired, scaleESRecommended, esLiveBatchSync, esLiveBatchTooHigh, esVersionUnsupported, esVersionSupportEnding, esMissingICU, esCJKPluginsMissing, esSkipTLSVerify}
 	failed := searchSnapshot(nil, nil, nil)
 	failed.Sections[model.SectionConfig] = errors.New("boom")
 	absent := searchSnapshot(nil, nil, nil)
@@ -127,7 +127,7 @@ func TestIndexingGateClosed(t *testing.T) {
 		cfg.ClusterSettings.Enable = new(true)
 	}, esDiag(model.StatusDisabled, model.ElasticsearchSettingsESBackend, "7.17.0"), nil)
 
-	for _, rule := range []healthcheck.Rule{esLocalhostURL, esLiveBatchSync, esLiveBatchTooHigh, esVersionUnsupported, esMissingICU, esCJKPluginsMissing, esSkipTLSVerify} {
+	for _, rule := range []healthcheck.Rule{esLocalhostURL, esLiveBatchSync, esLiveBatchTooHigh, esVersionUnsupported, esVersionSupportEnding, esMissingICU, esCJKPluginsMissing, esSkipTLSVerify} {
 		assertResult(t, rule, s, resolvedWant)
 	}
 
@@ -138,9 +138,10 @@ func TestIndexingGateClosed(t *testing.T) {
 func TestESLicenseGate(t *testing.T) {
 	t.Parallel()
 
-	// esLiveBatchTooHigh resolves on this snapshot, so it stays resolved even without license data.
+	// esLiveBatchTooHigh and esVersionSupportEnding resolve on this snapshot, so they stay resolved even without license data.
 	firingRules := []healthcheck.Rule{esLocalhostURL, esServerError, esLiveBatchSync, esVersionUnsupported, esMissingICU, esCJKPluginsMissing, esSkipTLSVerify}
-	esRules := append(slices.Clone(firingRules), esLiveBatchTooHigh)
+	resolvedRules := []healthcheck.Rule{esLiveBatchTooHigh, esVersionSupportEnding}
+	esRules := append(slices.Clone(firingRules), resolvedRules...)
 	firingSnapshot := func() *healthcheck.Snapshot {
 		return searchSnapshot(func(cfg *model.Config) {
 			cfg.ElasticsearchSettings.ConnectionURL = new("https://localhost:9200")
@@ -189,7 +190,9 @@ func TestESLicenseGate(t *testing.T) {
 
 	t.Run("license section failed keeps resolved rules resolved", func(t *testing.T) {
 		t.Parallel()
-		assertResult(t, esLiveBatchTooHigh, licenseFailed, resolvedWant)
+		for _, rule := range resolvedRules {
+			assertResult(t, rule, licenseFailed, resolvedWant)
+		}
 	})
 
 	t.Run("packet predating features runs the rules", func(t *testing.T) {
@@ -549,36 +552,89 @@ func TestESLiveBatch(t *testing.T) {
 	}
 }
 
-func TestESVersionUnsupported(t *testing.T) {
+func TestSearchSupportTable(t *testing.T) {
 	t.Parallel()
 
+	for backend, entries := range searchSupportTable {
+		require.NotEmpty(t, entries, backend)
+		for i, entry := range entries {
+			assert.LessOrEqual(t, entry.Min, entry.Max, "%s entry %d", backend, i)
+			if i > 0 {
+				assert.Positive(t, entries[i-1].since.Compare(entry.since), "%s entries must run newest release first, entry %d", backend, i)
+			}
+		}
+	}
+}
+
+func TestSupportedMajors(t *testing.T) {
+	t.Parallel()
+
+	es := model.ElasticsearchSettingsESBackend
+	assert.Equal(t, []MajorRange{{Min: 8, Max: 9}, {Min: 7, Max: 8}, {Min: 7, Max: 9}}, SupportedMajors(es, "10.11.15"))
+	assert.Equal(t, []MajorRange{{Min: 8, Max: 9}, {Min: 7, Max: 8}, {Min: 7, Max: 9}, {Min: 7, Max: 8}}, SupportedMajors(es, "10.11.14"))
+	assert.Equal(t, []MajorRange{{Min: 8, Max: 9}}, SupportedMajors(es, "12.3.0"))
+	assert.Equal(t, []MajorRange{{Min: 2, Max: 3}, {Min: 1, Max: 3}}, SupportedMajors(model.ElasticsearchSettingsOSBackend, "11.9.4"))
+	assert.Empty(t, SupportedMajors(es, "garbage"))
+	assert.Empty(t, SupportedMajors("solr", "12.0.0"))
+}
+
+func TestESVersionSupport(t *testing.T) {
+	t.Parallel()
+
+	es, os := model.ElasticsearchSettingsESBackend, model.ElasticsearchSettingsOSBackend
 	unrecognized := searchWant{state: healthcheck.StateUnknown, messageID: "health.rule.es_version_unsupported.message.unrecognized"}
 	unavailable := searchWant{state: healthcheck.StateUnknown, messageID: "health.rule.es_version_unsupported.message.unavailable"}
-	firing := func(variant, backend, version, minMajor, maxMajor string) searchWant {
+	unsupported := func(variant, backend, version, minMajor, maxMajor string) searchWant {
 		return searchWant{
 			state:     healthcheck.StateFiring,
 			messageID: "health.rule.es_version_unsupported.message." + variant,
 			details:   map[string]string{"backend": backend, "version": version, "min": minMajor, "max": maxMajor},
 		}
 	}
+	ending := func(backend, version, release string) searchWant {
+		return searchWant{
+			state:     healthcheck.StateFiring,
+			messageID: "health.rule.es_version_support_ending.message",
+			details:   map[string]string{"backend": backend, "version": version, "release": release},
+		}
+	}
 
+	// An empty Mattermost version is judged as this build, which supports Elasticsearch 8 to 9 and OpenSearch 2 to 3.
 	testCases := []struct {
-		name    string
-		backend string
-		version string
-		want    searchWant
+		name        string
+		mattermost  string
+		backend     string
+		version     string
+		unsupported searchWant
+		ending      searchWant
 	}{
-		{name: "opensearch 2", backend: model.ElasticsearchSettingsOSBackend, version: "2.19.0", want: resolvedWant},
-		{name: "opensearch 3", backend: model.ElasticsearchSettingsOSBackend, version: "3.1.0", want: resolvedWant},
-		{name: "opensearch 4", backend: model.ElasticsearchSettingsOSBackend, version: "4.0.0", want: firing("too_new", "opensearch", "4.0.0", "2", "3")},
-		{name: "opensearch 1", backend: model.ElasticsearchSettingsOSBackend, version: "1.3.20", want: firing("too_old", "opensearch", "1.3.20", "2", "3")},
-		{name: "elasticsearch 7", backend: model.ElasticsearchSettingsESBackend, version: "7.17.0", want: firing("too_old", "elasticsearch", "7.17.0", "8", "9")},
-		{name: "elasticsearch 8", backend: model.ElasticsearchSettingsESBackend, version: "8.15.3", want: resolvedWant},
-		{name: "elasticsearch 9", backend: model.ElasticsearchSettingsESBackend, version: "9.0.0", want: resolvedWant},
-		{name: "elasticsearch 10", backend: model.ElasticsearchSettingsESBackend, version: "10.0.0", want: firing("too_new", "elasticsearch", "10.0.0", "8", "9")},
-		{name: "empty version", backend: model.ElasticsearchSettingsESBackend, version: "", want: unavailable},
-		{name: "unparsable version", backend: model.ElasticsearchSettingsESBackend, version: "latest", want: unrecognized},
-		{name: "unknown backend", backend: "solr", version: "9.0.0", want: unrecognized},
+		{name: "this build, opensearch 2", backend: os, version: "2.19.0", unsupported: resolvedWant, ending: resolvedWant},
+		{name: "this build, opensearch 3", backend: os, version: "3.1.0", unsupported: resolvedWant, ending: resolvedWant},
+		{name: "this build, opensearch 4", backend: os, version: "4.0.0", unsupported: unsupported("too_new", "opensearch", "4.0.0", "2", "3"), ending: resolvedWant},
+		{name: "this build, opensearch 1", backend: os, version: "1.3.20", unsupported: unsupported("too_old", "opensearch", "1.3.20", "2", "3"), ending: resolvedWant},
+		{name: "this build, elasticsearch 7", backend: es, version: "7.17.0", unsupported: unsupported("too_old", "elasticsearch", "7.17.0", "8", "9"), ending: resolvedWant},
+		{name: "this build, elasticsearch 8", backend: es, version: "8.15.3", unsupported: resolvedWant, ending: resolvedWant},
+		{name: "this build, elasticsearch 9", backend: es, version: "9.0.0", unsupported: resolvedWant, ending: resolvedWant},
+		{name: "this build, elasticsearch 10", backend: es, version: "10.0.0", unsupported: unsupported("too_new", "elasticsearch", "10.0.0", "8", "9"), ending: resolvedWant},
+		{name: "unparsable mattermost version is this build", mattermost: "garbage", backend: es, version: "7.17.0", unsupported: unsupported("too_old", "elasticsearch", "7.17.0", "8", "9"), ending: resolvedWant},
+
+		{name: "11.0 predates elasticsearch 9", mattermost: "11.0.0", backend: es, version: "9.0.0", unsupported: unsupported("too_new", "elasticsearch", "9.0.0", "7", "8"), ending: resolvedWant},
+		{name: "11.6 on elasticsearch 7, which 11.7 drops", mattermost: "11.6.3", backend: es, version: "7.17.0", unsupported: resolvedWant, ending: ending("elasticsearch", "7.17.0", "11.7")},
+		{name: "11.7 drops elasticsearch 7", mattermost: "11.7.0", backend: es, version: "7.17.0", unsupported: unsupported("too_old", "elasticsearch", "7.17.0", "8", "9"), ending: resolvedWant},
+		{name: "10.11.14 predates elasticsearch 9", mattermost: "10.11.14", backend: es, version: "9.0.0", unsupported: unsupported("too_new", "elasticsearch", "9.0.0", "7", "8"), ending: resolvedWant},
+		// 11.0 to 11.6 lack Elasticsearch 9, but the newest release supports it, so nothing warns.
+		{name: "10.11.15 adds elasticsearch 9", mattermost: "10.11.15", backend: es, version: "9.0.0", unsupported: resolvedWant, ending: resolvedWant},
+		{name: "10.11 on elasticsearch 7, which 11.7 drops", mattermost: "10.11.15", backend: es, version: "7.17.0", unsupported: resolvedWant, ending: ending("elasticsearch", "7.17.0", "11.7")},
+		{name: "release older than the table is judged by its oldest entry", mattermost: "9.5.0", backend: es, version: "7.17.0", unsupported: resolvedWant, ending: ending("elasticsearch", "7.17.0", "11.7")},
+
+		{name: "11.8 predates opensearch 3", mattermost: "11.8.2", backend: os, version: "3.0.0", unsupported: unsupported("too_new", "opensearch", "3.0.0", "1", "2"), ending: resolvedWant},
+		{name: "11.9 adds opensearch 3", mattermost: "11.9.0", backend: os, version: "3.0.0", unsupported: resolvedWant, ending: resolvedWant},
+		{name: "11.11 on opensearch 1, which 12.0 drops", mattermost: "11.11.5", backend: os, version: "1.3.20", unsupported: resolvedWant, ending: ending("opensearch", "1.3.20", "12.0")},
+		{name: "12.0 drops opensearch 1", mattermost: "12.0.0", backend: os, version: "1.3.20", unsupported: unsupported("too_old", "opensearch", "1.3.20", "2", "3"), ending: resolvedWant},
+
+		{name: "empty version", backend: es, version: "", unsupported: unavailable, ending: unavailable},
+		{name: "unparsable version", backend: es, version: "latest", unsupported: unrecognized, ending: unrecognized},
+		{name: "unknown backend", backend: "solr", version: "9.0.0", unsupported: unrecognized, ending: unrecognized},
 	}
 
 	for _, tc := range testCases {
@@ -586,13 +642,16 @@ func TestESVersionUnsupported(t *testing.T) {
 			t.Parallel()
 
 			s := searchSnapshot(nil, esDiag(model.StatusOk, tc.backend, tc.version), nil)
-			assertResult(t, esVersionUnsupported, s, tc.want)
+			s.Version.Current = tc.mattermost
+			assertResult(t, esVersionUnsupported, s, tc.unsupported)
+			assertResult(t, esVersionSupportEnding, s, tc.ending)
 		})
 	}
 
 	t.Run("leader without diagnostics", func(t *testing.T) {
 		t.Parallel()
 		assertResult(t, esVersionUnsupported, searchSnapshot(nil, nil, nil), unknownDiagWant)
+		assertResult(t, esVersionSupportEnding, searchSnapshot(nil, nil, nil), unknownDiagWant)
 	})
 }
 

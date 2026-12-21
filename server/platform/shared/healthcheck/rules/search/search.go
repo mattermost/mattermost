@@ -26,6 +26,7 @@ func init() {
 		esLiveBatchSync,
 		esLiveBatchTooHigh,
 		esVersionUnsupported,
+		esVersionSupportEnding,
 		esMissingICU,
 		esCJKPluginsMissing,
 		esSkipTLSVerify,
@@ -45,10 +46,83 @@ const (
 	maxLiveBatchSize      = 100
 )
 
-// Mirrors the enterprise elasticsearch/opensearch Min/MaxVersion constants, which this package cannot import.
-var supportedMajors = map[string]struct{ min, max int }{
-	model.ElasticsearchSettingsESBackend: {8, 9},
-	model.ElasticsearchSettingsOSBackend: {2, 3},
+// MajorRange is the oldest and newest major version of a search backend that a Mattermost
+// release supports.
+type MajorRange struct {
+	Min, Max int
+}
+
+func (r MajorRange) supports(major int) bool {
+	return major >= r.Min && major <= r.Max
+}
+
+// searchSupport is the range of major versions Mattermost supports from release since on.
+type searchSupport struct {
+	since versions.Release
+	MajorRange
+}
+
+func release(major, minor, patch int64) versions.Release {
+	return versions.Release{Line: versions.Line{Major: major, Minor: minor}, Patch: patch}
+}
+
+// searchSupportTable lists, newest release first, the major versions of each backend a Mattermost
+// release supports; releases older than the last entry are judged by it. It comes from the
+// changelogs and deprecation notices, checked against the enterprise elasticsearch and opensearch
+// Min/MaxVersion constants at each release, which this package cannot import. Enterprise tests
+// fail when those constants match no entry for the current release or a later one. Add the entry
+// in the release that announces a drop, so servers warn before the upgrade.
+//
+// The docs give Elasticsearch 7.17 as the floor, but the server compares major versions only, and
+// so does this table. OpenSearch was beta from 9.11 until an undocumented release; the versions the
+// code allowed count as supported.
+var searchSupportTable = map[string][]searchSupport{
+	model.ElasticsearchSettingsESBackend: {
+		{since: release(11, 7, 0), MajorRange: MajorRange{Min: 8, Max: 9}},
+		// 11.0 to 11.6 branched before Elasticsearch 9 support reached the 10.11 patches.
+		{since: release(11, 0, 0), MajorRange: MajorRange{Min: 7, Max: 8}},
+		{since: release(10, 11, 15), MajorRange: MajorRange{Min: 7, Max: 9}},
+		{since: release(9, 11, 0), MajorRange: MajorRange{Min: 7, Max: 8}},
+	},
+	model.ElasticsearchSettingsOSBackend: {
+		{since: release(12, 0, 0), MajorRange: MajorRange{Min: 2, Max: 3}},
+		{since: release(11, 9, 0), MajorRange: MajorRange{Min: 1, Max: 3}},
+		{since: release(9, 11, 0), MajorRange: MajorRange{Min: 1, Max: 2}},
+	},
+}
+
+// supportFrom returns, newest release first, the entries newer than running followed by the entry
+// that covers running.
+func supportFrom(entries []searchSupport, running versions.Release) []searchSupport {
+	for i, entry := range entries {
+		if entry.since.Compare(running) <= 0 {
+			return entries[:i+1]
+		}
+	}
+	return entries
+}
+
+// runningRelease returns the Mattermost release in the packet, or this build's when it is unknown.
+func runningRelease(s *healthcheck.Snapshot) versions.Release {
+	if running, ok := versions.ParseRelease(s.Version.Current); ok {
+		return running
+	}
+	running, _ := versions.ParseRelease(model.CurrentVersion)
+	return running
+}
+
+// SupportedMajors returns, newest release first, the range of backend's major versions each
+// release in the table supports from mattermostVersion's on, ending with mattermostVersion's own.
+func SupportedMajors(backend, mattermostVersion string) []MajorRange {
+	running, ok := versions.ParseRelease(mattermostVersion)
+	if !ok {
+		return nil
+	}
+	var ranges []MajorRange
+	for _, entry := range supportFrom(searchSupportTable[backend], running) {
+		ranges = append(ranges, entry.MajorRange)
+	}
+	return ranges
 }
 
 // Mirrors the enterprise common.HasAnalysisPlugin: AWS OpenSearch Service reports plugins it installs
@@ -155,10 +229,11 @@ var esLiveBatchTooHigh = healthcheck.Rule{
 	Eval:          whenIndexing(evalESLiveBatchTooHigh),
 }
 
+// Mattermost only logs an unsupported search engine version and keeps running, so these warn.
 var esVersionUnsupported = healthcheck.Rule{
 	Code:          "ES_VERSION_UNSUPPORTED",
 	Area:          model.AreaSearch,
-	Severity:      healthcheck.SeverityCritical,
+	Severity:      healthcheck.SeverityWarning,
 	TitleID:       healthcheck.TranslationId("health.rule.es_version_unsupported.title"),
 	RemediationID: healthcheck.TranslationId("health.rule.es_version_unsupported.remediation"),
 	DocsURL:       searchDocsURL,
@@ -167,6 +242,22 @@ var esVersionUnsupported = healthcheck.Rule{
 	Volatility:    healthcheck.VolatilityStable,
 	Subject:       "ElasticsearchSettings.Backend",
 	Eval:          whenIndexing(evalESVersionUnsupported),
+}
+
+// esVersionSupportEnding is the coming half of ES_VERSION_UNSUPPORTED. It has its own code so a
+// mute of a coming drop does not hide the version once the server runs a release that drops it.
+var esVersionSupportEnding = healthcheck.Rule{
+	Code:          "ES_VERSION_SUPPORT_ENDING",
+	Area:          model.AreaSearch,
+	Severity:      healthcheck.SeverityWarning,
+	TitleID:       healthcheck.TranslationId("health.rule.es_version_support_ending.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.es_version_support_ending.remediation"),
+	DocsURL:       searchDocsURL,
+	ConsolePath:   searchConsolePath,
+	Surface:       healthcheck.SurfaceProduct,
+	Volatility:    healthcheck.VolatilityStable,
+	Subject:       "ElasticsearchSettings.Backend",
+	Eval:          whenIndexing(evalESVersionSupportEnding),
 }
 
 var esMissingICU = healthcheck.Rule{
@@ -395,37 +486,68 @@ func evalESLiveBatchTooHigh(s *healthcheck.Snapshot) healthcheck.Result {
 	}
 }
 
-func evalESVersionUnsupported(s *healthcheck.Snapshot) healthcheck.Result {
+// assessSearchVersion returns the ES_VERSION_UNSUPPORTED and ES_VERSION_SUPPORT_ENDING results
+// together, so they agree on what is unknown and at most one of them fires. It judges the cluster
+// by the Mattermost release in the packet, so a packet gives the same result whenever it is read.
+func assessSearchVersion(s *healthcheck.Snapshot) (unsupported, ending healthcheck.Result) {
 	diag, ok := s.LeaderDiag(model.SectionSearchEngine)
 	if !ok {
-		return unknownDiag()
+		return unknownDiag(), unknownDiag()
 	}
 
 	backend, version := diag.ElasticSearch.Backend, diag.ElasticSearch.ServerVersion
 	if version == "" {
-		return healthcheck.Unknown(healthcheck.TranslationId("health.rule.es_version_unsupported.message.unavailable"))
+		unknown := healthcheck.Unknown(healthcheck.TranslationId("health.rule.es_version_unsupported.message.unavailable"))
+		return unknown, unknown
 	}
 
-	supported, known := supportedMajors[backend]
+	entries, known := searchSupportTable[backend]
 	major, parsed := versions.Major(version)
 	if !known || !parsed {
-		return healthcheck.Unknown(healthcheck.TranslationId("health.rule.es_version_unsupported.message.unrecognized"))
+		unknown := healthcheck.Unknown(healthcheck.TranslationId("health.rule.es_version_unsupported.message.unrecognized"))
+		return unknown, unknown
 	}
 
-	if major >= supported.min && major <= supported.max {
-		return healthcheck.Resolved()
+	relevant := supportFrom(entries, runningRelease(s))
+	current := relevant[len(relevant)-1]
+	if !current.supports(major) {
+		messageID := healthcheck.TranslationId("health.rule.es_version_unsupported.message.too_old")
+		if major > current.Max {
+			messageID = healthcheck.TranslationId("health.rule.es_version_unsupported.message.too_new")
+		}
+		return healthcheck.Firing(messageID).
+			WithDetail("backend", backend).
+			WithDetail("version", version).
+			WithDetail("min", strconv.Itoa(current.Min)).
+			WithDetail("max", strconv.Itoa(current.Max)), healthcheck.Resolved()
 	}
 
-	messageID := healthcheck.TranslationId("health.rule.es_version_unsupported.message.too_old")
-	if major > supported.max {
-		messageID = healthcheck.TranslationId("health.rule.es_version_unsupported.message.too_new")
+	// Only a drop that the newest release keeps counts: a later release that supports the
+	// version again is the upgrade to recommend, not a reason to warn.
+	var droppedIn string
+	for _, entry := range relevant[:len(relevant)-1] {
+		if entry.supports(major) {
+			break
+		}
+		droppedIn = entry.since.String()
 	}
+	if droppedIn != "" {
+		return healthcheck.Resolved(), healthcheck.Firing(healthcheck.TranslationId("health.rule.es_version_support_ending.message")).
+			WithDetail("backend", backend).
+			WithDetail("version", version).
+			WithDetail("release", droppedIn)
+	}
+	return healthcheck.Resolved(), healthcheck.Resolved()
+}
 
-	return healthcheck.Firing(messageID).
-		WithDetail("backend", backend).
-		WithDetail("version", version).
-		WithDetail("min", strconv.Itoa(supported.min)).
-		WithDetail("max", strconv.Itoa(supported.max))
+func evalESVersionUnsupported(s *healthcheck.Snapshot) healthcheck.Result {
+	unsupported, _ := assessSearchVersion(s)
+	return unsupported
+}
+
+func evalESVersionSupportEnding(s *healthcheck.Snapshot) healthcheck.Result {
+	_, ending := assessSearchVersion(s)
+	return ending
 }
 
 // hasAnalysisPlugin reports whether plugins holds any of the named analysis plugins, with or without a prefix.
