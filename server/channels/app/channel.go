@@ -832,13 +832,10 @@ func (a *App) UpdateChannel(rctx request.CTX, channel *model.Channel) (*model.Ch
 	}
 	if getErr != nil {
 		errCtx := map[string]any{"channel_id": channel.Id}
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(getErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](getErr); ok {
 			return nil, model.NewAppError("UpdateChannel", "app.channel.get.existing.app_error", errCtx, "", http.StatusNotFound).Wrap(getErr)
-		default:
-			return nil, model.NewAppError("UpdateChannel", "app.channel.get.find.app_error", errCtx, "", http.StatusInternalServerError).Wrap(getErr)
 		}
+		return nil, model.NewAppError("UpdateChannel", "app.channel.get.find.app_error", errCtx, "", http.StatusInternalServerError).Wrap(getErr)
 	}
 
 	// Space backing channels are internal: skip ABAC enforcement and the plugin
@@ -2147,13 +2144,10 @@ func (a *App) AddUserToChannel(rctx request.CTX, user *model.User, channel *mode
 	if !skipTeamMemberIntegrityCheck {
 		teamMember, nErr := a.Srv().Store().Team().GetMember(rctx, channel.TeamId, user.Id)
 		if nErr != nil {
-			var nfErr *store.ErrNotFound
-			switch {
-			case errors.As(nErr, &nfErr):
+			if _, ok := errors.AsType[*store.ErrNotFound](nErr); ok {
 				return nil, model.NewAppError("AddUserToChannel", "app.team.get_member.missing.app_error", nil, "", http.StatusNotFound).Wrap(nErr)
-			default:
-				return nil, model.NewAppError("AddUserToChannel", "app.team.get_member.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 			}
+			return nil, model.NewAppError("AddUserToChannel", "app.team.get_member.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
 
 		if teamMember.DeleteAt > 0 {
@@ -2940,13 +2934,10 @@ func (a *App) JoinChannel(rctx request.CTX, channel *model.Channel, userID strin
 
 	uresult := <-userChan
 	if uresult.NErr != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(uresult.NErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](uresult.NErr); ok {
 			return model.NewAppError("CreateChannel", MissingAccountError, nil, "", http.StatusNotFound).Wrap(uresult.NErr)
-		default:
-			return model.NewAppError("CreateChannel", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(uresult.NErr)
 		}
+		return model.NewAppError("CreateChannel", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(uresult.NErr)
 	}
 
 	mresult := <-memberChan
@@ -3047,23 +3038,17 @@ func (a *App) LeaveChannel(rctx request.CTX, channelID string, userID string) *m
 	cresult := <-sc
 	if cresult.NErr != nil {
 		errCtx := map[string]any{"channel_id": channelID}
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(cresult.NErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](cresult.NErr); ok {
 			return model.NewAppError("LeaveChannel", "app.channel.get.existing.app_error", errCtx, "", http.StatusNotFound).Wrap(cresult.NErr)
-		default:
-			return model.NewAppError("LeaveChannel", "app.channel.get.find.app_error", errCtx, "", http.StatusInternalServerError).Wrap(cresult.NErr)
 		}
+		return model.NewAppError("LeaveChannel", "app.channel.get.find.app_error", errCtx, "", http.StatusInternalServerError).Wrap(cresult.NErr)
 	}
 	uresult := <-uc
 	if uresult.NErr != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(uresult.NErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](uresult.NErr); ok {
 			return model.NewAppError("LeaveChannel", MissingAccountError, nil, "", http.StatusNotFound).Wrap(uresult.NErr)
-		default:
-			return model.NewAppError("LeaveChannel", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(uresult.NErr)
 		}
+		return model.NewAppError("LeaveChannel", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(uresult.NErr)
 	}
 
 	channel := cresult.Data
@@ -3223,13 +3208,10 @@ func (a *App) removeChannelMembership(rctx request.CTX, userID, channelID, calle
 func (a *App) removeUserFromChannel(rctx request.CTX, userIDToRemove string, removerUserId string, channel *model.Channel) *model.AppError {
 	user, nErr := a.Srv().Store().User().Get(rctx, userIDToRemove)
 	if nErr != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(nErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](nErr); ok {
 			return model.NewAppError("removeUserFromChannel", MissingAccountError, nil, "", http.StatusNotFound).Wrap(nErr)
-		default:
-			return model.NewAppError("removeUserFromChannel", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+		return model.NewAppError("removeUserFromChannel", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 	isGuest := user.IsGuest()
 
