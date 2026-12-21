@@ -15668,6 +15668,21 @@
     "description": "Health dashboard finding title when compliance monitoring is turned on but the compliance report directory is empty."
   },
   {
+    "id": "health.rule.cors_any_origin.message",
+    "translation": "`ServiceSettings.AllowCorsFrom` contains `*`, so cross-origin requests are allowed from any website.",
+    "description": "Health dashboard finding detail when cross-origin requests (CORS) are allowed from any website; 'ServiceSettings.AllowCorsFrom' is a config setting path and '*' is the wildcard value that matches every origin; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
+    "id": "health.rule.cors_any_origin.remediation",
+    "translation": "In System Console > Integrations > CORS, list only the origins your integrations need in Enable cross-origin requests from, or leave it empty.",
+    "description": "Health dashboard fix-it step when cross-origin requests (CORS) are allowed from any website; 'System Console > Integrations > CORS' is the menu path and 'Enable cross-origin requests from' is the label of the setting on that page, and both should match their translations in the System Console."
+  },
+  {
+    "id": "health.rule.cors_any_origin.title",
+    "translation": "Cross-origin requests are allowed from any website",
+    "description": "Health dashboard finding title when ServiceSettings.AllowCorsFrom contains the '*' wildcard, so cross-origin requests (CORS) are accepted from any website."
+  },
+  {
     "id": "health.rule.db_ha_failover_storm_risk.message",
     "translation": "Each node keeps a pool of up to `MaxOpenConns` connections to the primary. With {{.nodes}} nodes and `MaxOpenConns={{.max_open}}`, a database failover can produce up to {{.burst}} simultaneous connection attempts to the newly promoted primary, and the `DataSource` host does not look like a connection pooler. If that exceeds the database's `max_connections`, it rejects connections ('sorry, too many clients already') and recovery takes longer.",
     "description": "Health dashboard finding detail for the risk of a reconnection burst after a database failover in a cluster; {{.nodes}}, {{.max_open}} and {{.burst}} are numbers. 'MaxOpenConns', 'DataSource' and 'max_connections' are setting names and 'sorry, too many clients already' is a literal PostgreSQL error; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
