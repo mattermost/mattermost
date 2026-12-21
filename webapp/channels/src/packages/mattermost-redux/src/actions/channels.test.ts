@@ -1042,27 +1042,16 @@ describe('Actions.Channels', () => {
             expect(viewRequests).toHaveLength(2);
         });
 
-        it('sends the pending view with the next view of another channel', async () => {
+        it.each([
+            ['a view', Actions.markChannelAsViewedOnServer],
+            ['a throttled view', Actions.markChannelAsViewedOnServerThrottled],
+        ])('sends %s of another channel immediately, together with the pending view', async (_, viewChannel) => {
             const channelId = generateChannelId();
             const otherChannelId = generateChannelId();
 
             await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
             await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
-            await store.dispatch(Actions.markChannelAsViewedOnServer(otherChannelId));
-
-            expect(viewRequests[1]).toEqual({channel_id: otherChannelId, prev_channel_id: channelId, collapsed_threads_supported: true});
-
-            await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS * 2);
-            expect(viewRequests).toHaveLength(2);
-        });
-
-        it('sends a throttled view of another channel immediately, together with the pending view', async () => {
-            const channelId = generateChannelId();
-            const otherChannelId = generateChannelId();
-
-            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
-            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
-            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(otherChannelId));
+            await store.dispatch(viewChannel(otherChannelId));
 
             expect(viewRequests[1]).toEqual({channel_id: otherChannelId, prev_channel_id: channelId, collapsed_threads_supported: true});
 
@@ -1111,24 +1100,18 @@ describe('Actions.Channels', () => {
             expect(viewRequests).toHaveLength(2);
         });
 
-        it('drops the trailing view when the channel was marked unread meanwhile', async () => {
+        it.each([
+            ['trailing', false],
+            ['flushed', true],
+        ])('drops the %s view when the channel was marked unread meanwhile', async (_, flush) => {
             const channelId = generateChannelId();
 
             await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
             await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
             store.dispatch({type: ChannelTypes.ADD_MANUALLY_UNREAD, data: {channelId}});
-
-            await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS * 2);
-            expect(viewRequests).toHaveLength(1);
-        });
-
-        it('drops the flushed view when the channel was marked unread meanwhile', async () => {
-            const channelId = generateChannelId();
-
-            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
-            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
-            store.dispatch({type: ChannelTypes.ADD_MANUALLY_UNREAD, data: {channelId}});
-            await store.dispatch(Actions.flushPendingChannelViewOnServer());
+            if (flush) {
+                await store.dispatch(Actions.flushPendingChannelViewOnServer());
+            }
 
             await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS * 2);
             expect(viewRequests).toHaveLength(1);

@@ -1251,14 +1251,14 @@ function takePendingChannelView(getState: GetStateFunc) {
 export function markChannelAsViewedOnServerThrottled(channelId: string): ActionFuncAsync {
     return async (dispatch) => {
         const wait = (lastChannelViewSentAt + CHANNEL_VIEW_THROTTLE_MS) - Date.now();
-        if ((wait <= 0 && !pendingChannelViewTimeout) || (pendingChannelViewId && pendingChannelViewId !== channelId)) {
+        if (pendingChannelViewId ? pendingChannelViewId !== channelId : wait <= 0) {
             return dispatch(markChannelAsViewedOnServer(channelId));
         }
 
-        pendingChannelViewId = channelId;
-        if (!pendingChannelViewTimeout) {
+        if (!pendingChannelViewId) {
             pendingChannelViewTimeout = setTimeout(() => dispatch(flushPendingChannelViewOnServer()), wait);
         }
+        pendingChannelViewId = channelId;
 
         return {data: true};
     };
@@ -1266,16 +1266,12 @@ export function markChannelAsViewedOnServerThrottled(channelId: string): ActionF
 
 export function flushPendingChannelViewOnServer(keepalive = false): ActionFuncAsync {
     return async (dispatch, getState) => {
-        if (!pendingChannelViewId) {
+        const channelId = takePendingChannelView(getState);
+        if (!channelId) {
             return {data: false};
         }
 
-        if (isManuallyUnread(getState(), pendingChannelViewId)) {
-            takePendingChannelView(getState);
-            return {data: false};
-        }
-
-        return dispatch(markChannelAsViewedOnServer(pendingChannelViewId, keepalive));
+        return dispatch(markChannelAsViewedOnServer(channelId, keepalive));
     };
 }
 
