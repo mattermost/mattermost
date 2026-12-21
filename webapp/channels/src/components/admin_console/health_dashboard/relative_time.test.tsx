@@ -87,9 +87,9 @@ describe('components/admin_console/health_dashboard/relative_time', () => {
         }
 
         test.each([
-            [false, 'Friday, May 1, 2026 at 9:30:15 AM EDT'],
-            [true, 'Friday, May 1, 2026 at 09:30:15 EDT'],
-        ])('hovering shows the full date and time with seconds in the viewer\'s timezone, 24-hour clock %s', async (militaryTime, expected) => {
+            ['12-hour', false, 'Friday, May 1, 2026 at 9:30:15 AM EDT'],
+            ['24-hour', true, 'Friday, May 1, 2026 at 09:30:15 EDT'],
+        ])('hovering shows the full date and time with seconds in the viewer\'s timezone and %s clock', async (_, militaryTime, expected) => {
             const {container} = renderWithContext(<RelativeTime value={value}/>, viewer({militaryTime}));
 
             expect(container.textContent).toEqual('2 days ago');

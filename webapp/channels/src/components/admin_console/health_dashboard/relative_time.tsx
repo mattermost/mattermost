@@ -28,14 +28,14 @@ const UNITS: TimestampProps['units'] = [
 ];
 
 // Such as "Monday, December 21, 2026 at 9:30:15 AM CET", in the viewer's timezone and clock format.
-export const exactDateFormat: TimestampProps['useDate'] = {
+const exactDateFormat: TimestampProps['useDate'] = {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
 };
 
-export const exactTimeFormat: TimestampProps['useTime'] = {
+const exactTimeFormat: TimestampProps['useTime'] = {
     hour: 'numeric',
     minute: 'numeric',
     second: 'numeric',
