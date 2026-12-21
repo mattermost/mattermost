@@ -136,13 +136,43 @@ type Server struct {
 	inFlight   atomic.Int64
 	totalCalls atomic.Int64
 
-	srvMu     sync.Mutex
-	grpcSrv   *grpc.Server
-	healthSrv *health.Server
-	ln        net.Listener
-	probeSrv  *http.Server
-	probeLn   net.Listener
-	drainOnce sync.Once
+	srvMu           sync.Mutex
+	grpcSrv         *grpc.Server
+	healthSrv       *health.Server
+	ln              net.Listener
+	udsPeerLn       *PeerCredListener
+	probeSrv        *http.Server
+	probeLn         net.Listener
+	drainOnce       sync.Once
+	spawnToken      string
+	expectedPeerPID int32
+}
+
+// SetSpawnToken configures the per-spawn 256-bit authentication token required on all
+// incoming gRPC requests (including Health/Check) in Mode 3 UDS.
+func (s *Server) SetSpawnToken(token string) {
+	s.srvMu.Lock()
+	s.spawnToken = token
+	s.srvMu.Unlock()
+}
+
+// SetExpectedPeerPID restricts Mode 3 UDS SO_PEERCRED acceptance to an exact peer PID
+// (in addition to os.Getuid()). A value <= 0 allows any PID running as os.Getuid().
+func (s *Server) SetExpectedPeerPID(pid int32) {
+	s.srvMu.Lock()
+	defer s.srvMu.Unlock()
+	s.expectedPeerPID = pid
+	if s.udsPeerLn != nil {
+		s.udsPeerLn.SetAllowedPID(pid)
+	}
+}
+
+// UDSPeerCredRejectedCount returns the number of UDS connections rejected by SO_PEERCRED.
+func (s *Server) UDSPeerCredRejectedCount() int64 {
+	s.srvMu.Lock()
+	pl := s.udsPeerLn
+	s.srvMu.Unlock()
+	return pl.RejectedCount()
 }
 
 func NewServer(handler HookHandler, opts ...ServerOption) *Server {
@@ -179,7 +209,17 @@ func isHealthMethod(fullMethod string) bool {
 	return strings.HasPrefix(fullMethod, "/grpc.health.v1.Health/")
 }
 
+func (s *Server) currentSpawnToken() string {
+	s.srvMu.Lock()
+	tok := s.spawnToken
+	s.srvMu.Unlock()
+	return tok
+}
+
 func (s *Server) unaryInterceptor(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+	if err := ValidateSpawnToken(ctx, s.currentSpawnToken()); err != nil {
+		return nil, err
+	}
 	if isHealthMethod(info.FullMethod) {
 		return handler(ctx, req)
 	}
@@ -193,6 +233,9 @@ func (s *Server) unaryInterceptor(ctx context.Context, req any, info *grpc.Unary
 }
 
 func (s *Server) streamInterceptor(srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+	if err := ValidateSpawnToken(ss.Context(), s.currentSpawnToken()); err != nil {
+		return err
+	}
 	if isHealthMethod(info.FullMethod) {
 		return handler(srv, ss)
 	}
@@ -438,26 +481,32 @@ func SocketPathForPlugin(baseDir, dnsSlug string) string {
 	return filepath.Join(os.TempDir(), "mm-"+hex.EncodeToString(h[:8])+".sock")
 }
 
-// ServeUDS starts the single gRPC server on a Mode 3 Linux Unix Domain Socket with 0600 permissions.
+// ServeUDS starts the single gRPC server on a Mode 3 Linux Unix Domain Socket with 0600 permissions
+// and kernel SO_PEERCRED peer credential verification.
 func (s *Server) ServeUDS(socketPath string) error {
 	if len(socketPath) > MaxUDSSocketPathBytes {
 		return fmt.Errorf("%w: len=%d path=%q", ErrSocketPathTooLong, len(socketPath), socketPath)
 	}
 	_ = os.Remove(socketPath)
-	ln, err := net.Listen("unix", socketPath)
+	rawLn, err := net.Listen("unix", socketPath)
 	if err != nil {
 		return err
 	}
 	if err := os.Chmod(socketPath, 0600); err != nil {
-		_ = ln.Close()
+		_ = rawLn.Close()
 		return err
 	}
+	s.srvMu.Lock()
+	expectedPID := s.expectedPeerPID
+	s.srvMu.Unlock()
+	peerLn := WrapUDSPeerCredListener(rawLn, os.Getuid(), expectedPID)
 	gs := s.buildGRPCServer()
 	s.srvMu.Lock()
-	s.ln = ln
+	s.ln = peerLn
+	s.udsPeerLn = peerLn
 	s.grpcSrv = gs
 	s.srvMu.Unlock()
-	go func() { _ = gs.Serve(ln) }()
+	go func() { _ = gs.Serve(peerLn) }()
 	return nil
 }
 
@@ -507,8 +556,13 @@ type UDSClient struct {
 }
 
 func NewUDSClient(socketPath string) *UDSClient {
-	conn, err := grpc.NewClient(
-		"passthrough:///unix",
+	return NewUDSClientWithSpawnToken(socketPath, "")
+}
+
+// NewUDSClientWithSpawnToken creates a Mode 3 UDS gRPC client that sends spawnToken in
+// x-mm-spawn-token metadata on every outgoing unary and streaming RPC.
+func NewUDSClientWithSpawnToken(socketPath, spawnToken string) *UDSClient {
+	dialOpts := []grpc.DialOption{
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) {
 			var d net.Dialer
@@ -518,7 +572,14 @@ func NewUDSClient(socketPath string) *UDSClient {
 			grpc.MaxCallRecvMsgSize(maxGRPCMsgSize),
 			grpc.MaxCallSendMsgSize(maxGRPCMsgSize),
 		),
-	)
+	}
+	if spawnToken != "" {
+		dialOpts = append(dialOpts,
+			grpc.WithUnaryInterceptor(SpawnTokenUnaryClientInterceptor(spawnToken)),
+			grpc.WithStreamInterceptor(SpawnTokenStreamClientInterceptor(spawnToken)),
+		)
+	}
+	conn, err := grpc.NewClient("passthrough:///unix", dialOpts...)
 	if err != nil {
 		return &UDSClient{dialEr: err}
 	}

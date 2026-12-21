@@ -450,4 +450,30 @@ func TestGatewayV2RPCs_MTLSAndMode3UDS_All21RPCsAndScopeEnforcement(t *testing.T
 	err = udsCli.PublishWebSocketEvent(ctx, &sdk.PublishWebSocketEventRequest{Event: "denied"})
 	require.Error(t, err)
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
+
+	// Mode 3 spawn-token enforcement: missing or wrong token fails closed with Unauthenticated.
+	tok, err := sdk.GenerateSpawnToken()
+	require.NoError(t, err)
+	tokPath := sdk.SocketPathForPluginSpawn(t.TempDir(), "gw-tok", sdk.GenerateSpawnID())
+	tokLn, err := net.Listen("unix", tokPath)
+	require.NoError(t, err)
+	tokSrv := gateway.NewMode3V2GatewayGRPCServerWithToken(pluginID, tok, narrowScoped, backend)
+	go func() { _ = tokSrv.Serve(tokLn) }()
+	defer tokSrv.Stop()
+
+	noTokCli := sdk.NewUDSGatewayClient(tokPath)
+	defer func() { _ = noTokCli.Close() }()
+	_, err = noTokCli.GetConfig(ctx)
+	require.Equal(t, codes.Unauthenticated, status.Code(err))
+
+	badTokCli := sdk.NewUDSGatewayClientWithSpawnToken(tokPath, "wrong-token")
+	defer func() { _ = badTokCli.Close() }()
+	_, err = badTokCli.GetConfig(ctx)
+	require.Equal(t, codes.Unauthenticated, status.Code(err))
+
+	goodTokCli := sdk.NewUDSGatewayClientWithSpawnToken(tokPath, tok)
+	defer func() { _ = goodTokCli.Close() }()
+	tokCfg, err := goodTokCli.GetConfig(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "https://mm.example.com", tokCfg.SiteURL)
 }

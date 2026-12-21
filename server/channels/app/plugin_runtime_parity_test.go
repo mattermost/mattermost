@@ -19,6 +19,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk"
 	"github.com/mattermost/mattermost/server/public/model"
@@ -765,6 +767,33 @@ func main() {
 	})
 	require.Nil(t, cmdErr)
 	require.Equal(t, "mode3-cmd:/m3 hi", cmdResp.Text)
+
+	// Verify Mode 3 UDS trust hardening (Opus D-1):
+	// (a) socket paths contain a per-spawn suffix (never alias across overlapping spawns)
+	// (b) sibling dialing plugin UDS without the MM_PLUGIN_AUTH_FD=3 spawn token is rejected (Unauthenticated)
+	// (c) sibling (different PID, same UID) dialing Core gateway UDS is rejected by SO_PEERCRED
+	rt.V2().mu.RLock()
+	mpLive := rt.V2().plugins[pluginID]
+	rt.V2().mu.RUnlock()
+	require.NotNil(t, mpLive)
+	barePluginSock := sdk.SocketPathForPlugin(filepath.Dir(mpLive.pluginSock), shortPluginSlug(pluginID))
+	require.NotEqual(t, barePluginSock, mpLive.pluginSock, "Mode 3 plugin socket path must include per-spawn ID")
+	require.NotEqual(t, sdk.SocketPathForPlugin(filepath.Dir(mpLive.gatewaySock), "gw-"+shortPluginSlug(pluginID)), mpLive.gatewaySock, "Mode 3 gateway socket path must include per-spawn ID")
+
+	roguePluginCli := sdk.NewUDSClient(mpLive.pluginSock)
+	t.Cleanup(func() { _ = roguePluginCli.Close() })
+	_, rogueErr := roguePluginCli.CheckReady(context.Background())
+	require.Equal(t, codes.Unauthenticated, status.Code(rogueErr), "unauthenticated UDS caller to Mode 3 plugin must be rejected")
+
+	rogueGWCli := sdk.NewUDSGatewayClient(mpLive.gatewaySock)
+	t.Cleanup(func() { _ = rogueGWCli.Close() })
+	gwCtx, gwCancel := context.WithTimeout(context.Background(), 400*time.Millisecond)
+	_, _, gwErr := rogueGWCli.KVGet(gwCtx, "boot_key")
+	gwCancel()
+	require.Error(t, gwErr, "sibling process dialing Mode 3 gateway UDS must be rejected by SO_PEERCRED / spawn token")
+	if peerLn, ok := mpLive.gwLn.(*sdk.PeerCredListener); ok {
+		require.GreaterOrEqual(t, peerLn.RejectedCount(), int64(1), "Mode 3 gateway UDS must reject sibling PID via SO_PEERCRED")
+	}
 
 	// Verify Deactivate dispatches OnDeactivate explicitly and shuts down child cleanly.
 	require.True(t, rt.Deactivate(pluginID))

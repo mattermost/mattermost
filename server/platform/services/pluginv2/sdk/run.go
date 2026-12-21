@@ -344,6 +344,15 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 		clientTLS = ct
 	}
 
+	var spawnToken string
+	if mode == ModeLocal {
+		var tokenErr error
+		spawnToken, tokenErr = ReadSpawnTokenFromEnv()
+		if tokenErr != nil {
+			return tokenErr
+		}
+	}
+
 	gwClient := cfg.GatewayClient
 	var ownGW bool
 	if gwClient == nil {
@@ -356,6 +365,9 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 	}
 	if ownGW {
 		defer func() { _ = gwClient.Close() }()
+	}
+	if spawnToken != "" && gwClient != nil {
+		gwClient.SetSpawnToken(spawnToken)
 	}
 
 	db := cfg.StableDB
@@ -373,6 +385,9 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 	}
 
 	srv := NewServer(nil)
+	if spawnToken != "" {
+		srv.SetSpawnToken(spawnToken)
+	}
 	srv.RegisterHooks(plugin)
 
 	rt := &Runtime{

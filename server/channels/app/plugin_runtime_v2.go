@@ -420,56 +420,86 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 		return nil, fmt.Errorf("pluginv2 mode3: create socket dir: %w", err)
 	}
 	slug := shortPluginSlug(pluginID)
-	pluginSock := sdk.SocketPathForPlugin(runDir, slug)
-	gwSock := sdk.SocketPathForPlugin(runDir, "gw-"+slug)
+	spawnID := sdk.GenerateSpawnID()
+	spawnToken, err := sdk.GenerateSpawnToken()
+	if err != nil {
+		return nil, fmt.Errorf("pluginv2 mode3: generate spawn token: %w", err)
+	}
+	pluginSock := sdk.SocketPathForPluginSpawn(runDir, slug, spawnID)
+	gwSock := sdk.SocketPathForPluginSpawn(runDir, "gw-"+slug, spawnID)
 	_ = os.Remove(pluginSock)
 	_ = os.Remove(gwSock)
 
-	// Start per-plugin 0600 Linux UDS gRPC Gateway listener so the child can call Core RPCs immediately.
-	gwLn, err := net.Listen("unix", gwSock)
+	// Start per-plugin 0600 Linux UDS gRPC Gateway listener guarded by SO_PEERCRED
+	// (UID + exact spawned child PID) and a 256-bit per-spawn token delivered on fd 3.
+	rawGwLn, err := net.Listen("unix", gwSock)
 	if err != nil {
 		return nil, fmt.Errorf("pluginv2 mode3: listen gateway UDS %q: %w", gwSock, err)
 	}
 	if err := os.Chmod(gwSock, 0600); err != nil {
-		_ = gwLn.Close()
+		_ = rawGwLn.Close()
 		_ = os.Remove(gwSock)
 		return nil, fmt.Errorf("pluginv2 mode3: chmod gateway UDS: %w", err)
 	}
+	gwPeerLn := sdk.NewPendingPIDPeerCredListener(rawGwLn, os.Getuid())
 
 	var gwSrv *grpc.Server
 	if r.ch != nil && r.ch.srv != nil {
 		scoped := r.ch.srv.PluginV2ScopedGateway()
 		backend := r.ch.srv.PluginV2GatewayBackend()
 		if scoped != nil && backend != nil {
-			gwSrv = gateway.NewMode3V2GatewayGRPCServer(pluginID, scoped, backend)
+			gwSrv = gateway.NewMode3V2GatewayGRPCServerWithToken(pluginID, spawnToken, scoped, backend)
 		}
 	}
 	if gwSrv == nil {
-		gwSrv = grpc.NewServer()
+		gwSrv = gateway.NewMode3V2GatewayGRPCServerWithToken(pluginID, spawnToken, nil, nil)
 	}
 	go func() {
-		if srvErr := gwSrv.Serve(gwLn); srvErr != nil && !errors.Is(srvErr, grpc.ErrServerStopped) && !errors.Is(srvErr, net.ErrClosed) {
+		if srvErr := gwSrv.Serve(gwPeerLn); srvErr != nil && !errors.Is(srvErr, grpc.ErrServerStopped) && !errors.Is(srvErr, net.ErrClosed) {
 			r.log().Warn("Mode 3 UDS gRPC gateway server stopped", mlog.String("plugin_id", pluginID), mlog.Err(srvErr))
 		}
 	}()
 
+	authR, authW, err := os.Pipe()
+	if err != nil {
+		gwPeerLn.CancelPendingPID()
+		gwSrv.Stop()
+		_ = os.Remove(gwSock)
+		return nil, fmt.Errorf("pluginv2 mode3: create auth token pipe: %w", err)
+	}
+	if _, err := authW.WriteString(spawnToken + "\n"); err != nil {
+		_ = authW.Close()
+		_ = authR.Close()
+		gwPeerLn.CancelPendingPID()
+		gwSrv.Stop()
+		_ = os.Remove(gwSock)
+		return nil, fmt.Errorf("pluginv2 mode3: write auth token pipe: %w", err)
+	}
+	_ = authW.Close()
+
 	cmd := exec.Command(execPath)
 	cmd.Dir = bundle.Path
+	cmd.ExtraFiles = []*os.File{authR} // Inherited by child as fd 3 (MM_PLUGIN_AUTH_FD=3).
 	cmd.Env = sdk.BuildMode3ChildEnv(os.Environ(), map[string]string{
 		"MM_PLUGIN_ID":             pluginID,
 		"MM_PLUGIN_MODE":           sdk.ModeLocal,
 		"MM_PLUGIN_SOCKET_PATH":    pluginSock,
 		"MM_PLUGIN_GATEWAY_SOCKET": gwSock,
 		"MM_PLUGIN_PROBE_ADDR":     "disabled",
+		sdk.EnvAuthFD:              "3",
 	})
 	var stderrBuf bytes.Buffer
 	cmd.Stderr = &stderrBuf
 
 	if err := cmd.Start(); err != nil {
+		_ = authR.Close()
+		gwPeerLn.CancelPendingPID()
 		gwSrv.Stop()
 		_ = os.Remove(gwSock)
 		return nil, fmt.Errorf("pluginv2 mode3: start %q: %w", execPath, err)
 	}
+	_ = authR.Close()
+	gwPeerLn.SetAllowedPID(int32(cmd.Process.Pid))
 
 	procDone := make(chan struct{})
 	go func() {
@@ -477,7 +507,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 		close(procDone)
 	}()
 
-	pluginClient := sdk.NewUDSClient(pluginSock)
+	pluginClient := sdk.NewUDSClientWithSpawnToken(pluginSock, spawnToken)
 
 	// Poll grpc.health.v1.Health/Check over the plugin UDS until SERVING or activation timeout.
 	timeout := hookPolicyFor("OnActivate").Timeout
@@ -526,7 +556,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 		pluginSock:   pluginSock,
 		gatewaySock:  gwSock,
 		gwSrv:        gwSrv,
-		gwLn:         gwLn,
+		gwLn:         gwPeerLn,
 		cmd:          cmd,
 		procDone:     procDone,
 		pluginClient: pluginClient,

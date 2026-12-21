@@ -38,7 +38,7 @@ func main() {
 		os.Exit(2)
 	}
 	tlsAddr := firstNonEmpty(os.Getenv("MM_PLUGIN_LISTEN_ADDR"), ":8443")
-	probeAddr := firstNonEmpty(os.Getenv("MM_PLUGIN_PROBE_ADDR"), ":9090")
+	probeAddr := firstNonEmpty(os.Getenv("MM_PLUGIN_METRICS_ADDR"), os.Getenv("MM_PLUGIN_PROBE_ADDR"), ":9090")
 	bundleDir := firstNonEmpty(os.Getenv("PLUGIN_BUNDLE_DIR"), os.Getenv("MM_PLUGIN_BUNDLE_DIR"), loader.DefaultBundleDir)
 	gatewayURL := firstNonEmpty(os.Getenv("MM_CORE_GATEWAY_URL"), os.Getenv("MM_PLUGIN_GATEWAY_URL"))
 	if gatewayURL == "" {

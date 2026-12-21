@@ -34,10 +34,19 @@ type ClientTLSProvider interface {
 // GatewayClient is the typed Go SDK gRPC client for CoreGatewayService v2 RPCs.
 // It speaks protobuf over gRPC identically over Mode 4 mTLS (:8444) and Mode 3 Linux UDS.
 type GatewayClient struct {
-	conn    *grpc.ClientConn
-	client  pb.CoreGatewayServiceClient
-	owned   bool
-	dialErr error
+	conn       *grpc.ClientConn
+	client     pb.CoreGatewayServiceClient
+	owned      bool
+	dialErr    error
+	spawnToken string
+}
+
+// SetSpawnToken configures the Mode 3 UDS spawn token sent on all outgoing gateway RPCs.
+func (c *GatewayClient) SetSpawnToken(token string) {
+	if c == nil {
+		return
+	}
+	c.spawnToken = token
 }
 
 // NewMTLSGatewayClient creates a Mode 4 mTLS gRPC GatewayClient.
@@ -64,6 +73,12 @@ func NewMTLSGatewayClient(endpoint, coreServerSAN string, tlsProvider ClientTLSP
 
 // NewUDSGatewayClient creates a Mode 3 Linux Unix Domain Socket gRPC GatewayClient.
 func NewUDSGatewayClient(socketPath string) *GatewayClient {
+	return NewUDSGatewayClientWithSpawnToken(socketPath, "")
+}
+
+// NewUDSGatewayClientWithSpawnToken creates a Mode 3 UDS gRPC GatewayClient that sends
+// spawnToken in x-mm-spawn-token metadata on every outgoing gateway RPC.
+func NewUDSGatewayClientWithSpawnToken(socketPath, spawnToken string) *GatewayClient {
 	conn, err := grpc.NewClient(
 		"passthrough:///unix",
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
@@ -80,9 +95,10 @@ func NewUDSGatewayClient(socketPath string) *GatewayClient {
 		return &GatewayClient{dialErr: err}
 	}
 	return &GatewayClient{
-		conn:   conn,
-		client: pb.NewCoreGatewayServiceClient(conn),
-		owned:  true,
+		conn:       conn,
+		client:     pb.NewCoreGatewayServiceClient(conn),
+		owned:      true,
+		spawnToken: spawnToken,
 	}
 }
 
@@ -134,6 +150,9 @@ func (c *GatewayClient) callCtx(ctx context.Context, actorToken string) (context
 	}
 	if c.dialErr != nil {
 		return ctx, c.dialErr
+	}
+	if c.spawnToken != "" {
+		ctx = metadata.AppendToOutgoingContext(ctx, SpawnTokenMetadataKey, c.spawnToken)
 	}
 	if actorToken != "" {
 		ctx = metadata.AppendToOutgoingContext(ctx, ActorTokenMetadataKey, actorToken)

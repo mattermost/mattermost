@@ -282,7 +282,17 @@ func (s *Server) NewGRPCServer(tlsProvider sdk.ServerTLSProvider, extraOpts ...g
 // NewMode3V2GatewayGRPCServer returns a single *grpc.Server suitable for serving CoreGatewayService
 // v2 RPCs over a Mode 3 0600 Linux Unix Domain Socket (or test TCP listener) bound to pluginID.
 func NewMode3V2GatewayGRPCServer(pluginID string, scoped *contract.ScopedGateway, backend V2CoreBackend, extraOpts ...grpc.ServerOption) *grpc.Server {
+	return NewMode3V2GatewayGRPCServerWithToken(pluginID, "", scoped, backend, extraOpts...)
+}
+
+// NewMode3V2GatewayGRPCServerWithToken returns a Mode 3 UDS CoreGatewayService *grpc.Server
+// that requires spawnToken in x-mm-spawn-token gRPC metadata on every incoming unary and
+// streaming RPC (including grpc.health.v1.Health) when spawnToken is non-empty.
+func NewMode3V2GatewayGRPCServerWithToken(pluginID, spawnToken string, scoped *contract.ScopedGateway, backend V2CoreBackend, extraOpts ...grpc.ServerOption) *grpc.Server {
 	authMode3 := func(ctx context.Context, fullMethod string) (context.Context, error) {
+		if err := sdk.ValidateSpawnToken(ctx, spawnToken); err != nil {
+			return ctx, err
+		}
 		serviceName, rpcName := extractRPCName(fullMethod)
 		if serviceName == "grpc.health.v1.Health" {
 			return ctx, nil
