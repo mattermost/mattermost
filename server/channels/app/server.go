@@ -1306,14 +1306,17 @@ func (s *Server) Start() error {
 		mlog.Error("Error starting inter-cluster services", mlog.Err(err))
 	}
 
+	// Start Plugin v2 gRPC gateway and load registry.yaml before channels
+	// startup initializes plugins so remote plugins resolve to remote placement
+	// on first activation and :8444 is already bound.
+	if err := s.startPluginV2Gateway(); err != nil {
+		return errors.Wrap(err, "Unable to start plugin v2 gateway")
+	}
+
 	// Start channels.
 	// This needs to happen before because channels is dependent on the HTTP server.
 	if err := s.Channels().Start(); err != nil {
 		return errors.Wrap(err, "Unable to start channels")
-	}
-
-	if err := s.startPluginV2Gateway(); err != nil {
-		return errors.Wrap(err, "Unable to start plugin v2 gateway")
 	}
 
 	if s.joinCluster && s.platform.Cluster() != nil {
