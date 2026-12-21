@@ -955,6 +955,180 @@ describe('Actions.Channels', () => {
         });
     });
 
+    describe('throttled channel views', () => {
+        let viewRequests: Array<{channel_id: string; prev_channel_id?: string}>;
+        let testChannelIds: Set<string>;
+        let systemTime = Date.now();
+
+        // Other tests in this file leave view requests in flight, so only this test's channels are recorded
+        const generateChannelId = () => {
+            const channelId = TestHelper.generateId();
+            testChannelIds.add(channelId);
+            return channelId;
+        };
+
+        beforeEach(() => {
+            jest.useFakeTimers({doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask']});
+
+            // Starts every test outside the throttle window left by earlier view requests
+            systemTime += 60 * 60 * 1000;
+            jest.setSystemTime(systemTime);
+
+            viewRequests = [];
+            testChannelIds = new Set();
+            nock(Client4.getBaseRoute()).
+                persist().
+                post('/channels/members/me/view', (body) => {
+                    if (testChannelIds.has(body.channel_id) || testChannelIds.has(body.prev_channel_id)) {
+                        viewRequests.push(body);
+                    }
+                    return true;
+                }).
+                reply(200, OK_RESPONSE);
+        });
+
+        afterEach(async () => {
+            await store.dispatch(Actions.flushPendingChannelViewOnServer());
+            nock.cleanAll();
+            jest.useRealTimers();
+        });
+
+        it('sends the first view immediately and folds later ones into a single trailing view', async () => {
+            const channelId = generateChannelId();
+
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            expect(viewRequests).toEqual([{channel_id: channelId, collapsed_threads_supported: true}]);
+
+            for (let i = 0; i < 10; i++) {
+                jest.advanceTimersByTime(Actions.CHANNEL_VIEW_THROTTLE_MS / 10 / 2);
+                // eslint-disable-next-line no-await-in-loop
+                await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            }
+            expect(viewRequests).toHaveLength(1);
+
+            await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS);
+            expect(viewRequests).toEqual([
+                {channel_id: channelId, collapsed_threads_supported: true},
+                {channel_id: channelId, collapsed_threads_supported: true},
+            ]);
+
+            await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS * 2);
+            expect(viewRequests).toHaveLength(2);
+        });
+
+        it('sends at most one view per throttle interval while posts keep arriving', async () => {
+            const channelId = generateChannelId();
+
+            // 2 posts per second for 3 throttle intervals
+            const posts = (Actions.CHANNEL_VIEW_THROTTLE_MS / 500) * 3;
+            for (let i = 0; i < posts; i++) {
+                // eslint-disable-next-line no-await-in-loop
+                await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+                // eslint-disable-next-line no-await-in-loop
+                await jest.advanceTimersByTimeAsync(500);
+            }
+            await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS);
+
+            expect(viewRequests).toHaveLength(4);
+        });
+
+        it('sends a view immediately once the throttle interval has passed', async () => {
+            const channelId = generateChannelId();
+
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            jest.advanceTimersByTime(Actions.CHANNEL_VIEW_THROTTLE_MS);
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+
+            expect(viewRequests).toHaveLength(2);
+        });
+
+        it('sends the pending view with the next view of another channel', async () => {
+            const channelId = generateChannelId();
+            const otherChannelId = generateChannelId();
+
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.markChannelAsViewedOnServer(otherChannelId));
+
+            expect(viewRequests[1]).toEqual({channel_id: otherChannelId, prev_channel_id: channelId, collapsed_threads_supported: true});
+
+            await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS * 2);
+            expect(viewRequests).toHaveLength(2);
+        });
+
+        it('sends a throttled view of another channel immediately, together with the pending view', async () => {
+            const channelId = generateChannelId();
+            const otherChannelId = generateChannelId();
+
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(otherChannelId));
+
+            expect(viewRequests[1]).toEqual({channel_id: otherChannelId, prev_channel_id: channelId, collapsed_threads_supported: true});
+
+            await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS * 2);
+            expect(viewRequests).toHaveLength(2);
+        });
+
+        it('drops the pending view when the same channel is viewed again', async () => {
+            const channelId = generateChannelId();
+
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.markChannelAsViewedOnServer(channelId));
+
+            expect(viewRequests[1]).toEqual({channel_id: channelId, collapsed_threads_supported: true});
+
+            await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS * 2);
+            expect(viewRequests).toHaveLength(2);
+        });
+
+        it('sends the pending view in the same request that unsets the active channel', async () => {
+            const channelId = generateChannelId();
+
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.unsetActiveChannelOnServer());
+
+            expect(viewRequests[1]).toEqual({channel_id: '', prev_channel_id: channelId, collapsed_threads_supported: true});
+
+            await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS * 2);
+            expect(viewRequests).toHaveLength(2);
+        });
+
+        it('flushes the pending view immediately', async () => {
+            const channelId = generateChannelId();
+
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.flushPendingChannelViewOnServer());
+
+            expect(viewRequests).toHaveLength(2);
+            expect(viewRequests[1]).toEqual({channel_id: channelId, collapsed_threads_supported: true});
+
+            await store.dispatch(Actions.flushPendingChannelViewOnServer());
+            await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS * 2);
+            expect(viewRequests).toHaveLength(2);
+        });
+
+        it('sends only the flush asked for on page unload as a keepalive request', async () => {
+            const channelId = generateChannelId();
+            const fetchSpy = jest.spyOn(global, 'fetch');
+            const viewKeepalives = () => fetchSpy.mock.calls.
+                filter(([url]) => String(url).endsWith('/channels/members/me/view')).
+                map(([, init]) => init?.keepalive);
+
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await jest.advanceTimersByTimeAsync(Actions.CHANNEL_VIEW_THROTTLE_MS);
+            await store.dispatch(Actions.markChannelAsViewedOnServerThrottled(channelId));
+            await store.dispatch(Actions.flushPendingChannelViewOnServer(true));
+
+            expect(viewKeepalives()).toEqual([false, false, true]);
+            fetchSpy.mockRestore();
+        });
+    });
+
     it('getChannels', async () => {
         const userClient = TestHelper.createClient4();
 

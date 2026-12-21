@@ -757,7 +757,7 @@ export function unsetActiveChannelOnServer(): ActionFuncAsync {
     return async (dispatch, getState) => {
         try {
             // The view channel api in the server handles the active channel
-            await Client4.viewMyChannel('');
+            await Client4.viewMyChannel('', takePendingChannelView());
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
             dispatch(logError(error));
@@ -1227,10 +1227,60 @@ export function markMultipleChannelsAsRead(channelTimes: Record<string, number>)
     };
 }
 
-export function markChannelAsViewedOnServer(channelId: string): ActionFuncAsync {
+// Must stay well below the server's StatusChannelTimeout (20s): the server only treats a user as viewing a channel,
+// and skips push notifications for it, while their last view of it is that recent.
+export const CHANNEL_VIEW_THROTTLE_MS = 5000;
+
+let lastChannelViewSentAt = 0;
+let pendingChannelViewId = '';
+let pendingChannelViewTimeout: ReturnType<typeof setTimeout> | undefined;
+
+function takePendingChannelView() {
+    clearTimeout(pendingChannelViewTimeout);
+    pendingChannelViewTimeout = undefined;
+
+    const channelId = pendingChannelViewId;
+    pendingChannelViewId = '';
+    return channelId;
+}
+
+// Views the channel on the server at most once per CHANNEL_VIEW_THROTTLE_MS. Later calls in that window are folded
+// into one trailing view, so the server's last_viewed_at still covers the latest post. Any other view request sends
+// the pending one straight away.
+export function markChannelAsViewedOnServerThrottled(channelId: string): ActionFuncAsync {
+    return async (dispatch) => {
+        const wait = (lastChannelViewSentAt + CHANNEL_VIEW_THROTTLE_MS) - Date.now();
+        if ((wait <= 0 && !pendingChannelViewTimeout) || (pendingChannelViewId && pendingChannelViewId !== channelId)) {
+            return dispatch(markChannelAsViewedOnServer(channelId));
+        }
+
+        pendingChannelViewId = channelId;
+        if (!pendingChannelViewTimeout) {
+            pendingChannelViewTimeout = setTimeout(() => dispatch(flushPendingChannelViewOnServer()), wait);
+        }
+
+        return {data: true};
+    };
+}
+
+export function flushPendingChannelViewOnServer(keepalive = false): ActionFuncAsync {
+    return async (dispatch) => {
+        if (!pendingChannelViewId) {
+            return {data: false};
+        }
+
+        return dispatch(markChannelAsViewedOnServer(pendingChannelViewId, keepalive));
+    };
+}
+
+export function markChannelAsViewedOnServer(channelId: string, keepalive = false): ActionFuncAsync {
     return async (dispatch, getState) => {
+        const pendingChannelId = takePendingChannelView();
+        const prevChannelId = pendingChannelId === channelId ? '' : pendingChannelId;
+        lastChannelViewSentAt = Date.now();
+
         try {
-            await Client4.viewMyChannel(channelId);
+            await Client4.viewMyChannel(channelId, prevChannelId, keepalive);
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
             dispatch(logError(error));
