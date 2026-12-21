@@ -87,6 +87,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/utils"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 )
 
@@ -494,6 +495,10 @@ func (ch *Channels) installExtractedPlugin(manifest *model.Manifest, fromPluginD
 		}
 	}
 
+	if appErr := ch.checkPluginV2Consent(contract.SurfaceSystemConsole, manifest, "installExtractedPlugin"); appErr != nil {
+		return nil, appErr
+	}
+
 	if existingManifest != nil {
 		// Return an error if already installed and strategy disallows installation.
 		if installationStrategy == installPluginLocallyOnlyIfNew {
@@ -539,6 +544,13 @@ func (ch *Channels) installExtractedPlugin(manifest *model.Manifest, fromPluginD
 		manifest = updatedManifest
 	}
 
+	if manifest.IsV2() || manifest.Permissions != nil {
+		ch.srv.SyncPluginV2GrantFromManifest(manifest)
+		if eval := ch.srv.PluginV2ConsentEvaluator(); eval != nil {
+			eval.SetActiveManifest(ManifestPermissionsFromModel(manifest))
+		}
+	}
+
 	// Activate the plugin if enabled.
 	pluginState := ch.cfgSvc.Config().PluginSettings.PluginStates[manifest.Id]
 	if pluginState != nil && pluginState.Enable {
@@ -565,6 +577,32 @@ func (ch *Channels) installExtractedPlugin(manifest *model.Manifest, fromPluginD
 	}
 
 	return manifest, nil
+}
+
+// checkPluginV2Consent evaluates Plugin v2 risk tier and persisted approval before
+// installing or enabling a Plugin v2 manifest.
+func (ch *Channels) checkPluginV2Consent(surface contract.InstallSurface, manifest *model.Manifest, where string) *model.AppError {
+	if manifest == nil || (!manifest.IsV2() && manifest.Permissions == nil) || ch.srv == nil {
+		return nil
+	}
+	mp := ManifestPermissionsFromModel(manifest)
+	tier := contract.ClassifyRiskTier(mp)
+	sha := mp.PermissionsSHA256()
+	dec := ch.srv.EvaluatePluginV2Consent(surface, manifest)
+	if !dec.Allowed {
+		details := fmt.Sprintf("plugin %q requires %s tier consent approval (permissions_sha256=%s): %s",
+			manifest.Id, tier, sha, dec.Reason)
+		if dec.PrivilegedWarning != "" {
+			details += "; " + dec.PrivilegedWarning
+		}
+		return model.NewAppError(where, "app.plugin.consent_required.app_error", map[string]any{
+			"Id":                manifest.Id,
+			"RiskTier":          string(tier),
+			"PermissionsSHA256": sha,
+			"PrivilegedWarning": dec.PrivilegedWarning,
+		}, details, http.StatusForbidden)
+	}
+	return nil
 }
 
 // RemovePlugin removes a plugin from all servers.

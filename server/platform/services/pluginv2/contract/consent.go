@@ -4,6 +4,7 @@
 package contract
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -192,6 +193,7 @@ type ConsentEvaluator struct {
 	nowFn     func() time.Time
 	auditLog  []PrivilegedAuditEvent
 	auditSink func(PrivilegedAuditEvent)
+	store     ApprovalStore
 }
 
 func NewConsentEvaluator() *ConsentEvaluator {
@@ -200,6 +202,32 @@ func NewConsentEvaluator() *ConsentEvaluator {
 		active:    make(map[string]ManifestPermissions),
 		nowFn:     time.Now,
 	}
+}
+
+// SetStore attaches a durable ApprovalStore (e.g. PGApprovalStore) and loads existing approvals.
+func (e *ConsentEvaluator) SetStore(ctx context.Context, store ApprovalStore) error {
+	if store == nil {
+		e.mu.Lock()
+		e.store = nil
+		e.mu.Unlock()
+		return nil
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	recs, err := store.ListAllApprovals(ctx)
+	if err != nil {
+		return err
+	}
+	byPlugin := make(map[string][]ApprovalRecord)
+	for _, rec := range recs {
+		byPlugin[rec.PluginID] = append(byPlugin[rec.PluginID], rec)
+	}
+	e.mu.Lock()
+	e.store = store
+	e.approvals = byPlugin
+	e.mu.Unlock()
+	return nil
 }
 
 func (e *ConsentEvaluator) SetClock(fn func() time.Time) {
@@ -251,11 +279,36 @@ func (e *ConsentEvaluator) RecordApproval(rec ApprovalRecord) error {
 	if rec.PluginID == "" || rec.PermissionsSHA256 == "" {
 		return errors.New("contract: plugin_id and permissions_sha256 are required")
 	}
+	e.mu.RLock()
+	nowFn := e.nowFn
+	store := e.store
+	e.mu.RUnlock()
+
 	if rec.ApprovedAt.IsZero() {
-		rec.ApprovedAt = e.nowFn().UTC()
+		rec.ApprovedAt = nowFn().UTC()
+	}
+	if store != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		err := store.SaveApproval(ctx, rec)
+		cancel()
+		if err != nil {
+			return err
+		}
 	}
 	e.mu.Lock()
-	e.approvals[rec.PluginID] = append(e.approvals[rec.PluginID], rec)
+	recs := e.approvals[rec.PluginID]
+	replaced := false
+	for i := range recs {
+		if recs[i].PermissionsSHA256 == rec.PermissionsSHA256 {
+			recs[i] = rec
+			replaced = true
+			break
+		}
+	}
+	if !replaced {
+		recs = append(recs, rec)
+	}
+	e.approvals[rec.PluginID] = recs
 	e.mu.Unlock()
 	if rec.PrivilegedAcknowledged {
 		e.emitPrivilegedAudit(PrivilegedAuditEvent{
@@ -270,14 +323,35 @@ func (e *ConsentEvaluator) RecordApproval(rec ApprovalRecord) error {
 }
 
 func (e *ConsentEvaluator) RevokeApproval(pluginID, sha string) {
+	_ = e.RevokeApprovalContext(context.Background(), pluginID, sha)
+}
+
+func (e *ConsentEvaluator) RevokeApprovalContext(ctx context.Context, pluginID, sha string) error {
+	e.mu.RLock()
+	store := e.store
+	e.mu.RUnlock()
+
+	if store != nil {
+		if ctx == nil {
+			ctx = context.Background()
+		}
+		qctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		err := store.RevokeApproval(qctx, pluginID, sha)
+		cancel()
+		if err != nil {
+			return err
+		}
+	}
+
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	recs := e.approvals[pluginID]
 	for i := range recs {
-		if recs[i].PermissionsSHA256 == sha {
+		if sha == "" || recs[i].PermissionsSHA256 == sha {
 			recs[i].Revoked = true
 		}
 	}
+	return nil
 }
 
 func (e *ConsentEvaluator) SetActiveManifest(m ManifestPermissions) {
@@ -299,7 +373,8 @@ func (e *ConsentEvaluator) SetActiveManifest(m ManifestPermissions) {
 func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPermissions) ConsentDecision {
 	e.mu.RLock()
 	now := e.nowFn()
-	recs := e.approvals[candidate.PluginID]
+	store := e.store
+	recs := append([]ApprovalRecord(nil), e.approvals[candidate.PluginID]...)
 	prev, hasPrev := e.active[candidate.PluginID]
 	e.mu.RUnlock()
 
@@ -309,6 +384,25 @@ func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPe
 	warning := ""
 	if privileged {
 		warning = PrivilegedConsentWarning
+	}
+
+	if store != nil {
+		qctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		fresh, err := store.ListApprovals(qctx, candidate.PluginID)
+		cancel()
+		if err != nil {
+			return ConsentDecision{
+				Allowed:            false,
+				RequiredTier:       tier,
+				RequiresReapproval: true,
+				Reason:             "failed to load plugin approvals from store",
+				PrivilegedWarning:  warning,
+			}
+		}
+		recs = fresh
+		e.mu.Lock()
+		e.approvals[candidate.PluginID] = append([]ApprovalRecord(nil), fresh...)
+		e.mu.Unlock()
 	}
 
 	hasValidApproval := false

@@ -50,25 +50,55 @@ func registerStubSQLDriver() {
 
 type mockVersionGateway struct {
 	pb.UnimplementedCoreGatewayServiceServer
-	version string
+	version      string
+	rejectReason string
+
+	mu       sync.Mutex
+	regReqs  []*pb.RegisterReplicaRequest
+	onRegReq func(*pb.RegisterReplicaRequest)
 }
 
 func (m *mockVersionGateway) GetServerVersion(_ context.Context, _ *pb.EmptyRequest) (*pb.ServerVersionResponse, error) {
 	return &pb.ServerVersionResponse{Version: m.version}, nil
 }
 
-func startMockGRPCGateway(t *testing.T, version string) string {
+func (m *mockVersionGateway) RegisterReplica(_ context.Context, req *pb.RegisterReplicaRequest) (*pb.RegisterReplicaResponse, error) {
+	m.mu.Lock()
+	m.regReqs = append(m.regReqs, req)
+	cb := m.onRegReq
+	reject := m.rejectReason
+	m.mu.Unlock()
+	if cb != nil {
+		cb(req)
+	}
+	if reject != "" {
+		return &pb.RegisterReplicaResponse{
+			Accepted:     false,
+			RejectReason: reject,
+		}, nil
+	}
+	return &pb.RegisterReplicaResponse{
+		Accepted:       true,
+		IsolationLevel: req.GetIsolationLevel(),
+	}, nil
+}
+
+func startMockGRPCGatewayWithServer(t *testing.T, gw *mockVersionGateway) string {
 	t.Helper()
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	gs := grpc.NewServer()
-	pb.RegisterCoreGatewayServiceServer(gs, &mockVersionGateway{version: version})
+	pb.RegisterCoreGatewayServiceServer(gs, gw)
 	go func() { _ = gs.Serve(lis) }()
 	t.Cleanup(func() {
 		gs.Stop()
 		_ = lis.Close()
 	})
 	return lis.Addr().String()
+}
+
+func startMockGRPCGateway(t *testing.T, version string) string {
+	return startMockGRPCGatewayWithServer(t, &mockVersionGateway{version: version})
 }
 
 type lifecycleTestPlugin struct {
@@ -424,4 +454,105 @@ func TestRun_ValidationErrors(t *testing.T) {
 	err := Run(context.Background(), &minimalMTLSPlugin{}, WithRunConfig(RunConfig{ProbeAddr: "disabled"}))
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "MM_PLUGIN_SOCKET_PATH")
+}
+
+func TestRun_RegisterReplica_BeforeReadyAndRejectsMismatch(t *testing.T) {
+	// 1. RegisterReplica is called BEFORE OnActivate and BEFORE /readyz flips to 200.
+	var sawReadyDuringRegister bool
+	var probeAddrMu sync.Mutex
+	var eventsMu sync.Mutex
+	var events []string
+
+	gw := &mockVersionGateway{version: "10.8.0"}
+	gw.onRegReq = func(req *pb.RegisterReplicaRequest) {
+		eventsMu.Lock()
+		events = append(events, "RegisterReplica")
+		eventsMu.Unlock()
+		probeAddrMu.Lock()
+		_ = req
+		probeAddrMu.Unlock()
+	}
+	gwAddr := startMockGRPCGatewayWithServer(t, gw)
+
+	plugin := &lifecycleTestPlugin{}
+	udsPath := SocketPathForPlugin(t.TempDir(), "reg-ok")
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	readyCh := make(chan *Runtime, 1)
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- Run(ctx, plugin,
+			WithRunConfig(RunConfig{
+				PluginID:          "com.example.reg",
+				Version:           "2.1.0",
+				PermissionsSHA256: "abc123sha",
+				Mode:              ModeLocal,
+				SocketPath:        udsPath,
+				ProbeAddr:         "127.0.0.1:0",
+				GatewayURL:        "http://" + gwAddr,
+				DBIsolation:       "isolated",
+				Logger:            slog.New(slog.NewTextHandler(io.Discard, nil)),
+				OnReady: func(rt *Runtime) {
+					eventsMu.Lock()
+					events = append(events, "OnReady")
+					eventsMu.Unlock()
+					readyCh <- rt
+				},
+			}),
+		)
+	}()
+
+	select {
+	case <-readyCh:
+	case err := <-errCh:
+		t.Fatalf("Run exited unexpectedly: %v", err)
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for sdk.Run ready")
+	}
+
+	require.False(t, sawReadyDuringRegister)
+	eventsMu.Lock()
+	require.Equal(t, []string{"RegisterReplica", "OnReady"}, events)
+	eventsMu.Unlock()
+
+	gw.mu.Lock()
+	require.Len(t, gw.regReqs, 1)
+	require.Equal(t, "com.example.reg", gw.regReqs[0].GetPluginId())
+	require.Equal(t, "2.1.0", gw.regReqs[0].GetVersion())
+	require.Equal(t, "abc123sha", gw.regReqs[0].GetPermissionsSha256())
+	require.Equal(t, "isolated", gw.regReqs[0].GetIsolationLevel())
+	gw.mu.Unlock()
+
+	cancel()
+	require.NoError(t, <-errCh)
+
+	// 2. When RegisterReplica returns Accepted=false, Run fails closed and NEVER calls OnActivate/OnReady.
+	rejectGW := &mockVersionGateway{
+		version:      "10.8.0",
+		rejectReason: "permissions_sha256 mismatch",
+	}
+	rejectAddr := startMockGRPCGatewayWithServer(t, rejectGW)
+
+	rejectedPlugin := &lifecycleTestPlugin{}
+	onReadyCalled := false
+	err := Run(context.Background(), rejectedPlugin,
+		WithRunConfig(RunConfig{
+			PluginID:          "com.example.reg",
+			Version:           "2.1.0",
+			PermissionsSHA256: "wrong-sha",
+			Mode:              ModeLocal,
+			SocketPath:        SocketPathForPlugin(t.TempDir(), "reg-fail"),
+			ProbeAddr:         "disabled",
+			GatewayURL:        "http://" + rejectAddr,
+			Logger:            slog.New(slog.NewTextHandler(io.Discard, nil)),
+			OnReady:           func(*Runtime) { onReadyCalled = true },
+		}),
+	)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "permissions_sha256 mismatch")
+	require.False(t, onReadyCalled)
+	rejectedPlugin.mu.Lock()
+	require.Empty(t, rejectedPlugin.events, "OnActivate must not run when RegisterReplica is rejected")
+	rejectedPlugin.mu.Unlock()
 }

@@ -50,6 +50,7 @@ type registeredReplicaInfo struct {
 type PluginV2GatewayBackend struct {
 	app         *App
 	scoped      *contract.ScopedGateway
+	consent     *contract.ConsentEvaluator
 	kv          contract.DurableKVService
 	leases      contract.LeaseStore
 	cache       contract.CacheService
@@ -96,6 +97,11 @@ func (b *PluginV2GatewayBackend) SetFilterStore(fs *filters.FilterStore) {
 	b.filterStore = fs
 }
 
+// SetConsentEvaluator wires the ConsentEvaluator used for RegisterReplica verification.
+func (b *PluginV2GatewayBackend) SetConsentEvaluator(ce *contract.ConsentEvaluator) {
+	b.consent = ce
+}
+
 // SetReplicaBroadcaster wires a cluster fan-out callback for BroadcastReplicaEvent.
 func (b *PluginV2GatewayBackend) SetReplicaBroadcaster(fn func(ctx context.Context, pluginID, topic string, payload []byte) error) {
 	b.broadcaster = fn
@@ -138,11 +144,40 @@ func (a *App) NewPluginV2GatewayServer(cfg gateway.ServerConfig, kv contract.Dur
 }
 
 type registryConsentStore struct {
-	reg registry.PluginRegistry
+	reg     registry.PluginRegistry
+	consent *contract.ConsentEvaluator
 }
 
-func (s *registryConsentStore) Approve(_ gateway.ConsentRecord) error { return nil }
-func (s *registryConsentStore) Revoke(_ string) error                 { return nil }
+func (s *registryConsentStore) Approve(rec gateway.ConsentRecord) error {
+	if s.consent == nil {
+		return nil
+	}
+	mp := contract.ManifestPermissions{
+		PluginID:       rec.PluginID,
+		LegacyFull:     true,
+		IsolationLevel: contract.IsolationNone,
+	}
+	if rec.LegacySharedDBOptIn {
+		mp.DatabaseTier = contract.DatabaseTierPrivileged
+		mp.IsolationLevel = contract.IsolationShared
+	}
+	return s.consent.RecordApproval(contract.ApprovalRecord{
+		PluginID:               rec.PluginID,
+		PermissionsSHA256:      mp.PermissionsSHA256(),
+		Tier:                   contract.ClassifyRiskTier(mp),
+		IsolationLevel:         mp.IsolationLevel,
+		ApprovedBy:             rec.ApprovedByUserID,
+		ApprovedAt:             rec.ApprovedAt,
+		PrivilegedAcknowledged: rec.LegacySharedDBOptIn,
+	})
+}
+
+func (s *registryConsentStore) Revoke(pluginID string) error {
+	if s.consent == nil {
+		return nil
+	}
+	return s.consent.RevokeApprovalContext(context.Background(), pluginID, "")
+}
 
 func (s *registryConsentStore) Check(pluginID string, needsSharedDB bool) error {
 	entry, ok := s.reg.Get(pluginID)
@@ -152,7 +187,165 @@ func (s *registryConsentStore) Check(pluginID string, needsSharedDB bool) error 
 	if needsSharedDB && !entry.LegacySharedDBOptIn {
 		return gateway.ErrSharedDBConsentRequired
 	}
+	if s.consent != nil {
+		mp := manifestPermissionsFromRegistryEntry(entry)
+		if needsSharedDB {
+			mp.DatabaseTier = contract.DatabaseTierPrivileged
+			mp.IsolationLevel = contract.IsolationShared
+		}
+		if dec := s.consent.Evaluate(contract.SurfaceReplicaReg, mp); !dec.Allowed {
+			if needsSharedDB {
+				return gateway.ErrSharedDBConsentRequired
+			}
+			return gateway.ErrConsentRequired
+		}
+	}
 	return nil
+}
+
+// ManifestPermissionsFromModel builds the canonical contract.ManifestPermissions from a model.Manifest.
+func ManifestPermissionsFromModel(manifest *model.Manifest) contract.ManifestPermissions {
+	if manifest == nil {
+		return contract.ManifestPermissions{}
+	}
+	var scopes []string
+	var dbTier string
+	var privileged bool
+	if manifest.Permissions != nil {
+		for _, sc := range manifest.Permissions.APIScopes {
+			if trimmed := strings.TrimSpace(sc); trimmed != "" {
+				scopes = append(scopes, trimmed)
+			}
+		}
+		dbTier = strings.TrimSpace(manifest.Permissions.DatabaseTier)
+		privileged = manifest.Permissions.Privileged
+	}
+	if manifest.IsV2() {
+		scopes = append(scopes, "lifecycle:register")
+	}
+	if privileged && dbTier == "" {
+		dbTier = contract.DatabaseTierPrivileged
+	}
+	if dbTier == "" {
+		dbTier = "none"
+	}
+	iso := contract.IsolationNone
+	switch strings.ToLower(dbTier) {
+	case contract.DatabaseTierPrivileged:
+		iso = contract.IsolationShared
+	case "own_tables", "dedicated":
+		iso = contract.IsolationIsolated
+	}
+	return contract.ManifestPermissions{
+		PluginID:       manifest.Id,
+		Scopes:         scopes,
+		DatabaseTier:   dbTier,
+		IsolationLevel: iso,
+	}
+}
+
+func manifestPermissionsFromRegistryEntry(entry *registry.PluginEntry) contract.ManifestPermissions {
+	if entry == nil {
+		return contract.ManifestPermissions{}
+	}
+	scopes := make([]string, 0, len(entry.Scopes)+1)
+	for _, sc := range entry.Scopes {
+		if trimmed := strings.TrimSpace(sc); trimmed != "" {
+			scopes = append(scopes, trimmed)
+		}
+	}
+	if entry.ProtocolVersion >= 2 || entry.Runtime == registry.RuntimeNative {
+		scopes = append(scopes, "lifecycle:register")
+	}
+	dbTier := "none"
+	if entry.Privileged {
+		dbTier = contract.DatabaseTierPrivileged
+	}
+	iso := contract.IsolationNone
+	switch strings.ToLower(dbTier) {
+	case contract.DatabaseTierPrivileged:
+		iso = contract.IsolationShared
+	case "own_tables", "dedicated":
+		iso = contract.IsolationIsolated
+	}
+	if entry.LegacySharedDBOptIn {
+		iso = contract.IsolationShared
+	}
+	return contract.ManifestPermissions{
+		PluginID:       entry.PluginID,
+		Scopes:         scopes,
+		DatabaseTier:   dbTier,
+		IsolationLevel: iso,
+		LegacyFull:     entry.Runtime == registry.RuntimeRunner,
+	}
+}
+
+func (s *Server) PluginV2ConsentEvaluator() *contract.ConsentEvaluator {
+	s.pluginV2Mu.Lock()
+	defer s.pluginV2Mu.Unlock()
+	return s.pluginV2Consent
+}
+
+// EvaluatePluginV2Consent evaluates consent for a manifest on the given surface.
+func (s *Server) EvaluatePluginV2Consent(surface contract.InstallSurface, manifest *model.Manifest) contract.ConsentDecision {
+	mp := ManifestPermissionsFromModel(manifest)
+	if err := s.ensurePluginV2Services(); err != nil {
+		return contract.ConsentDecision{
+			Allowed:            false,
+			RequiredTier:       contract.ClassifyRiskTier(mp),
+			RequiresReapproval: true,
+			Reason:             fmt.Sprintf("consent evaluator unavailable: %v", err),
+		}
+	}
+	eval := s.PluginV2ConsentEvaluator()
+	if eval == nil {
+		return contract.ConsentDecision{
+			Allowed:            false,
+			RequiredTier:       contract.ClassifyRiskTier(mp),
+			RequiresReapproval: true,
+			Reason:             "consent evaluator not initialized",
+		}
+	}
+	return eval.Evaluate(surface, mp)
+}
+
+// ApprovePluginV2Permissions records and persists an admin approval for a plugin's permissions_sha256.
+func (s *Server) ApprovePluginV2Permissions(rec contract.ApprovalRecord) error {
+	if err := s.ensurePluginV2Services(); err != nil {
+		return err
+	}
+	eval := s.PluginV2ConsentEvaluator()
+	if eval == nil {
+		return errors.New("pluginv2: consent evaluator not initialized")
+	}
+	return eval.RecordApproval(rec)
+}
+
+// RevokePluginV2Permissions revokes a persisted approval for pluginID (and optional permissions_sha256).
+func (s *Server) RevokePluginV2Permissions(pluginID, permissionsSHA256 string) error {
+	if err := s.ensurePluginV2Services(); err != nil {
+		return err
+	}
+	eval := s.PluginV2ConsentEvaluator()
+	if eval == nil {
+		return errors.New("pluginv2: consent evaluator not initialized")
+	}
+	return eval.RevokeApprovalContext(context.Background(), pluginID, permissionsSHA256)
+}
+
+// EvaluatePluginV2Consent evaluates consent for a manifest on the given surface.
+func (a *App) EvaluatePluginV2Consent(surface contract.InstallSurface, manifest *model.Manifest) contract.ConsentDecision {
+	return a.Srv().EvaluatePluginV2Consent(surface, manifest)
+}
+
+// ApprovePluginV2Permissions records and persists an admin approval for a plugin's permissions_sha256.
+func (a *App) ApprovePluginV2Permissions(rec contract.ApprovalRecord) error {
+	return a.Srv().ApprovePluginV2Permissions(rec)
+}
+
+// RevokePluginV2Permissions revokes a persisted approval for pluginID (and optional permissions_sha256).
+func (a *App) RevokePluginV2Permissions(pluginID, permissionsSHA256 string) error {
+	return a.Srv().RevokePluginV2Permissions(pluginID, permissionsSHA256)
 }
 
 func (s *Server) PluginV2Registry() registry.PluginRegistry {
@@ -246,6 +439,7 @@ func (s *Server) ensurePluginV2ServicesLocked() error {
 	var kv contract.DurableKVService
 	var leases contract.LeaseStore
 	var cacheSvc contract.CacheService
+	consentEval := contract.NewConsentEvaluator()
 
 	var masterDB = func() interface{ Ping() error } { return nil }()
 	_ = masterDB
@@ -263,6 +457,12 @@ func (s *Server) ensurePluginV2ServicesLocked() error {
 		if err := contract.EnsurePGCounterTable(initCtx, db); err != nil {
 			return fmt.Errorf("ensure plugin_cache_counters table: %w", err)
 		}
+		if err := contract.EnsurePGPluginApprovalsTable(initCtx, db); err != nil {
+			return fmt.Errorf("ensure plugin_approvals table: %w", err)
+		}
+		if err := consentEval.SetStore(initCtx, contract.NewPGApprovalStore(db)); err != nil {
+			return fmt.Errorf("load plugin_approvals: %w", err)
+		}
 		kv = contract.NewPGDurableKVService(db)
 		leases = contract.NewPGLeaseService(db)
 		cacheSvc = contract.NewLRUCacheService(0, 0, db, nil)
@@ -273,18 +473,20 @@ func (s *Server) ensurePluginV2ServicesLocked() error {
 	}
 
 	filterStore := filters.NewFilterStore(0)
-	scoped := contract.NewScopedGateway(authority, nil, cacheSvc, leases)
+	scoped := contract.NewScopedGateway(authority, consentEval, cacheSvc, leases)
 	scoped.SetDurableKV(kv)
 
 	a := New(ServerConnector(s.Channels()))
 	backend := NewPluginV2GatewayBackend(a, scoped, kv, leases)
 	backend.SetCacheService(cacheSvc)
 	backend.SetFilterStore(filterStore)
+	backend.SetConsentEvaluator(consentEval)
 
 	s.pluginV2KV = kv
 	s.pluginV2Leases = leases
 	s.pluginV2Cache = cacheSvc
 	s.pluginV2FilterStore = filterStore
+	s.pluginV2Consent = consentEval
 	s.pluginV2ScopedGateway = scoped
 	s.pluginV2GatewayBackend = backend
 
@@ -336,11 +538,28 @@ func (s *Server) registerGrantFromRegistryEntryLocked(entry *registry.PluginEntr
 
 	dbTier := "none"
 	if entry.Privileged {
-		dbTier = "privileged"
+		dbTier = contract.DatabaseTierPrivileged
+	}
+	iso := contract.IsolationNone
+	switch strings.ToLower(dbTier) {
+	case contract.DatabaseTierPrivileged:
+		iso = contract.IsolationShared
+	case "own_tables", "dedicated":
+		iso = contract.IsolationIsolated
+	}
+	if entry.LegacySharedDBOptIn {
+		iso = contract.IsolationShared
 	}
 	scopeSlice := make([]string, 0, len(scopes))
 	for sc := range scopes {
 		scopeSlice = append(scopeSlice, sc)
+	}
+	mp := contract.ManifestPermissions{
+		PluginID:       entry.PluginID,
+		Scopes:         scopeSlice,
+		DatabaseTier:   dbTier,
+		IsolationLevel: iso,
+		LegacyFull:     entry.Runtime == registry.RuntimeRunner,
 	}
 	s.pluginV2ScopedGateway.RegisterGrant(contract.PluginGrant{
 		PluginID:                 entry.PluginID,
@@ -348,12 +567,18 @@ func (s *Server) registerGrantFromRegistryEntryLocked(entry *registry.PluginEntr
 		QPSLimit:                 qps,
 		DeclaredSecretKeys:       declaredSecrets,
 		AllowedFilestorePrefixes: prefixes,
-		Manifest: contract.ManifestPermissions{
-			PluginID:     entry.PluginID,
-			Scopes:       scopeSlice,
-			DatabaseTier: dbTier,
-		},
+		Manifest:                 mp,
 	})
+	if entry.ConsentApproved && s.pluginV2Consent != nil {
+		_ = s.pluginV2Consent.RecordApproval(contract.ApprovalRecord{
+			PluginID:               entry.PluginID,
+			PermissionsSHA256:      mp.PermissionsSHA256(),
+			Tier:                   contract.ClassifyRiskTier(mp),
+			IsolationLevel:         mp.IsolationLevel,
+			ApprovedBy:             "registry",
+			PrivilegedAcknowledged: entry.PrivilegedApproved || entry.Privileged || entry.LegacySharedDBOptIn,
+		})
+	}
 
 	if s.pluginV2FilterStore != nil && len(entry.StaticFilters) > 0 {
 		for hookName, sf := range entry.StaticFilters {
@@ -436,7 +661,17 @@ func (s *Server) SyncPluginV2GrantFromManifest(manifest *model.Manifest) {
 	}
 
 	if privileged && dbTier == "" {
-		dbTier = "privileged"
+		dbTier = contract.DatabaseTierPrivileged
+	}
+	if dbTier == "" {
+		dbTier = "none"
+	}
+	iso := contract.IsolationNone
+	switch strings.ToLower(dbTier) {
+	case contract.DatabaseTierPrivileged:
+		iso = contract.IsolationShared
+	case "own_tables", "dedicated":
+		iso = contract.IsolationIsolated
 	}
 	scopeSlice := make([]string, 0, len(scopes))
 	for sc := range scopes {
@@ -449,9 +684,10 @@ func (s *Server) SyncPluginV2GrantFromManifest(manifest *model.Manifest) {
 		DeclaredSecretKeys:       declaredSecrets,
 		AllowedFilestorePrefixes: prefixes,
 		Manifest: contract.ManifestPermissions{
-			PluginID:     manifest.Id,
-			Scopes:       scopeSlice,
-			DatabaseTier: dbTier,
+			PluginID:       manifest.Id,
+			Scopes:         scopeSlice,
+			DatabaseTier:   dbTier,
+			IsolationLevel: iso,
 		},
 	})
 }
@@ -523,7 +759,7 @@ func (s *Server) startPluginV2Gateway() error {
 	// Sync grants for any registry entry dynamically on reload (e.g., StaticYAMLRegistry fsnotify updates).
 	gw := New(ServerConnector(s.Channels())).NewPluginV2GatewayServer(gateway.ServerConfig{
 		Registry:      reg,
-		Consent:       &registryConsentStore{reg: reg},
+		Consent:       &registryConsentStore{reg: reg, consent: s.PluginV2ConsentEvaluator()},
 		ScopedGateway: scoped,
 		V2Backend:     backend,
 		OnBeforeAuthorize: func(pluginID string) {
@@ -689,8 +925,8 @@ func (b *PluginV2GatewayBackend) declaredSecretKeysFor(pluginID string) map[stri
 }
 
 // GetOwnPluginConfig returns only the caller plugin's own configuration with v1 secret
-// sanitization (replacing manifest secret:true keys with model.FakeSetting) plus unconditional
-// 403 denial of Core secret config paths and undeclared secret-looking keys.
+// sanitization (replacing manifest secret:true keys with model.FakeSetting), omission of
+// undeclared secret-looking keys, and unconditional 403 denial of Core secret config paths.
 func (b *PluginV2GatewayBackend) GetOwnPluginConfig(_ context.Context, pluginID string, req *gateway.V2GetOwnPluginConfigRequest) (*gateway.V2GetOwnPluginConfigResponse, error) {
 	if req != nil && req.PluginID != "" && !strings.EqualFold(req.PluginID, pluginID) {
 		return nil, fmt.Errorf("%w: plugin %q requested config for %q", contract.ErrCrossPluginDeny, pluginID, req.PluginID)
@@ -721,7 +957,13 @@ func (b *PluginV2GatewayBackend) GetOwnPluginConfig(_ context.Context, pluginID 
 			continue
 		}
 		if contract.IsSecretConfigKey(k) {
-			return nil, fmt.Errorf("%w: undeclared secret key %s", contract.ErrConfigSecretDeny, k)
+			if b.app != nil {
+				b.app.Log().Warn("Omitting undeclared secret-looking key from GetOwnPluginConfig",
+					mlog.String("plugin_id", pluginID),
+					mlog.String("key", k),
+				)
+			}
+			continue
 		}
 		filtered[k] = v
 	}
@@ -807,8 +1049,28 @@ func (b *PluginV2GatewayBackend) UpdatePost(ctx context.Context, pluginID string
 	return modelPostToV2(updated), nil
 }
 
-func (b *PluginV2GatewayBackend) DeletePost(_ context.Context, pluginID string, req *gateway.V2DeletePostRequest) error {
-	if appErr := b.apiFor(pluginID).DeletePost(req.PostID); appErr != nil {
+func (b *PluginV2GatewayBackend) DeletePost(ctx context.Context, pluginID string, req *gateway.V2DeletePostRequest) error {
+	claims, err := b.verifiedActorClaims(ctx, pluginID)
+	if err != nil {
+		return err
+	}
+	api := b.apiFor(pluginID)
+	if claims != nil && claims.ActingUserID != "" {
+		post, appErr := api.GetPost(req.PostID)
+		if appErr != nil {
+			return appErr
+		}
+		if post.UserId == claims.ActingUserID {
+			if !api.HasPermissionToChannel(claims.ActingUserID, post.ChannelId, model.PermissionDeletePost) {
+				return fmt.Errorf("%w: actor %q lacks delete_post permission in channel %q", contract.ErrScopeDenied, claims.ActingUserID, post.ChannelId)
+			}
+		} else if !api.HasPermissionToChannel(claims.ActingUserID, post.ChannelId, model.PermissionDeleteOthersPosts) {
+			if _, matchErr := b.enforceActorUserMatch(ctx, pluginID, post.UserId); matchErr != nil {
+				return matchErr
+			}
+		}
+	}
+	if appErr := api.DeletePost(req.PostID); appErr != nil {
 		return appErr
 	}
 	return nil
@@ -889,7 +1151,29 @@ func (b *PluginV2GatewayBackend) SendEphemeralPost(ctx context.Context, pluginID
 	return modelPostToV2(sent), nil
 }
 
-func (b *PluginV2GatewayBackend) PublishWebSocketEvent(_ context.Context, pluginID string, req *gateway.V2PublishWebSocketEventRequest) error {
+func (b *PluginV2GatewayBackend) PublishWebSocketEvent(ctx context.Context, pluginID string, req *gateway.V2PublishWebSocketEventRequest) error {
+	claims, err := b.verifiedActorClaims(ctx, pluginID)
+	if err != nil {
+		return err
+	}
+	targetUserID := req.UserID
+	if req.UserID != "" {
+		targetUserID, err = b.enforceActorUserMatch(ctx, pluginID, req.UserID)
+		if err != nil {
+			return err
+		}
+	} else if claims != nil && req.ChannelID == "" && req.TeamID == "" {
+		targetUserID = claims.ActingUserID
+	}
+	api := b.apiFor(pluginID)
+	if claims != nil && claims.ActingUserID != "" {
+		if req.ChannelID != "" && !api.HasPermissionToChannel(claims.ActingUserID, req.ChannelID, model.PermissionReadChannel) {
+			return fmt.Errorf("%w: actor %q lacks read access to channel %q", contract.ErrScopeDenied, claims.ActingUserID, req.ChannelID)
+		}
+		if req.TeamID != "" && !api.HasPermissionToTeam(claims.ActingUserID, req.TeamID, model.PermissionViewTeam) {
+			return fmt.Errorf("%w: actor %q lacks access to team %q", contract.ErrScopeDenied, claims.ActingUserID, req.TeamID)
+		}
+	}
 	payload := map[string]any{}
 	if len(req.PayloadJSON) > 0 {
 		if err := json.Unmarshal(req.PayloadJSON, &payload); err != nil {
@@ -897,12 +1181,12 @@ func (b *PluginV2GatewayBackend) PublishWebSocketEvent(_ context.Context, plugin
 		}
 	}
 	broadcast := &model.WebsocketBroadcast{
-		UserId:    req.UserID,
+		UserId:    targetUserID,
 		ChannelId: req.ChannelID,
 		TeamId:    req.TeamID,
 		OmitUsers: req.OmitUsers,
 	}
-	b.apiFor(pluginID).PublishWebSocketEvent(req.Event, payload, broadcast)
+	api.PublishWebSocketEvent(req.Event, payload, broadcast)
 	return nil
 }
 
@@ -1491,28 +1775,76 @@ func (b *PluginV2GatewayBackend) FilesReadContent(_ context.Context, pluginID st
 // --- V2ExtendedGatewayBackend (12 additional CoreGatewayService RPCs) ---
 
 func (b *PluginV2GatewayBackend) RegisterReplica(_ context.Context, pluginID string, req *gateway.V2RegisterReplicaRequest) (*gateway.V2RegisterReplicaResponse, error) {
-	if req != nil && req.PluginID != "" && !strings.EqualFold(req.PluginID, pluginID) {
+	if req == nil {
+		return &gateway.V2RegisterReplicaResponse{
+			Accepted:     false,
+			RejectReason: "missing register_replica request",
+		}, nil
+	}
+	if req.PluginID != "" && !strings.EqualFold(req.PluginID, pluginID) {
 		return nil, fmt.Errorf("%w: replica plugin_id %q does not match caller %q", contract.ErrCrossPluginDeny, req.PluginID, pluginID)
 	}
-	iso := "isolated"
-	if req != nil && strings.TrimSpace(req.IsolationLevel) != "" {
-		iso = strings.TrimSpace(req.IsolationLevel)
+	gotSHA := strings.TrimSpace(req.PermissionsSHA256)
+	if gotSHA == "" {
+		return &gateway.V2RegisterReplicaResponse{
+			Accepted:     false,
+			RejectReason: "permissions_sha256 is required",
+		}, nil
+	}
+	if b.scoped == nil {
+		return &gateway.V2RegisterReplicaResponse{
+			Accepted:     false,
+			RejectReason: "scoped gateway not configured",
+		}, nil
+	}
+	grant, ok := b.scoped.GetGrant(pluginID)
+	if !ok || grant == nil {
+		return &gateway.V2RegisterReplicaResponse{
+			Accepted:     false,
+			RejectReason: fmt.Sprintf("plugin grant not found for %q", pluginID),
+		}, nil
+	}
+	expectedSHA := grant.Manifest.PermissionsSHA256()
+	if !strings.EqualFold(gotSHA, expectedSHA) {
+		return &gateway.V2RegisterReplicaResponse{
+			Accepted:     false,
+			RejectReason: fmt.Sprintf("permissions_sha256 mismatch: replica=%s expected=%s", gotSHA, expectedSHA),
+		}, nil
+	}
+	consentEval := b.consent
+	if consentEval == nil && b.app != nil && b.app.Srv() != nil {
+		consentEval = b.app.Srv().PluginV2ConsentEvaluator()
+	}
+	if consentEval != nil {
+		dec := consentEval.Evaluate(contract.SurfaceReplicaReg, grant.Manifest)
+		if !dec.Allowed {
+			return &gateway.V2RegisterReplicaResponse{
+				Accepted:     false,
+				RejectReason: fmt.Sprintf("consent rejected (%s): %s", dec.RequiredTier, dec.Reason),
+			}, nil
+		}
+	}
+
+	iso := string(grant.Manifest.IsolationLevel)
+	if iso == "" || iso == string(contract.IsolationNone) {
+		iso = "isolated"
+		if strings.TrimSpace(req.IsolationLevel) != "" {
+			iso = strings.TrimSpace(req.IsolationLevel)
+		}
 	}
 	if b.app != nil && b.app.Srv() != nil {
 		if reg := b.app.Srv().PluginV2Registry(); reg != nil {
-			if entry, ok := reg.Get(pluginID); ok && entry.LegacySharedDBOptIn {
+			if entry, regOK := reg.Get(pluginID); regOK && entry.LegacySharedDBOptIn {
 				iso = "shared"
 			}
 		}
 	}
 	info := &registeredReplicaInfo{
-		PluginID:       pluginID,
-		IsolationLevel: iso,
-		RegisteredAt:   time.Now().UTC(),
-	}
-	if req != nil {
-		info.Version = req.Version
-		info.PermissionsSHA256 = req.PermissionsSHA256
+		PluginID:          pluginID,
+		Version:           req.Version,
+		PermissionsSHA256: gotSHA,
+		IsolationLevel:    iso,
+		RegisteredAt:      time.Now().UTC(),
 	}
 	b.mu.Lock()
 	b.replicas[strings.ToLower(pluginID)] = info

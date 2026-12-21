@@ -122,8 +122,10 @@ func (b *BasePlugin) Server() *Server {
 // RunConfig holds the runtime configuration for sdk.Run / sdk.Main.
 // RunConfigFromEnv populates it from standard MM_PLUGIN_* / MM_CORE_* environment variables.
 type RunConfig struct {
-	PluginID      string
-	Mode          string // "local" (alias "uds") or "mtls" (auto-detected from SocketPath / TLSDir if empty)
+	PluginID          string
+	Version           string // Plugin version (MM_PLUGIN_VERSION)
+	PermissionsSHA256 string // Canonical permissions SHA-256 (MM_PLUGIN_PERMISSIONS_SHA256)
+	Mode              string // "local" (alias "uds") or "mtls" (auto-detected from SocketPath / TLSDir if empty)
 	SocketPath    string // Mode 3 UDS socket path (MM_PLUGIN_SOCKET_PATH)
 	ListenAddr    string // Mode 4 mTLS listen address (MM_PLUGIN_LISTEN_ADDR, default ":8443" in mtls mode)
 	TLSDir        string // Mode 4 mTLS cert directory (MM_PLUGIN_TLS_DIR)
@@ -163,8 +165,10 @@ func RunConfigFromEnv() RunConfig {
 	}
 
 	return RunConfig{
-		PluginID:      firstNonEmpty(os.Getenv("MM_PLUGIN_ID")),
-		Mode:          strings.ToLower(firstNonEmpty(os.Getenv("MM_PLUGIN_MODE"))),
+		PluginID:          firstNonEmpty(os.Getenv("MM_PLUGIN_ID")),
+		Version:           firstNonEmpty(os.Getenv("MM_PLUGIN_VERSION")),
+		PermissionsSHA256: firstNonEmpty(os.Getenv("MM_PLUGIN_PERMISSIONS_SHA256")),
+		Mode:              strings.ToLower(firstNonEmpty(os.Getenv("MM_PLUGIN_MODE"))),
 		SocketPath:    firstNonEmpty(os.Getenv("MM_PLUGIN_SOCKET_PATH")),
 		ListenAddr:    firstNonEmpty(os.Getenv("MM_PLUGIN_LISTEN_ADDR")),
 		TLSDir:        firstNonEmpty(os.Getenv("MM_PLUGIN_TLS_DIR")),
@@ -245,6 +249,14 @@ func WithDrainTimeout(d time.Duration) RunOption {
 
 func WithOnReady(fn func(rt *Runtime)) RunOption {
 	return func(c *RunConfig) { c.OnReady = fn }
+}
+
+func WithVersion(version string) RunOption {
+	return func(c *RunConfig) { c.Version = version }
+}
+
+func WithPermissionsSHA256(sha string) RunOption {
+	return func(c *RunConfig) { c.PermissionsSHA256 = sha }
 }
 
 // Main is the idiomatic entry point for a Plugin v2 Go binary (analogous to v1's plugin.ClientMain).
@@ -435,6 +447,29 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 	default:
 		_ = srv.Close()
 		return fmt.Errorf("sdk: unsupported mode %q (expected %q or %q)", mode, ModeLocal, ModeMTLS)
+	}
+
+	if gwClient != nil {
+		regCtx, regCancel := context.WithTimeout(ctx, 10*time.Second)
+		regResp, regErr := gwClient.RegisterReplica(regCtx, &RegisterReplicaRequest{
+			PluginID:          cfg.PluginID,
+			Version:           cfg.Version,
+			PermissionsSHA256: cfg.PermissionsSHA256,
+			IsolationLevel:    cfg.DBIsolation,
+		})
+		regCancel()
+		if regErr != nil {
+			_ = srv.Close()
+			return fmt.Errorf("sdk: register replica: %w", regErr)
+		}
+		if regResp == nil || !regResp.Accepted {
+			_ = srv.Close()
+			reason := "rejected by gateway"
+			if regResp != nil && regResp.RejectReason != "" {
+				reason = regResp.RejectReason
+			}
+			return fmt.Errorf("sdk: register replica rejected: %s", reason)
+		}
 	}
 
 	if err := srv.Activate(ctx); err != nil {

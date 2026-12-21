@@ -27,6 +27,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/platform/services/marketplace"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
@@ -545,6 +546,10 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 	// that cannot run.
 	if addOn := manifest.RequiredAddOn; addOn != "" && !ch.srv.License().HasAddOn(addOn) {
 		return model.NewAppError("EnablePlugin", "app.plugin.addon_not_licensed.app_error", map[string]any{"AddOn": addOn}, "", http.StatusForbidden)
+	}
+
+	if appErr := ch.checkPluginV2Consent(contract.SurfaceSystemConsole, manifest, "EnablePlugin"); appErr != nil {
+		return appErr
 	}
 
 	ch.cfgSvc.UpdateConfig(func(cfg *model.Config) {
