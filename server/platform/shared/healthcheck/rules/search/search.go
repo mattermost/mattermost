@@ -111,8 +111,8 @@ func runningRelease(s *healthcheck.Snapshot) versions.Release {
 	return running
 }
 
-// SupportedMajors returns, newest release first, the range of backend's major versions each
-// release in the table supports from mattermostVersion's on, ending with mattermostVersion's own.
+// SupportedMajors returns the range of backend's major versions that Mattermost mattermostVersion
+// supports, preceded by the range of each later release in the table, newest first.
 func SupportedMajors(backend, mattermostVersion string) []MajorRange {
 	running, ok := versions.ParseRelease(mattermostVersion)
 	if !ok {
@@ -229,7 +229,7 @@ var esLiveBatchTooHigh = healthcheck.Rule{
 	Eval:          whenIndexing(evalESLiveBatchTooHigh),
 }
 
-// Mattermost only logs an unsupported search engine version and keeps running, so these warn.
+// A warning, not critical: Mattermost only logs an unsupported search engine version and keeps running.
 var esVersionUnsupported = healthcheck.Rule{
 	Code:          "ES_VERSION_UNSUPPORTED",
 	Area:          model.AreaSearch,

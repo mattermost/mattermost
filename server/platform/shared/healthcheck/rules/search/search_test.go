@@ -581,7 +581,7 @@ func TestSupportedMajors(t *testing.T) {
 func TestESVersionSupport(t *testing.T) {
 	t.Parallel()
 
-	es, os := model.ElasticsearchSettingsESBackend, model.ElasticsearchSettingsOSBackend
+	elastic, open := model.ElasticsearchSettingsESBackend, model.ElasticsearchSettingsOSBackend
 	unrecognized := searchWant{state: healthcheck.StateUnknown, messageID: "health.rule.es_version_unsupported.message.unrecognized"}
 	unavailable := searchWant{state: healthcheck.StateUnknown, messageID: "health.rule.es_version_unsupported.message.unavailable"}
 	unsupported := func(variant, backend, version, minMajor, maxMajor string) searchWant {
@@ -608,32 +608,32 @@ func TestESVersionSupport(t *testing.T) {
 		unsupported searchWant
 		ending      searchWant
 	}{
-		{name: "this build, opensearch 2", backend: os, version: "2.19.0", unsupported: resolvedWant, ending: resolvedWant},
-		{name: "this build, opensearch 3", backend: os, version: "3.1.0", unsupported: resolvedWant, ending: resolvedWant},
-		{name: "this build, opensearch 4", backend: os, version: "4.0.0", unsupported: unsupported("too_new", "opensearch", "4.0.0", "2", "3"), ending: resolvedWant},
-		{name: "this build, opensearch 1", backend: os, version: "1.3.20", unsupported: unsupported("too_old", "opensearch", "1.3.20", "2", "3"), ending: resolvedWant},
-		{name: "this build, elasticsearch 7", backend: es, version: "7.17.0", unsupported: unsupported("too_old", "elasticsearch", "7.17.0", "8", "9"), ending: resolvedWant},
-		{name: "this build, elasticsearch 8", backend: es, version: "8.15.3", unsupported: resolvedWant, ending: resolvedWant},
-		{name: "this build, elasticsearch 9", backend: es, version: "9.0.0", unsupported: resolvedWant, ending: resolvedWant},
-		{name: "this build, elasticsearch 10", backend: es, version: "10.0.0", unsupported: unsupported("too_new", "elasticsearch", "10.0.0", "8", "9"), ending: resolvedWant},
-		{name: "unparsable mattermost version is this build", mattermost: "garbage", backend: es, version: "7.17.0", unsupported: unsupported("too_old", "elasticsearch", "7.17.0", "8", "9"), ending: resolvedWant},
+		{name: "this build, opensearch 2", backend: open, version: "2.19.0", unsupported: resolvedWant, ending: resolvedWant},
+		{name: "this build, opensearch 3", backend: open, version: "3.1.0", unsupported: resolvedWant, ending: resolvedWant},
+		{name: "this build, opensearch 4", backend: open, version: "4.0.0", unsupported: unsupported("too_new", "opensearch", "4.0.0", "2", "3"), ending: resolvedWant},
+		{name: "this build, opensearch 1", backend: open, version: "1.3.20", unsupported: unsupported("too_old", "opensearch", "1.3.20", "2", "3"), ending: resolvedWant},
+		{name: "this build, elasticsearch 7", backend: elastic, version: "7.17.0", unsupported: unsupported("too_old", "elasticsearch", "7.17.0", "8", "9"), ending: resolvedWant},
+		{name: "this build, elasticsearch 8", backend: elastic, version: "8.15.3", unsupported: resolvedWant, ending: resolvedWant},
+		{name: "this build, elasticsearch 9", backend: elastic, version: "9.0.0", unsupported: resolvedWant, ending: resolvedWant},
+		{name: "this build, elasticsearch 10", backend: elastic, version: "10.0.0", unsupported: unsupported("too_new", "elasticsearch", "10.0.0", "8", "9"), ending: resolvedWant},
+		{name: "unparsable mattermost version is this build", mattermost: "garbage", backend: elastic, version: "7.17.0", unsupported: unsupported("too_old", "elasticsearch", "7.17.0", "8", "9"), ending: resolvedWant},
 
-		{name: "11.0 predates elasticsearch 9", mattermost: "11.0.0", backend: es, version: "9.0.0", unsupported: unsupported("too_new", "elasticsearch", "9.0.0", "7", "8"), ending: resolvedWant},
-		{name: "11.6 on elasticsearch 7, which 11.7 drops", mattermost: "11.6.3", backend: es, version: "7.17.0", unsupported: resolvedWant, ending: ending("elasticsearch", "7.17.0", "11.7")},
-		{name: "11.7 drops elasticsearch 7", mattermost: "11.7.0", backend: es, version: "7.17.0", unsupported: unsupported("too_old", "elasticsearch", "7.17.0", "8", "9"), ending: resolvedWant},
-		{name: "10.11.14 predates elasticsearch 9", mattermost: "10.11.14", backend: es, version: "9.0.0", unsupported: unsupported("too_new", "elasticsearch", "9.0.0", "7", "8"), ending: resolvedWant},
+		{name: "11.0 predates elasticsearch 9", mattermost: "11.0.0", backend: elastic, version: "9.0.0", unsupported: unsupported("too_new", "elasticsearch", "9.0.0", "7", "8"), ending: resolvedWant},
+		{name: "11.6 on elasticsearch 7, which 11.7 drops", mattermost: "11.6.3", backend: elastic, version: "7.17.0", unsupported: resolvedWant, ending: ending("elasticsearch", "7.17.0", "11.7")},
+		{name: "11.7 drops elasticsearch 7", mattermost: "11.7.0", backend: elastic, version: "7.17.0", unsupported: unsupported("too_old", "elasticsearch", "7.17.0", "8", "9"), ending: resolvedWant},
+		{name: "10.11.14 predates elasticsearch 9", mattermost: "10.11.14", backend: elastic, version: "9.0.0", unsupported: unsupported("too_new", "elasticsearch", "9.0.0", "7", "8"), ending: resolvedWant},
 		// 11.0 to 11.6 lack Elasticsearch 9, but the newest release supports it, so nothing warns.
-		{name: "10.11.15 adds elasticsearch 9", mattermost: "10.11.15", backend: es, version: "9.0.0", unsupported: resolvedWant, ending: resolvedWant},
-		{name: "10.11 on elasticsearch 7, which 11.7 drops", mattermost: "10.11.15", backend: es, version: "7.17.0", unsupported: resolvedWant, ending: ending("elasticsearch", "7.17.0", "11.7")},
-		{name: "release older than the table is judged by its oldest entry", mattermost: "9.5.0", backend: es, version: "7.17.0", unsupported: resolvedWant, ending: ending("elasticsearch", "7.17.0", "11.7")},
+		{name: "10.11.15 adds elasticsearch 9", mattermost: "10.11.15", backend: elastic, version: "9.0.0", unsupported: resolvedWant, ending: resolvedWant},
+		{name: "10.11 on elasticsearch 7, which 11.7 drops", mattermost: "10.11.15", backend: elastic, version: "7.17.0", unsupported: resolvedWant, ending: ending("elasticsearch", "7.17.0", "11.7")},
+		{name: "release older than the table is judged by its oldest entry", mattermost: "9.5.0", backend: elastic, version: "7.17.0", unsupported: resolvedWant, ending: ending("elasticsearch", "7.17.0", "11.7")},
 
-		{name: "11.8 predates opensearch 3", mattermost: "11.8.2", backend: os, version: "3.0.0", unsupported: unsupported("too_new", "opensearch", "3.0.0", "1", "2"), ending: resolvedWant},
-		{name: "11.9 adds opensearch 3", mattermost: "11.9.0", backend: os, version: "3.0.0", unsupported: resolvedWant, ending: resolvedWant},
-		{name: "11.11 on opensearch 1, which 12.0 drops", mattermost: "11.11.5", backend: os, version: "1.3.20", unsupported: resolvedWant, ending: ending("opensearch", "1.3.20", "12.0")},
-		{name: "12.0 drops opensearch 1", mattermost: "12.0.0", backend: os, version: "1.3.20", unsupported: unsupported("too_old", "opensearch", "1.3.20", "2", "3"), ending: resolvedWant},
+		{name: "11.8 predates opensearch 3", mattermost: "11.8.2", backend: open, version: "3.0.0", unsupported: unsupported("too_new", "opensearch", "3.0.0", "1", "2"), ending: resolvedWant},
+		{name: "11.9 adds opensearch 3", mattermost: "11.9.0", backend: open, version: "3.0.0", unsupported: resolvedWant, ending: resolvedWant},
+		{name: "11.11 on opensearch 1, which 12.0 drops", mattermost: "11.11.5", backend: open, version: "1.3.20", unsupported: resolvedWant, ending: ending("opensearch", "1.3.20", "12.0")},
+		{name: "12.0 drops opensearch 1", mattermost: "12.0.0", backend: open, version: "1.3.20", unsupported: unsupported("too_old", "opensearch", "1.3.20", "2", "3"), ending: resolvedWant},
 
-		{name: "empty version", backend: es, version: "", unsupported: unavailable, ending: unavailable},
-		{name: "unparsable version", backend: es, version: "latest", unsupported: unrecognized, ending: unrecognized},
+		{name: "empty version", backend: elastic, version: "", unsupported: unavailable, ending: unavailable},
+		{name: "unparsable version", backend: elastic, version: "latest", unsupported: unrecognized, ending: unrecognized},
 		{name: "unknown backend", backend: "solr", version: "9.0.0", unsupported: unrecognized, ending: unrecognized},
 	}
 
