@@ -36,22 +36,23 @@ func TestPrivilegedGrantLivePG_OwnerRoleOnlyAndAudited(t *testing.T) {
 	`)
 	require.NoError(t, err)
 
-	// S2: plugin_ensure must reject p_view_schema = 'public'.
-	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_ensure('lh_pub_deny', 4, true, 'public', 30000, false)`)
-	require.Error(t, err)
-	var pqErr *pq.Error
-	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pq.ErrorCode("22023"), pqErr.Code)
+	// Verify view-grant function is not installed (strictly 3 DB tiers: none, own schema, privileged).
+	var viewFnCount int
+	require.NoError(t, adminDB.QueryRowContext(ctx, `
+		SELECT count(*) FROM pg_proc
+		WHERE pronamespace = 'mm_provision'::regnamespace AND proname = 'plugin_grant_views'`).Scan(&viewFnCount))
+	require.Equal(t, 0, viewFnCount)
 
+	var pqErr *pq.Error
 	var privOwner, privLogin, otherOwner, otherLogin string
 	privVerifier, err := SCRAMSHA256Verifier("lh_priv_pass")
 	require.NoError(t, err)
 	otherVerifier, err := SCRAMSHA256Verifier("lh_other_pass")
 	require.NoError(t, err)
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('lh_priv', 8, true, NULL, 30000, false)`).Scan(&privOwner))
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('lh_priv', 8, true, 30000, false)`).Scan(&privOwner))
 	require.Equal(t, "mm_p_lh_priv_o", privOwner)
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('lh_priv', 'a', $1, 8)`, privVerifier).Scan(&privLogin))
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('lh_other', 8, true, NULL, 30000, false)`).Scan(&otherOwner))
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('lh_other', 8, true, 30000, false)`).Scan(&otherOwner))
 	require.Equal(t, "mm_p_lh_other_o", otherOwner)
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('lh_other', 'a', $1, 8)`, otherVerifier).Scan(&otherLogin))
 

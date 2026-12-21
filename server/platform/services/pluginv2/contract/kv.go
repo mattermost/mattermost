@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	DefaultKVListPerPage = 100
-	MaxKVListPerPage     = 1000
+	DefaultKVListPerPage  = 100
+	MaxKVListPerPage      = 1000
 	DatabaseTierDurableKV = "durable_kv"
 )
 

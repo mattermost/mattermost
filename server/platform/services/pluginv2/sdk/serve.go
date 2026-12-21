@@ -108,11 +108,11 @@ type Server struct {
 	inFlight   atomic.Int64
 	totalCalls atomic.Int64
 
-	srv         *http.Server
-	ln          net.Listener
-	probeSrv    *http.Server
-	probeLn     net.Listener
-	drainOnce   sync.Once
+	srv       *http.Server
+	ln        net.Listener
+	probeSrv  *http.Server
+	probeLn   net.Listener
+	drainOnce sync.Once
 }
 
 func NewServer(handler HookHandler, opts ...ServerOption) *Server {

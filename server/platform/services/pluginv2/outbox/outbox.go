@@ -39,15 +39,15 @@ const (
 
 // EventGuaranteeTable freezes the per-event transactional vs. post-commit contract (S7, GC3 #1).
 var EventGuaranteeTable = map[string]DeliveryGuarantee{
-	"post_created":           GuaranteeTransactional,
-	"post_updated":           GuaranteeTransactional,
-	"post_deleted":           GuaranteeTransactional, // S11: hook class 4 (soft, permanent, retention purge)
+	"post_created":            GuaranteeTransactional,
+	"post_updated":            GuaranteeTransactional,
+	"post_deleted":            GuaranteeTransactional, // S11: hook class 4 (soft, permanent, retention purge)
 	"channel_created":         GuaranteeTransactional,
 	"channel_member_added":    GuaranteeTransactional,
 	"channel_member_removed":  GuaranteeTransactional,
 	"property_values_updated": GuaranteeTransactional,
 	"user_has_logged_in":      GuaranteePostCommitBestEffort,
-	"user_has_been_created":  GuaranteePostCommitBestEffort,
+	"user_has_been_created":   GuaranteePostCommitBestEffort,
 }
 
 var (

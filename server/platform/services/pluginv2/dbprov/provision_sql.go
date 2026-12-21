@@ -51,39 +51,6 @@ END $$;
 GRANT mm_plugin_admin TO CURRENT_USER WITH SET TRUE, INHERIT FALSE;
 CREATE SCHEMA IF NOT EXISTS mm_provision AUTHORIZATION mm_plugin_admin;
 
-CREATE SCHEMA IF NOT EXISTS mm_v1;
-CREATE SCHEMA IF NOT EXISTS mm_cv1;
-REVOKE ALL ON SCHEMA mm_v1 FROM PUBLIC;
-REVOKE ALL ON SCHEMA mm_cv1 FROM PUBLIC;
-
-DO $$
-BEGIN
-    IF to_regclass('public.posts') IS NOT NULL THEN
-        CREATE OR REPLACE VIEW mm_v1.posts AS
-        SELECT id, channelid, rootid, type, createat, updateat, deleteat
-        FROM public.posts;
-        REVOKE ALL ON TABLE mm_v1.posts FROM PUBLIC;
-    END IF;
-    IF to_regclass('public.propertyvalues') IS NOT NULL THEN
-        CREATE OR REPLACE VIEW mm_v1.property_values AS
-        SELECT targetid, targettype, updateat, deleteat
-        FROM public.propertyvalues;
-        REVOKE ALL ON TABLE mm_v1.property_values FROM PUBLIC;
-
-        CREATE OR REPLACE VIEW mm_v1.propertyvalues AS
-        SELECT targetid, targettype, updateat, deleteat
-        FROM public.propertyvalues;
-        REVOKE ALL ON TABLE mm_v1.propertyvalues FROM PUBLIC;
-    END IF;
-END $$;
-
-GRANT USAGE ON SCHEMA mm_v1 TO mm_plugin_admin WITH GRANT OPTION;
-GRANT USAGE ON SCHEMA mm_cv1 TO mm_plugin_admin WITH GRANT OPTION;
-GRANT SELECT ON ALL TABLES IN SCHEMA mm_v1 TO mm_plugin_admin WITH GRANT OPTION;
-GRANT SELECT ON ALL TABLES IN SCHEMA mm_cv1 TO mm_plugin_admin WITH GRANT OPTION;
-ALTER DEFAULT PRIVILEGES IN SCHEMA mm_v1 GRANT SELECT ON TABLES TO mm_plugin_admin WITH GRANT OPTION;
-ALTER DEFAULT PRIVILEGES IN SCHEMA mm_cv1 GRANT SELECT ON TABLES TO mm_plugin_admin WITH GRANT OPTION;
-
 GRANT USAGE ON SCHEMA public TO mm_plugin_admin WITH GRANT OPTION;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO mm_plugin_admin WITH GRANT OPTION;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO mm_plugin_admin WITH GRANT OPTION;
@@ -125,9 +92,11 @@ CREATE TABLE IF NOT EXISTS mm_provision.plugin_configs (
     read_only            boolean NOT NULL DEFAULT false
 );
 
--- Drop legacy bootstrap overloads so upgrades from mm_provision_bootstrap.sql never collide (SQLSTATE 42725).
+-- Drop legacy overloads and removed view-grant functions on upgrade.
 DROP FUNCTION IF EXISTS mm_provision.plugin_ensure(text, int);
+DROP FUNCTION IF EXISTS mm_provision.plugin_ensure(text, int, boolean, text, int, boolean, text[]);
 DROP FUNCTION IF EXISTS mm_provision.plugin_set_login(text, text, text);
+DROP FUNCTION IF EXISTS mm_provision.plugin_grant_views(text, text, text[]);
 
 CREATE OR REPLACE FUNCTION mm_provision._ctx(p_slug text, OUT ns text, OUT base text, OUT core name)
 LANGUAGE plpgsql STABLE
@@ -266,7 +235,6 @@ CREATE OR REPLACE FUNCTION mm_provision.plugin_ensure(
     p_slug                 text,
     p_conn_limit           int     DEFAULT 10,
     p_own_schema           boolean DEFAULT true,
-    p_view_schema          text    DEFAULT NULL,
     p_statement_timeout_ms int     DEFAULT 30000,
     p_read_only            boolean DEFAULT false,
     p_extensions           text[]  DEFAULT ARRAY[]::text[]
@@ -318,10 +286,6 @@ BEGIN
         RAISE EXCEPTION 'mm_provision: read-only plugins cannot own a schema'
             USING ERRCODE = 'invalid_parameter_value';
     END IF;
-    IF p_view_schema IS NOT NULL AND p_view_schema NOT IN (c.ns || '_v1', c.ns || '_cv1') THEN
-        RAISE EXCEPTION 'mm_provision: disallowed view_schema: %', p_view_schema
-            USING ERRCODE = 'invalid_parameter_value';
-    END IF;
 
     has_logins := EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN (c.base || '_a', c.base || '_b'));
     IF NOT has_logins THEN
@@ -358,8 +322,6 @@ BEGIN
         IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = c.base) THEN
             IF NOT EXISTS (SELECT 1 FROM pg_namespace n2 JOIN pg_roles r ON r.oid = n2.nspowner
                            WHERE n2.nspname = c.base AND r.rolname = owner) THEN
-                EXECUTE format('REVOKE INHERIT OPTION FOR %I FROM CURRENT_USER', owner);
-                EXECUTE format('REVOKE SET OPTION FOR %I FROM CURRENT_USER', owner);
                 RAISE EXCEPTION 'mm_provision: schema % exists with a different owner', c.base
                     USING ERRCODE = 'insufficient_privilege';
             END IF;
@@ -378,14 +340,6 @@ BEGIN
         EXECUTE format('REVOKE INHERIT OPTION FOR %I FROM CURRENT_USER', owner);
         EXECUTE format('REVOKE SET OPTION FOR %I FROM CURRENT_USER', owner);
         added_schemas := array_append(added_schemas, c.base);
-    END IF;
-
-    IF p_view_schema IS NOT NULL THEN
-        EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', p_view_schema, owner);
-        EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO %I', p_view_schema, owner);
-        IF NOT (p_view_schema = ANY(added_schemas)) THEN
-            added_schemas := array_append(added_schemas, p_view_schema);
-        END IF;
     END IF;
 
     IF p_extensions IS NOT NULL THEN
@@ -657,67 +611,6 @@ BEGIN
     PERFORM mm_provision._audit('reconcile_roles', c.base);
 END $$;
 
-CREATE OR REPLACE FUNCTION mm_provision.plugin_grant_views(
-    p_slug        text,
-    p_view_schema text,
-    p_views       text[]
-) RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = pg_catalog, pg_temp
-SET createrole_self_grant = ''
-AS $$
-DECLARE
-    c      record;
-    cfg    mm_provision.plugin_configs;
-    marker text;
-    owner  text;
-    login  text;
-    slot   text;
-    v_view text;
-BEGIN
-    IF NOT pg_has_role(session_user, 'mm_provision_callers', 'MEMBER') THEN
-        RAISE EXCEPTION 'permission denied: caller % is not in mm_provision_callers', session_user
-            USING ERRCODE = 'insufficient_privilege';
-    END IF;
-
-    c := mm_provision._ctx(p_slug);
-    IF p_view_schema IS NULL OR p_view_schema NOT IN (c.ns || '_v1', c.ns || '_cv1') THEN
-        RAISE EXCEPTION 'mm_provision: disallowed view_schema for narrow grant: %', p_view_schema
-            USING ERRCODE = 'invalid_parameter_value';
-    END IF;
-
-    marker := mm_provision._marker(c.ns, p_slug);
-    owner := c.base || '_o';
-    PERFORM mm_provision._assert_managed(owner, marker);
-
-    EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', p_view_schema, owner);
-    FOREACH v_view IN ARRAY p_views LOOP
-        IF v_view IS NULL OR v_view !~ '^[a-z][a-z0-9_]{0,62}$' THEN
-            RAISE EXCEPTION 'mm_provision: invalid view name: %', coalesce(v_view, '<null>')
-                USING ERRCODE = 'invalid_parameter_value';
-        END IF;
-        EXECUTE format('GRANT SELECT ON TABLE %I.%I TO %I', p_view_schema, v_view, owner);
-    END LOOP;
-
-    SELECT * INTO cfg FROM mm_provision.plugin_configs WHERE base = c.base;
-    IF FOUND AND NOT (p_view_schema = ANY(cfg.search_path_schemas)) THEN
-        cfg.search_path_schemas := array_append(cfg.search_path_schemas, p_view_schema);
-        UPDATE mm_provision.plugin_configs
-        SET search_path_schemas = cfg.search_path_schemas
-        WHERE base = c.base;
-        PERFORM mm_provision._apply_role_config(owner, cfg.search_path_schemas, cfg.statement_timeout_ms, cfg.read_only);
-        FOREACH slot IN ARRAY ARRAY['a', 'b'] LOOP
-            login := c.base || '_' || slot;
-            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = login) THEN
-                PERFORM mm_provision._apply_role_config(login, cfg.search_path_schemas, cfg.statement_timeout_ms, cfg.read_only);
-            END IF;
-        END LOOP;
-    END IF;
-
-    PERFORM mm_provision._audit('grant_views', c.base);
-END $$;
-
 CREATE OR REPLACE FUNCTION mm_provision.plugin_grant_privileged(
     p_slug text
 ) RETURNS void
@@ -796,12 +689,11 @@ REVOKE ALL ON ALL FUNCTIONS IN SCHEMA mm_provision FROM PUBLIC;
 REVOKE ALL ON SCHEMA mm_provision FROM PUBLIC;
 GRANT USAGE ON SCHEMA mm_provision TO mm_provision_callers, mm_provision_privileged_callers;
 GRANT EXECUTE ON FUNCTION
-    mm_provision.plugin_ensure(text, int, boolean, text, int, boolean, text[]),
+    mm_provision.plugin_ensure(text, int, boolean, int, boolean, text[]),
     mm_provision.plugin_set_login(text, text, text, int),
     mm_provision.plugin_disable_login(text, text),
     mm_provision.plugin_drop(text, boolean),
-    mm_provision.plugin_reconcile_roles(text),
-    mm_provision.plugin_grant_views(text, text, text[])
+    mm_provision.plugin_reconcile_roles(text)
 TO mm_provision_callers;
 GRANT EXECUTE ON FUNCTION
     mm_provision.plugin_grant_privileged(text),
@@ -811,34 +703,3 @@ TO mm_provision_privileged_callers;
 RESET ROLE;
 COMMIT;
 `
-
-// BoardsMMV1ViewsSQL creates the narrow read-only mm_v1 views required by Boards'
-// server/sqlstore/cards.go with zero public grants and only allowlisted columns.
-const BoardsMMV1ViewsSQL = `
-CREATE SCHEMA IF NOT EXISTS mm_v1;
-REVOKE ALL ON SCHEMA mm_v1 FROM PUBLIC;
-
-CREATE OR REPLACE VIEW mm_v1.posts AS
-SELECT id, channelid, rootid, type, createat, updateat, deleteat
-FROM public.posts;
-REVOKE ALL ON TABLE mm_v1.posts FROM PUBLIC;
-
-CREATE OR REPLACE VIEW mm_v1.property_values AS
-SELECT targetid, targettype, updateat, deleteat
-FROM public.propertyvalues;
-REVOKE ALL ON TABLE mm_v1.property_values FROM PUBLIC;
-
-CREATE OR REPLACE VIEW mm_v1.propertyvalues AS
-SELECT targetid, targettype, updateat, deleteat
-FROM public.propertyvalues;
-REVOKE ALL ON TABLE mm_v1.propertyvalues FROM PUBLIC;
-`
-
-// BoardsMMV1ViewNames lists the narrow views granted to Boards via mm_provision.plugin_grant_views.
-var BoardsMMV1ViewNames = []string{"posts", "property_values", "propertyvalues"}
-
-// BoardsPostsViewColumns lists the exact allowlisted columns exposed by mm_v1.posts.
-var BoardsPostsViewColumns = []string{"id", "channelid", "rootid", "type", "createat", "updateat", "deleteat"}
-
-// BoardsPropertyValuesViewColumns lists the exact allowlisted columns exposed by mm_v1.property_values.
-var BoardsPropertyValuesViewColumns = []string{"targetid", "targettype", "updateat", "deleteat"}

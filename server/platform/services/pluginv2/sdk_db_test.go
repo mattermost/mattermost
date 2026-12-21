@@ -44,7 +44,7 @@ func TestStableDBDedupeAndPoolDrainUnderTightConnLimit(t *testing.T) {
 	require.NoError(t, err)
 	leakVerifierB, err := dbprov.SCRAMSHA256Verifier("leak_pass_b")
 	require.NoError(t, err)
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('sdk_leak_reg', $1, true, NULL, 30000, false)`, tightConnLimit).Scan(&owner))
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('sdk_leak_reg', $1, true, 30000, false)`, tightConnLimit).Scan(&owner))
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_leak_reg', 'a', $1, $2)`, leakVerifierA, tightConnLimit).Scan(&loginA))
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_leak_reg', 'b', $1, $2)`, leakVerifierB, tightConnLimit).Scan(&loginB))
 

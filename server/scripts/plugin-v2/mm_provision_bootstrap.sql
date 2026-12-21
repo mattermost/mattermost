@@ -68,6 +68,8 @@ CREATE TABLE IF NOT EXISTS mm_provision.plugin_configs (
     read_only            boolean NOT NULL DEFAULT false
 );
 
+DROP FUNCTION IF EXISTS mm_provision.plugin_grant_views(text, text, text[]);
+
 CREATE OR REPLACE FUNCTION mm_provision._ctx(p_slug text, OUT ns text, OUT base text, OUT core name)
 LANGUAGE plpgsql STABLE
 SET search_path = pg_catalog, pg_temp
@@ -270,8 +272,6 @@ BEGIN
     IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = c.base) THEN
         IF NOT EXISTS (SELECT 1 FROM pg_namespace n2 JOIN pg_roles r ON r.oid = n2.nspowner
                        WHERE n2.nspname = c.base AND r.rolname = owner) THEN
-            EXECUTE format('REVOKE INHERIT OPTION FOR %I FROM CURRENT_USER', owner);
-            EXECUTE format('REVOKE SET OPTION FOR %I FROM CURRENT_USER', owner);
             RAISE EXCEPTION 'mm_provision: schema % exists with a different owner', c.base
                 USING ERRCODE = 'insufficient_privilege';
         END IF;
@@ -290,7 +290,7 @@ BEGIN
     EXECUTE format('REVOKE INHERIT OPTION FOR %I FROM CURRENT_USER', owner);
     EXECUTE format('REVOKE SET OPTION FOR %I FROM CURRENT_USER', owner);
 
-    schemas := ARRAY[c.base, c.ns || '_v1'];
+    schemas := ARRAY[c.base];
     SELECT n3.nspname INTO ext_schema
     FROM pg_extension e JOIN pg_namespace n3 ON n3.oid = e.extnamespace
     WHERE e.extname = 'vector' AND n3.nspname <> 'public';

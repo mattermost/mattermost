@@ -155,7 +155,7 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 	require.NoError(t, err)
 	sdkVerifierB, err := dbprov.SCRAMSHA256Verifier("sdk_pass_b")
 	require.NoError(t, err)
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('sdk_c5', 8, true, NULL, 30000, false)`).Scan(&owner))
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('sdk_c5', 8, true, 30000, false)`).Scan(&owner))
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_c5', 'a', $1, 8)`, sdkVerifierA).Scan(&loginA))
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_c5', 'b', $1, 8)`, sdkVerifierB).Scan(&loginB))
 

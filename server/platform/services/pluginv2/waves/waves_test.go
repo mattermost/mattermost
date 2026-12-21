@@ -198,7 +198,7 @@ func TestPhaseD_GateGF_ProtoFreezeBreakingChangeGuard(t *testing.T) {
 
 // TestPhaseD_Wave3AndWave4IsolatedChecks verifies:
 //   - Wave 3: Conflux 4-replica Yjs BroadcastReplicaEvent p99 < 50 ms on Core lru cache;
-//     Agents post_deleted embedding cleanup (no FK to posts); Playbooks <ns>_v1 view parity
+//     Agents post_deleted embedding cleanup (no FK to posts)
 //   - Wave 4: Legal-hold export excludes password/authdata/mfasecret; PG role statement_timeout cancels slow query
 //   - Mode 1 permanence: OnSharedChannels* & FileWillBeUploaded stay excluded from Mode 2 bridge
 func TestPhaseD_Wave3AndWave4IsolatedChecks(t *testing.T) {
@@ -252,7 +252,7 @@ func TestPhaseD_Wave3AndWave4IsolatedChecks(t *testing.T) {
 		var owner, loginA string
 		lhVerifier, err := dbprov.SCRAMSHA256Verifier("lh_pass_a")
 		require.NoError(t, err)
-		require.NoError(t, db.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('lh_w4', 4, false, 'mm_cv1', 100, true)`).Scan(&owner))
+		require.NoError(t, db.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('lh_w4', 4, false, 100, true)`).Scan(&owner))
 		require.NoError(t, db.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('lh_w4', 'a', $1, 4)`, lhVerifier).Scan(&loginA))
 		lhDSN := fmt.Sprintf("postgres://%s:lh_pass_a@127.0.0.1:5432/mattermost_test?sslmode=disable", loginA)
 		require.NoError(t, dbprov.AdoptLoginRole(ctx, lhDSN, owner))
