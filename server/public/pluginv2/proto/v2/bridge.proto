@@ -1,0 +1,48 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+syntax = "proto3";
+
+package mattermost.plugin.v2;
+
+option go_package = "github.com/mattermost/mattermost/server/public/pluginv2/proto/v2;v2";
+
+import "common.proto";
+
+// BridgeService is how Core calls a remote v1 plugin (Mode 2) over mTLS gRPC on :8443.
+service BridgeService {
+  rpc Call(BridgeCallRequest) returns (BridgeCallResponse);
+  rpc Implemented(EmptyRequest) returns (ImplementedResponse);
+  rpc ServeHTTP(stream HTTPStreamFrame) returns (stream HTTPStreamFrame);
+}
+
+message BridgeCallRequest {
+  string method_id = 1;
+  string plugin_id = 2;
+  uint32 schema_version = 3;
+  map<string, string> trace_carrier = 4;
+  int64 deadline_ms = 5;
+  bytes payload = 6;
+}
+
+message BridgeCallResponse {
+  bytes payload = 1;
+  string error = 2;
+  bool schema_mismatch = 3;
+}
+
+// LegacyBridgeGatewayService is how a remote v1 plugin calls back into Core on :8444.
+service LegacyBridgeGatewayService {
+  rpc CallLegacyAPI(LegacyCallRequest) returns (LegacyCallResponse);
+  rpc RelayPluginHTTP(stream HTTPStreamFrame) returns (stream HTTPStreamFrame);
+}
+
+message LegacyCallRequest {
+  string method = 1;
+  bytes payload = 2;
+}
+
+message LegacyCallResponse {
+  bytes payload = 1;
+  string error = 2;
+}

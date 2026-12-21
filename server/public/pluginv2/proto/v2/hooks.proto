@@ -1,0 +1,189 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+syntax = "proto3";
+
+package mattermost.plugin.v2;
+
+option go_package = "github.com/mattermost/mattermost/server/public/pluginv2/proto/v2;v2";
+
+import "common.proto";
+
+// PluginHooksService is the Core-to-plugin hook API.
+service PluginHooksService {
+  // Transformers run sequentially.
+  rpc MessageWillBePosted(MessageHookRequest) returns (MessageHookResponse);
+  rpc MessageWillBeUpdated(MessageHookRequest) returns (MessageHookResponse);
+
+  // Validators run in parallel.
+  rpc ValidateMessage(MessageHookRequest) returns (ValidationResponse);
+
+  // Single-target slash command execution
+  rpc ExecuteCommand(ExecuteCommandRequest) returns (ExecuteCommandResponse);
+
+  // Sequential lexical fall-through entity card lookup (3s default open fall-through)
+  rpc EntityLookup(EntityLookupRequest) returns (EntityLookupResponse);
+
+  // Bidi-streaming file upload inspection
+  rpc FileWillBeUploaded(stream FileUploadChunk) returns (stream FileUploadChunk);
+
+  // Durable event delivery (includes post_created, post_updated, post_deleted, channel_created, etc.)
+  rpc DeliverEvent(DeliverEventRequest) returns (DeliverEventResponse);
+
+  // Best-effort live replica broadcast (e.g., Yjs CRDT updates)
+  rpc ReceiveReplicaEvent(ReplicaEvent) returns (ReplicaEventAck);
+
+  rpc OnConfigurationChange(ConfigurationChangeRequest) returns (LifecycleResponse);
+  rpc OnInstall(LifecycleRequest) returns (LifecycleResponse);
+  rpc OnClusterDisable(LifecycleRequest) returns (LifecycleResponse);
+
+  rpc ChannelWillBeArchived(ChannelHookRequest) returns (ChannelHookResponse);
+  rpc ChannelWillBeRestored(ChannelHookRequest) returns (ChannelHookResponse);
+  rpc PropertyValuesHaveBeenUpdated(PropertyValuesUpdatedRequest) returns (EmptyResponse);
+  rpc GenerateSupportData(EmptyRequest) returns (SupportDataResponse);
+
+  rpc MessageHasBeenPosted(MessageHookRequest) returns (EmptyResponse);
+  rpc MessageHasBeenUpdated(MessageHookRequest) returns (EmptyResponse);
+  rpc OnDeactivate(LifecycleRequest) returns (LifecycleResponse);
+  rpc GetImplemented(EmptyRequest) returns (ImplementedResponse);
+  rpc InvokeRawHook(RawHookRequest) returns (RawHookResponse);
+  rpc ServeHTTP(stream HTTPStreamFrame) returns (stream HTTPStreamFrame);
+}
+
+message MessageHookRequest {
+  string post_id = 1;
+  string channel_id = 2;
+  string team_id = 3;
+  string user_id = 4;
+  string message = 5;
+  map<string, string> props = 6;
+  ActorToken actor_token = 7;
+  string type = 8;
+  string root_id = 9;
+  repeated string file_ids = 10;
+  PostSnapshot old_post = 11;
+  string session_id = 12;
+  bytes props_json = 13;
+}
+
+message MessageHookResponse {
+  string modified_message = 1;
+  string reject_reason = 2;
+  map<string, string> modified_props = 3;
+  repeated string modified_file_ids = 4;
+  bytes modified_props_json = 5;
+}
+
+message ValidationResponse {
+  bool allow = 1;
+  string reject_reason = 2;
+}
+
+message ExecuteCommandRequest {
+  string team_id = 1;
+  string channel_id = 2;
+  string user_id = 3;
+  string command = 4;
+  ActorToken actor_token = 5;
+  string root_id = 6;
+  string parent_id = 7;
+  string site_url = 8;
+}
+
+message ExecuteCommandResponse {
+  string response_type = 1;
+  string text = 2;
+  string username = 3;
+  string icon_url = 4;
+  string type = 5;
+  bytes props_json = 6;
+  string goto_location = 7;
+}
+
+message EntityLookupRequest {
+  string entity_ref = 1;
+  string user_id = 2;
+  ActorToken actor_token = 3;
+}
+
+message EntityLookupResponse {
+  bool found = 1;
+  string title = 2;
+  string subtitle = 3;
+  string url = 4;
+}
+
+message FileUploadChunk {
+  string file_id = 1;
+  string channel_id = 2;
+  bytes data = 3;
+  bool eof = 4;
+  string reject_reason = 5;
+}
+
+message DeliverEventRequest {
+  string event_id = 1;
+  string event_type = 2; // includes "post_deleted"
+  string ordering_key = 3;
+  bytes payload_json = 4;
+  int64 created_at_ms = 5;
+}
+
+message DeliverEventResponse {
+  bool ack = 1;
+  string error_message = 2;
+}
+
+message ReplicaEvent {
+  string topic = 1;
+  bytes payload = 2;
+}
+
+message ReplicaEventAck {}
+
+message LifecycleRequest {
+  string plugin_id = 1;
+  string version = 2;
+}
+
+message LifecycleResponse {
+  string error_message = 1;
+}
+
+message ConfigurationChangeRequest {
+  string plugin_id = 1;
+  bytes config_json = 2;
+}
+
+message ChannelHookRequest {
+  string channel_id = 1;
+  string team_id = 2;
+  string user_id = 3;
+  ActorToken actor_token = 4;
+}
+
+message ChannelHookResponse {
+  string reject_reason = 1;
+}
+
+message PropertyValuesUpdatedRequest {
+  string target_type = 1;
+  string target_id = 2;
+  string group_id = 3;
+  repeated string field_ids = 4;
+  bytes values_json = 5;
+}
+
+message SupportDataResponse {
+  string filename = 1;
+  bytes content = 2;
+}
+
+message RawHookRequest {
+  string method = 1;
+  bytes payload = 2;
+}
+
+message RawHookResponse {
+  bytes payload = 1;
+}

@@ -1,0 +1,77 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+syntax = "proto3";
+
+package mattermost.plugin.v2;
+
+option go_package = "github.com/mattermost/mattermost/server/public/pluginv2/proto/v2;v2";
+
+import "google/protobuf/descriptor.proto";
+
+// Custom method option declaring the exact Gateway scope required to invoke an RPC.
+extend google.protobuf.MethodOptions {
+  string required_scope = 51001;
+}
+
+message EmptyRequest {}
+
+message EmptyResponse {}
+
+message ActorToken {
+  string token = 1;
+}
+
+message PostSnapshot {
+  string id = 1;
+  string channel_id = 2;
+  string user_id = 3;
+  string message = 4;
+  string type = 5;
+  string root_id = 6;
+  repeated string file_ids = 7;
+  map<string, string> props = 8;
+  bytes props_json = 9;
+  int64 create_at = 10;
+  int64 update_at = 11;
+}
+
+message ImplementedResponse {
+  repeated string hooks = 1;
+}
+
+message HeaderValues {
+  repeated string values = 1;
+}
+
+message HTTPHeaders {
+  map<string, HeaderValues> headers = 1;
+}
+
+message HTTPRequestHead {
+  string method = 1;
+  string path = 2;
+  string raw_query = 3;
+  map<string, HeaderValues> headers = 4;
+  string user_id = 5;
+  string session_id = 6;
+  string request_id = 7;
+  string remote_addr = 8;
+  string host = 9;
+  string target_plugin_id = 10;
+}
+
+message HTTPResponseHead {
+  int32 status_code = 1;
+  map<string, HeaderValues> headers = 2;
+}
+
+message HTTPStreamFrame {
+  oneof frame {
+    HTTPRequestHead request_head = 1;
+    HTTPResponseHead response_head = 2;
+    bytes data = 3;
+    bool flush = 4;
+    HTTPHeaders trailers = 5;
+  }
+}
