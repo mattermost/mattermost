@@ -695,21 +695,36 @@ func (o *Outbox) DetachPartitionConcurrently(ctx context.Context, partName strin
 	if unacked > 0 {
 		return fmt.Errorf("%w: %d unacked rows in [%s, %s)", ErrPartitionHasUnacked, unacked, from.Format(time.RFC3339), to.Format(time.RFC3339))
 	}
-	_, err := o.db.ExecContext(ctx, fmt.Sprintf(`ALTER TABLE plugin_events DETACH PARTITION %s CONCURRENTLY`, partName))
+	qPart := pq.QuoteIdentifier(partName)
+	_, err := o.db.ExecContext(ctx, fmt.Sprintf(`ALTER TABLE plugin_events DETACH PARTITION %s CONCURRENTLY`, qPart))
 	if err == nil {
 		return nil
 	}
-	// PG 16+ SQLSTATE 55000: cannot detach partitions concurrently when a default partition exists.
-	tx, txErr := o.db.BeginTx(ctx, nil)
-	if txErr != nil {
-		return err
+	var lastErr error
+	for attempt := 0; attempt < 3; attempt++ {
+		tx, txErr := o.db.BeginTx(ctx, nil)
+		if txErr != nil {
+			return err
+		}
+		if _, lErr := tx.ExecContext(ctx, `SET LOCAL lock_timeout = '500ms'`); lErr != nil {
+			_ = tx.Rollback()
+			return lErr
+		}
+		_, dErr := tx.ExecContext(ctx, fmt.Sprintf(`ALTER TABLE plugin_events DETACH PARTITION %s`, qPart))
+		if dErr == nil {
+			return tx.Commit()
+		}
+		_ = tx.Rollback()
+		lastErr = dErr
+		var pqErr *pq.Error
+		if !errors.As(dErr, &pqErr) || pqErr.Code != "55P03" {
+			return dErr
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Duration(attempt+1) * 100 * time.Millisecond):
+		}
 	}
-	defer func() { _ = tx.Rollback() }()
-	if _, lErr := tx.ExecContext(ctx, `SET LOCAL lock_timeout = '3s'`); lErr != nil {
-		return lErr
-	}
-	if _, dErr := tx.ExecContext(ctx, fmt.Sprintf(`ALTER TABLE plugin_events DETACH PARTITION %s`, partName)); dErr != nil {
-		return dErr
-	}
-	return tx.Commit()
+	return lastErr
 }

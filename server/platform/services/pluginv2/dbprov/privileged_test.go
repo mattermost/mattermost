@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"testing"
 
-	_ "github.com/lib/pq"
+	"github.com/lib/pq"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -25,7 +25,7 @@ func TestPrivilegedGrantLivePG_OwnerRoleOnlyAndAudited(t *testing.T) {
 	ctx := context.Background()
 	_, err = adminDB.ExecContext(ctx, ProductionMMProvisionSQL)
 	require.NoError(t, err)
-	_, err = adminDB.ExecContext(ctx, `GRANT mm_provision_callers TO mmuser`)
+	_, err = adminDB.ExecContext(ctx, `GRANT mm_provision_callers, mm_provision_privileged_callers TO mmuser`)
 	require.NoError(t, err)
 
 	_, err = adminDB.ExecContext(ctx, `
@@ -36,7 +36,13 @@ func TestPrivilegedGrantLivePG_OwnerRoleOnlyAndAudited(t *testing.T) {
 	`)
 	require.NoError(t, err)
 
-	// Provision two plugins: one privileged (lh_priv) and one standard isolated (lh_other).
+	// S2: plugin_ensure must reject p_view_schema = 'public'.
+	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_ensure('lh_pub_deny', 4, true, 'public', 30000, false)`)
+	require.Error(t, err)
+	var pqErr *pq.Error
+	require.ErrorAs(t, err, &pqErr)
+	require.Equal(t, pq.ErrorCode("22023"), pqErr.Code)
+
 	var privOwner, privLogin, otherOwner, otherLogin string
 	privVerifier, err := SCRAMSHA256Verifier("lh_priv_pass")
 	require.NoError(t, err)
@@ -54,6 +60,35 @@ func TestPrivilegedGrantLivePG_OwnerRoleOnlyAndAudited(t *testing.T) {
 	require.NoError(t, AdoptLoginRole(ctx, privDSN, privOwner))
 	require.NoError(t, AdoptLoginRole(ctx, otherDSN, otherOwner))
 
+	// S2: a non-superuser caller in mm_provision_callers without mm_provision_privileged_callers cannot grant privileged access.
+	_, err = adminDB.ExecContext(ctx, `
+		DO $$ BEGIN
+			IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mm_caller_no_priv') THEN
+				CREATE ROLE mm_caller_no_priv LOGIN PASSWORD 'noprivpass';
+			END IF;
+		END $$;
+		GRANT mm_provision_callers TO mm_caller_no_priv;
+		REVOKE mm_provision_privileged_callers FROM mm_caller_no_priv;
+	`)
+	require.NoError(t, err)
+	noPrivDB, err := sql.Open("postgres", "postgres://mm_caller_no_priv:noprivpass@127.0.0.1:5432/mattermost_test?sslmode=disable")
+	require.NoError(t, err)
+	defer noPrivDB.Close()
+	_, err = noPrivDB.ExecContext(ctx, `SELECT mm_provision.plugin_grant_privileged('lh_priv')`)
+	require.Error(t, err)
+	require.ErrorAs(t, err, &pqErr)
+	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+
+	// S2: privileged grant must be rejected in session_user mode even for privileged callers.
+	_, err = adminDB.ExecContext(ctx, `UPDATE mm_provision.settings SET ns_mode = 'session_user'`)
+	require.NoError(t, err)
+	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_grant_privileged('lh_priv')`)
+	require.Error(t, err)
+	require.ErrorAs(t, err, &pqErr)
+	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+	_, err = adminDB.ExecContext(ctx, `UPDATE mm_provision.settings SET ns_mode = 'fixed', fixed_ns = 'mm', core_role = 'mmuser'`)
+	require.NoError(t, err)
+
 	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_grant_privileged('lh_priv')`)
 	require.NoError(t, err)
 
@@ -61,7 +96,6 @@ func TestPrivilegedGrantLivePG_OwnerRoleOnlyAndAudited(t *testing.T) {
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT count(*) FROM mm_provision.audit_log WHERE action = 'grant_privileged' AND target = 'mm_p_lh_priv'`).Scan(&auditCount))
 	assert.GreaterOrEqual(t, auditCount, 1)
 
-	// Privileged plugin role can read AND write public.lh_priv_test.
 	privDB, err := sql.Open("postgres", privDSN)
 	require.NoError(t, err)
 	defer privDB.Close()
@@ -71,11 +105,18 @@ func TestPrivilegedGrantLivePG_OwnerRoleOnlyAndAudited(t *testing.T) {
 	_, err = privDB.ExecContext(ctx, `INSERT INTO public.lh_priv_test VALUES ('r2', 'written-by-priv')`)
 	require.NoError(t, err)
 
-	// Unrelated isolated plugin role MUST still be denied on public.lh_priv_test.
 	otherDB, err := sql.Open("postgres", otherDSN)
 	require.NoError(t, err)
 	defer otherDB.Close()
 	var dummy string
 	err = otherDB.QueryRowContext(ctx, `SELECT note FROM public.lh_priv_test WHERE id = 'r1'`).Scan(&dummy)
 	require.Error(t, err, "non-privileged plugin must remain isolated from Core public tables")
+
+	// S2: plugin_revoke_privileged revokes public access and audits the revocation.
+	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_revoke_privileged('lh_priv')`)
+	require.NoError(t, err)
+	err = privDB.QueryRowContext(ctx, `SELECT note FROM public.lh_priv_test WHERE id = 'r1'`).Scan(&dummy)
+	require.Error(t, err, "revoked plugin must no longer read public tables")
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT count(*) FROM mm_provision.audit_log WHERE action = 'revoke_privileged' AND target = 'mm_p_lh_priv'`).Scan(&auditCount))
+	assert.GreaterOrEqual(t, auditCount, 1)
 }

@@ -103,16 +103,20 @@ expect_fail "plugin_ensure 21-char slug rejected" psql_pg mmcore corepass mm_sel
 ENSURE_OUT="$(psql_pg mmcore corepass mm_selfhosted -c "SELECT * FROM mm_provision.plugin_ensure('playbooks_1a2b3c4d', 12);")"
 [[ "${ENSURE_OUT}" == "mm_p_playbooks_1a2b3c4d|mm_p_playbooks_1a2b3c4d_o|mm_p_playbooks_1a2b3c4d_a|mm_p_playbooks_1a2b3c4d_b" ]] || fail "unexpected ensure output: ${ENSURE_OUT}"
 SCHEMA_MARKER="$(psql_pg postgres supersecret mm_selfhosted -c "SELECT obj_description(oid, 'pg_namespace') FROM pg_namespace WHERE nspname = 'mm_p_playbooks_1a2b3c4d';")"
-[[ "${SCHEMA_MARKER}" == "mattermost-plugin:v1:mm:playbooks_1a2b3c4d:owner=mm_p_playbooks_1a2b3c4d_o" ]] || fail "unexpected schema marker: ${SCHEMA_MARKER}"
-pass "plugin_ensure created schema + owner + _a/_b + marker"
+[[ "${SCHEMA_MARKER}" == "mattermost-plugin:v1:mm_selfhosted:mm:playbooks_1a2b3c4d:owner=mm_p_playbooks_1a2b3c4d_o" ]] || fail "unexpected schema marker: ${SCHEMA_MARKER}"
+INHERIT_OPTS="$(psql_pg postgres supersecret mm_selfhosted -c "SELECT bool_or(am.inherit_option) || '|' || bool_or(am.set_option) FROM pg_auth_members am JOIN pg_roles m ON m.oid = am.member JOIN pg_roles r ON r.oid = am.roleid WHERE m.rolname = 'mm_plugin_admin' AND r.rolname = 'mm_p_playbooks_1a2b3c4d_o';")"
+[[ "${INHERIT_OPTS}" == "false|false" ]] || fail "mm_plugin_admin must not retain INHERIT/SET on owner: ${INHERIT_OPTS}"
+pass "plugin_ensure created schema + owner + _a/_b + DB-scoped marker + no permanent INHERIT"
 
 # Plugin quota enforcement.
 psql_pg postgres supersecret mm_selfhosted -c "UPDATE mm_provision.settings SET max_plugins = 1;" >/dev/null
 expect_fail "plugin_ensure over max_plugins quota rejected" psql_pg mmcore corepass mm_selfhosted -c "SELECT * FROM mm_provision.plugin_ensure('over_quota', 4);"
 psql_pg postgres supersecret mm_selfhosted -c "UPDATE mm_provision.settings SET max_plugins = 16;" >/dev/null
 
-# Cleartext password rejected; SCRAM accepted.
+# Cleartext, NULL, and low-iteration SCRAM rejected; valid SCRAM accepted.
 expect_fail "plugin_set_login cleartext rejected" psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_set_login('playbooks_1a2b3c4d', 'a', 'plainpass');"
+expect_fail "plugin_set_login NULL rejected" psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_set_login('playbooks_1a2b3c4d', 'a', NULL);"
+expect_fail "plugin_set_login low-iter SCRAM rejected" psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_set_login('playbooks_1a2b3c4d', 'a', 'SCRAM-SHA-256\$1000:AAAAAAAAAAAAAAAAAAAAAA==\$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');"
 
 SCRAM_A="$(make_scram pass_a)"
 SCRAM_B="$(make_scram pass_b)"
@@ -155,10 +159,12 @@ REINSTALL_CNT="$(psql_pg mm_p_playbooks_1a2b3c4d_a pass_a mm_selfhosted -c "SELE
 [[ "${REINSTALL_CNT}" == "1" ]] || fail "reinstall lost data: ${REINSTALL_CNT}"
 pass "drop(false) -> reinstall + adopt preserves data"
 
+expect_fail "purge without mm_provision_purge_callers rejected" psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_drop('playbooks_1a2b3c4d', true);"
+psql_pg postgres supersecret mm_selfhosted -c "GRANT mm_provision_purge_callers TO mmcore;" >/dev/null
 psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_drop('playbooks_1a2b3c4d', true);" >/dev/null
 psql_pg postgres supersecret mm_selfhosted -c "REVOKE mm_provision_callers FROM mmcore;" >/dev/null
 expect_fail "kill-switch blocks new provisioning" psql_pg mmcore corepass mm_selfhosted -c "SELECT * FROM mm_provision.plugin_ensure('after_kill', 4);"
-pass "purge + kill-switch REVOKE verified"
+pass "purge gate + kill-switch REVOKE verified"
 
 # ============================================================================
 # Scenario B + C: SaaS multi-tenant (session_user) + PgBouncer transaction mode
@@ -166,7 +172,7 @@ pass "purge + kill-switch REVOKE verified"
 echo "=== Scenario B+C: SaaS multi-tenant (session_user) + PgBouncer ==="
 # Reset cluster-global roles so non-superuser cloudadmin bootstraps a clean cluster (RDS/Aurora shape).
 psql_pg postgres supersecret postgres -c "DROP DATABASE mm_selfhosted;" >/dev/null
-psql_pg postgres supersecret postgres -c "DROP ROLE mm_plugin_admin, mm_plugins, mm_provision_callers, mmcore;" >/dev/null
+psql_pg postgres supersecret postgres -c "DROP ROLE mm_plugin_admin, mm_plugins, mm_provision_callers, mm_provision_purge_callers, mmcore;" >/dev/null
 
 TENANT_A="id_aaaaaaaaaaaaaaaaaaaaaaaaaa"
 TENANT_B="id_8bbbbbbbbbbbbbbbbbbbbbbbbb"
@@ -177,6 +183,7 @@ psql_pg postgres supersecret postgres -c "CREATE ROLE pgbouncer_auth LOGIN PASSW
 
 psql_pg postgres supersecret mm_saas -c "
 CREATE SCHEMA pgbouncer AUTHORIZATION cloudadmin;
+REVOKE ALL ON SCHEMA pgbouncer FROM PUBLIC;
 CREATE TABLE pgbouncer.pgbouncer_users (usename text PRIMARY KEY, passwd text NOT NULL);
 ALTER TABLE pgbouncer.pgbouncer_users OWNER TO cloudadmin;
 GRANT USAGE ON SCHEMA pgbouncer TO pgbouncer_auth;
@@ -185,6 +192,7 @@ CREATE FUNCTION pgbouncer.user_lookup(p_user text)
 RETURNS TABLE(usename text, passwd text)
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 AS \$\$ SELECT usename, passwd FROM pgbouncer.pgbouncer_users WHERE usename = p_user; \$\$;
+REVOKE ALL ON FUNCTION pgbouncer.user_lookup(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION pgbouncer.user_lookup(text) TO pgbouncer_auth;
 " >/dev/null
 

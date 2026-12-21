@@ -8,11 +8,13 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"regexp"
 	"sync"
 	"time"
+
+	"github.com/lib/pq"
 )
 
-// Slot identifies paired login roles _a and _b for zero-downtime credential rotation.
 type Slot string
 
 const (
@@ -28,14 +30,31 @@ const (
 	StateAborted    RotationState = "aborted"
 )
 
-// RotationManager drives paired-slot credential rotation using replica heartbeats
-// (never pg_stat_activity), supporting --abort and --emergency revoke (GC4 #6).
+const defaultHeartbeatTTL = 5 * time.Minute
+
+var pgIdentPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
+
+func validatePGIdent(kind, name string) error {
+	if !pgIdentPattern.MatchString(name) {
+		return fmt.Errorf("dbprov: invalid %s identifier %q", kind, name)
+	}
+	return nil
+}
+
+type heartbeatEntry struct {
+	slot   Slot
+	seenAt time.Time
+}
+
 type RotationManager struct {
-	mu          sync.Mutex
-	activeSlot  Slot
-	pendingSlot Slot
-	state       RotationState
-	heartbeats  map[string]Slot // replicaID -> slot currently in use
+	mu           sync.Mutex
+	activeSlot   Slot
+	pendingSlot  Slot
+	state        RotationState
+	heartbeats   map[string]heartbeatEntry
+	heartbeatTTL time.Duration
+	minReplicas  int
+	nowFn        func() time.Time
 }
 
 func NewRotationManager(initial Slot) *RotationManager {
@@ -43,10 +62,28 @@ func NewRotationManager(initial Slot) *RotationManager {
 		initial = SlotA
 	}
 	return &RotationManager{
-		activeSlot: initial,
-		state:      StateIdle,
-		heartbeats: make(map[string]Slot),
+		activeSlot:   initial,
+		state:        StateIdle,
+		heartbeats:   make(map[string]heartbeatEntry),
+		heartbeatTTL: defaultHeartbeatTTL,
+		minReplicas:  1,
+		nowFn:        time.Now,
 	}
+}
+
+func (m *RotationManager) SetHeartbeatTTL(ttl time.Duration) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.heartbeatTTL = ttl
+}
+
+func (m *RotationManager) SetMinReplicas(n int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if n < 1 {
+		n = 1
+	}
+	m.minReplicas = n
 }
 
 func (m *RotationManager) ActiveSlot() Slot {
@@ -63,11 +100,21 @@ func (m *RotationManager) State() RotationState {
 
 func (m *RotationManager) RecordHeartbeat(replicaID string, slot Slot) {
 	m.mu.Lock()
-	m.heartbeats[replicaID] = slot
+	m.heartbeats[replicaID] = heartbeatEntry{slot: slot, seenAt: m.nowFn()}
 	m.mu.Unlock()
 }
 
-// BeginRotation activates the standby slot while keeping the old slot valid.
+func (m *RotationManager) pruneStaleLocked(now time.Time) {
+	if m.heartbeatTTL <= 0 {
+		return
+	}
+	for id, hb := range m.heartbeats {
+		if now.Sub(hb.seenAt) > m.heartbeatTTL {
+			delete(m.heartbeats, id)
+		}
+	}
+}
+
 func (m *RotationManager) BeginRotation() Slot {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -80,22 +127,24 @@ func (m *RotationManager) BeginRotation() Slot {
 	return next
 }
 
-// CanFinalize returns true once every tracked replica heartbeat reports the pending slot.
 func (m *RotationManager) CanFinalize() bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.state != StateDualActive {
 		return false
 	}
-	for _, slot := range m.heartbeats {
-		if slot != m.pendingSlot {
+	m.pruneStaleLocked(m.nowFn())
+	if len(m.heartbeats) < m.minReplicas {
+		return false
+	}
+	for _, hb := range m.heartbeats {
+		if hb.slot != m.pendingSlot {
 			return false
 		}
 	}
 	return true
 }
 
-// Finalize promotes pendingSlot to activeSlot and returns the retired slot to revoke.
 func (m *RotationManager) Finalize(emergency bool) (retired Slot, err error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -103,9 +152,13 @@ func (m *RotationManager) Finalize(emergency bool) (retired Slot, err error) {
 		return "", errors.New("dbprov: no rotation in progress")
 	}
 	if !emergency {
-		for rep, slot := range m.heartbeats {
-			if slot != m.pendingSlot {
-				return "", fmt.Errorf("dbprov: replica %s still heartbeating slot %s", rep, slot)
+		m.pruneStaleLocked(m.nowFn())
+		if len(m.heartbeats) < m.minReplicas {
+			return "", fmt.Errorf("dbprov: insufficient live replica heartbeats (%d < %d)", len(m.heartbeats), m.minReplicas)
+		}
+		for rep, hb := range m.heartbeats {
+			if hb.slot != m.pendingSlot {
+				return "", fmt.Errorf("dbprov: replica %s still heartbeating slot %s", rep, hb.slot)
 			}
 		}
 	}
@@ -116,7 +169,6 @@ func (m *RotationManager) Finalize(emergency bool) (retired Slot, err error) {
 	return retired, nil
 }
 
-// Abort cancels an in-progress rotation, keeping the original activeSlot.
 func (m *RotationManager) Abort() Slot {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -126,17 +178,18 @@ func (m *RotationManager) Abort() Slot {
 	return discarded
 }
 
-// AdoptLoginRole executes S3 adopt on a direct connection as the newly provisioned login role
-// before any connection enters PgBouncer's pool, ensuring every future session defaults to
-// ownerRole even after RESET ROLE or DISCARD ALL.
+// AdoptLoginRole binds the login role to ownerRole in the current database and verifies
+// on a fresh connection that current_user resolves to ownerRole before traffic enters PgBouncer.
 func AdoptLoginRole(ctx context.Context, loginDSN, ownerRole string) error {
+	if err := validatePGIdent("owner role", ownerRole); err != nil {
+		return err
+	}
 	db, err := sql.Open("postgres", loginDSN)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
-	// Ensure current_user == login role (in case this login was already adopted on a prior run),
-	// then set default role = ownerRole idempotently.
+
 	conn, err := db.Conn(ctx)
 	if err != nil {
 		return err
@@ -145,24 +198,51 @@ func AdoptLoginRole(ctx context.Context, loginDSN, ownerRole string) error {
 	if _, err := conn.ExecContext(ctx, `RESET ROLE`); err != nil {
 		return err
 	}
-	// Read-only roles (e.g. legal-hold) enter with default_transaction_read_only=on (cooperative, S2);
-	// disable it for this adopt session only so ALTER ROLE CURRENT_USER SET role succeeds.
 	if _, err := conn.ExecContext(ctx, `SET default_transaction_read_only = off`); err != nil {
 		return err
 	}
-	_, err = conn.ExecContext(ctx, fmt.Sprintf(`ALTER ROLE CURRENT_USER SET role = %s`, ownerRole))
-	return err
+	var dbName string
+	if err := conn.QueryRowContext(ctx, `SELECT current_database()`).Scan(&dbName); err != nil {
+		return err
+	}
+	if _, err := conn.ExecContext(ctx, fmt.Sprintf(
+		`ALTER ROLE CURRENT_USER IN DATABASE %s SET role = %s`,
+		pq.QuoteIdentifier(dbName),
+		pq.QuoteIdentifier(ownerRole),
+	)); err != nil {
+		return err
+	}
+	_ = conn.Close()
+
+	verifyDB, err := sql.Open("postgres", loginDSN)
+	if err != nil {
+		return err
+	}
+	defer verifyDB.Close()
+	var curUser string
+	if err := verifyDB.QueryRowContext(ctx, `SELECT current_user`).Scan(&curUser); err != nil {
+		return err
+	}
+	if curUser != ownerRole {
+		return fmt.Errorf("dbprov: adopt verification failed: current_user=%q expected=%q", curUser, ownerRole)
+	}
+	return nil
 }
 
-// ValidateRoleDrift checks pg_db_role_setting on the login role for drift against expected
-// search_path / read-only settings (S2), skipping schema marker check when isolationLevel == "shared" (S13).
+// ValidateRoleDrift returns both database-scoped and cluster-wide settings for roleName
+// from pg_db_role_setting, skipping when isolationLevel == "shared".
 func ValidateRoleDrift(ctx context.Context, db *sql.DB, roleName, isolationLevel string) ([]string, error) {
 	if isolationLevel == "shared" {
-		return nil, nil // S13: shared-role plugins skip schema-marker check.
+		return nil, nil
 	}
 	var cfg []string
-	rows, err := db.QueryContext(ctx,
-		`SELECT unnest(rolconfig) FROM pg_roles WHERE rolname = $1`,
+	rows, err := db.QueryContext(ctx, `
+		SELECT unnest(s.setconfig)
+		FROM pg_db_role_setting s
+		JOIN pg_roles r ON r.oid = s.setrole
+		WHERE r.rolname = $1
+		  AND s.setdatabase IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()))
+		ORDER BY s.setdatabase DESC`,
 		roleName,
 	)
 	if err != nil {
@@ -179,10 +259,16 @@ func ValidateRoleDrift(ctx context.Context, db *sql.DB, roleName, isolationLevel
 	return cfg, rows.Err()
 }
 
-// CutoverMoveTable moves a legacy v1 table from public.<tableName> into <targetSchema>.<tableName>
-// under a bounded lock_timeout (3s) and installs an updatable compatibility view public.<tableName>
-// so in-flight v1 nodes still reading/writing lose 0 writes (GC4 #14).
 func CutoverMoveTable(ctx context.Context, db *sql.DB, tableName, targetSchema, ownerRole string, lockTimeout time.Duration) error {
+	if err := validatePGIdent("table", tableName); err != nil {
+		return err
+	}
+	if err := validatePGIdent("target schema", targetSchema); err != nil {
+		return err
+	}
+	if err := validatePGIdent("owner role", ownerRole); err != nil {
+		return err
+	}
 	if lockTimeout <= 0 {
 		lockTimeout = 3 * time.Second
 	}
@@ -192,25 +278,37 @@ func CutoverMoveTable(ctx context.Context, db *sql.DB, tableName, targetSchema, 
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	qTable := pq.QuoteIdentifier(tableName)
+	qSchema := pq.QuoteIdentifier(targetSchema)
+	qOwner := pq.QuoteIdentifier(ownerRole)
+
 	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`SET LOCAL lock_timeout = '%dms'`, lockTimeout.Milliseconds())); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`ALTER TABLE public.%s SET SCHEMA %s`, tableName, targetSchema)); err != nil {
+	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`ALTER TABLE public.%s SET SCHEMA %s`, qTable, qSchema)); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`ALTER TABLE %s.%s OWNER TO %s`, targetSchema, tableName, ownerRole)); err != nil {
+	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`ALTER TABLE %s.%s OWNER TO %s`, qSchema, qTable, qOwner)); err != nil {
 		return err
 	}
-	// Updatable compatibility view in public so v1 nodes continue reading/writing seamlessly.
-	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`CREATE OR REPLACE VIEW public.%s AS SELECT * FROM %s.%s`, tableName, targetSchema, tableName)); err != nil {
+	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`CREATE OR REPLACE VIEW public.%s AS SELECT * FROM %s.%s`, qTable, qSchema, qTable)); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
-// UnfinalizeCutover drops the compatibility view and moves <targetSchema>.<tableName> back to public.<tableName>
-// under a bounded lock_timeout (3s), restoring v1 cleanly (GC4 #14).
 func UnfinalizeCutover(ctx context.Context, db *sql.DB, tableName, targetSchema, restoreOwner string, lockTimeout time.Duration) error {
+	if err := validatePGIdent("table", tableName); err != nil {
+		return err
+	}
+	if err := validatePGIdent("target schema", targetSchema); err != nil {
+		return err
+	}
+	if restoreOwner != "" {
+		if err := validatePGIdent("restore owner", restoreOwner); err != nil {
+			return err
+		}
+	}
 	if lockTimeout <= 0 {
 		lockTimeout = 3 * time.Second
 	}
@@ -220,17 +318,20 @@ func UnfinalizeCutover(ctx context.Context, db *sql.DB, tableName, targetSchema,
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	qTable := pq.QuoteIdentifier(tableName)
+	qSchema := pq.QuoteIdentifier(targetSchema)
+
 	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`SET LOCAL lock_timeout = '%dms'`, lockTimeout.Milliseconds())); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`DROP VIEW IF EXISTS public.%s`, tableName)); err != nil {
+	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`DROP VIEW IF EXISTS public.%s`, qTable)); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`ALTER TABLE %s.%s SET SCHEMA public`, targetSchema, tableName)); err != nil {
+	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`ALTER TABLE %s.%s SET SCHEMA public`, qSchema, qTable)); err != nil {
 		return err
 	}
 	if restoreOwner != "" {
-		if _, err := tx.ExecContext(ctx, fmt.Sprintf(`ALTER TABLE public.%s OWNER TO %s`, tableName, restoreOwner)); err != nil {
+		if _, err := tx.ExecContext(ctx, fmt.Sprintf(`ALTER TABLE public.%s OWNER TO %s`, qTable, pq.QuoteIdentifier(restoreOwner))); err != nil {
 			return err
 		}
 	}

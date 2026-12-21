@@ -36,7 +36,7 @@ func TestBoardsMMV1Views_ColumnAllowlistAndNoPublicGrants(t *testing.T) {
 
 	// Narrow grant function must reject public schema.
 	require.Contains(t, ProductionMMProvisionSQL, "CREATE OR REPLACE FUNCTION mm_provision.plugin_grant_views")
-	require.Contains(t, ProductionMMProvisionSQL, "IF p_view_schema NOT IN (c.ns || '_v1', c.ns || '_cv1') THEN")
+	require.Contains(t, ProductionMMProvisionSQL, "IF p_view_schema IS NULL OR p_view_schema NOT IN (c.ns || '_v1', c.ns || '_cv1') THEN")
 }
 
 func TestBoardsMMV1Views_LivePostgresCardsQueriesAndIsolation(t *testing.T) {
@@ -90,12 +90,9 @@ func TestBoardsMMV1Views_LivePostgresCardsQueriesAndIsolation(t *testing.T) {
 	`)
 	require.NoError(t, err)
 
-	// Provision Boards with own schema + narrow view grants (NO public grant).
 	var owner, loginA string
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('boards_v1v', 8, true, NULL, 30000, false)`).Scan(&owner))
 	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_grant_views('boards_v1v', 'mm_v1', $1)`, pq.Array(BoardsMMV1ViewNames))
-	require.NoError(t, err)
-	_, err = adminDB.ExecContext(ctx, fmt.Sprintf(`ALTER ROLE %s SET search_path = mm_p_boards_v1v, mm_v1`, owner))
 	require.NoError(t, err)
 	boardsVerifier, err := SCRAMSHA256Verifier("boards_pass_a")
 	require.NoError(t, err)
