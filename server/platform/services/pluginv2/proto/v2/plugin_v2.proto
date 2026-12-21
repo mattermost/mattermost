@@ -5,7 +5,7 @@ syntax = "proto3";
 
 package mattermost.plugin.v2;
 
-option go_package = "github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/proto/v2;v2";
+option go_package = "github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk/proto/v2;v2";
 
 import "google/protobuf/descriptor.proto";
 
@@ -51,6 +51,14 @@ service PluginHooksService {
   rpc ChannelWillBeRestored(ChannelHookRequest) returns (ChannelHookResponse);
   rpc PropertyValuesHaveBeenUpdated(PropertyValuesUpdatedRequest) returns (EmptyResponse);
   rpc GenerateSupportData(EmptyRequest) returns (SupportDataResponse);
+
+  // Post-delivery notification hooks, deactivation, capability discovery, raw hook fallback, and streaming HTTP
+  rpc MessageHasBeenPosted(MessageHookRequest) returns (EmptyResponse);
+  rpc MessageHasBeenUpdated(MessageHookRequest) returns (EmptyResponse);
+  rpc OnDeactivate(LifecycleRequest) returns (LifecycleResponse);
+  rpc GetImplemented(EmptyRequest) returns (ImplementedResponse);
+  rpc InvokeRawHook(RawHookRequest) returns (RawHookResponse);
+  rpc ServeHTTP(stream HTTPStreamFrame) returns (stream HTTPStreamFrame);
 }
 
 message ActorToken {
@@ -116,6 +124,9 @@ message ExecuteCommandResponse {
   string text = 2;
   string username = 3;
   string icon_url = 4;
+  string type = 5;
+  bytes props_json = 6;
+  string goto_location = 7;
 }
 
 message EntityLookupRequest {
@@ -1089,3 +1100,97 @@ message FilesWritePrefixResponse {
   string path = 1;
   int64 bytes_written = 2;
 }
+
+// ============================================================================
+// Capability Discovery, Raw Hook Fallback, and Streaming HTTP over gRPC
+// ============================================================================
+
+message ImplementedResponse {
+  repeated string hooks = 1;
+}
+
+message RawHookRequest {
+  string method = 1;
+  bytes payload = 2;
+}
+
+message RawHookResponse {
+  bytes payload = 1;
+}
+
+message HeaderValues {
+  repeated string values = 1;
+}
+
+message HTTPHeaders {
+  map<string, HeaderValues> headers = 1;
+}
+
+message HTTPRequestHead {
+  string method = 1;
+  string path = 2;
+  string raw_query = 3;
+  map<string, HeaderValues> headers = 4;
+  string user_id = 5;
+  string session_id = 6;
+  string request_id = 7;
+  string remote_addr = 8;
+  string host = 9;
+  string target_plugin_id = 10;
+}
+
+message HTTPResponseHead {
+  int32 status_code = 1;
+  map<string, HeaderValues> headers = 2;
+}
+
+message HTTPStreamFrame {
+  oneof frame {
+    HTTPRequestHead request_head = 1;
+    HTTPResponseHead response_head = 2;
+    bytes data = 3;
+    bool flush = 4;
+    HTTPHeaders trailers = 5;
+  }
+}
+
+// ============================================================================
+// Mode 2 Remote v1 Bridge Services (mTLS gRPC on :8443 and :8444)
+// ============================================================================
+
+service BridgeService {
+  rpc Call(BridgeCallRequest) returns (BridgeCallResponse);
+  rpc Implemented(EmptyRequest) returns (ImplementedResponse);
+  rpc ServeHTTP(stream HTTPStreamFrame) returns (stream HTTPStreamFrame);
+}
+
+message BridgeCallRequest {
+  string method_id = 1;
+  string plugin_id = 2;
+  uint32 schema_version = 3;
+  map<string, string> trace_carrier = 4;
+  int64 deadline_ms = 5;
+  bytes payload = 6;
+}
+
+message BridgeCallResponse {
+  bytes payload = 1;
+  string error = 2;
+  bool schema_mismatch = 3;
+}
+
+service LegacyBridgeGatewayService {
+  rpc CallLegacyAPI(LegacyCallRequest) returns (LegacyCallResponse);
+  rpc RelayPluginHTTP(stream HTTPStreamFrame) returns (stream HTTPStreamFrame);
+}
+
+message LegacyCallRequest {
+  string method = 1;
+  bytes payload = 2;
+}
+
+message LegacyCallResponse {
+  bytes payload = 1;
+  string error = 2;
+}
+

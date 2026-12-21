@@ -37,6 +37,12 @@ const (
 	PluginHooksService_ChannelWillBeRestored_FullMethodName         = "/mattermost.plugin.v2.PluginHooksService/ChannelWillBeRestored"
 	PluginHooksService_PropertyValuesHaveBeenUpdated_FullMethodName = "/mattermost.plugin.v2.PluginHooksService/PropertyValuesHaveBeenUpdated"
 	PluginHooksService_GenerateSupportData_FullMethodName           = "/mattermost.plugin.v2.PluginHooksService/GenerateSupportData"
+	PluginHooksService_MessageHasBeenPosted_FullMethodName          = "/mattermost.plugin.v2.PluginHooksService/MessageHasBeenPosted"
+	PluginHooksService_MessageHasBeenUpdated_FullMethodName         = "/mattermost.plugin.v2.PluginHooksService/MessageHasBeenUpdated"
+	PluginHooksService_OnDeactivate_FullMethodName                  = "/mattermost.plugin.v2.PluginHooksService/OnDeactivate"
+	PluginHooksService_GetImplemented_FullMethodName                = "/mattermost.plugin.v2.PluginHooksService/GetImplemented"
+	PluginHooksService_InvokeRawHook_FullMethodName                 = "/mattermost.plugin.v2.PluginHooksService/InvokeRawHook"
+	PluginHooksService_ServeHTTP_FullMethodName                     = "/mattermost.plugin.v2.PluginHooksService/ServeHTTP"
 )
 
 // PluginHooksServiceClient is the client API for PluginHooksService service.
@@ -67,6 +73,13 @@ type PluginHooksServiceClient interface {
 	ChannelWillBeRestored(ctx context.Context, in *ChannelHookRequest, opts ...grpc.CallOption) (*ChannelHookResponse, error)
 	PropertyValuesHaveBeenUpdated(ctx context.Context, in *PropertyValuesUpdatedRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
 	GenerateSupportData(ctx context.Context, in *EmptyRequest, opts ...grpc.CallOption) (*SupportDataResponse, error)
+	// Post-delivery notification hooks, deactivation, capability discovery, raw hook fallback, and streaming HTTP
+	MessageHasBeenPosted(ctx context.Context, in *MessageHookRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
+	MessageHasBeenUpdated(ctx context.Context, in *MessageHookRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
+	OnDeactivate(ctx context.Context, in *LifecycleRequest, opts ...grpc.CallOption) (*LifecycleResponse, error)
+	GetImplemented(ctx context.Context, in *EmptyRequest, opts ...grpc.CallOption) (*ImplementedResponse, error)
+	InvokeRawHook(ctx context.Context, in *RawHookRequest, opts ...grpc.CallOption) (*RawHookResponse, error)
+	ServeHTTP(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[HTTPStreamFrame, HTTPStreamFrame], error)
 }
 
 type pluginHooksServiceClient struct {
@@ -230,6 +243,69 @@ func (c *pluginHooksServiceClient) GenerateSupportData(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *pluginHooksServiceClient) MessageHasBeenPosted(ctx context.Context, in *MessageHookRequest, opts ...grpc.CallOption) (*EmptyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyResponse)
+	err := c.cc.Invoke(ctx, PluginHooksService_MessageHasBeenPosted_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *pluginHooksServiceClient) MessageHasBeenUpdated(ctx context.Context, in *MessageHookRequest, opts ...grpc.CallOption) (*EmptyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyResponse)
+	err := c.cc.Invoke(ctx, PluginHooksService_MessageHasBeenUpdated_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *pluginHooksServiceClient) OnDeactivate(ctx context.Context, in *LifecycleRequest, opts ...grpc.CallOption) (*LifecycleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LifecycleResponse)
+	err := c.cc.Invoke(ctx, PluginHooksService_OnDeactivate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *pluginHooksServiceClient) GetImplemented(ctx context.Context, in *EmptyRequest, opts ...grpc.CallOption) (*ImplementedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ImplementedResponse)
+	err := c.cc.Invoke(ctx, PluginHooksService_GetImplemented_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *pluginHooksServiceClient) InvokeRawHook(ctx context.Context, in *RawHookRequest, opts ...grpc.CallOption) (*RawHookResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RawHookResponse)
+	err := c.cc.Invoke(ctx, PluginHooksService_InvokeRawHook_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *pluginHooksServiceClient) ServeHTTP(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[HTTPStreamFrame, HTTPStreamFrame], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &PluginHooksService_ServiceDesc.Streams[1], PluginHooksService_ServeHTTP_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[HTTPStreamFrame, HTTPStreamFrame]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type PluginHooksService_ServeHTTPClient = grpc.BidiStreamingClient[HTTPStreamFrame, HTTPStreamFrame]
+
 // PluginHooksServiceServer is the server API for PluginHooksService service.
 // All implementations must embed UnimplementedPluginHooksServiceServer
 // for forward compatibility.
@@ -258,6 +334,13 @@ type PluginHooksServiceServer interface {
 	ChannelWillBeRestored(context.Context, *ChannelHookRequest) (*ChannelHookResponse, error)
 	PropertyValuesHaveBeenUpdated(context.Context, *PropertyValuesUpdatedRequest) (*EmptyResponse, error)
 	GenerateSupportData(context.Context, *EmptyRequest) (*SupportDataResponse, error)
+	// Post-delivery notification hooks, deactivation, capability discovery, raw hook fallback, and streaming HTTP
+	MessageHasBeenPosted(context.Context, *MessageHookRequest) (*EmptyResponse, error)
+	MessageHasBeenUpdated(context.Context, *MessageHookRequest) (*EmptyResponse, error)
+	OnDeactivate(context.Context, *LifecycleRequest) (*LifecycleResponse, error)
+	GetImplemented(context.Context, *EmptyRequest) (*ImplementedResponse, error)
+	InvokeRawHook(context.Context, *RawHookRequest) (*RawHookResponse, error)
+	ServeHTTP(grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]) error
 	mustEmbedUnimplementedPluginHooksServiceServer()
 }
 
@@ -312,6 +395,24 @@ func (UnimplementedPluginHooksServiceServer) PropertyValuesHaveBeenUpdated(conte
 }
 func (UnimplementedPluginHooksServiceServer) GenerateSupportData(context.Context, *EmptyRequest) (*SupportDataResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GenerateSupportData not implemented")
+}
+func (UnimplementedPluginHooksServiceServer) MessageHasBeenPosted(context.Context, *MessageHookRequest) (*EmptyResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method MessageHasBeenPosted not implemented")
+}
+func (UnimplementedPluginHooksServiceServer) MessageHasBeenUpdated(context.Context, *MessageHookRequest) (*EmptyResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method MessageHasBeenUpdated not implemented")
+}
+func (UnimplementedPluginHooksServiceServer) OnDeactivate(context.Context, *LifecycleRequest) (*LifecycleResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method OnDeactivate not implemented")
+}
+func (UnimplementedPluginHooksServiceServer) GetImplemented(context.Context, *EmptyRequest) (*ImplementedResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetImplemented not implemented")
+}
+func (UnimplementedPluginHooksServiceServer) InvokeRawHook(context.Context, *RawHookRequest) (*RawHookResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method InvokeRawHook not implemented")
+}
+func (UnimplementedPluginHooksServiceServer) ServeHTTP(grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]) error {
+	return status.Errorf(codes.Unimplemented, "method ServeHTTP not implemented")
 }
 func (UnimplementedPluginHooksServiceServer) mustEmbedUnimplementedPluginHooksServiceServer() {}
 func (UnimplementedPluginHooksServiceServer) testEmbeddedByValue()                            {}
@@ -593,6 +694,103 @@ func _PluginHooksService_GenerateSupportData_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PluginHooksService_MessageHasBeenPosted_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MessageHookRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PluginHooksServiceServer).MessageHasBeenPosted(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PluginHooksService_MessageHasBeenPosted_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PluginHooksServiceServer).MessageHasBeenPosted(ctx, req.(*MessageHookRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PluginHooksService_MessageHasBeenUpdated_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MessageHookRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PluginHooksServiceServer).MessageHasBeenUpdated(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PluginHooksService_MessageHasBeenUpdated_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PluginHooksServiceServer).MessageHasBeenUpdated(ctx, req.(*MessageHookRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PluginHooksService_OnDeactivate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LifecycleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PluginHooksServiceServer).OnDeactivate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PluginHooksService_OnDeactivate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PluginHooksServiceServer).OnDeactivate(ctx, req.(*LifecycleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PluginHooksService_GetImplemented_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EmptyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PluginHooksServiceServer).GetImplemented(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PluginHooksService_GetImplemented_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PluginHooksServiceServer).GetImplemented(ctx, req.(*EmptyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PluginHooksService_InvokeRawHook_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RawHookRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PluginHooksServiceServer).InvokeRawHook(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PluginHooksService_InvokeRawHook_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PluginHooksServiceServer).InvokeRawHook(ctx, req.(*RawHookRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PluginHooksService_ServeHTTP_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(PluginHooksServiceServer).ServeHTTP(&grpc.GenericServerStream[HTTPStreamFrame, HTTPStreamFrame]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type PluginHooksService_ServeHTTPServer = grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]
+
 // PluginHooksService_ServiceDesc is the grpc.ServiceDesc for PluginHooksService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -656,11 +854,37 @@ var PluginHooksService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "GenerateSupportData",
 			Handler:    _PluginHooksService_GenerateSupportData_Handler,
 		},
+		{
+			MethodName: "MessageHasBeenPosted",
+			Handler:    _PluginHooksService_MessageHasBeenPosted_Handler,
+		},
+		{
+			MethodName: "MessageHasBeenUpdated",
+			Handler:    _PluginHooksService_MessageHasBeenUpdated_Handler,
+		},
+		{
+			MethodName: "OnDeactivate",
+			Handler:    _PluginHooksService_OnDeactivate_Handler,
+		},
+		{
+			MethodName: "GetImplemented",
+			Handler:    _PluginHooksService_GetImplemented_Handler,
+		},
+		{
+			MethodName: "InvokeRawHook",
+			Handler:    _PluginHooksService_InvokeRawHook_Handler,
+		},
 	},
 	Streams: []grpc.StreamDesc{
 		{
 			StreamName:    "FileWillBeUploaded",
 			Handler:       _PluginHooksService_FileWillBeUploaded_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
+		},
+		{
+			StreamName:    "ServeHTTP",
+			Handler:       _PluginHooksService_ServeHTTP_Handler,
 			ServerStreams: true,
 			ClientStreams: true,
 		},
@@ -3575,6 +3799,315 @@ var CoreGatewayService_ServiceDesc = grpc.ServiceDesc{
 			StreamName:    "FilesReadContent",
 			Handler:       _CoreGatewayService_FilesReadContent_Handler,
 			ServerStreams: true,
+		},
+	},
+	Metadata: "plugin_v2.proto",
+}
+
+const (
+	BridgeService_Call_FullMethodName        = "/mattermost.plugin.v2.BridgeService/Call"
+	BridgeService_Implemented_FullMethodName = "/mattermost.plugin.v2.BridgeService/Implemented"
+	BridgeService_ServeHTTP_FullMethodName   = "/mattermost.plugin.v2.BridgeService/ServeHTTP"
+)
+
+// BridgeServiceClient is the client API for BridgeService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type BridgeServiceClient interface {
+	Call(ctx context.Context, in *BridgeCallRequest, opts ...grpc.CallOption) (*BridgeCallResponse, error)
+	Implemented(ctx context.Context, in *EmptyRequest, opts ...grpc.CallOption) (*ImplementedResponse, error)
+	ServeHTTP(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[HTTPStreamFrame, HTTPStreamFrame], error)
+}
+
+type bridgeServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewBridgeServiceClient(cc grpc.ClientConnInterface) BridgeServiceClient {
+	return &bridgeServiceClient{cc}
+}
+
+func (c *bridgeServiceClient) Call(ctx context.Context, in *BridgeCallRequest, opts ...grpc.CallOption) (*BridgeCallResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BridgeCallResponse)
+	err := c.cc.Invoke(ctx, BridgeService_Call_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bridgeServiceClient) Implemented(ctx context.Context, in *EmptyRequest, opts ...grpc.CallOption) (*ImplementedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ImplementedResponse)
+	err := c.cc.Invoke(ctx, BridgeService_Implemented_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bridgeServiceClient) ServeHTTP(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[HTTPStreamFrame, HTTPStreamFrame], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &BridgeService_ServiceDesc.Streams[0], BridgeService_ServeHTTP_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[HTTPStreamFrame, HTTPStreamFrame]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type BridgeService_ServeHTTPClient = grpc.BidiStreamingClient[HTTPStreamFrame, HTTPStreamFrame]
+
+// BridgeServiceServer is the server API for BridgeService service.
+// All implementations must embed UnimplementedBridgeServiceServer
+// for forward compatibility.
+type BridgeServiceServer interface {
+	Call(context.Context, *BridgeCallRequest) (*BridgeCallResponse, error)
+	Implemented(context.Context, *EmptyRequest) (*ImplementedResponse, error)
+	ServeHTTP(grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]) error
+	mustEmbedUnimplementedBridgeServiceServer()
+}
+
+// UnimplementedBridgeServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedBridgeServiceServer struct{}
+
+func (UnimplementedBridgeServiceServer) Call(context.Context, *BridgeCallRequest) (*BridgeCallResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Call not implemented")
+}
+func (UnimplementedBridgeServiceServer) Implemented(context.Context, *EmptyRequest) (*ImplementedResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Implemented not implemented")
+}
+func (UnimplementedBridgeServiceServer) ServeHTTP(grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]) error {
+	return status.Errorf(codes.Unimplemented, "method ServeHTTP not implemented")
+}
+func (UnimplementedBridgeServiceServer) mustEmbedUnimplementedBridgeServiceServer() {}
+func (UnimplementedBridgeServiceServer) testEmbeddedByValue()                       {}
+
+// UnsafeBridgeServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to BridgeServiceServer will
+// result in compilation errors.
+type UnsafeBridgeServiceServer interface {
+	mustEmbedUnimplementedBridgeServiceServer()
+}
+
+func RegisterBridgeServiceServer(s grpc.ServiceRegistrar, srv BridgeServiceServer) {
+	// If the following call pancis, it indicates UnimplementedBridgeServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&BridgeService_ServiceDesc, srv)
+}
+
+func _BridgeService_Call_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BridgeCallRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BridgeServiceServer).Call(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BridgeService_Call_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BridgeServiceServer).Call(ctx, req.(*BridgeCallRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BridgeService_Implemented_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EmptyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BridgeServiceServer).Implemented(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BridgeService_Implemented_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BridgeServiceServer).Implemented(ctx, req.(*EmptyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BridgeService_ServeHTTP_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(BridgeServiceServer).ServeHTTP(&grpc.GenericServerStream[HTTPStreamFrame, HTTPStreamFrame]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type BridgeService_ServeHTTPServer = grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]
+
+// BridgeService_ServiceDesc is the grpc.ServiceDesc for BridgeService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var BridgeService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "mattermost.plugin.v2.BridgeService",
+	HandlerType: (*BridgeServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Call",
+			Handler:    _BridgeService_Call_Handler,
+		},
+		{
+			MethodName: "Implemented",
+			Handler:    _BridgeService_Implemented_Handler,
+		},
+	},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "ServeHTTP",
+			Handler:       _BridgeService_ServeHTTP_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
+		},
+	},
+	Metadata: "plugin_v2.proto",
+}
+
+const (
+	LegacyBridgeGatewayService_CallLegacyAPI_FullMethodName   = "/mattermost.plugin.v2.LegacyBridgeGatewayService/CallLegacyAPI"
+	LegacyBridgeGatewayService_RelayPluginHTTP_FullMethodName = "/mattermost.plugin.v2.LegacyBridgeGatewayService/RelayPluginHTTP"
+)
+
+// LegacyBridgeGatewayServiceClient is the client API for LegacyBridgeGatewayService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type LegacyBridgeGatewayServiceClient interface {
+	CallLegacyAPI(ctx context.Context, in *LegacyCallRequest, opts ...grpc.CallOption) (*LegacyCallResponse, error)
+	RelayPluginHTTP(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[HTTPStreamFrame, HTTPStreamFrame], error)
+}
+
+type legacyBridgeGatewayServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewLegacyBridgeGatewayServiceClient(cc grpc.ClientConnInterface) LegacyBridgeGatewayServiceClient {
+	return &legacyBridgeGatewayServiceClient{cc}
+}
+
+func (c *legacyBridgeGatewayServiceClient) CallLegacyAPI(ctx context.Context, in *LegacyCallRequest, opts ...grpc.CallOption) (*LegacyCallResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LegacyCallResponse)
+	err := c.cc.Invoke(ctx, LegacyBridgeGatewayService_CallLegacyAPI_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *legacyBridgeGatewayServiceClient) RelayPluginHTTP(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[HTTPStreamFrame, HTTPStreamFrame], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &LegacyBridgeGatewayService_ServiceDesc.Streams[0], LegacyBridgeGatewayService_RelayPluginHTTP_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[HTTPStreamFrame, HTTPStreamFrame]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type LegacyBridgeGatewayService_RelayPluginHTTPClient = grpc.BidiStreamingClient[HTTPStreamFrame, HTTPStreamFrame]
+
+// LegacyBridgeGatewayServiceServer is the server API for LegacyBridgeGatewayService service.
+// All implementations must embed UnimplementedLegacyBridgeGatewayServiceServer
+// for forward compatibility.
+type LegacyBridgeGatewayServiceServer interface {
+	CallLegacyAPI(context.Context, *LegacyCallRequest) (*LegacyCallResponse, error)
+	RelayPluginHTTP(grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]) error
+	mustEmbedUnimplementedLegacyBridgeGatewayServiceServer()
+}
+
+// UnimplementedLegacyBridgeGatewayServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedLegacyBridgeGatewayServiceServer struct{}
+
+func (UnimplementedLegacyBridgeGatewayServiceServer) CallLegacyAPI(context.Context, *LegacyCallRequest) (*LegacyCallResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CallLegacyAPI not implemented")
+}
+func (UnimplementedLegacyBridgeGatewayServiceServer) RelayPluginHTTP(grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]) error {
+	return status.Errorf(codes.Unimplemented, "method RelayPluginHTTP not implemented")
+}
+func (UnimplementedLegacyBridgeGatewayServiceServer) mustEmbedUnimplementedLegacyBridgeGatewayServiceServer() {
+}
+func (UnimplementedLegacyBridgeGatewayServiceServer) testEmbeddedByValue() {}
+
+// UnsafeLegacyBridgeGatewayServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to LegacyBridgeGatewayServiceServer will
+// result in compilation errors.
+type UnsafeLegacyBridgeGatewayServiceServer interface {
+	mustEmbedUnimplementedLegacyBridgeGatewayServiceServer()
+}
+
+func RegisterLegacyBridgeGatewayServiceServer(s grpc.ServiceRegistrar, srv LegacyBridgeGatewayServiceServer) {
+	// If the following call pancis, it indicates UnimplementedLegacyBridgeGatewayServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&LegacyBridgeGatewayService_ServiceDesc, srv)
+}
+
+func _LegacyBridgeGatewayService_CallLegacyAPI_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LegacyCallRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LegacyBridgeGatewayServiceServer).CallLegacyAPI(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LegacyBridgeGatewayService_CallLegacyAPI_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LegacyBridgeGatewayServiceServer).CallLegacyAPI(ctx, req.(*LegacyCallRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _LegacyBridgeGatewayService_RelayPluginHTTP_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(LegacyBridgeGatewayServiceServer).RelayPluginHTTP(&grpc.GenericServerStream[HTTPStreamFrame, HTTPStreamFrame]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type LegacyBridgeGatewayService_RelayPluginHTTPServer = grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]
+
+// LegacyBridgeGatewayService_ServiceDesc is the grpc.ServiceDesc for LegacyBridgeGatewayService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var LegacyBridgeGatewayService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "mattermost.plugin.v2.LegacyBridgeGatewayService",
+	HandlerType: (*LegacyBridgeGatewayServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "CallLegacyAPI",
+			Handler:    _LegacyBridgeGatewayService_CallLegacyAPI_Handler,
+		},
+	},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "RelayPluginHTTP",
+			Handler:       _LegacyBridgeGatewayService_RelayPluginHTTP_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
 		},
 	},
 	Metadata: "plugin_v2.proto",

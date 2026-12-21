@@ -6,9 +6,11 @@ package sdk
 import (
 	"context"
 	"encoding/json"
+
+	pb "github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk/proto/v2"
 )
 
-// Properties API DTOs & GatewayClient methods (11 pluginapi.PropertyService RPCs).
+// Properties API DTOs & GatewayClient gRPC methods (11 pluginapi.PropertyService RPCs).
 
 type PropertyGroup struct {
 	ID   string `json:"id"`
@@ -62,81 +64,233 @@ type SearchPropertyValuesRequest struct {
 	CursorID       string   `json:"cursor_id,omitempty"`
 }
 
+func propertyFieldFromProto(f *pb.PropertyFieldResponse) *PropertyField {
+	if f == nil {
+		return nil
+	}
+	return &PropertyField{
+		ID:         f.GetId(),
+		GroupID:    f.GetGroupId(),
+		Name:       f.GetName(),
+		Type:       f.GetType(),
+		AttrsJSON:  f.GetAttrsJson(),
+		TargetID:   f.GetTargetId(),
+		TargetType: f.GetTargetType(),
+		ObjectType: f.GetObjectType(),
+		CreateAt:   f.GetCreateAt(),
+		UpdateAt:   f.GetUpdateAt(),
+		DeleteAt:   f.GetDeleteAt(),
+	}
+}
+
+func propertyFieldToProto(f *PropertyField) *pb.PropertyFieldResponse {
+	if f == nil {
+		return nil
+	}
+	return &pb.PropertyFieldResponse{
+		Id:         f.ID,
+		GroupId:    f.GroupID,
+		Name:       f.Name,
+		Type:       f.Type,
+		AttrsJson:  f.AttrsJSON,
+		TargetId:   f.TargetID,
+		TargetType: f.TargetType,
+		ObjectType: f.ObjectType,
+		CreateAt:   f.CreateAt,
+		UpdateAt:   f.UpdateAt,
+		DeleteAt:   f.DeleteAt,
+	}
+}
+
+func propertyValueFromProto(v *pb.PropertyValueResponse) *PropertyValue {
+	if v == nil {
+		return nil
+	}
+	return &PropertyValue{
+		ID:         v.GetId(),
+		TargetID:   v.GetTargetId(),
+		TargetType: v.GetTargetType(),
+		GroupID:    v.GetGroupId(),
+		FieldID:    v.GetFieldId(),
+		ValueJSON:  v.GetValueJson(),
+		CreateAt:   v.GetCreateAt(),
+		UpdateAt:   v.GetUpdateAt(),
+		DeleteAt:   v.GetDeleteAt(),
+	}
+}
+
+func propertyValueToProto(v *PropertyValue) *pb.PropertyValueResponse {
+	if v == nil {
+		return nil
+	}
+	return &pb.PropertyValueResponse{
+		Id:         v.ID,
+		TargetId:   v.TargetID,
+		TargetType: v.TargetType,
+		GroupId:    v.GroupID,
+		FieldId:    v.FieldID,
+		ValueJson:  v.ValueJSON,
+		CreateAt:   v.CreateAt,
+		UpdateAt:   v.UpdateAt,
+		DeleteAt:   v.DeleteAt,
+	}
+}
+
 func (c *GatewayClient) GetPropertyGroup(ctx context.Context, name string) (*PropertyGroup, error) {
-	var resp PropertyGroup
-	err := c.CallRPC(ctx, "GetPropertyGroup", "", map[string]string{"name": name}, &resp)
-	return &resp, err
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetPropertyGroup(ctx, &pb.GetPropertyGroupRequest{Name: name})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return &PropertyGroup{ID: resp.GetId(), Name: resp.GetName()}, nil
 }
 
 func (c *GatewayClient) GetPropertyField(ctx context.Context, groupID, fieldID string) (*PropertyField, error) {
-	var resp PropertyField
-	err := c.CallRPC(ctx, "GetPropertyField", "", map[string]string{
-		"group_id": groupID,
-		"field_id": fieldID,
-	}, &resp)
-	return &resp, err
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetPropertyField(ctx, &pb.GetPropertyFieldRequest{GroupId: groupID, FieldId: fieldID})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return propertyFieldFromProto(resp), nil
 }
 
 func (c *GatewayClient) CreatePropertyField(ctx context.Context, field *PropertyField) (*PropertyField, error) {
-	var resp PropertyField
-	err := c.CallRPC(ctx, "CreatePropertyField", "", field, &resp)
-	return &resp, err
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.CreatePropertyField(ctx, &pb.CreatePropertyFieldRequest{Field: propertyFieldToProto(field)})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return propertyFieldFromProto(resp), nil
 }
 
 func (c *GatewayClient) UpdatePropertyField(ctx context.Context, field *PropertyField) (*PropertyField, error) {
-	var resp PropertyField
-	err := c.CallRPC(ctx, "UpdatePropertyField", "", field, &resp)
-	return &resp, err
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.UpdatePropertyField(ctx, &pb.UpdatePropertyFieldRequest{Field: propertyFieldToProto(field)})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return propertyFieldFromProto(resp), nil
 }
 
 func (c *GatewayClient) DeletePropertyField(ctx context.Context, groupID, fieldID string) error {
-	return c.CallRPC(ctx, "DeletePropertyField", "", map[string]string{
-		"group_id": groupID,
-		"field_id": fieldID,
-	}, nil)
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.DeletePropertyField(ctx, &pb.DeletePropertyFieldRequest{GroupId: groupID, FieldId: fieldID})
+	return mapGRPCError(err)
 }
 
 func (c *GatewayClient) SearchPropertyFields(ctx context.Context, req *SearchPropertyFieldsRequest) ([]*PropertyField, error) {
-	var resp struct {
-		Fields []*PropertyField `json:"fields"`
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
 	}
-	err := c.CallRPC(ctx, "SearchPropertyFields", "", req, &resp)
-	return resp.Fields, err
+	resp, err := c.client.SearchPropertyFields(ctx, &pb.SearchPropertyFieldsRequest{
+		GroupId:        req.GroupID,
+		TargetType:     req.TargetType,
+		TargetIds:      req.TargetIDs,
+		ObjectType:     req.ObjectType,
+		IncludeDeleted: req.IncludeDeleted,
+		PerPage:        int32(req.PerPage),
+		CursorId:       req.CursorID,
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	out := make([]*PropertyField, 0, len(resp.GetFields()))
+	for _, f := range resp.GetFields() {
+		out = append(out, propertyFieldFromProto(f))
+	}
+	return out, nil
 }
 
 func (c *GatewayClient) GetPropertyFieldOptions(ctx context.Context, fieldID string) (json.RawMessage, error) {
-	var resp struct {
-		OptionsJSON json.RawMessage `json:"options_json"`
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
 	}
-	err := c.CallRPC(ctx, "GetPropertyFieldOptions", "", map[string]string{"field_id": fieldID}, &resp)
-	return resp.OptionsJSON, err
+	resp, err := c.client.GetPropertyFieldOptions(ctx, &pb.GetPropertyFieldOptionsRequest{FieldId: fieldID})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return resp.GetOptionsJson(), nil
 }
 
 func (c *GatewayClient) SearchPropertyValues(ctx context.Context, req *SearchPropertyValuesRequest) ([]*PropertyValue, error) {
-	var resp struct {
-		Values []*PropertyValue `json:"values"`
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
 	}
-	err := c.CallRPC(ctx, "SearchPropertyValues", "", req, &resp)
-	return resp.Values, err
+	resp, err := c.client.SearchPropertyValues(ctx, &pb.SearchPropertyValuesRequest{
+		GroupId:        req.GroupID,
+		TargetType:     req.TargetType,
+		TargetIds:      req.TargetIDs,
+		FieldId:        req.FieldID,
+		IncludeDeleted: req.IncludeDeleted,
+		SinceUpdateAt:  req.SinceUpdateAt,
+		PerPage:        int32(req.PerPage),
+		CursorId:       req.CursorID,
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	out := make([]*PropertyValue, 0, len(resp.GetValues()))
+	for _, v := range resp.GetValues() {
+		out = append(out, propertyValueFromProto(v))
+	}
+	return out, nil
 }
 
 func (c *GatewayClient) UpsertPropertyValue(ctx context.Context, val *PropertyValue) (*PropertyValue, error) {
-	var resp PropertyValue
-	err := c.CallRPC(ctx, "UpsertPropertyValue", "", val, &resp)
-	return &resp, err
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.UpsertPropertyValue(ctx, &pb.UpsertPropertyValueRequest{Value: propertyValueToProto(val)})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return propertyValueFromProto(resp), nil
 }
 
 func (c *GatewayClient) UpsertPropertyValues(ctx context.Context, vals []*PropertyValue) ([]*PropertyValue, error) {
-	var resp struct {
-		Values []*PropertyValue `json:"values"`
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
 	}
-	err := c.CallRPC(ctx, "UpsertPropertyValues", "", map[string]any{"values": vals}, &resp)
-	return resp.Values, err
+	pbVals := make([]*pb.PropertyValueResponse, 0, len(vals))
+	for _, v := range vals {
+		pbVals = append(pbVals, propertyValueToProto(v))
+	}
+	resp, err := c.client.UpsertPropertyValues(ctx, &pb.UpsertPropertyValuesRequest{Values: pbVals})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	out := make([]*PropertyValue, 0, len(resp.GetValues()))
+	for _, v := range resp.GetValues() {
+		out = append(out, propertyValueFromProto(v))
+	}
+	return out, nil
 }
 
 func (c *GatewayClient) DeletePropertyValue(ctx context.Context, groupID, valueID string) error {
-	return c.CallRPC(ctx, "DeletePropertyValue", "", map[string]string{
-		"group_id": groupID,
-		"value_id": valueID,
-	}, nil)
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.DeletePropertyValue(ctx, &pb.DeletePropertyValueRequest{GroupId: groupID, ValueId: valueID})
+	return mapGRPCError(err)
 }

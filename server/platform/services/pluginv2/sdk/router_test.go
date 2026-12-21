@@ -13,6 +13,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type sampleTypedPlugin struct {
@@ -141,6 +143,7 @@ func TestServer_RegisterHooks_AutoDispatchesAllTypedHooks(t *testing.T) {
 	defer func() { _ = srv.Close() }()
 
 	cli := NewUDSClient(udsPath)
+	defer func() { _ = cli.Close() }()
 	ctx := context.Background()
 
 	// MessageWillBePosted
@@ -285,6 +288,7 @@ func TestServer_TypedMethods_FallbackAndErrors(t *testing.T) {
 	defer func() { _ = srv.Close() }()
 
 	cli := NewUDSClient(udsPath)
+	defer func() { _ = cli.Close() }()
 	ctx := context.Background()
 
 	// Typed handler wins over fallback.
@@ -301,31 +305,32 @@ func TestServer_TypedMethods_FallbackAndErrors(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "{}", string(out))
 
-	// Invalid JSON returns 400 Bad Request.
+	// Invalid JSON returns InvalidArgument.
 	_, err = cli.Call(ctx, HookMessageWillBePosted, []byte("{not-json"))
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "400")
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
 
-	// Handler error returns 500.
+	// Handler error returns Internal.
 	raw, _ = json.Marshal(&MessageHookRequest{Message: "boom"})
 	_, err = cli.Call(ctx, HookMessageWillBePosted, raw)
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "500")
+	require.Equal(t, codes.Internal, status.Code(err))
 	require.Contains(t, err.Error(), "handler failure")
 
-	// Unregistered hook falls back to low-level HookHandler.
+	// Unregistered hook falls back to low-level HookHandler via InvokeRawHook.
 	out, err = cli.Call(ctx, "CustomLegacyHook", []byte("abc"))
 	require.NoError(t, err)
 	require.Equal(t, "fallback:CustomLegacyHook:abc", string(out))
 
-	// Without a fallback handler, unimplemented hooks return 501.
+	// Without a fallback handler, unimplemented hooks return Unimplemented.
 	strictSrv := NewServer(nil)
 	strictPath := SocketPathForPlugin(t.TempDir(), "strict-hooks")
 	require.NoError(t, strictSrv.ServeUDS(strictPath))
 	defer func() { _ = strictSrv.Close() }()
 
 	strictCli := NewUDSClient(strictPath)
+	defer func() { _ = strictCli.Close() }()
 	_, err = strictCli.Call(ctx, HookExecuteCommand, []byte(`{"command":"/test"}`))
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "501")
+	require.Equal(t, codes.Unimplemented, status.Code(err))
 }

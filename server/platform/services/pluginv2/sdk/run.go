@@ -250,7 +250,7 @@ func WithOnReady(fn func(rt *Runtime)) RunOption {
 // Main is the idiomatic entry point for a Plugin v2 Go binary (analogous to v1's plugin.ClientMain).
 // It reads environment configuration, wires Gateway/DB/TLS/probes, serves UDS or mTLS, handles
 // SIGINT/SIGTERM with graceful Drain (plus optional OnShutdown), and exits non-zero on fatal errors.
-// OnDeactivate is NOT called on SIGTERM/SIGINT; it is dispatched only via /v2/hook/OnDeactivate.
+// OnDeactivate is NOT called on SIGTERM/SIGINT; it is dispatched only via PluginHooksService.OnDeactivate.
 func Main(plugin any, opts ...RunOption) {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
@@ -345,12 +345,17 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 	}
 
 	gwClient := cfg.GatewayClient
+	var ownGW bool
 	if gwClient == nil {
 		var err error
 		gwClient, err = buildGatewayClient(cfg, clientTLS)
 		if err != nil {
 			return err
 		}
+		ownGW = gwClient != nil
+	}
+	if ownGW {
+		defer func() { _ = gwClient.Close() }()
 	}
 
 	db := cfg.StableDB
@@ -439,7 +444,7 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 	}
 
 	// SIGTERM/SIGINT represents a process restart or rolling update, never a plugin
-	// deactivation. OnDeactivate runs exclusively when Core dispatches /v2/hook/OnDeactivate.
+	// deactivation. OnDeactivate runs exclusively when Core dispatches PluginHooksService.OnDeactivate.
 	if shutdownHook, ok := plugin.(ShutdownHook); ok {
 		if err := shutdownHook.OnShutdown(drainCtx); err != nil && shutdownErr == nil {
 			shutdownErr = fmt.Errorf("sdk: shutdown plugin: %w", err)
@@ -456,10 +461,15 @@ func buildGatewayClient(cfg RunConfig, clientTLS ClientTLSProvider) (*GatewayCli
 	if cfg.GatewayURL == "" {
 		return nil, nil
 	}
-	if clientTLS != nil && strings.HasPrefix(strings.ToLower(cfg.GatewayURL), "https://") {
+	lower := strings.ToLower(cfg.GatewayURL)
+	if clientTLS != nil && (strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "grpcs://") || !strings.HasPrefix(lower, "http://")) {
 		san := cfg.GatewaySAN
 		if san == "" {
-			u, err := url.Parse(cfg.GatewayURL)
+			parseURL := cfg.GatewayURL
+			if !strings.Contains(parseURL, "://") {
+				parseURL = "https://" + parseURL
+			}
+			u, err := url.Parse(parseURL)
 			if err != nil || u.Hostname() == "" {
 				return nil, fmt.Errorf("sdk: invalid gateway url %q: %w", cfg.GatewayURL, err)
 			}
@@ -467,5 +477,5 @@ func buildGatewayClient(cfg RunConfig, clientTLS ClientTLSProvider) (*GatewayCli
 		}
 		return NewMTLSGatewayClient(cfg.GatewayURL, san, clientTLS), nil
 	}
-	return NewHTTPGatewayClient(cfg.GatewayURL, nil), nil
+	return NewInsecureGatewayClient(cfg.GatewayURL), nil
 }

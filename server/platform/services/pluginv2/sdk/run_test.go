@@ -4,7 +4,6 @@
 package sdk
 
 import (
-	"bytes"
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -13,14 +12,12 @@ import (
 	"crypto/x509/pkix"
 	"database/sql"
 	"database/sql/driver"
-	"encoding/json"
 	"encoding/pem"
 	"io"
 	"log/slog"
 	"math/big"
 	"net"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"sync"
@@ -28,6 +25,9 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
+
+	pb "github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk/proto/v2"
 )
 
 // Minimal in-memory sql/driver to verify StableDB auto-wiring in sdk.Run without external Postgres.
@@ -46,6 +46,29 @@ func registerStubSQLDriver() {
 	registerStubDriverOnce.Do(func() {
 		sql.Register("sdk_test_stub", stubSQLDriver{})
 	})
+}
+
+type mockVersionGateway struct {
+	pb.UnimplementedCoreGatewayServiceServer
+	version string
+}
+
+func (m *mockVersionGateway) GetServerVersion(_ context.Context, _ *pb.EmptyRequest) (*pb.ServerVersionResponse, error) {
+	return &pb.ServerVersionResponse{Version: m.version}, nil
+}
+
+func startMockGRPCGateway(t *testing.T, version string) string {
+	t.Helper()
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	gs := grpc.NewServer()
+	pb.RegisterCoreGatewayServiceServer(gs, &mockVersionGateway{version: version})
+	go func() { _ = gs.Serve(lis) }()
+	t.Cleanup(func() {
+		gs.Stop()
+		_ = lis.Close()
+	})
+	return lis.Addr().String()
 }
 
 type lifecycleTestPlugin struct {
@@ -117,13 +140,7 @@ func (p *lifecycleTestPlugin) MetricsHandler() http.Handler {
 func TestRun_UDS_FullLifecycle_FromEnv(t *testing.T) {
 	registerStubSQLDriver()
 
-	// Mock Core Gateway server.
-	gwSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		require.Equal(t, GatewayV2RPCPathPrefix+"GetServerVersion", r.URL.Path)
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"version":"10.8.0"}`)
-	}))
-	defer gwSrv.Close()
+	gwAddr := startMockGRPCGateway(t, "10.8.0")
 
 	dsnFile := filepath.Join(t.TempDir(), "plugin.dsn")
 	require.NoError(t, WriteDSNFile0600(dsnFile, "stub://primary"))
@@ -132,7 +149,7 @@ func TestRun_UDS_FullLifecycle_FromEnv(t *testing.T) {
 	t.Setenv("MM_PLUGIN_ID", "com.example.demo")
 	t.Setenv("MM_PLUGIN_SOCKET_PATH", udsPath)
 	t.Setenv("MM_PLUGIN_PROBE_ADDR", "127.0.0.1:0")
-	t.Setenv("MM_CORE_GATEWAY_URL", gwSrv.URL)
+	t.Setenv("MM_CORE_GATEWAY_URL", "http://"+gwAddr)
 	t.Setenv("MM_PLUGIN_DB_DSN_FILE", dsnFile)
 	t.Setenv("MM_PLUGIN_DB_DRIVER", "sdk_test_stub")
 	t.Setenv("MM_PLUGIN_DRAIN_TIMEOUT", "2s")
@@ -184,13 +201,16 @@ func TestRun_UDS_FullLifecycle_FromEnv(t *testing.T) {
 	resp.Body.Close()
 	require.Contains(t, string(metricsBody), "my_plugin_custom_metric 7")
 
-	// Typed hook invocation over UDS with zero switch boilerplate.
+	// Typed gRPC hook invocation + gRPC health check over UDS.
 	cli := NewUDSClient(udsPath)
-	raw, _ := json.Marshal(&ExecuteCommandRequest{Command: "/hello"})
-	out, err := cli.Call(context.Background(), HookExecuteCommand, raw)
+	defer func() { _ = cli.Close() }()
+
+	ready, err := cli.CheckReady(context.Background())
 	require.NoError(t, err)
-	var cmdResp ExecuteCommandResponse
-	require.NoError(t, json.Unmarshal(out, &cmdResp))
+	require.True(t, ready)
+
+	cmdResp, err := cli.ExecuteCommand(context.Background(), &ExecuteCommandRequest{Command: "/hello"})
+	require.NoError(t, err)
 	require.Equal(t, "echo:/hello", cmdResp.Text)
 
 	// Graceful shutdown (SIGTERM/SIGINT) drains and calls OnShutdown, NEVER OnDeactivate.
@@ -204,20 +224,15 @@ func TestRun_UDS_FullLifecycle_FromEnv(t *testing.T) {
 
 func TestRun_SIGTERM_DoesNotCallOnDeactivate_OnlyExplicitDeactivateDoes(t *testing.T) {
 	udsPath := SocketPathForPlugin(t.TempDir(), "deact-regression")
+	gwAddr := startMockGRPCGateway(t, "10.8.0")
 
 	t.Setenv("MM_PLUGIN_ID", "com.example.deact")
 	t.Setenv("MM_PLUGIN_MODE", ModeLocal)
 	t.Setenv("MM_PLUGIN_SOCKET_PATH", udsPath)
 	t.Setenv("MM_PLUGIN_DRAIN_TIMEOUT", "2s")
+	t.Setenv("MM_CORE_GATEWAY_URL", "http://"+gwAddr)
 
 	plugin := &lifecycleTestPlugin{}
-	gwSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"version":"10.8.0"}`)
-	}))
-	defer gwSrv.Close()
-	t.Setenv("MM_CORE_GATEWAY_URL", gwSrv.URL)
-
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -242,10 +257,10 @@ func TestRun_SIGTERM_DoesNotCallOnDeactivate_OnlyExplicitDeactivateDoes(t *testi
 	// Default probe server in local mode is disabled to avoid :9090 collisions.
 	require.Empty(t, rt.ProbeAddr)
 
-	// Explicitly dispatching /v2/hook/OnDeactivate runs OnDeactivate.
+	// Explicitly dispatching PluginHooksService.OnDeactivate runs OnDeactivate.
 	cli := NewUDSClient(udsPath)
-	_, err := cli.Call(context.Background(), HookOnDeactivate, []byte("{}"))
-	require.NoError(t, err)
+	defer func() { _ = cli.Close() }()
+	require.NoError(t, cli.OnDeactivate(context.Background()))
 
 	plugin.mu.Lock()
 	require.Equal(t, []string{"OnConfigurationChange", "OnActivate", "OnDeactivate"}, plugin.events)
@@ -387,22 +402,16 @@ func TestRun_MTLS_AutoConfigAndServe(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = clientRel.Close() }()
 
-	httpCli := &http.Client{
-		Transport: &http.Transport{
-			TLSClientConfig:   clientRel.ClientTLSConfig(serverSAN),
-			ForceAttemptHTTP2: true,
-		},
-	}
+	// Connect via mTLS gRPC client on the single consolidated mTLS listener.
+	grpcCli := NewMTLSPluginClient(rt.ListenAddr, serverSAN, clientRel)
+	defer func() { _ = grpcCli.Close() }()
 
-	payload, _ := json.Marshal(&MessageHookRequest{Message: "secure"})
-	resp, err := httpCli.Post("https://"+rt.ListenAddr+"/v2/hook/"+HookMessageWillBePosted, "application/json", bytes.NewReader(payload))
+	ready, err := grpcCli.CheckReady(context.Background())
 	require.NoError(t, err)
-	body, _ := io.ReadAll(resp.Body)
-	resp.Body.Close()
-	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.True(t, ready)
 
-	var msgResp MessageHookResponse
-	require.NoError(t, json.Unmarshal(body, &msgResp))
+	msgResp, err := grpcCli.MessageWillBePosted(context.Background(), &MessageHookRequest{Message: "secure"})
+	require.NoError(t, err)
 	require.Equal(t, "mtls:secure", msgResp.ModifiedMessage)
 
 	cancel()

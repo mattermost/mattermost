@@ -567,6 +567,9 @@ type ExecuteCommandResponse struct {
 	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	Username      string                 `protobuf:"bytes,3,opt,name=username,proto3" json:"username,omitempty"`
 	IconUrl       string                 `protobuf:"bytes,4,opt,name=icon_url,json=iconUrl,proto3" json:"icon_url,omitempty"`
+	Type          string                 `protobuf:"bytes,5,opt,name=type,proto3" json:"type,omitempty"`
+	PropsJson     []byte                 `protobuf:"bytes,6,opt,name=props_json,json=propsJson,proto3" json:"props_json,omitempty"`
+	GotoLocation  string                 `protobuf:"bytes,7,opt,name=goto_location,json=gotoLocation,proto3" json:"goto_location,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -625,6 +628,27 @@ func (x *ExecuteCommandResponse) GetUsername() string {
 func (x *ExecuteCommandResponse) GetIconUrl() string {
 	if x != nil {
 		return x.IconUrl
+	}
+	return ""
+}
+
+func (x *ExecuteCommandResponse) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *ExecuteCommandResponse) GetPropsJson() []byte {
+	if x != nil {
+		return x.PropsJson
+	}
+	return nil
+}
+
+func (x *ExecuteCommandResponse) GetGotoLocation() string {
+	if x != nil {
+		return x.GotoLocation
 	}
 	return ""
 }
@@ -7801,6 +7825,780 @@ func (x *FilesWritePrefixResponse) GetBytesWritten() int64 {
 	return 0
 }
 
+type ImplementedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Hooks         []string               `protobuf:"bytes,1,rep,name=hooks,proto3" json:"hooks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImplementedResponse) Reset() {
+	*x = ImplementedResponse{}
+	mi := &file_plugin_v2_proto_msgTypes[128]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImplementedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImplementedResponse) ProtoMessage() {}
+
+func (x *ImplementedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_v2_proto_msgTypes[128]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImplementedResponse.ProtoReflect.Descriptor instead.
+func (*ImplementedResponse) Descriptor() ([]byte, []int) {
+	return file_plugin_v2_proto_rawDescGZIP(), []int{128}
+}
+
+func (x *ImplementedResponse) GetHooks() []string {
+	if x != nil {
+		return x.Hooks
+	}
+	return nil
+}
+
+type RawHookRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Method        string                 `protobuf:"bytes,1,opt,name=method,proto3" json:"method,omitempty"`
+	Payload       []byte                 `protobuf:"bytes,2,opt,name=payload,proto3" json:"payload,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RawHookRequest) Reset() {
+	*x = RawHookRequest{}
+	mi := &file_plugin_v2_proto_msgTypes[129]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RawHookRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RawHookRequest) ProtoMessage() {}
+
+func (x *RawHookRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_v2_proto_msgTypes[129]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RawHookRequest.ProtoReflect.Descriptor instead.
+func (*RawHookRequest) Descriptor() ([]byte, []int) {
+	return file_plugin_v2_proto_rawDescGZIP(), []int{129}
+}
+
+func (x *RawHookRequest) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+func (x *RawHookRequest) GetPayload() []byte {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+type RawHookResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Payload       []byte                 `protobuf:"bytes,1,opt,name=payload,proto3" json:"payload,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RawHookResponse) Reset() {
+	*x = RawHookResponse{}
+	mi := &file_plugin_v2_proto_msgTypes[130]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RawHookResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RawHookResponse) ProtoMessage() {}
+
+func (x *RawHookResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_v2_proto_msgTypes[130]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RawHookResponse.ProtoReflect.Descriptor instead.
+func (*RawHookResponse) Descriptor() ([]byte, []int) {
+	return file_plugin_v2_proto_rawDescGZIP(), []int{130}
+}
+
+func (x *RawHookResponse) GetPayload() []byte {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+type HeaderValues struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Values        []string               `protobuf:"bytes,1,rep,name=values,proto3" json:"values,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HeaderValues) Reset() {
+	*x = HeaderValues{}
+	mi := &file_plugin_v2_proto_msgTypes[131]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HeaderValues) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HeaderValues) ProtoMessage() {}
+
+func (x *HeaderValues) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_v2_proto_msgTypes[131]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HeaderValues.ProtoReflect.Descriptor instead.
+func (*HeaderValues) Descriptor() ([]byte, []int) {
+	return file_plugin_v2_proto_rawDescGZIP(), []int{131}
+}
+
+func (x *HeaderValues) GetValues() []string {
+	if x != nil {
+		return x.Values
+	}
+	return nil
+}
+
+type HTTPHeaders struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Headers       map[string]*HeaderValues `protobuf:"bytes,1,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HTTPHeaders) Reset() {
+	*x = HTTPHeaders{}
+	mi := &file_plugin_v2_proto_msgTypes[132]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HTTPHeaders) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HTTPHeaders) ProtoMessage() {}
+
+func (x *HTTPHeaders) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_v2_proto_msgTypes[132]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HTTPHeaders.ProtoReflect.Descriptor instead.
+func (*HTTPHeaders) Descriptor() ([]byte, []int) {
+	return file_plugin_v2_proto_rawDescGZIP(), []int{132}
+}
+
+func (x *HTTPHeaders) GetHeaders() map[string]*HeaderValues {
+	if x != nil {
+		return x.Headers
+	}
+	return nil
+}
+
+type HTTPRequestHead struct {
+	state          protoimpl.MessageState   `protogen:"open.v1"`
+	Method         string                   `protobuf:"bytes,1,opt,name=method,proto3" json:"method,omitempty"`
+	Path           string                   `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	RawQuery       string                   `protobuf:"bytes,3,opt,name=raw_query,json=rawQuery,proto3" json:"raw_query,omitempty"`
+	Headers        map[string]*HeaderValues `protobuf:"bytes,4,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	UserId         string                   `protobuf:"bytes,5,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	SessionId      string                   `protobuf:"bytes,6,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	RequestId      string                   `protobuf:"bytes,7,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	RemoteAddr     string                   `protobuf:"bytes,8,opt,name=remote_addr,json=remoteAddr,proto3" json:"remote_addr,omitempty"`
+	Host           string                   `protobuf:"bytes,9,opt,name=host,proto3" json:"host,omitempty"`
+	TargetPluginId string                   `protobuf:"bytes,10,opt,name=target_plugin_id,json=targetPluginId,proto3" json:"target_plugin_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *HTTPRequestHead) Reset() {
+	*x = HTTPRequestHead{}
+	mi := &file_plugin_v2_proto_msgTypes[133]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HTTPRequestHead) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HTTPRequestHead) ProtoMessage() {}
+
+func (x *HTTPRequestHead) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_v2_proto_msgTypes[133]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HTTPRequestHead.ProtoReflect.Descriptor instead.
+func (*HTTPRequestHead) Descriptor() ([]byte, []int) {
+	return file_plugin_v2_proto_rawDescGZIP(), []int{133}
+}
+
+func (x *HTTPRequestHead) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+func (x *HTTPRequestHead) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *HTTPRequestHead) GetRawQuery() string {
+	if x != nil {
+		return x.RawQuery
+	}
+	return ""
+}
+
+func (x *HTTPRequestHead) GetHeaders() map[string]*HeaderValues {
+	if x != nil {
+		return x.Headers
+	}
+	return nil
+}
+
+func (x *HTTPRequestHead) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *HTTPRequestHead) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *HTTPRequestHead) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *HTTPRequestHead) GetRemoteAddr() string {
+	if x != nil {
+		return x.RemoteAddr
+	}
+	return ""
+}
+
+func (x *HTTPRequestHead) GetHost() string {
+	if x != nil {
+		return x.Host
+	}
+	return ""
+}
+
+func (x *HTTPRequestHead) GetTargetPluginId() string {
+	if x != nil {
+		return x.TargetPluginId
+	}
+	return ""
+}
+
+type HTTPResponseHead struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	StatusCode    int32                    `protobuf:"varint,1,opt,name=status_code,json=statusCode,proto3" json:"status_code,omitempty"`
+	Headers       map[string]*HeaderValues `protobuf:"bytes,2,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HTTPResponseHead) Reset() {
+	*x = HTTPResponseHead{}
+	mi := &file_plugin_v2_proto_msgTypes[134]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HTTPResponseHead) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HTTPResponseHead) ProtoMessage() {}
+
+func (x *HTTPResponseHead) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_v2_proto_msgTypes[134]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HTTPResponseHead.ProtoReflect.Descriptor instead.
+func (*HTTPResponseHead) Descriptor() ([]byte, []int) {
+	return file_plugin_v2_proto_rawDescGZIP(), []int{134}
+}
+
+func (x *HTTPResponseHead) GetStatusCode() int32 {
+	if x != nil {
+		return x.StatusCode
+	}
+	return 0
+}
+
+func (x *HTTPResponseHead) GetHeaders() map[string]*HeaderValues {
+	if x != nil {
+		return x.Headers
+	}
+	return nil
+}
+
+type HTTPStreamFrame struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Frame:
+	//
+	//	*HTTPStreamFrame_RequestHead
+	//	*HTTPStreamFrame_ResponseHead
+	//	*HTTPStreamFrame_Data
+	//	*HTTPStreamFrame_Flush
+	//	*HTTPStreamFrame_Trailers
+	Frame         isHTTPStreamFrame_Frame `protobuf_oneof:"frame"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HTTPStreamFrame) Reset() {
+	*x = HTTPStreamFrame{}
+	mi := &file_plugin_v2_proto_msgTypes[135]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HTTPStreamFrame) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HTTPStreamFrame) ProtoMessage() {}
+
+func (x *HTTPStreamFrame) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_v2_proto_msgTypes[135]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HTTPStreamFrame.ProtoReflect.Descriptor instead.
+func (*HTTPStreamFrame) Descriptor() ([]byte, []int) {
+	return file_plugin_v2_proto_rawDescGZIP(), []int{135}
+}
+
+func (x *HTTPStreamFrame) GetFrame() isHTTPStreamFrame_Frame {
+	if x != nil {
+		return x.Frame
+	}
+	return nil
+}
+
+func (x *HTTPStreamFrame) GetRequestHead() *HTTPRequestHead {
+	if x != nil {
+		if x, ok := x.Frame.(*HTTPStreamFrame_RequestHead); ok {
+			return x.RequestHead
+		}
+	}
+	return nil
+}
+
+func (x *HTTPStreamFrame) GetResponseHead() *HTTPResponseHead {
+	if x != nil {
+		if x, ok := x.Frame.(*HTTPStreamFrame_ResponseHead); ok {
+			return x.ResponseHead
+		}
+	}
+	return nil
+}
+
+func (x *HTTPStreamFrame) GetData() []byte {
+	if x != nil {
+		if x, ok := x.Frame.(*HTTPStreamFrame_Data); ok {
+			return x.Data
+		}
+	}
+	return nil
+}
+
+func (x *HTTPStreamFrame) GetFlush() bool {
+	if x != nil {
+		if x, ok := x.Frame.(*HTTPStreamFrame_Flush); ok {
+			return x.Flush
+		}
+	}
+	return false
+}
+
+func (x *HTTPStreamFrame) GetTrailers() *HTTPHeaders {
+	if x != nil {
+		if x, ok := x.Frame.(*HTTPStreamFrame_Trailers); ok {
+			return x.Trailers
+		}
+	}
+	return nil
+}
+
+type isHTTPStreamFrame_Frame interface {
+	isHTTPStreamFrame_Frame()
+}
+
+type HTTPStreamFrame_RequestHead struct {
+	RequestHead *HTTPRequestHead `protobuf:"bytes,1,opt,name=request_head,json=requestHead,proto3,oneof"`
+}
+
+type HTTPStreamFrame_ResponseHead struct {
+	ResponseHead *HTTPResponseHead `protobuf:"bytes,2,opt,name=response_head,json=responseHead,proto3,oneof"`
+}
+
+type HTTPStreamFrame_Data struct {
+	Data []byte `protobuf:"bytes,3,opt,name=data,proto3,oneof"`
+}
+
+type HTTPStreamFrame_Flush struct {
+	Flush bool `protobuf:"varint,4,opt,name=flush,proto3,oneof"`
+}
+
+type HTTPStreamFrame_Trailers struct {
+	Trailers *HTTPHeaders `protobuf:"bytes,5,opt,name=trailers,proto3,oneof"`
+}
+
+func (*HTTPStreamFrame_RequestHead) isHTTPStreamFrame_Frame() {}
+
+func (*HTTPStreamFrame_ResponseHead) isHTTPStreamFrame_Frame() {}
+
+func (*HTTPStreamFrame_Data) isHTTPStreamFrame_Frame() {}
+
+func (*HTTPStreamFrame_Flush) isHTTPStreamFrame_Frame() {}
+
+func (*HTTPStreamFrame_Trailers) isHTTPStreamFrame_Frame() {}
+
+type BridgeCallRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MethodId      string                 `protobuf:"bytes,1,opt,name=method_id,json=methodId,proto3" json:"method_id,omitempty"`
+	PluginId      string                 `protobuf:"bytes,2,opt,name=plugin_id,json=pluginId,proto3" json:"plugin_id,omitempty"`
+	SchemaVersion uint32                 `protobuf:"varint,3,opt,name=schema_version,json=schemaVersion,proto3" json:"schema_version,omitempty"`
+	TraceCarrier  map[string]string      `protobuf:"bytes,4,rep,name=trace_carrier,json=traceCarrier,proto3" json:"trace_carrier,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	DeadlineMs    int64                  `protobuf:"varint,5,opt,name=deadline_ms,json=deadlineMs,proto3" json:"deadline_ms,omitempty"`
+	Payload       []byte                 `protobuf:"bytes,6,opt,name=payload,proto3" json:"payload,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BridgeCallRequest) Reset() {
+	*x = BridgeCallRequest{}
+	mi := &file_plugin_v2_proto_msgTypes[136]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BridgeCallRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BridgeCallRequest) ProtoMessage() {}
+
+func (x *BridgeCallRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_v2_proto_msgTypes[136]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BridgeCallRequest.ProtoReflect.Descriptor instead.
+func (*BridgeCallRequest) Descriptor() ([]byte, []int) {
+	return file_plugin_v2_proto_rawDescGZIP(), []int{136}
+}
+
+func (x *BridgeCallRequest) GetMethodId() string {
+	if x != nil {
+		return x.MethodId
+	}
+	return ""
+}
+
+func (x *BridgeCallRequest) GetPluginId() string {
+	if x != nil {
+		return x.PluginId
+	}
+	return ""
+}
+
+func (x *BridgeCallRequest) GetSchemaVersion() uint32 {
+	if x != nil {
+		return x.SchemaVersion
+	}
+	return 0
+}
+
+func (x *BridgeCallRequest) GetTraceCarrier() map[string]string {
+	if x != nil {
+		return x.TraceCarrier
+	}
+	return nil
+}
+
+func (x *BridgeCallRequest) GetDeadlineMs() int64 {
+	if x != nil {
+		return x.DeadlineMs
+	}
+	return 0
+}
+
+func (x *BridgeCallRequest) GetPayload() []byte {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+type BridgeCallResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Payload        []byte                 `protobuf:"bytes,1,opt,name=payload,proto3" json:"payload,omitempty"`
+	Error          string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	SchemaMismatch bool                   `protobuf:"varint,3,opt,name=schema_mismatch,json=schemaMismatch,proto3" json:"schema_mismatch,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *BridgeCallResponse) Reset() {
+	*x = BridgeCallResponse{}
+	mi := &file_plugin_v2_proto_msgTypes[137]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BridgeCallResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BridgeCallResponse) ProtoMessage() {}
+
+func (x *BridgeCallResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_v2_proto_msgTypes[137]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BridgeCallResponse.ProtoReflect.Descriptor instead.
+func (*BridgeCallResponse) Descriptor() ([]byte, []int) {
+	return file_plugin_v2_proto_rawDescGZIP(), []int{137}
+}
+
+func (x *BridgeCallResponse) GetPayload() []byte {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+func (x *BridgeCallResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *BridgeCallResponse) GetSchemaMismatch() bool {
+	if x != nil {
+		return x.SchemaMismatch
+	}
+	return false
+}
+
+type LegacyCallRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Method        string                 `protobuf:"bytes,1,opt,name=method,proto3" json:"method,omitempty"`
+	Payload       []byte                 `protobuf:"bytes,2,opt,name=payload,proto3" json:"payload,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LegacyCallRequest) Reset() {
+	*x = LegacyCallRequest{}
+	mi := &file_plugin_v2_proto_msgTypes[138]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LegacyCallRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LegacyCallRequest) ProtoMessage() {}
+
+func (x *LegacyCallRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_v2_proto_msgTypes[138]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LegacyCallRequest.ProtoReflect.Descriptor instead.
+func (*LegacyCallRequest) Descriptor() ([]byte, []int) {
+	return file_plugin_v2_proto_rawDescGZIP(), []int{138}
+}
+
+func (x *LegacyCallRequest) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+func (x *LegacyCallRequest) GetPayload() []byte {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+type LegacyCallResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Payload       []byte                 `protobuf:"bytes,1,opt,name=payload,proto3" json:"payload,omitempty"`
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LegacyCallResponse) Reset() {
+	*x = LegacyCallResponse{}
+	mi := &file_plugin_v2_proto_msgTypes[139]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LegacyCallResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LegacyCallResponse) ProtoMessage() {}
+
+func (x *LegacyCallResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_v2_proto_msgTypes[139]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LegacyCallResponse.ProtoReflect.Descriptor instead.
+func (*LegacyCallResponse) Descriptor() ([]byte, []int) {
+	return file_plugin_v2_proto_rawDescGZIP(), []int{139}
+}
+
+func (x *LegacyCallResponse) GetPayload() []byte {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+func (x *LegacyCallResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
 var file_plugin_v2_proto_extTypes = []protoimpl.ExtensionInfo{
 	{
 		ExtendedType:  (*descriptorpb.MethodOptions)(nil),
@@ -7890,12 +8688,16 @@ const file_plugin_v2_proto_rawDesc = "" +
 	"actorToken\x12\x17\n" +
 	"\aroot_id\x18\x06 \x01(\tR\x06rootId\x12\x1b\n" +
 	"\tparent_id\x18\a \x01(\tR\bparentId\x12\x19\n" +
-	"\bsite_url\x18\b \x01(\tR\asiteUrl\"\x88\x01\n" +
+	"\bsite_url\x18\b \x01(\tR\asiteUrl\"\xe0\x01\n" +
 	"\x16ExecuteCommandResponse\x12#\n" +
 	"\rresponse_type\x18\x01 \x01(\tR\fresponseType\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1a\n" +
 	"\busername\x18\x03 \x01(\tR\busername\x12\x19\n" +
-	"\bicon_url\x18\x04 \x01(\tR\aiconUrl\"\x90\x01\n" +
+	"\bicon_url\x18\x04 \x01(\tR\aiconUrl\x12\x12\n" +
+	"\x04type\x18\x05 \x01(\tR\x04type\x12\x1d\n" +
+	"\n" +
+	"props_json\x18\x06 \x01(\fR\tpropsJson\x12#\n" +
+	"\rgoto_location\x18\a \x01(\tR\fgotoLocation\"\x90\x01\n" +
 	"\x13EntityLookupRequest\x12\x1d\n" +
 	"\n" +
 	"entity_ref\x18\x01 \x01(\tR\tentityRef\x12\x17\n" +
@@ -8483,7 +9285,74 @@ const file_plugin_v2_proto_rawDesc = "" +
 	"\x04data\x18\x02 \x01(\fR\x04data\"S\n" +
 	"\x18FilesWritePrefixResponse\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12#\n" +
-	"\rbytes_written\x18\x02 \x01(\x03R\fbytesWritten2\xcc\f\n" +
+	"\rbytes_written\x18\x02 \x01(\x03R\fbytesWritten\"+\n" +
+	"\x13ImplementedResponse\x12\x14\n" +
+	"\x05hooks\x18\x01 \x03(\tR\x05hooks\"B\n" +
+	"\x0eRawHookRequest\x12\x16\n" +
+	"\x06method\x18\x01 \x01(\tR\x06method\x12\x18\n" +
+	"\apayload\x18\x02 \x01(\fR\apayload\"+\n" +
+	"\x0fRawHookResponse\x12\x18\n" +
+	"\apayload\x18\x01 \x01(\fR\apayload\"&\n" +
+	"\fHeaderValues\x12\x16\n" +
+	"\x06values\x18\x01 \x03(\tR\x06values\"\xb7\x01\n" +
+	"\vHTTPHeaders\x12H\n" +
+	"\aheaders\x18\x01 \x03(\v2..mattermost.plugin.v2.HTTPHeaders.HeadersEntryR\aheaders\x1a^\n" +
+	"\fHeadersEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x128\n" +
+	"\x05value\x18\x02 \x01(\v2\".mattermost.plugin.v2.HeaderValuesR\x05value:\x028\x01\"\xbe\x03\n" +
+	"\x0fHTTPRequestHead\x12\x16\n" +
+	"\x06method\x18\x01 \x01(\tR\x06method\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\x12\x1b\n" +
+	"\traw_query\x18\x03 \x01(\tR\brawQuery\x12L\n" +
+	"\aheaders\x18\x04 \x03(\v22.mattermost.plugin.v2.HTTPRequestHead.HeadersEntryR\aheaders\x12\x17\n" +
+	"\auser_id\x18\x05 \x01(\tR\x06userId\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x06 \x01(\tR\tsessionId\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\a \x01(\tR\trequestId\x12\x1f\n" +
+	"\vremote_addr\x18\b \x01(\tR\n" +
+	"remoteAddr\x12\x12\n" +
+	"\x04host\x18\t \x01(\tR\x04host\x12(\n" +
+	"\x10target_plugin_id\x18\n" +
+	" \x01(\tR\x0etargetPluginId\x1a^\n" +
+	"\fHeadersEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x128\n" +
+	"\x05value\x18\x02 \x01(\v2\".mattermost.plugin.v2.HeaderValuesR\x05value:\x028\x01\"\xe2\x01\n" +
+	"\x10HTTPResponseHead\x12\x1f\n" +
+	"\vstatus_code\x18\x01 \x01(\x05R\n" +
+	"statusCode\x12M\n" +
+	"\aheaders\x18\x02 \x03(\v23.mattermost.plugin.v2.HTTPResponseHead.HeadersEntryR\aheaders\x1a^\n" +
+	"\fHeadersEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x128\n" +
+	"\x05value\x18\x02 \x01(\v2\".mattermost.plugin.v2.HeaderValuesR\x05value:\x028\x01\"\xa4\x02\n" +
+	"\x0fHTTPStreamFrame\x12J\n" +
+	"\frequest_head\x18\x01 \x01(\v2%.mattermost.plugin.v2.HTTPRequestHeadH\x00R\vrequestHead\x12M\n" +
+	"\rresponse_head\x18\x02 \x01(\v2&.mattermost.plugin.v2.HTTPResponseHeadH\x00R\fresponseHead\x12\x14\n" +
+	"\x04data\x18\x03 \x01(\fH\x00R\x04data\x12\x16\n" +
+	"\x05flush\x18\x04 \x01(\bH\x00R\x05flush\x12?\n" +
+	"\btrailers\x18\x05 \x01(\v2!.mattermost.plugin.v2.HTTPHeadersH\x00R\btrailersB\a\n" +
+	"\x05frame\"\xd0\x02\n" +
+	"\x11BridgeCallRequest\x12\x1b\n" +
+	"\tmethod_id\x18\x01 \x01(\tR\bmethodId\x12\x1b\n" +
+	"\tplugin_id\x18\x02 \x01(\tR\bpluginId\x12%\n" +
+	"\x0eschema_version\x18\x03 \x01(\rR\rschemaVersion\x12^\n" +
+	"\rtrace_carrier\x18\x04 \x03(\v29.mattermost.plugin.v2.BridgeCallRequest.TraceCarrierEntryR\ftraceCarrier\x12\x1f\n" +
+	"\vdeadline_ms\x18\x05 \x01(\x03R\n" +
+	"deadlineMs\x12\x18\n" +
+	"\apayload\x18\x06 \x01(\fR\apayload\x1a?\n" +
+	"\x11TraceCarrierEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"m\n" +
+	"\x12BridgeCallResponse\x12\x18\n" +
+	"\apayload\x18\x01 \x01(\fR\apayload\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\x12'\n" +
+	"\x0fschema_mismatch\x18\x03 \x01(\bR\x0eschemaMismatch\"E\n" +
+	"\x11LegacyCallRequest\x12\x16\n" +
+	"\x06method\x18\x01 \x01(\tR\x06method\x12\x18\n" +
+	"\apayload\x18\x02 \x01(\fR\apayload\"D\n" +
+	"\x12LegacyCallResponse\x12\x18\n" +
+	"\apayload\x18\x01 \x01(\fR\apayload\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error2\x9a\x11\n" +
 	"\x12PluginHooksService\x12j\n" +
 	"\x13MessageWillBePosted\x12(.mattermost.plugin.v2.MessageHookRequest\x1a).mattermost.plugin.v2.MessageHookResponse\x12k\n" +
 	"\x14MessageWillBeUpdated\x12(.mattermost.plugin.v2.MessageHookRequest\x1a).mattermost.plugin.v2.MessageHookResponse\x12e\n" +
@@ -8499,7 +9368,13 @@ const file_plugin_v2_proto_rawDesc = "" +
 	"\x15ChannelWillBeArchived\x12(.mattermost.plugin.v2.ChannelHookRequest\x1a).mattermost.plugin.v2.ChannelHookResponse\x12l\n" +
 	"\x15ChannelWillBeRestored\x12(.mattermost.plugin.v2.ChannelHookRequest\x1a).mattermost.plugin.v2.ChannelHookResponse\x12x\n" +
 	"\x1dPropertyValuesHaveBeenUpdated\x122.mattermost.plugin.v2.PropertyValuesUpdatedRequest\x1a#.mattermost.plugin.v2.EmptyResponse\x12d\n" +
-	"\x13GenerateSupportData\x12\".mattermost.plugin.v2.EmptyRequest\x1a).mattermost.plugin.v2.SupportDataResponse2\xc9G\n" +
+	"\x13GenerateSupportData\x12\".mattermost.plugin.v2.EmptyRequest\x1a).mattermost.plugin.v2.SupportDataResponse\x12e\n" +
+	"\x14MessageHasBeenPosted\x12(.mattermost.plugin.v2.MessageHookRequest\x1a#.mattermost.plugin.v2.EmptyResponse\x12f\n" +
+	"\x15MessageHasBeenUpdated\x12(.mattermost.plugin.v2.MessageHookRequest\x1a#.mattermost.plugin.v2.EmptyResponse\x12_\n" +
+	"\fOnDeactivate\x12&.mattermost.plugin.v2.LifecycleRequest\x1a'.mattermost.plugin.v2.LifecycleResponse\x12_\n" +
+	"\x0eGetImplemented\x12\".mattermost.plugin.v2.EmptyRequest\x1a).mattermost.plugin.v2.ImplementedResponse\x12\\\n" +
+	"\rInvokeRawHook\x12$.mattermost.plugin.v2.RawHookRequest\x1a%.mattermost.plugin.v2.RawHookResponse\x12]\n" +
+	"\tServeHTTP\x12%.mattermost.plugin.v2.HTTPStreamFrame\x1a%.mattermost.plugin.v2.HTTPStreamFrame(\x010\x012\xc9G\n" +
 	"\x12CoreGatewayService\x12\x86\x01\n" +
 	"\x0fRegisterReplica\x12,.mattermost.plugin.v2.RegisterReplicaRequest\x1a-.mattermost.plugin.v2.RegisterReplicaResponse\"\x16\xca\xf3\x18\x12lifecycle:register\x12\x87\x01\n" +
 	"\x12GetOwnPluginConfig\x12/.mattermost.plugin.v2.GetOwnPluginConfigRequest\x1a0.mattermost.plugin.v2.GetOwnPluginConfigResponse\"\x0e\xca\xf3\x18\n" +
@@ -8605,8 +9480,15 @@ const file_plugin_v2_proto_rawDesc = "" +
 	"\x14SearchPropertyValues\x121.mattermost.plugin.v2.SearchPropertyValuesRequest\x1a0.mattermost.plugin.v2.PropertyValuesListResponse\"\x13\xca\xf3\x18\x0fproperties:read\x12\x8a\x01\n" +
 	"\x13UpsertPropertyValue\x120.mattermost.plugin.v2.UpsertPropertyValueRequest\x1a+.mattermost.plugin.v2.PropertyValueResponse\"\x14\xca\xf3\x18\x10properties:write\x12\x91\x01\n" +
 	"\x14UpsertPropertyValues\x121.mattermost.plugin.v2.UpsertPropertyValuesRequest\x1a0.mattermost.plugin.v2.PropertyValuesListResponse\"\x14\xca\xf3\x18\x10properties:write\x12\x82\x01\n" +
-	"\x13DeletePropertyValue\x120.mattermost.plugin.v2.DeletePropertyValueRequest\x1a#.mattermost.plugin.v2.EmptyResponse\"\x14\xca\xf3\x18\x10properties:write:G\n" +
-	"\x0erequired_scope\x12\x1e.google.protobuf.MethodOptions\x18\xb9\x8e\x03 \x01(\tR\rrequiredScopeBSZQgithub.com/mattermost/mattermost/server/v8/platform/services/pluginv2/proto/v2;v2b\x06proto3"
+	"\x13DeletePropertyValue\x120.mattermost.plugin.v2.DeletePropertyValueRequest\x1a#.mattermost.plugin.v2.EmptyResponse\"\x14\xca\xf3\x18\x10properties:write2\xa7\x02\n" +
+	"\rBridgeService\x12Y\n" +
+	"\x04Call\x12'.mattermost.plugin.v2.BridgeCallRequest\x1a(.mattermost.plugin.v2.BridgeCallResponse\x12\\\n" +
+	"\vImplemented\x12\".mattermost.plugin.v2.EmptyRequest\x1a).mattermost.plugin.v2.ImplementedResponse\x12]\n" +
+	"\tServeHTTP\x12%.mattermost.plugin.v2.HTTPStreamFrame\x1a%.mattermost.plugin.v2.HTTPStreamFrame(\x010\x012\xe5\x01\n" +
+	"\x1aLegacyBridgeGatewayService\x12b\n" +
+	"\rCallLegacyAPI\x12'.mattermost.plugin.v2.LegacyCallRequest\x1a(.mattermost.plugin.v2.LegacyCallResponse\x12c\n" +
+	"\x0fRelayPluginHTTP\x12%.mattermost.plugin.v2.HTTPStreamFrame\x1a%.mattermost.plugin.v2.HTTPStreamFrame(\x010\x01:G\n" +
+	"\x0erequired_scope\x12\x1e.google.protobuf.MethodOptions\x18\xb9\x8e\x03 \x01(\tR\rrequiredScopeBTZRgithub.com/mattermost/mattermost/server/platform/services/pluginv2/sdk/proto/v2;v2b\x06proto3"
 
 var (
 	file_plugin_v2_proto_rawDescOnce sync.Once
@@ -8620,7 +9502,7 @@ func file_plugin_v2_proto_rawDescGZIP() []byte {
 	return file_plugin_v2_proto_rawDescData
 }
 
-var file_plugin_v2_proto_msgTypes = make([]protoimpl.MessageInfo, 137)
+var file_plugin_v2_proto_msgTypes = make([]protoimpl.MessageInfo, 153)
 var file_plugin_v2_proto_goTypes = []any{
 	(*ActorToken)(nil),                          // 0: mattermost.plugin.v2.ActorToken
 	(*PostSnapshot)(nil),                        // 1: mattermost.plugin.v2.PostSnapshot
@@ -8750,39 +9632,55 @@ var file_plugin_v2_proto_goTypes = []any{
 	(*HasPermissionToChannelActionRequest)(nil), // 125: mattermost.plugin.v2.HasPermissionToChannelActionRequest
 	(*FilesWritePrefixRequest)(nil),             // 126: mattermost.plugin.v2.FilesWritePrefixRequest
 	(*FilesWritePrefixResponse)(nil),            // 127: mattermost.plugin.v2.FilesWritePrefixResponse
-	nil,                                         // 128: mattermost.plugin.v2.PostSnapshot.PropsEntry
-	nil,                                         // 129: mattermost.plugin.v2.MessageHookRequest.PropsEntry
-	nil,                                         // 130: mattermost.plugin.v2.MessageHookResponse.ModifiedPropsEntry
-	nil,                                         // 131: mattermost.plugin.v2.CreatePostRequest.PropsEntry
-	nil,                                         // 132: mattermost.plugin.v2.PostResponse.PropsEntry
-	nil,                                         // 133: mattermost.plugin.v2.UpdatePostRequest.PropsEntry
-	nil,                                         // 134: mattermost.plugin.v2.SendEphemeralPostRequest.PropsEntry
-	nil,                                         // 135: mattermost.plugin.v2.UserResponse.PropsEntry
-	nil,                                         // 136: mattermost.plugin.v2.PublishWebSocketEventRequest.OmitUsersEntry
-	(*descriptorpb.MethodOptions)(nil),          // 137: google.protobuf.MethodOptions
+	(*ImplementedResponse)(nil),                 // 128: mattermost.plugin.v2.ImplementedResponse
+	(*RawHookRequest)(nil),                      // 129: mattermost.plugin.v2.RawHookRequest
+	(*RawHookResponse)(nil),                     // 130: mattermost.plugin.v2.RawHookResponse
+	(*HeaderValues)(nil),                        // 131: mattermost.plugin.v2.HeaderValues
+	(*HTTPHeaders)(nil),                         // 132: mattermost.plugin.v2.HTTPHeaders
+	(*HTTPRequestHead)(nil),                     // 133: mattermost.plugin.v2.HTTPRequestHead
+	(*HTTPResponseHead)(nil),                    // 134: mattermost.plugin.v2.HTTPResponseHead
+	(*HTTPStreamFrame)(nil),                     // 135: mattermost.plugin.v2.HTTPStreamFrame
+	(*BridgeCallRequest)(nil),                   // 136: mattermost.plugin.v2.BridgeCallRequest
+	(*BridgeCallResponse)(nil),                  // 137: mattermost.plugin.v2.BridgeCallResponse
+	(*LegacyCallRequest)(nil),                   // 138: mattermost.plugin.v2.LegacyCallRequest
+	(*LegacyCallResponse)(nil),                  // 139: mattermost.plugin.v2.LegacyCallResponse
+	nil,                                         // 140: mattermost.plugin.v2.PostSnapshot.PropsEntry
+	nil,                                         // 141: mattermost.plugin.v2.MessageHookRequest.PropsEntry
+	nil,                                         // 142: mattermost.plugin.v2.MessageHookResponse.ModifiedPropsEntry
+	nil,                                         // 143: mattermost.plugin.v2.CreatePostRequest.PropsEntry
+	nil,                                         // 144: mattermost.plugin.v2.PostResponse.PropsEntry
+	nil,                                         // 145: mattermost.plugin.v2.UpdatePostRequest.PropsEntry
+	nil,                                         // 146: mattermost.plugin.v2.SendEphemeralPostRequest.PropsEntry
+	nil,                                         // 147: mattermost.plugin.v2.UserResponse.PropsEntry
+	nil,                                         // 148: mattermost.plugin.v2.PublishWebSocketEventRequest.OmitUsersEntry
+	nil,                                         // 149: mattermost.plugin.v2.HTTPHeaders.HeadersEntry
+	nil,                                         // 150: mattermost.plugin.v2.HTTPRequestHead.HeadersEntry
+	nil,                                         // 151: mattermost.plugin.v2.HTTPResponseHead.HeadersEntry
+	nil,                                         // 152: mattermost.plugin.v2.BridgeCallRequest.TraceCarrierEntry
+	(*descriptorpb.MethodOptions)(nil),          // 153: google.protobuf.MethodOptions
 }
 var file_plugin_v2_proto_depIdxs = []int32{
-	128, // 0: mattermost.plugin.v2.PostSnapshot.props:type_name -> mattermost.plugin.v2.PostSnapshot.PropsEntry
-	129, // 1: mattermost.plugin.v2.MessageHookRequest.props:type_name -> mattermost.plugin.v2.MessageHookRequest.PropsEntry
+	140, // 0: mattermost.plugin.v2.PostSnapshot.props:type_name -> mattermost.plugin.v2.PostSnapshot.PropsEntry
+	141, // 1: mattermost.plugin.v2.MessageHookRequest.props:type_name -> mattermost.plugin.v2.MessageHookRequest.PropsEntry
 	0,   // 2: mattermost.plugin.v2.MessageHookRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
 	1,   // 3: mattermost.plugin.v2.MessageHookRequest.old_post:type_name -> mattermost.plugin.v2.PostSnapshot
-	130, // 4: mattermost.plugin.v2.MessageHookResponse.modified_props:type_name -> mattermost.plugin.v2.MessageHookResponse.ModifiedPropsEntry
+	142, // 4: mattermost.plugin.v2.MessageHookResponse.modified_props:type_name -> mattermost.plugin.v2.MessageHookResponse.ModifiedPropsEntry
 	0,   // 5: mattermost.plugin.v2.ExecuteCommandRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
 	0,   // 6: mattermost.plugin.v2.EntityLookupRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
 	0,   // 7: mattermost.plugin.v2.ChannelHookRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
 	0,   // 8: mattermost.plugin.v2.GetPostRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
 	0,   // 9: mattermost.plugin.v2.CreatePostRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
-	131, // 10: mattermost.plugin.v2.CreatePostRequest.props:type_name -> mattermost.plugin.v2.CreatePostRequest.PropsEntry
-	132, // 11: mattermost.plugin.v2.PostResponse.props:type_name -> mattermost.plugin.v2.PostResponse.PropsEntry
+	143, // 10: mattermost.plugin.v2.CreatePostRequest.props:type_name -> mattermost.plugin.v2.CreatePostRequest.PropsEntry
+	144, // 11: mattermost.plugin.v2.PostResponse.props:type_name -> mattermost.plugin.v2.PostResponse.PropsEntry
 	29,  // 12: mattermost.plugin.v2.PostsListResponse.posts:type_name -> mattermost.plugin.v2.PostResponse
-	133, // 13: mattermost.plugin.v2.UpdatePostRequest.props:type_name -> mattermost.plugin.v2.UpdatePostRequest.PropsEntry
+	145, // 13: mattermost.plugin.v2.UpdatePostRequest.props:type_name -> mattermost.plugin.v2.UpdatePostRequest.PropsEntry
 	0,   // 14: mattermost.plugin.v2.UpdatePostRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
 	0,   // 15: mattermost.plugin.v2.DeletePostRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
 	0,   // 16: mattermost.plugin.v2.GetPostsSinceRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
-	134, // 17: mattermost.plugin.v2.SendEphemeralPostRequest.props:type_name -> mattermost.plugin.v2.SendEphemeralPostRequest.PropsEntry
+	146, // 17: mattermost.plugin.v2.SendEphemeralPostRequest.props:type_name -> mattermost.plugin.v2.SendEphemeralPostRequest.PropsEntry
 	0,   // 18: mattermost.plugin.v2.SendEphemeralPostRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
 	0,   // 19: mattermost.plugin.v2.GetUserRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
-	135, // 20: mattermost.plugin.v2.UserResponse.props:type_name -> mattermost.plugin.v2.UserResponse.PropsEntry
+	147, // 20: mattermost.plugin.v2.UserResponse.props:type_name -> mattermost.plugin.v2.UserResponse.PropsEntry
 	0,   // 21: mattermost.plugin.v2.GetChannelRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
 	0,   // 22: mattermost.plugin.v2.GetChannelMemberRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
 	0,   // 23: mattermost.plugin.v2.GetDirectChannelRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
@@ -8793,7 +9691,7 @@ var file_plugin_v2_proto_depIdxs = []int32{
 	70,  // 28: mattermost.plugin.v2.TeamsListResponse.teams:type_name -> mattermost.plugin.v2.TeamResponse
 	0,   // 29: mattermost.plugin.v2.HasPermissionToChannelRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
 	0,   // 30: mattermost.plugin.v2.HasPermissionToTeamRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
-	136, // 31: mattermost.plugin.v2.PublishWebSocketEventRequest.omit_users:type_name -> mattermost.plugin.v2.PublishWebSocketEventRequest.OmitUsersEntry
+	148, // 31: mattermost.plugin.v2.PublishWebSocketEventRequest.omit_users:type_name -> mattermost.plugin.v2.PublishWebSocketEventRequest.OmitUsersEntry
 	0,   // 32: mattermost.plugin.v2.GetFileInfoRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
 	0,   // 33: mattermost.plugin.v2.UploadFileRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
 	0,   // 34: mattermost.plugin.v2.GetReactionsRequest.actor_token:type_name -> mattermost.plugin.v2.ActorToken
@@ -8806,190 +9704,222 @@ var file_plugin_v2_proto_depIdxs = []int32{
 	106, // 41: mattermost.plugin.v2.UpsertPropertyValueRequest.value:type_name -> mattermost.plugin.v2.PropertyValueResponse
 	106, // 42: mattermost.plugin.v2.UpsertPropertyValuesRequest.values:type_name -> mattermost.plugin.v2.PropertyValueResponse
 	61,  // 43: mattermost.plugin.v2.UpdateUserRequest.user:type_name -> mattermost.plugin.v2.UserResponse
-	137, // 44: mattermost.plugin.v2.required_scope:extendee -> google.protobuf.MethodOptions
-	2,   // 45: mattermost.plugin.v2.PluginHooksService.MessageWillBePosted:input_type -> mattermost.plugin.v2.MessageHookRequest
-	2,   // 46: mattermost.plugin.v2.PluginHooksService.MessageWillBeUpdated:input_type -> mattermost.plugin.v2.MessageHookRequest
-	2,   // 47: mattermost.plugin.v2.PluginHooksService.ValidateMessage:input_type -> mattermost.plugin.v2.MessageHookRequest
-	5,   // 48: mattermost.plugin.v2.PluginHooksService.ExecuteCommand:input_type -> mattermost.plugin.v2.ExecuteCommandRequest
-	7,   // 49: mattermost.plugin.v2.PluginHooksService.EntityLookup:input_type -> mattermost.plugin.v2.EntityLookupRequest
-	9,   // 50: mattermost.plugin.v2.PluginHooksService.FileWillBeUploaded:input_type -> mattermost.plugin.v2.FileUploadChunk
-	10,  // 51: mattermost.plugin.v2.PluginHooksService.DeliverEvent:input_type -> mattermost.plugin.v2.DeliverEventRequest
-	12,  // 52: mattermost.plugin.v2.PluginHooksService.ReceiveReplicaEvent:input_type -> mattermost.plugin.v2.ReplicaEvent
-	16,  // 53: mattermost.plugin.v2.PluginHooksService.OnConfigurationChange:input_type -> mattermost.plugin.v2.ConfigurationChangeRequest
-	14,  // 54: mattermost.plugin.v2.PluginHooksService.OnInstall:input_type -> mattermost.plugin.v2.LifecycleRequest
-	14,  // 55: mattermost.plugin.v2.PluginHooksService.OnClusterDisable:input_type -> mattermost.plugin.v2.LifecycleRequest
-	17,  // 56: mattermost.plugin.v2.PluginHooksService.ChannelWillBeArchived:input_type -> mattermost.plugin.v2.ChannelHookRequest
-	17,  // 57: mattermost.plugin.v2.PluginHooksService.ChannelWillBeRestored:input_type -> mattermost.plugin.v2.ChannelHookRequest
-	19,  // 58: mattermost.plugin.v2.PluginHooksService.PropertyValuesHaveBeenUpdated:input_type -> mattermost.plugin.v2.PropertyValuesUpdatedRequest
-	21,  // 59: mattermost.plugin.v2.PluginHooksService.GenerateSupportData:input_type -> mattermost.plugin.v2.EmptyRequest
-	23,  // 60: mattermost.plugin.v2.CoreGatewayService.RegisterReplica:input_type -> mattermost.plugin.v2.RegisterReplicaRequest
-	25,  // 61: mattermost.plugin.v2.CoreGatewayService.GetOwnPluginConfig:input_type -> mattermost.plugin.v2.GetOwnPluginConfigRequest
-	21,  // 62: mattermost.plugin.v2.CoreGatewayService.GetConfig:input_type -> mattermost.plugin.v2.EmptyRequest
-	116, // 63: mattermost.plugin.v2.CoreGatewayService.SavePluginConfig:input_type -> mattermost.plugin.v2.SavePluginConfigRequest
-	21,  // 64: mattermost.plugin.v2.CoreGatewayService.GetLicense:input_type -> mattermost.plugin.v2.EmptyRequest
-	21,  // 65: mattermost.plugin.v2.CoreGatewayService.GetServerVersion:input_type -> mattermost.plugin.v2.EmptyRequest
-	27,  // 66: mattermost.plugin.v2.CoreGatewayService.GetPost:input_type -> mattermost.plugin.v2.GetPostRequest
-	28,  // 67: mattermost.plugin.v2.CoreGatewayService.CreatePost:input_type -> mattermost.plugin.v2.CreatePostRequest
-	56,  // 68: mattermost.plugin.v2.CoreGatewayService.UpdatePost:input_type -> mattermost.plugin.v2.UpdatePostRequest
-	57,  // 69: mattermost.plugin.v2.CoreGatewayService.DeletePost:input_type -> mattermost.plugin.v2.DeletePostRequest
-	58,  // 70: mattermost.plugin.v2.CoreGatewayService.GetPostsSince:input_type -> mattermost.plugin.v2.GetPostsSinceRequest
-	112, // 71: mattermost.plugin.v2.CoreGatewayService.GetPostThread:input_type -> mattermost.plugin.v2.GetPostThreadRequest
-	113, // 72: mattermost.plugin.v2.CoreGatewayService.GetPostsForChannel:input_type -> mattermost.plugin.v2.GetPostsForChannelRequest
-	59,  // 73: mattermost.plugin.v2.CoreGatewayService.SendEphemeralPost:input_type -> mattermost.plugin.v2.SendEphemeralPostRequest
-	30,  // 74: mattermost.plugin.v2.CoreGatewayService.PostsQueryByProp:input_type -> mattermost.plugin.v2.PostsQueryByPropRequest
-	62,  // 75: mattermost.plugin.v2.CoreGatewayService.GetChannel:input_type -> mattermost.plugin.v2.GetChannelRequest
-	64,  // 76: mattermost.plugin.v2.CoreGatewayService.GetChannelMember:input_type -> mattermost.plugin.v2.GetChannelMemberRequest
-	66,  // 77: mattermost.plugin.v2.CoreGatewayService.GetDirectChannel:input_type -> mattermost.plugin.v2.GetDirectChannelRequest
-	67,  // 78: mattermost.plugin.v2.CoreGatewayService.GetChannelsForTeamForUser:input_type -> mattermost.plugin.v2.GetChannelsForTeamForUserRequest
-	32,  // 79: mattermost.plugin.v2.CoreGatewayService.ChannelsGetAdmins:input_type -> mattermost.plugin.v2.ChannelsGetAdminsRequest
-	34,  // 80: mattermost.plugin.v2.CoreGatewayService.ChannelsGetSchemeRoles:input_type -> mattermost.plugin.v2.ChannelsGetSchemeRolesRequest
-	60,  // 81: mattermost.plugin.v2.CoreGatewayService.GetUser:input_type -> mattermost.plugin.v2.GetUserRequest
-	119, // 82: mattermost.plugin.v2.CoreGatewayService.GetUserByUsername:input_type -> mattermost.plugin.v2.GetUserByUsernameRequest
-	120, // 83: mattermost.plugin.v2.CoreGatewayService.UpdateUser:input_type -> mattermost.plugin.v2.UpdateUserRequest
-	121, // 84: mattermost.plugin.v2.CoreGatewayService.OpenInteractiveDialog:input_type -> mattermost.plugin.v2.OpenInteractiveDialogRequest
-	122, // 85: mattermost.plugin.v2.CoreGatewayService.LogAuditRec:input_type -> mattermost.plugin.v2.LogAuditRecRequest
-	123, // 86: mattermost.plugin.v2.CoreGatewayService.RegisterChannelGuard:input_type -> mattermost.plugin.v2.ChannelGuardRequest
-	123, // 87: mattermost.plugin.v2.CoreGatewayService.UnregisterChannelGuard:input_type -> mattermost.plugin.v2.ChannelGuardRequest
-	124, // 88: mattermost.plugin.v2.CoreGatewayService.HasPermissionToFileAction:input_type -> mattermost.plugin.v2.HasPermissionToFileActionRequest
-	125, // 89: mattermost.plugin.v2.CoreGatewayService.HasPermissionToChannelAction:input_type -> mattermost.plugin.v2.HasPermissionToChannelActionRequest
-	69,  // 90: mattermost.plugin.v2.CoreGatewayService.GetTeam:input_type -> mattermost.plugin.v2.GetTeamRequest
-	71,  // 91: mattermost.plugin.v2.CoreGatewayService.GetTeamsForUser:input_type -> mattermost.plugin.v2.GetTeamsForUserRequest
-	73,  // 92: mattermost.plugin.v2.CoreGatewayService.HasPermissionToChannel:input_type -> mattermost.plugin.v2.HasPermissionToChannelRequest
-	74,  // 93: mattermost.plugin.v2.CoreGatewayService.HasPermissionToTeam:input_type -> mattermost.plugin.v2.HasPermissionToTeamRequest
-	76,  // 94: mattermost.plugin.v2.CoreGatewayService.EnsureBotUser:input_type -> mattermost.plugin.v2.EnsureBotUserRequest
-	78,  // 95: mattermost.plugin.v2.CoreGatewayService.SetProfileImage:input_type -> mattermost.plugin.v2.SetProfileImageRequest
-	79,  // 96: mattermost.plugin.v2.CoreGatewayService.PublishWebSocketEvent:input_type -> mattermost.plugin.v2.PublishWebSocketEventRequest
-	83,  // 97: mattermost.plugin.v2.CoreGatewayService.GetReactions:input_type -> mattermost.plugin.v2.GetReactionsRequest
-	84,  // 98: mattermost.plugin.v2.CoreGatewayService.AddReaction:input_type -> mattermost.plugin.v2.AddReactionRequest
-	21,  // 99: mattermost.plugin.v2.CoreGatewayService.ClusterListNodes:input_type -> mattermost.plugin.v2.EmptyRequest
-	12,  // 100: mattermost.plugin.v2.CoreGatewayService.BroadcastReplicaEvent:input_type -> mattermost.plugin.v2.ReplicaEvent
-	80,  // 101: mattermost.plugin.v2.CoreGatewayService.GetFileInfo:input_type -> mattermost.plugin.v2.GetFileInfoRequest
-	114, // 102: mattermost.plugin.v2.CoreGatewayService.GetFile:input_type -> mattermost.plugin.v2.GetFileRequest
-	81,  // 103: mattermost.plugin.v2.CoreGatewayService.UploadFile:input_type -> mattermost.plugin.v2.UploadFileRequest
-	37,  // 104: mattermost.plugin.v2.CoreGatewayService.FilesAttachToPost:input_type -> mattermost.plugin.v2.FilesAttachToPostRequest
-	126, // 105: mattermost.plugin.v2.CoreGatewayService.FilesWritePrefix:input_type -> mattermost.plugin.v2.FilesWritePrefixRequest
-	38,  // 106: mattermost.plugin.v2.CoreGatewayService.FilesReadContent:input_type -> mattermost.plugin.v2.FilesReadContentRequest
-	40,  // 107: mattermost.plugin.v2.CoreGatewayService.RegisterCommand:input_type -> mattermost.plugin.v2.CommandRegistration
-	41,  // 108: mattermost.plugin.v2.CoreGatewayService.UnregisterCommand:input_type -> mattermost.plugin.v2.CommandUnregistration
-	42,  // 109: mattermost.plugin.v2.CoreGatewayService.UpdateHookFilter:input_type -> mattermost.plugin.v2.UpdateHookFilterRequest
-	44,  // 110: mattermost.plugin.v2.CoreGatewayService.CacheGet:input_type -> mattermost.plugin.v2.CacheGetRequest
-	46,  // 111: mattermost.plugin.v2.CoreGatewayService.CacheSet:input_type -> mattermost.plugin.v2.CacheSetRequest
-	47,  // 112: mattermost.plugin.v2.CoreGatewayService.CacheDelete:input_type -> mattermost.plugin.v2.CacheDeleteRequest
-	48,  // 113: mattermost.plugin.v2.CoreGatewayService.CacheIncrWithTTL:input_type -> mattermost.plugin.v2.CacheIncrWithTTLRequest
-	87,  // 114: mattermost.plugin.v2.CoreGatewayService.KVGet:input_type -> mattermost.plugin.v2.KVGetRequest
-	89,  // 115: mattermost.plugin.v2.CoreGatewayService.KVSet:input_type -> mattermost.plugin.v2.KVSetRequest
-	90,  // 116: mattermost.plugin.v2.CoreGatewayService.KVCompareAndSet:input_type -> mattermost.plugin.v2.KVCompareAndSetRequest
-	92,  // 117: mattermost.plugin.v2.CoreGatewayService.KVDelete:input_type -> mattermost.plugin.v2.KVDeleteRequest
-	93,  // 118: mattermost.plugin.v2.CoreGatewayService.KVList:input_type -> mattermost.plugin.v2.KVListRequest
-	50,  // 119: mattermost.plugin.v2.CoreGatewayService.LeaseAcquire:input_type -> mattermost.plugin.v2.LeaseAcquireRequest
-	51,  // 120: mattermost.plugin.v2.CoreGatewayService.LeaseRenew:input_type -> mattermost.plugin.v2.LeaseRenewRequest
-	52,  // 121: mattermost.plugin.v2.CoreGatewayService.LeaseRelease:input_type -> mattermost.plugin.v2.LeaseReleaseRequest
-	54,  // 122: mattermost.plugin.v2.CoreGatewayService.RecordPostDeliveryToPlugins:input_type -> mattermost.plugin.v2.RecordPostDeliveryRequest
-	95,  // 123: mattermost.plugin.v2.CoreGatewayService.GetPropertyGroup:input_type -> mattermost.plugin.v2.GetPropertyGroupRequest
-	98,  // 124: mattermost.plugin.v2.CoreGatewayService.GetPropertyField:input_type -> mattermost.plugin.v2.GetPropertyFieldRequest
-	99,  // 125: mattermost.plugin.v2.CoreGatewayService.CreatePropertyField:input_type -> mattermost.plugin.v2.CreatePropertyFieldRequest
-	100, // 126: mattermost.plugin.v2.CoreGatewayService.UpdatePropertyField:input_type -> mattermost.plugin.v2.UpdatePropertyFieldRequest
-	101, // 127: mattermost.plugin.v2.CoreGatewayService.DeletePropertyField:input_type -> mattermost.plugin.v2.DeletePropertyFieldRequest
-	102, // 128: mattermost.plugin.v2.CoreGatewayService.SearchPropertyFields:input_type -> mattermost.plugin.v2.SearchPropertyFieldsRequest
-	104, // 129: mattermost.plugin.v2.CoreGatewayService.GetPropertyFieldOptions:input_type -> mattermost.plugin.v2.GetPropertyFieldOptionsRequest
-	107, // 130: mattermost.plugin.v2.CoreGatewayService.SearchPropertyValues:input_type -> mattermost.plugin.v2.SearchPropertyValuesRequest
-	109, // 131: mattermost.plugin.v2.CoreGatewayService.UpsertPropertyValue:input_type -> mattermost.plugin.v2.UpsertPropertyValueRequest
-	110, // 132: mattermost.plugin.v2.CoreGatewayService.UpsertPropertyValues:input_type -> mattermost.plugin.v2.UpsertPropertyValuesRequest
-	111, // 133: mattermost.plugin.v2.CoreGatewayService.DeletePropertyValue:input_type -> mattermost.plugin.v2.DeletePropertyValueRequest
-	3,   // 134: mattermost.plugin.v2.PluginHooksService.MessageWillBePosted:output_type -> mattermost.plugin.v2.MessageHookResponse
-	3,   // 135: mattermost.plugin.v2.PluginHooksService.MessageWillBeUpdated:output_type -> mattermost.plugin.v2.MessageHookResponse
-	4,   // 136: mattermost.plugin.v2.PluginHooksService.ValidateMessage:output_type -> mattermost.plugin.v2.ValidationResponse
-	6,   // 137: mattermost.plugin.v2.PluginHooksService.ExecuteCommand:output_type -> mattermost.plugin.v2.ExecuteCommandResponse
-	8,   // 138: mattermost.plugin.v2.PluginHooksService.EntityLookup:output_type -> mattermost.plugin.v2.EntityLookupResponse
-	9,   // 139: mattermost.plugin.v2.PluginHooksService.FileWillBeUploaded:output_type -> mattermost.plugin.v2.FileUploadChunk
-	11,  // 140: mattermost.plugin.v2.PluginHooksService.DeliverEvent:output_type -> mattermost.plugin.v2.DeliverEventResponse
-	13,  // 141: mattermost.plugin.v2.PluginHooksService.ReceiveReplicaEvent:output_type -> mattermost.plugin.v2.ReplicaEventAck
-	15,  // 142: mattermost.plugin.v2.PluginHooksService.OnConfigurationChange:output_type -> mattermost.plugin.v2.LifecycleResponse
-	15,  // 143: mattermost.plugin.v2.PluginHooksService.OnInstall:output_type -> mattermost.plugin.v2.LifecycleResponse
-	15,  // 144: mattermost.plugin.v2.PluginHooksService.OnClusterDisable:output_type -> mattermost.plugin.v2.LifecycleResponse
-	18,  // 145: mattermost.plugin.v2.PluginHooksService.ChannelWillBeArchived:output_type -> mattermost.plugin.v2.ChannelHookResponse
-	18,  // 146: mattermost.plugin.v2.PluginHooksService.ChannelWillBeRestored:output_type -> mattermost.plugin.v2.ChannelHookResponse
-	22,  // 147: mattermost.plugin.v2.PluginHooksService.PropertyValuesHaveBeenUpdated:output_type -> mattermost.plugin.v2.EmptyResponse
-	20,  // 148: mattermost.plugin.v2.PluginHooksService.GenerateSupportData:output_type -> mattermost.plugin.v2.SupportDataResponse
-	24,  // 149: mattermost.plugin.v2.CoreGatewayService.RegisterReplica:output_type -> mattermost.plugin.v2.RegisterReplicaResponse
-	26,  // 150: mattermost.plugin.v2.CoreGatewayService.GetOwnPluginConfig:output_type -> mattermost.plugin.v2.GetOwnPluginConfigResponse
-	55,  // 151: mattermost.plugin.v2.CoreGatewayService.GetConfig:output_type -> mattermost.plugin.v2.SiteConfigResponse
-	22,  // 152: mattermost.plugin.v2.CoreGatewayService.SavePluginConfig:output_type -> mattermost.plugin.v2.EmptyResponse
-	117, // 153: mattermost.plugin.v2.CoreGatewayService.GetLicense:output_type -> mattermost.plugin.v2.LicenseResponse
-	118, // 154: mattermost.plugin.v2.CoreGatewayService.GetServerVersion:output_type -> mattermost.plugin.v2.ServerVersionResponse
-	29,  // 155: mattermost.plugin.v2.CoreGatewayService.GetPost:output_type -> mattermost.plugin.v2.PostResponse
-	29,  // 156: mattermost.plugin.v2.CoreGatewayService.CreatePost:output_type -> mattermost.plugin.v2.PostResponse
-	29,  // 157: mattermost.plugin.v2.CoreGatewayService.UpdatePost:output_type -> mattermost.plugin.v2.PostResponse
-	22,  // 158: mattermost.plugin.v2.CoreGatewayService.DeletePost:output_type -> mattermost.plugin.v2.EmptyResponse
-	31,  // 159: mattermost.plugin.v2.CoreGatewayService.GetPostsSince:output_type -> mattermost.plugin.v2.PostsListResponse
-	31,  // 160: mattermost.plugin.v2.CoreGatewayService.GetPostThread:output_type -> mattermost.plugin.v2.PostsListResponse
-	31,  // 161: mattermost.plugin.v2.CoreGatewayService.GetPostsForChannel:output_type -> mattermost.plugin.v2.PostsListResponse
-	29,  // 162: mattermost.plugin.v2.CoreGatewayService.SendEphemeralPost:output_type -> mattermost.plugin.v2.PostResponse
-	31,  // 163: mattermost.plugin.v2.CoreGatewayService.PostsQueryByProp:output_type -> mattermost.plugin.v2.PostsListResponse
-	63,  // 164: mattermost.plugin.v2.CoreGatewayService.GetChannel:output_type -> mattermost.plugin.v2.ChannelResponse
-	65,  // 165: mattermost.plugin.v2.CoreGatewayService.GetChannelMember:output_type -> mattermost.plugin.v2.ChannelMemberResponse
-	63,  // 166: mattermost.plugin.v2.CoreGatewayService.GetDirectChannel:output_type -> mattermost.plugin.v2.ChannelResponse
-	68,  // 167: mattermost.plugin.v2.CoreGatewayService.GetChannelsForTeamForUser:output_type -> mattermost.plugin.v2.ChannelsListResponse
-	33,  // 168: mattermost.plugin.v2.CoreGatewayService.ChannelsGetAdmins:output_type -> mattermost.plugin.v2.UserIDsResponse
-	35,  // 169: mattermost.plugin.v2.CoreGatewayService.ChannelsGetSchemeRoles:output_type -> mattermost.plugin.v2.SchemeRolesResponse
-	61,  // 170: mattermost.plugin.v2.CoreGatewayService.GetUser:output_type -> mattermost.plugin.v2.UserResponse
-	61,  // 171: mattermost.plugin.v2.CoreGatewayService.GetUserByUsername:output_type -> mattermost.plugin.v2.UserResponse
-	61,  // 172: mattermost.plugin.v2.CoreGatewayService.UpdateUser:output_type -> mattermost.plugin.v2.UserResponse
-	22,  // 173: mattermost.plugin.v2.CoreGatewayService.OpenInteractiveDialog:output_type -> mattermost.plugin.v2.EmptyResponse
-	22,  // 174: mattermost.plugin.v2.CoreGatewayService.LogAuditRec:output_type -> mattermost.plugin.v2.EmptyResponse
-	22,  // 175: mattermost.plugin.v2.CoreGatewayService.RegisterChannelGuard:output_type -> mattermost.plugin.v2.EmptyResponse
-	22,  // 176: mattermost.plugin.v2.CoreGatewayService.UnregisterChannelGuard:output_type -> mattermost.plugin.v2.EmptyResponse
-	75,  // 177: mattermost.plugin.v2.CoreGatewayService.HasPermissionToFileAction:output_type -> mattermost.plugin.v2.PermissionResponse
-	75,  // 178: mattermost.plugin.v2.CoreGatewayService.HasPermissionToChannelAction:output_type -> mattermost.plugin.v2.PermissionResponse
-	70,  // 179: mattermost.plugin.v2.CoreGatewayService.GetTeam:output_type -> mattermost.plugin.v2.TeamResponse
-	72,  // 180: mattermost.plugin.v2.CoreGatewayService.GetTeamsForUser:output_type -> mattermost.plugin.v2.TeamsListResponse
-	75,  // 181: mattermost.plugin.v2.CoreGatewayService.HasPermissionToChannel:output_type -> mattermost.plugin.v2.PermissionResponse
-	75,  // 182: mattermost.plugin.v2.CoreGatewayService.HasPermissionToTeam:output_type -> mattermost.plugin.v2.PermissionResponse
-	77,  // 183: mattermost.plugin.v2.CoreGatewayService.EnsureBotUser:output_type -> mattermost.plugin.v2.EnsureBotUserResponse
-	22,  // 184: mattermost.plugin.v2.CoreGatewayService.SetProfileImage:output_type -> mattermost.plugin.v2.EmptyResponse
-	22,  // 185: mattermost.plugin.v2.CoreGatewayService.PublishWebSocketEvent:output_type -> mattermost.plugin.v2.EmptyResponse
-	86,  // 186: mattermost.plugin.v2.CoreGatewayService.GetReactions:output_type -> mattermost.plugin.v2.ReactionsListResponse
-	85,  // 187: mattermost.plugin.v2.CoreGatewayService.AddReaction:output_type -> mattermost.plugin.v2.ReactionResponse
-	36,  // 188: mattermost.plugin.v2.CoreGatewayService.ClusterListNodes:output_type -> mattermost.plugin.v2.ClusterNodesResponse
-	13,  // 189: mattermost.plugin.v2.CoreGatewayService.BroadcastReplicaEvent:output_type -> mattermost.plugin.v2.ReplicaEventAck
-	82,  // 190: mattermost.plugin.v2.CoreGatewayService.GetFileInfo:output_type -> mattermost.plugin.v2.FileInfoResponse
-	115, // 191: mattermost.plugin.v2.CoreGatewayService.GetFile:output_type -> mattermost.plugin.v2.GetFileResponse
-	82,  // 192: mattermost.plugin.v2.CoreGatewayService.UploadFile:output_type -> mattermost.plugin.v2.FileInfoResponse
-	22,  // 193: mattermost.plugin.v2.CoreGatewayService.FilesAttachToPost:output_type -> mattermost.plugin.v2.EmptyResponse
-	127, // 194: mattermost.plugin.v2.CoreGatewayService.FilesWritePrefix:output_type -> mattermost.plugin.v2.FilesWritePrefixResponse
-	39,  // 195: mattermost.plugin.v2.CoreGatewayService.FilesReadContent:output_type -> mattermost.plugin.v2.FileContentChunk
-	22,  // 196: mattermost.plugin.v2.CoreGatewayService.RegisterCommand:output_type -> mattermost.plugin.v2.EmptyResponse
-	22,  // 197: mattermost.plugin.v2.CoreGatewayService.UnregisterCommand:output_type -> mattermost.plugin.v2.EmptyResponse
-	43,  // 198: mattermost.plugin.v2.CoreGatewayService.UpdateHookFilter:output_type -> mattermost.plugin.v2.UpdateHookFilterResponse
-	45,  // 199: mattermost.plugin.v2.CoreGatewayService.CacheGet:output_type -> mattermost.plugin.v2.CacheGetResponse
-	22,  // 200: mattermost.plugin.v2.CoreGatewayService.CacheSet:output_type -> mattermost.plugin.v2.EmptyResponse
-	22,  // 201: mattermost.plugin.v2.CoreGatewayService.CacheDelete:output_type -> mattermost.plugin.v2.EmptyResponse
-	49,  // 202: mattermost.plugin.v2.CoreGatewayService.CacheIncrWithTTL:output_type -> mattermost.plugin.v2.CacheIncrWithTTLResponse
-	88,  // 203: mattermost.plugin.v2.CoreGatewayService.KVGet:output_type -> mattermost.plugin.v2.KVGetResponse
-	22,  // 204: mattermost.plugin.v2.CoreGatewayService.KVSet:output_type -> mattermost.plugin.v2.EmptyResponse
-	91,  // 205: mattermost.plugin.v2.CoreGatewayService.KVCompareAndSet:output_type -> mattermost.plugin.v2.KVCompareAndSetResponse
-	22,  // 206: mattermost.plugin.v2.CoreGatewayService.KVDelete:output_type -> mattermost.plugin.v2.EmptyResponse
-	94,  // 207: mattermost.plugin.v2.CoreGatewayService.KVList:output_type -> mattermost.plugin.v2.KVListResponse
-	53,  // 208: mattermost.plugin.v2.CoreGatewayService.LeaseAcquire:output_type -> mattermost.plugin.v2.LeaseResponse
-	53,  // 209: mattermost.plugin.v2.CoreGatewayService.LeaseRenew:output_type -> mattermost.plugin.v2.LeaseResponse
-	22,  // 210: mattermost.plugin.v2.CoreGatewayService.LeaseRelease:output_type -> mattermost.plugin.v2.EmptyResponse
-	22,  // 211: mattermost.plugin.v2.CoreGatewayService.RecordPostDeliveryToPlugins:output_type -> mattermost.plugin.v2.EmptyResponse
-	96,  // 212: mattermost.plugin.v2.CoreGatewayService.GetPropertyGroup:output_type -> mattermost.plugin.v2.PropertyGroupResponse
-	97,  // 213: mattermost.plugin.v2.CoreGatewayService.GetPropertyField:output_type -> mattermost.plugin.v2.PropertyFieldResponse
-	97,  // 214: mattermost.plugin.v2.CoreGatewayService.CreatePropertyField:output_type -> mattermost.plugin.v2.PropertyFieldResponse
-	97,  // 215: mattermost.plugin.v2.CoreGatewayService.UpdatePropertyField:output_type -> mattermost.plugin.v2.PropertyFieldResponse
-	22,  // 216: mattermost.plugin.v2.CoreGatewayService.DeletePropertyField:output_type -> mattermost.plugin.v2.EmptyResponse
-	103, // 217: mattermost.plugin.v2.CoreGatewayService.SearchPropertyFields:output_type -> mattermost.plugin.v2.PropertyFieldsListResponse
-	105, // 218: mattermost.plugin.v2.CoreGatewayService.GetPropertyFieldOptions:output_type -> mattermost.plugin.v2.PropertyFieldOptionsResponse
-	108, // 219: mattermost.plugin.v2.CoreGatewayService.SearchPropertyValues:output_type -> mattermost.plugin.v2.PropertyValuesListResponse
-	106, // 220: mattermost.plugin.v2.CoreGatewayService.UpsertPropertyValue:output_type -> mattermost.plugin.v2.PropertyValueResponse
-	108, // 221: mattermost.plugin.v2.CoreGatewayService.UpsertPropertyValues:output_type -> mattermost.plugin.v2.PropertyValuesListResponse
-	22,  // 222: mattermost.plugin.v2.CoreGatewayService.DeletePropertyValue:output_type -> mattermost.plugin.v2.EmptyResponse
-	134, // [134:223] is the sub-list for method output_type
-	45,  // [45:134] is the sub-list for method input_type
-	45,  // [45:45] is the sub-list for extension type_name
-	44,  // [44:45] is the sub-list for extension extendee
-	0,   // [0:44] is the sub-list for field type_name
+	149, // 44: mattermost.plugin.v2.HTTPHeaders.headers:type_name -> mattermost.plugin.v2.HTTPHeaders.HeadersEntry
+	150, // 45: mattermost.plugin.v2.HTTPRequestHead.headers:type_name -> mattermost.plugin.v2.HTTPRequestHead.HeadersEntry
+	151, // 46: mattermost.plugin.v2.HTTPResponseHead.headers:type_name -> mattermost.plugin.v2.HTTPResponseHead.HeadersEntry
+	133, // 47: mattermost.plugin.v2.HTTPStreamFrame.request_head:type_name -> mattermost.plugin.v2.HTTPRequestHead
+	134, // 48: mattermost.plugin.v2.HTTPStreamFrame.response_head:type_name -> mattermost.plugin.v2.HTTPResponseHead
+	132, // 49: mattermost.plugin.v2.HTTPStreamFrame.trailers:type_name -> mattermost.plugin.v2.HTTPHeaders
+	152, // 50: mattermost.plugin.v2.BridgeCallRequest.trace_carrier:type_name -> mattermost.plugin.v2.BridgeCallRequest.TraceCarrierEntry
+	131, // 51: mattermost.plugin.v2.HTTPHeaders.HeadersEntry.value:type_name -> mattermost.plugin.v2.HeaderValues
+	131, // 52: mattermost.plugin.v2.HTTPRequestHead.HeadersEntry.value:type_name -> mattermost.plugin.v2.HeaderValues
+	131, // 53: mattermost.plugin.v2.HTTPResponseHead.HeadersEntry.value:type_name -> mattermost.plugin.v2.HeaderValues
+	153, // 54: mattermost.plugin.v2.required_scope:extendee -> google.protobuf.MethodOptions
+	2,   // 55: mattermost.plugin.v2.PluginHooksService.MessageWillBePosted:input_type -> mattermost.plugin.v2.MessageHookRequest
+	2,   // 56: mattermost.plugin.v2.PluginHooksService.MessageWillBeUpdated:input_type -> mattermost.plugin.v2.MessageHookRequest
+	2,   // 57: mattermost.plugin.v2.PluginHooksService.ValidateMessage:input_type -> mattermost.plugin.v2.MessageHookRequest
+	5,   // 58: mattermost.plugin.v2.PluginHooksService.ExecuteCommand:input_type -> mattermost.plugin.v2.ExecuteCommandRequest
+	7,   // 59: mattermost.plugin.v2.PluginHooksService.EntityLookup:input_type -> mattermost.plugin.v2.EntityLookupRequest
+	9,   // 60: mattermost.plugin.v2.PluginHooksService.FileWillBeUploaded:input_type -> mattermost.plugin.v2.FileUploadChunk
+	10,  // 61: mattermost.plugin.v2.PluginHooksService.DeliverEvent:input_type -> mattermost.plugin.v2.DeliverEventRequest
+	12,  // 62: mattermost.plugin.v2.PluginHooksService.ReceiveReplicaEvent:input_type -> mattermost.plugin.v2.ReplicaEvent
+	16,  // 63: mattermost.plugin.v2.PluginHooksService.OnConfigurationChange:input_type -> mattermost.plugin.v2.ConfigurationChangeRequest
+	14,  // 64: mattermost.plugin.v2.PluginHooksService.OnInstall:input_type -> mattermost.plugin.v2.LifecycleRequest
+	14,  // 65: mattermost.plugin.v2.PluginHooksService.OnClusterDisable:input_type -> mattermost.plugin.v2.LifecycleRequest
+	17,  // 66: mattermost.plugin.v2.PluginHooksService.ChannelWillBeArchived:input_type -> mattermost.plugin.v2.ChannelHookRequest
+	17,  // 67: mattermost.plugin.v2.PluginHooksService.ChannelWillBeRestored:input_type -> mattermost.plugin.v2.ChannelHookRequest
+	19,  // 68: mattermost.plugin.v2.PluginHooksService.PropertyValuesHaveBeenUpdated:input_type -> mattermost.plugin.v2.PropertyValuesUpdatedRequest
+	21,  // 69: mattermost.plugin.v2.PluginHooksService.GenerateSupportData:input_type -> mattermost.plugin.v2.EmptyRequest
+	2,   // 70: mattermost.plugin.v2.PluginHooksService.MessageHasBeenPosted:input_type -> mattermost.plugin.v2.MessageHookRequest
+	2,   // 71: mattermost.plugin.v2.PluginHooksService.MessageHasBeenUpdated:input_type -> mattermost.plugin.v2.MessageHookRequest
+	14,  // 72: mattermost.plugin.v2.PluginHooksService.OnDeactivate:input_type -> mattermost.plugin.v2.LifecycleRequest
+	21,  // 73: mattermost.plugin.v2.PluginHooksService.GetImplemented:input_type -> mattermost.plugin.v2.EmptyRequest
+	129, // 74: mattermost.plugin.v2.PluginHooksService.InvokeRawHook:input_type -> mattermost.plugin.v2.RawHookRequest
+	135, // 75: mattermost.plugin.v2.PluginHooksService.ServeHTTP:input_type -> mattermost.plugin.v2.HTTPStreamFrame
+	23,  // 76: mattermost.plugin.v2.CoreGatewayService.RegisterReplica:input_type -> mattermost.plugin.v2.RegisterReplicaRequest
+	25,  // 77: mattermost.plugin.v2.CoreGatewayService.GetOwnPluginConfig:input_type -> mattermost.plugin.v2.GetOwnPluginConfigRequest
+	21,  // 78: mattermost.plugin.v2.CoreGatewayService.GetConfig:input_type -> mattermost.plugin.v2.EmptyRequest
+	116, // 79: mattermost.plugin.v2.CoreGatewayService.SavePluginConfig:input_type -> mattermost.plugin.v2.SavePluginConfigRequest
+	21,  // 80: mattermost.plugin.v2.CoreGatewayService.GetLicense:input_type -> mattermost.plugin.v2.EmptyRequest
+	21,  // 81: mattermost.plugin.v2.CoreGatewayService.GetServerVersion:input_type -> mattermost.plugin.v2.EmptyRequest
+	27,  // 82: mattermost.plugin.v2.CoreGatewayService.GetPost:input_type -> mattermost.plugin.v2.GetPostRequest
+	28,  // 83: mattermost.plugin.v2.CoreGatewayService.CreatePost:input_type -> mattermost.plugin.v2.CreatePostRequest
+	56,  // 84: mattermost.plugin.v2.CoreGatewayService.UpdatePost:input_type -> mattermost.plugin.v2.UpdatePostRequest
+	57,  // 85: mattermost.plugin.v2.CoreGatewayService.DeletePost:input_type -> mattermost.plugin.v2.DeletePostRequest
+	58,  // 86: mattermost.plugin.v2.CoreGatewayService.GetPostsSince:input_type -> mattermost.plugin.v2.GetPostsSinceRequest
+	112, // 87: mattermost.plugin.v2.CoreGatewayService.GetPostThread:input_type -> mattermost.plugin.v2.GetPostThreadRequest
+	113, // 88: mattermost.plugin.v2.CoreGatewayService.GetPostsForChannel:input_type -> mattermost.plugin.v2.GetPostsForChannelRequest
+	59,  // 89: mattermost.plugin.v2.CoreGatewayService.SendEphemeralPost:input_type -> mattermost.plugin.v2.SendEphemeralPostRequest
+	30,  // 90: mattermost.plugin.v2.CoreGatewayService.PostsQueryByProp:input_type -> mattermost.plugin.v2.PostsQueryByPropRequest
+	62,  // 91: mattermost.plugin.v2.CoreGatewayService.GetChannel:input_type -> mattermost.plugin.v2.GetChannelRequest
+	64,  // 92: mattermost.plugin.v2.CoreGatewayService.GetChannelMember:input_type -> mattermost.plugin.v2.GetChannelMemberRequest
+	66,  // 93: mattermost.plugin.v2.CoreGatewayService.GetDirectChannel:input_type -> mattermost.plugin.v2.GetDirectChannelRequest
+	67,  // 94: mattermost.plugin.v2.CoreGatewayService.GetChannelsForTeamForUser:input_type -> mattermost.plugin.v2.GetChannelsForTeamForUserRequest
+	32,  // 95: mattermost.plugin.v2.CoreGatewayService.ChannelsGetAdmins:input_type -> mattermost.plugin.v2.ChannelsGetAdminsRequest
+	34,  // 96: mattermost.plugin.v2.CoreGatewayService.ChannelsGetSchemeRoles:input_type -> mattermost.plugin.v2.ChannelsGetSchemeRolesRequest
+	60,  // 97: mattermost.plugin.v2.CoreGatewayService.GetUser:input_type -> mattermost.plugin.v2.GetUserRequest
+	119, // 98: mattermost.plugin.v2.CoreGatewayService.GetUserByUsername:input_type -> mattermost.plugin.v2.GetUserByUsernameRequest
+	120, // 99: mattermost.plugin.v2.CoreGatewayService.UpdateUser:input_type -> mattermost.plugin.v2.UpdateUserRequest
+	121, // 100: mattermost.plugin.v2.CoreGatewayService.OpenInteractiveDialog:input_type -> mattermost.plugin.v2.OpenInteractiveDialogRequest
+	122, // 101: mattermost.plugin.v2.CoreGatewayService.LogAuditRec:input_type -> mattermost.plugin.v2.LogAuditRecRequest
+	123, // 102: mattermost.plugin.v2.CoreGatewayService.RegisterChannelGuard:input_type -> mattermost.plugin.v2.ChannelGuardRequest
+	123, // 103: mattermost.plugin.v2.CoreGatewayService.UnregisterChannelGuard:input_type -> mattermost.plugin.v2.ChannelGuardRequest
+	124, // 104: mattermost.plugin.v2.CoreGatewayService.HasPermissionToFileAction:input_type -> mattermost.plugin.v2.HasPermissionToFileActionRequest
+	125, // 105: mattermost.plugin.v2.CoreGatewayService.HasPermissionToChannelAction:input_type -> mattermost.plugin.v2.HasPermissionToChannelActionRequest
+	69,  // 106: mattermost.plugin.v2.CoreGatewayService.GetTeam:input_type -> mattermost.plugin.v2.GetTeamRequest
+	71,  // 107: mattermost.plugin.v2.CoreGatewayService.GetTeamsForUser:input_type -> mattermost.plugin.v2.GetTeamsForUserRequest
+	73,  // 108: mattermost.plugin.v2.CoreGatewayService.HasPermissionToChannel:input_type -> mattermost.plugin.v2.HasPermissionToChannelRequest
+	74,  // 109: mattermost.plugin.v2.CoreGatewayService.HasPermissionToTeam:input_type -> mattermost.plugin.v2.HasPermissionToTeamRequest
+	76,  // 110: mattermost.plugin.v2.CoreGatewayService.EnsureBotUser:input_type -> mattermost.plugin.v2.EnsureBotUserRequest
+	78,  // 111: mattermost.plugin.v2.CoreGatewayService.SetProfileImage:input_type -> mattermost.plugin.v2.SetProfileImageRequest
+	79,  // 112: mattermost.plugin.v2.CoreGatewayService.PublishWebSocketEvent:input_type -> mattermost.plugin.v2.PublishWebSocketEventRequest
+	83,  // 113: mattermost.plugin.v2.CoreGatewayService.GetReactions:input_type -> mattermost.plugin.v2.GetReactionsRequest
+	84,  // 114: mattermost.plugin.v2.CoreGatewayService.AddReaction:input_type -> mattermost.plugin.v2.AddReactionRequest
+	21,  // 115: mattermost.plugin.v2.CoreGatewayService.ClusterListNodes:input_type -> mattermost.plugin.v2.EmptyRequest
+	12,  // 116: mattermost.plugin.v2.CoreGatewayService.BroadcastReplicaEvent:input_type -> mattermost.plugin.v2.ReplicaEvent
+	80,  // 117: mattermost.plugin.v2.CoreGatewayService.GetFileInfo:input_type -> mattermost.plugin.v2.GetFileInfoRequest
+	114, // 118: mattermost.plugin.v2.CoreGatewayService.GetFile:input_type -> mattermost.plugin.v2.GetFileRequest
+	81,  // 119: mattermost.plugin.v2.CoreGatewayService.UploadFile:input_type -> mattermost.plugin.v2.UploadFileRequest
+	37,  // 120: mattermost.plugin.v2.CoreGatewayService.FilesAttachToPost:input_type -> mattermost.plugin.v2.FilesAttachToPostRequest
+	126, // 121: mattermost.plugin.v2.CoreGatewayService.FilesWritePrefix:input_type -> mattermost.plugin.v2.FilesWritePrefixRequest
+	38,  // 122: mattermost.plugin.v2.CoreGatewayService.FilesReadContent:input_type -> mattermost.plugin.v2.FilesReadContentRequest
+	40,  // 123: mattermost.plugin.v2.CoreGatewayService.RegisterCommand:input_type -> mattermost.plugin.v2.CommandRegistration
+	41,  // 124: mattermost.plugin.v2.CoreGatewayService.UnregisterCommand:input_type -> mattermost.plugin.v2.CommandUnregistration
+	42,  // 125: mattermost.plugin.v2.CoreGatewayService.UpdateHookFilter:input_type -> mattermost.plugin.v2.UpdateHookFilterRequest
+	44,  // 126: mattermost.plugin.v2.CoreGatewayService.CacheGet:input_type -> mattermost.plugin.v2.CacheGetRequest
+	46,  // 127: mattermost.plugin.v2.CoreGatewayService.CacheSet:input_type -> mattermost.plugin.v2.CacheSetRequest
+	47,  // 128: mattermost.plugin.v2.CoreGatewayService.CacheDelete:input_type -> mattermost.plugin.v2.CacheDeleteRequest
+	48,  // 129: mattermost.plugin.v2.CoreGatewayService.CacheIncrWithTTL:input_type -> mattermost.plugin.v2.CacheIncrWithTTLRequest
+	87,  // 130: mattermost.plugin.v2.CoreGatewayService.KVGet:input_type -> mattermost.plugin.v2.KVGetRequest
+	89,  // 131: mattermost.plugin.v2.CoreGatewayService.KVSet:input_type -> mattermost.plugin.v2.KVSetRequest
+	90,  // 132: mattermost.plugin.v2.CoreGatewayService.KVCompareAndSet:input_type -> mattermost.plugin.v2.KVCompareAndSetRequest
+	92,  // 133: mattermost.plugin.v2.CoreGatewayService.KVDelete:input_type -> mattermost.plugin.v2.KVDeleteRequest
+	93,  // 134: mattermost.plugin.v2.CoreGatewayService.KVList:input_type -> mattermost.plugin.v2.KVListRequest
+	50,  // 135: mattermost.plugin.v2.CoreGatewayService.LeaseAcquire:input_type -> mattermost.plugin.v2.LeaseAcquireRequest
+	51,  // 136: mattermost.plugin.v2.CoreGatewayService.LeaseRenew:input_type -> mattermost.plugin.v2.LeaseRenewRequest
+	52,  // 137: mattermost.plugin.v2.CoreGatewayService.LeaseRelease:input_type -> mattermost.plugin.v2.LeaseReleaseRequest
+	54,  // 138: mattermost.plugin.v2.CoreGatewayService.RecordPostDeliveryToPlugins:input_type -> mattermost.plugin.v2.RecordPostDeliveryRequest
+	95,  // 139: mattermost.plugin.v2.CoreGatewayService.GetPropertyGroup:input_type -> mattermost.plugin.v2.GetPropertyGroupRequest
+	98,  // 140: mattermost.plugin.v2.CoreGatewayService.GetPropertyField:input_type -> mattermost.plugin.v2.GetPropertyFieldRequest
+	99,  // 141: mattermost.plugin.v2.CoreGatewayService.CreatePropertyField:input_type -> mattermost.plugin.v2.CreatePropertyFieldRequest
+	100, // 142: mattermost.plugin.v2.CoreGatewayService.UpdatePropertyField:input_type -> mattermost.plugin.v2.UpdatePropertyFieldRequest
+	101, // 143: mattermost.plugin.v2.CoreGatewayService.DeletePropertyField:input_type -> mattermost.plugin.v2.DeletePropertyFieldRequest
+	102, // 144: mattermost.plugin.v2.CoreGatewayService.SearchPropertyFields:input_type -> mattermost.plugin.v2.SearchPropertyFieldsRequest
+	104, // 145: mattermost.plugin.v2.CoreGatewayService.GetPropertyFieldOptions:input_type -> mattermost.plugin.v2.GetPropertyFieldOptionsRequest
+	107, // 146: mattermost.plugin.v2.CoreGatewayService.SearchPropertyValues:input_type -> mattermost.plugin.v2.SearchPropertyValuesRequest
+	109, // 147: mattermost.plugin.v2.CoreGatewayService.UpsertPropertyValue:input_type -> mattermost.plugin.v2.UpsertPropertyValueRequest
+	110, // 148: mattermost.plugin.v2.CoreGatewayService.UpsertPropertyValues:input_type -> mattermost.plugin.v2.UpsertPropertyValuesRequest
+	111, // 149: mattermost.plugin.v2.CoreGatewayService.DeletePropertyValue:input_type -> mattermost.plugin.v2.DeletePropertyValueRequest
+	136, // 150: mattermost.plugin.v2.BridgeService.Call:input_type -> mattermost.plugin.v2.BridgeCallRequest
+	21,  // 151: mattermost.plugin.v2.BridgeService.Implemented:input_type -> mattermost.plugin.v2.EmptyRequest
+	135, // 152: mattermost.plugin.v2.BridgeService.ServeHTTP:input_type -> mattermost.plugin.v2.HTTPStreamFrame
+	138, // 153: mattermost.plugin.v2.LegacyBridgeGatewayService.CallLegacyAPI:input_type -> mattermost.plugin.v2.LegacyCallRequest
+	135, // 154: mattermost.plugin.v2.LegacyBridgeGatewayService.RelayPluginHTTP:input_type -> mattermost.plugin.v2.HTTPStreamFrame
+	3,   // 155: mattermost.plugin.v2.PluginHooksService.MessageWillBePosted:output_type -> mattermost.plugin.v2.MessageHookResponse
+	3,   // 156: mattermost.plugin.v2.PluginHooksService.MessageWillBeUpdated:output_type -> mattermost.plugin.v2.MessageHookResponse
+	4,   // 157: mattermost.plugin.v2.PluginHooksService.ValidateMessage:output_type -> mattermost.plugin.v2.ValidationResponse
+	6,   // 158: mattermost.plugin.v2.PluginHooksService.ExecuteCommand:output_type -> mattermost.plugin.v2.ExecuteCommandResponse
+	8,   // 159: mattermost.plugin.v2.PluginHooksService.EntityLookup:output_type -> mattermost.plugin.v2.EntityLookupResponse
+	9,   // 160: mattermost.plugin.v2.PluginHooksService.FileWillBeUploaded:output_type -> mattermost.plugin.v2.FileUploadChunk
+	11,  // 161: mattermost.plugin.v2.PluginHooksService.DeliverEvent:output_type -> mattermost.plugin.v2.DeliverEventResponse
+	13,  // 162: mattermost.plugin.v2.PluginHooksService.ReceiveReplicaEvent:output_type -> mattermost.plugin.v2.ReplicaEventAck
+	15,  // 163: mattermost.plugin.v2.PluginHooksService.OnConfigurationChange:output_type -> mattermost.plugin.v2.LifecycleResponse
+	15,  // 164: mattermost.plugin.v2.PluginHooksService.OnInstall:output_type -> mattermost.plugin.v2.LifecycleResponse
+	15,  // 165: mattermost.plugin.v2.PluginHooksService.OnClusterDisable:output_type -> mattermost.plugin.v2.LifecycleResponse
+	18,  // 166: mattermost.plugin.v2.PluginHooksService.ChannelWillBeArchived:output_type -> mattermost.plugin.v2.ChannelHookResponse
+	18,  // 167: mattermost.plugin.v2.PluginHooksService.ChannelWillBeRestored:output_type -> mattermost.plugin.v2.ChannelHookResponse
+	22,  // 168: mattermost.plugin.v2.PluginHooksService.PropertyValuesHaveBeenUpdated:output_type -> mattermost.plugin.v2.EmptyResponse
+	20,  // 169: mattermost.plugin.v2.PluginHooksService.GenerateSupportData:output_type -> mattermost.plugin.v2.SupportDataResponse
+	22,  // 170: mattermost.plugin.v2.PluginHooksService.MessageHasBeenPosted:output_type -> mattermost.plugin.v2.EmptyResponse
+	22,  // 171: mattermost.plugin.v2.PluginHooksService.MessageHasBeenUpdated:output_type -> mattermost.plugin.v2.EmptyResponse
+	15,  // 172: mattermost.plugin.v2.PluginHooksService.OnDeactivate:output_type -> mattermost.plugin.v2.LifecycleResponse
+	128, // 173: mattermost.plugin.v2.PluginHooksService.GetImplemented:output_type -> mattermost.plugin.v2.ImplementedResponse
+	130, // 174: mattermost.plugin.v2.PluginHooksService.InvokeRawHook:output_type -> mattermost.plugin.v2.RawHookResponse
+	135, // 175: mattermost.plugin.v2.PluginHooksService.ServeHTTP:output_type -> mattermost.plugin.v2.HTTPStreamFrame
+	24,  // 176: mattermost.plugin.v2.CoreGatewayService.RegisterReplica:output_type -> mattermost.plugin.v2.RegisterReplicaResponse
+	26,  // 177: mattermost.plugin.v2.CoreGatewayService.GetOwnPluginConfig:output_type -> mattermost.plugin.v2.GetOwnPluginConfigResponse
+	55,  // 178: mattermost.plugin.v2.CoreGatewayService.GetConfig:output_type -> mattermost.plugin.v2.SiteConfigResponse
+	22,  // 179: mattermost.plugin.v2.CoreGatewayService.SavePluginConfig:output_type -> mattermost.plugin.v2.EmptyResponse
+	117, // 180: mattermost.plugin.v2.CoreGatewayService.GetLicense:output_type -> mattermost.plugin.v2.LicenseResponse
+	118, // 181: mattermost.plugin.v2.CoreGatewayService.GetServerVersion:output_type -> mattermost.plugin.v2.ServerVersionResponse
+	29,  // 182: mattermost.plugin.v2.CoreGatewayService.GetPost:output_type -> mattermost.plugin.v2.PostResponse
+	29,  // 183: mattermost.plugin.v2.CoreGatewayService.CreatePost:output_type -> mattermost.plugin.v2.PostResponse
+	29,  // 184: mattermost.plugin.v2.CoreGatewayService.UpdatePost:output_type -> mattermost.plugin.v2.PostResponse
+	22,  // 185: mattermost.plugin.v2.CoreGatewayService.DeletePost:output_type -> mattermost.plugin.v2.EmptyResponse
+	31,  // 186: mattermost.plugin.v2.CoreGatewayService.GetPostsSince:output_type -> mattermost.plugin.v2.PostsListResponse
+	31,  // 187: mattermost.plugin.v2.CoreGatewayService.GetPostThread:output_type -> mattermost.plugin.v2.PostsListResponse
+	31,  // 188: mattermost.plugin.v2.CoreGatewayService.GetPostsForChannel:output_type -> mattermost.plugin.v2.PostsListResponse
+	29,  // 189: mattermost.plugin.v2.CoreGatewayService.SendEphemeralPost:output_type -> mattermost.plugin.v2.PostResponse
+	31,  // 190: mattermost.plugin.v2.CoreGatewayService.PostsQueryByProp:output_type -> mattermost.plugin.v2.PostsListResponse
+	63,  // 191: mattermost.plugin.v2.CoreGatewayService.GetChannel:output_type -> mattermost.plugin.v2.ChannelResponse
+	65,  // 192: mattermost.plugin.v2.CoreGatewayService.GetChannelMember:output_type -> mattermost.plugin.v2.ChannelMemberResponse
+	63,  // 193: mattermost.plugin.v2.CoreGatewayService.GetDirectChannel:output_type -> mattermost.plugin.v2.ChannelResponse
+	68,  // 194: mattermost.plugin.v2.CoreGatewayService.GetChannelsForTeamForUser:output_type -> mattermost.plugin.v2.ChannelsListResponse
+	33,  // 195: mattermost.plugin.v2.CoreGatewayService.ChannelsGetAdmins:output_type -> mattermost.plugin.v2.UserIDsResponse
+	35,  // 196: mattermost.plugin.v2.CoreGatewayService.ChannelsGetSchemeRoles:output_type -> mattermost.plugin.v2.SchemeRolesResponse
+	61,  // 197: mattermost.plugin.v2.CoreGatewayService.GetUser:output_type -> mattermost.plugin.v2.UserResponse
+	61,  // 198: mattermost.plugin.v2.CoreGatewayService.GetUserByUsername:output_type -> mattermost.plugin.v2.UserResponse
+	61,  // 199: mattermost.plugin.v2.CoreGatewayService.UpdateUser:output_type -> mattermost.plugin.v2.UserResponse
+	22,  // 200: mattermost.plugin.v2.CoreGatewayService.OpenInteractiveDialog:output_type -> mattermost.plugin.v2.EmptyResponse
+	22,  // 201: mattermost.plugin.v2.CoreGatewayService.LogAuditRec:output_type -> mattermost.plugin.v2.EmptyResponse
+	22,  // 202: mattermost.plugin.v2.CoreGatewayService.RegisterChannelGuard:output_type -> mattermost.plugin.v2.EmptyResponse
+	22,  // 203: mattermost.plugin.v2.CoreGatewayService.UnregisterChannelGuard:output_type -> mattermost.plugin.v2.EmptyResponse
+	75,  // 204: mattermost.plugin.v2.CoreGatewayService.HasPermissionToFileAction:output_type -> mattermost.plugin.v2.PermissionResponse
+	75,  // 205: mattermost.plugin.v2.CoreGatewayService.HasPermissionToChannelAction:output_type -> mattermost.plugin.v2.PermissionResponse
+	70,  // 206: mattermost.plugin.v2.CoreGatewayService.GetTeam:output_type -> mattermost.plugin.v2.TeamResponse
+	72,  // 207: mattermost.plugin.v2.CoreGatewayService.GetTeamsForUser:output_type -> mattermost.plugin.v2.TeamsListResponse
+	75,  // 208: mattermost.plugin.v2.CoreGatewayService.HasPermissionToChannel:output_type -> mattermost.plugin.v2.PermissionResponse
+	75,  // 209: mattermost.plugin.v2.CoreGatewayService.HasPermissionToTeam:output_type -> mattermost.plugin.v2.PermissionResponse
+	77,  // 210: mattermost.plugin.v2.CoreGatewayService.EnsureBotUser:output_type -> mattermost.plugin.v2.EnsureBotUserResponse
+	22,  // 211: mattermost.plugin.v2.CoreGatewayService.SetProfileImage:output_type -> mattermost.plugin.v2.EmptyResponse
+	22,  // 212: mattermost.plugin.v2.CoreGatewayService.PublishWebSocketEvent:output_type -> mattermost.plugin.v2.EmptyResponse
+	86,  // 213: mattermost.plugin.v2.CoreGatewayService.GetReactions:output_type -> mattermost.plugin.v2.ReactionsListResponse
+	85,  // 214: mattermost.plugin.v2.CoreGatewayService.AddReaction:output_type -> mattermost.plugin.v2.ReactionResponse
+	36,  // 215: mattermost.plugin.v2.CoreGatewayService.ClusterListNodes:output_type -> mattermost.plugin.v2.ClusterNodesResponse
+	13,  // 216: mattermost.plugin.v2.CoreGatewayService.BroadcastReplicaEvent:output_type -> mattermost.plugin.v2.ReplicaEventAck
+	82,  // 217: mattermost.plugin.v2.CoreGatewayService.GetFileInfo:output_type -> mattermost.plugin.v2.FileInfoResponse
+	115, // 218: mattermost.plugin.v2.CoreGatewayService.GetFile:output_type -> mattermost.plugin.v2.GetFileResponse
+	82,  // 219: mattermost.plugin.v2.CoreGatewayService.UploadFile:output_type -> mattermost.plugin.v2.FileInfoResponse
+	22,  // 220: mattermost.plugin.v2.CoreGatewayService.FilesAttachToPost:output_type -> mattermost.plugin.v2.EmptyResponse
+	127, // 221: mattermost.plugin.v2.CoreGatewayService.FilesWritePrefix:output_type -> mattermost.plugin.v2.FilesWritePrefixResponse
+	39,  // 222: mattermost.plugin.v2.CoreGatewayService.FilesReadContent:output_type -> mattermost.plugin.v2.FileContentChunk
+	22,  // 223: mattermost.plugin.v2.CoreGatewayService.RegisterCommand:output_type -> mattermost.plugin.v2.EmptyResponse
+	22,  // 224: mattermost.plugin.v2.CoreGatewayService.UnregisterCommand:output_type -> mattermost.plugin.v2.EmptyResponse
+	43,  // 225: mattermost.plugin.v2.CoreGatewayService.UpdateHookFilter:output_type -> mattermost.plugin.v2.UpdateHookFilterResponse
+	45,  // 226: mattermost.plugin.v2.CoreGatewayService.CacheGet:output_type -> mattermost.plugin.v2.CacheGetResponse
+	22,  // 227: mattermost.plugin.v2.CoreGatewayService.CacheSet:output_type -> mattermost.plugin.v2.EmptyResponse
+	22,  // 228: mattermost.plugin.v2.CoreGatewayService.CacheDelete:output_type -> mattermost.plugin.v2.EmptyResponse
+	49,  // 229: mattermost.plugin.v2.CoreGatewayService.CacheIncrWithTTL:output_type -> mattermost.plugin.v2.CacheIncrWithTTLResponse
+	88,  // 230: mattermost.plugin.v2.CoreGatewayService.KVGet:output_type -> mattermost.plugin.v2.KVGetResponse
+	22,  // 231: mattermost.plugin.v2.CoreGatewayService.KVSet:output_type -> mattermost.plugin.v2.EmptyResponse
+	91,  // 232: mattermost.plugin.v2.CoreGatewayService.KVCompareAndSet:output_type -> mattermost.plugin.v2.KVCompareAndSetResponse
+	22,  // 233: mattermost.plugin.v2.CoreGatewayService.KVDelete:output_type -> mattermost.plugin.v2.EmptyResponse
+	94,  // 234: mattermost.plugin.v2.CoreGatewayService.KVList:output_type -> mattermost.plugin.v2.KVListResponse
+	53,  // 235: mattermost.plugin.v2.CoreGatewayService.LeaseAcquire:output_type -> mattermost.plugin.v2.LeaseResponse
+	53,  // 236: mattermost.plugin.v2.CoreGatewayService.LeaseRenew:output_type -> mattermost.plugin.v2.LeaseResponse
+	22,  // 237: mattermost.plugin.v2.CoreGatewayService.LeaseRelease:output_type -> mattermost.plugin.v2.EmptyResponse
+	22,  // 238: mattermost.plugin.v2.CoreGatewayService.RecordPostDeliveryToPlugins:output_type -> mattermost.plugin.v2.EmptyResponse
+	96,  // 239: mattermost.plugin.v2.CoreGatewayService.GetPropertyGroup:output_type -> mattermost.plugin.v2.PropertyGroupResponse
+	97,  // 240: mattermost.plugin.v2.CoreGatewayService.GetPropertyField:output_type -> mattermost.plugin.v2.PropertyFieldResponse
+	97,  // 241: mattermost.plugin.v2.CoreGatewayService.CreatePropertyField:output_type -> mattermost.plugin.v2.PropertyFieldResponse
+	97,  // 242: mattermost.plugin.v2.CoreGatewayService.UpdatePropertyField:output_type -> mattermost.plugin.v2.PropertyFieldResponse
+	22,  // 243: mattermost.plugin.v2.CoreGatewayService.DeletePropertyField:output_type -> mattermost.plugin.v2.EmptyResponse
+	103, // 244: mattermost.plugin.v2.CoreGatewayService.SearchPropertyFields:output_type -> mattermost.plugin.v2.PropertyFieldsListResponse
+	105, // 245: mattermost.plugin.v2.CoreGatewayService.GetPropertyFieldOptions:output_type -> mattermost.plugin.v2.PropertyFieldOptionsResponse
+	108, // 246: mattermost.plugin.v2.CoreGatewayService.SearchPropertyValues:output_type -> mattermost.plugin.v2.PropertyValuesListResponse
+	106, // 247: mattermost.plugin.v2.CoreGatewayService.UpsertPropertyValue:output_type -> mattermost.plugin.v2.PropertyValueResponse
+	108, // 248: mattermost.plugin.v2.CoreGatewayService.UpsertPropertyValues:output_type -> mattermost.plugin.v2.PropertyValuesListResponse
+	22,  // 249: mattermost.plugin.v2.CoreGatewayService.DeletePropertyValue:output_type -> mattermost.plugin.v2.EmptyResponse
+	137, // 250: mattermost.plugin.v2.BridgeService.Call:output_type -> mattermost.plugin.v2.BridgeCallResponse
+	128, // 251: mattermost.plugin.v2.BridgeService.Implemented:output_type -> mattermost.plugin.v2.ImplementedResponse
+	135, // 252: mattermost.plugin.v2.BridgeService.ServeHTTP:output_type -> mattermost.plugin.v2.HTTPStreamFrame
+	139, // 253: mattermost.plugin.v2.LegacyBridgeGatewayService.CallLegacyAPI:output_type -> mattermost.plugin.v2.LegacyCallResponse
+	135, // 254: mattermost.plugin.v2.LegacyBridgeGatewayService.RelayPluginHTTP:output_type -> mattermost.plugin.v2.HTTPStreamFrame
+	155, // [155:255] is the sub-list for method output_type
+	55,  // [55:155] is the sub-list for method input_type
+	55,  // [55:55] is the sub-list for extension type_name
+	54,  // [54:55] is the sub-list for extension extendee
+	0,   // [0:54] is the sub-list for field type_name
 }
 
 func init() { file_plugin_v2_proto_init() }
@@ -8997,15 +9927,22 @@ func file_plugin_v2_proto_init() {
 	if File_plugin_v2_proto != nil {
 		return
 	}
+	file_plugin_v2_proto_msgTypes[135].OneofWrappers = []any{
+		(*HTTPStreamFrame_RequestHead)(nil),
+		(*HTTPStreamFrame_ResponseHead)(nil),
+		(*HTTPStreamFrame_Data)(nil),
+		(*HTTPStreamFrame_Flush)(nil),
+		(*HTTPStreamFrame_Trailers)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plugin_v2_proto_rawDesc), len(file_plugin_v2_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   137,
+			NumMessages:   153,
 			NumExtensions: 1,
-			NumServices:   2,
+			NumServices:   4,
 		},
 		GoTypes:           file_plugin_v2_proto_goTypes,
 		DependencyIndexes: file_plugin_v2_proto_depIdxs,

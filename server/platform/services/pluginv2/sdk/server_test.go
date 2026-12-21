@@ -106,6 +106,7 @@ func TestServer_Probes_Metrics_OnConfigBeforeActivate_ServeHTTP_AndDrain(t *test
 
 	// 4. Mode 3 UDS ServeHTTP proxy envelope AND direct UDS HTTP routing both work.
 	cli := NewUDSClient(udsPath)
+	defer func() { _ = cli.Close() }()
 	envResp, err := cli.ProxyHTTP(context.Background(), &HTTPProxyRequest{
 		Method:    http.MethodGet,
 		Path:      "/api/v1/settings",

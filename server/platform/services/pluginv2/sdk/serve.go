@@ -4,30 +4,37 @@
 package sdk
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"crypto/tls"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
-	"net/http/httptest"
-	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/health"
+	"google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/status"
+
+	pb "github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk/proto/v2"
 )
 
 const (
 	MaxUDSSocketPathBytes = 107 // Linux sockaddr_un.sun_path is 108 bytes incl. NUL (GC5 #3).
 	ServeHTTPHookMethod   = "ServeHTTP"
+	maxGRPCMsgSize        = 64 << 20 // 64 MiB
 )
 
 var ErrSocketPathTooLong = errors.New("sdk: UDS socket path must be < 108 bytes")
@@ -37,10 +44,10 @@ type ServerTLSProvider interface {
 	ServerTLSConfig() *tls.Config
 }
 
-// HookHandler processes an inbound v2 hook invocation and honors ctx cancellation on deadline.
+// HookHandler processes an inbound v2 raw hook invocation and honors ctx cancellation on deadline.
 type HookHandler func(ctx context.Context, method string, payload []byte) ([]byte, error)
 
-// HTTPProxyRequest is the Mode 3 UDS ServeHTTP proxy envelope sent over /v2/hook/ServeHTTP.
+// HTTPProxyRequest is a convenience request struct for ProxyHTTP.
 type HTTPProxyRequest struct {
 	Method     string              `json:"method"`
 	Path       string              `json:"path"`
@@ -53,7 +60,7 @@ type HTTPProxyRequest struct {
 	RemoteAddr string              `json:"remote_addr,omitempty"`
 }
 
-// HTTPProxyResponse is the Mode 3 UDS ServeHTTP proxy envelope returned from /v2/hook/ServeHTTP.
+// HTTPProxyResponse is a convenience response struct returned from ProxyHTTP.
 type HTTPProxyResponse struct {
 	StatusCode int                 `json:"status_code"`
 	Headers    map[string][]string `json:"headers,omitempty"`
@@ -63,8 +70,7 @@ type HTTPProxyResponse struct {
 // ServerOption configures optional capabilities on sdk.Server.
 type ServerOption func(*Server)
 
-// WithHTTPHandler mounts the plugin's ServeHTTP handler on "/" (for Mode 4 mTLS & direct UDS)
-// and automatically serves Mode 3 UDS HTTP proxy envelopes on /v2/hook/ServeHTTP.
+// WithHTTPHandler mounts the plugin's ServeHTTP handler for gRPC bidi-streaming ServeHTTP.
 func WithHTTPHandler(h http.Handler) ServerOption {
 	return func(s *Server) {
 		s.httpHandler = h
@@ -86,32 +92,53 @@ func WithOnConfigurationChange(fn func(ctx context.Context) error) ServerOption 
 	}
 }
 
-// WithOnActivate registers the plugin's activation hook; /readyz remains 503 until Activate succeeds.
+// WithOnActivate registers the plugin's activation hook; /readyz and gRPC health remain
+// NOT_SERVING until Activate succeeds.
 func WithOnActivate(fn func(ctx context.Context) error) ServerOption {
 	return func(s *Server) {
 		s.onActivate = fn
 	}
 }
 
-// Server is the dual-mode Plugin v2 Go SDK server: the exact same binary serves over
-// Linux UDS (Mode 3) and Kubernetes :8443 mTLS (Mode 4) (GC5 #1), with optional :9090
-// probes/metrics, ServeHTTP routing + Mode 3 proxy envelope, OnConfigurationChange-before-OnActivate,
-// and graceful Drain() semantics.
+// Server is the dual-mode Plugin v2 Go SDK gRPC server: the exact same binary serves
+// protobuf/gRPC over a single Linux UDS (Mode 3) or Kubernetes :8443 mTLS (Mode 4) listener,
+// with a separate plaintext :9090 HTTP server for K8s probes/metrics, streaming ServeHTTP
+// over gRPC, OnConfigurationChange-before-OnActivate, and graceful Drain() semantics.
 type Server struct {
 	handler        HookHandler
 	hooksMu        sync.RWMutex
-	hooks          map[string]HookHandler
+	rawHooks       map[string]HookHandler
 	httpHandler    http.Handler
 	metricsHandler http.Handler
 	onConfigChange func(ctx context.Context) error
 	onActivate     func(ctx context.Context) error
+
+	// Direct typed hook callbacks (zero JSON marshaling on the gRPC wire path).
+	onMessageWillBePosted           func(context.Context, *MessageHookRequest) (*MessageHookResponse, error)
+	onMessageWillBeUpdated          func(context.Context, *MessageHookRequest) (*MessageHookResponse, error)
+	onMessageHasBeenPosted          func(context.Context, *MessageHookRequest) error
+	onMessageHasBeenUpdated         func(context.Context, *MessageHookRequest) error
+	onValidateMessage               func(context.Context, *MessageHookRequest) (*ValidationResponse, error)
+	onExecuteCommand                func(context.Context, *ExecuteCommandRequest) (*ExecuteCommandResponse, error)
+	onEntityLookup                  func(context.Context, *EntityLookupRequest) (*EntityLookupResponse, error)
+	onDeliverEvent                  func(context.Context, *DeliverEventRequest) (*DeliverEventResponse, error)
+	onReceiveReplicaEvent           func(context.Context, *ReplicaEvent) error
+	onChannelWillBeArchived         func(context.Context, *ChannelHookRequest) (*ChannelHookResponse, error)
+	onChannelWillBeRestored         func(context.Context, *ChannelHookRequest) (*ChannelHookResponse, error)
+	onPropertyValuesHaveBeenUpdated func(context.Context, *PropertyValuesUpdatedRequest) error
+	onGenerateSupportData           func(context.Context) (*SupportDataResponse, error)
+	onInstall                       func(context.Context, *LifecycleRequest) error
+	onClusterDisable                func(context.Context, *LifecycleRequest) error
+	onDeactivate                    func(context.Context) error
 
 	ready      atomic.Bool
 	draining   atomic.Bool
 	inFlight   atomic.Int64
 	totalCalls atomic.Int64
 
-	srv       *http.Server
+	srvMu     sync.Mutex
+	grpcSrv   *grpc.Server
+	healthSrv *health.Server
 	ln        net.Listener
 	probeSrv  *http.Server
 	probeLn   net.Listener
@@ -120,116 +147,82 @@ type Server struct {
 
 func NewServer(handler HookHandler, opts ...ServerOption) *Server {
 	s := &Server{
-		handler: handler,
-		hooks:   make(map[string]HookHandler),
+		handler:   handler,
+		rawHooks:  make(map[string]HookHandler),
+		healthSrv: health.NewServer(),
 	}
+	s.healthSrv.SetServingStatus("", grpc_health_v1.HealthCheckResponse_NOT_SERVING)
+	s.healthSrv.SetServingStatus(pb.PluginHooksService_ServiceDesc.ServiceName, grpc_health_v1.HealthCheckResponse_NOT_SERVING)
 	for _, opt := range opts {
 		if opt != nil {
 			opt(s)
 		}
 	}
-
-	mux := http.NewServeMux()
-	mux.HandleFunc("/v2/hook/", s.handleHook)
-	mux.HandleFunc("/v2/implemented", s.handleImplemented)
-	mux.HandleFunc("/livez", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("ok\n"))
-	})
-	mux.HandleFunc("/readyz", func(w http.ResponseWriter, _ *http.Request) {
-		if s.ready.Load() && !s.draining.Load() {
-			w.WriteHeader(http.StatusOK)
-			_, _ = w.Write([]byte("ready\n"))
-			return
-		}
-		http.Error(w, "not ready", http.StatusServiceUnavailable)
-	})
-	mux.HandleFunc("/", s.handleDirectHTTP)
-
-	s.srv = &http.Server{
-		Handler:           mux,
-		ReadHeaderTimeout: 10 * time.Second,
-	}
 	return s
 }
 
-func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
-	if s.draining.Load() {
-		http.Error(w, "server draining", http.StatusServiceUnavailable)
-		return
+func (s *Server) buildGRPCServer(extraOpts ...grpc.ServerOption) *grpc.Server {
+	opts := []grpc.ServerOption{
+		grpc.MaxRecvMsgSize(maxGRPCMsgSize),
+		grpc.MaxSendMsgSize(maxGRPCMsgSize),
+		grpc.UnaryInterceptor(s.unaryInterceptor),
+		grpc.StreamInterceptor(s.streamInterceptor),
 	}
-	s.inFlight.Add(1)
-	s.totalCalls.Add(1)
-	defer s.inFlight.Add(-1)
-
-	method := r.URL.Path[len("/v2/hook/"):]
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-
-	s.hooksMu.RLock()
-	httpH := s.httpHandler
-	typedHandler := s.hooks[method]
-	onConfigChange := s.onConfigChange
-	s.hooksMu.RUnlock()
-
-	if method == ServeHTTPHookMethod && httpH != nil {
-		s.handleServeHTTPEnvelope(w, r, body, httpH)
-		return
-	}
-
-	if method == HookOnConfigurationChange && typedHandler == nil && onConfigChange != nil {
-		if err := onConfigChange(r.Context()); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("{}"))
-		return
-	}
-
-	fn := typedHandler
-	if fn == nil {
-		fn = s.handler
-	}
-	if fn == nil {
-		http.Error(w, fmt.Sprintf("hook %q not implemented", method), http.StatusNotImplemented)
-		return
-	}
-	out, err := fn(r.Context(), method, body)
-	if err != nil {
-		status := http.StatusInternalServerError
-		var badReq *badRequestError
-		if errors.As(err, &badReq) {
-			status = http.StatusBadRequest
-		} else if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
-			status = http.StatusGatewayTimeout
-		}
-		http.Error(w, err.Error(), status)
-		return
-	}
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(out)
+	opts = append(opts, extraOpts...)
+	gs := grpc.NewServer(opts...)
+	pb.RegisterPluginHooksServiceServer(gs, &grpcHooksAdapter{s: s})
+	grpc_health_v1.RegisterHealthServer(gs, s.healthSrv)
+	return gs
 }
 
-func (s *Server) handleDirectHTTP(w http.ResponseWriter, r *http.Request) {
-	s.hooksMu.RLock()
-	httpH := s.httpHandler
-	s.hooksMu.RUnlock()
-	if httpH == nil {
-		http.NotFound(w, r)
-		return
+func isHealthMethod(fullMethod string) bool {
+	return strings.HasPrefix(fullMethod, "/grpc.health.v1.Health/")
+}
+
+func (s *Server) unaryInterceptor(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+	if isHealthMethod(info.FullMethod) {
+		return handler(ctx, req)
 	}
 	if s.draining.Load() {
-		http.Error(w, "server draining", http.StatusServiceUnavailable)
-		return
+		return nil, status.Error(codes.Unavailable, "server draining")
 	}
 	s.inFlight.Add(1)
 	s.totalCalls.Add(1)
 	defer s.inFlight.Add(-1)
-	httpH.ServeHTTP(w, r)
+	return handler(ctx, req)
+}
+
+func (s *Server) streamInterceptor(srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+	if isHealthMethod(info.FullMethod) {
+		return handler(srv, ss)
+	}
+	if s.draining.Load() {
+		return status.Error(codes.Unavailable, "server draining")
+	}
+	s.inFlight.Add(1)
+	s.totalCalls.Add(1)
+	defer s.inFlight.Add(-1)
+	return handler(srv, ss)
+}
+
+func hookErrorToStatus(err error) error {
+	if err == nil {
+		return nil
+	}
+	if _, ok := status.FromError(err); ok {
+		return err
+	}
+	var badReq *badRequestError
+	if errors.As(err, &badReq) {
+		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return status.Error(codes.DeadlineExceeded, err.Error())
+	}
+	if errors.Is(err, context.Canceled) {
+		return status.Error(codes.Canceled, err.Error())
+	}
+	return status.Error(codes.Internal, err.Error())
 }
 
 // ImplementedHooks returns the sorted list of hook names registered on this Server.
@@ -237,9 +230,57 @@ func (s *Server) ImplementedHooks() []string {
 	s.hooksMu.RLock()
 	defer s.hooksMu.RUnlock()
 
-	seen := make(map[string]struct{}, len(s.hooks)+3)
-	for name := range s.hooks {
+	seen := make(map[string]struct{}, len(s.rawHooks)+16)
+	for name := range s.rawHooks {
 		seen[name] = struct{}{}
+	}
+	if s.onMessageWillBePosted != nil {
+		seen[HookMessageWillBePosted] = struct{}{}
+	}
+	if s.onMessageWillBeUpdated != nil {
+		seen[HookMessageWillBeUpdated] = struct{}{}
+	}
+	if s.onMessageHasBeenPosted != nil {
+		seen[HookMessageHasBeenPosted] = struct{}{}
+	}
+	if s.onMessageHasBeenUpdated != nil {
+		seen[HookMessageHasBeenUpdated] = struct{}{}
+	}
+	if s.onValidateMessage != nil {
+		seen[HookValidateMessage] = struct{}{}
+	}
+	if s.onExecuteCommand != nil {
+		seen[HookExecuteCommand] = struct{}{}
+	}
+	if s.onEntityLookup != nil {
+		seen[HookEntityLookup] = struct{}{}
+	}
+	if s.onDeliverEvent != nil {
+		seen[HookDeliverEvent] = struct{}{}
+	}
+	if s.onReceiveReplicaEvent != nil {
+		seen[HookReceiveReplicaEvent] = struct{}{}
+	}
+	if s.onChannelWillBeArchived != nil {
+		seen[HookChannelWillBeArchived] = struct{}{}
+	}
+	if s.onChannelWillBeRestored != nil {
+		seen[HookChannelWillBeRestored] = struct{}{}
+	}
+	if s.onPropertyValuesHaveBeenUpdated != nil {
+		seen[HookPropertyValuesHaveBeenUpdated] = struct{}{}
+	}
+	if s.onGenerateSupportData != nil {
+		seen[HookGenerateSupportData] = struct{}{}
+	}
+	if s.onInstall != nil {
+		seen[HookOnInstall] = struct{}{}
+	}
+	if s.onClusterDisable != nil {
+		seen[HookOnClusterDisable] = struct{}{}
+	}
+	if s.onDeactivate != nil {
+		seen[HookOnDeactivate] = struct{}{}
 	}
 	if s.httpHandler != nil {
 		seen[ServeHTTPHookMethod] = struct{}{}
@@ -256,72 +297,6 @@ func (s *Server) ImplementedHooks() []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-func (s *Server) handleImplemented(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	_ = json.NewEncoder(w).Encode(struct {
-		Hooks []string `json:"hooks"`
-	}{Hooks: s.ImplementedHooks()})
-}
-
-func (s *Server) handleServeHTTPEnvelope(w http.ResponseWriter, r *http.Request, payload []byte, httpH http.Handler) {
-	var envReq HTTPProxyRequest
-	if err := json.Unmarshal(payload, &envReq); err != nil {
-		http.Error(w, fmt.Sprintf("decode ServeHTTP envelope: %v", err), http.StatusBadRequest)
-		return
-	}
-	method := envReq.Method
-	if method == "" {
-		method = http.MethodGet
-	}
-	target := envReq.Path
-	if target == "" {
-		target = "/"
-	}
-	if envReq.RawQuery != "" {
-		target += "?" + envReq.RawQuery
-	}
-
-	httpReq, err := http.NewRequestWithContext(r.Context(), method, target, bytes.NewReader(envReq.Body))
-	if err != nil {
-		http.Error(w, fmt.Sprintf("build proxied request: %v", err), http.StatusBadRequest)
-		return
-	}
-	for k, vals := range envReq.Headers {
-		for _, v := range vals {
-			httpReq.Header.Add(k, v)
-		}
-	}
-	if envReq.UserID != "" {
-		httpReq.Header.Set("Mattermost-User-Id", envReq.UserID)
-	}
-	if envReq.SessionID != "" {
-		httpReq.Header.Set("X-Session-Id", envReq.SessionID)
-	}
-	if envReq.RequestID != "" {
-		httpReq.Header.Set("X-Request-Id", envReq.RequestID)
-	}
-	if envReq.RemoteAddr != "" {
-		httpReq.RemoteAddr = envReq.RemoteAddr
-	}
-
-	rec := httptest.NewRecorder()
-	httpH.ServeHTTP(rec, httpReq)
-
-	res := rec.Result()
-	defer res.Body.Close()
-	respBody, _ := io.ReadAll(res.Body)
-
-	envResp := HTTPProxyResponse{
-		StatusCode: res.StatusCode,
-		Headers:    res.Header,
-		Body:       respBody,
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	_ = json.NewEncoder(w).Encode(&envResp)
 }
 
 // StartProbeServer binds the plaintext :9090 probe/metrics listener serving
@@ -367,17 +342,22 @@ func (s *Server) StartProbeServer(addr string) (string, error) {
 			readyVal, s.inFlight.Load(), s.totalCalls.Load())
 	})
 
+	s.srvMu.Lock()
 	s.probeLn = ln
 	s.probeSrv = &http.Server{
 		Handler:           probeMux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
-	go func() { _ = s.probeSrv.Serve(ln) }()
+	ps := s.probeSrv
+	s.srvMu.Unlock()
+	go func() { _ = ps.Serve(ln) }()
 	return ln.Addr().String(), nil
 }
 
 // ProbeAddr returns the bound address of the probe server, or "" if not started.
 func (s *Server) ProbeAddr() string {
+	s.srvMu.Lock()
+	defer s.srvMu.Unlock()
 	if s.probeLn == nil {
 		return ""
 	}
@@ -385,7 +365,7 @@ func (s *Server) ProbeAddr() string {
 }
 
 // Activate invokes OnConfigurationChange (if configured) BEFORE OnActivate (if configured),
-// flipping /readyz to 200 OK only when both succeed and the server is not draining.
+// flipping /readyz and gRPC health to SERVING only when both succeed and the server is not draining.
 func (s *Server) Activate(ctx context.Context) error {
 	s.hooksMu.RLock()
 	onConfigChange := s.onConfigChange
@@ -404,39 +384,44 @@ func (s *Server) Activate(ctx context.Context) error {
 	}
 	if !s.draining.Load() {
 		s.ready.Store(true)
+		s.healthSrv.SetServingStatus("", grpc_health_v1.HealthCheckResponse_SERVING)
+		s.healthSrv.SetServingStatus(pb.PluginHooksService_ServiceDesc.ServiceName, grpc_health_v1.HealthCheckResponse_SERVING)
 	}
 	return nil
 }
 
-// Drain implements graceful SIGTERM shutdown: flips /readyz -> 503, rejects new calls with 503,
-// waits for in-flight hook/HTTP calls to finish (bounded by ctx), and shuts down listeners
-// WITHOUT invoking OnDeactivate.
+// Drain implements graceful SIGTERM shutdown: flips /readyz and gRPC health to NOT_SERVING,
+// rejects new calls with codes.Unavailable, waits for in-flight RPCs/streams to finish
+// (bounded by ctx), and shuts down listeners WITHOUT invoking OnDeactivate.
 func (s *Server) Drain(ctx context.Context) error {
 	var err error
 	s.drainOnce.Do(func() {
 		s.draining.Store(true)
 		s.ready.Store(false)
-		if s.srv != nil {
-			s.srv.SetKeepAlivesEnabled(false)
-			if s.ln != nil {
-				_ = s.ln.Close()
+		s.healthSrv.SetServingStatus("", grpc_health_v1.HealthCheckResponse_NOT_SERVING)
+		s.healthSrv.SetServingStatus(pb.PluginHooksService_ServiceDesc.ServiceName, grpc_health_v1.HealthCheckResponse_NOT_SERVING)
+
+		s.srvMu.Lock()
+		gs := s.grpcSrv
+		ps := s.probeSrv
+		s.srvMu.Unlock()
+
+		if gs != nil {
+			stopped := make(chan struct{})
+			go func() {
+				gs.GracefulStop()
+				close(stopped)
+			}()
+			select {
+			case <-stopped:
+			case <-ctx.Done():
+				gs.Stop()
+				<-stopped
+				err = ctx.Err()
 			}
-			for s.inFlight.Load() > 0 {
-				select {
-				case <-ctx.Done():
-					err = s.srv.Close()
-					goto closeProbe
-				case <-time.After(2 * time.Millisecond):
-				}
-			}
-			shutCtx, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
-			_ = s.srv.Shutdown(shutCtx)
-			cancel()
-			err = s.srv.Close()
 		}
-	closeProbe:
-		if s.probeSrv != nil {
-			_ = s.probeSrv.Close()
+		if ps != nil {
+			_ = ps.Close()
 		}
 	})
 	return err
@@ -453,7 +438,7 @@ func SocketPathForPlugin(baseDir, dnsSlug string) string {
 	return filepath.Join(os.TempDir(), "mm-"+hex.EncodeToString(h[:8])+".sock")
 }
 
-// ServeUDS starts the server on a Mode 3 Linux Unix Domain Socket with 0600 permissions.
+// ServeUDS starts the single gRPC server on a Mode 3 Linux Unix Domain Socket with 0600 permissions.
 func (s *Server) ServeUDS(socketPath string) error {
 	if len(socketPath) > MaxUDSSocketPathBytes {
 		return fmt.Errorf("%w: len=%d path=%q", ErrSocketPathTooLong, len(socketPath), socketPath)
@@ -467,100 +452,444 @@ func (s *Server) ServeUDS(socketPath string) error {
 		_ = ln.Close()
 		return err
 	}
+	gs := s.buildGRPCServer()
+	s.srvMu.Lock()
 	s.ln = ln
-	go func() { _ = s.srv.Serve(ln) }()
+	s.grpcSrv = gs
+	s.srvMu.Unlock()
+	go func() { _ = gs.Serve(ln) }()
 	return nil
 }
 
-// ServeMTLS starts the same server over Mode 4 Kubernetes :8443 mTLS.
+// ServeMTLS starts the single gRPC server over Mode 4 Kubernetes :8443 mTLS.
 func (s *Server) ServeMTLS(addr string, tlsProvider ServerTLSProvider) (string, error) {
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return "", err
 	}
+	creds := credentials.NewTLS(tlsProvider.ServerTLSConfig())
+	gs := s.buildGRPCServer(grpc.Creds(creds))
+	s.srvMu.Lock()
 	s.ln = ln
-	s.srv.TLSConfig = tlsProvider.ServerTLSConfig()
-	go func() { _ = s.srv.ServeTLS(ln, "", "") }()
+	s.grpcSrv = gs
+	s.srvMu.Unlock()
+	go func() { _ = gs.Serve(ln) }()
 	return ln.Addr().String(), nil
 }
 
 func (s *Server) Close() error {
-	var err error
-	if s.srv != nil {
-		err = s.srv.Close()
+	s.srvMu.Lock()
+	gs := s.grpcSrv
+	ps := s.probeSrv
+	s.srvMu.Unlock()
+
+	if gs != nil {
+		gs.Stop()
 	}
-	if s.probeSrv != nil {
-		if pErr := s.probeSrv.Close(); pErr != nil && err == nil {
-			err = pErr
-		}
+	var err error
+	if ps != nil {
+		err = ps.Close()
 	}
 	return err
 }
 
-// UDSClient invokes a Mode 3 plugin over its Unix Domain Socket, propagating request deadlines.
+// ============================================================================
+// PluginHooksService gRPC Client (Mode 3 UDS & Mode 4 mTLS)
+// ============================================================================
+
+// UDSClient invokes a Plugin v2 gRPC server over Linux UDS (Mode 3) or mTLS (Mode 4),
+// propagating request deadlines and supporting streaming ServeHTTP over gRPC.
 type UDSClient struct {
-	httpClient *http.Client
+	conn   *grpc.ClientConn
+	hooks  pb.PluginHooksServiceClient
+	health grpc_health_v1.HealthClient
+	dialEr error
 }
 
 func NewUDSClient(socketPath string) *UDSClient {
+	conn, err := grpc.NewClient(
+		"passthrough:///unix",
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) {
+			var d net.Dialer
+			return d.DialContext(ctx, "unix", socketPath)
+		}),
+		grpc.WithDefaultCallOptions(
+			grpc.MaxCallRecvMsgSize(maxGRPCMsgSize),
+			grpc.MaxCallSendMsgSize(maxGRPCMsgSize),
+		),
+	)
+	if err != nil {
+		return &UDSClient{dialEr: err}
+	}
 	return &UDSClient{
-		httpClient: &http.Client{
-			Transport: &http.Transport{
-				DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-					var d net.Dialer
-					return d.DialContext(ctx, "unix", socketPath)
-				},
-				MaxIdleConns:        256,
-				MaxIdleConnsPerHost: 256,
-				IdleConnTimeout:     90 * time.Second,
-			},
-		},
+		conn:   conn,
+		hooks:  pb.NewPluginHooksServiceClient(conn),
+		health: grpc_health_v1.NewHealthClient(conn),
 	}
 }
 
+// NewMTLSPluginClient creates a gRPC client for a Mode 4 mTLS native v2 plugin endpoint.
+func NewMTLSPluginClient(endpoint, serverSAN string, tlsProvider ClientTLSProvider) *UDSClient {
+	target := normalizeGRPCTarget(endpoint)
+	creds := credentials.NewTLS(tlsProvider.ClientTLSConfig(serverSAN, "h2"))
+	conn, err := grpc.NewClient(
+		"passthrough:///"+target,
+		grpc.WithTransportCredentials(creds),
+		grpc.WithDefaultCallOptions(
+			grpc.MaxCallRecvMsgSize(maxGRPCMsgSize),
+			grpc.MaxCallSendMsgSize(maxGRPCMsgSize),
+		),
+	)
+	if err != nil {
+		return &UDSClient{dialEr: err}
+	}
+	return &UDSClient{
+		conn:   conn,
+		hooks:  pb.NewPluginHooksServiceClient(conn),
+		health: grpc_health_v1.NewHealthClient(conn),
+	}
+}
+
+// NewGRPCPluginClient wraps an existing *grpc.ClientConn.
+func NewGRPCPluginClient(conn *grpc.ClientConn) *UDSClient {
+	return &UDSClient{
+		conn:   conn,
+		hooks:  pb.NewPluginHooksServiceClient(conn),
+		health: grpc_health_v1.NewHealthClient(conn),
+	}
+}
+
+func (c *UDSClient) Close() error {
+	if c == nil || c.conn == nil {
+		return nil
+	}
+	return c.conn.Close()
+}
+
+// HooksClient exposes the underlying generated PluginHooksServiceClient.
+func (c *UDSClient) HooksClient() pb.PluginHooksServiceClient {
+	return c.hooks
+}
+
+// CheckReady queries grpc.health.v1.Health/Check and returns true iff status == SERVING.
+func (c *UDSClient) CheckReady(ctx context.Context) (bool, error) {
+	if c.dialEr != nil {
+		return false, c.dialEr
+	}
+	resp, err := c.health.Check(ctx, &grpc_health_v1.HealthCheckRequest{
+		Service: pb.PluginHooksService_ServiceDesc.ServiceName,
+	})
+	if err != nil {
+		return false, mapGRPCError(err)
+	}
+	return resp.GetStatus() == grpc_health_v1.HealthCheckResponse_SERVING, nil
+}
+
+// GetImplemented queries PluginHooksService.GetImplemented over gRPC.
+func (c *UDSClient) GetImplemented(ctx context.Context) ([]string, error) {
+	if c.dialEr != nil {
+		return nil, c.dialEr
+	}
+	resp, err := c.hooks.GetImplemented(ctx, &pb.EmptyRequest{})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return resp.GetHooks(), nil
+}
+
+// MessageWillBePosted invokes PluginHooksService.MessageWillBePosted over protobuf/gRPC.
+func (c *UDSClient) MessageWillBePosted(ctx context.Context, req *MessageHookRequest) (*MessageHookResponse, error) {
+	if c.dialEr != nil {
+		return nil, c.dialEr
+	}
+	resp, err := c.hooks.MessageWillBePosted(ctx, messageHookReqToProto(req))
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return messageHookRespFromProto(resp), nil
+}
+
+// MessageWillBeUpdated invokes PluginHooksService.MessageWillBeUpdated over protobuf/gRPC.
+func (c *UDSClient) MessageWillBeUpdated(ctx context.Context, req *MessageHookRequest) (*MessageHookResponse, error) {
+	if c.dialEr != nil {
+		return nil, c.dialEr
+	}
+	resp, err := c.hooks.MessageWillBeUpdated(ctx, messageHookReqToProto(req))
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return messageHookRespFromProto(resp), nil
+}
+
+// MessageHasBeenPosted invokes PluginHooksService.MessageHasBeenPosted over protobuf/gRPC.
+func (c *UDSClient) MessageHasBeenPosted(ctx context.Context, req *MessageHookRequest) error {
+	if c.dialEr != nil {
+		return c.dialEr
+	}
+	_, err := c.hooks.MessageHasBeenPosted(ctx, messageHookReqToProto(req))
+	return mapGRPCError(err)
+}
+
+// MessageHasBeenUpdated invokes PluginHooksService.MessageHasBeenUpdated over protobuf/gRPC.
+func (c *UDSClient) MessageHasBeenUpdated(ctx context.Context, req *MessageHookRequest) error {
+	if c.dialEr != nil {
+		return c.dialEr
+	}
+	_, err := c.hooks.MessageHasBeenUpdated(ctx, messageHookReqToProto(req))
+	return mapGRPCError(err)
+}
+
+// ValidateMessage invokes PluginHooksService.ValidateMessage over protobuf/gRPC.
+func (c *UDSClient) ValidateMessage(ctx context.Context, req *MessageHookRequest) (*ValidationResponse, error) {
+	if c.dialEr != nil {
+		return nil, c.dialEr
+	}
+	resp, err := c.hooks.ValidateMessage(ctx, messageHookReqToProto(req))
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return &ValidationResponse{Allow: resp.GetAllow(), RejectReason: resp.GetRejectReason()}, nil
+}
+
+// ExecuteCommand invokes PluginHooksService.ExecuteCommand over protobuf/gRPC.
+func (c *UDSClient) ExecuteCommand(ctx context.Context, req *ExecuteCommandRequest) (*ExecuteCommandResponse, error) {
+	if c.dialEr != nil {
+		return nil, c.dialEr
+	}
+	resp, err := c.hooks.ExecuteCommand(ctx, executeCommandReqToProto(req))
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return executeCommandRespFromProto(resp), nil
+}
+
+// EntityLookup invokes PluginHooksService.EntityLookup over protobuf/gRPC.
+func (c *UDSClient) EntityLookup(ctx context.Context, req *EntityLookupRequest) (*EntityLookupResponse, error) {
+	if c.dialEr != nil {
+		return nil, c.dialEr
+	}
+	resp, err := c.hooks.EntityLookup(ctx, &pb.EntityLookupRequest{
+		EntityRef:  req.EntityRef,
+		UserId:     req.UserID,
+		ActorToken: makeProtoActorToken(req.ActorToken),
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return &EntityLookupResponse{
+		Found:    resp.GetFound(),
+		Title:    resp.GetTitle(),
+		Subtitle: resp.GetSubtitle(),
+		URL:      resp.GetUrl(),
+	}, nil
+}
+
+// DeliverEvent invokes PluginHooksService.DeliverEvent over protobuf/gRPC.
+func (c *UDSClient) DeliverEvent(ctx context.Context, req *DeliverEventRequest) (*DeliverEventResponse, error) {
+	if c.dialEr != nil {
+		return nil, c.dialEr
+	}
+	resp, err := c.hooks.DeliverEvent(ctx, &pb.DeliverEventRequest{
+		EventId:     req.EventID,
+		EventType:   req.EventType,
+		OrderingKey: req.OrderingKey,
+		PayloadJson: req.PayloadJSON,
+		CreatedAtMs: req.CreatedAtMS,
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return &DeliverEventResponse{Ack: resp.GetAck(), ErrorMessage: resp.GetErrorMessage()}, nil
+}
+
+// ReceiveReplicaEvent invokes PluginHooksService.ReceiveReplicaEvent over protobuf/gRPC.
+func (c *UDSClient) ReceiveReplicaEvent(ctx context.Context, ev *ReplicaEvent) error {
+	if c.dialEr != nil {
+		return c.dialEr
+	}
+	_, err := c.hooks.ReceiveReplicaEvent(ctx, &pb.ReplicaEvent{Topic: ev.Topic, Payload: ev.Payload})
+	return mapGRPCError(err)
+}
+
+// ChannelWillBeArchived invokes PluginHooksService.ChannelWillBeArchived over protobuf/gRPC.
+func (c *UDSClient) ChannelWillBeArchived(ctx context.Context, req *ChannelHookRequest) (*ChannelHookResponse, error) {
+	if c.dialEr != nil {
+		return nil, c.dialEr
+	}
+	resp, err := c.hooks.ChannelWillBeArchived(ctx, channelHookReqToProto(req))
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return &ChannelHookResponse{RejectReason: resp.GetRejectReason()}, nil
+}
+
+// ChannelWillBeRestored invokes PluginHooksService.ChannelWillBeRestored over protobuf/gRPC.
+func (c *UDSClient) ChannelWillBeRestored(ctx context.Context, req *ChannelHookRequest) (*ChannelHookResponse, error) {
+	if c.dialEr != nil {
+		return nil, c.dialEr
+	}
+	resp, err := c.hooks.ChannelWillBeRestored(ctx, channelHookReqToProto(req))
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return &ChannelHookResponse{RejectReason: resp.GetRejectReason()}, nil
+}
+
+// PropertyValuesHaveBeenUpdated invokes PluginHooksService.PropertyValuesHaveBeenUpdated over protobuf/gRPC.
+func (c *UDSClient) PropertyValuesHaveBeenUpdated(ctx context.Context, req *PropertyValuesUpdatedRequest) error {
+	if c.dialEr != nil {
+		return c.dialEr
+	}
+	_, err := c.hooks.PropertyValuesHaveBeenUpdated(ctx, &pb.PropertyValuesUpdatedRequest{
+		TargetType: req.TargetType,
+		TargetId:   req.TargetID,
+		GroupId:    req.GroupID,
+		FieldIds:   req.FieldIDs,
+		ValuesJson: req.ValuesJSON,
+	})
+	return mapGRPCError(err)
+}
+
+// GenerateSupportData invokes PluginHooksService.GenerateSupportData over protobuf/gRPC.
+func (c *UDSClient) GenerateSupportData(ctx context.Context) (*SupportDataResponse, error) {
+	if c.dialEr != nil {
+		return nil, c.dialEr
+	}
+	resp, err := c.hooks.GenerateSupportData(ctx, &pb.EmptyRequest{})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return &SupportDataResponse{Filename: resp.GetFilename(), Content: resp.GetContent()}, nil
+}
+
+// OnInstall invokes PluginHooksService.OnInstall over protobuf/gRPC.
+func (c *UDSClient) OnInstall(ctx context.Context, req *LifecycleRequest) error {
+	if c.dialEr != nil {
+		return c.dialEr
+	}
+	resp, err := c.hooks.OnInstall(ctx, &pb.LifecycleRequest{PluginId: req.PluginID, Version: req.Version})
+	if err != nil {
+		return mapGRPCError(err)
+	}
+	if resp.GetErrorMessage() != "" {
+		return errors.New(resp.GetErrorMessage())
+	}
+	return nil
+}
+
+// OnClusterDisable invokes PluginHooksService.OnClusterDisable over protobuf/gRPC.
+func (c *UDSClient) OnClusterDisable(ctx context.Context, req *LifecycleRequest) error {
+	if c.dialEr != nil {
+		return c.dialEr
+	}
+	resp, err := c.hooks.OnClusterDisable(ctx, &pb.LifecycleRequest{PluginId: req.PluginID, Version: req.Version})
+	if err != nil {
+		return mapGRPCError(err)
+	}
+	if resp.GetErrorMessage() != "" {
+		return errors.New(resp.GetErrorMessage())
+	}
+	return nil
+}
+
+// OnConfigurationChange invokes PluginHooksService.OnConfigurationChange over protobuf/gRPC.
+func (c *UDSClient) OnConfigurationChange(ctx context.Context, req *ConfigurationChangeRequest) error {
+	if c.dialEr != nil {
+		return c.dialEr
+	}
+	var pbReq pb.ConfigurationChangeRequest
+	if req != nil {
+		pbReq.PluginId = req.PluginID
+		pbReq.ConfigJson = req.ConfigJSON
+	}
+	resp, err := c.hooks.OnConfigurationChange(ctx, &pbReq)
+	if err != nil {
+		return mapGRPCError(err)
+	}
+	if resp.GetErrorMessage() != "" {
+		return errors.New(resp.GetErrorMessage())
+	}
+	return nil
+}
+
+// OnDeactivate invokes PluginHooksService.OnDeactivate over protobuf/gRPC.
+func (c *UDSClient) OnDeactivate(ctx context.Context) error {
+	if c.dialEr != nil {
+		return c.dialEr
+	}
+	resp, err := c.hooks.OnDeactivate(ctx, &pb.LifecycleRequest{})
+	if err != nil {
+		return mapGRPCError(err)
+	}
+	if resp.GetErrorMessage() != "" {
+		return errors.New(resp.GetErrorMessage())
+	}
+	return nil
+}
+
+// Call invokes a hook by method name over protobuf/gRPC InvokeRawHook.
+// Typed callers should prefer the direct protobuf methods (MessageWillBePosted, ExecuteCommand, etc.).
 func (c *UDSClient) Call(ctx context.Context, method string, payload []byte) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://uds/v2/hook/"+method, bytes.NewReader(payload))
+	if c.dialEr != nil {
+		return nil, c.dialEr
+	}
+	resp, err := c.hooks.InvokeRawHook(ctx, &pb.RawHookRequest{Method: method, Payload: payload})
 	if err != nil {
-		return nil, err
+		return nil, mapGRPCError(err)
 	}
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("uds status %d: %s", resp.StatusCode, string(body))
-	}
-	return body, nil
+	return resp.GetPayload(), nil
 }
 
-// ProxyHTTP sends an HTTPProxyRequest envelope over Mode 3 UDS /v2/hook/ServeHTTP and returns the decoded response.
+// ServeHTTP streams an *http.Request over PluginHooksService.ServeHTTP bidi gRPC directly into w.
+func (c *UDSClient) ServeHTTP(ctx context.Context, w http.ResponseWriter, req *http.Request) error {
+	if c.dialEr != nil {
+		return c.dialEr
+	}
+	streamCtx, cancel := context.WithCancel(ctx)
+	stream, err := c.hooks.ServeHTTP(streamCtx)
+	if err != nil {
+		cancel()
+		return mapGRPCError(err)
+	}
+	return ProxyHTTPViaStream(cancel, stream, RequestHeadFromHTTP(req, ""), req.Body, w)
+}
+
+// ProxyHTTP sends an HTTPProxyRequest over gRPC streaming PluginHooksService.ServeHTTP.
 func (c *UDSClient) ProxyHTTP(ctx context.Context, req *HTTPProxyRequest) (*HTTPProxyResponse, error) {
-	raw, err := json.Marshal(req)
+	if c.dialEr != nil {
+		return nil, c.dialEr
+	}
+	streamCtx, cancel := context.WithCancel(ctx)
+	stream, err := c.hooks.ServeHTTP(streamCtx)
 	if err != nil {
-		return nil, err
+		cancel()
+		return nil, mapGRPCError(err)
 	}
-	out, err := c.Call(ctx, ServeHTTPHookMethod, raw)
-	if err != nil {
-		return nil, err
-	}
-	var resp HTTPProxyResponse
-	if err := json.Unmarshal(out, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return ReadStreamedHTTPResponse(cancel, stream, req)
 }
 
-// DoHTTP sends a direct HTTP request over Mode 3 UDS to the plugin's mounted http.Handler.
+// DoHTTP sends an *http.Request over gRPC streaming PluginHooksService.ServeHTTP and returns a streaming *http.Response.
 func (c *UDSClient) DoHTTP(req *http.Request) (*http.Response, error) {
-	clone := req.Clone(req.Context())
-	clone.URL = &url.URL{
-		Scheme:   "http",
-		Host:     "uds",
-		Path:     req.URL.Path,
-		RawQuery: req.URL.RawQuery,
+	if c.dialEr != nil {
+		return nil, c.dialEr
 	}
-	clone.RequestURI = ""
-	return c.httpClient.Do(clone)
+	streamCtx, cancel := context.WithCancel(req.Context())
+	stream, err := c.hooks.ServeHTTP(streamCtx)
+	if err != nil {
+		cancel()
+		return nil, mapGRPCError(err)
+	}
+	return DoHTTPViaStream(cancel, stream, req, "")
+}
+
+func normalizeGRPCTarget(endpoint string) string {
+	ep := strings.TrimSpace(endpoint)
+	for _, prefix := range []string{"https://", "http://", "grpcs://", "grpc://"} {
+		if strings.HasPrefix(strings.ToLower(ep), prefix) {
+			ep = ep[len(prefix):]
+			break
+		}
+	}
+	return strings.TrimRight(ep, "/")
 }

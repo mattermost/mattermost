@@ -4,21 +4,26 @@
 package sdk
 
 import (
-	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
-	"net/http"
-	"strings"
-	"time"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
+
+	pb "github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk/proto/v2"
 )
 
 const (
-	GatewayV2RPCPathPrefix = "/_mm/gateway.v2/rpc/"
-	ActorTokenHeader       = "X-MM-Actor-Token"
+	// ActorTokenMetadataKey is the gRPC metadata key carrying the Core-signed actor token.
+	ActorTokenMetadataKey = "x-mm-actor-token"
+	ActorTokenHeader      = "X-MM-Actor-Token"
 )
 
 // ClientTLSProvider supplies a live-reloading mTLS client configuration (satisfied by *mtls.CertReloader).
@@ -26,107 +31,114 @@ type ClientTLSProvider interface {
 	ClientTLSConfig(serverName string, nextProtos ...string) *tls.Config
 }
 
-// GatewayClient is the typed Go SDK client for CoreGatewayService v2 RPCs.
-// It works identically over Mode 4 mTLS HTTP/2 (:8444) and Mode 3 Linux UDS.
+// GatewayClient is the typed Go SDK gRPC client for CoreGatewayService v2 RPCs.
+// It speaks protobuf over gRPC identically over Mode 4 mTLS (:8444) and Mode 3 Linux UDS.
 type GatewayClient struct {
-	endpoint   string
-	httpClient *http.Client
+	conn    *grpc.ClientConn
+	client  pb.CoreGatewayServiceClient
+	owned   bool
+	dialErr error
 }
 
-// NewMTLSGatewayClient creates a Mode 4 mTLS HTTP/2 GatewayClient.
+// NewMTLSGatewayClient creates a Mode 4 mTLS gRPC GatewayClient.
 func NewMTLSGatewayClient(endpoint, coreServerSAN string, tlsProvider ClientTLSProvider) *GatewayClient {
+	target := normalizeGRPCTarget(endpoint)
+	creds := credentials.NewTLS(tlsProvider.ClientTLSConfig(coreServerSAN, "h2"))
+	conn, err := grpc.NewClient(
+		"passthrough:///"+target,
+		grpc.WithTransportCredentials(creds),
+		grpc.WithDefaultCallOptions(
+			grpc.MaxCallRecvMsgSize(maxGRPCMsgSize),
+			grpc.MaxCallSendMsgSize(maxGRPCMsgSize),
+		),
+	)
+	if err != nil {
+		return &GatewayClient{dialErr: err}
+	}
 	return &GatewayClient{
-		endpoint: strings.TrimRight(endpoint, "/"),
-		httpClient: &http.Client{
-			Transport: &http.Transport{
-				TLSClientConfig:     tlsProvider.ClientTLSConfig(coreServerSAN),
-				ForceAttemptHTTP2:   true,
-				MaxIdleConns:        64,
-				MaxIdleConnsPerHost: 32,
-				IdleConnTimeout:     90 * time.Second,
-			},
-			Timeout: 15 * time.Second,
-		},
+		conn:   conn,
+		client: pb.NewCoreGatewayServiceClient(conn),
+		owned:  true,
 	}
 }
 
-// NewUDSGatewayClient creates a Mode 3 Linux Unix Domain Socket GatewayClient.
+// NewUDSGatewayClient creates a Mode 3 Linux Unix Domain Socket gRPC GatewayClient.
 func NewUDSGatewayClient(socketPath string) *GatewayClient {
-	return &GatewayClient{
-		endpoint: "http://uds",
-		httpClient: &http.Client{
-			Transport: &http.Transport{
-				DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-					var d net.Dialer
-					return d.DialContext(ctx, "unix", socketPath)
-				},
-				MaxIdleConns:        64,
-				MaxIdleConnsPerHost: 64,
-				IdleConnTimeout:     90 * time.Second,
-			},
-			Timeout: 15 * time.Second,
-		},
-	}
-}
-
-// NewHTTPGatewayClient creates a GatewayClient backed by a caller-supplied http.Client.
-func NewHTTPGatewayClient(endpoint string, client *http.Client) *GatewayClient {
-	if client == nil {
-		client = &http.Client{Timeout: 15 * time.Second}
-	}
-	return &GatewayClient{
-		endpoint:   strings.TrimRight(endpoint, "/"),
-		httpClient: client,
-	}
-}
-
-// CallRPC invokes any CoreGatewayService v2 RPC with JSON request/response marshaling.
-func (c *GatewayClient) CallRPC(ctx context.Context, rpcName, actorToken string, reqBody, respBody any) error {
-	var bodyReader io.Reader
-	if reqBody != nil {
-		raw, err := json.Marshal(reqBody)
-		if err != nil {
-			return fmt.Errorf("sdk/gateway: marshal %s request: %w", rpcName, err)
-		}
-		bodyReader = bytes.NewReader(raw)
-	} else {
-		bodyReader = bytes.NewReader([]byte("{}"))
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint+GatewayV2RPCPathPrefix+rpcName, bodyReader)
+	conn, err := grpc.NewClient(
+		"passthrough:///unix",
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) {
+			var d net.Dialer
+			return d.DialContext(ctx, "unix", socketPath)
+		}),
+		grpc.WithDefaultCallOptions(
+			grpc.MaxCallRecvMsgSize(maxGRPCMsgSize),
+			grpc.MaxCallSendMsgSize(maxGRPCMsgSize),
+		),
+	)
 	if err != nil {
-		return err
+		return &GatewayClient{dialErr: err}
 	}
-	req.Header.Set("Content-Type", "application/json")
+	return &GatewayClient{
+		conn:   conn,
+		client: pb.NewCoreGatewayServiceClient(conn),
+		owned:  true,
+	}
+}
+
+// NewInsecureGatewayClient creates an insecure plaintext gRPC GatewayClient for local tests.
+func NewInsecureGatewayClient(endpoint string) *GatewayClient {
+	target := normalizeGRPCTarget(endpoint)
+	conn, err := grpc.NewClient(
+		"passthrough:///"+target,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithDefaultCallOptions(
+			grpc.MaxCallRecvMsgSize(maxGRPCMsgSize),
+			grpc.MaxCallSendMsgSize(maxGRPCMsgSize),
+		),
+	)
+	if err != nil {
+		return &GatewayClient{dialErr: err}
+	}
+	return &GatewayClient{
+		conn:   conn,
+		client: pb.NewCoreGatewayServiceClient(conn),
+		owned:  true,
+	}
+}
+
+// NewGRPCGatewayClient wraps an existing caller-managed *grpc.ClientConn.
+func NewGRPCGatewayClient(conn *grpc.ClientConn) *GatewayClient {
+	return &GatewayClient{
+		conn:   conn,
+		client: pb.NewCoreGatewayServiceClient(conn),
+	}
+}
+
+// Close closes the underlying gRPC connection if owned by this GatewayClient.
+func (c *GatewayClient) Close() error {
+	if c == nil || !c.owned || c.conn == nil {
+		return nil
+	}
+	return c.conn.Close()
+}
+
+// RawClient returns the underlying generated protobuf CoreGatewayServiceClient.
+func (c *GatewayClient) RawClient() pb.CoreGatewayServiceClient {
+	return c.client
+}
+
+func (c *GatewayClient) callCtx(ctx context.Context, actorToken string) (context.Context, error) {
+	if c == nil {
+		return ctx, errors.New("sdk/gateway: client is nil")
+	}
+	if c.dialErr != nil {
+		return ctx, c.dialErr
+	}
 	if actorToken != "" {
-		req.Header.Set(ActorTokenHeader, actorToken)
+		ctx = metadata.AppendToOutgoingContext(ctx, ActorTokenMetadataKey, actorToken)
 	}
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-
-	rawResp, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode != http.StatusOK {
-		var errBody struct {
-			Error string `json:"error"`
-		}
-		if json.Unmarshal(rawResp, &errBody) == nil && errBody.Error != "" {
-			return fmt.Errorf("gateway %s (%d): %s", rpcName, resp.StatusCode, errBody.Error)
-		}
-		return fmt.Errorf("gateway %s status %d: %s", rpcName, resp.StatusCode, strings.TrimSpace(string(rawResp)))
-	}
-	if respBody != nil && len(rawResp) > 0 {
-		if err := json.Unmarshal(rawResp, respBody); err != nil {
-			return fmt.Errorf("sdk/gateway: unmarshal %s response: %w", rpcName, err)
-		}
-	}
-	return nil
+	return ctx, nil
 }
 
 // Typed wire DTOs matching proto/v2/plugin_v2.proto.
@@ -284,331 +296,9 @@ type CommandRegistration struct {
 	Username             string          `json:"username,omitempty"`
 }
 
-// Typed CoreGatewayService v2 client methods.
-
-func (c *GatewayClient) GetOwnPluginConfig(ctx context.Context, pluginID string) (map[string]any, error) {
-	var resp struct {
-		Config map[string]any `json:"config"`
-	}
-	err := c.CallRPC(ctx, "GetOwnPluginConfig", "", map[string]string{"plugin_id": pluginID}, &resp)
-	return resp.Config, err
-}
-
-func (c *GatewayClient) GetConfig(ctx context.Context) (*SiteConfig, error) {
-	var resp SiteConfig
-	err := c.CallRPC(ctx, "GetConfig", "", nil, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) GetPost(ctx context.Context, actorToken, postID string) (*Post, error) {
-	var resp Post
-	err := c.CallRPC(ctx, "GetPost", actorToken, map[string]string{"post_id": postID}, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) CreatePost(ctx context.Context, actorToken string, req *CreatePostRequest) (*Post, error) {
-	var resp Post
-	err := c.CallRPC(ctx, "CreatePost", actorToken, req, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) UpdatePost(ctx context.Context, actorToken string, req *UpdatePostRequest) (*Post, error) {
-	var resp Post
-	err := c.CallRPC(ctx, "UpdatePost", actorToken, req, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) DeletePost(ctx context.Context, actorToken, postID string) error {
-	return c.CallRPC(ctx, "DeletePost", actorToken, map[string]string{"post_id": postID}, nil)
-}
-
-func (c *GatewayClient) GetPostsSince(ctx context.Context, actorToken, channelID string, sinceMS int64) ([]*Post, error) {
-	var resp struct {
-		Posts []*Post `json:"posts"`
-	}
-	err := c.CallRPC(ctx, "GetPostsSince", actorToken, map[string]any{
-		"channel_id": channelID,
-		"since_ms":   sinceMS,
-	}, &resp)
-	return resp.Posts, err
-}
-
-func (c *GatewayClient) SendEphemeralPost(ctx context.Context, actorToken string, req *SendEphemeralPostRequest) (*Post, error) {
-	var resp Post
-	err := c.CallRPC(ctx, "SendEphemeralPost", actorToken, req, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) PublishWebSocketEvent(ctx context.Context, req *PublishWebSocketEventRequest) error {
-	return c.CallRPC(ctx, "PublishWebSocketEvent", "", req, nil)
-}
-
-func (c *GatewayClient) GetUser(ctx context.Context, actorToken, userID string) (*User, error) {
-	var resp User
-	err := c.CallRPC(ctx, "GetUser", actorToken, map[string]string{"user_id": userID}, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) GetChannel(ctx context.Context, actorToken, channelID string) (*Channel, error) {
-	var resp Channel
-	err := c.CallRPC(ctx, "GetChannel", actorToken, map[string]string{"channel_id": channelID}, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) GetChannelMember(ctx context.Context, actorToken, channelID, userID string) (*ChannelMember, error) {
-	var resp ChannelMember
-	err := c.CallRPC(ctx, "GetChannelMember", actorToken, map[string]string{
-		"channel_id": channelID,
-		"user_id":    userID,
-	}, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) GetDirectChannel(ctx context.Context, actorToken, userID1, userID2 string) (*Channel, error) {
-	var resp Channel
-	err := c.CallRPC(ctx, "GetDirectChannel", actorToken, map[string]string{
-		"user_id_1": userID1,
-		"user_id_2": userID2,
-	}, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) GetChannelsForTeamForUser(ctx context.Context, actorToken, teamID, userID string, includeDeleted bool) ([]*Channel, error) {
-	var resp struct {
-		Channels []*Channel `json:"channels"`
-	}
-	err := c.CallRPC(ctx, "GetChannelsForTeamForUser", actorToken, map[string]any{
-		"team_id":         teamID,
-		"user_id":         userID,
-		"include_deleted": includeDeleted,
-	}, &resp)
-	return resp.Channels, err
-}
-
-func (c *GatewayClient) GetTeam(ctx context.Context, actorToken, teamID string) (*Team, error) {
-	var resp Team
-	err := c.CallRPC(ctx, "GetTeam", actorToken, map[string]string{"team_id": teamID}, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) GetTeamsForUser(ctx context.Context, actorToken, userID string) ([]*Team, error) {
-	var resp struct {
-		Teams []*Team `json:"teams"`
-	}
-	err := c.CallRPC(ctx, "GetTeamsForUser", actorToken, map[string]string{"user_id": userID}, &resp)
-	return resp.Teams, err
-}
-
-func (c *GatewayClient) HasPermissionToChannel(ctx context.Context, actorToken, userID, channelID, permission string) (bool, error) {
-	var resp struct {
-		Allowed bool `json:"allowed"`
-	}
-	err := c.CallRPC(ctx, "HasPermissionToChannel", actorToken, map[string]string{
-		"user_id":    userID,
-		"channel_id": channelID,
-		"permission": permission,
-	}, &resp)
-	return resp.Allowed, err
-}
-
-func (c *GatewayClient) HasPermissionToTeam(ctx context.Context, actorToken, userID, teamID, permission string) (bool, error) {
-	var resp struct {
-		Allowed bool `json:"allowed"`
-	}
-	err := c.CallRPC(ctx, "HasPermissionToTeam", actorToken, map[string]string{
-		"user_id":    userID,
-		"team_id":    teamID,
-		"permission": permission,
-	}, &resp)
-	return resp.Allowed, err
-}
-
-func (c *GatewayClient) EnsureBotUser(ctx context.Context, req *EnsureBotUserRequest) (string, error) {
-	var resp struct {
-		BotUserID string `json:"bot_user_id"`
-	}
-	err := c.CallRPC(ctx, "EnsureBotUser", "", req, &resp)
-	return resp.BotUserID, err
-}
-
-func (c *GatewayClient) SetProfileImage(ctx context.Context, userID string, imageData []byte) error {
-	return c.CallRPC(ctx, "SetProfileImage", "", map[string]any{
-		"user_id":    userID,
-		"image_data": imageData,
-	}, nil)
-}
-
-func (c *GatewayClient) GetFileInfo(ctx context.Context, actorToken, fileID string) (*FileInfo, error) {
-	var resp FileInfo
-	err := c.CallRPC(ctx, "GetFileInfo", actorToken, map[string]string{"file_id": fileID}, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) GetFile(ctx context.Context, actorToken, fileID, userID string) ([]byte, error) {
-	var resp struct {
-		Data []byte `json:"data"`
-	}
-	err := c.CallRPC(ctx, "GetFile", actorToken, map[string]string{
-		"file_id": fileID,
-		"user_id": userID,
-	}, &resp)
-	return resp.Data, err
-}
-
-func (c *GatewayClient) GetPostThread(ctx context.Context, actorToken, postID string) ([]*Post, error) {
-	var resp struct {
-		Posts []*Post `json:"posts"`
-	}
-	err := c.CallRPC(ctx, "GetPostThread", actorToken, map[string]string{"post_id": postID}, &resp)
-	return resp.Posts, err
-}
-
-func (c *GatewayClient) GetPostsForChannel(ctx context.Context, actorToken, channelID string, page, perPage int) ([]*Post, error) {
-	var resp struct {
-		Posts []*Post `json:"posts"`
-	}
-	err := c.CallRPC(ctx, "GetPostsForChannel", actorToken, map[string]any{
-		"channel_id": channelID,
-		"page":       page,
-		"per_page":   perPage,
-	}, &resp)
-	return resp.Posts, err
-}
-
-func (c *GatewayClient) UploadFile(ctx context.Context, actorToken, channelID, filename string, data []byte) (*FileInfo, error) {
-	var resp FileInfo
-	err := c.CallRPC(ctx, "UploadFile", actorToken, map[string]any{
-		"channel_id": channelID,
-		"filename":   filename,
-		"data":       data,
-	}, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) GetReactions(ctx context.Context, actorToken, postID string) ([]*Reaction, error) {
-	var resp struct {
-		Reactions []*Reaction `json:"reactions"`
-	}
-	err := c.CallRPC(ctx, "GetReactions", actorToken, map[string]string{"post_id": postID}, &resp)
-	return resp.Reactions, err
-}
-
-func (c *GatewayClient) AddReaction(ctx context.Context, actorToken string, reaction *Reaction) (*Reaction, error) {
-	var resp Reaction
-	err := c.CallRPC(ctx, "AddReaction", actorToken, reaction, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) RegisterCommand(ctx context.Context, cmd *CommandRegistration) error {
-	return c.CallRPC(ctx, "RegisterCommand", "", cmd, nil)
-}
-
-func (c *GatewayClient) UnregisterCommand(ctx context.Context, teamID, trigger string) error {
-	return c.CallRPC(ctx, "UnregisterCommand", "", map[string]string{
-		"team_id": teamID,
-		"trigger": trigger,
-	}, nil)
-}
-
-func (c *GatewayClient) SavePluginConfig(ctx context.Context, config map[string]any) error {
-	return c.CallRPC(ctx, "SavePluginConfig", "", map[string]any{"config": config}, nil)
-}
-
-func (c *GatewayClient) GetLicense(ctx context.Context) (*License, error) {
-	var resp License
-	err := c.CallRPC(ctx, "GetLicense", "", map[string]any{}, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) GetServerVersion(ctx context.Context) (string, error) {
-	var resp struct {
-		Version string `json:"version"`
-	}
-	err := c.CallRPC(ctx, "GetServerVersion", "", map[string]any{}, &resp)
-	return resp.Version, err
-}
-
-func (c *GatewayClient) GetUserByUsername(ctx context.Context, actorToken, username string) (*User, error) {
-	var resp User
-	err := c.CallRPC(ctx, "GetUserByUsername", actorToken, map[string]string{"username": username}, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) UpdateUser(ctx context.Context, actorToken string, user *User) (*User, error) {
-	var resp User
-	err := c.CallRPC(ctx, "UpdateUser", actorToken, map[string]any{"user": user}, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) OpenInteractiveDialog(ctx context.Context, actorToken string, dialogJSON json.RawMessage) error {
-	return c.CallRPC(ctx, "OpenInteractiveDialog", actorToken, map[string]any{"dialog_json": dialogJSON}, nil)
-}
-
-func (c *GatewayClient) LogAuditRec(ctx context.Context, recordJSON json.RawMessage) error {
-	return c.CallRPC(ctx, "LogAuditRec", "", map[string]any{"record_json": recordJSON}, nil)
-}
-
-func (c *GatewayClient) RegisterChannelGuard(ctx context.Context, channelIDs []string) error {
-	return c.CallRPC(ctx, "RegisterChannelGuard", "", map[string]any{"channel_ids": channelIDs}, nil)
-}
-
-func (c *GatewayClient) UnregisterChannelGuard(ctx context.Context, channelIDs []string) error {
-	return c.CallRPC(ctx, "UnregisterChannelGuard", "", map[string]any{"channel_ids": channelIDs}, nil)
-}
-
-func (c *GatewayClient) HasPermissionToFileAction(ctx context.Context, actorToken, sessionID, fileID, action string) (bool, error) {
-	var resp struct {
-		Allowed bool `json:"allowed"`
-	}
-	err := c.CallRPC(ctx, "HasPermissionToFileAction", actorToken, map[string]string{
-		"session_id": sessionID,
-		"file_id":    fileID,
-		"action":     action,
-	}, &resp)
-	return resp.Allowed, err
-}
-
-func (c *GatewayClient) HasPermissionToChannelAction(ctx context.Context, actorToken, sessionID, channelID, action string) (bool, error) {
-	var resp struct {
-		Allowed bool `json:"allowed"`
-	}
-	err := c.CallRPC(ctx, "HasPermissionToChannelAction", actorToken, map[string]string{
-		"session_id": sessionID,
-		"channel_id": channelID,
-		"action":     action,
-	}, &resp)
-	return resp.Allowed, err
-}
-
-func (c *GatewayClient) BroadcastReplicaEvent(ctx context.Context, topic string, payload []byte) error {
-	return c.CallRPC(ctx, "BroadcastReplicaEvent", "", map[string]any{
-		"topic":   topic,
-		"payload": payload,
-	}, nil)
-}
-
 type FilesWritePrefixResponse struct {
 	Path         string `json:"path"`
 	BytesWritten int64  `json:"bytes_written"`
-}
-
-func (c *GatewayClient) FilesWritePrefix(ctx context.Context, relPath string, data []byte) (*FilesWritePrefixResponse, error) {
-	var resp FilesWritePrefixResponse
-	err := c.CallRPC(ctx, "FilesWritePrefix", "", map[string]any{
-		"path": relPath,
-		"data": data,
-	}, &resp)
-	return &resp, err
-}
-
-func (c *GatewayClient) FilesReadContent(ctx context.Context, fileID string) ([]byte, error) {
-	var resp struct {
-		Data []byte `json:"data"`
-	}
-	err := c.CallRPC(ctx, "FilesReadContent", "", map[string]string{
-		"file_id": fileID,
-	}, &resp)
-	return resp.Data, err
 }
 
 type KVCompareAndSetRequest struct {
@@ -618,80 +308,6 @@ type KVCompareAndSetRequest struct {
 	DeleteOnMatch bool   `json:"delete_on_match,omitempty"`
 	NewValue      []byte `json:"new_value,omitempty"`
 	TTLSeconds    int64  `json:"ttl_seconds,omitempty"`
-}
-
-func (c *GatewayClient) KVGet(ctx context.Context, key string) ([]byte, bool, error) {
-	var resp struct {
-		Found bool   `json:"found"`
-		Value []byte `json:"value"`
-	}
-	err := c.CallRPC(ctx, "KVGet", "", map[string]string{"key": key}, &resp)
-	return resp.Value, resp.Found, err
-}
-
-func (c *GatewayClient) KVSet(ctx context.Context, key string, val []byte, ttlSeconds int64) error {
-	return c.CallRPC(ctx, "KVSet", "", map[string]any{
-		"key":         key,
-		"value":       val,
-		"ttl_seconds": ttlSeconds,
-	}, nil)
-}
-
-func (c *GatewayClient) KVCompareAndSet(ctx context.Context, req *KVCompareAndSetRequest) (bool, error) {
-	var resp struct {
-		Swapped bool `json:"swapped"`
-	}
-	err := c.CallRPC(ctx, "KVCompareAndSet", "", req, &resp)
-	return resp.Swapped, err
-}
-
-func (c *GatewayClient) KVDelete(ctx context.Context, key string) error {
-	return c.CallRPC(ctx, "KVDelete", "", map[string]string{"key": key}, nil)
-}
-
-func (c *GatewayClient) KVList(ctx context.Context, prefix string, page, perPage int) ([]string, error) {
-	var resp struct {
-		Keys []string `json:"keys"`
-	}
-	err := c.CallRPC(ctx, "KVList", "", map[string]any{
-		"prefix":   prefix,
-		"page":     page,
-		"per_page": perPage,
-	}, &resp)
-	return resp.Keys, err
-}
-
-func (c *GatewayClient) LeaseAcquire(ctx context.Context, key, holderID string, ttlSeconds int64) (bool, string, error) {
-	var resp struct {
-		Acquired      bool   `json:"acquired"`
-		CurrentHolder string `json:"current_holder"`
-	}
-	err := c.CallRPC(ctx, "LeaseAcquire", "", map[string]any{
-		"key":         key,
-		"holder_id":   holderID,
-		"ttl_seconds": ttlSeconds,
-	}, &resp)
-	return resp.Acquired, resp.CurrentHolder, err
-}
-
-func (c *GatewayClient) LeaseRenew(ctx context.Context, key, holderID string, ttlSeconds int64) (bool, string, error) {
-	var resp struct {
-		Acquired      bool   `json:"acquired"`
-		CurrentHolder string `json:"current_holder"`
-	}
-	err := c.CallRPC(ctx, "LeaseRenew", "", map[string]any{
-		"key":         key,
-		"holder_id":   holderID,
-		"ttl_seconds": ttlSeconds,
-	}, &resp)
-	return resp.Acquired, resp.CurrentHolder, err
-}
-
-func (c *GatewayClient) LeaseRelease(ctx context.Context, key, holderID string) error {
-	return c.CallRPC(ctx, "LeaseRelease", "", map[string]string{
-		"key":       key,
-		"holder_id": holderID,
-	}, nil)
 }
 
 type RegisterReplicaRequest struct {
@@ -707,77 +323,11 @@ type RegisterReplicaResponse struct {
 	RejectReason   string `json:"reject_reason,omitempty"`
 }
 
-func (c *GatewayClient) RegisterReplica(ctx context.Context, req *RegisterReplicaRequest) (*RegisterReplicaResponse, error) {
-	var resp RegisterReplicaResponse
-	err := c.CallRPC(ctx, "RegisterReplica", "", req, &resp)
-	return &resp, err
-}
-
 type UpdateHookFilterRequest struct {
 	HookName         string   `json:"hook_name"`
 	ExpectedRevision int64    `json:"expected_revision"`
 	ChannelIDs       []string `json:"channel_ids,omitempty"`
 	FailPolicy       string   `json:"fail_policy,omitempty"`
-}
-
-func (c *GatewayClient) UpdateHookFilter(ctx context.Context, req *UpdateHookFilterRequest) (int64, error) {
-	var resp struct {
-		NewRevision int64 `json:"new_revision"`
-	}
-	err := c.CallRPC(ctx, "UpdateHookFilter", "", req, &resp)
-	return resp.NewRevision, err
-}
-
-func (c *GatewayClient) CacheGet(ctx context.Context, key string) ([]byte, bool, error) {
-	var resp struct {
-		Found bool   `json:"found"`
-		Value []byte `json:"value"`
-	}
-	err := c.CallRPC(ctx, "CacheGet", "", map[string]string{"key": key}, &resp)
-	return resp.Value, resp.Found, err
-}
-
-func (c *GatewayClient) CacheSet(ctx context.Context, key string, val []byte, ttlSeconds int64) error {
-	return c.CallRPC(ctx, "CacheSet", "", map[string]any{
-		"key":         key,
-		"value":       val,
-		"ttl_seconds": ttlSeconds,
-	}, nil)
-}
-
-func (c *GatewayClient) CacheDelete(ctx context.Context, key string) error {
-	return c.CallRPC(ctx, "CacheDelete", "", map[string]string{"key": key}, nil)
-}
-
-func (c *GatewayClient) CacheIncrWithTTL(ctx context.Context, key string, delta, ttlSeconds int64) (int64, error) {
-	var resp struct {
-		Value int64 `json:"value"`
-	}
-	err := c.CallRPC(ctx, "CacheIncrWithTTL", "", map[string]any{
-		"key":         key,
-		"delta":       delta,
-		"ttl_seconds": ttlSeconds,
-	}, &resp)
-	return resp.Value, err
-}
-
-func (c *GatewayClient) ClusterListNodes(ctx context.Context) ([]string, error) {
-	var resp struct {
-		NodeIDs []string `json:"node_ids"`
-	}
-	err := c.CallRPC(ctx, "ClusterListNodes", "", map[string]any{}, &resp)
-	return resp.NodeIDs, err
-}
-
-func (c *GatewayClient) ChannelsGetAdmins(ctx context.Context, actorToken, channelID string, limit int32) ([]string, error) {
-	var resp struct {
-		UserIDs []string `json:"user_ids"`
-	}
-	err := c.CallRPC(ctx, "ChannelsGetAdmins", actorToken, map[string]any{
-		"channel_id": channelID,
-		"limit":      limit,
-	}, &resp)
-	return resp.UserIDs, err
 }
 
 type SchemeRoles struct {
@@ -786,38 +336,1016 @@ type SchemeRoles struct {
 	ChannelGuestRole string `json:"channel_guest_role"`
 }
 
+// Protobuf <-> SDK DTO conversion helpers.
+
+func postFromProto(p *pb.PostResponse) *Post {
+	if p == nil {
+		return nil
+	}
+	return &Post{
+		ID:        p.GetId(),
+		ChannelID: p.GetChannelId(),
+		UserID:    p.GetUserId(),
+		Message:   p.GetMessage(),
+		Type:      p.GetType(),
+		RootID:    p.GetRootId(),
+		FileIDs:   p.GetFileIds(),
+		Props:     p.GetProps(),
+		PropsJSON: p.GetPropsJson(),
+		CreateAt:  p.GetCreateAt(),
+		UpdateAt:  p.GetUpdateAt(),
+		DeleteAt:  p.GetDeleteAt(),
+	}
+}
+
+func postsFromProto(list []*pb.PostResponse) []*Post {
+	out := make([]*Post, 0, len(list))
+	for _, p := range list {
+		out = append(out, postFromProto(p))
+	}
+	return out
+}
+
+func userFromProto(u *pb.UserResponse) *User {
+	if u == nil {
+		return nil
+	}
+	return &User{
+		ID:        u.GetId(),
+		Username:  u.GetUsername(),
+		Email:     u.GetEmail(),
+		FirstName: u.GetFirstName(),
+		LastName:  u.GetLastName(),
+		Nickname:  u.GetNickname(),
+		Roles:     u.GetRoles(),
+		IsBot:     u.GetIsBot(),
+		DeleteAt:  u.GetDeleteAt(),
+		Props:     u.GetProps(),
+		Locale:    u.GetLocale(),
+	}
+}
+
+func userToProto(u *User) *pb.UserResponse {
+	if u == nil {
+		return nil
+	}
+	return &pb.UserResponse{
+		Id:        u.ID,
+		Username:  u.Username,
+		Email:     u.Email,
+		FirstName: u.FirstName,
+		LastName:  u.LastName,
+		Nickname:  u.Nickname,
+		Roles:     u.Roles,
+		IsBot:     u.IsBot,
+		DeleteAt:  u.DeleteAt,
+		Props:     u.Props,
+		Locale:    u.Locale,
+	}
+}
+
+func channelFromProto(ch *pb.ChannelResponse) *Channel {
+	if ch == nil {
+		return nil
+	}
+	return &Channel{
+		ID:          ch.GetId(),
+		TeamID:      ch.GetTeamId(),
+		Type:        ch.GetType(),
+		Name:        ch.GetName(),
+		DisplayName: ch.GetDisplayName(),
+		Header:      ch.GetHeader(),
+		Purpose:     ch.GetPurpose(),
+		DeleteAt:    ch.GetDeleteAt(),
+	}
+}
+
+func teamFromProto(tm *pb.TeamResponse) *Team {
+	if tm == nil {
+		return nil
+	}
+	return &Team{
+		ID:          tm.GetId(),
+		Name:        tm.GetName(),
+		DisplayName: tm.GetDisplayName(),
+		Type:        tm.GetType(),
+		DeleteAt:    tm.GetDeleteAt(),
+	}
+}
+
+func fileInfoFromProto(fi *pb.FileInfoResponse) *FileInfo {
+	if fi == nil {
+		return nil
+	}
+	return &FileInfo{
+		ID:        fi.GetId(),
+		UserID:    fi.GetUserId(),
+		PostID:    fi.GetPostId(),
+		ChannelID: fi.GetChannelId(),
+		Name:      fi.GetName(),
+		Extension: fi.GetExtension(),
+		Size:      fi.GetSize(),
+		MimeType:  fi.GetMimeType(),
+		CreateAt:  fi.GetCreateAt(),
+	}
+}
+
+func reactionFromProto(r *pb.ReactionResponse) *Reaction {
+	if r == nil {
+		return nil
+	}
+	return &Reaction{
+		UserID:    r.GetUserId(),
+		PostID:    r.GetPostId(),
+		EmojiName: r.GetEmojiName(),
+		CreateAt:  r.GetCreateAt(),
+	}
+}
+
+// ============================================================================
+// Typed CoreGatewayService v2 gRPC client methods
+// ============================================================================
+
+func (c *GatewayClient) GetOwnPluginConfig(ctx context.Context, pluginID string) (map[string]any, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetOwnPluginConfig(ctx, &pb.GetOwnPluginConfigRequest{PluginId: pluginID})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	var out map[string]any
+	if len(resp.GetConfigJson()) > 0 {
+		if err := json.Unmarshal(resp.GetConfigJson(), &out); err != nil {
+			return nil, fmt.Errorf("sdk/gateway: unmarshal own plugin config: %w", err)
+		}
+	}
+	return out, nil
+}
+
+func (c *GatewayClient) GetConfig(ctx context.Context) (*SiteConfig, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetConfig(ctx, &pb.EmptyRequest{})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return &SiteConfig{
+		SiteURL:               resp.GetSiteUrl(),
+		MaxFileSize:           resp.GetMaxFileSize(),
+		EnableFileAttachments: resp.GetEnableFileAttachments(),
+		ChimeraOAuthProxyURL:  resp.GetChimeraOauthProxyUrl(),
+	}, nil
+}
+
+func (c *GatewayClient) GetPost(ctx context.Context, actorToken, postID string) (*Post, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetPost(ctx, &pb.GetPostRequest{PostId: postID, ActorToken: makeProtoActorToken(actorToken)})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return postFromProto(resp), nil
+}
+
+func (c *GatewayClient) CreatePost(ctx context.Context, actorToken string, req *CreatePostRequest) (*Post, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.CreatePost(ctx, &pb.CreatePostRequest{
+		ChannelId:  req.ChannelID,
+		Message:    req.Message,
+		ActorToken: makeProtoActorToken(actorToken),
+		Type:       req.Type,
+		Props:      req.Props,
+		RootId:     req.RootID,
+		FileIds:    req.FileIDs,
+		UserId:     req.UserID,
+		CreateAt:   req.CreateAt,
+		PropsJson:  req.PropsJSON,
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return postFromProto(resp), nil
+}
+
+func (c *GatewayClient) UpdatePost(ctx context.Context, actorToken string, req *UpdatePostRequest) (*Post, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.UpdatePost(ctx, &pb.UpdatePostRequest{
+		Id:         req.ID,
+		ChannelId:  req.ChannelID,
+		UserId:     req.UserID,
+		Message:    req.Message,
+		Type:       req.Type,
+		Props:      req.Props,
+		RootId:     req.RootID,
+		FileIds:    req.FileIDs,
+		PropsJson:  req.PropsJSON,
+		ActorToken: makeProtoActorToken(actorToken),
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return postFromProto(resp), nil
+}
+
+func (c *GatewayClient) DeletePost(ctx context.Context, actorToken, postID string) error {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return err
+	}
+	_, err = c.client.DeletePost(ctx, &pb.DeletePostRequest{PostId: postID, ActorToken: makeProtoActorToken(actorToken)})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) GetPostsSince(ctx context.Context, actorToken, channelID string, sinceMS int64) ([]*Post, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetPostsSince(ctx, &pb.GetPostsSinceRequest{
+		ChannelId:  channelID,
+		SinceMs:    sinceMS,
+		ActorToken: makeProtoActorToken(actorToken),
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return postsFromProto(resp.GetPosts()), nil
+}
+
+func (c *GatewayClient) SendEphemeralPost(ctx context.Context, actorToken string, req *SendEphemeralPostRequest) (*Post, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.SendEphemeralPost(ctx, &pb.SendEphemeralPostRequest{
+		UserId:     req.UserID,
+		ChannelId:  req.ChannelID,
+		Message:    req.Message,
+		Type:       req.Type,
+		Props:      req.Props,
+		RootId:     req.RootID,
+		PropsJson:  req.PropsJSON,
+		ActorToken: makeProtoActorToken(actorToken),
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return postFromProto(resp), nil
+}
+
+func (c *GatewayClient) PublishWebSocketEvent(ctx context.Context, req *PublishWebSocketEventRequest) error {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.PublishWebSocketEvent(ctx, &pb.PublishWebSocketEventRequest{
+		Event:       req.Event,
+		PayloadJson: req.PayloadJSON,
+		UserId:      req.UserID,
+		ChannelId:   req.ChannelID,
+		TeamId:      req.TeamID,
+		OmitUsers:   req.OmitUsers,
+	})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) GetUser(ctx context.Context, actorToken, userID string) (*User, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetUser(ctx, &pb.GetUserRequest{UserId: userID, ActorToken: makeProtoActorToken(actorToken)})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return userFromProto(resp), nil
+}
+
+func (c *GatewayClient) GetChannel(ctx context.Context, actorToken, channelID string) (*Channel, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetChannel(ctx, &pb.GetChannelRequest{ChannelId: channelID, ActorToken: makeProtoActorToken(actorToken)})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return channelFromProto(resp), nil
+}
+
+func (c *GatewayClient) GetChannelMember(ctx context.Context, actorToken, channelID, userID string) (*ChannelMember, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetChannelMember(ctx, &pb.GetChannelMemberRequest{
+		ChannelId:  channelID,
+		UserId:     userID,
+		ActorToken: makeProtoActorToken(actorToken),
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return &ChannelMember{
+		ChannelID:   resp.GetChannelId(),
+		UserID:      resp.GetUserId(),
+		Roles:       resp.GetRoles(),
+		SchemeUser:  resp.GetSchemeUser(),
+		SchemeAdmin: resp.GetSchemeAdmin(),
+		SchemeGuest: resp.GetSchemeGuest(),
+	}, nil
+}
+
+func (c *GatewayClient) GetDirectChannel(ctx context.Context, actorToken, userID1, userID2 string) (*Channel, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetDirectChannel(ctx, &pb.GetDirectChannelRequest{
+		UserId_1:   userID1,
+		UserId_2:   userID2,
+		ActorToken: makeProtoActorToken(actorToken),
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return channelFromProto(resp), nil
+}
+
+func (c *GatewayClient) GetChannelsForTeamForUser(ctx context.Context, actorToken, teamID, userID string, includeDeleted bool) ([]*Channel, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetChannelsForTeamForUser(ctx, &pb.GetChannelsForTeamForUserRequest{
+		TeamId:         teamID,
+		UserId:         userID,
+		IncludeDeleted: includeDeleted,
+		ActorToken:     makeProtoActorToken(actorToken),
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	out := make([]*Channel, 0, len(resp.GetChannels()))
+	for _, ch := range resp.GetChannels() {
+		out = append(out, channelFromProto(ch))
+	}
+	return out, nil
+}
+
+func (c *GatewayClient) GetTeam(ctx context.Context, actorToken, teamID string) (*Team, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetTeam(ctx, &pb.GetTeamRequest{TeamId: teamID, ActorToken: makeProtoActorToken(actorToken)})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return teamFromProto(resp), nil
+}
+
+func (c *GatewayClient) GetTeamsForUser(ctx context.Context, actorToken, userID string) ([]*Team, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetTeamsForUser(ctx, &pb.GetTeamsForUserRequest{UserId: userID, ActorToken: makeProtoActorToken(actorToken)})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	out := make([]*Team, 0, len(resp.GetTeams()))
+	for _, tm := range resp.GetTeams() {
+		out = append(out, teamFromProto(tm))
+	}
+	return out, nil
+}
+
+func (c *GatewayClient) HasPermissionToChannel(ctx context.Context, actorToken, userID, channelID, permission string) (bool, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return false, err
+	}
+	resp, err := c.client.HasPermissionToChannel(ctx, &pb.HasPermissionToChannelRequest{
+		UserId:     userID,
+		ChannelId:  channelID,
+		Permission: permission,
+		ActorToken: makeProtoActorToken(actorToken),
+	})
+	if err != nil {
+		return false, mapGRPCError(err)
+	}
+	return resp.GetAllowed(), nil
+}
+
+func (c *GatewayClient) HasPermissionToTeam(ctx context.Context, actorToken, userID, teamID, permission string) (bool, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return false, err
+	}
+	resp, err := c.client.HasPermissionToTeam(ctx, &pb.HasPermissionToTeamRequest{
+		UserId:     userID,
+		TeamId:     teamID,
+		Permission: permission,
+		ActorToken: makeProtoActorToken(actorToken),
+	})
+	if err != nil {
+		return false, mapGRPCError(err)
+	}
+	return resp.GetAllowed(), nil
+}
+
+func (c *GatewayClient) EnsureBotUser(ctx context.Context, req *EnsureBotUserRequest) (string, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return "", err
+	}
+	resp, err := c.client.EnsureBotUser(ctx, &pb.EnsureBotUserRequest{
+		Username:    req.Username,
+		DisplayName: req.DisplayName,
+		Description: req.Description,
+	})
+	if err != nil {
+		return "", mapGRPCError(err)
+	}
+	return resp.GetBotUserId(), nil
+}
+
+func (c *GatewayClient) SetProfileImage(ctx context.Context, userID string, imageData []byte) error {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.SetProfileImage(ctx, &pb.SetProfileImageRequest{UserId: userID, ImageData: imageData})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) GetFileInfo(ctx context.Context, actorToken, fileID string) (*FileInfo, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetFileInfo(ctx, &pb.GetFileInfoRequest{FileId: fileID, ActorToken: makeProtoActorToken(actorToken)})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return fileInfoFromProto(resp), nil
+}
+
+func (c *GatewayClient) GetFile(ctx context.Context, actorToken, fileID, userID string) ([]byte, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetFile(ctx, &pb.GetFileRequest{FileId: fileID, UserId: userID})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return resp.GetData(), nil
+}
+
+func (c *GatewayClient) GetPostThread(ctx context.Context, actorToken, postID string) ([]*Post, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetPostThread(ctx, &pb.GetPostThreadRequest{PostId: postID})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return postsFromProto(resp.GetPosts()), nil
+}
+
+func (c *GatewayClient) GetPostsForChannel(ctx context.Context, actorToken, channelID string, page, perPage int) ([]*Post, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetPostsForChannel(ctx, &pb.GetPostsForChannelRequest{
+		ChannelId: channelID,
+		Page:      int32(page),
+		PerPage:   int32(perPage),
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return postsFromProto(resp.GetPosts()), nil
+}
+
+func (c *GatewayClient) UploadFile(ctx context.Context, actorToken, channelID, filename string, data []byte) (*FileInfo, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.UploadFile(ctx, &pb.UploadFileRequest{
+		ChannelId:  channelID,
+		Filename:   filename,
+		Data:       data,
+		ActorToken: makeProtoActorToken(actorToken),
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return fileInfoFromProto(resp), nil
+}
+
+func (c *GatewayClient) GetReactions(ctx context.Context, actorToken, postID string) ([]*Reaction, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetReactions(ctx, &pb.GetReactionsRequest{PostId: postID, ActorToken: makeProtoActorToken(actorToken)})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	out := make([]*Reaction, 0, len(resp.GetReactions()))
+	for _, r := range resp.GetReactions() {
+		out = append(out, reactionFromProto(r))
+	}
+	return out, nil
+}
+
+func (c *GatewayClient) AddReaction(ctx context.Context, actorToken string, reaction *Reaction) (*Reaction, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.AddReaction(ctx, &pb.AddReactionRequest{
+		UserId:     reaction.UserID,
+		PostId:     reaction.PostID,
+		EmojiName:  reaction.EmojiName,
+		ActorToken: makeProtoActorToken(actorToken),
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return reactionFromProto(resp), nil
+}
+
+func (c *GatewayClient) RegisterCommand(ctx context.Context, cmd *CommandRegistration) error {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.RegisterCommand(ctx, &pb.CommandRegistration{
+		TeamId:               cmd.TeamID,
+		Trigger:              cmd.Trigger,
+		DisplayName:          cmd.DisplayName,
+		Description:          cmd.Description,
+		AutoComplete:         cmd.AutoComplete,
+		AutoCompleteDesc:     cmd.AutoCompleteDesc,
+		AutoCompleteHint:     cmd.AutoCompleteHint,
+		AutocompleteDataJson: cmd.AutocompleteDataJSON,
+		AutocompleteIconData: cmd.AutocompleteIconData,
+		IconUrl:              cmd.IconURL,
+		Username:             cmd.Username,
+	})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) UnregisterCommand(ctx context.Context, teamID, trigger string) error {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.UnregisterCommand(ctx, &pb.CommandUnregistration{TeamId: teamID, Trigger: trigger})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) SavePluginConfig(ctx context.Context, config map[string]any) error {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	raw, err := json.Marshal(config)
+	if err != nil {
+		return fmt.Errorf("sdk/gateway: marshal plugin config: %w", err)
+	}
+	_, err = c.client.SavePluginConfig(ctx, &pb.SavePluginConfigRequest{ConfigJson: raw})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) GetLicense(ctx context.Context) (*License, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetLicense(ctx, &pb.EmptyRequest{})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return &License{
+		ID:           resp.GetId(),
+		SkuShortName: resp.GetSkuShortName(),
+		FeaturesJSON: resp.GetFeaturesJson(),
+		Licensed:     resp.GetLicensed(),
+	}, nil
+}
+
+func (c *GatewayClient) GetServerVersion(ctx context.Context) (string, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return "", err
+	}
+	resp, err := c.client.GetServerVersion(ctx, &pb.EmptyRequest{})
+	if err != nil {
+		return "", mapGRPCError(err)
+	}
+	return resp.GetVersion(), nil
+}
+
+func (c *GatewayClient) GetUserByUsername(ctx context.Context, actorToken, username string) (*User, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.GetUserByUsername(ctx, &pb.GetUserByUsernameRequest{Username: username})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return userFromProto(resp), nil
+}
+
+func (c *GatewayClient) UpdateUser(ctx context.Context, actorToken string, user *User) (*User, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.UpdateUser(ctx, &pb.UpdateUserRequest{User: userToProto(user)})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return userFromProto(resp), nil
+}
+
+func (c *GatewayClient) OpenInteractiveDialog(ctx context.Context, actorToken string, dialogJSON json.RawMessage) error {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return err
+	}
+	_, err = c.client.OpenInteractiveDialog(ctx, &pb.OpenInteractiveDialogRequest{DialogJson: dialogJSON})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) LogAuditRec(ctx context.Context, recordJSON json.RawMessage) error {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.LogAuditRec(ctx, &pb.LogAuditRecRequest{RecordJson: recordJSON})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) RegisterChannelGuard(ctx context.Context, channelIDs []string) error {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.RegisterChannelGuard(ctx, &pb.ChannelGuardRequest{ChannelIds: channelIDs})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) UnregisterChannelGuard(ctx context.Context, channelIDs []string) error {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.UnregisterChannelGuard(ctx, &pb.ChannelGuardRequest{ChannelIds: channelIDs})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) HasPermissionToFileAction(ctx context.Context, actorToken, sessionID, fileID, action string) (bool, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return false, err
+	}
+	resp, err := c.client.HasPermissionToFileAction(ctx, &pb.HasPermissionToFileActionRequest{
+		SessionId: sessionID,
+		FileId:    fileID,
+		Action:    action,
+	})
+	if err != nil {
+		return false, mapGRPCError(err)
+	}
+	return resp.GetAllowed(), nil
+}
+
+func (c *GatewayClient) HasPermissionToChannelAction(ctx context.Context, actorToken, sessionID, channelID, action string) (bool, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return false, err
+	}
+	resp, err := c.client.HasPermissionToChannelAction(ctx, &pb.HasPermissionToChannelActionRequest{
+		SessionId: sessionID,
+		ChannelId: channelID,
+		Action:    action,
+	})
+	if err != nil {
+		return false, mapGRPCError(err)
+	}
+	return resp.GetAllowed(), nil
+}
+
+func (c *GatewayClient) BroadcastReplicaEvent(ctx context.Context, topic string, payload []byte) error {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.BroadcastReplicaEvent(ctx, &pb.ReplicaEvent{Topic: topic, Payload: payload})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) FilesWritePrefix(ctx context.Context, relPath string, data []byte) (*FilesWritePrefixResponse, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.FilesWritePrefix(ctx, &pb.FilesWritePrefixRequest{Path: relPath, Data: data})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return &FilesWritePrefixResponse{Path: resp.GetPath(), BytesWritten: resp.GetBytesWritten()}, nil
+}
+
+// FilesReadContent consumes the server-streaming CoreGatewayService.FilesReadContent RPC.
+func (c *GatewayClient) FilesReadContent(ctx context.Context, fileID string) ([]byte, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	stream, err := c.client.FilesReadContent(ctx, &pb.FilesReadContentRequest{FileId: fileID})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	var out []byte
+	for {
+		chunk, recvErr := stream.Recv()
+		if errors.Is(recvErr, io.EOF) {
+			return out, nil
+		}
+		if recvErr != nil {
+			return nil, mapGRPCError(recvErr)
+		}
+		out = append(out, chunk.GetData()...)
+	}
+}
+
+func (c *GatewayClient) KVGet(ctx context.Context, key string) ([]byte, bool, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, false, err
+	}
+	resp, err := c.client.KVGet(ctx, &pb.KVGetRequest{Key: key})
+	if err != nil {
+		return nil, false, mapGRPCError(err)
+	}
+	return resp.GetValue(), resp.GetFound(), nil
+}
+
+func (c *GatewayClient) KVSet(ctx context.Context, key string, val []byte, ttlSeconds int64) error {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.KVSet(ctx, &pb.KVSetRequest{Key: key, Value: val, TtlSeconds: ttlSeconds})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) KVCompareAndSet(ctx context.Context, req *KVCompareAndSetRequest) (bool, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return false, err
+	}
+	resp, err := c.client.KVCompareAndSet(ctx, &pb.KVCompareAndSetRequest{
+		Key:           req.Key,
+		HasOldValue:   req.HasOldValue,
+		OldValue:      req.OldValue,
+		DeleteOnMatch: req.DeleteOnMatch,
+		NewValue:      req.NewValue,
+		TtlSeconds:    req.TTLSeconds,
+	})
+	if err != nil {
+		return false, mapGRPCError(err)
+	}
+	return resp.GetSwapped(), nil
+}
+
+func (c *GatewayClient) KVDelete(ctx context.Context, key string) error {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.KVDelete(ctx, &pb.KVDeleteRequest{Key: key})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) KVList(ctx context.Context, prefix string, page, perPage int) ([]string, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.KVList(ctx, &pb.KVListRequest{
+		Prefix:  prefix,
+		Page:    int32(page),
+		PerPage: int32(perPage),
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return resp.GetKeys(), nil
+}
+
+func (c *GatewayClient) LeaseAcquire(ctx context.Context, key, holderID string, ttlSeconds int64) (bool, string, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return false, "", err
+	}
+	resp, err := c.client.LeaseAcquire(ctx, &pb.LeaseAcquireRequest{Key: key, HolderId: holderID, TtlSeconds: ttlSeconds})
+	if err != nil {
+		return false, "", mapGRPCError(err)
+	}
+	return resp.GetAcquired(), resp.GetCurrentHolder(), nil
+}
+
+func (c *GatewayClient) LeaseRenew(ctx context.Context, key, holderID string, ttlSeconds int64) (bool, string, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return false, "", err
+	}
+	resp, err := c.client.LeaseRenew(ctx, &pb.LeaseRenewRequest{Key: key, HolderId: holderID, TtlSeconds: ttlSeconds})
+	if err != nil {
+		return false, "", mapGRPCError(err)
+	}
+	return resp.GetAcquired(), resp.GetCurrentHolder(), nil
+}
+
+func (c *GatewayClient) LeaseRelease(ctx context.Context, key, holderID string) error {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.LeaseRelease(ctx, &pb.LeaseReleaseRequest{Key: key, HolderId: holderID})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) RegisterReplica(ctx context.Context, req *RegisterReplicaRequest) (*RegisterReplicaResponse, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.RegisterReplica(ctx, &pb.RegisterReplicaRequest{
+		PluginId:          req.PluginID,
+		Version:           req.Version,
+		PermissionsSha256: req.PermissionsSHA256,
+		IsolationLevel:    req.IsolationLevel,
+	})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return &RegisterReplicaResponse{
+		Accepted:       resp.GetAccepted(),
+		IsolationLevel: resp.GetIsolationLevel(),
+		RejectReason:   resp.GetRejectReason(),
+	}, nil
+}
+
+func (c *GatewayClient) UpdateHookFilter(ctx context.Context, req *UpdateHookFilterRequest) (int64, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return 0, err
+	}
+	resp, err := c.client.UpdateHookFilter(ctx, &pb.UpdateHookFilterRequest{
+		HookName:         req.HookName,
+		ExpectedRevision: req.ExpectedRevision,
+		ChannelIds:       req.ChannelIDs,
+		FailPolicy:       req.FailPolicy,
+	})
+	if err != nil {
+		return 0, mapGRPCError(err)
+	}
+	return resp.GetNewRevision(), nil
+}
+
+func (c *GatewayClient) CacheGet(ctx context.Context, key string) ([]byte, bool, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, false, err
+	}
+	resp, err := c.client.CacheGet(ctx, &pb.CacheGetRequest{Key: key})
+	if err != nil {
+		return nil, false, mapGRPCError(err)
+	}
+	return resp.GetValue(), resp.GetFound(), nil
+}
+
+func (c *GatewayClient) CacheSet(ctx context.Context, key string, val []byte, ttlSeconds int64) error {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.CacheSet(ctx, &pb.CacheSetRequest{Key: key, Value: val, TtlSeconds: ttlSeconds})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) CacheDelete(ctx context.Context, key string) error {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.CacheDelete(ctx, &pb.CacheDeleteRequest{Key: key})
+	return mapGRPCError(err)
+}
+
+func (c *GatewayClient) CacheIncrWithTTL(ctx context.Context, key string, delta, ttlSeconds int64) (int64, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return 0, err
+	}
+	resp, err := c.client.CacheIncrWithTTL(ctx, &pb.CacheIncrWithTTLRequest{Key: key, Delta: delta, TtlSeconds: ttlSeconds})
+	if err != nil {
+		return 0, mapGRPCError(err)
+	}
+	return resp.GetValue(), nil
+}
+
+func (c *GatewayClient) ClusterListNodes(ctx context.Context) ([]string, error) {
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.ClusterListNodes(ctx, &pb.EmptyRequest{})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return resp.GetNodeIds(), nil
+}
+
+func (c *GatewayClient) ChannelsGetAdmins(ctx context.Context, actorToken, channelID string, limit int32) ([]string, error) {
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.ChannelsGetAdmins(ctx, &pb.ChannelsGetAdminsRequest{ChannelId: channelID, Limit: limit})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return resp.GetUserIds(), nil
+}
+
 func (c *GatewayClient) ChannelsGetSchemeRoles(ctx context.Context, actorToken, channelID, teamID string) (*SchemeRoles, error) {
-	var resp SchemeRoles
-	err := c.CallRPC(ctx, "ChannelsGetSchemeRoles", actorToken, map[string]string{
-		"channel_id": channelID,
-		"team_id":    teamID,
-	}, &resp)
-	return &resp, err
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.client.ChannelsGetSchemeRoles(ctx, &pb.ChannelsGetSchemeRolesRequest{ChannelId: channelID, TeamId: teamID})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return &SchemeRoles{
+		ChannelUserRole:  resp.GetChannelUserRole(),
+		ChannelAdminRole: resp.GetChannelAdminRole(),
+		ChannelGuestRole: resp.GetChannelGuestRole(),
+	}, nil
 }
 
 func (c *GatewayClient) PostsQueryByProp(ctx context.Context, actorToken, channelID, key, value string) ([]*Post, error) {
-	var resp struct {
-		Posts []*Post `json:"posts"`
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return nil, err
 	}
-	err := c.CallRPC(ctx, "PostsQueryByProp", actorToken, map[string]string{
-		"channel_id": channelID,
-		"key":        key,
-		"value":      value,
-	}, &resp)
-	return resp.Posts, err
+	resp, err := c.client.PostsQueryByProp(ctx, &pb.PostsQueryByPropRequest{ChannelId: channelID, Key: key, Value: value})
+	if err != nil {
+		return nil, mapGRPCError(err)
+	}
+	return postsFromProto(resp.GetPosts()), nil
 }
 
 func (c *GatewayClient) FilesAttachToPost(ctx context.Context, actorToken, fileID, channelID, postID string) error {
-	return c.CallRPC(ctx, "FilesAttachToPost", actorToken, map[string]string{
-		"file_id":    fileID,
-		"channel_id": channelID,
-		"post_id":    postID,
-	}, nil)
+	ctx, err := c.callCtx(ctx, actorToken)
+	if err != nil {
+		return err
+	}
+	_, err = c.client.FilesAttachToPost(ctx, &pb.FilesAttachToPostRequest{FileId: fileID, ChannelId: channelID, PostId: postID})
+	return mapGRPCError(err)
 }
 
 func (c *GatewayClient) RecordPostDeliveryToPlugins(ctx context.Context, postID string, pluginIDs []string) error {
-	return c.CallRPC(ctx, "RecordPostDeliveryToPlugins", "", map[string]any{
-		"post_id":    postID,
-		"plugin_ids": pluginIDs,
-	}, nil)
+	ctx, err := c.callCtx(ctx, "")
+	if err != nil {
+		return err
+	}
+	_, err = c.client.RecordPostDeliveryToPlugins(ctx, &pb.RecordPostDeliveryRequest{PostId: postID, PluginIds: pluginIDs})
+	return mapGRPCError(err)
 }
