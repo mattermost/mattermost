@@ -330,12 +330,42 @@ func NewLegacyAPIDispatcher(apiImpl API) LegacyCallFunc {
 	}
 }
 
+type noopHooks struct {
+	*hooksRPCClient
+}
+
+func (noopHooks) Implemented() ([]string, error) { return nil, nil }
+func (noopHooks) OnActivate() error              { return nil }
+
+var sharedNoopHooks Hooks = noopHooks{hooksRPCClient: &hooksRPCClient{}}
+
+// NewNoopHooks returns a stateless, zero-goroutine Hooks implementation whose
+// methods are all no-ops (empty implemented bitmap, no RPC client or logger).
+func NewNoopHooks() Hooks {
+	return sharedNoopHooks
+}
+
+type rpcClientHooksCloser struct {
+	client      *rpc.Client
+	ownedLogger *mlog.Logger
+}
+
+func (c *rpcClientHooksCloser) Close() error {
+	err := c.client.Close()
+	if c.ownedLogger != nil {
+		_ = c.ownedLogger.Shutdown()
+	}
+	return err
+}
+
 // NewRPCClientHooks returns a Hooks / HooksWithRPCErr client that encodes v1 hook
 // invocations via gob and forwards them through call (e.g., transport.BridgeClient.Call).
 // If implemented is nil, all hooks are marked enabled so every hook call dispatches.
 func NewRPCClientHooks(call LegacyCallFunc, logger *mlog.Logger, implemented []string) (Hooks, HooksWithRPCErr, io.Closer) {
+	var ownedLogger *mlog.Logger
 	if logger == nil {
 		logger, _ = mlog.NewLogger()
+		ownedLogger = logger
 	}
 	codec := newBridgeClientCodec(call)
 	rpcClient := rpc.NewClientWithCodec(codec)
@@ -354,7 +384,11 @@ func NewRPCClientHooks(call LegacyCallFunc, logger *mlog.Logger, implemented []s
 			}
 		}
 	}
-	return h, h, rpcClient
+	var closer io.Closer = rpcClient
+	if ownedLogger != nil {
+		closer = &rpcClientHooksCloser{client: rpcClient, ownedLogger: ownedLogger}
+	}
+	return h, h, closer
 }
 
 // NewHooksDispatcher adapts a local Hooks implementation (such as a BundleSupervisor's

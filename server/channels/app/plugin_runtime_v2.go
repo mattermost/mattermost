@@ -202,6 +202,7 @@ type managedV2Plugin struct {
 
 	// Shared streaming ServeHTTP gRPC proxy + endpoint resolver + K8s informer.
 	httpProxy http.Handler
+	hooks     plugin.Hooks
 	resolver  *transport.EndpointResolver
 	informer  *transport.EndpointSliceInformer
 
@@ -230,6 +231,7 @@ type V2PluginRuntime struct {
 	runDir          string
 	informerFactory EndpointSliceInformerFactory
 	syncChainBudget time.Duration
+	fallbackLog     *mlog.Logger
 }
 
 // SetEndpointSliceInformerFactory overrides the Kubernetes EndpointSlice informer
@@ -266,12 +268,22 @@ func NewV2PluginRuntime(ch *Channels, env *plugin.Environment) *V2PluginRuntime 
 	}
 }
 
-func (r *V2PluginRuntime) log() mlog.LoggerIFace {
+func (r *V2PluginRuntime) serverLogger() *mlog.Logger {
 	if r.ch != nil && r.ch.srv != nil {
-		return r.ch.srv.Log()
+		if l := r.ch.srv.Log(); l != nil {
+			return l
+		}
 	}
-	l, _ := mlog.NewLogger()
-	return l
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.fallbackLog == nil {
+		r.fallbackLog, _ = mlog.NewLogger()
+	}
+	return r.fallbackLog
+}
+
+func (r *V2PluginRuntime) log() mlog.LoggerIFace {
+	return r.serverLogger()
 }
 
 func (r *V2PluginRuntime) ensureRunDir() (string, error) {
@@ -433,6 +445,7 @@ func (r *V2PluginRuntime) AttachExternalUDSPlugin(manifest *model.Manifest, plug
 		implemented:  make(map[string]bool),
 	}
 	mp.httpProxy = r.buildMode3StreamingProxy(cli)
+	mp.hooks = r.newV2PluginHooks(mp)
 	r.discoverV2Implemented(context.Background(), mp)
 
 	r.mu.Lock()
@@ -609,6 +622,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 		pluginClient: pluginClient,
 		httpProxy:    r.buildMode3StreamingProxy(pluginClient),
 	}
+	mp.hooks = r.newV2PluginHooks(mp)
 	r.discoverV2Implemented(context.Background(), mp)
 	return mp, nil
 }
@@ -635,15 +649,14 @@ func (r *V2PluginRuntime) activateMode2RemoteRunner(bundle *model.BundleInfo) (*
 		return nil, fmt.Errorf("pluginv2 mode2: query Implemented for %q: %w", pluginID, err)
 	}
 
-	ml, _ := mlog.NewLogger()
-	rpcHooks, rpcHooksErr, closer := plugin.NewRPCClientHooks(bridgeClient.Call, ml, implList)
+	rpcHooks, rpcHooksErr, closer := plugin.NewRPCClientHooks(bridgeClient.Call, r.serverLogger(), implList)
 	implMap := make(map[string]bool, len(implList))
 	for _, h := range implList {
 		implMap[h] = true
 	}
 
 	proxy := r.buildMode2StreamingProxy(bridgeClient)
-	return &managedV2Plugin{
+	mp := &managedV2Plugin{
 		pluginID:      pluginID,
 		mode:          PluginMode2RemoteRunner,
 		bundle:        bundle,
@@ -657,7 +670,9 @@ func (r *V2PluginRuntime) activateMode2RemoteRunner(bundle *model.BundleInfo) (*
 		mode2HooksErr: rpcHooksErr,
 		mode2Closer:   closer,
 		httpProxy:     proxy,
-	}, nil
+	}
+	mp.hooks = r.newV2PluginHooks(mp)
+	return mp, nil
 }
 
 func (r *V2PluginRuntime) activateMode4RemoteV2(bundle *model.BundleInfo) (*managedV2Plugin, error) {
@@ -702,6 +717,7 @@ func (r *V2PluginRuntime) activateMode4RemoteV2(bundle *model.BundleInfo) (*mana
 		mode4Pool:   pool,
 		httpProxy:   r.buildMode4StreamingProxy(pool),
 	}
+	mp.hooks = r.newV2PluginHooks(mp)
 
 	r.discoverV2Implemented(context.Background(), mp)
 	return mp, nil
@@ -971,7 +987,12 @@ func (r *V2PluginRuntime) Shutdown() {
 	r.mu.Lock()
 	runDir := r.runDir
 	r.runDir = ""
+	fallbackLog := r.fallbackLog
+	r.fallbackLog = nil
 	r.mu.Unlock()
+	if fallbackLog != nil {
+		_ = fallbackLog.Shutdown()
+	}
 	if runDir != "" {
 		_ = os.RemoveAll(runDir)
 	}
@@ -1087,6 +1108,9 @@ func (r *V2PluginRuntime) HooksForPlugin(pluginID string) (plugin.Hooks, error) 
 	mp, err := r.activePlugin(pluginID)
 	if err != nil {
 		return nil, err
+	}
+	if mp.hooks != nil {
+		return mp.hooks, nil
 	}
 	return r.newV2PluginHooks(mp), nil
 }
@@ -1948,18 +1972,18 @@ func (r *V2PluginRuntime) newV2PluginHooks(mp *managedV2Plugin) plugin.Hooks {
 			mp:    mp,
 		}
 	}
-	ml, _ := mlog.NewLogger()
-	noop, _, closer := plugin.NewRPCClientHooks(func(_ context.Context, _ string, _ []byte) ([]byte, error) {
-		return nil, errors.New("noop")
-	}, ml, []string{})
-	if closer != nil {
-		_ = closer.Close()
-	}
 	return &v2PluginHooks{
-		Hooks: noop,
+		Hooks: plugin.NewNoopHooks(),
 		rt:    r,
 		mp:    mp,
 	}
+}
+
+func (h *v2PluginHooks) OnActivate() error {
+	if h.mp.mode == PluginMode2RemoteRunner && h.mp.mode2Hooks != nil {
+		return h.mp.mode2Hooks.OnActivate()
+	}
+	return nil
 }
 
 func (h *v2PluginHooks) Implemented() ([]string, error) {
