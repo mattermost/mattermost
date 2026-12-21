@@ -1226,6 +1226,10 @@ type UpdateHookFilterRequest struct {
 	ExpectedRevision int64                  `protobuf:"varint,2,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
 	ChannelIds       []string               `protobuf:"bytes,3,rep,name=channel_ids,json=channelIds,proto3" json:"channel_ids,omitempty"`
 	FailPolicy       string                 `protobuf:"bytes,4,opt,name=fail_policy,json=failPolicy,proto3" json:"fail_policy,omitempty"` // "fail_open" | "fail_closed"
+	TeamIds          []string               `protobuf:"bytes,5,rep,name=team_ids,json=teamIds,proto3" json:"team_ids,omitempty"`
+	ChannelTypes     []string               `protobuf:"bytes,6,rep,name=channel_types,json=channelTypes,proto3" json:"channel_types,omitempty"`
+	PostTypes        []string               `protobuf:"bytes,7,rep,name=post_types,json=postTypes,proto3" json:"post_types,omitempty"`
+	MessageContains  []string               `protobuf:"bytes,8,rep,name=message_contains,json=messageContains,proto3" json:"message_contains,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -1286,6 +1290,34 @@ func (x *UpdateHookFilterRequest) GetFailPolicy() string {
 		return x.FailPolicy
 	}
 	return ""
+}
+
+func (x *UpdateHookFilterRequest) GetTeamIds() []string {
+	if x != nil {
+		return x.TeamIds
+	}
+	return nil
+}
+
+func (x *UpdateHookFilterRequest) GetChannelTypes() []string {
+	if x != nil {
+		return x.ChannelTypes
+	}
+	return nil
+}
+
+func (x *UpdateHookFilterRequest) GetPostTypes() []string {
+	if x != nil {
+		return x.PostTypes
+	}
+	return nil
+}
+
+func (x *UpdateHookFilterRequest) GetMessageContains() []string {
+	if x != nil {
+		return x.MessageContains
+	}
+	return nil
 }
 
 type UpdateHookFilterResponse struct {
@@ -3285,14 +3317,19 @@ const file_gateway_messages_a_proto_rawDesc = "" +
 	"\busername\x18\v \x01(\tR\busername\"J\n" +
 	"\x15CommandUnregistration\x12\x17\n" +
 	"\ateam_id\x18\x01 \x01(\tR\x06teamId\x12\x18\n" +
-	"\atrigger\x18\x02 \x01(\tR\atrigger\"\xa5\x01\n" +
+	"\atrigger\x18\x02 \x01(\tR\atrigger\"\xaf\x02\n" +
 	"\x17UpdateHookFilterRequest\x12\x1b\n" +
 	"\thook_name\x18\x01 \x01(\tR\bhookName\x12+\n" +
 	"\x11expected_revision\x18\x02 \x01(\x03R\x10expectedRevision\x12\x1f\n" +
 	"\vchannel_ids\x18\x03 \x03(\tR\n" +
 	"channelIds\x12\x1f\n" +
 	"\vfail_policy\x18\x04 \x01(\tR\n" +
-	"failPolicy\"=\n" +
+	"failPolicy\x12\x19\n" +
+	"\bteam_ids\x18\x05 \x03(\tR\ateamIds\x12#\n" +
+	"\rchannel_types\x18\x06 \x03(\tR\fchannelTypes\x12\x1d\n" +
+	"\n" +
+	"post_types\x18\a \x03(\tR\tpostTypes\x12)\n" +
+	"\x10message_contains\x18\b \x03(\tR\x0fmessageContains\"=\n" +
 	"\x18UpdateHookFilterResponse\x12!\n" +
 	"\fnew_revision\x18\x01 \x01(\x03R\vnewRevision\"#\n" +
 	"\x0fCacheGetRequest\x12\x10\n" +

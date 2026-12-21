@@ -1825,13 +1825,23 @@ func (b *PluginV2GatewayBackend) UpdateHookFilter(ctx context.Context, pluginID 
 	if model.HookFailsClosed(req.HookName) {
 		return nil, fmt.Errorf("pluginv2: %s cannot be filtered; its fail policy is set by hook_fail_policies in the manifest", req.HookName)
 	}
-	newRev, err := b.filterStore.UpdateHookFilter(
+	var dynPreds *registry.StaticFilter
+	if len(req.TeamIDs) > 0 || len(req.ChannelTypes) > 0 || len(req.PostTypes) > 0 || len(req.MessageContains) > 0 {
+		dynPreds = &registry.StaticFilter{
+			TeamIDs:         req.TeamIDs,
+			ChannelTypes:    req.ChannelTypes,
+			PostTypes:       req.PostTypes,
+			MessageContains: req.MessageContains,
+		}
+	}
+	newRev, err := b.filterStore.UpdateHookFilterWithPredicates(
 		ctx,
 		pluginID,
 		req.HookName,
 		req.ExpectedRevision,
 		req.ChannelIDs,
 		filters.FailPolicy(req.FailPolicy),
+		dynPreds,
 		nil,
 		nil,
 	)

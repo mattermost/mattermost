@@ -1078,6 +1078,10 @@ func (g *coreGatewayGRPCServer) UpdateHookFilter(ctx context.Context, req *pb.Up
 		ExpectedRevision: req.GetExpectedRevision(),
 		ChannelIDs:       req.GetChannelIds(),
 		FailPolicy:       req.GetFailPolicy(),
+		TeamIDs:          req.GetTeamIds(),
+		ChannelTypes:     req.GetChannelTypes(),
+		PostTypes:        req.GetPostTypes(),
+		MessageContains:  req.GetMessageContains(),
 	})
 	if err != nil {
 		return nil, err
