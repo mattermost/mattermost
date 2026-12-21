@@ -198,7 +198,7 @@ func TestEnvOSSupport(t *testing.T) {
 			diag.Server.OS = os
 		})
 	}
-	osReleaseFailed := osReleaseNode("app-1", "12.3.0", nil)
+	osReleaseFailed := osReleaseNode("app-1", "11.11.2", nil)
 	osReleaseFailed.Diagnostics.Errors[model.SectionServerHost] = errors.New("error while reading os-release")
 	hostnameFailed := osReleaseNode("app-1", "12.3.0", rhel9)
 	hostnameFailed.Diagnostics.Errors[model.SectionServerHost] = errors.New("error while getting hostname")
@@ -250,7 +250,8 @@ func TestEnvOSSupport(t *testing.T) {
 		{name: "centos 7 shares rhel minimums by id", node: osReleaseNode("app-1", "11.7.6", &model.SupportPacketOSRelease{ID: "centos", VersionID: "7", PrettyName: "CentOS Linux 7 (Core)"}), unsupported: resolved, ending: dropped("CentOS Linux 7 (Core)", "12.0")},
 		{name: "oracle linux 8 shares rhel minimums by platform", node: osReleaseNode("app-1", "11.7.6", &model.SupportPacketOSRelease{ID: "ol", VersionID: "8.10", PlatformID: "platform:el8", PrettyName: "Oracle Linux Server 8.10"}), unsupported: resolved, ending: dropped("Oracle Linux Server 8.10", "12.0")},
 		{name: "node version missing falls back to the snapshot version", node: osReleaseNode("app-1", "", rocky8), current: "11.11.2", unsupported: resolved, ending: dropped("Rocky Linux 8.10 (Green Obsidian)", "12.0")},
-		{name: "unknown version is held to the newest minimum", node: osReleaseNode("app-1", "", rocky8), unsupported: belowMinimum("Rocky Linux 8.10 (Green Obsidian)", "9"), ending: resolved},
+		{name: "unknown version below a minimum", node: osReleaseNode("app-1", "", rocky8), unsupported: diagUnknown, ending: diagUnknown},
+		{name: "unknown version above every minimum", node: osReleaseNode("app-1", "", rhel9), unsupported: resolved, ending: resolved},
 		{name: "a release newer than every entry", node: osReleaseNode("app-1", "13.5.0", rocky8), unsupported: belowMinimum("Rocky Linux 8.10 (Green Obsidian)", "9"), ending: resolved},
 
 		{name: "below the minimum of every release", node: osReleaseNode("app-1", "12.3.0", ubuntu("20.04")), distros: ubuntuDrops, unsupported: belowMinimum("Ubuntu 20.04 LTS", "22.04"), ending: resolved},
@@ -259,8 +260,12 @@ func TestEnvOSSupport(t *testing.T) {
 		{name: "below the running release's minimum", node: osReleaseNode("app-1", "13.1.0", ubuntu("22.04")), distros: ubuntuDrops, unsupported: belowMinimum("Ubuntu 22.04 LTS", "24.04"), ending: resolved},
 		{name: "supported by every release", node: osReleaseNode("app-1", "12.3.0", ubuntu("26.04")), distros: ubuntuDrops, unsupported: resolved, ending: resolved},
 
-		{name: "os-release not collected", node: osReleaseNode("app-1", "12.3.0", nil), unsupported: diagUnknown, ending: diagUnknown},
-		{name: "os-release failed", node: osReleaseFailed, unsupported: diagError("error while reading os-release"), ending: diagError("error while reading os-release")},
+		// A node without os-release runs, so its OS supports its release; only a later minimum
+		// is in question.
+		{name: "os-release not collected before any minimum", node: osReleaseNode("app-1", "11.11.2", nil), unsupported: resolved, ending: diagUnknown},
+		{name: "os-release not collected after every minimum", node: osReleaseNode("app-1", "12.1.0", nil), unsupported: resolved, ending: resolved},
+		{name: "os-release not collected and version unknown", node: osReleaseNode("app-1", "", nil), unsupported: resolved, ending: diagUnknown},
+		{name: "os-release failed", node: osReleaseFailed, unsupported: resolved, ending: diagError("error while reading os-release")},
 		{name: "a failed hostname lookup does not hide os-release", node: hostnameFailed, unsupported: resolved, ending: resolved},
 		{name: "default linux id", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "linux"}), unsupported: diagUnknown, ending: diagUnknown},
 		{name: "empty id", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{}), unsupported: diagUnknown, ending: diagUnknown},
@@ -308,8 +313,10 @@ func TestEnvOSSupport(t *testing.T) {
 		require.Len(t, results, 8)
 		for _, code := range []string{"ENV_UNSUPPORTED_OS", "ENV_OS_SUPPORT_ENDING"} {
 			assert.Equal(t, healthcheck.StateResolved, results[code+" app-1"].State, code)
-			assert.Equal(t, healthcheck.StateUnknown, results[code+" app-3"].State, code)
 		}
+		// app-3 predates os-release: it runs 11.7, so only the coming drop is unknown.
+		assert.Equal(t, healthcheck.StateResolved, results["ENV_UNSUPPORTED_OS app-3"].State)
+		assert.Equal(t, healthcheck.StateUnknown, results["ENV_OS_SUPPORT_ENDING app-3"].State)
 		// app-2 runs a release that supports RHEL 8 and app-4 one that dropped it: each node
 		// fires under one code only.
 		assert.Equal(t, healthcheck.StateResolved, results["ENV_UNSUPPORTED_OS app-2"].State)

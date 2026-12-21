@@ -724,12 +724,10 @@ Couldn't run
       This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
   Server runs as root on mm.example.com (Warning)
       This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
-  Server runs on an unsupported operating system on mm.example.com (Warning)
-      This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
   Host load is high on mm.example.com (Info)
       This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
 
-2 critical, 6 couldn't run`, s.printedHealthFindings())
+2 critical, 5 couldn't run`, s.printedHealthFindings())
 	})
 
 	s.Run("plain output localizes a full filestore disk finding", func() {
@@ -799,7 +797,7 @@ Couldn't run
 		s.Require().True(ok)
 		s.Equal(int64(healthTestPacketGeneratedAt), list.EvaluatedAt)
 		findings := list.Findings
-		s.Require().Len(findings, 8)
+		s.Require().Len(findings, 7)
 		codes := make([]string, 0, len(findings))
 		for _, finding := range findings {
 			codes = append(codes, finding.Code)
@@ -810,7 +808,6 @@ Couldn't run
 			"NODE_HOST_MEMORY_LOW",
 			"NODE_GOMAXPROCS_ABOVE_CPU_LIMIT",
 			"PROCESS_RUNS_AS_ROOT",
-			"ENV_UNSUPPORTED_OS",
 			"ENV_OS_SUPPORT_ENDING",
 			"NODE_HOST_LOAD_HIGH",
 		}, codes)

@@ -135,8 +135,11 @@ func leaderOS(s *healthcheck.Snapshot) (string, bool) {
 // osSupport is the verdict on a node's OS that ENV_UNSUPPORTED_OS and ENV_OS_SUPPORT_ENDING
 // share, so they agree on what is unknown and at most one of them fires.
 type osSupport struct {
-	// unknown is set when the OS cannot be judged.
+	// unknown is set when neither rule can judge the OS.
 	unknown *healthcheck.Result
+	// endingUnknown is set when only ENV_OS_SUPPORT_ENDING cannot judge it, and
+	// ENV_UNSUPPORTED_OS resolves.
+	endingUnknown *healthcheck.Result
 	// notLinux is the OS Go reports when it is not Linux.
 	notLinux string
 	// distro names the distribution in messages.
@@ -161,9 +164,18 @@ func assessOS(distros map[string][]distroMinimum, s *healthcheck.Snapshot, n *he
 		return osSupport{notLinux: diag.Server.OS}
 	}
 
+	current, _ := n.NodeVersion()
+	running, known := versions.ParseLine(cmp.Or(current, s.Version.Current))
+
+	// Packets from before os_release was collected lack it. The node runs, so its OS can run the
+	// release it runs; only a later release's minimum is in question.
 	release := diag.Server.OSRelease
 	if release == nil {
-		return unknown(n.Unavailable(model.SectionServerHost))
+		if !known || laterMinimum(distros, running) {
+			result := n.Unavailable(model.SectionServerHost)
+			return osSupport{endingUnknown: &result}
+		}
+		return osSupport{}
 	}
 
 	// os-release(5) defaults ID to "linux", which names no distribution.
@@ -183,28 +195,39 @@ func assessOS(distros map[string][]distroMinimum, s *healthcheck.Snapshot, n *he
 	}
 
 	verdict := osSupport{distro: cmp.Or(release.PrettyName, strings.TrimSpace(release.ID+" "+release.VersionID))}
-	current, _ := n.NodeVersion()
-	running, known := versions.ParseLine(cmp.Or(current, s.Version.Current))
 
-	// The minimum of the running release; an unknown release is held to the newest, like
-	// minimumPostgres.
-	required := minimums[0]
-	if known {
-		required, ok = minimumAt(minimums, running)
+	// Without the running release, a version below a minimum may be unsupported already or only
+	// later, so neither rule says which.
+	if !known {
+		if slices.ContainsFunc(minimums, func(entry distroMinimum) bool { return below(version, entry.minimum) }) {
+			return unknown(healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable))
+		}
+		return verdict
 	}
-	if ok && below(version, required.minimum) {
+
+	if required, ok := minimumAt(minimums, running); ok && below(version, required.minimum) {
 		verdict.minimum = required.minimum
 		return verdict
 	}
 
 	// The first newer release that drops the version, oldest first.
 	for _, entry := range slices.Backward(minimums) {
-		if known && entry.since.Compare(running) > 0 && below(version, entry.minimum) {
+		if entry.since.Compare(running) > 0 && below(version, entry.minimum) {
 			verdict.droppedIn = entry.since.String()
 			return verdict
 		}
 	}
 	return verdict
+}
+
+// laterMinimum reports whether a release newer than running sets a minimum for any distribution.
+func laterMinimum(distros map[string][]distroMinimum, running versions.Line) bool {
+	for _, minimums := range distros {
+		if len(minimums) > 0 && minimums[0].since.Compare(running) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func evalEnvUnsupportedOS(distros map[string][]distroMinimum) func(*healthcheck.Snapshot, *healthcheck.NodeSnapshot) healthcheck.Result {
@@ -231,6 +254,8 @@ func evalEnvOSSupportEnding(distros map[string][]distroMinimum) func(*healthchec
 		switch {
 		case verdict.unknown != nil:
 			return *verdict.unknown
+		case verdict.endingUnknown != nil:
+			return *verdict.endingUnknown
 		case verdict.droppedIn != "":
 			return healthcheck.Firing(healthcheck.TranslationId("health.rule.env_os_support_ending.message")).
 				WithDetail("distro", verdict.distro).
