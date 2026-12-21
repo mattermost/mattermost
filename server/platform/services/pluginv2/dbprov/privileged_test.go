@@ -43,8 +43,10 @@ func TestPrivilegedGrantLivePG_OwnerRoleOnlyAndAudited(t *testing.T) {
 	otherVerifier, err := SCRAMSHA256Verifier("lh_other_pass")
 	require.NoError(t, err)
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('lh_priv', 8, true, NULL, 30000, false)`).Scan(&privOwner))
+	require.Equal(t, "mm_p_lh_priv_o", privOwner)
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('lh_priv', 'a', $1, 8)`, privVerifier).Scan(&privLogin))
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('lh_other', 8, true, NULL, 30000, false)`).Scan(&otherOwner))
+	require.Equal(t, "mm_p_lh_other_o", otherOwner)
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('lh_other', 'a', $1, 8)`, otherVerifier).Scan(&otherLogin))
 
 	privDSN := fmt.Sprintf("postgres://%s:lh_priv_pass@127.0.0.1:5432/mattermost_test?sslmode=disable", privLogin)
@@ -52,13 +54,11 @@ func TestPrivilegedGrantLivePG_OwnerRoleOnlyAndAudited(t *testing.T) {
 	require.NoError(t, AdoptLoginRole(ctx, privDSN, privOwner))
 	require.NoError(t, AdoptLoginRole(ctx, otherDSN, otherOwner))
 
-	// Grant privileged tier ONLY to lh_priv.
 	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_grant_privileged('lh_priv')`)
 	require.NoError(t, err)
 
-	// Audit log recorded the privileged grant.
 	var auditCount int
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT count(*) FROM mm_provision.audit_log WHERE action = 'plugin_grant_privileged' AND plugin_slug = 'lh_priv'`).Scan(&auditCount))
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT count(*) FROM mm_provision.audit_log WHERE action = 'grant_privileged' AND target = 'mm_p_lh_priv'`).Scan(&auditCount))
 	assert.GreaterOrEqual(t, auditCount, 1)
 
 	// Privileged plugin role can read AND write public.lh_priv_test.

@@ -102,7 +102,14 @@ expect_fail "plugin_ensure 21-char slug rejected" psql_pg mmcore corepass mm_sel
 
 ENSURE_OUT="$(psql_pg mmcore corepass mm_selfhosted -c "SELECT * FROM mm_provision.plugin_ensure('playbooks_1a2b3c4d', 12);")"
 [[ "${ENSURE_OUT}" == "mm_p_playbooks_1a2b3c4d|mm_p_playbooks_1a2b3c4d_o|mm_p_playbooks_1a2b3c4d_a|mm_p_playbooks_1a2b3c4d_b" ]] || fail "unexpected ensure output: ${ENSURE_OUT}"
-pass "plugin_ensure created schema + owner + _a/_b"
+SCHEMA_MARKER="$(psql_pg postgres supersecret mm_selfhosted -c "SELECT obj_description(oid, 'pg_namespace') FROM pg_namespace WHERE nspname = 'mm_p_playbooks_1a2b3c4d';")"
+[[ "${SCHEMA_MARKER}" == "mattermost-plugin:v1:mm:playbooks_1a2b3c4d:owner=mm_p_playbooks_1a2b3c4d_o" ]] || fail "unexpected schema marker: ${SCHEMA_MARKER}"
+pass "plugin_ensure created schema + owner + _a/_b + marker"
+
+# Plugin quota enforcement.
+psql_pg postgres supersecret mm_selfhosted -c "UPDATE mm_provision.settings SET max_plugins = 1;" >/dev/null
+expect_fail "plugin_ensure over max_plugins quota rejected" psql_pg mmcore corepass mm_selfhosted -c "SELECT * FROM mm_provision.plugin_ensure('over_quota', 4);"
+psql_pg postgres supersecret mm_selfhosted -c "UPDATE mm_provision.settings SET max_plugins = 16;" >/dev/null
 
 # Cleartext password rejected; SCRAM accepted.
 expect_fail "plugin_set_login cleartext rejected" psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_set_login('playbooks_1a2b3c4d', 'a', 'plainpass');"

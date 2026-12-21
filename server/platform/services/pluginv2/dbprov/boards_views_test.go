@@ -36,7 +36,7 @@ func TestBoardsMMV1Views_ColumnAllowlistAndNoPublicGrants(t *testing.T) {
 
 	// Narrow grant function must reject public schema.
 	require.Contains(t, ProductionMMProvisionSQL, "CREATE OR REPLACE FUNCTION mm_provision.plugin_grant_views")
-	require.Contains(t, ProductionMMProvisionSQL, "IF p_view_schema NOT IN (v_ns || '_v1', v_ns || '_cv1') THEN")
+	require.Contains(t, ProductionMMProvisionSQL, "IF p_view_schema NOT IN (c.ns || '_v1', c.ns || '_cv1') THEN")
 }
 
 func TestBoardsMMV1Views_LivePostgresCardsQueriesAndIsolation(t *testing.T) {

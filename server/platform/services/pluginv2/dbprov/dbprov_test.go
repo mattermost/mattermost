@@ -56,17 +56,15 @@ func TestGC4_GatekeeperOwnershipRotationBoundariesAndCutover(t *testing.T) {
 	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_ensure('weave_over', 33)`)
 	require.Error(t, err, "conn_limit > 32 must be rejected, never clamped")
 
-	// (7) Weave-shaped ensure: 24 conns, own_schema=true, view_schema=NULL (no mm_v1 on path).
 	var weaveOwner string
 	err = adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('weave_c4', 24, true, NULL, 30000, false)`).Scan(&weaveOwner)
 	require.NoError(t, err)
-	require.Equal(t, "mm_p_weave_c4_owner", weaveOwner)
+	require.Equal(t, "mm_p_weave_c4_o", weaveOwner)
 
-	// (7) Legal-hold-shaped ensure: own_schema=false, view_schema=mm_cv1, 60s timeout, read_only=true.
 	var lhOwner string
 	err = adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('lh_c4', 4, false, 'mm_cv1', 60000, true)`).Scan(&lhOwner)
 	require.NoError(t, err)
-	require.Equal(t, "mm_p_lh_c4_owner", lhOwner)
+	require.Equal(t, "mm_p_lh_c4_o", lhOwner)
 
 	// Set up paired login roles _a and _b for weave_c4, then run S3 Adopt before pooling.
 	scramA, err := SCRAMSHA256Verifier("pass_a_12345")
@@ -239,4 +237,225 @@ func TestPluginSetLogin_RejectsCleartext(t *testing.T) {
 	require.NoError(t, err)
 	defer loginDB.Close()
 	require.NoError(t, loginDB.PingContext(ctx))
+}
+
+func TestGatekeeper_AdminOwnershipAndMarkers(t *testing.T) {
+	adminDB := openAdminPG(t)
+	ctx := context.Background()
+
+	_, err := adminDB.ExecContext(ctx, ProductionMMProvisionSQL)
+	require.NoError(t, err)
+	_, err = adminDB.ExecContext(ctx, `GRANT mm_provision_callers, mm_provision_purge_callers TO mmuser`)
+	require.NoError(t, err)
+
+	var schemaOwner string
+	require.NoError(t, adminDB.QueryRowContext(ctx, `
+		SELECT r.rolname FROM pg_namespace n JOIN pg_roles r ON r.oid = n.nspowner
+		WHERE n.nspname = 'mm_provision'`).Scan(&schemaOwner))
+	require.Equal(t, "mm_plugin_admin", schemaOwner)
+
+	var owner string
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('mark_chk', 4)`).Scan(&owner))
+	require.Equal(t, "mm_p_mark_chk_o", owner)
+	t.Cleanup(func() {
+		_, _ = adminDB.ExecContext(context.Background(), `SELECT mm_provision.plugin_drop('mark_chk', true)`)
+	})
+
+	expectedMarker := "mattermost-plugin:v1:mm:mark_chk"
+	for _, role := range []string{"mm_p_mark_chk_o", "mm_p_mark_chk_a", "mm_p_mark_chk_b"} {
+		var roleMarker string
+		require.NoError(t, adminDB.QueryRowContext(ctx, `
+			SELECT shobj_description(oid, 'pg_authid') FROM pg_roles WHERE rolname = $1`, role).Scan(&roleMarker))
+		require.Equal(t, expectedMarker, roleMarker)
+	}
+
+	var schemaMarker string
+	require.NoError(t, adminDB.QueryRowContext(ctx, `
+		SELECT obj_description(oid, 'pg_namespace') FROM pg_namespace WHERE nspname = 'mm_p_mark_chk'`).Scan(&schemaMarker))
+	require.Equal(t, expectedMarker+":owner=mm_p_mark_chk_o", schemaMarker)
+
+	_, err = adminDB.ExecContext(ctx, `
+		DO $$ BEGIN
+			IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mm_p_unmanaged_o') THEN
+				CREATE ROLE mm_p_unmanaged_o NOLOGIN;
+			END IF;
+		END $$;`)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = adminDB.ExecContext(context.Background(), `DROP ROLE IF EXISTS mm_p_unmanaged_o`)
+	})
+	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_ensure('unmanaged', 4)`)
+	require.Error(t, err)
+	var pqErr *pq.Error
+	require.ErrorAs(t, err, &pqErr)
+	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+}
+
+func TestGatekeeper_SessionUserModeAndIsolation(t *testing.T) {
+	adminDB := openAdminPG(t)
+	ctx := context.Background()
+
+	_, err := adminDB.ExecContext(ctx, ProductionMMProvisionSQL)
+	require.NoError(t, err)
+
+	tenantA := "id_aaaaaaaaaaaaaaaaaaaaaaaaaa"
+	nonTenant := "mm_not_a_tenant"
+	_, err = adminDB.ExecContext(ctx, fmt.Sprintf(`
+		DO $$ BEGIN
+			IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '%s') THEN
+				CREATE ROLE %s LOGIN PASSWORD 'tenanta_pass';
+			END IF;
+			IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '%s') THEN
+				CREATE ROLE %s LOGIN PASSWORD 'nontenant_pass';
+			END IF;
+		END $$;
+		GRANT mm_provision_callers, mm_provision_purge_callers TO %s, %s;
+		UPDATE mm_provision.settings SET ns_mode = 'session_user';
+	`, tenantA, tenantA, nonTenant, nonTenant, tenantA, nonTenant))
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = adminDB.ExecContext(context.Background(), `UPDATE mm_provision.settings SET ns_mode = 'fixed', fixed_ns = 'mm', core_role = 'mmuser'`)
+		_, _ = adminDB.ExecContext(context.Background(), fmt.Sprintf(`DROP SCHEMA IF EXISTS %s_p_sess_chk CASCADE`, tenantA))
+		_, _ = adminDB.ExecContext(context.Background(), fmt.Sprintf(`DROP ROLE IF EXISTS %s_p_sess_chk_a, %s_p_sess_chk_b, %s_p_sess_chk_o`, tenantA, tenantA, tenantA))
+	})
+
+	nonTenantDB, err := sql.Open("postgres", fmt.Sprintf("postgres://%s:nontenant_pass@127.0.0.1:5432/mattermost_test?sslmode=disable", nonTenant))
+	require.NoError(t, err)
+	defer nonTenantDB.Close()
+	_, err = nonTenantDB.ExecContext(ctx, `SELECT mm_provision.plugin_ensure('sess_chk', 4)`)
+	require.Error(t, err)
+	var pqErr *pq.Error
+	require.ErrorAs(t, err, &pqErr)
+	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+
+	tenantDB, err := sql.Open("postgres", fmt.Sprintf("postgres://%s:tenanta_pass@127.0.0.1:5432/mattermost_test?sslmode=disable", tenantA))
+	require.NoError(t, err)
+	defer tenantDB.Close()
+	var owner string
+	require.NoError(t, tenantDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('sess_chk', 4)`).Scan(&owner))
+	require.Equal(t, tenantA+"_p_sess_chk_o", owner)
+	_, err = tenantDB.ExecContext(ctx, `SELECT mm_provision.plugin_drop('sess_chk', true)`)
+	require.NoError(t, err)
+}
+
+func TestGatekeeper_PgBouncerUsersSyncAndDisableDrop(t *testing.T) {
+	adminDB := openAdminPG(t)
+	ctx := context.Background()
+
+	_, err := adminDB.ExecContext(ctx, ProductionMMProvisionSQL)
+	require.NoError(t, err)
+	_, err = adminDB.ExecContext(ctx, `
+		GRANT mm_provision_callers, mm_provision_purge_callers TO mmuser;
+		CREATE SCHEMA IF NOT EXISTS pgbouncer;
+		CREATE TABLE IF NOT EXISTS pgbouncer.pgbouncer_users (usename text PRIMARY KEY, passwd text NOT NULL);
+		GRANT USAGE ON SCHEMA pgbouncer TO mm_plugin_admin;
+		GRANT SELECT, INSERT, UPDATE, DELETE ON pgbouncer.pgbouncer_users TO mm_plugin_admin;
+	`)
+	require.NoError(t, err)
+
+	var owner string
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('pgb_chk', 4)`).Scan(&owner))
+	require.Equal(t, "mm_p_pgb_chk_o", owner)
+	t.Cleanup(func() {
+		_, _ = adminDB.ExecContext(context.Background(), `SELECT mm_provision.plugin_drop('pgb_chk', true)`)
+	})
+
+	scramA, err := SCRAMSHA256Verifier("pgb_pass_a")
+	require.NoError(t, err)
+	var loginA string
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('pgb_chk', 'a', $1)`, scramA).Scan(&loginA))
+
+	var syncedPasswd string
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT passwd FROM pgbouncer.pgbouncer_users WHERE usename = $1`, loginA).Scan(&syncedPasswd))
+	require.Equal(t, scramA, syncedPasswd)
+
+	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_disable_login('pgb_chk', 'a')`)
+	require.NoError(t, err)
+	var cnt int
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT count(*) FROM pgbouncer.pgbouncer_users WHERE usename = $1`, loginA).Scan(&cnt))
+	require.Equal(t, 0, cnt)
+
+	disabledDB, err := sql.Open("postgres", fmt.Sprintf("postgres://%s:pgb_pass_a@127.0.0.1:5432/mattermost_test?sslmode=disable", loginA))
+	require.NoError(t, err)
+	defer disabledDB.Close()
+	require.Error(t, disabledDB.PingContext(ctx))
+
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('pgb_chk', 'a', $1)`, scramA).Scan(&loginA))
+	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_drop('pgb_chk', false)`)
+	require.NoError(t, err)
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT count(*) FROM pgbouncer.pgbouncer_users WHERE usename = $1`, loginA).Scan(&cnt))
+	require.Equal(t, 0, cnt)
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT count(*) FROM pg_namespace WHERE nspname = 'mm_p_pgb_chk'`).Scan(&cnt))
+	require.Equal(t, 1, cnt)
+
+	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_drop('pgb_chk', true)`)
+	require.NoError(t, err)
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT count(*) FROM pg_namespace WHERE nspname = 'mm_p_pgb_chk'`).Scan(&cnt))
+	require.Equal(t, 0, cnt)
+}
+
+func TestGatekeeper_PluginQuota(t *testing.T) {
+	adminDB := openAdminPG(t)
+	ctx := context.Background()
+
+	_, err := adminDB.ExecContext(ctx, ProductionMMProvisionSQL)
+	require.NoError(t, err)
+	_, err = adminDB.ExecContext(ctx, `GRANT mm_provision_callers, mm_provision_purge_callers TO mmuser`)
+	require.NoError(t, err)
+
+	var currentCount int
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT count(*) FROM pg_roles WHERE rolname LIKE 'mm\_p\_%\_o'`).Scan(&currentCount))
+	_, err = adminDB.ExecContext(ctx, `UPDATE mm_provision.settings SET max_plugins = $1`, currentCount)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = adminDB.ExecContext(context.Background(), `UPDATE mm_provision.settings SET max_plugins = 16`)
+	})
+
+	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_ensure('quota_over', 4)`)
+	require.Error(t, err)
+	var pqErr *pq.Error
+	require.ErrorAs(t, err, &pqErr)
+	require.Equal(t, pq.ErrorCode("53400"), pqErr.Code)
+}
+
+func TestGatekeeper_ExtensionsGrantUsage(t *testing.T) {
+	adminDB := openAdminPG(t)
+	ctx := context.Background()
+
+	_, err := adminDB.ExecContext(ctx, `
+		CREATE SCHEMA IF NOT EXISTS mm_ext_test;
+		REVOKE ALL ON SCHEMA mm_ext_test FROM PUBLIC;
+		CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA mm_ext_test;
+	`)
+	require.NoError(t, err)
+	_, err = adminDB.ExecContext(ctx, ProductionMMProvisionSQL)
+	require.NoError(t, err)
+	_, err = adminDB.ExecContext(ctx, `GRANT mm_provision_callers, mm_provision_purge_callers TO mmuser`)
+	require.NoError(t, err)
+
+	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_ensure('ext_bad', 4, true, NULL, 30000, false, ARRAY['no_such_ext'])`)
+	require.Error(t, err)
+	var pqErr *pq.Error
+	require.ErrorAs(t, err, &pqErr)
+	require.Equal(t, pq.ErrorCode("22023"), pqErr.Code)
+
+	var owner, loginA string
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('ext_chk', 4, true, NULL, 30000, false, ARRAY['pg_trgm'])`).Scan(&owner))
+	t.Cleanup(func() {
+		_, _ = adminDB.ExecContext(context.Background(), `SELECT mm_provision.plugin_drop('ext_chk', true)`)
+	})
+
+	verifier, err := SCRAMSHA256Verifier("ext_pass_a")
+	require.NoError(t, err)
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('ext_chk', 'a', $1)`, verifier).Scan(&loginA))
+	dsnA := fmt.Sprintf("postgres://%s:ext_pass_a@127.0.0.1:5432/mattermost_test?sslmode=disable", loginA)
+	require.NoError(t, AdoptLoginRole(ctx, dsnA, owner))
+
+	extDB, err := sql.Open("postgres", dsnA)
+	require.NoError(t, err)
+	defer extDB.Close()
+
+	var sim float64
+	require.NoError(t, extDB.QueryRowContext(ctx, `SELECT similarity('mattermost', 'mattermos')`).Scan(&sim))
+	require.Greater(t, sim, 0.5)
 }
