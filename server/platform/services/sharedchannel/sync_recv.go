@@ -632,9 +632,12 @@ func (scs *Service) upsertSyncPost(post *model.Post, targetChannel *model.Channe
 			// authority, so allow the synced values through the UpdatePost freeze —
 			// button edits made upstream propagate, and the remote's display-identity
 			// values are honored instead of restoring stale local ones from the prior post.
+			// There is no session user to find added files by; received files are created by
+			// the post's author, and the stored author is used since the incoming UserId is untrusted.
 			rpost, _, appErr = scs.app.UpdatePost(rctx, post, &model.UpdatePostOptions{
 				AllowMmBlocksActionsUpdate: true,
 				AllowIdentityPropsUpdate:   true,
+				FileCreatorID:              rpost.UserId,
 			})
 			if appErr != nil {
 				return nil, errors.New(appErr.Error())
