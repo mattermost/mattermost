@@ -101,7 +101,7 @@ expect_fail "plugin_ensure bad slug injection rejected" psql_pg mmcore corepass 
 expect_fail "plugin_ensure 21-char slug rejected" psql_pg mmcore corepass mm_selfhosted -c "SELECT * FROM mm_provision.plugin_ensure('abcdefghijklmnopqrstu', 10);"
 
 ENSURE_OUT="$(psql_pg mmcore corepass mm_selfhosted -c "SELECT * FROM mm_provision.plugin_ensure('playbooks_1a2b3c4d', 12);")"
-[[ "${ENSURE_OUT}" == "mm_p_playbooks_1a2b3c4d|mm_p_playbooks_1a2b3c4d_o|mm_p_playbooks_1a2b3c4d_a|mm_p_playbooks_1a2b3c4d_b" ]] || fail "unexpected ensure output: ${ENSURE_OUT}"
+[[ "${ENSURE_OUT}" == "mm_p_playbooks_1a2b3c4d_o" ]] || fail "unexpected ensure output: ${ENSURE_OUT}"
 SCHEMA_MARKER="$(psql_pg postgres supersecret mm_selfhosted -c "SELECT obj_description(oid, 'pg_namespace') FROM pg_namespace WHERE nspname = 'mm_p_playbooks_1a2b3c4d';")"
 [[ "${SCHEMA_MARKER}" == "mattermost-plugin:v1:mm_selfhosted:mm:playbooks_1a2b3c4d:owner=mm_p_playbooks_1a2b3c4d_o" ]] || fail "unexpected schema marker: ${SCHEMA_MARKER}"
 INHERIT_OPTS="$(psql_pg postgres supersecret mm_selfhosted -c "SELECT bool_or(am.inherit_option) || '|' || bool_or(am.set_option) FROM pg_auth_members am JOIN pg_roles m ON m.oid = am.member JOIN pg_roles r ON r.oid = am.roleid WHERE m.rolname = 'mm_plugin_admin' AND r.rolname = 'mm_p_playbooks_1a2b3c4d_o';")"
@@ -159,6 +159,17 @@ REINSTALL_CNT="$(psql_pg mm_p_playbooks_1a2b3c4d_a pass_a mm_selfhosted -c "SELE
 [[ "${REINSTALL_CNT}" == "1" ]] || fail "reinstall lost data: ${REINSTALL_CNT}"
 pass "drop(false) -> reinstall + adopt preserves data"
 
+# Reconcile roles + privileged grant/revoke checks.
+psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_reconcile_roles('playbooks_1a2b3c4d');" >/dev/null
+expect_fail "plugin_grant_privileged without mm_provision_privileged_callers rejected" psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_grant_privileged('playbooks_1a2b3c4d');"
+psql_pg postgres supersecret mm_selfhosted -c "GRANT mm_provision_privileged_callers TO mmcore;" >/dev/null
+psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_grant_privileged('playbooks_1a2b3c4d');" >/dev/null
+PRIV_READ="$(psql_pg mm_p_playbooks_1a2b3c4d_a pass_a mm_selfhosted -c "SELECT count(*) FROM public.users;")"
+[[ "${PRIV_READ}" == "1" ]] || fail "privileged grant failed to read public.users: ${PRIV_READ}"
+psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_revoke_privileged('playbooks_1a2b3c4d');" >/dev/null
+expect_fail "plugin a cannot read public.users after revoke_privileged" psql_pg mm_p_playbooks_1a2b3c4d_a pass_a mm_selfhosted -c "SELECT * FROM public.users;"
+pass "reconcile_roles + grant_privileged/revoke_privileged verified"
+
 expect_fail "purge without mm_provision_purge_callers rejected" psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_drop('playbooks_1a2b3c4d', true);"
 psql_pg postgres supersecret mm_selfhosted -c "GRANT mm_provision_purge_callers TO mmcore;" >/dev/null
 psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_drop('playbooks_1a2b3c4d', true);" >/dev/null
@@ -172,7 +183,7 @@ pass "purge gate + kill-switch REVOKE verified"
 echo "=== Scenario B+C: SaaS multi-tenant (session_user) + PgBouncer ==="
 # Reset cluster-global roles so non-superuser cloudadmin bootstraps a clean cluster (RDS/Aurora shape).
 psql_pg postgres supersecret postgres -c "DROP DATABASE mm_selfhosted;" >/dev/null
-psql_pg postgres supersecret postgres -c "DROP ROLE mm_plugin_admin, mm_plugins, mm_provision_callers, mm_provision_purge_callers, mmcore;" >/dev/null
+psql_pg postgres supersecret postgres -c "DROP ROLE mm_plugin_admin, mm_plugins, mm_provision_callers, mm_provision_purge_callers, mm_provision_privileged_callers, mmcore;" >/dev/null
 
 TENANT_A="id_aaaaaaaaaaaaaaaaaaaaaaaaaa"
 TENANT_B="id_8bbbbbbbbbbbbbbbbbbbbbbbbb"

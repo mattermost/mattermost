@@ -20,15 +20,37 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mm_provision_purge_callers') THEN
         CREATE ROLE mm_provision_purge_callers NOLOGIN;
     END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mm_provision_privileged_callers') THEN
+        CREATE ROLE mm_provision_privileged_callers NOLOGIN;
+    END IF;
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rds_password') THEN
         EXECUTE 'GRANT rds_password TO mm_plugin_admin WITH INHERIT TRUE, SET FALSE';
     END IF;
 END $$;
 
 GRANT mm_plugins TO mm_plugin_admin WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
-GRANT CREATE ON DATABASE :"db" TO mm_plugin_admin;
+DO $$
+DECLARE
+    v_ext_schema text;
+BEGIN
+    EXECUTE format('GRANT CREATE ON DATABASE %I TO mm_plugin_admin', current_database());
+    FOR v_ext_schema IN
+        SELECT DISTINCT n.nspname
+        FROM pg_extension e
+        JOIN pg_namespace n ON n.oid = e.extnamespace
+        WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+    LOOP
+        EXECUTE format('GRANT USAGE ON SCHEMA %I TO mm_plugin_admin WITH GRANT OPTION', v_ext_schema);
+    END LOOP;
+END $$;
 GRANT mm_plugin_admin TO CURRENT_USER WITH SET TRUE, INHERIT FALSE;
 CREATE SCHEMA IF NOT EXISTS mm_provision AUTHORIZATION mm_plugin_admin;
+
+GRANT USAGE ON SCHEMA public TO mm_plugin_admin WITH GRANT OPTION;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO mm_plugin_admin WITH GRANT OPTION;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO mm_plugin_admin WITH GRANT OPTION;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO mm_plugin_admin WITH GRANT OPTION;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO mm_plugin_admin WITH GRANT OPTION;
 
 SET LOCAL ROLE mm_plugin_admin;
 
@@ -68,6 +90,10 @@ CREATE TABLE IF NOT EXISTS mm_provision.plugin_configs (
     read_only            boolean NOT NULL DEFAULT false
 );
 
+-- Drop legacy overloads and removed view-grant functions on upgrade.
+DROP FUNCTION IF EXISTS mm_provision.plugin_ensure(text, int);
+DROP FUNCTION IF EXISTS mm_provision.plugin_ensure(text, int, boolean, text, int, boolean, text[]);
+DROP FUNCTION IF EXISTS mm_provision.plugin_set_login(text, text, text);
 DROP FUNCTION IF EXISTS mm_provision.plugin_grant_views(text, text, text[]);
 
 CREATE OR REPLACE FUNCTION mm_provision._ctx(p_slug text, OUT ns text, OUT base text, OUT core name)
@@ -203,9 +229,16 @@ BEGIN
     END IF;
 END $$;
 
-CREATE OR REPLACE FUNCTION mm_provision.plugin_ensure(p_slug text, p_conn_limit int DEFAULT 10)
-RETURNS TABLE (plugin_schema text, owner_role text, login_a text, login_b text)
-LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION mm_provision.plugin_ensure(
+    p_slug                 text,
+    p_conn_limit           int     DEFAULT 10,
+    p_own_schema           boolean DEFAULT true,
+    p_statement_timeout_ms int     DEFAULT 30000,
+    p_read_only            boolean DEFAULT false,
+    p_extensions           text[]  DEFAULT ARRAY[]::text[]
+) RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 SET createrole_self_grant = ''
 AS $$
@@ -220,9 +253,15 @@ DECLARE
     n_active      int;
     n_retained    int;
     has_logins    boolean;
-    schemas       text[];
+    v_ext         text;
     ext_schema    text;
+    added_schemas text[] := ARRAY[]::text[];
 BEGIN
+    IF NOT pg_has_role(session_user, 'mm_provision_callers', 'MEMBER') THEN
+        RAISE EXCEPTION 'permission denied: caller % is not in mm_provision_callers', session_user
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
     c := mm_provision._ctx(p_slug);
     PERFORM pg_advisory_xact_lock(hashtextextended('mm_provision:' || current_database() || ':' || c.ns, 0));
     SELECT * INTO STRICT s FROM mm_provision.settings;
@@ -235,6 +274,14 @@ BEGIN
     END IF;
     IF p_conn_limit < 1 OR p_conn_limit > s.max_conn_limit THEN
         RAISE EXCEPTION 'mm_provision: connection limit % out of bounds [1, %]', p_conn_limit, s.max_conn_limit
+            USING ERRCODE = 'invalid_parameter_value';
+    END IF;
+    IF p_statement_timeout_ms IS NULL OR p_statement_timeout_ms < 100 OR p_statement_timeout_ms > s.max_statement_timeout_ms THEN
+        RAISE EXCEPTION 'mm_provision: statement_timeout_ms % out of bounds [100, %]', p_statement_timeout_ms, s.max_statement_timeout_ms
+            USING ERRCODE = 'invalid_parameter_value';
+    END IF;
+    IF p_read_only AND p_own_schema THEN
+        RAISE EXCEPTION 'mm_provision: read-only plugins cannot own a schema'
             USING ERRCODE = 'invalid_parameter_value';
     END IF;
 
@@ -268,44 +315,59 @@ BEGIN
         EXECUTE format('COMMENT ON ROLE %I IS %L', owner, marker);
     END IF;
 
-    EXECUTE format('GRANT %I TO CURRENT_USER WITH INHERIT TRUE, SET TRUE', owner);
-    IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = c.base) THEN
-        IF NOT EXISTS (SELECT 1 FROM pg_namespace n2 JOIN pg_roles r ON r.oid = n2.nspowner
-                       WHERE n2.nspname = c.base AND r.rolname = owner) THEN
-            RAISE EXCEPTION 'mm_provision: schema % exists with a different owner', c.base
-                USING ERRCODE = 'insufficient_privilege';
+    IF p_own_schema THEN
+        EXECUTE format('GRANT %I TO CURRENT_USER WITH INHERIT TRUE, SET TRUE', owner);
+        IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = c.base) THEN
+            IF NOT EXISTS (SELECT 1 FROM pg_namespace n2 JOIN pg_roles r ON r.oid = n2.nspowner
+                           WHERE n2.nspname = c.base AND r.rolname = owner) THEN
+                RAISE EXCEPTION 'mm_provision: schema % exists with a different owner', c.base
+                    USING ERRCODE = 'insufficient_privilege';
+            END IF;
+        ELSE
+            EXECUTE format('CREATE SCHEMA %I AUTHORIZATION %I', c.base, owner);
+            EXECUTE format('COMMENT ON SCHEMA %I IS %L', c.base, marker || ':owner=' || owner);
         END IF;
-    ELSE
-        EXECUTE format('CREATE SCHEMA %I AUTHORIZATION %I', c.base, owner);
-        EXECUTE format('COMMENT ON SCHEMA %I IS %L', c.base, marker || ':owner=' || owner);
+        EXECUTE format('REVOKE ALL ON SCHEMA %I FROM PUBLIC', c.base);
+        IF c.core IS NOT NULL AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = c.core) THEN
+            EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', c.base, c.core);
+            EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA %I GRANT SELECT ON TABLES TO %I',
+                           owner, c.base, c.core);
+            EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA %I GRANT SELECT ON SEQUENCES TO %I',
+                           owner, c.base, c.core);
+        END IF;
+        EXECUTE format('REVOKE INHERIT OPTION FOR %I FROM CURRENT_USER', owner);
+        EXECUTE format('REVOKE SET OPTION FOR %I FROM CURRENT_USER', owner);
+        added_schemas := array_append(added_schemas, c.base);
     END IF;
 
-    IF c.core IS NOT NULL THEN
-        EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', c.base, c.core);
-        EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA %I GRANT SELECT ON TABLES TO %I',
-                       owner, c.base, c.core);
-        EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA %I GRANT SELECT ON SEQUENCES TO %I',
-                       owner, c.base, c.core);
-    END IF;
-    EXECUTE format('REVOKE INHERIT OPTION FOR %I FROM CURRENT_USER', owner);
-    EXECUTE format('REVOKE SET OPTION FOR %I FROM CURRENT_USER', owner);
-
-    schemas := ARRAY[c.base];
-    SELECT n3.nspname INTO ext_schema
-    FROM pg_extension e JOIN pg_namespace n3 ON n3.oid = e.extnamespace
-    WHERE e.extname = 'vector' AND n3.nspname <> 'public';
-    IF ext_schema IS NOT NULL THEN
-        schemas := array_append(schemas, ext_schema);
+    IF p_extensions IS NOT NULL THEN
+        FOREACH v_ext IN ARRAY p_extensions LOOP
+            IF v_ext IS NULL THEN
+                RAISE EXCEPTION 'mm_provision: extension name cannot be null'
+                    USING ERRCODE = 'invalid_parameter_value';
+            END IF;
+            SELECT n3.nspname INTO ext_schema
+            FROM pg_extension e JOIN pg_namespace n3 ON n3.oid = e.extnamespace
+            WHERE e.extname = v_ext;
+            IF ext_schema IS NULL THEN
+                RAISE EXCEPTION 'mm_provision: extension % is not installed', v_ext
+                    USING ERRCODE = 'invalid_parameter_value';
+            END IF;
+            EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', ext_schema, owner);
+            IF ext_schema <> 'public' AND NOT (ext_schema = ANY(added_schemas)) THEN
+                added_schemas := array_append(added_schemas, ext_schema);
+            END IF;
+        END LOOP;
     END IF;
 
     INSERT INTO mm_provision.plugin_configs (base, search_path_schemas, statement_timeout_ms, read_only)
-    VALUES (c.base, schemas, 30000, false)
+    VALUES (c.base, added_schemas, p_statement_timeout_ms, p_read_only)
     ON CONFLICT (base) DO UPDATE
         SET search_path_schemas = EXCLUDED.search_path_schemas,
             statement_timeout_ms = EXCLUDED.statement_timeout_ms,
             read_only = EXCLUDED.read_only;
 
-    PERFORM mm_provision._apply_role_config(owner, schemas, 30000, false);
+    PERFORM mm_provision._apply_role_config(owner, added_schemas, p_statement_timeout_ms, p_read_only);
 
     FOREACH slot IN ARRAY ARRAY['a', 'b'] LOOP
         login := c.base || '_' || slot;
@@ -318,43 +380,76 @@ BEGIN
             EXECUTE format('COMMENT ON ROLE %I IS %L', login, marker);
         END IF;
         EXECUTE format('ALTER ROLE %I CONNECTION LIMIT %s', login, p_conn_limit);
-        PERFORM mm_provision._apply_role_config(login, schemas, 30000, false);
+        PERFORM mm_provision._apply_role_config(login, added_schemas, p_statement_timeout_ms, p_read_only);
     END LOOP;
 
     PERFORM mm_provision._audit('ensure', c.base);
-    RETURN QUERY SELECT c.base, owner, c.base || '_a', c.base || '_b';
+    RETURN owner;
 END $$;
 
-CREATE OR REPLACE FUNCTION mm_provision.plugin_set_login(p_slug text, p_slot text, p_scram_verifier text)
-RETURNS text
-LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION mm_provision.plugin_set_login(
+    p_slug           text,
+    p_slot           text,
+    p_scram_verifier text,
+    p_conn_limit     int DEFAULT NULL
+) RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 SET createrole_self_grant = ''
 AS $$
 DECLARE
-    c     record;
-    cfg   mm_provision.plugin_configs;
-    login text;
+    c      record;
+    s      mm_provision.settings;
+    cfg    mm_provision.plugin_configs;
+    marker text;
+    owner  text;
+    login  text;
 BEGIN
+    IF NOT pg_has_role(session_user, 'mm_provision_callers', 'MEMBER') THEN
+        RAISE EXCEPTION 'permission denied: caller % is not in mm_provision_callers', session_user
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
     c := mm_provision._ctx(p_slug);
+    SELECT * INTO STRICT s FROM mm_provision.settings;
     IF p_slot IS NULL OR p_slot NOT IN ('a', 'b') THEN
         RAISE EXCEPTION 'mm_provision: invalid slot' USING ERRCODE = 'invalid_parameter_value';
     END IF;
     PERFORM mm_provision._assert_scram(p_scram_verifier);
+    IF p_conn_limit IS NOT NULL AND (p_conn_limit < 1 OR p_conn_limit > s.max_conn_limit) THEN
+        RAISE EXCEPTION 'mm_provision: connection limit % out of bounds [1, %]', p_conn_limit, s.max_conn_limit
+            USING ERRCODE = 'invalid_parameter_value';
+    END IF;
+
+    marker := mm_provision._marker(c.ns, p_slug);
+    owner := c.base || '_o';
     login := c.base || '_' || p_slot;
-    PERFORM mm_provision._assert_managed(login, mm_provision._marker(c.ns, p_slug));
-    EXECUTE format('ALTER ROLE %I LOGIN PASSWORD %L', login, p_scram_verifier);
+    PERFORM mm_provision._assert_managed(owner, marker);
+    PERFORM mm_provision._assert_managed(login, marker);
+
+    IF p_conn_limit IS NOT NULL THEN
+        EXECUTE format('ALTER ROLE %I LOGIN PASSWORD %L CONNECTION LIMIT %s', login, p_scram_verifier, p_conn_limit);
+    ELSE
+        EXECUTE format('ALTER ROLE %I LOGIN PASSWORD %L', login, p_scram_verifier);
+    END IF;
+
     SELECT * INTO cfg FROM mm_provision.plugin_configs WHERE base = c.base;
     IF FOUND THEN
         PERFORM mm_provision._apply_role_config(login, cfg.search_path_schemas, cfg.statement_timeout_ms, cfg.read_only);
     END IF;
+
     PERFORM mm_provision._sync_pgbouncer_user(login, p_scram_verifier);
     PERFORM mm_provision._audit('set_login', login);
     RETURN login;
 END $$;
 
-CREATE OR REPLACE FUNCTION mm_provision.plugin_disable_login(p_slug text, p_slot text) RETURNS text
-LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION mm_provision.plugin_disable_login(
+    p_slug text,
+    p_slot text
+) RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 SET createrole_self_grant = ''
 AS $$
@@ -362,6 +457,11 @@ DECLARE
     c     record;
     login text;
 BEGIN
+    IF NOT pg_has_role(session_user, 'mm_provision_callers', 'MEMBER') THEN
+        RAISE EXCEPTION 'permission denied: caller % is not in mm_provision_callers', session_user
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
     c := mm_provision._ctx(p_slug);
     IF p_slot IS NULL OR p_slot NOT IN ('a', 'b') THEN
         RAISE EXCEPTION 'mm_provision: invalid slot' USING ERRCODE = 'invalid_parameter_value';
@@ -374,8 +474,12 @@ BEGIN
     RETURN login;
 END $$;
 
-CREATE OR REPLACE FUNCTION mm_provision.plugin_drop(p_slug text, p_purge_data boolean DEFAULT false) RETURNS text
-LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION mm_provision.plugin_drop(
+    p_slug       text,
+    p_purge_data boolean DEFAULT false
+) RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 SET createrole_self_grant = ''
 AS $$
@@ -386,10 +490,15 @@ DECLARE
     login  text;
     slot   text;
 BEGIN
+    IF NOT pg_has_role(session_user, 'mm_provision_callers', 'MEMBER') THEN
+        RAISE EXCEPTION 'permission denied: caller % is not in mm_provision_callers', session_user
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
     IF p_purge_data AND NOT pg_has_role(session_user, 'mm_provision_purge_callers', 'MEMBER') THEN
         RAISE EXCEPTION 'mm_provision: purge requires mm_provision_purge_callers'
             USING ERRCODE = 'insufficient_privilege';
     END IF;
+
     SET LOCAL lock_timeout = '5s';
     c := mm_provision._ctx(p_slug);
     marker := mm_provision._marker(c.ns, p_slug);
@@ -419,15 +528,175 @@ BEGIN
     RETURN c.base;
 END $$;
 
+CREATE OR REPLACE FUNCTION mm_provision.plugin_reconcile_roles(
+    p_slug text
+) RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+SET createrole_self_grant = ''
+AS $$
+DECLARE
+    c      record;
+    marker text;
+    owner  text;
+    login  text;
+    slot   text;
+    v_obj  record;
+BEGIN
+    IF NOT pg_has_role(session_user, 'mm_provision_callers', 'MEMBER') THEN
+        RAISE EXCEPTION 'permission denied: caller % is not in mm_provision_callers', session_user
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
+    SET LOCAL lock_timeout = '5s';
+    c := mm_provision._ctx(p_slug);
+    marker := mm_provision._marker(c.ns, p_slug);
+    owner := c.base || '_o';
+    PERFORM mm_provision._assert_managed(owner, marker);
+    EXECUTE format('GRANT %I TO CURRENT_USER WITH INHERIT TRUE, SET TRUE', owner);
+
+    FOREACH slot IN ARRAY ARRAY['a', 'b'] LOOP
+        login := c.base || '_' || slot;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = login) THEN
+            PERFORM mm_provision._assert_managed(login, marker);
+            EXECUTE format('GRANT %I TO CURRENT_USER WITH INHERIT TRUE, SET TRUE', login);
+            EXECUTE format('REASSIGN OWNED BY %I TO %I', login, owner);
+            EXECUTE format('REVOKE INHERIT OPTION FOR %I FROM CURRENT_USER', login);
+            EXECUTE format('REVOKE SET OPTION FOR %I FROM CURRENT_USER', login);
+        END IF;
+    END LOOP;
+
+    IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = c.base) THEN
+        EXECUTE format('ALTER SCHEMA %I OWNER TO %I', c.base, owner);
+        FOR v_obj IN
+            SELECT cls.relname, cls.relkind
+            FROM pg_class cls
+            JOIN pg_namespace n ON n.oid = cls.relnamespace
+            WHERE n.nspname = c.base AND cls.relkind IN ('r', 'p', 'S', 'v', 'm')
+        LOOP
+            IF v_obj.relkind IN ('r', 'p') THEN
+                EXECUTE format('ALTER TABLE %I.%I OWNER TO %I', c.base, v_obj.relname, owner);
+            ELSIF v_obj.relkind = 'S' THEN
+                EXECUTE format('ALTER SEQUENCE %I.%I OWNER TO %I', c.base, v_obj.relname, owner);
+            ELSIF v_obj.relkind = 'v' THEN
+                EXECUTE format('ALTER VIEW %I.%I OWNER TO %I', c.base, v_obj.relname, owner);
+            ELSIF v_obj.relkind = 'm' THEN
+                EXECUTE format('ALTER MATERIALIZED VIEW %I.%I OWNER TO %I', c.base, v_obj.relname, owner);
+            END IF;
+        END LOOP;
+        FOR v_obj IN
+            SELECT p.oid::regprocedure AS sig, p.prokind
+            FROM pg_proc p
+            JOIN pg_namespace n ON n.oid = p.pronamespace
+            WHERE n.nspname = c.base AND p.prokind IN ('f', 'p')
+        LOOP
+            IF v_obj.prokind = 'p' THEN
+                EXECUTE format('ALTER PROCEDURE %s OWNER TO %I', v_obj.sig, owner);
+            ELSE
+                EXECUTE format('ALTER FUNCTION %s OWNER TO %I', v_obj.sig, owner);
+            END IF;
+        END LOOP;
+        IF c.core IS NOT NULL AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = c.core) THEN
+            EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', c.base, c.core);
+            EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO %I', c.base, c.core);
+            EXECUTE format('GRANT SELECT ON ALL SEQUENCES IN SCHEMA %I TO %I', c.base, c.core);
+        END IF;
+    END IF;
+
+    EXECUTE format('REVOKE INHERIT OPTION FOR %I FROM CURRENT_USER', owner);
+    EXECUTE format('REVOKE SET OPTION FOR %I FROM CURRENT_USER', owner);
+    PERFORM mm_provision._audit('reconcile_roles', c.base);
+END $$;
+
+CREATE OR REPLACE FUNCTION mm_provision.plugin_grant_privileged(
+    p_slug text
+) RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+SET createrole_self_grant = ''
+AS $$
+DECLARE
+    c      record;
+    s      mm_provision.settings;
+    marker text;
+    owner  text;
+BEGIN
+    IF NOT pg_has_role(session_user, 'mm_provision_privileged_callers', 'MEMBER') THEN
+        RAISE EXCEPTION 'mm_provision: privileged grant requires mm_provision_privileged_callers'
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
+    SELECT * INTO STRICT s FROM mm_provision.settings;
+    IF s.ns_mode <> 'fixed' THEN
+        RAISE EXCEPTION 'mm_provision: privileged grants are forbidden in % mode', s.ns_mode
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
+    c := mm_provision._ctx(p_slug);
+    marker := mm_provision._marker(c.ns, p_slug);
+    owner := c.base || '_o';
+    PERFORM mm_provision._assert_managed(owner, marker);
+
+    EXECUTE format('GRANT USAGE ON SCHEMA public TO %I', owner);
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO %I', owner);
+    EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO %I', owner);
+
+    PERFORM mm_provision._audit('grant_privileged', c.base);
+END $$;
+
+CREATE OR REPLACE FUNCTION mm_provision.plugin_revoke_privileged(
+    p_slug text
+) RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+SET createrole_self_grant = ''
+AS $$
+DECLARE
+    c      record;
+    s      mm_provision.settings;
+    marker text;
+    owner  text;
+BEGIN
+    IF NOT pg_has_role(session_user, 'mm_provision_privileged_callers', 'MEMBER') THEN
+        RAISE EXCEPTION 'mm_provision: privileged revoke requires mm_provision_privileged_callers'
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
+    SELECT * INTO STRICT s FROM mm_provision.settings;
+    IF s.ns_mode <> 'fixed' THEN
+        RAISE EXCEPTION 'mm_provision: privileged grants are forbidden in % mode', s.ns_mode
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
+    c := mm_provision._ctx(p_slug);
+    marker := mm_provision._marker(c.ns, p_slug);
+    owner := c.base || '_o';
+    PERFORM mm_provision._assert_managed(owner, marker);
+
+    EXECUTE format('REVOKE SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public FROM %I', owner);
+    EXECUTE format('REVOKE USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public FROM %I', owner);
+    EXECUTE format('REVOKE USAGE ON SCHEMA public FROM %I', owner);
+
+    PERFORM mm_provision._audit('revoke_privileged', c.base);
+END $$;
+
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA mm_provision FROM PUBLIC;
 REVOKE ALL ON SCHEMA mm_provision FROM PUBLIC;
-GRANT USAGE ON SCHEMA mm_provision TO mm_provision_callers;
+GRANT USAGE ON SCHEMA mm_provision TO mm_provision_callers, mm_provision_privileged_callers;
 GRANT EXECUTE ON FUNCTION
-    mm_provision.plugin_ensure(text, int),
-    mm_provision.plugin_set_login(text, text, text),
+    mm_provision.plugin_ensure(text, int, boolean, int, boolean, text[]),
+    mm_provision.plugin_set_login(text, text, text, int),
     mm_provision.plugin_disable_login(text, text),
-    mm_provision.plugin_drop(text, boolean)
+    mm_provision.plugin_drop(text, boolean),
+    mm_provision.plugin_reconcile_roles(text)
 TO mm_provision_callers;
+GRANT EXECUTE ON FUNCTION
+    mm_provision.plugin_grant_privileged(text),
+    mm_provision.plugin_revoke_privileged(text)
+TO mm_provision_privileged_callers;
 
 RESET ROLE;
 COMMIT;
