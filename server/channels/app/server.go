@@ -80,6 +80,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 	"github.com/mattermost/mattermost/server/v8/platform/services/remotecluster"
@@ -122,10 +123,12 @@ type Server struct {
 	probeDidFinishListen           chan struct{}
 	pluginV2Mu                     sync.Mutex
 	pluginV2GatewayServer          *grpc.Server
+	pluginV2GatewayHTTPServer      *http.Server
 	pluginV2GatewayDidFinishListen chan struct{}
 	pluginV2CertReloader           *mtls.CertReloader
 	pluginV2Registry               registry.PluginRegistry
 	pluginV2RegistryCloser         io.Closer
+	pluginV2OperatorStore          gateway.OperatorBundleStore
 	pluginV2ScopedGateway          *contract.ScopedGateway
 	pluginV2ActorAuthority         *contract.ActorTokenAuthority
 	pluginV2KV                     contract.DurableKVService

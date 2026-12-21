@@ -34,16 +34,22 @@ var (
 // DesiredPlugin describes a Console/Marketplace-installed plugin in Core's desired state
 // consumed by the Mattermost Operator over mTLS (:8444).
 type DesiredPlugin struct {
-	PluginID          string       `json:"plugin_id"`
-	Version           string       `json:"version"`
-	Enabled           bool         `json:"enabled"`
-	Source            BundleSource `json:"source"`
-	BundleSHA256      string       `json:"bundle_sha256,omitempty"`
-	BundleURL         string       `json:"bundle_url,omitempty"`
-	Image             string       `json:"image,omitempty"`
-	PermissionsSHA256 string       `json:"permissions_sha256"`
-	ConsentApproved   bool         `json:"consent_approved"`
-	Revision          int64        `json:"revision"`
+	PluginID           string       `json:"plugin_id"`
+	Version            string       `json:"version"`
+	Enabled            bool         `json:"enabled"`
+	Source             BundleSource `json:"source"`
+	BundleSHA256       string       `json:"bundle_sha256,omitempty"`
+	BundleURL          string       `json:"bundle_url,omitempty"`
+	Image              string       `json:"image,omitempty"`
+	PermissionsSHA256  string       `json:"permissions_sha256"`
+	ConsentApproved    bool         `json:"consent_approved"`
+	Revision           int64        `json:"revision"`
+	ProtocolVersion    int          `json:"protocol_version,omitempty"`
+	Runtime            string       `json:"runtime,omitempty"`
+	DatabaseTier       string       `json:"database_tier,omitempty"`
+	PrivilegedApproved bool         `json:"privileged_approved,omitempty"`
+	Replicas           int32        `json:"replicas,omitempty"`
+	MaxReplicas        int32        `json:"max_replicas,omitempty"`
 }
 
 // DesiredPluginsResponse is the JSON envelope returned by GET /v2/operator/desired-plugins.
@@ -177,6 +183,30 @@ func (s *LocalOperatorBundleStore) UpsertPlugin(_ context.Context, plugin Desire
 	}
 	if plugin.Source != SourceBundle && plugin.Source != SourceOCI {
 		return DesiredPlugin{}, fmt.Errorf("%w: unsupported source %q", ErrInvalidInput, plugin.Source)
+	}
+	if plugin.Runtime != "" && plugin.Runtime != "runner" && plugin.Runtime != "native" {
+		return DesiredPlugin{}, fmt.Errorf("%w: unsupported runtime %q", ErrInvalidInput, plugin.Runtime)
+	}
+	if plugin.Runtime == "" {
+		switch plugin.ProtocolVersion {
+		case 1:
+			plugin.Runtime = "runner"
+		case 2:
+			plugin.Runtime = "native"
+		}
+	} else if plugin.ProtocolVersion == 0 {
+		switch plugin.Runtime {
+		case "runner":
+			plugin.ProtocolVersion = 1
+		case "native":
+			plugin.ProtocolVersion = 2
+		}
+	}
+	if plugin.DatabaseTier != "" && plugin.DatabaseTier != "none" && plugin.DatabaseTier != "own_tables" && plugin.DatabaseTier != "privileged" {
+		return DesiredPlugin{}, fmt.Errorf("%w: unsupported database_tier %q", ErrInvalidInput, plugin.DatabaseTier)
+	}
+	if plugin.Replicas < 0 || plugin.MaxReplicas < 0 {
+		return DesiredPlugin{}, fmt.Errorf("%w: replicas and max_replicas must be non-negative", ErrInvalidInput)
 	}
 
 	if len(bundleBytes) > 0 {

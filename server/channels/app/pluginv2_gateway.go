@@ -7,13 +7,17 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
 	"net"
+	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -189,6 +193,102 @@ func (s *Server) PluginV2GatewayBackend() *PluginV2GatewayBackend {
 	s.pluginV2Mu.Lock()
 	defer s.pluginV2Mu.Unlock()
 	return s.pluginV2GatewayBackend
+}
+
+func (s *Server) PluginV2OperatorStore() gateway.OperatorBundleStore {
+	s.pluginV2Mu.Lock()
+	defer s.pluginV2Mu.Unlock()
+	return s.pluginV2OperatorStore
+}
+
+func (s *Server) SetPluginV2OperatorStore(store gateway.OperatorBundleStore) {
+	s.pluginV2Mu.Lock()
+	s.pluginV2OperatorStore = store
+	s.pluginV2Mu.Unlock()
+}
+
+func (s *Server) ensurePluginV2OperatorStoreLocked(cfg *model.Config) (gateway.OperatorBundleStore, error) {
+	if s.pluginV2OperatorStore != nil {
+		return s.pluginV2OperatorStore, nil
+	}
+	var bundleDir string
+	if cfg != nil && cfg.PluginSettings.Directory != nil {
+		if dir := strings.TrimSpace(*cfg.PluginSettings.Directory); dir != "" {
+			bundleDir = filepath.Join(dir, ".pluginv2-operator-bundles")
+		}
+	}
+	store, err := gateway.NewLocalOperatorBundleStore(bundleDir)
+	if err != nil {
+		return nil, err
+	}
+	s.pluginV2OperatorStore = store
+	return store, nil
+}
+
+func resolvePluginV2OperatorSANs(tlsDir string, reg registry.PluginRegistry) (operatorSANs, loaderSANs []string) {
+	opSet := make(map[string]struct{})
+	addOp := func(san string) {
+		san = strings.TrimSpace(san)
+		if san != "" {
+			opSet[san] = struct{}{}
+		}
+	}
+	addNamespace := func(ns string) {
+		ns = strings.TrimSpace(ns)
+		if ns == "" {
+			return
+		}
+		addOp(fmt.Sprintf("mm-operator.%s.svc", ns))
+		addOp(fmt.Sprintf("mm-operator.%s.svc.cluster.local", ns))
+	}
+
+	if raw := os.Getenv("MM_PLUGIN_V2_OPERATOR_SANS"); raw != "" {
+		for _, san := range strings.Split(raw, ",") {
+			addOp(san)
+		}
+	}
+	for _, envKey := range []string{"POD_NAMESPACE", "MM_K8S_NAMESPACE"} {
+		addNamespace(os.Getenv(envKey))
+	}
+	if nsBytes, err := os.ReadFile("/var/run/secrets/kubernetes.io/serviceaccount/namespace"); err == nil {
+		addNamespace(string(nsBytes))
+	}
+	if tlsDir != "" {
+		if certPEM, err := os.ReadFile(filepath.Join(tlsDir, mtls.CertFileName)); err == nil {
+			if block, _ := pem.Decode(certPEM); block != nil {
+				if cert, parseErr := x509.ParseCertificate(block.Bytes); parseErr == nil {
+					for _, dns := range cert.DNSNames {
+						if rest, ok := strings.CutPrefix(dns, "mm-core-gateway."); ok {
+							if ns, _, ok := strings.Cut(rest, "."); ok {
+								addNamespace(ns)
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	if reg != nil {
+		for _, entry := range reg.List() {
+			if entry.Namespace != "" {
+				addNamespace(entry.Namespace)
+			}
+		}
+	}
+
+	operatorSANs = make([]string, 0, len(opSet))
+	for san := range opSet {
+		operatorSANs = append(operatorSANs, san)
+	}
+
+	if raw := os.Getenv("MM_PLUGIN_V2_LOADER_SANS"); raw != "" {
+		for _, san := range strings.Split(raw, ",") {
+			if trimmed := strings.TrimSpace(san); trimmed != "" {
+				loaderSANs = append(loaderSANs, trimmed)
+			}
+		}
+	}
+	return operatorSANs, loaderSANs
 }
 
 func (s *Server) initPluginV2ActorAuthorityLocked() *contract.ActorTokenAuthority {
@@ -505,6 +605,17 @@ func (s *Server) startPluginV2Gateway() error {
 		}
 		return fmt.Errorf("init plugin v2 gateway services: %w", svcErr)
 	}
+	operatorStore, opErr := s.ensurePluginV2OperatorStoreLocked(cfg)
+	if opErr != nil {
+		s.pluginV2Registry = nil
+		s.pluginV2RegistryCloser = nil
+		s.pluginV2Mu.Unlock()
+		_ = reloader.Close()
+		if regCloser != nil {
+			_ = regCloser.Close()
+		}
+		return fmt.Errorf("init plugin v2 operator store: %w", opErr)
+	}
 	scoped := s.pluginV2ScopedGateway
 	kv := s.pluginV2KV
 	leases := s.pluginV2Leases
@@ -520,12 +631,17 @@ func (s *Server) startPluginV2Gateway() error {
 		return fmt.Errorf("listen plugin v2 gateway on %q: %w", addr, err)
 	}
 
+	operatorSANs, loaderSANs := resolvePluginV2OperatorSANs(tlsDir, reg)
+
 	// Sync grants for any registry entry dynamically on reload (e.g., StaticYAMLRegistry fsnotify updates).
 	gw := New(ServerConnector(s.Channels())).NewPluginV2GatewayServer(gateway.ServerConfig{
-		Registry:      reg,
-		Consent:       &registryConsentStore{reg: reg},
-		ScopedGateway: scoped,
-		V2Backend:     backend,
+		Registry:            reg,
+		Consent:             &registryConsentStore{reg: reg},
+		ScopedGateway:       scoped,
+		V2Backend:           backend,
+		OperatorStore:       operatorStore,
+		OperatorAllowedSANs: operatorSANs,
+		LoaderAllowedSANs:   loaderSANs,
 		OnBeforeAuthorize: func(pluginID string) {
 			if _, hasGrant := scoped.GetGrant(pluginID); !hasGrant {
 				entry, ok := reg.Get(pluginID)
@@ -539,22 +655,23 @@ func (s *Server) startPluginV2Gateway() error {
 		},
 	}, kv, leases)
 
-	srv := gw.NewGRPCServer(reloader)
+	httpSrv, grpcSrv := gw.NewMultiplexedServer(reloader)
 
 	done := make(chan struct{})
 	s.pluginV2Mu.Lock()
 	s.PluginV2GatewayListenAddr = ln.Addr().(*net.TCPAddr)
-	s.pluginV2GatewayServer = srv
+	s.pluginV2GatewayServer = grpcSrv
+	s.pluginV2GatewayHTTPServer = httpSrv
 	s.pluginV2GatewayDidFinishListen = done
 	s.pluginV2CertReloader = reloader
 	s.pluginV2Mu.Unlock()
 
-	s.Log().Info("Plugin v2 gRPC gateway is listening", mlog.String("address", ln.Addr().String()))
+	s.Log().Info("Plugin v2 gRPC/HTTP gateway is listening", mlog.String("address", ln.Addr().String()))
 
 	go func() {
 		defer close(done)
-		if serveErr := srv.Serve(ln); serveErr != nil && !errors.Is(serveErr, grpc.ErrServerStopped) && !errors.Is(serveErr, net.ErrClosed) {
-			s.Log().Error("Error serving plugin v2 gRPC gateway", mlog.Err(serveErr))
+		if serveErr := httpSrv.ServeTLS(ln, "", ""); serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) && !errors.Is(serveErr, grpc.ErrServerStopped) && !errors.Is(serveErr, net.ErrClosed) {
+			s.Log().Error("Error serving plugin v2 gateway", mlog.Err(serveErr))
 		}
 	}()
 
@@ -570,10 +687,12 @@ func (s *Server) startPluginV2Gateway() error {
 func (s *Server) stopPluginV2Gateway() {
 	s.pluginV2Mu.Lock()
 	srv := s.pluginV2GatewayServer
+	httpSrv := s.pluginV2GatewayHTTPServer
 	done := s.pluginV2GatewayDidFinishListen
 	reloader := s.pluginV2CertReloader
 	regCloser := s.pluginV2RegistryCloser
 	s.pluginV2GatewayServer = nil
+	s.pluginV2GatewayHTTPServer = nil
 	s.pluginV2GatewayDidFinishListen = nil
 	s.pluginV2CertReloader = nil
 	s.pluginV2RegistryCloser = nil
@@ -581,6 +700,14 @@ func (s *Server) stopPluginV2Gateway() {
 	s.PluginV2GatewayListenAddr = nil
 	s.pluginV2Mu.Unlock()
 
+	if httpSrv != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), TimeToWaitForConnectionsToCloseOnServerShutdown)
+		if err := httpSrv.Shutdown(ctx); err != nil {
+			s.Log().Warn("Plugin v2 gateway HTTP graceful shutdown timed out; forcing close", mlog.Err(err))
+			_ = httpSrv.Close()
+		}
+		cancel()
+	}
 	if srv != nil {
 		stopped := make(chan struct{})
 		go func() {
@@ -596,9 +723,9 @@ func (s *Server) stopPluginV2Gateway() {
 			srv.Stop()
 			<-stopped
 		}
-		if done != nil {
-			<-done
-		}
+	}
+	if done != nil {
+		<-done
 	}
 	if reloader != nil {
 		_ = reloader.Close()

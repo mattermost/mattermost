@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/net/http2"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
@@ -277,6 +278,32 @@ func (s *Server) NewGRPCServer(tlsProvider sdk.ServerTLSProvider, extraOpts ...g
 	hs.SetServingStatus(pb.LegacyBridgeGatewayService_ServiceDesc.ServiceName, grpc_health_v1.HealthCheckResponse_SERVING)
 	grpc_health_v1.RegisterHealthServer(gs, hs)
 	return gs
+}
+
+// NewMultiplexedServer builds an mTLS HTTP/2 *http.Server and its backing *grpc.Server
+// so a single :8444 listener serves both gRPC (CoreGatewayService, LegacyBridgeGatewayService,
+// grpc.health.v1.Health) and Operator/Loader HTTP endpoints (/v2/operator/desired-plugins,
+// /v2/operator/bundles/...).
+func (s *Server) NewMultiplexedServer(tlsProvider sdk.ServerTLSProvider, extraOpts ...grpc.ServerOption) (*http.Server, *grpc.Server) {
+	// Pass nil tlsProvider to NewGRPCServer because http.Server terminates mTLS and
+	// grpc.Server.ServeHTTP populates peer.TLSInfo from r.TLS.
+	gs := s.NewGRPCServer(nil, extraOpts...)
+	mux := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.ProtoMajor == 2 && strings.HasPrefix(r.Header.Get("Content-Type"), "application/grpc") {
+			gs.ServeHTTP(w, r)
+			return
+		}
+		s.ServeHTTP(w, r)
+	})
+	httpSrv := &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+	if tlsProvider != nil {
+		httpSrv.TLSConfig = tlsProvider.ServerTLSConfig()
+	}
+	_ = http2.ConfigureServer(httpSrv, &http2.Server{})
+	return httpSrv, gs
 }
 
 // NewMode3V2GatewayGRPCServer returns a single *grpc.Server suitable for serving CoreGatewayService

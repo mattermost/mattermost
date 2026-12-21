@@ -131,7 +131,7 @@ func IsPrivilegedManifest(m ManifestPermissions) bool {
 
 // ClassifyRiskTier maps a plugin's permissions to Standard, Elevated, or Critical.
 func ClassifyRiskTier(m ManifestPermissions) RiskTier {
-	if m.LegacyFull || m.DatabaseTier == "all_tables" || m.DatabaseTier == "shared_role" || m.DatabaseTier == DatabaseTierPrivileged || m.IsolationLevel == IsolationShared {
+	if m.LegacyFull || m.DatabaseTier == "shared_role" || m.DatabaseTier == DatabaseTierPrivileged || m.IsolationLevel == IsolationShared {
 		return TierCritical
 	}
 	for _, sc := range m.Scopes {

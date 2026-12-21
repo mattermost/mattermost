@@ -5,7 +5,9 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -390,4 +392,74 @@ func main() {
 	_, err = unconsentedClient.CallLegacyAPI(ctx, "GetConfig", nil)
 	require.Error(t, err)
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
+
+	// Operator desired-plugins and bundle endpoints are wired on the live :8444 gateway (no longer 501).
+	opStore := th.Server.PluginV2OperatorStore()
+	require.NotNil(t, opStore)
+	upserted, err := opStore.UpsertPlugin(ctx, gateway.DesiredPlugin{
+		PluginID:           pluginID,
+		Version:            "1.0.0",
+		Enabled:            true,
+		Source:             gateway.SourceBundle,
+		ProtocolVersion:    1,
+		Runtime:            "runner",
+		DatabaseTier:       "none",
+		PrivilegedApproved: false,
+		Replicas:           2,
+		MaxReplicas:        4,
+		PermissionsSHA256:  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		ConsentApproved:    true,
+	}, []byte("e2e-bundle-payload"))
+	require.NoError(t, err)
+
+	opCert, opKey, err := ca.IssueLeafCert("mm-operator."+namespace+".svc", 24*time.Hour, net.ParseIP("127.0.0.1"))
+	require.NoError(t, err)
+	opTLSDir := t.TempDir()
+	require.NoError(t, mtls.WriteCertDir(opTLSDir, opCert, opKey, ca.CertPEM))
+	opRel, err := mtls.NewCertReloader(opTLSDir)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = opRel.Close() })
+
+	opHTTPClient := &http.Client{
+		Timeout: 5 * time.Second,
+		Transport: &http.Transport{
+			TLSClientConfig:   opRel.ClientTLSConfig(coreSAN),
+			ForceAttemptHTTP2: true,
+		},
+	}
+	desiredResp, err := opHTTPClient.Get(gwURL + gateway.OperatorDesiredPluginsPath)
+	require.NoError(t, err)
+	defer desiredResp.Body.Close()
+	require.Equal(t, http.StatusOK, desiredResp.StatusCode)
+
+	var desired gateway.DesiredPluginsResponse
+	require.NoError(t, json.NewDecoder(desiredResp.Body).Decode(&desired))
+	require.Len(t, desired.Plugins, 1)
+	assert.Equal(t, pluginID, desired.Plugins[0].PluginID)
+	assert.Equal(t, 1, desired.Plugins[0].ProtocolVersion)
+	assert.Equal(t, "runner", desired.Plugins[0].Runtime)
+	assert.Equal(t, "none", desired.Plugins[0].DatabaseTier)
+	assert.Equal(t, int32(2), desired.Plugins[0].Replicas)
+	assert.Equal(t, int32(4), desired.Plugins[0].MaxReplicas)
+
+	bundleResp, err := opHTTPClient.Get(gwURL + upserted.BundleURL)
+	require.NoError(t, err)
+	defer bundleResp.Body.Close()
+	require.Equal(t, http.StatusOK, bundleResp.StatusCode)
+	bundleBody, err := io.ReadAll(bundleResp.Body)
+	require.NoError(t, err)
+	assert.Equal(t, "e2e-bundle-payload", string(bundleBody))
+
+	// Plugin SAN cannot call /v2/operator/desired-plugins (403 Forbidden).
+	pluginHTTPClient := &http.Client{
+		Timeout: 5 * time.Second,
+		Transport: &http.Transport{
+			TLSClientConfig:   pluginRel.ClientTLSConfig(coreSAN),
+			ForceAttemptHTTP2: true,
+		},
+	}
+	forbiddenResp, err := pluginHTTPClient.Get(gwURL + gateway.OperatorDesiredPluginsPath)
+	require.NoError(t, err)
+	_ = forbiddenResp.Body.Close()
+	assert.Equal(t, http.StatusForbidden, forbiddenResp.StatusCode)
 }
