@@ -327,6 +327,7 @@ const (
 	AuditEventInstallPluginFromURL                = "installPluginFromURL"                // install plugin from external URL
 	AuditEventLocalAddPluginPublicKey             = "localAddPluginPublicKey"             // add plugin signature public key locally
 	AuditEventLocalDeletePluginPublicKey          = "localDeletePluginPublicKey"          // delete plugin signature public key locally
+	AuditEventLocalSuspendPluginFilters           = "localSuspendPluginFilters"           // suspend fail-closed plugin hook filters locally
 	AuditEventRemovePlugin                        = "removePlugin"                        // delete plugin
 	AuditEventSetFirstAdminVisitMarketplaceStatus = "setFirstAdminVisitMarketplaceStatus" // set first admin visit status
 	AuditEventUploadPlugin                        = "uploadPlugin"                        // upload plugin file to server for installation

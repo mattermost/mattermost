@@ -157,6 +157,31 @@ func TestGC2_AllEightExitCriteriaAndChaosBarrier(t *testing.T) {
 	require.ErrorIs(t, err, ErrBarrierTimeout)
 }
 
+func TestFilterStore_SummaryForPlugin(t *testing.T) {
+	store := NewFilterStore(10)
+	store.RegisterStatic(HookFilterEntry{PluginID: "com.plugin.a", HookName: "MessageWillBePosted", FailPolicy: FailClosed})
+	store.RegisterStatic(HookFilterEntry{PluginID: "com.plugin.a", HookName: "MessageWillBeUpdated", FailPolicy: FailOpen})
+	store.RegisterStatic(HookFilterEntry{PluginID: "com.plugin.b", HookName: "MessageWillBePosted", FailPolicy: FailClosed})
+
+	active, closed, suspended := store.SummaryForPlugin("com.plugin.a")
+	require.Equal(t, 2, active)
+	require.Equal(t, 1, closed)
+	require.Equal(t, 0, suspended)
+
+	require.Equal(t, 1, store.SuspendClosedFiltersLocal("com.plugin.a"))
+
+	active, closed, suspended = store.SummaryForPlugin("com.plugin.a")
+	require.Equal(t, 1, active)
+	require.Equal(t, 0, closed)
+	require.Equal(t, 1, suspended)
+
+	// Other plugins are unaffected.
+	active, closed, suspended = store.SummaryForPlugin("com.plugin.b")
+	require.Equal(t, 1, active)
+	require.Equal(t, 1, closed)
+	require.Equal(t, 0, suspended)
+}
+
 func BenchmarkGC2_SkipPathCostByFilterRows(b *testing.B) {
 	for _, rows := range []int{0, 1000, 100000} {
 		b.Run(fmt.Sprintf("rows_%d", rows), func(b *testing.B) {

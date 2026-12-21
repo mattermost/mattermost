@@ -65,10 +65,11 @@ var PluginEnableCmd = &cobra.Command{
 }
 
 var PluginDisableCmd = &cobra.Command{
-	Use:               "disable [plugins]",
-	Short:             "Disable plugins",
-	Long:              "Disable plugins. Disabled plugins are immediately removed from the user interface and logged out of all sessions.",
-	Example:           `  plugin disable hovercardexample pluginexample`,
+	Use:   "disable [plugins]",
+	Short: "Disable plugins",
+	Long:  "Disable plugins. Disabled plugins are immediately removed from the user interface and logged out of all sessions. In local mode (--local), break-glass disable immediately suspends any active Plugin v2 fail-closed filters even if plugin pods are crash-looping.",
+	Example: `  plugin disable hovercardexample pluginexample
+  plugin disable --local com.mattermost.example-guard`,
 	RunE:              withClient(pluginDisableCmdF),
 	Args:              cobra.MinimumNArgs(1),
 	ValidArgsFunction: validateArgsWithClient(pluginIDCompletionF),
@@ -77,9 +78,10 @@ var PluginDisableCmd = &cobra.Command{
 var PluginListCmd = &cobra.Command{
 	Use:     "list",
 	Short:   "List plugins",
-	Long:    "List all enabled and disabled plugins installed on your Mattermost server.",
-	Example: `  plugin list`,
-	RunE:    withClient(pluginListCmdF),
+	Long:    "List all enabled and disabled plugins installed on your Mattermost server. Pass --v2 to include Plugin v2 runtime diagnostics (mode, runtime, DB tier, endpoints, health).",
+	Example: `  plugin list
+  plugin list --v2`,
+	RunE: withClient(pluginListCmdF),
 }
 
 var PluginPublicKeysCmd = &cobra.Command{
@@ -122,6 +124,7 @@ func init() {
 
 	PluginAddCmd.Flags().BoolP("force", "f", false, "overwrite a previously installed plugin with the same ID, if any")
 	PluginInstallURLCmd.Flags().BoolP("force", "f", false, "overwrite a previously installed plugin with the same ID, if any")
+	PluginListCmd.Flags().Bool("v2", false, "Include Plugin v2 runtime diagnostics (mode, runtime, DB tier, endpoints, health)")
 
 	PluginCmd.AddCommand(
 		PluginAddCmd,
@@ -223,6 +226,10 @@ func pluginDisableCmdF(c client.Client, cmd *cobra.Command, args []string) error
 }
 
 func pluginListCmdF(c client.Client, cmd *cobra.Command, args []string) error {
+	if v2, _ := cmd.Flags().GetBool("v2"); v2 {
+		return pluginV2StatusCmdF(c, cmd, nil)
+	}
+
 	pluginsResp, _, err := c.GetPlugins(context.TODO())
 	if err != nil {
 		return errors.New("Unable to list plugins. Error: " + err.Error())

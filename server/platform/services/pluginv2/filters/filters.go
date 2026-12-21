@@ -275,6 +275,27 @@ func (s *FilterStore) SuspendClosedFiltersLocal(pluginID string) int {
 	return cleared
 }
 
+// SummaryForPlugin returns the counts of active filters, active fail-closed filters,
+// and suspended (inactive) filters registered for pluginID.
+func (s *FilterStore) SummaryForPlugin(pluginID string) (active, closed, suspended int) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, e := range s.entries {
+		if e.PluginID != pluginID {
+			continue
+		}
+		if e.Active {
+			active++
+			if e.FailPolicy == FailClosed {
+				closed++
+			}
+		} else {
+			suspended++
+		}
+	}
+	return active, closed, suspended
+}
+
 // Entry returns a copy of the registered HookFilterEntry for (pluginID, hookName), if any.
 func (s *FilterStore) Entry(pluginID, hookName string) (*HookFilterEntry, bool) {
 	s.mu.RLock()

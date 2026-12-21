@@ -22,7 +22,11 @@ func (api *API) InitPluginLocal() {
 	api.BaseRoutes.Plugins.Handle("/install_from_url", api.APILocal(installPluginFromURL)).Methods(http.MethodPost)
 	api.BaseRoutes.Plugin.Handle("", api.APILocal(removePlugin)).Methods(http.MethodDelete)
 	api.BaseRoutes.Plugin.Handle("/enable", api.APILocal(enablePlugin)).Methods(http.MethodPost)
-	api.BaseRoutes.Plugin.Handle("/disable", api.APILocal(disablePlugin)).Methods(http.MethodPost)
+	api.BaseRoutes.Plugin.Handle("/disable", api.APILocal(localDisablePlugin)).Methods(http.MethodPost)
+	api.BaseRoutes.Plugin.Handle("/filters/suspend", api.APILocal(localSuspendPluginFilters)).Methods(http.MethodPost)
+	api.BaseRoutes.Plugins.Handle("/v2/status", api.APILocal(getPluginV2Statuses)).Methods(http.MethodGet)
+	api.BaseRoutes.Plugins.Handle("/v2/db/status", api.APILocal(getPluginV2DBStatus)).Methods(http.MethodGet)
+	api.BaseRoutes.Plugins.Handle("/v2/db/doctor", api.APILocal(runPluginV2DBDoctor)).Methods(http.MethodGet)
 	api.BaseRoutes.Plugins.Handle("/marketplace", api.APILocal(installMarketplacePlugin)).Methods(http.MethodPost)
 	api.BaseRoutes.Plugins.Handle("/marketplace", api.APILocal(getMarketplacePlugins)).Methods(http.MethodGet)
 	api.BaseRoutes.Plugins.Handle("/reattach", api.APILocal(reattachPlugin)).Methods(http.MethodPost)
@@ -167,5 +171,56 @@ func detachPlugin(c *Context, w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		c.SetError(err)
 		return
+	}
+}
+
+// localDisablePlugin performs break-glass local disable of a plugin over the local UNIX socket,
+// immediately suspending any active Plugin v2 fail-closed filters before disabling the plugin.
+//
+// This API is only exposed over a local socket.
+func localDisablePlugin(c *Context, w http.ResponseWriter, r *http.Request) {
+	c.RequirePluginId()
+	if c.Err != nil {
+		return
+	}
+
+	auditRec := c.MakeAuditRecord(model.AuditEventDisablePlugin, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+	model.AddEventParameterToAuditRec(auditRec, "plugin_id", c.Params.PluginId)
+	model.AddEventParameterToAuditRec(auditRec, "break_glass", true)
+
+	if err := c.App.BreakGlassDisablePlugin(c.Params.PluginId); err != nil {
+		c.Err = err
+		return
+	}
+
+	auditRec.Success()
+	ReturnStatusOK(w)
+}
+
+// localSuspendPluginFilters suspends active fail-closed hook filters for a plugin in the
+// Plugin v2 FilterStore. Intended for break-glass recovery when a fail-closed plugin crash-loops.
+//
+// This API is only exposed over a local socket.
+func localSuspendPluginFilters(c *Context, w http.ResponseWriter, r *http.Request) {
+	c.RequirePluginId()
+	if c.Err != nil {
+		return
+	}
+
+	auditRec := c.MakeAuditRecord(model.AuditEventLocalSuspendPluginFilters, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+	model.AddEventParameterToAuditRec(auditRec, "plugin_id", c.Params.PluginId)
+
+	resp, err := c.App.SuspendPluginFiltersLocal(c.Params.PluginId)
+	if err != nil {
+		c.Err = err
+		return
+	}
+
+	auditRec.AddEventParameter("suspended_filters", resp.SuspendedFilters)
+	auditRec.Success()
+	if err := json.NewEncoder(w).Encode(resp); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
 }
