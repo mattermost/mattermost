@@ -1,0 +1,321 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+syntax = "proto3";
+
+package mattermost.plugin.v2;
+
+option go_package = "github.com/mattermost/mattermost/server/public/pluginv2/proto/v2;v2";
+
+import "common.proto";
+import "gateway_messages_a.proto";
+
+message HasPermissionToChannelRequest {
+  string user_id = 1;
+  string channel_id = 2;
+  string permission = 3;
+  ActorToken actor_token = 4;
+}
+
+message HasPermissionToTeamRequest {
+  string user_id = 1;
+  string team_id = 2;
+  string permission = 3;
+  ActorToken actor_token = 4;
+}
+
+message PermissionResponse {
+  bool allowed = 1;
+}
+
+message EnsureBotUserRequest {
+  string username = 1;
+  string display_name = 2;
+  string description = 3;
+}
+
+message EnsureBotUserResponse {
+  string bot_user_id = 1;
+}
+
+message SetProfileImageRequest {
+  string user_id = 1;
+  bytes image_data = 2;
+}
+
+message PublishWebSocketEventRequest {
+  string event = 1;
+  bytes payload_json = 2;
+  string user_id = 3;
+  string channel_id = 4;
+  string team_id = 5;
+  map<string, bool> omit_users = 6;
+}
+
+message GetFileInfoRequest {
+  string file_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message UploadFileRequest {
+  string channel_id = 1;
+  string filename = 2;
+  bytes data = 3;
+  ActorToken actor_token = 4;
+}
+
+message FileInfoResponse {
+  string id = 1;
+  string user_id = 2;
+  string post_id = 3;
+  string channel_id = 4;
+  string name = 5;
+  string extension = 6;
+  int64 size = 7;
+  string mime_type = 8;
+  int64 create_at = 9;
+}
+
+message GetReactionsRequest {
+  string post_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message AddReactionRequest {
+  string user_id = 1;
+  string post_id = 2;
+  string emoji_name = 3;
+  ActorToken actor_token = 4;
+}
+
+message ReactionResponse {
+  string user_id = 1;
+  string post_id = 2;
+  string emoji_name = 3;
+  int64 create_at = 4;
+}
+
+message ReactionsListResponse {
+  repeated ReactionResponse reactions = 1;
+}
+
+message KVGetRequest {
+  string key = 1;
+}
+
+message KVGetResponse {
+  bool found = 1;
+  bytes value = 2;
+}
+
+message KVSetRequest {
+  string key = 1;
+  bytes value = 2;
+  int64 ttl_seconds = 3; // 0 = durable (no expiry)
+}
+
+message KVCompareAndSetRequest {
+  string key = 1;
+  bool has_old_value = 2;
+  bytes old_value = 3;
+  bool delete_on_match = 4;
+  bytes new_value = 5;
+  int64 ttl_seconds = 6; // 0 = durable (no expiry)
+}
+
+message KVCompareAndSetResponse {
+  bool swapped = 1;
+}
+
+message KVDeleteRequest {
+  string key = 1;
+}
+
+message KVListRequest {
+  string prefix = 1;
+  int32 page = 2;
+  int32 per_page = 3;
+}
+
+message KVListResponse {
+  repeated string keys = 1;
+}
+
+message GetPropertyGroupRequest {
+  string name = 1;
+}
+
+message PropertyGroupResponse {
+  string id = 1;
+  string name = 2;
+}
+
+message PropertyFieldResponse {
+  string id = 1;
+  string group_id = 2;
+  string name = 3;
+  string type = 4;
+  bytes attrs_json = 5;
+  string target_id = 6;
+  string target_type = 7;
+  string object_type = 8;
+  int64 create_at = 9;
+  int64 update_at = 10;
+  int64 delete_at = 11;
+}
+
+message GetPropertyFieldRequest {
+  string group_id = 1;
+  string field_id = 2;
+}
+
+message CreatePropertyFieldRequest {
+  PropertyFieldResponse field = 1;
+}
+
+message UpdatePropertyFieldRequest {
+  PropertyFieldResponse field = 1;
+}
+
+message DeletePropertyFieldRequest {
+  string group_id = 1;
+  string field_id = 2;
+}
+
+message SearchPropertyFieldsRequest {
+  string group_id = 1;
+  string target_type = 2;
+  repeated string target_ids = 3;
+  string object_type = 4;
+  bool include_deleted = 5;
+  int32 per_page = 6;
+  string cursor_id = 7;
+}
+
+message PropertyFieldsListResponse {
+  repeated PropertyFieldResponse fields = 1;
+}
+
+message GetPropertyFieldOptionsRequest {
+  string field_id = 1;
+}
+
+message PropertyFieldOptionsResponse {
+  bytes options_json = 1;
+}
+
+message PropertyValueResponse {
+  string id = 1;
+  string target_id = 2;
+  string target_type = 3;
+  string group_id = 4;
+  string field_id = 5;
+  bytes value_json = 6;
+  int64 create_at = 7;
+  int64 update_at = 8;
+  int64 delete_at = 9;
+}
+
+message SearchPropertyValuesRequest {
+  string group_id = 1;
+  string target_type = 2;
+  repeated string target_ids = 3;
+  string field_id = 4;
+  bool include_deleted = 5;
+  int64 since_update_at = 6;
+  int32 per_page = 7;
+  string cursor_id = 8;
+}
+
+message PropertyValuesListResponse {
+  repeated PropertyValueResponse values = 1;
+}
+
+message UpsertPropertyValueRequest {
+  PropertyValueResponse value = 1;
+}
+
+message UpsertPropertyValuesRequest {
+  repeated PropertyValueResponse values = 1;
+}
+
+message DeletePropertyValueRequest {
+  string group_id = 1;
+  string value_id = 2;
+}
+
+message GetPostThreadRequest {
+  string post_id = 1;
+}
+
+message GetPostsForChannelRequest {
+  string channel_id = 1;
+  int32 page = 2;
+  int32 per_page = 3;
+}
+
+message GetFileRequest {
+  string file_id = 1;
+  string user_id = 2;
+}
+
+message GetFileResponse {
+  bytes data = 1;
+}
+
+message SavePluginConfigRequest {
+  bytes config_json = 1;
+}
+
+message LicenseResponse {
+  string id = 1;
+  string sku_short_name = 2;
+  bytes features_json = 3;
+  bool licensed = 4;
+}
+
+message ServerVersionResponse {
+  string version = 1;
+}
+
+message GetUserByUsernameRequest {
+  string username = 1;
+}
+
+message UpdateUserRequest {
+  UserResponse user = 1;
+}
+
+message OpenInteractiveDialogRequest {
+  bytes dialog_json = 1;
+}
+
+message LogAuditRecRequest {
+  bytes record_json = 1;
+}
+
+message ChannelGuardRequest {
+  repeated string channel_ids = 1;
+}
+
+message HasPermissionToFileActionRequest {
+  string session_id = 1;
+  string file_id = 2;
+  string action = 3;
+}
+
+message HasPermissionToChannelActionRequest {
+  string session_id = 1;
+  string channel_id = 2;
+  string action = 3;
+}
+
+message FilesWritePrefixRequest {
+  string path = 1;
+  bytes data = 2;
+}
+
+message FilesWritePrefixResponse {
+  string path = 1;
+  int64 bytes_written = 2;
+}
