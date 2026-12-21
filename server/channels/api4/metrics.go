@@ -35,8 +35,8 @@ func submitPerformanceReport(c *Context, w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if appErr := c.App.RegisterPerformanceReport(c.AppContext, &report); appErr != nil {
-		c.Err = appErr
+	if err := c.App.RegisterPerformanceReport(c.AppContext, &report); err != nil {
+		c.SetError(err)
 		return
 	}
 

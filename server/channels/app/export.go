@@ -228,7 +228,7 @@ func (a *App) BulkExport(rctx request.CTX, writer io.Writer, outPath string, job
 	var directAttachments []imports.AttachmentImportData
 	if len(teamNames) == 0 {
 		rctx.Logger().Info("Bulk export: exporting direct channels")
-		if err := a.exportAllDirectChannels(rctx, job, writer, opts.IncludeArchivedChannels); err != nil {
+		if err = a.exportAllDirectChannels(rctx, job, writer, opts.IncludeArchivedChannels); err != nil {
 			return model.AsAppError(err)
 		}
 
@@ -241,15 +241,16 @@ func (a *App) BulkExport(rctx request.CTX, writer io.Writer, outPath string, job
 
 	if opts.IncludeAttachments {
 		rctx.Logger().Info("Bulk export: exporting file attachments")
-		warnings, appErr := a.exportAttachments(rctx, attachments, outPath, zipWr)
-		if appErr != nil {
-			return appErr
+		var warnings, newWarnings []string
+		warnings, err = a.exportAttachments(rctx, attachments, outPath, zipWr)
+		if err != nil {
+			return model.AsAppError(err)
 		}
 
 		rctx.Logger().Info("Bulk export: exporting direct file attachments")
-		newWarnings, appErr := a.exportAttachments(rctx, directAttachments, outPath, zipWr)
-		if appErr != nil {
-			return appErr
+		newWarnings, err = a.exportAttachments(rctx, directAttachments, outPath, zipWr)
+		if err != nil {
+			return model.AsAppError(err)
 		}
 		warnings = append(warnings, newWarnings...)
 
@@ -296,7 +297,7 @@ func (a *App) BulkExport(rctx request.CTX, writer io.Writer, outPath string, job
 }
 
 func (a *App) exportAttachments(rctx request.CTX, attachments []imports.AttachmentImportData, outPath string,
-	zipWr *zip.Writer) ([]string, *model.AppError) {
+	zipWr *zip.Writer) ([]string, error) {
 	totalExportedFiles := 0
 	attachmentsLen := len(attachments)
 	var warnings []string

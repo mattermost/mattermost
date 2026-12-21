@@ -1340,16 +1340,16 @@ func (a *App) publishWebsocketEventForPost(rctx request.CTX, post *model.Post, m
 		return appErr
 	}
 
-	appErr = a.setupBroadcastHookForChannelMentions(rctx, post, message, channelMentions)
-	if appErr != nil {
-		return appErr
+	err := a.setupBroadcastHookForChannelMentions(rctx, post, message, channelMentions)
+	if err != nil {
+		return model.AsAppError(err)
 	}
 
 	if post.Type == model.PostTypeBurnOnRead {
 		post.Hashtags = burnOnReadHashtags
-		appErr = a.processBroadcastHookForBurnOnRead(rctx, postJSON, post, message)
-		if appErr != nil {
-			return appErr
+		err = a.processBroadcastHookForBurnOnRead(rctx, postJSON, post, message)
+		if err != nil {
+			return model.AsAppError(err)
 		}
 	}
 
@@ -1454,7 +1454,7 @@ func (a *App) setupBroadcastHookForPermalink(rctx request.CTX, post *model.Post,
 	return nil
 }
 
-func (a *App) setupBroadcastHookForChannelMentions(rctx request.CTX, post *model.Post, message *model.WebSocketEvent, channelMentions map[string]any) *model.AppError {
+func (a *App) setupBroadcastHookForChannelMentions(rctx request.CTX, post *model.Post, message *model.WebSocketEvent, channelMentions map[string]any) error {
 	// Early return if no channel mentions
 	if len(channelMentions) == 0 {
 		return nil
@@ -1470,13 +1470,13 @@ func (a *App) setupBroadcastHookForChannelMentions(rctx request.CTX, post *model
 	return nil
 }
 
-func (a *App) processBroadcastHookForBurnOnRead(rctx request.CTX, postJSON string, post *model.Post, message *model.WebSocketEvent) *model.AppError {
+func (a *App) processBroadcastHookForBurnOnRead(rctx request.CTX, postJSON string, post *model.Post, message *model.WebSocketEvent) error {
 	tmpPost, err := a.getBurnOnReadPost(rctx, post)
 	if err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); message.EventType() == model.WebsocketEventPostDeleted && ok {
 			return nil
 		}
-		return model.AsAppError(err)
+		return err
 	}
 
 	// Use master context to avoid replica lag when fetching priority for newly created posts
@@ -3550,7 +3550,7 @@ func (a *App) CheckPostReminders(rctx request.CTX) {
 	}
 }
 
-func (a *App) GetPostInfo(rctx request.CTX, postID string, channel *model.Channel, team *model.Team, userID string, hasJoinedChannel bool) (*model.PostInfo, *model.AppError) {
+func (a *App) GetPostInfo(rctx request.CTX, postID string, channel *model.Channel, team *model.Team, userID string, hasJoinedChannel bool) (*model.PostInfo, error) {
 	info := model.PostInfo{
 		ChannelId:          channel.Id,
 		ChannelType:        channel.Type,
@@ -3733,8 +3733,8 @@ func (a *App) CleanUpAfterPostDeletion(rctx request.CTX, post *model.Post, delet
 	userMessage.Add("post", sanitizedPostJSON)
 	userMessage.GetBroadcast().ContainsSanitizedData = true
 	if post.Type == model.PostTypeBurnOnRead {
-		if appErr = a.processBroadcastHookForBurnOnRead(rctx, sanitizedPostJSON, post, userMessage); appErr != nil {
-			return appErr
+		if err = a.processBroadcastHookForBurnOnRead(rctx, sanitizedPostJSON, post, userMessage); err != nil {
+			return model.AsAppError(err)
 		}
 	}
 	a.Publish(userMessage)
@@ -3750,8 +3750,8 @@ func (a *App) CleanUpAfterPostDeletion(rctx request.CTX, post *model.Post, delet
 	adminMessage.Add("delete_by", deleteByID)
 	adminMessage.GetBroadcast().ContainsSensitiveData = true
 	if post.Type == model.PostTypeBurnOnRead {
-		if appErr = a.processBroadcastHookForBurnOnRead(rctx, sanitizedPostJSON, post, adminMessage); appErr != nil {
-			return appErr
+		if err = a.processBroadcastHookForBurnOnRead(rctx, sanitizedPostJSON, post, adminMessage); err != nil {
+			return model.AsAppError(err)
 		}
 	}
 	a.Publish(adminMessage)

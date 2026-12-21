@@ -8,7 +8,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 )
 
-func (a *App) RegisterPerformanceReport(rctx request.CTX, report *model.PerformanceReport) *model.AppError {
+func (a *App) RegisterPerformanceReport(rctx request.CTX, report *model.PerformanceReport) error {
 	if a.Metrics() == nil {
 		return nil
 	}

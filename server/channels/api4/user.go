@@ -1485,8 +1485,8 @@ func autocompleteUsers(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Fetch agent users for autocomplete
-	agentUsers, appErr := c.App.GetUsersForAgents(c.AppContext, c.AppContext.Session().UserId)
-	if appErr == nil && agentUsers != nil {
+	agentUsers, agentErr := c.App.GetUsersForAgents(c.AppContext, c.AppContext.Session().UserId)
+	if agentErr == nil && agentUsers != nil {
 		autocomplete.Agents = agentUsers
 	}
 
