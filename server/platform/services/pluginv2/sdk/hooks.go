@@ -18,6 +18,7 @@ const (
 	HookReceiveReplicaEvent           = "ReceiveReplicaEvent"
 	HookOnConfigurationChange         = "OnConfigurationChange"
 	HookOnInstall                     = "OnInstall"
+	HookOnDeactivate                  = "OnDeactivate"
 	HookOnClusterDisable              = "OnClusterDisable"
 	HookChannelWillBeArchived         = "ChannelWillBeArchived"
 	HookChannelWillBeRestored         = "ChannelWillBeRestored"

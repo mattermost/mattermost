@@ -93,6 +93,13 @@ type Deactivator interface {
 	OnDeactivate(ctx context.Context) error
 }
 
+// ShutdownHook is an optional per-process hook invoked on SIGTERM/SIGINT after
+// draining in-flight requests. Unlike Deactivator (OnDeactivate), OnShutdown runs
+// on normal pod restarts/terminations and must NOT tear down cluster-wide state.
+type ShutdownHook interface {
+	OnShutdown(ctx context.Context) error
+}
+
 type MetricsProvider interface {
 	MetricsHandler() http.Handler
 }
@@ -244,6 +251,21 @@ func (s *Server) OnClusterDisable(fn func(ctx context.Context, req *LifecycleReq
 	s.HandleHook(HookOnClusterDisable, wrapJSONVoidHook(HookOnClusterDisable, fn))
 }
 
+// OnDeactivate registers the plugin's real deactivation hook, invoked only when Core
+// explicitly dispatches /v2/hook/OnDeactivate (never on pod SIGTERM/SIGINT).
+func (s *Server) OnDeactivate(fn func(ctx context.Context) error) {
+	if fn == nil {
+		s.HandleHook(HookOnDeactivate, nil)
+		return
+	}
+	s.HandleHook(HookOnDeactivate, func(ctx context.Context, _ string, _ []byte) ([]byte, error) {
+		if err := fn(ctx); err != nil {
+			return nil, err
+		}
+		return []byte("{}"), nil
+	})
+}
+
 // OnConfigurationChange registers the plugin's configuration-reload hook, invoked both
 // before OnActivate during Server.Activate and when Core dispatches /v2/hook/OnConfigurationChange.
 func (s *Server) OnConfigurationChange(fn func(ctx context.Context) error) {
@@ -319,6 +341,9 @@ func (s *Server) RegisterHooks(impl any) {
 	}
 	if h, ok := impl.(OnClusterDisableHook); ok {
 		s.OnClusterDisable(h.OnClusterDisable)
+	}
+	if h, ok := impl.(Deactivator); ok {
+		s.OnDeactivate(h.OnDeactivate)
 	}
 	if h, ok := impl.(ConfigurationChangeHook); ok {
 		s.OnConfigurationChange(h.OnConfigurationChange)

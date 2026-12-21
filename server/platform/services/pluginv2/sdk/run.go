@@ -18,8 +18,11 @@ import (
 )
 
 const (
-	ModeUDS  = "uds"
-	ModeMTLS = "mtls"
+	// ModeLocal is the canonical MM_PLUGIN_MODE value for Mode 3 local UDS plugins.
+	// "uds" is also accepted as a backwards-compatible alias and normalized to ModeLocal.
+	ModeLocal = "local"
+	ModeUDS   = ModeLocal
+	ModeMTLS  = "mtls"
 
 	DefaultListenAddr   = ":8443"
 	DefaultProbeAddr    = ":9090"
@@ -27,6 +30,21 @@ const (
 	DefaultDBIsolation  = "isolated"
 	DefaultDrainTimeout = 25 * time.Second
 )
+
+// NormalizeMode validates and normalizes an MM_PLUGIN_MODE string.
+// Empty input returns ("", nil) to allow auto-detection from SocketPath/TLSDir.
+func NormalizeMode(raw string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "":
+		return "", nil
+	case ModeLocal, "uds":
+		return ModeLocal, nil
+	case ModeMTLS:
+		return ModeMTLS, nil
+	default:
+		return "", fmt.Errorf("sdk: unsupported mode %q (expected %q or %q)", raw, ModeLocal, ModeMTLS)
+	}
+}
 
 // Runtime holds the initialized SDK dependencies injected into plugins that embed BasePlugin
 // (or implement RuntimeAware) before OnConfigurationChange and OnActivate run.
@@ -105,11 +123,11 @@ func (b *BasePlugin) Server() *Server {
 // RunConfigFromEnv populates it from standard MM_PLUGIN_* / MM_CORE_* environment variables.
 type RunConfig struct {
 	PluginID      string
-	Mode          string // "uds" or "mtls" (auto-detected from SocketPath / TLSDir if empty)
+	Mode          string // "local" (alias "uds") or "mtls" (auto-detected from SocketPath / TLSDir if empty)
 	SocketPath    string // Mode 3 UDS socket path (MM_PLUGIN_SOCKET_PATH)
-	ListenAddr    string // Mode 4 mTLS listen address (MM_PLUGIN_LISTEN_ADDR, default ":8443")
+	ListenAddr    string // Mode 4 mTLS listen address (MM_PLUGIN_LISTEN_ADDR, default ":8443" in mtls mode)
 	TLSDir        string // Mode 4 mTLS cert directory (MM_PLUGIN_TLS_DIR)
-	ProbeAddr     string // Plaintext probe/metrics addr (MM_PLUGIN_PROBE_ADDR, default ":9090"; "disabled" to skip)
+	ProbeAddr     string // Plaintext probe/metrics addr (MM_PLUGIN_METRICS_ADDR / MM_PLUGIN_PROBE_ADDR; default ":9090" in mtls mode, "disabled" in local mode)
 	GatewaySocket string // Mode 3 Gateway UDS socket path (MM_PLUGIN_GATEWAY_SOCKET)
 	GatewayURL    string // Mode 4 / HTTP Gateway URL (MM_CORE_GATEWAY_URL / MM_PLUGIN_GATEWAY_URL)
 	GatewaySAN    string // Mode 4 Gateway server SAN (MM_CORE_GATEWAY_SAN / MM_PLUGIN_GATEWAY_SAN)
@@ -148,9 +166,9 @@ func RunConfigFromEnv() RunConfig {
 		PluginID:      firstNonEmpty(os.Getenv("MM_PLUGIN_ID")),
 		Mode:          strings.ToLower(firstNonEmpty(os.Getenv("MM_PLUGIN_MODE"))),
 		SocketPath:    firstNonEmpty(os.Getenv("MM_PLUGIN_SOCKET_PATH")),
-		ListenAddr:    firstNonEmpty(os.Getenv("MM_PLUGIN_LISTEN_ADDR"), DefaultListenAddr),
+		ListenAddr:    firstNonEmpty(os.Getenv("MM_PLUGIN_LISTEN_ADDR")),
 		TLSDir:        firstNonEmpty(os.Getenv("MM_PLUGIN_TLS_DIR")),
-		ProbeAddr:     firstNonEmpty(os.Getenv("MM_PLUGIN_PROBE_ADDR"), DefaultProbeAddr),
+		ProbeAddr:     firstNonEmpty(os.Getenv("MM_PLUGIN_METRICS_ADDR"), os.Getenv("MM_PLUGIN_PROBE_ADDR")),
 		GatewaySocket: firstNonEmpty(os.Getenv("MM_PLUGIN_GATEWAY_SOCKET")),
 		GatewayURL:    firstNonEmpty(os.Getenv("MM_CORE_GATEWAY_URL"), os.Getenv("MM_PLUGIN_GATEWAY_URL")),
 		GatewaySAN:    firstNonEmpty(os.Getenv("MM_CORE_GATEWAY_SAN"), os.Getenv("MM_PLUGIN_GATEWAY_SAN")),
@@ -231,7 +249,8 @@ func WithOnReady(fn func(rt *Runtime)) RunOption {
 
 // Main is the idiomatic entry point for a Plugin v2 Go binary (analogous to v1's plugin.ClientMain).
 // It reads environment configuration, wires Gateway/DB/TLS/probes, serves UDS or mTLS, handles
-// SIGINT/SIGTERM with graceful Drain + OnDeactivate, and exits non-zero on fatal errors.
+// SIGINT/SIGTERM with graceful Drain (plus optional OnShutdown), and exits non-zero on fatal errors.
+// OnDeactivate is NOT called on SIGTERM/SIGINT; it is dispatched only via /v2/hook/OnDeactivate.
 func Main(plugin any, opts ...RunOption) {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
@@ -243,7 +262,7 @@ func Main(plugin any, opts ...RunOption) {
 }
 
 // Run executes the full Plugin v2 lifecycle until ctx is canceled, then drains in-flight
-// requests, invokes OnDeactivate (if implemented), and closes managed resources.
+// requests, invokes optional ShutdownHook.OnShutdown (NOT OnDeactivate), and closes managed resources.
 func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 	if plugin == nil {
 		return errors.New("sdk: plugin implementation must not be nil")
@@ -259,12 +278,6 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 	if cfg.DrainTimeout <= 0 {
 		cfg.DrainTimeout = DefaultDrainTimeout
 	}
-	if cfg.ListenAddr == "" {
-		cfg.ListenAddr = DefaultListenAddr
-	}
-	if cfg.ProbeAddr == "" {
-		cfg.ProbeAddr = DefaultProbeAddr
-	}
 	if cfg.DBDriver == "" {
 		cfg.DBDriver = DefaultDBDriver
 	}
@@ -277,15 +290,35 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 		logger = slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	}
 
-	mode := strings.ToLower(strings.TrimSpace(cfg.Mode))
+	mode, err := NormalizeMode(cfg.Mode)
+	if err != nil {
+		return err
+	}
 	if mode == "" {
 		switch {
 		case cfg.SocketPath != "":
-			mode = ModeUDS
+			mode = ModeLocal
 		case cfg.TLSDir != "" || cfg.TLSProvider != nil:
 			mode = ModeMTLS
 		default:
-			return errors.New("sdk: configure either MM_PLUGIN_SOCKET_PATH (uds) or MM_PLUGIN_TLS_DIR (mtls)")
+			return errors.New("sdk: configure either MM_PLUGIN_SOCKET_PATH (local) or MM_PLUGIN_TLS_DIR (mtls)")
+		}
+	}
+
+	switch mode {
+	case ModeLocal:
+		if cfg.ListenAddr != "" {
+			return fmt.Errorf("sdk: MM_PLUGIN_LISTEN_ADDR (%q) cannot be set in %q mode", cfg.ListenAddr, ModeLocal)
+		}
+		if cfg.ProbeAddr == "" {
+			cfg.ProbeAddr = "disabled"
+		}
+	case ModeMTLS:
+		if cfg.ListenAddr == "" {
+			cfg.ListenAddr = DefaultListenAddr
+		}
+		if cfg.ProbeAddr == "" {
+			cfg.ProbeAddr = DefaultProbeAddr
 		}
 	}
 
@@ -358,14 +391,14 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 	}
 
 	switch mode {
-	case ModeUDS:
+	case ModeLocal:
 		if cfg.SocketPath == "" {
 			_ = srv.Close()
-			return errors.New("sdk: MM_PLUGIN_SOCKET_PATH is required in uds mode")
+			return errors.New("sdk: MM_PLUGIN_SOCKET_PATH is required in local mode")
 		}
 		if err := srv.ServeUDS(cfg.SocketPath); err != nil {
 			_ = srv.Close()
-			return fmt.Errorf("sdk: serve uds: %w", err)
+			return fmt.Errorf("sdk: serve local uds: %w", err)
 		}
 		rt.ListenAddr = cfg.SocketPath
 	case ModeMTLS:
@@ -381,7 +414,7 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 		rt.ListenAddr = addr
 	default:
 		_ = srv.Close()
-		return fmt.Errorf("sdk: unsupported mode %q (expected %q or %q)", mode, ModeUDS, ModeMTLS)
+		return fmt.Errorf("sdk: unsupported mode %q (expected %q or %q)", mode, ModeLocal, ModeMTLS)
 	}
 
 	if err := srv.Activate(ctx); err != nil {
@@ -405,9 +438,11 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 		shutdownErr = fmt.Errorf("sdk: drain server: %w", err)
 	}
 
-	if deactivator, ok := plugin.(Deactivator); ok {
-		if err := deactivator.OnDeactivate(drainCtx); err != nil && shutdownErr == nil {
-			shutdownErr = fmt.Errorf("sdk: deactivate plugin: %w", err)
+	// SIGTERM/SIGINT represents a process restart or rolling update, never a plugin
+	// deactivation. OnDeactivate runs exclusively when Core dispatches /v2/hook/OnDeactivate.
+	if shutdownHook, ok := plugin.(ShutdownHook); ok {
+		if err := shutdownHook.OnShutdown(drainCtx); err != nil && shutdownErr == nil {
+			shutdownErr = fmt.Errorf("sdk: shutdown plugin: %w", err)
 		}
 	}
 

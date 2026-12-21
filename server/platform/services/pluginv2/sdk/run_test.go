@@ -89,6 +89,13 @@ func (p *lifecycleTestPlugin) OnDeactivate(_ context.Context) error {
 	return nil
 }
 
+func (p *lifecycleTestPlugin) OnShutdown(_ context.Context) error {
+	p.mu.Lock()
+	p.events = append(p.events, "OnShutdown")
+	p.mu.Unlock()
+	return nil
+}
+
 func (p *lifecycleTestPlugin) ExecuteCommand(_ context.Context, req *ExecuteCommandRequest) (*ExecuteCommandResponse, error) {
 	return &ExecuteCommandResponse{
 		ResponseType: "ephemeral",
@@ -152,7 +159,7 @@ func TestRun_UDS_FullLifecycle_FromEnv(t *testing.T) {
 		t.Fatal("timed out waiting for sdk.Run ready")
 	}
 
-	require.Equal(t, ModeUDS, rt.Mode)
+	require.Equal(t, ModeLocal, rt.Mode)
 	require.Equal(t, udsPath, rt.ListenAddr)
 	require.NotEmpty(t, rt.ProbeAddr)
 
@@ -186,13 +193,105 @@ func TestRun_UDS_FullLifecycle_FromEnv(t *testing.T) {
 	require.NoError(t, json.Unmarshal(out, &cmdResp))
 	require.Equal(t, "echo:/hello", cmdResp.Text)
 
-	// Graceful shutdown triggers Drain + OnDeactivate.
+	// Graceful shutdown (SIGTERM/SIGINT) drains and calls OnShutdown, NEVER OnDeactivate.
 	cancel()
 	require.NoError(t, <-errCh)
 
 	plugin.mu.Lock()
+	require.Equal(t, []string{"OnConfigurationChange", "OnActivate", "OnShutdown"}, plugin.events)
+	plugin.mu.Unlock()
+}
+
+func TestRun_SIGTERM_DoesNotCallOnDeactivate_OnlyExplicitDeactivateDoes(t *testing.T) {
+	udsPath := SocketPathForPlugin(t.TempDir(), "deact-regression")
+
+	t.Setenv("MM_PLUGIN_ID", "com.example.deact")
+	t.Setenv("MM_PLUGIN_MODE", ModeLocal)
+	t.Setenv("MM_PLUGIN_SOCKET_PATH", udsPath)
+	t.Setenv("MM_PLUGIN_DRAIN_TIMEOUT", "2s")
+
+	plugin := &lifecycleTestPlugin{}
+	gwSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"version":"10.8.0"}`)
+	}))
+	defer gwSrv.Close()
+	t.Setenv("MM_CORE_GATEWAY_URL", gwSrv.URL)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	readyCh := make(chan *Runtime, 1)
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- Run(ctx, plugin,
+			WithLogger(slog.New(slog.NewTextHandler(io.Discard, nil))),
+			WithOnReady(func(rt *Runtime) { readyCh <- rt }),
+		)
+	}()
+
+	var rt *Runtime
+	select {
+	case rt = <-readyCh:
+	case err := <-errCh:
+		t.Fatalf("Run exited unexpectedly: %v", err)
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for sdk.Run ready")
+	}
+
+	// Default probe server in local mode is disabled to avoid :9090 collisions.
+	require.Empty(t, rt.ProbeAddr)
+
+	// Explicitly dispatching /v2/hook/OnDeactivate runs OnDeactivate.
+	cli := NewUDSClient(udsPath)
+	_, err := cli.Call(context.Background(), HookOnDeactivate, []byte("{}"))
+	require.NoError(t, err)
+
+	plugin.mu.Lock()
 	require.Equal(t, []string{"OnConfigurationChange", "OnActivate", "OnDeactivate"}, plugin.events)
 	plugin.mu.Unlock()
+
+	// SIGTERM afterward must NOT run OnDeactivate a second time; it runs OnShutdown only.
+	cancel()
+	require.NoError(t, <-errCh)
+
+	plugin.mu.Lock()
+	require.Equal(t, []string{"OnConfigurationChange", "OnActivate", "OnDeactivate", "OnShutdown"}, plugin.events)
+	plugin.mu.Unlock()
+}
+
+func TestRun_ModeLocalAndUDSAlias_AndListenAddrConflict(t *testing.T) {
+	mode, err := NormalizeMode("local")
+	require.NoError(t, err)
+	require.Equal(t, ModeLocal, mode)
+
+	mode, err = NormalizeMode("uds")
+	require.NoError(t, err)
+	require.Equal(t, ModeLocal, mode)
+
+	mode, err = NormalizeMode("mtls")
+	require.NoError(t, err)
+	require.Equal(t, ModeMTLS, mode)
+
+	_, err = NormalizeMode("bogus")
+	require.Error(t, err)
+
+	// MM_PLUGIN_LISTEN_ADDR set alongside local mode must fail fast.
+	udsPath := SocketPathForPlugin(t.TempDir(), "conflict-uds")
+	err = Run(context.Background(), &minimalMTLSPlugin{}, WithRunConfig(RunConfig{
+		Mode:       ModeLocal,
+		SocketPath: udsPath,
+		ListenAddr: ":8443",
+		ProbeAddr:  "disabled",
+	}))
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "MM_PLUGIN_LISTEN_ADDR")
+
+	// MM_PLUGIN_METRICS_ADDR is picked up by RunConfigFromEnv.
+	t.Setenv("MM_PLUGIN_METRICS_ADDR", "127.0.0.1:19091")
+	t.Setenv("MM_PLUGIN_PROBE_ADDR", "127.0.0.1:19092")
+	cfg := RunConfigFromEnv()
+	require.Equal(t, "127.0.0.1:19091", cfg.ProbeAddr)
 }
 
 func generateTestMTLSBundle(t *testing.T, serverSAN, clientSAN string) (serverDir, clientDir string) {

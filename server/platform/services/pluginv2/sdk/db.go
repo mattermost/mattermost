@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
+	"database/sql/driver"
 	"errors"
 	"fmt"
 	"os"
@@ -27,11 +28,142 @@ const (
 	reloadRetryMaxDelay    = 5 * time.Second
 )
 
+type dsnState struct {
+	dsn          string
+	subConnector driver.Connector
+	gen          int64
+}
+
+// rotatingConnector implements database/sql/driver.Connector so StableDB exposes a single
+// long-lived *sql.DB handle across credential rotations. Connections opened under an older
+// generation finish their in-flight query/transaction and are rejected on return/reuse via
+// driver.Validator and driver.SessionResetter.
+type rotatingConnector struct {
+	drv        driver.Driver
+	generation atomic.Int64
+	state      atomic.Pointer[dsnState]
+}
+
+func (c *rotatingConnector) Driver() driver.Driver {
+	return c.drv
+}
+
+func (c *rotatingConnector) Connect(ctx context.Context) (driver.Conn, error) {
+	st := c.state.Load()
+	if st == nil {
+		return nil, errors.New("sdk/db: connector has no active DSN")
+	}
+	inner, err := connectWithState(ctx, c.drv, st)
+	if err != nil {
+		return nil, err
+	}
+	return &versionedConn{
+		inner:  inner,
+		parent: c,
+		gen:    st.gen,
+	}, nil
+}
+
+func connectWithState(ctx context.Context, drv driver.Driver, st *dsnState) (driver.Conn, error) {
+	if st.subConnector != nil {
+		return st.subConnector.Connect(ctx)
+	}
+	return drv.Open(st.dsn)
+}
+
+type versionedConn struct {
+	inner  driver.Conn
+	parent *rotatingConnector
+	gen    int64
+}
+
+func (v *versionedConn) Prepare(query string) (driver.Stmt, error) {
+	return v.inner.Prepare(query)
+}
+
+func (v *versionedConn) Close() error {
+	return v.inner.Close()
+}
+
+func (v *versionedConn) Begin() (driver.Tx, error) {
+	return v.inner.Begin()
+}
+
+// IsValid implements driver.Validator. Returning false when the DSN generation has advanced
+// tells database/sql to discard the connection instead of putting it back in the idle pool.
+func (v *versionedConn) IsValid() bool {
+	if v.gen != v.parent.generation.Load() {
+		return false
+	}
+	if val, ok := v.inner.(driver.Validator); ok {
+		return val.IsValid()
+	}
+	return true
+}
+
+// ResetSession implements driver.SessionResetter. Returning driver.ErrBadConn when the
+// generation has advanced causes database/sql to transparently reconnect using the new DSN.
+func (v *versionedConn) ResetSession(ctx context.Context) error {
+	if v.gen != v.parent.generation.Load() {
+		return driver.ErrBadConn
+	}
+	if sr, ok := v.inner.(driver.SessionResetter); ok {
+		return sr.ResetSession(ctx)
+	}
+	return nil
+}
+
+func (v *versionedConn) Ping(ctx context.Context) error {
+	if p, ok := v.inner.(driver.Pinger); ok {
+		return p.Ping(ctx)
+	}
+	return nil
+}
+
+func (v *versionedConn) PrepareContext(ctx context.Context, query string) (driver.Stmt, error) {
+	if pc, ok := v.inner.(driver.ConnPrepareContext); ok {
+		return pc.PrepareContext(ctx, query)
+	}
+	return v.inner.Prepare(query)
+}
+
+func (v *versionedConn) BeginTx(ctx context.Context, opts driver.TxOptions) (driver.Tx, error) {
+	if bt, ok := v.inner.(driver.ConnBeginTx); ok {
+		return bt.BeginTx(ctx, opts)
+	}
+	if opts.Isolation != 0 || opts.ReadOnly {
+		return nil, errors.New("sdk/db: driver does not support non-default transaction options")
+	}
+	return v.inner.Begin()
+}
+
+func (v *versionedConn) ExecContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Result, error) {
+	if ec, ok := v.inner.(driver.ExecerContext); ok {
+		return ec.ExecContext(ctx, query, args)
+	}
+	return nil, driver.ErrSkip
+}
+
+func (v *versionedConn) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
+	if qc, ok := v.inner.(driver.QueryerContext); ok {
+		return qc.QueryContext(ctx, query, args)
+	}
+	return nil, driver.ErrSkip
+}
+
+func (v *versionedConn) CheckNamedValue(nv *driver.NamedValue) error {
+	if nvc, ok := v.inner.(driver.NamedValueChecker); ok {
+		return nvc.CheckNamedValue(nv)
+	}
+	return driver.ErrSkip
+}
+
 type StableDB struct {
 	dsnFile        string
 	driverName     string
 	isolationLevel string
 
+	connector   *rotatingConnector
 	primary     atomic.Pointer[sql.DB]
 	replica     atomic.Pointer[sql.DB]
 	reloadCount atomic.Int64
@@ -114,6 +246,44 @@ func (s *StableDB) ReloadCount() int64 {
 	return s.reloadCount.Load()
 }
 
+func (s *StableDB) buildStateAndProbe(dsn string) (*dsnState, driver.Driver, error) {
+	var drv driver.Driver
+	if s.connector != nil {
+		drv = s.connector.drv
+	} else {
+		probeDB, err := sql.Open(s.driverName, dsn)
+		if err != nil {
+			return nil, nil, err
+		}
+		drv = probeDB.Driver()
+		_ = probeDB.Close()
+	}
+
+	st := &dsnState{dsn: dsn}
+	if dc, ok := drv.(driver.DriverContext); ok {
+		sub, err := dc.OpenConnector(dsn)
+		if err != nil {
+			return nil, nil, err
+		}
+		st.subConnector = sub
+	}
+
+	probeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	conn, err := connectWithState(probeCtx, drv, st)
+	if err != nil {
+		return nil, nil, err
+	}
+	if pinger, ok := conn.(driver.Pinger); ok {
+		if pingErr := pinger.Ping(probeCtx); pingErr != nil {
+			_ = conn.Close()
+			return nil, nil, pingErr
+		}
+	}
+	_ = conn.Close()
+	return st, drv, nil
+}
+
 func (s *StableDB) Reload() error {
 	s.reloadMu.Lock()
 	defer s.reloadMu.Unlock()
@@ -136,30 +306,35 @@ func (s *StableDB) Reload() error {
 		return nil
 	}
 
-	nextDB, err := sql.Open(s.driverName, dsn)
+	nextState, drv, err := s.buildStateAndProbe(dsn)
 	if err != nil {
 		s.lastReloadErr = err
 		return err
 	}
-	nextDB.SetMaxOpenConns(s.maxOpenConns)
-	nextDB.SetMaxIdleConns(s.maxIdleConns)
-	nextDB.SetConnMaxLifetime(s.connMaxLifetime)
 
-	if err := nextDB.Ping(); err != nil {
-		_ = nextDB.Close()
-		s.lastReloadErr = err
-		return err
+	if s.connector == nil {
+		s.connector = &rotatingConnector{drv: drv}
+	}
+	nextState.gen = s.connector.generation.Add(1)
+	s.connector.state.Store(nextState)
+
+	if cur := s.primary.Load(); cur == nil {
+		db := sql.OpenDB(s.connector)
+		db.SetMaxOpenConns(s.maxOpenConns)
+		db.SetMaxIdleConns(s.maxIdleConns)
+		db.SetConnMaxLifetime(s.connMaxLifetime)
+		s.primary.Store(db)
+	} else {
+		// Flush idle connections from the previous generation immediately so tight role
+		// conn_limit pools do not hit SQLSTATE 53300 while checked-out queries drain naturally.
+		cur.SetMaxIdleConns(0)
+		cur.SetMaxIdleConns(s.maxIdleConns)
 	}
 
-	prev := s.primary.Swap(nextDB)
 	s.lastDSNHash = hash
 	s.hasDSN = true
 	s.lastReloadErr = nil
 	s.reloadCount.Add(1)
-
-	if prev != nil {
-		_ = prev.Close()
-	}
 	return nil
 }
 
