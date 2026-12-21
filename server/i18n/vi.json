@@ -4219,7 +4219,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "Token truy cập cá nhân đã được thêm vào tài khoản của bạn trên {{.SiteURL}}. Chúng có thể được sử dụng để truy cập {{.SiteName}} bằng tài khoản của bạn."
+    "translation": "Một mã thông báo truy cập cá nhân đã được thêm vào tài khoản của bạn trên {{ .SiteURL }}. Mã này có thể được sử dụng để truy cập {{.SiteName}} bằng tài khoản của bạn."
   },
   {
     "id": "model.user.is_valid.pwd_lowercase_symbol.app_error",
@@ -7527,7 +7527,9 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} đã bị vô hiệu hóa. Họ quản lý các tài khoản bot sau đây hiện đã bị vô hiệu hóa.\n\n{{.BotNames}}{{else}}{{.UserName}} đã bị vô hiệu hóa. Họ quản lý các tài khoản bot {{.NumBots}} hiện đã bị vô hiệu hóa, bao gồm:\n\n{{.BotNames}}{{end}}Bạn có thể sở hữu từng bot bằng cách bật nó tại **Tích hợp > Tài khoản Bot** và tạo mã thông báo mới cho bot.\n\nĐể biết thêm thông tin, hãy xem [tài liệu](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) của chúng tôi .{{else}}{{if .printAllBots}}{{.UserName}} đã bị vô hiệu hóa. Họ đã quản lý các tài khoản bot sau vẫn được kích hoạt.\n\n{{.BotNames}}\n{{else}}{{.UserName}} đã bị vô hiệu hóa. Họ đã quản lý các tài khoản bot {{.NumBots}} vẫn được kích hoạt, bao gồm những tài khoản sau:\n\n{{.BotNames}}{{end}}Chúng tôi đặc biệt khuyên bạn nên sở hữu từng bot bằng cách bật lại bot đó tại **Tích hợp > Tài khoản Bot** và tạo mã thông báo mới cho bot.\n\nĐể biết thêm thông tin, hãy xem [tài liệu](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) của chúng tôi .\n\nNếu bạn muốn tài khoản bot tự động vô hiệu hóa sau khi chủ sở hữu vô hiệu hóa, hãy đặt “Vô hiệu hóa tài khoản bot khi chủ sở hữu bị vô hiệu hóa” trong **Bảng điều khiển hệ thống > Tích hợp > Tài khoản Bot** thành đúng.{{end}}"
+    "translation": {
+      "other": "{{if .disableBotsSetting}}{{.UserName}} đã bị hủy kích hoạt. Người này đã quản lý {{.NumBots}} tài khoản bot, hiện đã bị vô hiệu hóa, bao gồm:\n\n{{.BotNames}}Bạn có thể nhận quyền sở hữu từng bot bằng cách bật bot đó tại **Tích hợp > Tài khoản Bot** và tạo mã thông báo mới cho bot.\n\nĐể biết thêm thông tin, hãy xem [tài liệu](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) của chúng tôi.{{else}}{{.UserName}} đã bị hủy kích hoạt. Người này đã quản lý {{.NumBots}} tài khoản bot, hiện vẫn đang được bật, bao gồm:\n\n{{.BotNames}}\nChúng tôi đặc biệt khuyên bạn nên nhận quyền sở hữu từng bot bằng cách bật lại bot đó tại **Tích hợp > Tài khoản Bot** và tạo mã thông báo mới cho bot.\n\nĐể biết thêm thông tin, hãy xem [tài liệu](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) của chúng tôi.\n\nNếu bạn muốn tài khoản bot tự động bị vô hiệu hóa sau khi chủ sở hữu bị hủy kích hoạt, hãy đặt “Vô hiệu hóa tài khoản bot khi chủ sở hữu bị hủy kích hoạt” trong **Bảng điều khiển Hệ thống > Tích hợp > Tài khoản Bot** thành đúng.{{end}}"
+    }
   },
   {
     "id": "app.user.get_by_auth.missing_account.app_error",
@@ -8691,7 +8693,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "Giấy phép này chỉ hỗ trợ {{.Users}} người dùng, trong khi hệ thống của bạn có {{.Count}} người dùng riêng biệt. Người dùng riêng biệt được đếm theo địa chỉ email. Bạn có thể xem tổng số người dùng trong Báo cáo trang web -> Xem thống kê."
+    "translation": "Giấy phép này chỉ hỗ trợ {{.Users}} người dùng, trong khi hệ thống của bạn có {{.Count}} người dùng riêng biệt. Người dùng riêng biệt được đếm theo địa chỉ email. Bạn có thể xem tổng số người dùng trong Bảng điều khiển Hệ thống > Báo cáo > Thống kê hệ thống."
   },
   {
     "id": "api.license.add_license.wrong_environment_production.app_error",
@@ -14104,10 +14106,6 @@
     "translation": "Không thể gửi email đặt lại mật khẩu vì email chưa được cấu hình trên máy chủ này. Vui lòng liên hệ Quản trị viên hệ thống của bạn."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Quá nhiều tài nguyên trong một lần đánh giá kiểm soát truy cập; giới hạn là {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "Tính năng kiểm tra phiên bản Mattermost mới nhất đang bị tắt. Hãy bật Kiểm tra cập nhật bảo mật và bản phát hành để cho phép."
   },
@@ -15875,7 +15873,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Các hành động truy cập kênh trong chính sách quyền chỉ có thể áp dụng cho vai trò Người dùng Hệ thống, Khách Hệ thống, Quản trị hệ thống hoặc Tài khoản bot."
+    "translation": "Các hành động truy cập kênh trong chính sách quyền chỉ có thể áp dụng cho vai trò Thành viên, Người dùng khách, Quản trị viên hệ thống hoặc Tài khoản bot."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16295,7 +16293,9 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "{{.Count}} giá trị đã lưu đang vi phạm quy tắc này, ví dụ trên {{.Examples}}. Hãy thay đổi các giá trị đó trước."
+    "translation": {
+      "other": "{{.Count}} giá trị đã lưu đang vi phạm quy tắc này, ví dụ trên {{.Examples}}. Hãy thay đổi các giá trị đó trước."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16307,7 +16307,9 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "{{.Count}} giá trị đang dùng một tùy chọn đã bị xóa, ví dụ trên {{.Examples}}. Hãy sửa hoặc xóa các giá trị đó trước khi khóa trường."
+    "translation": {
+      "other": "{{.Count}} giá trị đang dùng một tùy chọn đã bị xóa, ví dụ trên {{.Examples}}. Hãy sửa hoặc xóa các giá trị đó trước khi khóa trường."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16323,7 +16325,9 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Việc thay đổi các thứ hạng này sẽ khiến {{.Count}} giá trị đã lưu vượt ngoài giới hạn giá trị, ví dụ trên {{.Examples}}. Hãy thay đổi các giá trị đó trước."
+    "translation": {
+      "other": "Việc thay đổi các thứ hạng này sẽ khiến {{.Count}} giá trị đã lưu vượt ngoài giới hạn giá trị, ví dụ trên {{.Examples}}. Hãy thay đổi các giá trị đó trước."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16331,7 +16335,9 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "{{.Count}} giá trị bên trong sẽ vượt ngoài giới hạn giá trị sau thay đổi này, ví dụ trên {{.Examples}}. Hãy thay đổi các giá trị đó trước."
+    "translation": {
+      "other": "{{.Count}} giá trị bên trong sẽ vượt ngoài giới hạn giá trị sau thay đổi này, ví dụ trên {{.Examples}}. Hãy thay đổi các giá trị đó trước."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16379,7 +16385,9 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Không thể thu hồi {{.Count}} phiên có phạm vi giới hạn."
+    "translation": {
+      "other": "Không thể thu hồi {{.Count}} phiên có phạm vi giới hạn."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16471,7 +16479,7 @@
   },
   {
     "id": "model.session_scope.is_valid.channel_ids.app_error",
-    "translation": "ID kênh trong phạm vi phiên phải hợp lệ, tối đa {{.Max}} kênh."
+    "translation": "ID kênh trong phạm vi phiên phải hợp lệ và có tối đa {{.Max}} kênh."
   },
   {
     "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
@@ -16487,10 +16495,594 @@
   },
   {
     "id": "model.session_scope.is_valid.team_ids.app_error",
-    "translation": "ID nhóm trong phạm vi phiên phải hợp lệ, tối đa {{.Max}} nhóm."
+    "translation": "ID nhóm trong phạm vi phiên phải hợp lệ và có tối đa {{.Max}} nhóm."
   },
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Không thể cập nhật bài đăng vì không có bài đăng nào được cung cấp."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Không thể thêm người dùng vào loại kênh này."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Không thể xóa người dùng khỏi loại kênh này."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Không thể chạy lệnh trong kênh đã bị xóa."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Lỗi khi truy xuất kênh hiện tại."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Lỗi khi truy xuất kênh hiện tại."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Lỗi khi cập nhật kênh hiện tại."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Tạo liên kết để tải xuống một bản xuất."
+  },
+  {
+    "id": "api.command_help.success",
+    "translation": "Mattermost là một nền tảng mã nguồn mở dành cho giao tiếp bảo mật, cộng tác và điều phối công việc trên nhiều công cụ và nhóm.\r\nMattermost bao gồm hai công cụ chính:\r\n\r\n**Channels** - Luôn kết nối với nhóm của bạn qua tin nhắn 1:1 và tin nhắn nhóm.\r\n**[Playbooks](/playbooks)** - Xây dựng và cấu hình các quy trình có thể lặp lại để đạt được kết quả cụ thể và có thể dự đoán.\r\n\r\n[Xem tài liệu và hướng dẫn]({{.HelpLink}})"
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Lỗi khi truy xuất kênh hiện tại."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Kênh này được quản lý theo các nhóm được đồng bộ. Người dùng này không thuộc nhóm nào được đồng bộ với kênh này."
+  },
+  {
+    "id": "api.command_remote.remote_table_header",
+    "translation": "| Kết nối an toàn | Tên hiển thị | ID kết nối | URL trang web | Nhóm mặc định | Đã chấp nhận lời mời | Trực tuyến | Lần ping cuối | Đã xóa |"
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' hoặc 'N'. Mặc định là 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Không thể xử lý yêu cầu. Nội dung yêu cầu chứa quá nhiều giá trị hoặc lồng chúng quá sâu."
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Không thể lưu bản nháp vào kênh đã bị xóa."
+  },
+  {
+    "id": "api.file.test_connection_email_settings_nil.app_error",
+    "translation": "Cài đặt email có các giá trị chưa được đặt."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "Loại công việc của công việc bạn đang cố truy xuất chưa được định nghĩa quyền."
+  },
+  {
+    "id": "api.license.request-trial.can-start-trial.not-allowed",
+    "translation": "Không thể áp dụng giấy phép dùng thử mới vì không gian làm việc của bạn đã áp dụng một giấy phép dùng thử. Nếu bạn muốn gia hạn thời gian dùng thử, vui lòng [liên hệ với bộ phận bán hàng của chúng tôi](https://mattermost.com/contact-us/)."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Không thể lấy giấy phép dùng thử. Vui lòng thử lại hoặc liên hệ support@mattermost.com."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Tính năng thêm mã khóa chưa được bật."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Mã khóa chưa được bật."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Mã khóa yêu cầu giấy phép Enterprise trở lên."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Đăng nhập bằng mã khóa đã bị tắt trên máy chủ này."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Mã khóa không khả dụng với URL trang web của máy chủ này."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Không thể đăng vào kênh đã bị xóa."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Không thể xóa bài đăng trong kênh đã bị xóa."
+  },
+  {
+    "id": "api.post.disabled_all",
+    "translation": "Thông báo @all bị tắt trong các kênh có hơn {{.Users}} người dùng. Hãy liên hệ với quản trị viên hệ thống của bạn để biết thêm thông tin."
+  },
+  {
+    "id": "api.post.disabled_channel",
+    "translation": "Thông báo @channel bị tắt trong các kênh có hơn {{.Users}} người dùng. Hãy liên hệ với quản trị viên hệ thống của bạn để biết thêm thông tin."
+  },
+  {
+    "id": "api.post.disabled_here",
+    "translation": "Thông báo @here bị tắt trong các kênh có hơn {{.Users}} người dùng. Hãy liên hệ với quản trị viên hệ thống của bạn để biết thêm thông tin."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Không thể cập nhật bài đăng trong kênh đã bị xóa."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Không thể cập nhật bài đăng trong kênh đã bị xóa."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Giấy phép của bạn không hỗ trợ xóa lược đồ quyền."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Giấy phép của bạn không hỗ trợ cập nhật lược đồ quyền."
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "Không thể mời máy chủ từ xa vào kênh."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Nhóm này được quản lý theo các nhóm được đồng bộ. Người dùng này không thuộc nhóm nào được đồng bộ với nhóm này."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Tên trình điều khiển không hợp lệ cho cài đặt tệp. Phải là 'local' hoặc 'amazons3'."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Không thể mời người dùng khách vào kênh này vì kênh có giới hạn truy cập dựa trên thuộc tính người dùng."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Cập nhật thành viên nhóm không hợp lệ: Không thể đặt khách làm thành viên nhóm hoặc quản trị viên nhóm. Vui lòng nâng cấp họ thành người dùng trước."
+  },
+  {
+    "id": "api.templates.license_up_for_renewal_title",
+    "translation": "Giấy phép Mattermost của bạn sắp đến hạn gia hạn"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "Một mã khóa có tên \"{{ .PasskeyName }}\" đã được thêm vào tài khoản của bạn trên {{ .SiteURL }}. Nếu bạn không thêm mã khóa này, hãy đăng nhập, xóa nó trong Hồ sơ > Bảo mật và liên hệ với quản trị viên hệ thống của bạn."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "Đã thêm mã khóa vào tài khoản của bạn"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] Đã thêm mã khóa vào tài khoản của bạn"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "Một mã khóa có tên \"{{ .PasskeyName }}\" đã bị xóa khỏi tài khoản của bạn trên {{ .SiteURL }}. Nếu bạn không xóa mã khóa này, hãy đăng nhập, kiểm tra các mã khóa của bạn trong Hồ sơ > Bảo mật và liên hệ với quản trị viên hệ thống của bạn."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "Một quản trị viên hệ thống đã xóa mã khóa có tên \"{{ .PasskeyName }}\" khỏi tài khoản của bạn trên {{ .SiteURL }}. Bạn không thể đăng nhập bằng mã khóa này nữa. Hãy liên hệ với quản trị viên hệ thống của bạn nếu bạn có câu hỏi."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Đã xóa mã khóa khỏi tài khoản của bạn"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Đã xóa mã khóa khỏi tài khoản của bạn"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Máy chủ này không cho phép đăng ký tự do. Vui lòng liên hệ với Quản trị viên của bạn để nhận lời mời."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Không thể chuyển người dùng thành khách vì họ đã là khách."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Đăng nhập thất bại vì tài khoản của bạn đã bị hủy kích hoạt. Vui lòng liên hệ với quản trị viên."
+  },
+  {
+    "id": "api.user.login.remote_users.login.error",
+    "translation": "Đăng nhập thất bại vì người dùng từ xa không được phép đăng nhập."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Không thể chuyển khách thành người dùng thông thường vì họ không phải là khách."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Máy chủ đang tắt và không chấp nhận kết nối WebSocket mới."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Mã định danh tài nguyên không hợp lệ cho việc đánh giá quyền truy cập."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "Yêu cầu đánh giá kiểm soát truy cập phải chứa ít nhất một lượt đánh giá."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Quá nhiều lượt đánh giá trong một yêu cầu kiểm soát truy cập; giới hạn là {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "Yêu cầu đánh giá kiểm soát truy cập không hợp lệ."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Lỗi khi lấy các nhóm chung cho kênh."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Không thể tạo tư cách thành viên nhóm mặc định vì nó đã tồn tại."
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Không thể tìm kiếm Người duyệt là Quản trị viên Hệ thống."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Không thể tìm kiếm Người duyệt là Quản trị viên Nhóm."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Không thể tìm kiếm Người duyệt của Nhóm."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "Thiếu thuộc tính bắt buộc của người dùng: username."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Không thể lấy tất cả công việc theo loại và trạng thái."
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Không thể tạo AST trực quan từ biểu thức."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Không thể khởi tạo trình phân giải thuộc tính để lưu chính sách."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Không thể khởi tạo trình phân giải thuộc tính để mô phỏng chính sách."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Mã khóa này đã được đăng ký cho một tài khoản trên máy chủ này."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Không thể bắt đầu đăng nhập bằng mã khóa."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Không thể bắt đầu đăng ký mã khóa."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Không thể bắt đầu xác minh mã khóa."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "Yêu cầu mã khóa này đã hết hạn hoặc không còn hợp lệ. Hãy bắt đầu lại."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "Yêu cầu mã khóa này không còn hợp lệ. Hãy bắt đầu lại."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Không thể dùng mã khóa này để đăng nhập. Hãy đăng nhập bằng cách khác và kiểm tra các mã khóa của bạn trong Hồ sơ > Bảo mật."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Không thể tải danh sách người dùng có mã khóa."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Không thể xóa mã khóa."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Không thể hoàn tất đăng nhập bằng mã khóa."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Không thể hoàn tất đăng ký mã khóa."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Không thể hoàn tất xác minh mã khóa."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Không thể tải các mã khóa của bạn."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "Không thể xác minh mã khóa. Hãy thử lại."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "Bạn đã đạt số lượng mã khóa tối đa. Hãy xóa một mã khóa để thêm mã khóa khác."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "Tên mã khóa quá dài."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "Bạn chưa có mã khóa nào cho tài khoản này."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Không tìm thấy mã khóa."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "Để thêm mã khóa, trước tiên hãy đăng xuất rồi đăng nhập lại, sau đó thử lại."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Không thể đổi tên mã khóa."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "Mã khóa đã bị xóa, nhưng không thể đăng xuất một số phiên được bắt đầu bằng mã khóa này. Hãy kiểm tra các phiên đang hoạt động của bạn trong Hồ sơ > Bảo mật."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Không thể lưu mã khóa."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Không thể bắt đầu đăng ký mã khóa."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Mã khóa không khả dụng trên máy chủ này."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Mã khóa này chưa được đăng ký trên máy chủ này."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Không thể hoàn tất đăng nhập bằng mã khóa."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "Tài khoản này không thể có mã khóa."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Không thể đánh giá chính sách kiểm soát truy cập."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Không thể lấy bài đăng vì nó đã vượt quá giới hạn của gói cloud."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Không thể phân tích phiên bản của plugin đóng gói sẵn."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Không thể hủy liên kết trường này vì mẫu của nó che giá trị tùy chọn. Hãy bỏ chế độ che của mẫu trước."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Bản xuất mức độ phủ mã khóa của bạn đã sẵn sàng. Tệp CSV được đính kèm bên dưới."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Bạn đã bắt đầu xuất mức độ phủ mã khóa của tất cả người dùng có thể thêm mã khóa để đăng nhập. Khi quá trình xuất hoàn tất, một tệp CSV sẽ được gửi cho bạn trong tin nhắn trực tiếp này."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "Đã xảy ra lỗi khi tìm các phiên đăng nhập bằng mã khóa."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Không thể đăng xuất {{.Count}} phiên được bắt đầu bằng mã khóa."
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "Không thể lấy những người dùng đã biết từ cơ sở dữ liệu."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Không thể phân tích giá trị {{.Value}} thành int64."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "Thiết lập máy khách {{.Backend}} thất bại."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Tiến trình lập chỉ mục không thể khởi tạo bộ xử lý hàng loạt."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "Không thể truy xuất thực thể cũ nhất (người dùng, kênh hoặc bài đăng) từ cơ sở dữ liệu."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} chưa được khởi động."
+  },
+  {
+    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
+    "translation": "Không thể làm mới các chỉ mục tìm kiếm"
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Không thể thêm các trường tìm kiếm lượt đề cập vào các chỉ mục bài đăng {{.Backend}} hiện có. Hãy đảm bảo mọi chỉ mục bài đăng đều chấp nhận cập nhật ánh xạ, rồi khởi động lại Mattermost. Nếu lỗi báo xung đột ánh xạ, hãy xóa các chỉ mục bài đăng trên cụm {{.Backend}}, khởi động lại Mattermost và xây dựng lại chúng bằng Lập chỉ mục ngay trong Bảng điều khiển Hệ thống."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.license.error",
+    "translation": "Giấy phép Mattermost của bạn không hỗ trợ tìm kiếm có lập chỉ mục."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.reenter_password",
+    "translation": "URL máy chủ tìm kiếm hoặc tên người dùng đã thay đổi. Vui lòng nhập lại mật khẩu để kiểm tra kết nối."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP đã bị tắt hoặc giấy phép không hỗ trợ AD/LDAP."
+  },
+  {
+    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
+    "translation": "Đã vượt quá giới hạn kích thước. Hãy thử tăng cài đặt Kích thước trang tối đa. Xem https://docs.mattermost.com/onboard/ad-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded để biết thêm chi tiết."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Không thể xử lý nhập: tệp không tồn tại."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Xác minh chữ ký của trigger ID cho hộp thoại tương tác thất bại."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Chỉ kênh công khai hoặc kênh riêng tư mới có thể được ẩn khỏi danh sách kênh."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "Cài đặt CollapsedThreads phải là disabled, default_on hoặc default_off."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
+    "translation": "Số ngày lưu giữ tệp không được nhỏ hơn 0."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
+    "translation": "Cài đặt tìm kiếm AggregatePostsAfterDays phải là một số lớn hơn hoặc bằng 1."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.bulk_indexing_batch_size.app_error",
+    "translation": "Kích thước lô lập chỉ mục hàng loạt của tìm kiếm phải tối thiểu là {{.BatchSize}}."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
+    "translation": "Phải cung cấp cài đặt tìm kiếm ConnectionUrl khi bật lập chỉ mục."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
+    "translation": "Kích thước lô lập chỉ mục trực tiếp của tìm kiếm phải tối thiểu là 1."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
+    "translation": "Cài đặt tìm kiếm PostsAggregatorJobStartTime phải là thời gian theo định dạng \"hh:mm\"."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
+    "translation": "Thời gian chờ yêu cầu tìm kiếm phải tối thiểu là 1 giây."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "Tên trình điều khiển không hợp lệ cho cài đặt tệp. Phải là 'local', 'amazons3' hoặc 'azureblob'."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "Loại proxy hình ảnh không hợp lệ. Phải là 'local'."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Địa chỉ lắng nghe không hợp lệ cho cài đặt dịch vụ. Phải được đặt."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "Cài đặt PasskeyEnrollmentPrompt phải là after_login hoặc never."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Tổng số thông báo liên tục cho mỗi bài đăng không hợp lệ. Phải là một số dương."
+  },
+  {
+    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
+    "translation": "URL của nhà cung cấp dịch vụ nhận dạng không được để trống."
+  },
+  {
+    "id": "model.config.is_valid.sql_driver.app_error",
+    "translation": "Tên trình điều khiển không hợp lệ cho cài đặt SQL. Phải là 'postgres'."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Chủ đề tối mặc định phải là indigo hoặc onyx."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Chủ đề sáng mặc định phải là denim, sapphire hoặc quartz."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "Mã khóa phải có thời gian tạo."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "Mã khóa có ID thông tin xác thực không hợp lệ."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "ID mã khóa không hợp lệ."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Tên mã khóa phải có từ 1 đến 64 ký tự."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "Mã khóa phải có khóa công khai."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "Mã khóa có user handle không hợp lệ."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "ID người dùng của mã khóa không hợp lệ."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Khóa không hợp lệ, phải dài hơn {{.Min}} và tối đa {{.Max}} ký tự."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "ID plugin không hợp lệ, phải dài hơn {{.Min}} và tối đa {{.Max}} ký tự."
+  },
+  {
+    "id": "model.user.is_valid.auth_data_type.app_error",
+    "translation": "Người dùng không hợp lệ: Dữ liệu xác thực chỉ có thể được đặt nếu người dùng xác thực bằng một dịch vụ xác thực bên ngoài, không phải email/mật khẩu."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "Phiên bản 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.windows",
+    "translation": "Windows 11+"
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Không thể phân tích loại phương tiện cho webhook đến {{.hook_id}}."
   }
 ]

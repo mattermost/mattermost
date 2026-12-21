@@ -4081,7 +4081,10 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot accounts which have now been disabled.\n\n{{.BotNames}}{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which have now been disabled, including the following:\n\n{{.BotNames}}{{end}}You can take ownership of each bot by enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot accounts which are still enabled.\n\n{{.BotNames}}\n{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which are still enabled, including the following:\n\n{{.BotNames}}{{end}}We strongly recommend you to take ownership of each bot by re-enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nIf you want bot accounts to disable automatically after owner deactivation, set 'Disable bot accounts when owner is deactivated' in **System Console > Integrations > Bot Accounts** to true.{{end}}"
+    "translation": {
+      "one": "{{if .disableBotsSetting}}{{.UserName}} was deactivated. They managed the following bot account which has now been disabled.\n\n{{.BotNames}}You can take ownership of the bot by enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} was deactivated. They managed the following bot account which is still enabled.\n\n{{.BotNames}}\nWe strongly recommend you to take ownership of the bot by re-enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nIf you want bot accounts to disable automatically after owner deactivation, set “Disable bot accounts when owner is deactivated” in **System Console > Integrations > Bot Accounts** to true.{{end}}",
+      "other": "{{if .disableBotsSetting}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which have now been disabled, including the following:\n\n{{.BotNames}}You can take ownership of each bot by enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which are still enabled, including the following:\n\n{{.BotNames}}\nWe strongly recommend you to take ownership of each bot by re-enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nIf you want bot accounts to disable automatically after owner deactivation, set “Disable bot accounts when owner is deactivated” in **System Console > Integrations > Bot Accounts** to true.{{end}}"
+    }
   },
   {
     "id": "app.bot.createbot.internal_error",
@@ -4277,7 +4280,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "A personal access token was added to your account on {{ .SiteURL }}. They can be used to access {{.SiteName}} with your account."
+    "translation": "A personal access token was added to your account on {{ .SiteURL }}. It can be used to access {{.SiteName}} with your account."
   },
   {
     "id": "api.templates.signin_change_email.subject",
@@ -4945,7 +4948,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "This licence only supports {{.Users}} users, when your system has {{.Count}} unique users. Unique users are counted distinctly by email address. You can see total user count under Site Reports -> View Statistics."
+    "translation": "This licence only supports {{.Users}} users, when your system has {{.Count}} unique users. Unique users are counted distinctly by email address. You can see total user count under System Console > Reporting > System Statistics."
   },
   {
     "id": "api.license.add_license.save_active.app_error",
@@ -14201,10 +14204,6 @@
     "translation": "Unable to send the password reset email because email is not configured on this server. Please contact your System Admin."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Too many resources in one access control evaluation; the limit is {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "Checking for the latest Mattermost release is disabled. Turn on Check for Security and Release Updates to allow it."
   },
@@ -15993,7 +15992,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Channel access actions on a permission policy can only apply to the System User, System Guest, System Admin or Bot accounts role."
+    "translation": "Channel access actions on a permission policy can only apply to the Members, Guest users, System administrators or Bot accounts role."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16419,7 +16418,10 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "{{.Count}} stored values already break this rule, for example on {{.Examples}}. Change those values first."
+    "translation": {
+      "one": "{{.Count}} stored value already breaks this rule, on {{.Examples}}. Change that value first.",
+      "other": "{{.Count}} stored values already break this rule, for example on {{.Examples}}. Change those values first."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16431,7 +16433,10 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "{{.Count}} values name a deleted option, for example on {{.Examples}}. Fix or clear them before locking the field."
+    "translation": {
+      "one": "{{.Count}} value names a deleted option, on {{.Examples}}. Fix or clear it before locking the field.",
+      "other": "{{.Count}} values name a deleted option, for example on {{.Examples}}. Fix or clear them before locking the field."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16447,7 +16452,10 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Changing these ranks would put {{.Count}} stored values out of bounds, for example on {{.Examples}}. Change those values first."
+    "translation": {
+      "one": "Changing these ranks would put {{.Count}} stored value out of bounds, on {{.Examples}}. Change that value first.",
+      "other": "Changing these ranks would put {{.Count}} stored values out of bounds, for example on {{.Examples}}. Change those values first."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16455,7 +16463,10 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "{{.Count}} values inside would be out of bounds after this change, for example on {{.Examples}}. Change those values first."
+    "translation": {
+      "one": "{{.Count}} value inside would be out of bounds after this change, on {{.Examples}}. Change that value first.",
+      "other": "{{.Count}} values inside would be out of bounds after this change, for example on {{.Examples}}. Change those values first."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16503,7 +16514,10 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Unable to revoke {{.Count}} scoped sessions."
+    "translation": {
+      "one": "Unable to revoke {{.Count}} scoped session.",
+      "other": "Unable to revoke {{.Count}} scoped sessions."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16559,7 +16573,7 @@
   },
   {
     "id": "model.session_scope.is_valid.channel_ids.app_error",
-    "translation": "Session scope channel IDs must be valid, at most {{.Max}}."
+    "translation": "Session scope channel IDs must be valid, and there can be at most {{.Max}} of them."
   },
   {
     "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
@@ -16575,10 +16589,530 @@
   },
   {
     "id": "model.session_scope.is_valid.team_ids.app_error",
-    "translation": "Session scope team IDs must be valid, at most {{.Max}}."
+    "translation": "Session scope team IDs must be valid, and there can be at most {{.Max}} of them."
   },
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Unable to update the post because no post was provided."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Cannot add user to this channel type."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Cannot remove user from this channel type."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Cannot run command in deleted channel."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Error retrieving the current channel."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Error retrieving the current channel."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Error updating the current channel."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Generate a link to download an export."
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Error retrieving the current channel."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "This channel is managed by groups. This user is not part of a group that is synced to this channel."
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' or 'N'. Defaults to 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Unable to process request. Request body contains too many values or nests them too deeply."
+  },
+  {
+    "id": "api.custom_profile_attributes.invalid_field_patch",
+    "translation": "invalid User Attribute field patch"
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Cannot save draft to deleted channel."
+  },
+  {
+    "id": "api.file.test_connection_email_settings_nil.app_error",
+    "translation": "Email settings have unset values."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "The job type of the job you are trying to retrieve does not have permissions defined."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Unable to get a trial licence. Please try again or contact support@mattermost.com."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Adding passkeys is not enabled."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Passkeys are not enabled."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Passkeys require an Enterprise licence or higher."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Logging in with a passkey is turned off on this server."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Passkeys are not available with this server's Site URL."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Cannot post to deleted channel."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Cannot delete a post in a deleted channel."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Cannot update a post in a deleted channel."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Cannot update a post in a deleted channel."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Your licence does not support deleting permissions schemes."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Your licence does not support updating permissions schemes."
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "Could not invite remote to channel."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "This team is managed by groups. This user is not part of a group that is synced to this team."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Invalid driver name for file settings. Must be 'local' or 'amazons3'."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Cannot invite guest users to this channel because it has access restrictions based on user attributes."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Invalid team member update: A guest cannot be made a team member or team admin. Please promote them to a user first."
+  },
+  {
+    "id": "api.templates.license_up_for_renewal_title",
+    "translation": "Your Mattermost licence is up for renewal"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "A passkey named \"{{ .PasskeyName }}\" was added to your account on {{ .SiteURL }}. If you did not add it, log in, remove it under Profile > Security, and contact your system administrator."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "Passkey added to your account"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] Passkey added to your account"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "A passkey named \"{{ .PasskeyName }}\" was removed from your account on {{ .SiteURL }}. If you did not remove it, log in, check your passkeys under Profile > Security, and contact your system administrator."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "A system administrator removed the passkey named \"{{ .PasskeyName }}\" from your account on {{ .SiteURL }}. You can no longer log in with it. Contact your system administrator if you have questions."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Passkey removed from your account"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Passkey removed from your account"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "This server does not allow open signups. Please speak with your Administrator to receive an invitation."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Unable to convert the user to a guest because they are already a guest."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Login failed because your account has been deactivated. Please contact an administrator."
+  },
+  {
+    "id": "api.user.login.remote_users.login.error",
+    "translation": "Login failed because remote users are not allowed to log in."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Unable to convert the guest to a regular user because they are not a guest."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Server is shutting down and not accepting new WebSocket connections."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Invalid resource identifier for access evaluation."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "An access control evaluations request must contain at least one evaluation."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Too many evaluations in one access control request; the limit is {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "The access control evaluations request is not valid."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Error getting common teams for channel."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Unable to create default team membership because it already exists."
+  },
+  {
+    "id": "app.custom_profile_attributes.property_field_conversion.app_error",
+    "translation": "Unable to convert the property field to a User Attribute field"
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Failed to search for System Admin Reviewers."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Failed to search for Team Admin Reviewers."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Failed to search for Team Reviewers."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "Missing required user property: username."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Unable to get all jobs by type and status."
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Could not generate visual AST from expression."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Could not initialise attribute resolver for policy save."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Could not initialise attribute resolver for policy simulation."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "This passkey is already registered to an account on this server."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Unable to start passkey sign-in."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Unable to start passkey registration."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Unable to start passkey verification."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "This passkey request has expired or is no longer valid. Start again."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "This passkey request is no longer valid. Start again."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "This passkey could not be used to log in. Log in another way and check your passkeys under Profile > Security."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Unable to load which users have a passkey."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Unable to delete the passkey."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Unable to finish passkey sign-in."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Unable to finish passkey registration."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Unable to finish passkey verification."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Unable to load your passkeys."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "The passkey could not be verified. Try again."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "You have reached the maximum number of passkeys. Delete one to add another."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "The passkey name is too long."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "You don't have a passkey for this account yet."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Passkey not found."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "To add a passkey, log out and log back in first, then try again."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Unable to rename the passkey."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "The passkey was deleted, but some sessions it started could not be logged out. Check your active sessions under Profile > Security."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Unable to save the passkey."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Unable to start passkey registration."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Passkeys are not available on this server."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "This passkey isn't registered on this server."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Unable to finish passkey sign-in."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "This account cannot have passkeys."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Failed to evaluate access control policy."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Cannot fetch the post as it is past the cloud plan's limit."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Prepackaged plugin version could not be parsed."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Cannot unlink this field because its template masks option values. Remove the template's masking first."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Your passkey coverage export is ready. The CSV file is attached below."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "You've started a passkey coverage export of every user who could add a passkey to log in with. When the export is complete, a CSV file will be delivered to you in this direct message."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "We encountered an error finding passkey sessions."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Unable to log out {{.Count}} sessions started with a passkey."
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "Unable to get known users from the database."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Failed to parse the value {{.Value}} to int64."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "Setting up {{.Backend}} client failed."
+  },
+  {
+    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
+    "translation": "Failed to create {{.Backend}} template for posts. Verify that the required analysis-icu plugin is installed on every {{.Backend}} node, then restart {{.Backend}}"
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Indexing worker failed to initialise the bulk processor."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "The oldest entity (user, channel or post) could not be retrieved from the database."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} is not started."
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Failed to add the mention search fields to the existing {{.Backend}} post indexes. Make sure every post index accepts mapping updates, then restart Mattermost. If the error reports a mapping conflict, delete the post indexes on the {{.Backend}} cluster, restart Mattermost, and rebuild them with Index Now in the System Console."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP disabled or licence does not support AD/LDAP."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Unable to process import: file does not exist."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Signature verification of the trigger ID for the interactive dialog failed."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Only open or private channels can be hidden from the channel list."
+  },
+  {
+    "id": "model.config.is_valid.autotranslation.workers.app_error",
+    "translation": "Workers must be between 1 and 64."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "CollapsedThreads setting must be either disabled, default_on or default_off."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "Invalid driver name for file settings. Must be 'local', 'amazons3', or 'azureblob'."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "Invalid image proxy type. Must be 'local'."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Invalid listen address for service settings. Must be set."
+  },
+  {
+    "id": "model.config.is_valid.notification_settings.invalid_target",
+    "translation": "Invalid flagging event target specified."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "PasskeyEnrollmentPrompt setting must be either after_login or never."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Invalid total number of persistent notifications per post. Must be a positive number."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Default Dark Theme must be indigo or onyx."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Default Light Theme must be denim, sapphire, or quartz."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "Passkey must have a creation time."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "Passkey has an invalid credential ID."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "Invalid passkey ID."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Passkey name must be between 1 and 64 characters."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "Passkey must have a public key."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "Passkey has an invalid user handle."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "Invalid passkey user ID."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Invalid key, must be more than {{.Min}} and at most {{.Max}} characters long."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "Invalid plugin ID, must be more than {{.Min}} and at most {{.Max}} characters long."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "Version 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Failed to parse media type for incoming webhook {{.hook_id}}."
   }
 ]

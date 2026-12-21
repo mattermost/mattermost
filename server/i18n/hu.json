@@ -4493,7 +4493,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "Személyes hozzáférési tokent adtunk a fiókjához a {{ .SiteURL }} rendszerben. Ezek arra használhatóak, hogy a {{.SiteName}} rendszert a fiókjával elérje."
+    "translation": "Személyes hozzáférési tokent adtunk a fiókjához a {{ .SiteURL }} rendszerben. Ezzel a tokennel a fiókja nevében hozzá lehet férni a(z) {{.SiteName}} rendszerhez."
   },
   {
     "id": "api.templates.signin_change_email.subject",
@@ -6534,7 +6534,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "Ez a licence csak {{.Users}} felhasználót engedélyez, de ebben a rendszerben {{.Count}} egyedi felhasználó található. Az egyedi felhasználókat e-mail címeik alapján különböztetjük meg. Te magad is ellenőrizheted a felhasználók számát az Oldal Jelentések -> Statisztika megtekintése oldalon."
+    "translation": "Ez a licenc csak {{.Users}} felhasználót támogat, miközben a rendszerben {{.Count}} egyedi felhasználó van. Az egyedi felhasználókat e-mail cím alapján különböztetjük meg. A felhasználók teljes számát itt tekintheti meg: Rendszerkonzol > Jelentések > Rendszerstatisztikák."
   },
   {
     "id": "api.license.add_license.save_active.app_error",
@@ -7260,7 +7260,10 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} ki lett kapcsolva. A következő bot fiókokat kezelték, amelyek le lettek tiltva.\n\n{{.BotNames}}{{else}}{{.UserName}} tiltásra került. Ők kezeltek {{.NumBots}} botfiókot, amelyek le lettek tiltva, beleértve a következőket:\n\n{{.BotNames}}{{end}}Az egyes botok tulajdonjogát úgy veheti át, hogy engedélyezi őket az **Integrációk > Botfiókok** menüpontban, és új tokeneket hoz létre a bothoz.\n\nTovábbi információért lásd a [dokumentációnkat](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} letiltásra került. A következő botfiókokat kezelték, amelyek még mindig engedélyezve vannak.\n\n{{.BotNames}}\n{{else}}{{.UserName}} letiltásra került. Ők kezelték a még mindig engedélyezett {{.NumBots}} botfiókokat, köztük a következőket:\n\n{{.BotNames}}{{end}}Nyomatékosan javasoljuk, hogy vegye tulajdonába az egyes botokat, és engedélyezze újra a **Integrációk > Botfiókok** menüpontban, és hozzon létre új tokeneket a bothoz.\n\nTovábbi információért lásd a [dokumentációnkat](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nHa azt szeretné, hogy a botfiókok automatikusan kikapcsolódjanak a tulajdonos litáltása után, állítsa a **Rendszerkonzol > Integrációk > Botfiókok** pontban a \"Botfiókok kikapcsolása, ha a tulajdonos letiltásra kerül\" opciót igazra.{{end}}"
+    "translation": {
+      "one": "{{if .disableBotsSetting}}{{.UserName}} felhasználót deaktiválták. A következő botfiókot kezelte, amely most le lett tiltva.\n\n{{.BotNames}}A bot tulajdonjogát úgy veheti át, hogy engedélyezi az **Integrációk > Botfiókok** menüpontban, és új tokeneket hoz létre a bothoz.\n\nTovábbi információért lásd a [dokumentációnkat](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} felhasználót deaktiválták. A következő botfiókot kezelte, amely továbbra is engedélyezve van.\n\n{{.BotNames}}\nNyomatékosan javasoljuk, hogy vegye át a bot tulajdonjogát: engedélyezze újra az **Integrációk > Botfiókok** menüpontban, és hozzon létre új tokeneket a bothoz.\n\nTovábbi információért lásd a [dokumentációnkat](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nHa azt szeretné, hogy a botfiókok a tulajdonosuk deaktiválása után automatikusan letiltásra kerüljenek, állítsa igazra a „Bot fiókok letiltása a tulajdonos letiltásakor” beállítást a **Rendszerkonzol > Integrációk > Botfiókok** oldalon.{{end}}",
+      "other": "{{if .disableBotsSetting}}{{.UserName}} felhasználót deaktiválták. Összesen {{.NumBots}} botfiókot kezelt, amelyek most le lettek tiltva, többek között a következőket:\n\n{{.BotNames}}Az egyes botok tulajdonjogát úgy veheti át, hogy engedélyezi őket az **Integrációk > Botfiókok** menüpontban, és új tokeneket hoz létre a botokhoz.\n\nTovábbi információért lásd a [dokumentációnkat](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} felhasználót deaktiválták. Összesen {{.NumBots}} botfiókot kezelt, amelyek továbbra is engedélyezve vannak, többek között a következőket:\n\n{{.BotNames}}\nNyomatékosan javasoljuk, hogy vegye át az egyes botok tulajdonjogát: engedélyezze újra őket az **Integrációk > Botfiókok** menüpontban, és hozzon létre új tokeneket a botokhoz.\n\nTovábbi információért lásd a [dokumentációnkat](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nHa azt szeretné, hogy a botfiókok a tulajdonosuk deaktiválása után automatikusan letiltásra kerüljenek, állítsa igazra a „Bot fiókok letiltása a tulajdonos letiltásakor” beállítást a **Rendszerkonzol > Integrációk > Botfiókok** oldalon.{{end}}"
+    }
   },
   {
     "id": "api.user.upload_profile_user.check_image_limits.app_error",
@@ -14098,10 +14101,6 @@
     "translation": "A jelszó-visszaállító e-mail nem küldhető el, mert ezen a szerveren nincs beállítva az e-mail-küldés. Forduljon a rendszergazdához."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Túl sok erőforrás egyetlen hozzáférés-vezérlési kiértékelésben; a korlát {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "A legfrissebb Mattermost-kiadás keresése le van tiltva. Az engedélyezéséhez kapcsolja be a Biztonsági és kiadási frissítések keresése beállítást."
   },
@@ -15886,7 +15885,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "A jogosultsági szabályzat csatornahozzáférési műveletei csak a Rendszerfelhasználó, Rendszervendég, Rendszergazda vagy Bot fiókok szerepkörre vonatkozhatnak."
+    "translation": "A jogosultsági szabályzat csatornahozzáférési műveletei csak a Tagok, Vendégfelhasználók, Rendszergazdák vagy Bot fiókok szerepkörre vonatkozhatnak."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16312,7 +16311,10 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "{{.Count}} tárolt érték már megsérti ezt a szabályt, például itt: {{.Examples}}. Először módosítsa ezeket az értékeket."
+    "translation": {
+      "one": "{{.Count}} tárolt érték már megsérti ezt a szabályt, itt: {{.Examples}}. Először módosítsa ezt az értéket.",
+      "other": "{{.Count}} tárolt érték már megsérti ezt a szabályt, például itt: {{.Examples}}. Először módosítsa ezeket az értékeket."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16324,7 +16326,10 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "{{.Count}} érték törölt választható értékre hivatkozik, például itt: {{.Examples}}. A mező zárolása előtt javítsa vagy törölje ezeket."
+    "translation": {
+      "one": "{{.Count}} érték törölt választható értékre hivatkozik, itt: {{.Examples}}. A mező zárolása előtt javítsa vagy törölje.",
+      "other": "{{.Count}} érték törölt választható értékre hivatkozik, például itt: {{.Examples}}. A mező zárolása előtt javítsa vagy törölje ezeket."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16340,7 +16345,10 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Ezeknek a rangoknak a módosítása {{.Count}} tárolt értéket a korlátokon kívülre helyezne, például itt: {{.Examples}}. Először módosítsa ezeket az értékeket."
+    "translation": {
+      "one": "Ezeknek a rangoknak a módosítása {{.Count}} tárolt értéket a korlátokon kívülre helyezne, itt: {{.Examples}}. Először módosítsa ezt az értéket.",
+      "other": "Ezeknek a rangoknak a módosítása {{.Count}} tárolt értéket a korlátokon kívülre helyezne, például itt: {{.Examples}}. Először módosítsa ezeket az értékeket."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16348,7 +16356,10 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "A módosítás után {{.Count}} alárendelt érték a korlátokon kívül esne, például itt: {{.Examples}}. Először módosítsa ezeket az értékeket."
+    "translation": {
+      "one": "A módosítás után {{.Count}} alárendelt érték a korlátokon kívül esne, itt: {{.Examples}}. Először módosítsa ezt az értéket.",
+      "other": "A módosítás után {{.Count}} alárendelt érték a korlátokon kívül esne, például itt: {{.Examples}}. Először módosítsa ezeket az értékeket."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16396,7 +16407,10 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Nem sikerült visszavonni {{.Count}} korlátozott hatókörű munkamenetet."
+    "translation": {
+      "one": "Nem sikerült visszavonni {{.Count}} korlátozott hatókörű munkamenetet.",
+      "other": "Nem sikerült visszavonni {{.Count}} korlátozott hatókörű munkamenetet."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16493,5 +16507,609 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Nem sikerült frissíteni a bejegyzést, mert nem lett megadva bejegyzés."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Ehhez a csatornatípushoz nem lehet felhasználót hozzáadni."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Ebből a csatornatípusból nem lehet felhasználót eltávolítani."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Törölt csatornában nem lehet parancsot futtatni."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Hiba történt az aktuális csatorna lekérésekor."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Hiba történt az aktuális csatorna lekérésekor."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Hiba történt az aktuális csatorna frissítésekor."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Letöltési link létrehozása egy exporthoz."
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Hiba történt az aktuális csatorna lekérésekor."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Ezt a csatornát csoportok kezelik. Ez a felhasználó nem tagja egyetlen olyan csoportnak sem, amely szinkronizálva van ezzel a csatornával."
+  },
+  {
+    "id": "api.command_invite.missing_message.app_error",
+    "translation": "Hiányzó felhasználónév és/vagy csatorna."
+  },
+  {
+    "id": "api.command_invite.private_channel.app_error",
+    "translation": "Nem sikerült megtalálni a {{.Channel}} csatornát. A csatornák azonosításához használja a [csatorna azonosítót](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel)."
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' vagy 'N'. Alapértelmezés: 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "A kérés nem dolgozható fel. A kérés törzse túl sok értéket tartalmaz, vagy túl mélyen ágyazza egymásba őket."
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Törölt csatornába nem lehet piszkozatot menteni."
+  },
+  {
+    "id": "api.emoji.create.too_large.app_error",
+    "translation": "Nem sikerült létrehozni az emojit. A képnek 512 KiB-nál kisebbnek kell lennie."
+  },
+  {
+    "id": "api.file.test_connection_email_settings_nil.app_error",
+    "translation": "Az e-mail beállítások között be nem állított értékek vannak."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "A lekérni kívánt feladat típusához nincsenek jogosultságok meghatározva."
+  },
+  {
+    "id": "api.license.request-trial.can-start-trial.not-allowed",
+    "translation": "Nem sikerült alkalmazni az új próbaidőszakos licencet, mert a munkaterületén már alkalmaztak egy próbaidőszakos licencet. Ha meg szeretné hosszabbítani a próbaidőszakot, [lépjen kapcsolatba értékesítési csapatunkkal](https://mattermost.com/contact-us/)."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Nem sikerült próbaidőszakos licencet szerezni. Próbálja újra, vagy forduljon a support@mattermost.com címhez."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Az azonosítókulcsok hozzáadása nincs engedélyezve."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Az azonosítókulcsok nincsenek engedélyezve."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Az azonosítókulcsokhoz Enterprise vagy magasabb szintű licenc szükséges."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Az azonosítókulccsal való bejelentkezés ki van kapcsolva ezen a szerveren."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Az azonosítókulcsok nem érhetők el ennek a szervernek a Rendszer URL beállításával."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Törölt csatornába nem lehet bejegyzést küldeni."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Törölt csatornában nem lehet bejegyzést törölni."
+  },
+  {
+    "id": "api.post.disabled_all",
+    "translation": "A több mint {{.Users}} felhasználót tartalmazó csatornákban az @all értesítések le vannak tiltva. További információért forduljon a rendszergazdához."
+  },
+  {
+    "id": "api.post.disabled_channel",
+    "translation": "A több mint {{.Users}} felhasználót tartalmazó csatornákban az @channel értesítések le vannak tiltva. További információért forduljon a rendszergazdához."
+  },
+  {
+    "id": "api.post.disabled_here",
+    "translation": "A több mint {{.Users}} felhasználót tartalmazó csatornákban az @here értesítések le vannak tiltva. További információért forduljon a rendszergazdához."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Törölt csatornában nem lehet bejegyzést frissíteni."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Törölt csatornában nem lehet bejegyzést frissíteni."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Az Ön licence nem támogatja a jogosultsági sémák törlését."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Az Ön licence nem támogatja a jogosultsági sémák frissítését."
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "Nem sikerült meghívni a távoli szervert a csatornába."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Ezt a csapatot csoportok kezelik. Ez a felhasználó nem tagja egyetlen olyan csoportnak sem, amely szinkronizálva van ezzel a csapattal."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Érvénytelen illesztőprogram-név a fájlbeállításokban. Az értéknek 'local' vagy 'amazons3' kell lennie."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Nem lehet vendég felhasználókat meghívni ebbe a csatornába, mert felhasználói attribútumokon alapuló hozzáférési korlátozások vonatkoznak rá."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Érvénytelen csapattag frissítés: Vendégből nem lehet csapattag vagy csapat admin. Előbb léptesse elő felhasználóvá."
+  },
+  {
+    "id": "api.templates.email_change_verify_body.title",
+    "translation": "Sikeresen frissítette az e-mail címét"
+  },
+  {
+    "id": "api.templates.invite_team_and_channel_body.title",
+    "translation": "{{ .SenderName }} meghívta Önt, hogy csatlakozzon a(z) {{ .ChannelName }} csatornához a(z) {{ .TeamDisplayName }} csapatban"
+  },
+  {
+    "id": "api.templates.invite_team_and_channel_subject",
+    "translation": "[{{ .SiteName }}] {{ .SenderName }} meghívta Önt, hogy csatlakozzon a(z) {{ .ChannelName }} csatornához a(z) {{ .TeamDisplayName }} csapatban"
+  },
+  {
+    "id": "api.templates.license_up_for_renewal_title",
+    "translation": "Az Ön Mattermost licence megújításra vár"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "A(z) {{ .SiteURL }} oldalon egy „{{ .PasskeyName }}” nevű azonosítókulcsot adtak hozzá a fiókjához. Ha nem Ön adta hozzá, jelentkezzen be, távolítsa el a Profil > Biztonság menüpontban, és forduljon a rendszergazdához."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "Azonosítókulcs hozzáadva a fiókjához"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] Azonosítókulcs hozzáadva a fiókjához"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "A(z) {{ .SiteURL }} oldalon egy „{{ .PasskeyName }}” nevű azonosítókulcsot eltávolítottak a fiókjából. Ha nem Ön távolította el, jelentkezzen be, ellenőrizze az azonosítókulcsait a Profil > Biztonság menüpontban, és forduljon a rendszergazdához."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "Egy rendszergazda eltávolította a „{{ .PasskeyName }}” nevű azonosítókulcsot a(z) {{ .SiteURL }} oldalon lévő fiókjából. Ezzel az azonosítókulccsal többé nem tud bejelentkezni. Ha kérdése van, forduljon a rendszergazdához."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Azonosítókulcs eltávolítva a fiókjából"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Azonosítókulcs eltávolítva a fiókjából"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Ez a szerver nem engedélyezi a nyílt regisztrációt. Meghívóért forduljon a rendszergazdához."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "A felhasználó nem alakítható vendéggé, mert már vendég."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "A bejelentkezés sikertelen, mert a fiókját deaktiválták. Forduljon egy rendszergazdához."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "A vendég nem alakítható normál felhasználóvá, mert nem vendég."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "A szerver leáll, és nem fogad új WebSocket-kapcsolatokat."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Érvénytelen erőforrás-azonosító a hozzáférés kiértékeléséhez."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "A hozzáférés-vezérlési kiértékelési kérésnek legalább egy kiértékelést tartalmaznia kell."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Túl sok kiértékelés egyetlen hozzáférés-vezérlési kérésben; a korlát {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "A hozzáférés-vezérlési kiértékelési kérés érvénytelen."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Hiba történt a csatorna közös csapatainak lekérésekor."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Nem sikerült létrehozni az alapértelmezett csapattagságot, mert már létezik."
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Nem sikerült keresni a rendszergazda felülvizsgálók között."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Nem sikerült keresni a csapat admin felülvizsgálók között."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Nem sikerült keresni a csapat felülvizsgálói között."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "Hiányzó kötelező felhasználói tulajdonság: username."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Nem sikerült lekérni az összes feladatot típus és állapot szerint."
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Nem sikerült vizuális AST-t létrehozni a kifejezésből."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Nem sikerült inicializálni az attribútumfeloldót a szabályzat mentéséhez."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Nem sikerült inicializálni az attribútumfeloldót a szabályzat szimulációjához."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Ez az azonosítókulcs már regisztrálva van egy fiókhoz ezen a szerveren."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Nem sikerült elindítani az azonosítókulccsal való bejelentkezést."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Nem sikerült elindítani az azonosítókulcs regisztrálását."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Nem sikerült elindítani az azonosítókulcs ellenőrzését."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "Ez az azonosítókulcs-kérés lejárt, vagy már nem érvényes. Kezdje újra."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "Ez az azonosítókulcs-kérés már nem érvényes. Kezdje újra."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Ezzel az azonosítókulccsal nem sikerült bejelentkezni. Jelentkezzen be más módon, és ellenőrizze az azonosítókulcsait a Profil > Biztonság menüpontban."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Nem sikerült betölteni, mely felhasználóknak van azonosítókulcsa."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Nem sikerült törölni az azonosítókulcsot."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Nem sikerült befejezni az azonosítókulccsal való bejelentkezést."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Nem sikerült befejezni az azonosítókulcs regisztrálását."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Nem sikerült befejezni az azonosítókulcs ellenőrzését."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Nem sikerült betölteni az azonosítókulcsait."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "Az azonosítókulcsot nem sikerült ellenőrizni. Próbálja újra."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "Elérte az azonosítókulcsok maximális számát. Újabb hozzáadásához töröljön egyet."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "Az azonosítókulcs neve túl hosszú."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "Ehhez a fiókhoz még nincs azonosítókulcsa."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Az azonosítókulcs nem található."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "Azonosítókulcs hozzáadásához előbb jelentkezzen ki, majd jelentkezzen be újra, és próbálja újra."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Nem sikerült átnevezni az azonosítókulcsot."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "Az azonosítókulcs törölve lett, de néhány általa indított munkamenetet nem sikerült kijelentkeztetni. Ellenőrizze aktív munkameneteit a Profil > Biztonság menüpontban."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Nem sikerült menteni az azonosítókulcsot."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Nem sikerült elindítani az azonosítókulcs regisztrálását."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Az azonosítókulcsok nem érhetők el ezen a szerveren."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Ez az azonosítókulcs nincs regisztrálva ezen a szerveren."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Nem sikerült befejezni az azonosítókulccsal való bejelentkezést."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "Ehhez a fiókhoz nem tartozhat azonosítókulcs."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Nem sikerült kiértékelni a hozzáférés-vezérlési szabályzatot."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "A bejegyzés nem kérhető le, mert kívül esik a Cloud-csomag korlátján."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Az előre csomagolt bővítmény verzióját nem sikerült értelmezni."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Ez a mező nem választható le, mert a sablonja maszkolja a választható értékeket. Először szüntesse meg a sablon maszkolását."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Az azonosítókulcs-lefedettségi export elkészült. A CSV-fájlt alább, mellékletként találja."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Elindította az azonosítókulcs-lefedettség exportálását minden olyan felhasználóról, aki azonosítókulcsot adhatna hozzá a bejelentkezéshez. Amikor az exportálás befejeződik, a CSV-fájlt ebben a közvetlen üzenetben kapja meg."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "Hiba történt az azonosítókulccsal indított munkamenetek keresésekor."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Nem sikerült kijelentkeztetni {{.Count}} azonosítókulccsal indított munkamenetet."
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "Nem sikerült lekérni az ismert felhasználókat az adatbázisból."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Nem sikerült a(z) {{.Value}} értéket int64 típusúvá alakítani."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "Nem sikerült beállítani a(z) {{.Backend}} klienst."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Az indexelő feldolgozó nem tudta inicializálni a tömeges feldolgozót (bulk processor)."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "A legrégebbi entitást (felhasználó, csatorna vagy bejegyzés) nem sikerült lekérni az adatbázisból."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "A(z) {{.Backend}} nincs elindítva."
+  },
+  {
+    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
+    "translation": "Nem sikerült frissíteni a keresési indexeket"
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Nem sikerült hozzáadni az említéskeresési mezőket a meglévő {{.Backend}} bejegyzésindexekhez. Győződjön meg róla, hogy minden bejegyzésindex elfogadja a leképezés-frissítéseket, majd indítsa újra a Mattermost szervert. Ha a hiba leképezési ütközést jelez, törölje a bejegyzésindexeket a(z) {{.Backend}} fürtön, indítsa újra a Mattermost szervert, majd építse újra őket a Rendszerkonzol „Indexelés most” gombjával."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.license.error",
+    "translation": "Az Ön Mattermost licence nem támogatja az indexelt keresést."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.reenter_password",
+    "translation": "A keresőszerver címe (Szerver kapcsolódási címe) vagy felhasználóneve megváltozott. A kapcsolat teszteléséhez adja meg újra a jelszót."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "Az AD/LDAP le van tiltva, vagy a licenc nem támogatja az AD/LDAP-t."
+  },
+  {
+    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
+    "translation": "Méretkorlát túllépve. Próbálja növelni a Maximális oldal méret beállítás értékét. További részletek: https://docs.mattermost.com/onboard/ad-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded"
+  },
+  {
+    "id": "ent.migration.migratetoldap.duplicate_field",
+    "translation": "Nem sikerült migrálni az AD/LDAP felhasználókat a megadott mezővel. Ismétlődő értéket találtunk. Távolítsa el az összes ismétlődést, és próbálja újra."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Az importálás nem dolgozható fel: a fájl nem létezik."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Az interaktív párbeszédablak trigger-azonosítójának aláírás-ellenőrzése sikertelen."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Csak nyilvános vagy privát csatornák rejthetők el a csatornalistából."
+  },
+  {
+    "id": "model.channel.is_valid.name.app_error",
+    "translation": "A csatornanevek nem lehetnek hexadecimális formátumúak. Adjon meg egy másik csatornanevet."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "A CollapsedThreads beállítás értéke csak disabled, default_on vagy default_off lehet."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
+    "translation": "A fájlmegőrzési napok száma nem lehet kevesebb 0-nál."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
+    "translation": "Az üzenetmegőrzési napok száma nem lehet kevesebb 0-nál."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
+    "translation": "A keresés AggregatePostsAfterDays beállításának 1-nél nagyobb vagy azzal egyenlő számnak kell lennie."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.bulk_indexing_batch_size.app_error",
+    "translation": "A keresés tömeges indexelési kötegmérete nem lehet kisebb, mint {{.BatchSize}}."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
+    "translation": "Ha az indexelés engedélyezve van, meg kell adni a keresés ConnectionUrl beállítását."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
+    "translation": "A keresés élő indexelési kötegméretének legalább 1-nek kell lennie."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
+    "translation": "A keresés PostsAggregatorJobStartTime beállításának \"hh:mm\" formátumú időpontnak kell lennie."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
+    "translation": "A keresési kérés időkorlátjának legalább 1 másodpercnek kell lennie."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "Érvénytelen illesztőprogram-név a fájlbeállításokban. Az értéknek 'local', 'amazons3' vagy 'azureblob' kell lennie."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "Érvénytelen képproxy-típus. Az értéknek 'local' kell lennie."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Érvénytelen figyelési cím a szolgáltatásbeállításokban. Meg kell adni."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "A PasskeyEnrollmentPrompt beállítás értéke csak after_login vagy never lehet."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Érvénytelen a tartós értesítések bejegyzésenkénti teljes száma. Pozitív számnak kell lennie."
+  },
+  {
+    "id": "model.config.is_valid.sql_driver.app_error",
+    "translation": "Érvénytelen illesztőprogram-név az SQL-beállításokban. Az értéknek 'postgres' kell lennie."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Az alapértelmezett sötét téma csak indigo vagy onyx lehet."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Az alapértelmezett világos téma csak denim, sapphire vagy quartz lehet."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "Az azonosítókulcsnak rendelkeznie kell létrehozási idővel."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "Az azonosítókulcs hitelesítőadat-azonosítója érvénytelen."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "Érvénytelen azonosítókulcs-azonosító."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Az azonosítókulcs nevének 1 és 64 karakter közötti hosszúságúnak kell lennie."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "Az azonosítókulcsnak rendelkeznie kell nyilvános kulccsal."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "Az azonosítókulcs felhasználói leírója (user handle) érvénytelen."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "Az azonosítókulcs tulajdonosának felhasználói azonosítója érvénytelen."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Érvénytelen kulcs: hosszának nagyobbnak kell lennie, mint {{.Min}}, és legfeljebb {{.Max}} karakter lehet."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "Érvénytelen bővítményazonosító: hosszának nagyobbnak kell lennie, mint {{.Min}}, és legfeljebb {{.Max}} karakter lehet."
+  },
+  {
+    "id": "model.user.is_valid.auth_data_type.app_error",
+    "translation": "Érvénytelen felhasználó: hitelesítési adatok csak akkor állíthatók be, ha a felhasználó a hitelesítéshez külső hitelesítési szolgáltatást használ, nem e-mail-címet és jelszót."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "Verzió: 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.windows",
+    "translation": "Windows 11+"
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Nem sikerült értelmezni a(z) {{.hook_id}} bejövő webhook médiatípusát."
   }
 ]

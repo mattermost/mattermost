@@ -1085,7 +1085,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "Эта лицензия поддерживает {{.Users}} пользователей, в то время как в вашей системе {{.Count}} уникальных пользователей. Уникальные пользователи подсчитываются явно по адресу электронной почты. Вы можете увидеть общее количество пользователей в пункте Отчеты сайта -> Просмотр статистики."
+    "translation": "Максимальное число пользователей по этой лицензии: {{.Users}}, а уникальных пользователей в вашей системе: {{.Count}}. Уникальные пользователи подсчитываются по адресу электронной почты. Общее количество пользователей можно посмотреть в разделе Системная консоль > Отчеты > Системная статистика."
   },
   {
     "id": "api.marshal_error",
@@ -1613,7 +1613,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "В ваш аккаунт добавлен токен доступа для {{ .SiteURL }}. Его можно использовать для доступа к {{.SiteName}} с вашей учетной записью."
+    "translation": "В вашу учетную запись на {{ .SiteURL }} добавлен персональный токен доступа. С его помощью можно получить доступ к {{.SiteName}} от имени вашей учетной записи."
   },
   {
     "id": "api.templates.user_access_token_body.title",
@@ -4557,7 +4557,12 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} были деактивированы. Они управляли следующими учетными записями ботов, которые теперь отключены.\n\n{{.BotNames}}{{else}}{{.UserName}} были деактивированы. Они управляли {{.NumBots}} учетными записями ботов, которые теперь отключены, включая следующие:\n\n{{.BotNames}}{{end}} Вы можете стать владельцем каждого бота, включив его в разделе **Интеграции > Учетные записи ботов** и создав новые токены для бота.\n\nДля получения дополнительной информации см. Нашу [документацию](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} были деактивированы. Они управляли следующими учетными записями ботов, которые все еще включены.\n\n{{.BotNames}}\n{{else}}{{.UserName}} были деактивированы. Они управляли {{.NumBots}} учетными записями ботов, которые по-прежнему включены, включая следующие:\n\n{{.BotNames}}{{end}} Мы настоятельно рекомендуем вам стать владельцем каждого бота, повторно включив его в разделе **Интеграция > Учетные записи ботов** и создав новые токены для бота.\n\nДля получения дополнительной информации см. Нашу [документацию](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nЕсли вы хотите, чтобы учетные записи ботов автоматически отключались после деактивации пользователя, установите для параметра «Отключить учетные записи ботов после деактивации пользователя» в **Системная консоль > Интеграция > Учетные записи ботов** значение \"да\".{{end}}"
+    "translation": {
+      "few": "{{if .disableBotsSetting}}{{.UserName}} деактивирован(а). Этот пользователь управлял учетными записями ботов (всего: {{.NumBots}}), которые теперь отключены, в том числе следующими:\n\n{{.BotNames}}Вы можете стать владельцем каждого бота, включив его в разделе **Интеграции > Учетные записи ботов** и создав для него новые токены.\n\nПодробнее см. в нашей [документации](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} деактивирован(а). Этот пользователь управлял учетными записями ботов (всего: {{.NumBots}}), которые по-прежнему включены, в том числе следующими:\n\n{{.BotNames}}\nМы настоятельно рекомендуем вам стать владельцем каждого бота, повторно включив его в разделе **Интеграции > Учетные записи ботов** и создав для него новые токены.\n\nПодробнее см. в нашей [документации](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nЕсли вы хотите, чтобы учетные записи ботов автоматически отключались после деактивации их владельца, установите для параметра «Отключить учетные записи ботов когда их владелец деактивирован» в разделе **Системная консоль > Интеграции > Учетные записи ботов** значение «Да».{{end}}",
+      "many": "{{if .disableBotsSetting}}{{.UserName}} деактивирован(а). Этот пользователь управлял учетными записями ботов (всего: {{.NumBots}}), которые теперь отключены, в том числе следующими:\n\n{{.BotNames}}Вы можете стать владельцем каждого бота, включив его в разделе **Интеграции > Учетные записи ботов** и создав для него новые токены.\n\nПодробнее см. в нашей [документации](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} деактивирован(а). Этот пользователь управлял учетными записями ботов (всего: {{.NumBots}}), которые по-прежнему включены, в том числе следующими:\n\n{{.BotNames}}\nМы настоятельно рекомендуем вам стать владельцем каждого бота, повторно включив его в разделе **Интеграции > Учетные записи ботов** и создав для него новые токены.\n\nПодробнее см. в нашей [документации](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nЕсли вы хотите, чтобы учетные записи ботов автоматически отключались после деактивации их владельца, установите для параметра «Отключить учетные записи ботов когда их владелец деактивирован» в разделе **Системная консоль > Интеграции > Учетные записи ботов** значение «Да».{{end}}",
+      "one": "{{if .disableBotsSetting}}{{.UserName}} деактивирован(а). Этот пользователь управлял учетными записями ботов (всего: {{.NumBots}}), которые теперь отключены, в том числе следующими:\n\n{{.BotNames}}Вы можете стать владельцем каждого бота, включив его в разделе **Интеграции > Учетные записи ботов** и создав для него новые токены.\n\nПодробнее см. в нашей [документации](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} деактивирован(а). Этот пользователь управлял учетными записями ботов (всего: {{.NumBots}}), которые по-прежнему включены, в том числе следующими:\n\n{{.BotNames}}\nМы настоятельно рекомендуем вам стать владельцем каждого бота, повторно включив его в разделе **Интеграции > Учетные записи ботов** и создав для него новые токены.\n\nПодробнее см. в нашей [документации](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nЕсли вы хотите, чтобы учетные записи ботов автоматически отключались после деактивации их владельца, установите для параметра «Отключить учетные записи ботов когда их владелец деактивирован» в разделе **Системная консоль > Интеграции > Учетные записи ботов** значение «Да».{{end}}",
+      "other": "{{if .disableBotsSetting}}{{.UserName}} деактивирован(а). Этот пользователь управлял учетными записями ботов (всего: {{.NumBots}}), которые теперь отключены, в том числе следующими:\n\n{{.BotNames}}Вы можете стать владельцем каждого бота, включив его в разделе **Интеграции > Учетные записи ботов** и создав для него новые токены.\n\nПодробнее см. в нашей [документации](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} деактивирован(а). Этот пользователь управлял учетными записями ботов (всего: {{.NumBots}}), которые по-прежнему включены, в том числе следующими:\n\n{{.BotNames}}\nМы настоятельно рекомендуем вам стать владельцем каждого бота, повторно включив его в разделе **Интеграции > Учетные записи ботов** и создав для него новые токены.\n\nПодробнее см. в нашей [документации](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nЕсли вы хотите, чтобы учетные записи ботов автоматически отключались после деактивации их владельца, установите для параметра «Отключить учетные записи ботов когда их владелец деактивирован» в разделе **Системная консоль > Интеграции > Учетные записи ботов** значение «Да».{{end}}"
+    }
   },
   {
     "id": "app.channel.get_more_channels.get.app_error",
@@ -14042,10 +14047,6 @@
     "translation": "Не удалось отправить письмо для сброса пароля, так как на этом сервере не настроена электронная почта. Обратитесь к системному администратору."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Слишком много ресурсов в одной проверке контроля доступа; ограничение — {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "Проверка последнего выпуска Mattermost отключена. Чтобы разрешить её, включите параметр «Проверять обновления безопасности и новые выпуски»."
   },
@@ -15844,7 +15845,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Действия доступа к каналу в политике разрешений могут применяться только к роли «Системный пользователь», «Системный гость», «Системный администратор» или «Учетные записи ботов»."
+    "translation": "Действия доступа к каналу в политике разрешений могут применяться только к роли «Участники», «Гостевые пользователи», «Системные администраторы» или «Учётные записи ботов»."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16282,7 +16283,12 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "Сохранённые значения уже нарушают это правило (всего: {{.Count}}), например для {{.Examples}}. Сначала измените эти значения."
+    "translation": {
+      "one": "{{.Count}} сохранённое значение уже нарушает это правило, например для {{.Examples}}. Сначала измените его.",
+      "few": "{{.Count}} сохранённых значения уже нарушают это правило, например для {{.Examples}}. Сначала измените их.",
+      "many": "{{.Count}} сохранённых значений уже нарушают это правило, например для {{.Examples}}. Сначала измените их.",
+      "other": "{{.Count}} сохранённого значения уже нарушают это правило, например для {{.Examples}}. Сначала измените их."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16294,7 +16300,12 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "Значения ссылаются на удалённый вариант (всего: {{.Count}}), например для {{.Examples}}. Исправьте или очистите их, прежде чем блокировать поле."
+    "translation": {
+      "one": "{{.Count}} значение ссылается на удалённый вариант, например для {{.Examples}}. Исправьте или очистите его, прежде чем блокировать поле.",
+      "few": "{{.Count}} значения ссылаются на удалённый вариант, например для {{.Examples}}. Исправьте или очистите их, прежде чем блокировать поле.",
+      "many": "{{.Count}} значений ссылаются на удалённый вариант, например для {{.Examples}}. Исправьте или очистите их, прежде чем блокировать поле.",
+      "other": "{{.Count}} значения ссылаются на удалённый вариант, например для {{.Examples}}. Исправьте или очистите их, прежде чем блокировать поле."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16310,7 +16321,12 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Изменение этих рангов выведет сохранённые значения за пределы ограничений (всего: {{.Count}}), например для {{.Examples}}. Сначала измените эти значения."
+    "translation": {
+      "one": "Изменение этих рангов выведет {{.Count}} сохранённое значение за пределы ограничений, например для {{.Examples}}. Сначала измените его.",
+      "few": "Изменение этих рангов выведет {{.Count}} сохранённых значения за пределы ограничений, например для {{.Examples}}. Сначала измените их.",
+      "many": "Изменение этих рангов выведет {{.Count}} сохранённых значений за пределы ограничений, например для {{.Examples}}. Сначала измените их.",
+      "other": "Изменение этих рангов выведет {{.Count}} сохранённого значения за пределы ограничений, например для {{.Examples}}. Сначала измените их."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16318,7 +16334,12 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "После этого изменения вложенные значения выйдут за пределы ограничений (всего: {{.Count}}), например для {{.Examples}}. Сначала измените эти значения."
+    "translation": {
+      "one": "После этого изменения {{.Count}} вложенное значение выйдет за пределы ограничений, например для {{.Examples}}. Сначала измените его.",
+      "few": "После этого изменения {{.Count}} вложенных значения выйдут за пределы ограничений, например для {{.Examples}}. Сначала измените их.",
+      "many": "После этого изменения {{.Count}} вложенных значений выйдут за пределы ограничений, например для {{.Examples}}. Сначала измените их.",
+      "other": "После этого изменения {{.Count}} вложенного значения выйдут за пределы ограничений, например для {{.Examples}}. Сначала измените их."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16366,7 +16387,12 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Не удалось отозвать сеансы с ограниченной областью действия (всего: {{.Count}})."
+    "translation": {
+      "one": "Не удалось отозвать {{.Count}} сеанс с ограниченной областью действия.",
+      "few": "Не удалось отозвать {{.Count}} сеанса с ограниченной областью действия.",
+      "many": "Не удалось отозвать {{.Count}} сеансов с ограниченной областью действия.",
+      "other": "Не удалось отозвать {{.Count}} сеанса с ограниченной областью действия."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16443,5 +16469,701 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Не удалось обновить сообщение, так как сообщение не было передано."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Невозможно добавить пользователя в канал этого типа."
+  },
+  {
+    "id": "api.channel.leave.left",
+    "translation": "%v покинул(а) канал."
+  },
+  {
+    "id": "api.channel.remove_member.removed",
+    "translation": "%v удален(а) из канала."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Невозможно удалить пользователя из канала этого типа."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Невозможно выполнить команду в удалённом канале."
+  },
+  {
+    "id": "api.command_channel_header.permission.app_error",
+    "translation": "У вас нет необходимых разрешений для изменения заголовка канала."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Ошибка получения текущего канала."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Ошибка получения текущего канала."
+  },
+  {
+    "id": "api.command_channel_rename.direct_group.app_error",
+    "translation": "Невозможно переименовать каналы личных сообщений."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Ошибка обновления текущего канала."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Создать ссылку для скачивания экспорта."
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Ошибка получения текущего канала."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Этот канал управляется группами. Этот пользователь не состоит ни в одной группе, синхронизированной с этим каналом."
+  },
+  {
+    "id": "api.command_join.list.app_error",
+    "translation": "При получении списка каналов произошла ошибка."
+  },
+  {
+    "id": "api.command_remote.invite.help",
+    "translation": "Пригласить безопасное соединение"
+  },
+  {
+    "id": "api.command_remote.invite_summary",
+    "translation": "Отправьте следующее приглашение, зашифрованное по AES-256, внешнему системному администратору Mattermost вместе с паролем. Он воспользуется быстрой командой `{{.Command}}`, чтобы принять приглашение.\n\n```\n{{.Invitation}}\n```\n\n**Убедитесь, что безопасное соединение может получить доступ к вашему экземпляру Mattermost через** {{.SiteURL}}"
+  },
+  {
+    "id": "api.command_share.desc",
+    "translation": "Предоставляет общий доступ к текущему каналу внешнему экземпляру Mattermost."
+  },
+  {
+    "id": "api.command_share.invite_remote.help",
+    "translation": "Приглашает внешний экземпляр Mattermost в текущий общий канал"
+  },
+  {
+    "id": "api.command_share.service_disabled",
+    "translation": "Служба общих каналов отключена."
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[только для чтения] - 'Y' или 'N'. По умолчанию 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Невозможно обработать запрос. Тело запроса содержит слишком много значений или слишком глубокую вложенность."
+  },
+  {
+    "id": "api.custom_profile_attributes.invalid_field_patch",
+    "translation": "недопустимое изменение поля атрибута пользователя"
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Невозможно сохранить черновик в удалённом канале."
+  },
+  {
+    "id": "api.emoji.create.other_user.app_error",
+    "translation": "Неверный идентификатор пользователя."
+  },
+  {
+    "id": "api.file.test_connection_email_settings_nil.app_error",
+    "translation": "В настройках электронной почты есть незаданные значения."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "Для типа задания, которое вы пытаетесь получить, не определены разрешения."
+  },
+  {
+    "id": "api.license.request-trial.can-start-trial.not-allowed",
+    "translation": "Не удалось применить новую пробную лицензию, так как в вашем рабочем пространстве уже применялась пробная лицензия. Если вы хотите продлить пробный период, [свяжитесь с нашим отделом продаж](https://mattermost.com/contact-us/)."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Не удалось получить пробную лицензию. Повторите попытку или напишите по адресу support@mattermost.com."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Добавление ключей доступа не включено."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Ключи доступа не включены."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Для ключей доступа требуется лицензия Mattermost Enterprise или выше."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Вход с помощью ключа доступа отключён на этом сервере."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Ключи доступа недоступны при текущем URL сайта этого сервера."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Невозможно отправить сообщение в удалённый канал."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Невозможно удалить сообщение в удалённом канале."
+  },
+  {
+    "id": "api.post.disabled_all",
+    "translation": "Уведомления @all отключены в каналах, где число пользователей превышает {{.Users}}. Для получения дополнительной информации обратитесь к системному администратору."
+  },
+  {
+    "id": "api.post.disabled_channel",
+    "translation": "Уведомления @channel отключены в каналах, где число пользователей превышает {{.Users}}. Для получения дополнительной информации обратитесь к системному администратору."
+  },
+  {
+    "id": "api.post.disabled_here",
+    "translation": "Уведомления @here отключены в каналах, где число пользователей превышает {{.Users}}. Для получения дополнительной информации обратитесь к системному администратору."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Невозможно обновить сообщение в удалённом канале."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Невозможно обновить сообщение в удалённом канале."
+  },
+  {
+    "id": "api.post.update_post.permissions_time_limit.app_error",
+    "translation": "Сообщение можно редактировать только в течение {{.timeLimit}} сек. Подробности уточните у системного администратора."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Ваша лицензия не поддерживает удаление схем разрешений."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Ваша лицензия не поддерживает обновление схем разрешений."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Эта команда управляется группами. Этот пользователь не состоит ни в одной группе, синхронизированной с этой командой."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Неверное имя драйвера в настройках файлов. Допустимые значения: 'local' или 'amazons3'."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Невозможно пригласить гостей в этот канал, так как доступ к нему ограничен на основе атрибутов пользователей."
+  },
+  {
+    "id": "api.team.is_team_creation_allowed.disabled.app_error",
+    "translation": "Создание команд отключено. Подробности уточните у системного администратора."
+  },
+  {
+    "id": "api.team.is_team_creation_allowed.domain.app_error",
+    "translation": "Невозможно добавить пользователя, так как домен, связанный с учетной записью, не разрешён. Для получения подробностей обратитесь к системному администратору."
+  },
+  {
+    "id": "api.team.join_user_to_team.allowed_domains.app_error",
+    "translation": "Невозможно добавить пользователя, так как домен, связанный с учетной записью, не разрешён. Для получения подробностей обратитесь к системному администратору."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Недопустимое обновление участника команды: гостя нельзя сделать участником или администратором команды. Сначала повысьте его до пользователя."
+  },
+  {
+    "id": "api.templates.cloud_welcome_email.add_apps_sub_info",
+    "translation": "Упростите свою работу с помощью таких инструментов, как GitHub, Jira и Zoom. Ознакомьтесь со всеми интеграциями в нашем"
+  },
+  {
+    "id": "api.templates.license_up_for_renewal_title",
+    "translation": "Пора продлить вашу лицензию Mattermost"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "Ключ доступа с названием \"{{ .PasskeyName }}\" был добавлен в вашу учетную запись на {{ .SiteURL }}. Если вы его не добавляли, войдите в систему, удалите его в разделе Профиль > Безопасность и обратитесь к системному администратору."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "В вашу учетную запись добавлен ключ доступа"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] В вашу учетную запись добавлен ключ доступа"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "Ключ доступа с названием \"{{ .PasskeyName }}\" был удалён из вашей учетной записи на {{ .SiteURL }}. Если вы его не удаляли, войдите в систему, проверьте свои ключи доступа в разделе Профиль > Безопасность и обратитесь к системному администратору."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "Системный администратор удалил ключ доступа с названием \"{{ .PasskeyName }}\" из вашей учетной записи на {{ .SiteURL }}. Вы больше не можете входить с его помощью. Если у вас есть вопросы, обратитесь к системному администратору."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Ключ доступа удалён из вашей учетной записи"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Ключ доступа удалён из вашей учетной записи"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Этот сервер не разрешает открытую регистрацию. Чтобы получить приглашение, обратитесь к администратору."
+  },
+  {
+    "id": "api.user.create_user.signup_link_invalid.app_error",
+    "translation": "Ссылка для регистрации, похоже, неверна."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Невозможно преобразовать пользователя в гостя, так как он уже является гостем."
+  },
+  {
+    "id": "api.user.get_authorization_code.endpoint.app_error",
+    "translation": "Ошибка получения конечной точки из Discovery Document."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Не удалось войти, так как ваша учетная запись деактивирована. Обратитесь к администратору."
+  },
+  {
+    "id": "api.user.login.remote_users.login.error",
+    "translation": "Не удалось войти, так как удалённым пользователям вход запрещён."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Невозможно преобразовать гостя в обычного пользователя, так как он не является гостем."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Сервер завершает работу и не принимает новые подключения WebSocket."
+  },
+  {
+    "id": "api.webhook.create_outgoing.permissions.app_error",
+    "translation": "Недостаточно разрешений для создания исходящего вебхука."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Недопустимый идентификатор ресурса для проверки доступа."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "Запрос на проверку контроля доступа должен содержать хотя бы одну проверку."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Слишком много проверок в одном запросе контроля доступа; ограничение — {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "Запрос на проверку контроля доступа недопустим."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Ошибка получения общих команд для канала."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Невозможно создать участие в команде по умолчанию, так как оно уже существует."
+  },
+  {
+    "id": "app.custom_profile_attributes.property_field_conversion.app_error",
+    "translation": "Невозможно преобразовать поле свойства в поле атрибута пользователя"
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Не удалось выполнить поиск рецензентов из числа системных администраторов."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Не удалось выполнить поиск рецензентов из числа администраторов команды."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Не удалось выполнить поиск рецензентов команды."
+  },
+  {
+    "id": "app.import.import_team.scheme_deleted.error",
+    "translation": "Невозможно назначить команде удалённую схему."
+  },
+  {
+    "id": "app.import.validate_team_import_data.name_reserved.error",
+    "translation": "Имя команды содержит зарезервированные слова."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "Отсутствует обязательное свойство пользователя: 'username'."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Не удалось получить все задания по типу и статусу."
+  },
+  {
+    "id": "app.notification.subject.direct.full",
+    "translation": "[{{.SiteName}}] Новое личное сообщение от {{.SenderDisplayName}} {{.Day}} {{.Month}}, {{.Year}}"
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Не удалось построить визуальное AST из выражения."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Не удалось инициализировать преобразователь атрибутов для сохранения политики."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Не удалось инициализировать преобразователь атрибутов для симуляции политики."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Этот ключ доступа уже зарегистрирован для учётной записи на этом сервере."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Не удалось начать вход с помощью ключа доступа."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Не удалось начать регистрацию ключа доступа."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Не удалось начать проверку ключа доступа."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "Срок действия этого запроса ключа доступа истёк, или запрос больше недействителен. Начните заново."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "Этот запрос ключа доступа больше недействителен. Начните заново."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Не удалось войти с помощью этого ключа доступа. Войдите другим способом и проверьте свои ключи доступа в разделе «Профиль > Безопасность»."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Не удалось загрузить сведения о том, у каких пользователей есть ключ доступа."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Не удалось удалить ключ доступа."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Не удалось завершить вход с помощью ключа доступа."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Не удалось завершить регистрацию ключа доступа."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Не удалось завершить проверку ключа доступа."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Не удалось загрузить ваши ключи доступа."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "Не удалось проверить ключ доступа. Повторите попытку."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "Вы достигли максимального количества ключей доступа. Удалите один из них, чтобы добавить новый."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "Название ключа доступа слишком длинное."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "У вас ещё нет ключа доступа для этой учётной записи."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Ключ доступа не найден."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "Чтобы добавить ключ доступа, сначала выйдите и снова войдите, а затем повторите попытку."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Не удалось переименовать ключ доступа."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "Ключ доступа удалён, но из некоторых начатых с его помощью сеансов не удалось выйти. Проверьте активные сеансы в разделе «Профиль > Безопасность»."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Не удалось сохранить ключ доступа."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Не удалось начать регистрацию ключа доступа."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Ключи доступа недоступны на этом сервере."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Этот ключ доступа не зарегистрирован на этом сервере."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Не удалось завершить вход с помощью ключа доступа."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "Для этой учётной записи нельзя добавить ключи доступа."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Не удалось выполнить оценку политики контроля доступа."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Не удалось получить сообщение, так как оно выходит за пределы лимита облачного тарифа."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Не удалось разобрать версию предустановленного плагина."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Нельзя отвязать это поле, так как его шаблон маскирует значения вариантов. Сначала отключите маскирование в шаблоне."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Экспорт охвата ключами доступа готов. Файл CSV прикреплён ниже."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Вы запустили экспорт охвата ключами доступа по всем пользователям, которые могут добавить ключ доступа для входа. Когда экспорт завершится, файл CSV будет отправлен вам в этом личном сообщении."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "Произошла ошибка при поиске сеансов, начатых с помощью ключа доступа."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Не удалось выйти из сеансов, начатых с помощью ключа доступа (всего: {{.Count}})."
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "Не удалось получить известных пользователей из базы данных."
+  },
+  {
+    "id": "app.user.update_active.user_limit.exceeded",
+    "translation": "Невозможно активировать пользователя. На сервере превышен безопасный лимит пользователей. ERROR_SAFETY_LIMITS_EXCEEDED."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Не удалось преобразовать значение {{.Value}} в int64."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "Не удалось настроить клиент {{.Backend}}."
+  },
+  {
+    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
+    "translation": "Не удалось создать шаблон {{.Backend}} для сообщений. Убедитесь, что на каждом узле {{.Backend}} установлен необходимый плагин \"analysis-icu\", затем перезапустите {{.Backend}}."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Рабочему процессу индексирования не удалось инициализировать обработчик пакетной записи."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "Не удалось получить из базы данных самый старый объект (пользователя, канал или сообщение)."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} не запущен."
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Не удалось добавить поля поиска упоминаний в существующие индексы сообщений {{.Backend}}. Убедитесь, что каждый индекс сообщений допускает обновление сопоставлений полей, затем перезапустите Mattermost. Если в ошибке указан конфликт сопоставлений, удалите индексы сообщений в кластере {{.Backend}}, перезапустите Mattermost и перестройте их с помощью кнопки «Индексировать сейчас» в Системной консоли."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP отключён, или лицензия не поддерживает AD/LDAP."
+  },
+  {
+    "id": "ent.migration.migratetoldap.duplicate_field",
+    "translation": "Не удалось перенести пользователей AD/LDAP по указанному полю. Обнаружена повторяющаяся запись. Удалите все дубликаты и повторите попытку."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Невозможно обработать импорт: файл не существует."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Не удалось проверить подпись идентификатора триггера для интерактивного диалога."
+  },
+  {
+    "id": "model.bot.is_valid.user_id.app_error",
+    "translation": "Неверный идентификатор пользователя."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Скрыть из списка каналов можно только открытые или частные каналы."
+  },
+  {
+    "id": "model.channel_member.is_valid.unread_level.app_error",
+    "translation": "Недопустимый уровень отметки непрочитанного."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "Параметр CollapsedThreads должен иметь значение \"disabled\", \"default_on\" или \"default_off\"."
+  },
+  {
+    "id": "model.config.is_valid.display.custom_url_schemes.app_error",
+    "translation": "Пользовательская схема URL {{.Scheme}} недопустима. Пользовательские схемы URL должны начинаться с буквы и содержать только буквы, цифры, знак плюса (+), точку (.) и дефис (-)."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "Недопустимое имя драйвера в настройках файлов. Должно быть 'local', 'amazons3' или 'azureblob'."
+  },
+  {
+    "id": "model.config.is_valid.file_salt.app_error",
+    "translation": "Недопустимая соль публичных ссылок в настройках файлов. Должна содержать не менее 32 символов."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "Недопустимый тип прокси-сервера изображений. Должен быть 'local'."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Недопустимый адрес прослушивания в настройках сервиса. Должен быть задан."
+  },
+  {
+    "id": "model.config.is_valid.login_attempts.app_error",
+    "translation": "Недопустимое максимальное количество попыток входа в настройках сервиса. Должно быть положительным числом."
+  },
+  {
+    "id": "model.config.is_valid.max_notify_per_channel.app_error",
+    "translation": "Недопустимое максимальное количество уведомлений на канал в настройках команды. Должно быть положительным числом."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "Параметр экспорта сообщений GlobalRelaySettings.CustomerType должен иметь одно из значений: 'A9', 'A10' или 'CUSTOM'."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "Параметр PasskeyEnrollmentPrompt должен иметь значение \"after_login\" или \"never\"."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Недопустимое общее количество постоянных уведомлений на одно сообщение. Должно быть положительным числом."
+  },
+  {
+    "id": "model.config.is_valid.rate_mem.app_error",
+    "translation": "Недопустимый размер хранилища в памяти в настройках ограничения скорости. Должен быть положительным числом."
+  },
+  {
+    "id": "model.config.is_valid.site_url.app_error",
+    "translation": "«Адрес сайта» должен быть допустимым URL-адресом и начинаться с http:// или https://."
+  },
+  {
+    "id": "model.config.is_valid.sql_data_src.app_error",
+    "translation": "Недопустимый источник данных в настройках SQL. Должен быть задан."
+  },
+  {
+    "id": "model.config.is_valid.sql_driver.app_error",
+    "translation": "Недопустимое имя драйвера в настройках SQL. Должно быть 'postgres'."
+  },
+  {
+    "id": "model.config.is_valid.sql_idle.app_error",
+    "translation": "Недопустимое максимальное количество неактивных соединений в настройках SQL. Должно быть положительным числом."
+  },
+  {
+    "id": "model.config.is_valid.sql_max_conn.app_error",
+    "translation": "Недопустимое максимальное количество открытых соединений в настройках SQL. Должно быть положительным числом."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Тёмная тема по умолчанию должна быть \"indigo\" или \"onyx\"."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Светлая тема по умолчанию должна быть \"denim\", \"sapphire\" или \"quartz\"."
+  },
+  {
+    "id": "model.config.is_valid.websocket_url.app_error",
+    "translation": "URL WebSocket должен быть допустимым URL-адресом и начинаться с ws:// или wss://."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "У ключа доступа должно быть указано время создания."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "У ключа доступа недопустимый идентификатор учётных данных."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "Недопустимый идентификатор ключа доступа."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Название ключа доступа должно содержать от 1 до 64 символов."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "У ключа доступа должен быть открытый ключ."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "У ключа доступа недопустимый дескриптор пользователя."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "Недопустимый идентификатор пользователя ключа доступа."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Недопустимый ключ: его длина должна быть больше {{.Min}} и не более {{.Max}} символов."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "Недопустимый идентификатор плагина: его длина должна быть больше {{.Min}} и не более {{.Max}} символов."
+  },
+  {
+    "id": "model.user.is_valid.auth_data_type.app_error",
+    "translation": "Недопустимый пользователь: данные аутентификации можно задать, только если пользователь проходит аутентификацию через внешнюю службу, а не по адресу электронной почты и паролю."
+  },
+  {
+    "id": "model.user.is_valid.username.app_error",
+    "translation": "Имя пользователя должно начинаться с буквы и содержать от 3 до 22 символов в нижнем регистре: цифры, буквы и символы \".\", \"-\" и \"_\"."
+  },
+  {
+    "id": "store.sql_channel.save.archived_channel.app_error",
+    "translation": "Нельзя изменить архивированный канал."
+  },
+  {
+    "id": "store.sql_user.get_for_login.app_error",
+    "translation": "Не удалось найти учётную запись, соответствующую вашим учётным данным. Для вступления в эту команду может потребоваться приглашение от её владельца."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "Версия 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.windows",
+    "translation": "Windows 11+"
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Не удалось разобрать тип медиаданных для входящего вебхука {{.hook_id}}."
   }
 ]

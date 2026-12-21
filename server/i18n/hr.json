@@ -3053,7 +3053,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "Ova licenca podržava samo {{.Users}} korisnika, a tvoj sustav ima {{.Count}} jedinstvenih korisnika. Jedinstveni korisnici broje se prema e-mail adresi. Ukupan broj korisnika možeš vidjeti u Izvješća web-mjesta -> Prikaži statistiku."
+    "translation": "Ova licenca podržava samo {{.Users}} korisnika, a tvoj sustav ima {{.Count}} jedinstvenih korisnika. Jedinstveni korisnici broje se prema e-mail adresi. Ukupan broj korisnika možeš vidjeti u odjeljku Konzola sustava > Izvještavanje > Statistika sustava."
   },
   {
     "id": "api.license.add_license.wrong_environment_production.app_error",
@@ -4553,7 +4553,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "Tvom računu na {{ .SiteURL }} dodan je osobni token za pristup. Takvi tokeni mogu se koristiti za pristup {{.SiteName}} s tvojim računom."
+    "translation": "Tvom računu na {{ .SiteURL }} dodan je osobni token za pristup. Može se koristiti za pristup {{.SiteName}} s tvojim računom."
   },
   {
     "id": "api.templates.user_access_token_body.title",
@@ -5465,7 +5465,11 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} je deaktiviran/a. Upravljao/la je sljedećim računima botova koji su sada isključeni.\n\n{{.BotNames}}{{else}}{{.UserName}} je deaktiviran/a. Upravljao/la je s {{.NumBots}} računa botova koji su sada isključeni, uključujući sljedeće:\n\n{{.BotNames}}{{end}}Vlasništvo nad svakim botom možeš preuzeti tako da ga uključiš pod **Integracije > Računi botova** i stvoriš nove tokene za bota.\n\nZa više informacija pogledaj našu [dokumentaciju](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} je deaktiviran/a. Upravljao/la je sljedećim računima botova koji su i dalje uključeni.\n\n{{.BotNames}}\n{{else}}{{.UserName}} je deaktiviran/a. Upravljao/la je s {{.NumBots}} računa botova koji su i dalje uključeni, uključujući sljedeće:\n\n{{.BotNames}}{{end}}Toplo preporučujemo da preuzmeš vlasništvo nad svakim botom tako da ga ponovno uključiš pod **Integracije > Računi botova** i stvoriš nove tokene za bota.\n\nZa više informacija pogledaj našu [dokumentaciju](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nAko želiš da se računi botova automatski isključe nakon deaktivacije vlasnika, postavi „Isključi račune botova kad je vlasnik deaktiviran” u **Konzola sustava > Integracije > Računi botova** na true.{{end}}"
+    "translation": {
+      "one": "{{if .disableBotsSetting}}{{.UserName}} je deaktiviran/a. Upravljao/la je s {{.NumBots}} računom bota koji je sada isključen, uključujući sljedeće:\n\n{{.BotNames}}Vlasništvo nad svakim botom možeš preuzeti tako da ga uključiš pod **Integracije > Računi botova** i stvoriš nove tokene za bota.\n\nZa više informacija pogledaj našu [dokumentaciju](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} je deaktiviran/a. Upravljao/la je s {{.NumBots}} računom bota koji je i dalje uključen, uključujući sljedeće:\n\n{{.BotNames}}\nToplo preporučujemo da preuzmeš vlasništvo nad svakim botom tako da ga ponovno uključiš pod **Integracije > Računi botova** i stvoriš nove tokene za bota.\n\nZa više informacija pogledaj našu [dokumentaciju](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nAko želiš da se računi botova automatski isključe nakon deaktivacije vlasnika, postavi „Isključi račune botova kad je vlasnik deaktiviran” u **Konzola sustava > Integracije > Računi botova** na true.{{end}}",
+      "few": "{{if .disableBotsSetting}}{{.UserName}} je deaktiviran/a. Upravljao/la je s {{.NumBots}} računa botova koji su sada isključeni, uključujući sljedeće:\n\n{{.BotNames}}Vlasništvo nad svakim botom možeš preuzeti tako da ga uključiš pod **Integracije > Računi botova** i stvoriš nove tokene za bota.\n\nZa više informacija pogledaj našu [dokumentaciju](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} je deaktiviran/a. Upravljao/la je s {{.NumBots}} računa botova koji su i dalje uključeni, uključujući sljedeće:\n\n{{.BotNames}}\nToplo preporučujemo da preuzmeš vlasništvo nad svakim botom tako da ga ponovno uključiš pod **Integracije > Računi botova** i stvoriš nove tokene za bota.\n\nZa više informacija pogledaj našu [dokumentaciju](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nAko želiš da se računi botova automatski isključe nakon deaktivacije vlasnika, postavi „Isključi račune botova kad je vlasnik deaktiviran” u **Konzola sustava > Integracije > Računi botova** na true.{{end}}",
+      "other": "{{if .disableBotsSetting}}{{.UserName}} je deaktiviran/a. Upravljao/la je s {{.NumBots}} računa botova koji su sada isključeni, uključujući sljedeće:\n\n{{.BotNames}}Vlasništvo nad svakim botom možeš preuzeti tako da ga uključiš pod **Integracije > Računi botova** i stvoriš nove tokene za bota.\n\nZa više informacija pogledaj našu [dokumentaciju](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} je deaktiviran/a. Upravljao/la je s {{.NumBots}} računa botova koji su i dalje uključeni, uključujući sljedeće:\n\n{{.BotNames}}\nToplo preporučujemo da preuzmeš vlasništvo nad svakim botom tako da ga ponovno uključiš pod **Integracije > Računi botova** i stvoriš nove tokene za bota.\n\nZa više informacija pogledaj našu [dokumentaciju](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nAko želiš da se računi botova automatski isključe nakon deaktivacije vlasnika, postavi „Isključi račune botova kad je vlasnik deaktiviran” u **Konzola sustava > Integracije > Računi botova** na true.{{end}}"
+    }
   },
   {
     "id": "app.bot.get_system_bot.empty_admin_list.app_error",
@@ -14244,10 +14248,6 @@
     "translation": "Nije moguće poslati e-mail za resetiranje lozinke jer e-pošta nije konfigurirana na ovom serveru. Obrati se administratoru sustava."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Previše resursa u jednoj procjeni kontrole pristupa; ograničenje je {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "Provjera najnovijeg Mattermost izdanja je isključena. Uključi postavku „Provjeravaj sigurnosna ažuriranja i nova izdanja” da je omogućiš."
   },
@@ -16041,7 +16041,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Radnje pristupa kanalu u pravilu dozvola mogu se odnositi samo na ulogu Korisnik sustava, Gost sustava, Administrator sustava ili Računi botova."
+    "translation": "Radnje pristupa kanalu u pravilu dozvola mogu se odnositi samo na ulogu Članovi, Gosti, Administratori sustava ili Računi botova."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16473,7 +16473,11 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "Pohranjene vrijednosti već krše ovo pravilo (broj: {{.Count}}, primjeri: {{.Examples}}). Najprije promijeni te vrijednosti."
+    "translation": {
+      "one": "{{.Count}} pohranjena vrijednost već krši ovo pravilo ({{.Examples}}). Najprije to promijeni.",
+      "few": "{{.Count}} pohranjene vrijednosti već krše ovo pravilo, na primjer na {{.Examples}}. Najprije promijeni te vrijednosti.",
+      "other": "{{.Count}} pohranjenih vrijednosti već krši ovo pravilo, na primjer na {{.Examples}}. Najprije promijeni te vrijednosti."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16485,7 +16489,11 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "Neke vrijednosti navode izbrisanu opciju (broj: {{.Count}}, primjeri: {{.Examples}}). Ispravi ih ili očisti prije zaključavanja polja."
+    "translation": {
+      "one": "{{.Count}} vrijednost navodi izbrisanu opciju ({{.Examples}}). Ispravi ili očisti to prije zaključavanja polja.",
+      "few": "{{.Count}} vrijednosti navode izbrisanu opciju, na primjer na {{.Examples}}. Ispravi ih ili očisti prije zaključavanja polja.",
+      "other": "{{.Count}} vrijednosti navodi izbrisanu opciju, na primjer na {{.Examples}}. Ispravi ih ili očisti prije zaključavanja polja."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16501,7 +16509,11 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Promjena ovih rangova stavila bi pohranjene vrijednosti izvan ograničenja (broj: {{.Count}}, primjeri: {{.Examples}}). Najprije promijeni te vrijednosti."
+    "translation": {
+      "one": "Promjena ovih rangova stavila bi {{.Count}} pohranjenu vrijednost izvan ograničenja ({{.Examples}}). Najprije to promijeni.",
+      "few": "Promjena ovih rangova stavila bi {{.Count}} pohranjene vrijednosti izvan ograničenja, na primjer na {{.Examples}}. Najprije promijeni te vrijednosti.",
+      "other": "Promjena ovih rangova stavila bi {{.Count}} pohranjenih vrijednosti izvan ograničenja, na primjer na {{.Examples}}. Najprije promijeni te vrijednosti."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16509,7 +16521,11 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "Podređene vrijednosti bile bi nakon ove promjene izvan ograničenja (broj: {{.Count}}, primjeri: {{.Examples}}). Najprije promijeni te vrijednosti."
+    "translation": {
+      "one": "{{.Count}} podređena vrijednost bila bi nakon ove promjene izvan ograničenja ({{.Examples}}). Najprije to promijeni.",
+      "few": "{{.Count}} podređene vrijednosti bile bi nakon ove promjene izvan ograničenja, na primjer na {{.Examples}}. Najprije promijeni te vrijednosti.",
+      "other": "{{.Count}} podređenih vrijednosti bilo bi nakon ove promjene izvan ograničenja, na primjer na {{.Examples}}. Najprije promijeni te vrijednosti."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16557,7 +16573,11 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Nije moguće opozvati sesije s ograničenim opsegom (broj: {{.Count}})."
+    "translation": {
+      "one": "Nije moguće opozvati {{.Count}} sesiju s ograničenim opsegom.",
+      "few": "Nije moguće opozvati {{.Count}} sesije s ograničenim opsegom.",
+      "other": "Nije moguće opozvati {{.Count}} sesija s ograničenim opsegom."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16634,5 +16654,489 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Nije moguće ažurirati objavu jer objava nije navedena."
+  },
+  {
+    "id": "api.acknowledgement.save.archived_channel.app_error",
+    "translation": "Ne možeš spremiti potvrdu u arhiviranom kanalu."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Nije moguće dodati korisnika u ovu vrstu kanala."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Nije moguće ukloniti korisnika iz ove vrste kanala."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Nije moguće pokrenuti naredbu u arhiviranom kanalu."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Greška pri dohvaćanju trenutačnog kanala."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Greška pri dohvaćanju trenutačnog kanala."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Greška pri ažuriranju trenutačnog kanala."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Generiraj poveznicu za preuzimanje izvoza."
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Greška pri dohvaćanju trenutačnog kanala."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Ovim kanalom upravljaju grupe. Ovaj korisnik nije član nijedne grupe sinkronizirane s ovim kanalom."
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' ili 'N'. Zadano je 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Nije moguće obraditi zahtjev. Tijelo zahtjeva sadrži previše vrijednosti ili ih preduboko ugnježđuje."
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Nije moguće spremiti skicu u arhivirani kanal."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "Vrsta zadatka koji pokušavaš dohvatiti nema definirane dozvole."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Nije moguće dobiti probnu licencu. Pokušaj ponovo ili se obrati na support@mattermost.com."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Dodavanje pristupnih ključeva nije uključeno."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Pristupni ključevi nisu uključeni."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Pristupni ključevi zahtijevaju licencu Enterprise ili višu."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Prijava pristupnim ključem isključena je na ovom serveru."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Pristupni ključevi nisu dostupni s URL-om stranice ovog servera."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Nije moguće objavljivati u arhiviranom kanalu."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Nije moguće izbrisati objavu u arhiviranom kanalu."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Nije moguće ažurirati objavu u arhiviranom kanalu."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Nije moguće ažurirati objavu u arhiviranom kanalu."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Tvoja licenca ne podržava brisanje shema dozvola."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Tvoja licenca ne podržava ažuriranje shema dozvola."
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "Nije moguće pozvati udaljeni radni prostor u kanal."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Ovim timom upravljaju grupe. Ovaj korisnik nije član nijedne grupe sinkronizirane s ovim timom."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Nevaljano ime upravljačkog programa u postavkama datoteka. Mora biti 'local' ili 'amazons3'."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Nije moguće pozvati goste u ovaj kanal jer ima ograničenja pristupa temeljena na korisničkim atributima."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Neispravno ažuriranje člana tima: gost ne može postati član tima ili administrator tima. Najprije ga promakni u korisnika."
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "Pristupni ključ pod imenom „{{ .PasskeyName }}” dodan je tvom računu na {{ .SiteURL }}. Ako ga nisi dodao/la ti, prijavi se, ukloni ga u odjeljku Profil > Sigurnost i obrati se administratoru sustava."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "Tvom računu dodan je pristupni ključ"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] Tvom računu dodan je pristupni ključ"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "Pristupni ključ pod imenom „{{ .PasskeyName }}” uklonjen je s tvog računa na {{ .SiteURL }}. Ako ga nisi uklonio/la ti, prijavi se, provjeri svoje pristupne ključeve u odjeljku Profil > Sigurnost i obrati se administratoru sustava."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "Administrator sustava uklonio je pristupni ključ pod imenom „{{ .PasskeyName }}” s tvog računa na {{ .SiteURL }}. Više se ne možeš prijaviti njime. Ako imaš pitanja, obrati se administratoru sustava."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "S tvog računa uklonjen je pristupni ključ"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] S tvog računa uklonjen je pristupni ključ"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Ovaj server ne dopušta otvorenu registraciju. Za pozivnicu se obrati svom administratoru."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Nije moguće pretvoriti korisnika u gosta jer je već gost."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Prijava nije uspjela jer je tvoj račun deaktiviran. Obrati se administratoru."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Nije moguće pretvoriti gosta u običnog korisnika jer nije gost."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Server se gasi i ne prihvaća nove WebSocket veze."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Neispravan identifikator resursa za procjenu pristupa."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "Zahtjev za procjene kontrole pristupa mora sadržavati barem jednu procjenu."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Previše procjena u jednom zahtjevu kontrole pristupa; ograničenje je {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "Zahtjev za procjene kontrole pristupa nije valjan."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Greška pri dohvaćanju zajedničkih timova za kanal."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Nije moguće stvoriti zadano članstvo u timu jer već postoji."
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Pretraživanje pregledavatelja administratora sustava nije uspjelo."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Pretraživanje pregledavatelja administratora tima nije uspjelo."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Pretraživanje pregledavatelja tima nije uspjelo."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Nije moguće dohvatiti sve zadatke prema vrsti i stanju."
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Nije moguće generirati vizualni AST iz izraza."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Nije moguće inicijalizirati razrješivač atributa za spremanje politike."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Nije moguće inicijalizirati razrješivač atributa za simulaciju politike."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Ovaj pristupni ključ već je registriran za račun na ovom serveru."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Nije moguće započeti prijavu pristupnim ključem."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Nije moguće započeti registraciju pristupnog ključa."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Nije moguće započeti provjeru pristupnog ključa."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "Ovaj zahtjev za pristupni ključ je istekao ili više nije valjan. Započni ponovno."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "Ovaj zahtjev za pristupni ključ više nije valjan. Započni ponovno."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Ovaj pristupni ključ nije bilo moguće upotrijebiti za prijavu. Prijavi se na drugi način i provjeri svoje pristupne ključeve pod Profil > Sigurnost."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Nije moguće učitati koji korisnici imaju pristupni ključ."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Nije moguće izbrisati pristupni ključ."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Nije moguće dovršiti prijavu pristupnim ključem."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Nije moguće dovršiti registraciju pristupnog ključa."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Nije moguće dovršiti provjeru pristupnog ključa."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Nije moguće učitati tvoje pristupne ključeve."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "Pristupni ključ nije bilo moguće provjeriti. Pokušaj ponovno."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "Dosegnut je najveći broj pristupnih ključeva. Za dodavanje novog najprije izbriši jedan od postojećih."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "Naziv pristupnog ključa je predugačak."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "Još nemaš pristupni ključ za ovaj račun."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Pristupni ključ nije pronađen."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "Za dodavanje pristupnog ključa najprije se odjavi i ponovno prijavi, a zatim pokušaj ponovno."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Nije moguće preimenovati pristupni ključ."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "Pristupni ključ je izbrisan, ali neke sesije koje je pokrenuo nije bilo moguće odjaviti. Provjeri svoje aktivne sesije pod Profil > Sigurnost."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Nije moguće spremiti pristupni ključ."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Nije moguće započeti registraciju pristupnog ključa."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Pristupni ključevi nisu dostupni na ovom serveru."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Ovaj pristupni ključ nije registriran na ovom serveru."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Nije moguće dovršiti prijavu pristupnim ključem."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "Ovaj račun ne može imati pristupne ključeve."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Procjena politike kontrole pristupa nije uspjela."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Nije moguće dohvatiti objavu jer je izvan ograničenja Cloud plana."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Nije moguće raščlaniti verziju unaprijed zapakiranog dodatka."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Nije moguće odspojiti ovo polje jer njegov predložak maskira vrijednosti opcija. Najprije ukloni maskiranje iz predloška."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Tvoj izvoz pokrivenosti pristupnim ključevima je spreman. CSV datoteka priložena je u nastavku."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Pokrenut je izvoz pokrivenosti pristupnim ključevima za sve korisnike koji bi mogli dodati pristupni ključ za prijavu. Kad izvoz bude dovršen, CSV datoteka bit će ti dostavljena u ovoj izravnoj poruci."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "Došlo je do greške pri traženju sesija pokrenutih pristupnim ključem."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Nije moguće odjaviti sesije pokrenute pristupnim ključem (broj: {{.Count}})."
+  },
+  {
+    "id": "app.team.get_by_scheme.app_error",
+    "translation": "Nije moguće dohvatiti timove za navedenu shemu."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Raščlanjivanje vrijednosti {{.Value}} u int64 nije uspjelo."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "Postavljanje klijenta za {{.Backend}} nije uspjelo."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Radni proces indeksiranja nije uspio inicijalizirati komponentu bulk processor."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "Najstariji entitet (korisnik, kanal ili objava) nije bilo moguće dohvatiti iz baze podataka."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} nije pokrenut."
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Dodavanje polja za pretraživanje spominjanja u postojeće {{.Backend}} indekse objava nije uspjelo. Provjeri prihvaća li svaki indeks objava ažuriranja mapiranja, a zatim ponovno pokreni Mattermost. Ako greška navodi sukob mapiranja, izbriši indekse objava na {{.Backend}} klasteru, ponovno pokreni Mattermost i ponovno ih izgradi pomoću opcije Indeksiraj sada u Konzoli sustava."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP je isključen ili licenca ne podržava AD/LDAP."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Nije moguće obraditi uvoz: datoteka ne postoji."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Provjera potpisa ID-a okidača za interaktivni dijalog nije uspjela."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Samo javni ili privatni kanali mogu se sakriti s popisa kanala."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "Postavka CollapsedThreads mora biti disabled, default_on ili default_off."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Neispravna adresa slušanja u postavkama usluge. Mora biti postavljena."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "Postavka PasskeyEnrollmentPrompt mora biti after_login ili never."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Neispravan ukupan broj trajnih obavijesti po objavi. Mora biti pozitivan broj."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Zadana tamna tema mora biti indigo ili onyx."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Zadana svijetla tema mora biti denim, sapphire ili quartz."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "Pristupni ključ mora imati vrijeme stvaranja."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "Pristupni ključ ima neispravan ID vjerodajnice."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "Neispravan ID pristupnog ključa."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Naziv pristupnog ključa mora imati od 1 do 64 znaka."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "Pristupni ključ mora imati javni ključ."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "Pristupni ključ ima neispravan identifikator korisnika (user handle)."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "Neispravan ID korisnika pristupnog ključa."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Neispravan ključ, mora imati više od {{.Min}} i najviše {{.Max}} znakova."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "Neispravan ID dodatka, mora imati više od {{.Min}} i najviše {{.Max}} znakova."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "Verzija 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.windows",
+    "translation": "Windows 11+"
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Raščlanjivanje vrste medija za dolazni webhook {{.hook_id}} nije uspjelo."
   }
 ]
