@@ -94,9 +94,9 @@ func createScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventCreateScheduledRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("scheduled_recap")
-	model.AddEventParameterToAuditRec(auditRec, "title", recap.Title)
-	model.AddEventParameterToAuditRec(auditRec, "agent_id", recap.AgentId)
-	model.AddEventParameterToAuditRec(auditRec, "channel_mode", recap.ChannelMode)
+	auditRec.AddEventParameter("title", recap.Title)
+	auditRec.AddEventParameter("agent_id", recap.AgentId)
+	auditRec.AddEventParameter("channel_mode", recap.ChannelMode)
 
 	savedRecap, err := c.App.CreateScheduledRecap(c.AppContext, &recap)
 	if err != nil {
@@ -127,7 +127,7 @@ func getScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventGetScheduledRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("scheduled_recap")
-	model.AddEventParameterToAuditRec(auditRec, "scheduled_recap_id", c.Params.ScheduledRecapId)
+	auditRec.AddEventParameter("scheduled_recap_id", c.Params.ScheduledRecapId)
 
 	recap := requireScheduledRecapOwnership(c)
 	if c.Err != nil {
@@ -150,8 +150,8 @@ func getScheduledRecaps(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventGetScheduledRecaps, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelAPI)
-	model.AddEventParameterToAuditRec(auditRec, "page", c.Params.Page)
-	model.AddEventParameterToAuditRec(auditRec, "per_page", c.Params.PerPage)
+	auditRec.AddEventParameter("page", c.Params.Page)
+	auditRec.AddEventParameter("per_page", c.Params.PerPage)
 
 	recaps, err := c.App.GetScheduledRecapsForUser(c.AppContext, c.Params.Page, c.Params.PerPage)
 	if err != nil {
@@ -212,7 +212,7 @@ func updateScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventUpdateScheduledRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("scheduled_recap")
-	model.AddEventParameterToAuditRec(auditRec, "scheduled_recap_id", c.Params.ScheduledRecapId)
+	auditRec.AddEventParameter("scheduled_recap_id", c.Params.ScheduledRecapId)
 	auditRec.AddEventPriorState(existingRecap)
 
 	updatedRecap, err := c.App.UpdateScheduledRecap(c.AppContext, &recap)
@@ -248,7 +248,7 @@ func deleteScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventDeleteScheduledRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("scheduled_recap")
-	model.AddEventParameterToAuditRec(auditRec, "scheduled_recap_id", c.Params.ScheduledRecapId)
+	auditRec.AddEventParameter("scheduled_recap_id", c.Params.ScheduledRecapId)
 	auditRec.AddEventPriorState(existingRecap)
 
 	if err := c.App.DeleteScheduledRecap(c.AppContext, c.Params.ScheduledRecapId); err != nil {
@@ -279,7 +279,7 @@ func pauseScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventPauseScheduledRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("scheduled_recap")
-	model.AddEventParameterToAuditRec(auditRec, "scheduled_recap_id", c.Params.ScheduledRecapId)
+	auditRec.AddEventParameter("scheduled_recap_id", c.Params.ScheduledRecapId)
 	auditRec.AddEventPriorState(existingRecap)
 
 	pausedRecap, err := c.App.PauseScheduledRecap(c.AppContext, c.Params.ScheduledRecapId)
@@ -315,7 +315,7 @@ func resumeScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventResumeScheduledRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("scheduled_recap")
-	model.AddEventParameterToAuditRec(auditRec, "scheduled_recap_id", c.Params.ScheduledRecapId)
+	auditRec.AddEventParameter("scheduled_recap_id", c.Params.ScheduledRecapId)
 	auditRec.AddEventPriorState(existingRecap)
 
 	resumedRecap, err := c.App.ResumeScheduledRecap(c.AppContext, c.Params.ScheduledRecapId)
