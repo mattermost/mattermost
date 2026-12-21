@@ -118,6 +118,7 @@ import PermissionSchemesSettings from './permission_schemes_settings';
 import {searchableStrings as PermissionSchemeSearchableStrings} from './permission_schemes_settings/permission_schemes_settings';
 import PermissionSystemSchemeSettings from './permission_schemes_settings/permission_system_scheme_settings';
 import PermissionTeamSchemeSettings from './permission_schemes_settings/permission_team_scheme_settings';
+import PluginApprovals, {searchableStrings as pluginApprovalsSearchableStrings} from './plugin_approvals';
 import {searchableStrings as pluginManagementSearchableStrings} from './plugin_management/plugin_management';
 import PushNotificationsSettings, {searchableStrings as pushSearchableStrings} from './push_settings';
 import RevokeNonCompliantTokensButton from './revoke_non_compliant_tokens_button';
@@ -6277,6 +6278,16 @@ const AdminDefinition: AdminDefinitionType = {
                 schema: {
                     id: 'PluginManagementSettings',
                     component: PluginManagement,
+                },
+            },
+            plugin_approvals: {
+                url: 'plugins/approvals',
+                title: defineMessage({id: 'admin.plugins.approvals', defaultMessage: 'Plugin Approvals'}),
+                searchableStrings: pluginApprovalsSearchableStrings,
+                isDisabled: it.not(it.userHasWritePermissionOnResource('plugins')),
+                schema: {
+                    id: 'PluginApprovals',
+                    component: PluginApprovals,
                 },
             },
             custom: {

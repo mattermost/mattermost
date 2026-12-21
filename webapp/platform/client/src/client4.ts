@@ -115,6 +115,8 @@ import type {
     PluginManifest,
     PluginsResponse,
     PluginStatus,
+    PluginV2ApprovalStatus,
+    PluginV2ApproveRequest,
 } from '@mattermost/types/plugins';
 import type {Post, PostList, PostSearchResults, PostsUsageResponse, TeamsUsageResponse, PaginatedPostList, FilesUsageResponse, PostAcknowledgement, PostAnalytics, PostInfo, EntityCard} from '@mattermost/types/posts';
 import type {PreferenceType} from '@mattermost/types/preferences';
@@ -4572,6 +4574,28 @@ export default class Client4 {
         return this.doFetch<StatusOK>(
             `${this.getPluginRoute(pluginId)}/disable`,
             {method: 'post'},
+        );
+    };
+
+    getPluginV2Approvals = () => {
+        return this.doFetch<PluginV2ApprovalStatus[]>(
+            `${this.getPluginsRoute()}/v2/approvals`,
+            {method: 'get'},
+        );
+    };
+
+    approvePluginV2Permissions = (pluginId: string, request: PluginV2ApproveRequest) => {
+        return this.doFetch<PluginV2ApprovalStatus>(
+            `${this.getPluginRoute(pluginId)}/approvals`,
+            {method: 'post', body: JSON.stringify(request)},
+        );
+    };
+
+    revokePluginV2Permissions = (pluginId: string, permissionsSha256 = '') => {
+        const query = permissionsSha256 ? buildQueryString({permissions_sha256: permissionsSha256}) : '';
+        return this.doFetch<StatusOK>(
+            `${this.getPluginRoute(pluginId)}/approvals${query}`,
+            {method: 'delete'},
         );
     };
 
