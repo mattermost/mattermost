@@ -78,6 +78,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/platform/services/awsmeter"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/assets"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
@@ -129,6 +130,7 @@ type Server struct {
 	pluginV2Registry               registry.PluginRegistry
 	pluginV2RegistryCloser         io.Closer
 	pluginV2OperatorStore          gateway.OperatorBundleStore
+	pluginV2AssetStore             *assets.Store
 	pluginV2ScopedGateway          *contract.ScopedGateway
 	pluginV2ActorAuthority         *contract.ActorTokenAuthority
 	pluginV2KV                     contract.DurableKVService
