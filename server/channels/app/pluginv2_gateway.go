@@ -1860,7 +1860,7 @@ func (b *PluginV2GatewayBackend) FilesReadContent(ctx context.Context, pluginID 
 	return &gateway.V2FilesReadContentResponse{Data: data}, nil
 }
 
-func (b *PluginV2GatewayBackend) RegisterReplica(_ context.Context, pluginID string, req *gateway.V2RegisterReplicaRequest) (*gateway.V2RegisterReplicaResponse, error) {
+func (b *PluginV2GatewayBackend) RegisterReplica(ctx context.Context, pluginID string, req *gateway.V2RegisterReplicaRequest) (*gateway.V2RegisterReplicaResponse, error) {
 	if req == nil {
 		return &gateway.V2RegisterReplicaResponse{
 			Accepted:     false,
@@ -1911,6 +1911,9 @@ func (b *PluginV2GatewayBackend) RegisterReplica(_ context.Context, pluginID str
 		}
 	}
 
+	if b.app != nil && b.app.Srv() != nil {
+		b.app.Srv().activatePluginV2WebappAssetOnRegister(ctx, pluginID, req.Version)
+	}
 	return &gateway.V2RegisterReplicaResponse{
 		Accepted:       true,
 		IsolationLevel: string(grant.Manifest.IsolationLevel),
