@@ -82,6 +82,12 @@ type MetricsInterface interface {
 	IncrementSearchIndexJobDBRetries(entity string)
 	ObserveSearchIndexJobDuration(outcome string, elapsed float64)
 
+	IncrementPluginEventEmit(publisher string)
+	IncrementPluginEventDelivery(subscriber string)
+	IncrementPluginEventDrop(subscriber, event, reason string)
+	IncrementPluginEventTimeout(subscriber string)
+	IncrementPluginEventRefusal(limit string)
+
 	ObservePluginHookDuration(pluginID, hookName string, success bool, elapsed float64)
 	ObservePluginMultiHookIterationDuration(pluginID string, elapsed float64)
 	ObservePluginMultiHookDuration(elapsed float64)

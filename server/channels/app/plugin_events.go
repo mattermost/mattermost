@@ -6,22 +6,46 @@ package app
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/eventbus"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
+	"github.com/mattermost/mattermost/server/v8/einterfaces"
 )
 
-func newEventBus(ch *Channels) (*eventbus.Bus, error) {
-	return eventbus.New(eventbus.Options{
+// newEventBus builds the server's event bus. Tests pass configure to override options such as
+// the limits or the clock.
+func newEventBus(ch *Channels, configure ...func(*eventbus.Options)) (*eventbus.Bus, error) {
+	opts := eventbus.Options{
 		Hooks:  &eventBusHooks{ch: ch},
 		Logger: ch.srv.Log(),
 		Enabled: func() bool {
 			return ch.cfgSvc.Config().FeatureFlags.PluginEventBus
 		},
-	})
+		CauseKey: func() []byte {
+			if key := ch.eventBusCauseKey.Load(); key != nil {
+				return *key
+			}
+			return nil
+		},
+		Settings: func() eventbus.Settings {
+			settings := ch.cfgSvc.Config().PluginSettings
+			return eventbus.Settings{
+				MaxQueueSize: model.SafeDereference(settings.EventBusMaxQueueSize),
+				MaxWorkers:   model.SafeDereference(settings.EventBusMaxWorkers),
+				RootRate:     float64(model.SafeDereference(settings.EventBusRootRate)),
+				RootBurst:    model.SafeDereference(settings.EventBusRootBurst),
+			}
+		},
+		Metrics: &eventBusMetrics{metrics: ch.srv.GetMetrics},
+	}
+	for _, fn := range configure {
+		fn(&opts)
+	}
+	return eventbus.New(opts)
 }
 
 // eventBusHooks reaches plugins on behalf of the event bus.
@@ -109,6 +133,58 @@ func (h *eventBusHooks) BotUserID(pluginID string) (string, error) {
 func (h *eventBusHooks) UserIsActive(userID string) bool {
 	user, err := h.ch.srv.Store().User().Get(request.EmptyContext(h.ch.srv.Log()), userID)
 	return err == nil && user.DeleteAt == 0
+}
+
+func (h *eventBusHooks) CanActOnBehalf(pluginID string) bool {
+	return slices.Contains(h.ch.cfgSvc.Config().PluginSettings.EventBusActOnBehalfPluginIds, pluginID)
+}
+
+func (h *eventBusHooks) AuditActOnBehalf(pluginID, event, userID, traceID string) {
+	rctx := request.EmptyContext(h.ch.srv.Log())
+	a := New(ServerConnector(h.ch))
+	rec := a.MakeAuditRecord(rctx, model.AuditEventPluginEventBusActOnBehalf, model.AuditStatusSuccess)
+	rec.EventData.Parameters = map[string]any{
+		"plugin_id": pluginID,
+		"event":     event,
+		"user_id":   userID,
+		"trace_id":  traceID,
+	}
+	a.LogAuditRec(rctx, rec, nil)
+}
+
+// eventBusMetrics reports to the server's metrics, which may not exist or may start later.
+type eventBusMetrics struct {
+	metrics func() einterfaces.MetricsInterface
+}
+
+func (m *eventBusMetrics) IncrementPluginEventEmit(publisher string) {
+	if mi := m.metrics(); mi != nil {
+		mi.IncrementPluginEventEmit(publisher)
+	}
+}
+
+func (m *eventBusMetrics) IncrementPluginEventDelivery(subscriber string) {
+	if mi := m.metrics(); mi != nil {
+		mi.IncrementPluginEventDelivery(subscriber)
+	}
+}
+
+func (m *eventBusMetrics) IncrementPluginEventDrop(subscriber, event, reason string) {
+	if mi := m.metrics(); mi != nil {
+		mi.IncrementPluginEventDrop(subscriber, event, reason)
+	}
+}
+
+func (m *eventBusMetrics) IncrementPluginEventTimeout(subscriber string) {
+	if mi := m.metrics(); mi != nil {
+		mi.IncrementPluginEventTimeout(subscriber)
+	}
+}
+
+func (m *eventBusMetrics) IncrementPluginEventRefusal(limit string) {
+	if mi := m.metrics(); mi != nil {
+		mi.IncrementPluginEventRefusal(limit)
+	}
 }
 
 func (api *PluginAPI) eventBus() *eventbus.Bus {
