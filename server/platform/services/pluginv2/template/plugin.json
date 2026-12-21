@@ -1,0 +1,25 @@
+{
+  "id": "com.example.plugin-v2-starter",
+  "name": "Plugin v2 Starter",
+  "description": "Minimal native Plugin v2 starter template.",
+  "version": "0.1.0",
+  "protocol_version": 2,
+  "min_server_version": "11.0.0",
+  "server": {
+    "executables": {
+      "linux-amd64": "server/dist/plugin-linux-amd64"
+    }
+  },
+  "permissions": {
+    "database_tier": "none",
+    "api_scopes": [
+      "config:site",
+      "commands:write",
+      "posts:read",
+      "posts:write"
+    ],
+    "commands": [
+      "starter"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+FROM golang:1.25-bookworm AS builder
+WORKDIR /src
+COPY server/ ./server/
+ARG COMMIT_SHA=unknown
+RUN cd server && CGO_ENABLED=0 GOOS=linux go build \
+    -trimpath \
+    -ldflags="-s -w -X main.commitSHA=${COMMIT_SHA}" \
+    -o /out/plugin-v2-loader ./cmd/plugin-v2-loader
+
+FROM gcr.io/distroless/static-debian12:nonroot
+LABEL org.opencontainers.image.title="mattermost-plugin-v2-loader" \
+      org.opencontainers.image.description="Mattermost Plugin v2 dynamic mTLS bundle loader"
+COPY --from=builder /out/plugin-v2-loader /usr/local/bin/plugin-v2-loader
+USER nonroot:nonroot
+ENTRYPOINT ["/usr/local/bin/plugin-v2-loader"]

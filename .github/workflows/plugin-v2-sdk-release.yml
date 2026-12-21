@@ -1,0 +1,59 @@
+name: Plugin v2 Go SDK Release
+
+on:
+  push:
+    tags:
+      - 'server/public/pluginv2/v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  verify-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/public/pluginv2/go.mod
+
+      - name: Verify no replace directives in SDK go.mod
+        working-directory: server/public/pluginv2
+        run: |
+          if grep -q '^replace ' go.mod; then
+            echo "ERROR: server/public/pluginv2/go.mod must not contain replace directives" >&2
+            exit 1
+          fi
+
+      - name: Standalone SDK build and race tests (GOWORK=off)
+        working-directory: server/public/pluginv2
+        run: |
+          GOWORK=off go vet ./...
+          GOWORK=off go test -race -count=1 ./...
+
+      - name: Proto lint and breaking check
+        uses: bufbuild/buf-action@v1
+        with:
+          input: server/public/pluginv2/proto/v2
+          lint: true
+          breaking: true
+          against: 'https://github.com/${{ github.repository }}.git#branch=master,subdir=server/public/pluginv2/proto/v2'
+
+      - name: Generate SPDX SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: server/public/pluginv2
+          format: spdx-json
+          output-file: pluginv2-sdk.spdx.json
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/server/public/pluginv2/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: pluginv2-sdk.spdx.json
