@@ -37,6 +37,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/events"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
@@ -294,6 +295,7 @@ type V2PluginRuntime struct {
 	syncChainBudget time.Duration
 	fallbackLog     *mlog.Logger
 	metrics         func() einterfaces.MetricsInterface
+	eventDisp       *events.Dispatcher
 	runners         *runnerSwitch
 	sessionUsers    *lru.Cache[string, string]
 }
@@ -1220,7 +1222,14 @@ func (r *V2PluginRuntime) Shutdown() {
 	r.runDir = ""
 	fallbackLog := r.fallbackLog
 	r.fallbackLog = nil
+	eventDisp := r.eventDisp
+	r.eventDisp = nil
 	r.mu.Unlock()
+	if eventDisp != nil {
+		shutCtx, shutCancel := context.WithTimeout(context.Background(), 2*time.Second)
+		_ = eventDisp.Shutdown(shutCtx)
+		shutCancel()
+	}
 	if fallbackLog != nil {
 		_ = fallbackLog.Shutdown()
 	}

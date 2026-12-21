@@ -6,6 +6,7 @@ package pluginv2
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 
 	"google.golang.org/grpc/codes"
@@ -229,6 +230,12 @@ func (s *Server) OnInstall(fn func(ctx context.Context, req *LifecycleRequest) e
 func (s *Server) OnDeactivate(fn func(ctx context.Context) error) {
 	s.hooksMu.Lock()
 	s.onDeactivate = fn
+	s.hooksMu.Unlock()
+}
+
+func (s *Server) OnFileWillBeUploaded(fn func(ctx context.Context, req *FileUploadRequest) (*FileUploadResponse, error)) {
+	s.hooksMu.Lock()
+	s.onFileWillBeUploaded = fn
 	s.hooksMu.Unlock()
 }
 
@@ -528,6 +535,69 @@ func (a *grpcHooksAdapter) ChannelWillBeRestored(ctx context.Context, req *pb.Ch
 		return &pb.ChannelHookResponse{}, nil
 	}
 	return &pb.ChannelHookResponse{RejectReason: resp.RejectReason}, nil
+}
+
+func (a *grpcHooksAdapter) FileWillBeUploaded(stream pb.PluginHooksService_FileWillBeUploadedServer) error {
+	fn := registered(a.s, &a.s.onFileWillBeUploaded)
+	if fn == nil {
+		return status.Errorf(codes.Unimplemented, "method FileWillBeUploaded not implemented")
+	}
+	var fileID, channelID string
+	var buf []byte
+	for {
+		chunk, err := stream.Recv()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		if fileID == "" {
+			fileID = chunk.GetFileId()
+		}
+		if channelID == "" {
+			channelID = chunk.GetChannelId()
+		}
+		buf = append(buf, chunk.GetData()...)
+		if chunk.GetEof() {
+			break
+		}
+	}
+	resp, err := fn(stream.Context(), &FileUploadRequest{
+		FileID:    fileID,
+		ChannelID: channelID,
+		Data:      buf,
+	})
+	if err != nil {
+		return hookErrorToStatus(err)
+	}
+	if resp != nil && resp.RejectReason != "" {
+		return stream.Send(&pb.FileUploadChunk{
+			FileId:       fileID,
+			ChannelId:    channelID,
+			RejectReason: resp.RejectReason,
+			Eof:          true,
+		})
+	}
+	if resp == nil || len(resp.Data) == 0 {
+		return stream.Send(&pb.FileUploadChunk{FileId: fileID, ChannelId: channelID, Eof: true})
+	}
+	const chunkSize = 64 * 1024
+	for off := 0; off < len(resp.Data); off += chunkSize {
+		end := off + chunkSize
+		if end > len(resp.Data) {
+			end = len(resp.Data)
+		}
+		if err := stream.Send(&pb.FileUploadChunk{
+			FileId:    fileID,
+			ChannelId: channelID,
+			Data:      resp.Data[off:end],
+			Eof:       end == len(resp.Data),
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (a *grpcHooksAdapter) PropertyValuesHaveBeenUpdated(ctx context.Context, req *pb.PropertyValuesUpdatedRequest) (*pb.EmptyResponse, error) {

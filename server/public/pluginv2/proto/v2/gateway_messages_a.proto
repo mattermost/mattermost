@@ -135,6 +135,10 @@ message UpdateHookFilterRequest {
   int64 expected_revision = 2;
   repeated string channel_ids = 3;
   string fail_policy = 4; // "fail_open" | "fail_closed"
+  repeated string team_ids = 5;
+  repeated string channel_types = 6;
+  repeated string post_types = 7;
+  repeated string message_contains = 8;
 }
 
 message UpdateHookFilterResponse {

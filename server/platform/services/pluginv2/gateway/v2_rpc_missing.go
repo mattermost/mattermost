@@ -23,6 +23,10 @@ type V2UpdateHookFilterRequest struct {
 	ExpectedRevision int64    `json:"expected_revision"`
 	ChannelIDs       []string `json:"channel_ids,omitempty"`
 	FailPolicy       string   `json:"fail_policy,omitempty"`
+	TeamIDs          []string `json:"team_ids,omitempty"`
+	ChannelTypes     []string `json:"channel_types,omitempty"`
+	PostTypes        []string `json:"post_types,omitempty"`
+	MessageContains  []string `json:"message_contains,omitempty"`
 }
 
 type V2UpdateHookFilterResponse struct {

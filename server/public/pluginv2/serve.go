@@ -124,6 +124,7 @@ type Server struct {
 	onGenerateSupportData           func(context.Context) (*SupportDataResponse, error)
 	onInstall                       func(context.Context, *LifecycleRequest) error
 	onDeactivate                    func(context.Context) error
+	onFileWillBeUploaded            func(context.Context, *FileUploadRequest) (*FileUploadResponse, error)
 
 	ready      atomic.Bool
 	draining   atomic.Bool
@@ -317,6 +318,9 @@ func (s *Server) ImplementedHooks() []string {
 	}
 	if s.onChannelWillBeArchived != nil {
 		seen[HookChannelWillBeArchived] = struct{}{}
+	}
+	if s.onFileWillBeUploaded != nil {
+		seen[HookFileWillBeUploaded] = struct{}{}
 	}
 	if s.onChannelWillBeRestored != nil {
 		seen[HookChannelWillBeRestored] = struct{}{}

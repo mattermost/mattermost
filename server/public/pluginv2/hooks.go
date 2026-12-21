@@ -166,3 +166,18 @@ type SupportDataResponse struct {
 	Filename string `json:"filename"`
 	Content  []byte `json:"content"`
 }
+
+const HookFileWillBeUploaded = "FileWillBeUploaded"
+
+type FileUploadRequest struct {
+	FileID    string `json:"file_id,omitempty"`
+	ChannelID string `json:"channel_id,omitempty"`
+	Data      []byte `json:"data,omitempty"`
+}
+
+type FileUploadResponse struct {
+	FileID       string `json:"file_id,omitempty"`
+	ChannelID    string `json:"channel_id,omitempty"`
+	Data         []byte `json:"data,omitempty"`
+	RejectReason string `json:"reject_reason,omitempty"`
+}
