@@ -445,5 +445,24 @@
   "Identity Provider": {
     "target": "Identity Provider",
     "note": "Localisation, not translation: the English term, with no Australian spelling to change, as both en-AU catalogs have it, for example in `admin.saml.idpDescriptorUrlTitle` and `ent.saml.do_login.empty_response.app_error`."
+  },
+  "passkey": {
+    "target": "passkey",
+    "note": "Localisation, not translation: the English term, the word Apple, Google and Microsoft use for passkeys in Australian English, with no spelling to change. No precedent in the catalogs: neither en-AU catalog has a passkey string yet."
+  },
+  "passkey coverage": {
+    "target": "passkey coverage",
+    "note": "Localisation, not translation: the English term, with no Australian spelling to change. No precedent in the catalogs: neither en-AU catalog has a passkey-coverage string yet."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "search server",
+    "note": "Localisation, not translation: the English term, with no Australian spelling to change, as in `ent.elasticsearch.test_config.reenter_password`. The en-AU strings of `admin.elasticsearch.connectionUrlDescription`, `admin.elasticsearch.purgeIndexesHelpText` and the other admin.elasticsearch strings predate the rename and still say Elasticsearch server; follow the new English."
+  },
+  "secure connection": {
+    "target": "secure connection",
+    "note": "Localisation, not translation: the English term, with no Australian spelling to change, as both en-AU catalogs have it, for example in `admin.secure_connections.confirm.delete.title` and `api.command_share.remote_id.help`."
   }
 }

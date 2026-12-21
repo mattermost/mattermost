@@ -549,5 +549,24 @@
   "Identity Provider": {
     "target": "tapatybės teikėjas",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 31 more."
+  },
+  "passkey": {
+    "target": "slaptaraktis",
+    "note": "No precedent in the catalogs: no passkey string has a Lithuanian translation yet. Not „prieigos raktas“, which some platforms use for passkeys but which this catalog already uses for tokens and access keys (personal access token „asmeninis prieigos raktas“, `user.settings.tokens.title`, `admin.image.amazonS3SecretTitle`), and those tokens sit beside passkeys on the same Security page. „Slaptaraktis“ is the dedicated Lithuanian passkey coinage. Masculine; genitive „slaptarakčio“, plural „slaptarakčiai“. Never „slaptažodis“."
+  },
+  "passkey coverage": {
+    "target": "slaptarakčių paplitimas",
+    "note": "No precedent in the catalogs: the admin.passkeys.coverage.* strings have no Lithuanian translation yet. „paplitimas“ is the share of users who have a passkey. Not „aprėptis“, which this catalog uses for scope (`model.access_policy.is_valid.scope.app_error`, the session scope term). Masculine; genitive „slaptarakčių paplitimo“."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "paieškos serveris",
+    "note": "As in `ent.elasticsearch.test_config.reenter_password`. The System Console Search strings, such as `admin.elasticsearch.connectionUrlDescription` and `admin.elasticsearch.testHelpText`, still say „Elasticsearch serveris“ because their translations predate the rename. Genitive „paieškos serverio“; 'External search server' → „Išorinis paieškos serveris“."
+  },
+  "secure connection": {
+    "target": "saugus ryšys",
+    "note": "As in `api.command_remote.add_remote.error`, `admin.secure_connections.confirm.delete.title` and about 50 more; the catalogs are consistent. Masculine; genitive „saugaus ryšio“, accusative „saugų ryšį“, plural „saugūs ryšiai“."
   }
 }

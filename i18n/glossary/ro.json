@@ -543,5 +543,24 @@
   "Identity Provider": {
     "target": "furnizor de identitate",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 27 more. Departs from the English left in `admin.saml.idpDescriptorUrlTitle`. Departs from the other renderings in `health.rule.saml_signature_sha1.message` and `model.config.is_valid.saml_idp_cert.app_error`; `model.config.is_valid.saml_idp_cert.app_error` reads 'Identitatea furnizorului', 'the provider's identity', by mistake."
+  },
+  "passkey": {
+    "target": "cheie de acces",
+    "note": "Feminine; plural 'chei de acces', articulated 'cheia de acces'. No precedent in the catalogs; it is the word Android, Chrome, Windows and Apple use for passkeys in Romanian. `admin.image.azureAuthModeDescription` also says 'cheia de acces' for a storage account access key; the context keeps the two apart."
+  },
+  "passkey coverage": {
+    "target": "acoperire cu chei de acces",
+    "note": "Feminine; articulated 'acoperirea cu chei de acces'. No precedent in the catalogs, which render no 'coverage' yet. The share of active users who have a passkey, built on 'cheie de acces'."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "server de căutare",
+    "note": "Neuter; plural 'servere de căutare', articulated 'serverul de căutare'. No translation says it yet: those of `admin.elasticsearch.caDescription` and `admin.elasticsearch.connectionUrlDescription` predate the rename and still say 'serverul Elasticsearch'; do not keep the product name. 'server' as there, 'de căutare' as in `admin.elasticsearch.backendDescription` ('backend-ului de căutare')."
+  },
+  "secure connection": {
+    "target": "conexiune securizată",
+    "note": "Feminine; plural 'conexiuni securizate', articulated 'conexiunea securizată'. As in `admin.secure_connections.confirm.delete.title`, `api.remote_cluster.upload_resume_not_allowed.app_error` and 8 more; every shared-channels string agrees."
   }
 }

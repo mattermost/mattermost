@@ -1197,5 +1197,39 @@
     "aliases": [
       "identity providers"
     ]
+  },
+  "passkey": {
+    "definition": "A WebAuthn/FIDO sign-in credential, kept on the user's device, in a password manager or on a security key, that lets a user log in to Mattermost without typing a password. Users add, rename and delete their passkeys in their profile's security settings, admins turn passkey enrollment and passkey login on or off in the System Console, and the login page offers a passkey button. Use the word the locale's operating systems and browsers already use for passkeys, not a literal 'pass key' or a word for password. Not a password, a personal access token or an MFA code; a security key is the hardware device that can hold a passkey, and takes the ordinary words.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "passkeys"
+    ]
+  },
+  "passkey coverage": {
+    "definition": "On the System Console's Passkeys page, how many active users have at least one passkey, and the CSV export that lists those users. Coverage here is the share of users who have a passkey, not insurance or test coverage.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false
+  },
+  "OpenSearch": {
+    "definition": "Third-party search engine, self-hosted or as Amazon OpenSearch Service, that can back Mattermost's search instead of Elasticsearch; brand name.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
+  },
+  "search server": {
+    "definition": "The external Elasticsearch or OpenSearch server Mattermost can connect to for indexing and searching messages, files, users and channels, as opposed to database search. It is the generic name for either product, so render it with the ordinary words for search and server and no product name; older strings called it the Elasticsearch server.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "search servers"
+    ]
+  },
+  "secure connection": {
+    "definition": "A link between this Mattermost server and another Mattermost server that lets them share channels. An admin creates one by sending an encrypted invitation, which the other server accepts; the System Console lists them under Connected Workspaces, and the /secure-connection slash command manages them. Not the ordinary sense of an encrypted (TLS/SSL) network connection, as in a setting that allows only secure connections to a storage service.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "secure connections"
+    ]
   }
 }

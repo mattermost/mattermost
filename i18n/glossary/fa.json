@@ -524,5 +524,24 @@
   "Identity Provider": {
     "target": "ارائه دهنده هویت",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 22 more. Departs from 'ارائه دهنده شناسه' in `api.admin.saml.failure_get_metadata_from_idp.app_error`, `api.admin.saml.invalid_xml_missing_ssoservices.app_error` and 2 more, the minority rendering. Departs from the English left in `admin.saml.idpDescriptorUrlDesc`, `ent.saml.configure.not_encrypted_response.app_error` and 1 more. Other renderings, in `api.admin.saml.failure_parse_idp_certificate.app_error`, are one-offs."
+  },
+  "passkey": {
+    "target": "گذرکلید",
+    "note": "No precedent in the catalogs. گذرکلید is the word Android, Chrome and Google accounts use in Persian for passkeys. Plural: گذرکلیدها. Not رمز عبور (password), and not کلید امنیتی, the hardware key that can hold one."
+  },
+  "passkey coverage": {
+    "target": "پوشش گذرکلید",
+    "note": "No precedent in the catalogs. Built from گذرکلید and پوشش in its coverage sense: how many users have a passkey. The CSV export: خروجی پوشش گذرکلید, following خروجی as in compliance export."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "سرور جستجو",
+    "note": "No translation uses it yet: `admin.elasticsearch.connectionUrlDescription`, `admin.elasticsearch.passwordDescription` and 3 more say سرور Elasticsearch, as their translations predate the rename to this generic name. Built from جستجو as in جستجوی پایگاه داده (`admin.elasticsearch.enableSearchingDescription`) and سرور. Plural: سرورهای جستجو."
+  },
+  "secure connection": {
+    "target": "اتصال امن",
+    "note": "As in `admin.secure_connections.confirm.delete.title`, `admin.permissions.permission.manage_secure_connections.name` and every other webapp string, and 18 server strings such as `api.command_remote.invite.help`. Departs from اتصال ایمن in `api.remote_cluster.save.app_error`, `api.command_remote.service_disabled` and about 24 more server strings: the server catalog is split, and the System Console uses امن throughout. Plural: اتصالات امن."
   }
 }
