@@ -565,11 +565,19 @@ func (r *V2PluginRuntime) SyncRemoteRegistryPlugins(enabled bool) {
 		return
 	}
 	entries := reg.List()
+	var states map[string]*model.PluginState
+	if r.ch.cfgSvc != nil && r.ch.cfgSvc.Config() != nil {
+		states = r.ch.cfgSvc.Config().PluginSettings.PluginStates
+	}
 	for _, entry := range entries {
 		if entry.Placement != registry.PlacementRemote {
 			continue
 		}
-		if !enabled {
+		pluginEnabled := enabled
+		if st, ok := states[entry.PluginID]; ok && st != nil && !st.Enable {
+			pluginEnabled = false
+		}
+		if !pluginEnabled {
 			r.Deactivate(entry.PluginID)
 			continue
 		}

@@ -27,6 +27,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/platform/services/marketplace"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
 // prepackagedPluginsDir is the hard-coded folder name where prepackaged plugins are bundled
@@ -520,6 +521,21 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 		}
 	}
 
+	if manifest == nil && ch.srv != nil {
+		if reg := ch.srv.PluginV2Registry(); reg != nil {
+			if entry, ok := reg.Get(id); ok && entry != nil && entry.Placement == registry.PlacementRemote {
+				manifest = &model.Manifest{
+					Id:              id,
+					Name:            id,
+					Version:         "remote",
+					ProtocolVersion: entry.ProtocolVersion,
+					Runtime:         string(entry.Runtime),
+					Hooks:           append([]string(nil), entry.Hooks...),
+				}
+			}
+		}
+	}
+
 	if manifest == nil {
 		return model.NewAppError("EnablePlugin", "app.plugin.not_installed.app_error", nil, "", http.StatusNotFound)
 	}
@@ -575,6 +591,20 @@ func (ch *Channels) disablePlugin(id string) error {
 		if p.Manifest.Id == id {
 			manifest = p.Manifest
 			break
+		}
+	}
+
+	if manifest == nil && ch.srv != nil {
+		if reg := ch.srv.PluginV2Registry(); reg != nil {
+			if entry, ok := reg.Get(id); ok && entry != nil && entry.Placement == registry.PlacementRemote {
+				manifest = &model.Manifest{
+					Id:              id,
+					Name:            id,
+					Version:         "remote",
+					ProtocolVersion: entry.ProtocolVersion,
+					Runtime:         string(entry.Runtime),
+				}
+			}
 		}
 	}
 

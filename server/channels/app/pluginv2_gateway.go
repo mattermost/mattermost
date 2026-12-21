@@ -560,6 +560,12 @@ func (s *Server) startPluginV2Gateway() error {
 		}
 	}()
 
+	if ch := s.Channels(); ch != nil {
+		if rt := ch.GetPluginRuntime(); rt != nil && model.SafeDereference(cfg.PluginSettings.Enable) {
+			rt.SyncRemoteRegistryPlugins(true)
+		}
+	}
+
 	return nil
 }
 
