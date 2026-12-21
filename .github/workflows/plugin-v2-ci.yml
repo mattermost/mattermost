@@ -100,3 +100,35 @@ jobs:
         run: |
           make setup-go-work
           go test -race -v ./platform/services/pluginv2/contract/... ./platform/services/pluginv2/filters/...
+
+  gatekeeper-pg:
+    name: Plugin v2 DB gatekeeper (PostgreSQL ${{ matrix.pg_version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pg_version: ["16", "17", "18"]
+    services:
+      postgres:
+        image: postgres:${{ matrix.pg_version }}
+        env:
+          POSTGRES_USER: mmuser
+          POSTGRES_PASSWORD: mostest_password
+          POSTGRES_DB: mattermost_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+      - name: Run dbprov gatekeeper suite
+        working-directory: server
+        run: |
+          make setup-go-work
+          go test -race -v ./platform/services/pluginv2/dbprov/...
