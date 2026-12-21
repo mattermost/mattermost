@@ -541,5 +541,13 @@
   "server level": {
     "target": "serverio lygis",
     "note": "No precedent for the term; built from its parts. „serverio“ the catalogs' word for server, and „lygis“ as in admin.classification_markings.global_banner.level.missing_error and „klasifikacijos lygis“ (admin.classification_markings.levels.title). Genitive „serverio lygio“, e.g. „aukščiau serverio lygio“. Short for „serverio klasifikacijos lygis“ on the classification attribute."
+  },
+  "exposure report": {
+    "target": "matomumo ataskaita",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "tapatybės teikėjas",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 31 more."
   }
 }

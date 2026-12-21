@@ -8348,7 +8348,6 @@
   "user.settings.advance.performance.info2": "Het kan zijn dat je de pagina moet vernieuwen voordat deze instellingen van kracht worden.",
   "user.settings.advance.performance.noneEnabled": "Geen instellingen ingeschakeld",
   "user.settings.advance.performance.settingsEnabled": "{count, number} {count, plural, one {instelling} other {instellingen}} ingeschakeld",
-  "user.settings.advance.performance.title": "Uitvoering debuggen",
   "user.settings.advance.sendDesc": "Als deze optie is ingeschakeld, CTRL + ENTER zal het bericht verzenden en ENTER nieuwe regel invoegen.",
   "user.settings.advance.sendDesc.mac": "Als deze optie is ingeschakeld, ⌘ + ENTER zal het bericht verzenden en ENTER nieuwe regel invoegen.",
   "user.settings.advance.sendTitle": "Berichten verzenden met CTRL+ENTER",

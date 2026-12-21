@@ -2368,10 +2368,6 @@
     "translation": "Kytkit tilisi pois käytöstä osoitteessa {{ .SiteURL }}."
   },
   {
-    "id": "api.team.update_team_scheme.scheme_scope.error",
-    "translation": "Ei voitu asettaa järjestelyä tiimille koska annettu järjestely ei ole tiimijärjestely."
-  },
-  {
     "id": "api.team.update_team_scheme.license.error",
     "translation": "Lisenssisi ei tue tiimin järjestelyn muuttamista"
   },
@@ -4181,10 +4177,6 @@
   {
     "id": "api.channel.update_team_member_roles.scheme_role.app_error",
     "translation": "Ilmoitettua roolia hallinnoi järjestelmä, eikä sitä siksi voida soveltaa suoraan joukkueen jäseneen."
-  },
-  {
-    "id": "api.channel.update_channel_scheme.scheme_scope.error",
-    "translation": "Järjestelmää ei voida asettaa kanavalle, koska ilmoitettu järjestelmä ei ole kanavajärjestelmä."
   },
   {
     "id": "api.channel.update_channel_scheme.license.error",
@@ -16365,10 +16357,6 @@
   {
     "id": "app.import.preflight.auth_provider_not_enabled.error",
     "translation": "Vienti sisältää käyttäjiä, jotka kirjautuvat palvelulla {{.Provider}}, mutta kirjautuminen palvelulla {{.Provider}} ei ole käytössä tällä palvelimella."
-  },
-  {
-    "id": "app.import.preflight.ldap_id_attribute_empty.error",
-    "translation": "Vienti sisältää AD/LDAP-käyttäjiä, mutta AD/LDAP-asetusta ID attribuutti ei ole määritetty tällä palvelimella, joten käyttäjiä ei voida yhdistää heidän hakemistotileihinsä."
   },
   {
     "id": "app.import.validate_user_import_data.invalid_theme.error",

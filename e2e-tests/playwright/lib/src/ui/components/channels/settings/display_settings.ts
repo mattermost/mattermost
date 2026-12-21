@@ -112,7 +112,7 @@ export default class DisplaySettings {
         await this.themeEditButton.click();
         await this.verifySectionIsExpanded('theme');
         await this.container.getByRole('checkbox', {name: 'Sync with OS appearance'}).uncheck();
-        await this.container.getByRole('button', {name: theme}).click();
+        await this.container.getByRole('radio', {name: theme}).click();
         await this.container.getByRole('button', {name: 'Save', exact: true}).click();
         await expect(this.themeEditButton).toBeVisible();
     }

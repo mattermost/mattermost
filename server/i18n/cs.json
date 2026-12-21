@@ -8507,10 +8507,6 @@
     "translation": "ID souboru chybí nebo je neplatné."
   },
   {
-    "id": "model.channel_bookmark.is_valid.link_file.app_error",
-    "translation": "Nelze nastavit odkaz a soubor ve stejném záložce."
-  },
-  {
     "id": "model.channel_bookmark.is_valid.image_url.app_error",
     "translation": "Neplatná URL obrázku."
   },
@@ -16531,10 +16527,6 @@
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
     "translation": "Od poskytovatele identity jsme obdrželi odpověď, která nebyla vydána pro tuto instanci Mattermost. Obraťte se na správce systému."
-  },
-  {
-    "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "Nastavte Adresář zpráv o shodě v Systémové konzoli > Shody > Monitoring souladu s pravidly (`ComplianceSettings.Directory`) na trvalou cestu s možností zápisu."
   },
   {
     "id": "health.rule.db_mysql_unsupported.message",

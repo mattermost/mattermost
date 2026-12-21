@@ -19,18 +19,20 @@ export const LIST_PAGE_SIZE = 50;
 // 'partial' means a later page failed, so the list is incomplete; 'full' means nothing loaded.
 export type LoadError = 'none' | 'full' | 'partial';
 
-type FetchPage = (page: number, perPage: number) => Promise<ActionResult<unknown[]>>;
+// previousPage is the last page fetched (empty for page 0), for endpoints that page by the last item's ID.
+type FetchPage<T> = (page: number, perPage: number, previousPage: T[]) => Promise<ActionResult<T[]>>;
 
 // A fetch function's identity is the load's dependency: a new function starts a new load.
 // Pass fetchPage to fetch server pages until one comes back short, fetchAll to load the
 // whole list in one request, or neither when the caller already has the whole list.
-type LoadOptions = {fetchPage: FetchPage; fetchAll?: never} | {fetchAll: () => Promise<ActionResult>; fetchPage?: never} | {fetchPage?: never; fetchAll?: never};
+// serverPageSize defaults to SERVER_PAGE_SIZE; set it for endpoints with a lower maximum.
+type LoadOptions<T> = {fetchPage: FetchPage<T>; serverPageSize?: number; fetchAll?: never} | {fetchAll: () => Promise<ActionResult>; fetchPage?: never; serverPageSize?: never} | {fetchPage?: never; fetchAll?: never; serverPageSize?: never};
 
 // onPageShown is called with the IDs of the items on the shown page once loading is done,
 // and again only when the shown page or its items change.
 type PageShownOptions<T> = {onPageShown: (ids: string[]) => void; getId: (item: T) => string} | {onPageShown?: never; getId?: never};
 
-type Options<T> = LoadOptions & PageShownOptions<T> & {
+type Options<T> = LoadOptions<T> & PageShownOptions<T> & {
 
     /**
      * Every item, already sorted. Filtering and paging happen in the browser.
@@ -56,6 +58,16 @@ export type BackstageListPaging<T> = {
      * Pass to BackstageList's onSearchChange.
      */
     onSearchChange: (filter: string) => void;
+
+    /**
+     * The lowercased search text, or '' when there is no search.
+     */
+    filter: string;
+
+    /**
+     * Every item that matches the search, across all pages.
+     */
+    matchingItems: T[];
     pageItems: T[];
 
     /**
@@ -73,20 +85,24 @@ async function settle<T>(fetch: () => Promise<ActionResult<T>>): Promise<ActionR
     }
 }
 
-async function fetchAllPages(fetchPage: FetchPage, isCancelled: () => boolean): Promise<LoadError> {
+async function fetchAllPages<T>(fetchPage: FetchPage<T>, pageSize: number, isCancelled: () => boolean): Promise<LoadError> {
+    let previousPage: T[] = [];
     for (let page = 0; ; page++) {
         if (isCancelled()) {
             return 'none';
         }
 
+        const previous = previousPage;
+
         // eslint-disable-next-line no-await-in-loop
-        const result = await settle(() => fetchPage(page, SERVER_PAGE_SIZE));
+        const result = await settle(() => fetchPage(page, pageSize, previous));
         if (result.error) {
             return page > 0 ? 'partial' : 'full';
         }
-        if (!result.data || result.data.length < SERVER_PAGE_SIZE) {
+        if (!result.data || result.data.length < pageSize) {
             return 'none';
         }
+        previousPage = result.data;
     }
 }
 
@@ -95,6 +111,7 @@ export default function useBackstageListPaging<T>({
     matches,
     enabled = true,
     fetchPage,
+    serverPageSize = SERVER_PAGE_SIZE,
     fetchAll,
     onPageShown,
     getId,
@@ -112,7 +129,7 @@ export default function useBackstageListPaging<T>({
         let cancelled = false;
         let load: Promise<LoadError>;
         if (fetchPage) {
-            load = fetchAllPages(fetchPage, () => cancelled);
+            load = fetchAllPages(fetchPage, serverPageSize, () => cancelled);
         } else if (fetchAll) {
             load = settle(fetchAll).then(({error}) => (error ? 'full' : 'none'));
         } else {
@@ -131,7 +148,7 @@ export default function useBackstageListPaging<T>({
         return () => {
             cancelled = true;
         };
-    }, [fetchPage, fetchAll, enabled]);
+    }, [fetchPage, serverPageSize, fetchAll, enabled]);
 
     const onSearchChange = useCallback((value: string) => {
         setFilter(value.toLowerCase());
@@ -174,6 +191,8 @@ export default function useBackstageListPaging<T>({
         loading,
         loadError,
         onSearchChange,
+        filter,
+        matchingItems: matching,
         pageItems,
         footerProps,
     };

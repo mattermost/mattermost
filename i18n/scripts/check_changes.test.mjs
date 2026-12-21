@@ -321,6 +321,47 @@ describe('check_changes.mjs', () => {
             assert.match(s.stderr, /server\/i18n\/en\.json: api\.added: added with no description/);
         });
 
+        test('fails a key whose English changed with no description, in either surface', () => {
+            const r = editJSON('webapp/channels/src/i18n/en.json', (b) => {
+                b['app.title'] = {defaultMessage: 'Channel options', description: ''};
+            });
+            assert.equal(r.status, 1, r.stdout + r.stderr);
+            assert.match(r.stderr, /webapp\/channels\/src\/i18n\/en\.json: app\.title: English changed with no description/);
+
+            const s = editJSON('server/i18n/en.json', (b) => {
+                Object.assign(b.find((e) => e.id === 'api.items'), {translation: {one: '{{.Count}} entry', other: '{{.Count}} entries'}, description: ''});
+            });
+            assert.equal(s.status, 1, s.stdout + s.stderr);
+            assert.match(s.stderr, /server\/i18n\/en\.json: api\.items: English changed with no description/);
+        });
+
+        test('fails a key whose English changed while its description was already empty', () => {
+            const r = editJSON('webapp/channels/src/i18n/en.json', (b) => {
+                b['app.plain'].defaultMessage = 'Got it';
+            });
+            assert.equal(r.status, 1, r.stdout + r.stderr);
+            assert.match(r.stderr, /app\.plain: English changed with no description/);
+        });
+
+        test('passes a key whose English changed once its description is written, even as it was', () => {
+            const rewritten = editJSON('webapp/channels/src/i18n/en.json', (b) => {
+                b['app.title'] = {defaultMessage: 'Channel options', description: 'Title of the channel options modal'};
+            });
+            assert.equal(rewritten.status, 0, rewritten.stdout + rewritten.stderr);
+
+            const reused = editJSON('server/i18n/en.json', (b) => {
+                b.find((e) => e.id === 'api.items').translation = {one: '{{.Count}} entry', other: '{{.Count}} entries'};
+            });
+            assert.equal(reused.status, 0, reused.stdout + reused.stderr);
+        });
+
+        test('passes a key whose description was emptied but whose English did not change', () => {
+            const r = editJSON('webapp/channels/src/i18n/en.json', (b) => {
+                b['app.title'].description = '';
+            });
+            assert.equal(r.status, 0, r.stdout + r.stderr);
+        });
+
         test('goes by I18N_TRANSLATION_RUN over the branch name', () => {
             const edit = (env) => {
                 const rel = 'webapp/channels/src/i18n/ru.json';

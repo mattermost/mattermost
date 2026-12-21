@@ -116,6 +116,11 @@ const messages: Record<string, MessageDescriptor> = defineMessages({
         id: 'user.settings.custom_theme.codeTheme',
         defaultMessage: 'Code Theme',
     },
+    codeThemePreview: {
+        id: 'user.settings.custom_theme.codeThemePreview',
+        defaultMessage: '{theme} code theme preview',
+        description: 'Alt text for the sample image of a syntax highlighting theme in the custom theme editor. {theme} is the code theme name, such as GitHub.',
+    },
 });
 
 type Props = {
@@ -287,10 +292,12 @@ export class CustomThemeChooser extends React.PureComponent<Props> {
             if (element.id === 'codeTheme') {
                 const codeThemeOptions: JSX.Element[] = [];
                 let codeThemeURL = '';
+                let codeThemeName = '';
 
                 element.themes?.forEach((codeTheme, codeThemeIndex) => {
                     if (codeTheme.id === theme[element.id]) {
                         codeThemeURL = codeTheme.iconURL;
+                        codeThemeName = codeTheme.uiName;
                     }
                     codeThemeOptions.push(
                         <option
@@ -313,37 +320,37 @@ export class CustomThemeChooser extends React.PureComponent<Props> {
                         >
                             <FormattedMessage {...messages[element.id]}/>
                         </label>
-                        <div
-                            className='input-group theme-group group--code dropdown'
-                            id={idPrefix + element.id}
+                        <WithTooltip
+                            title={
+                                <div className='code-popover'>
+                                    <img
+                                        width='200'
+                                        alt={intl.formatMessage(messages.codeThemePreview, {theme: codeThemeName})}
+                                        src={codeThemeURL}
+                                    />
+                                </div>
+                            }
                         >
-                            <select
-                                id={`${idPrefix}codeThemeSelect`}
-                                className='form-control'
-                                value={theme[element.id]}
-                                onChange={this.onCodeThemeChange}
+                            <div
+                                className='input-group theme-group group--code dropdown'
+                                id={idPrefix + element.id}
                             >
-                                {codeThemeOptions}
-                            </select>
-                            <WithTooltip
-                                title={
-                                    <div className='code-popover'>
-                                        <img
-                                            width='200'
-                                            alt={'code theme image'}
-                                            src={codeThemeURL}
-                                        />
-                                    </div>
-                                }
-                            >
+                                <select
+                                    id={`${idPrefix}codeThemeSelect`}
+                                    className='form-control'
+                                    value={theme[element.id]}
+                                    onChange={this.onCodeThemeChange}
+                                >
+                                    {codeThemeOptions}
+                                </select>
                                 <span className='input-group-addon'>
                                     <img
-                                        alt={'code theme image'}
+                                        alt=''
                                         src={codeThemeURL}
                                     />
                                 </span>
-                            </WithTooltip>
-                        </div>
+                            </div>
+                        </WithTooltip>
                     </div>,
                 );
             } else {
@@ -357,7 +364,7 @@ export class CustomThemeChooser extends React.PureComponent<Props> {
                         <ColorChooser
                             id={element.id}
                             idPrefix={idPrefix}
-                            label={<FormattedMessage {...messages[element.id]}/>}
+                            label={intl.formatMessage(messages[element.id])}
                             value={color || ''}
                             onChange={this.handleColorChange}
                         />

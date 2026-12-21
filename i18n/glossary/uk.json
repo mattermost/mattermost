@@ -524,5 +524,13 @@
   "server level": {
     "target": "рівень сервера",
     "note": "No catalog translates the strings that use the term yet (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title` and the other value_rules strings). The short form of «рівень класифікації сервера»: \"рівень\" as in `channel_settings.classification.level_label`, \"сервера\" as in `about.serverVersion`. Decline \"рівень\" only: \"вище за рівень сервера\"."
+  },
+  "exposure report": {
+    "target": "звіт про розкриття",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "постачальник ідентифікаційної інформації",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 10 more. Departs from 'постачальник ідентифікаційних даних' in `admin.saml.idpMetadataUrlTitle`, `admin.saml.verifyAudienceDescription` and 6 more. Departs from 'постачальник ідентифікації' in `api.admin.saml.failure_parse_idp_certificate.app_error`, `api.admin.saml.invalid_idp_certificate_file.app_error` and 10 more: most of the System Console's SAML settings, where the admin configures it, say 'постачальник ідентифікаційної інформації', and the errors about it should name it the same way. Departs from 'постачальник облікових записів' in `ent.saml.do_login.empty_response.app_error`: an identity provider vouches for identities, it does not supply accounts."
   }
 }

@@ -132,13 +132,11 @@ func generateDevCSP(c Context) string {
 	// Add supported flags for debugging during development, even if not on a dev build.
 	if *c.App.Config().ServiceSettings.DeveloperFlags != "" {
 		for devFlagKVStr := range strings.SplitSeq(*c.App.Config().ServiceSettings.DeveloperFlags, ",") {
-			devFlagKVSplit := strings.SplitN(devFlagKVStr, "=", 2)
-			if len(devFlagKVSplit) != 2 {
+			devFlagKey, devFlagValue, found := strings.Cut(devFlagKVStr, "=")
+			if !found {
 				c.Logger.Warn("Unable to parse developer flag", mlog.String("developer_flag", devFlagKVStr))
 				continue
 			}
-			devFlagKey := devFlagKVSplit[0]
-			devFlagValue := devFlagKVSplit[1]
 
 			// Ignore disabled keys
 			if devFlagValue != "true" {
@@ -324,7 +322,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			session, err := c.App.GetRemoteClusterSession(token, remoteId)
 			if err != nil {
 				c.Logger.Warn("Invalid remote cluster token", mlog.String("error", strings.ReplaceAll(err.Error(), token, tokenDigest(token))))
-				c.Err = err
+				c.SetError(err)
 			} else {
 				c.AppContext = c.AppContext.WithSession(session)
 			}
