@@ -1,0 +1,86 @@
+.ThemePairSetting {
+    display: flex;
+    max-width: 560px;
+    gap: 12px;
+
+    &__spacer {
+        flex: 1;
+    }
+}
+
+.ThemeSelectField {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+
+    &__note {
+        margin: 0;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 12px;
+        line-height: 16px;
+    }
+}
+
+.AllowedThemesSetting {
+    max-width: 560px;
+}
+
+.ThemeSwatch {
+    display: inline-flex;
+    overflow: hidden;
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    flex: none;
+    border: 1px solid;
+    border-radius: 3px;
+
+    &__sidebar {
+        width: 25%;
+    }
+
+    &__center {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        padding: 3px 2px;
+        gap: 1px;
+
+        > span {
+            height: 2px;
+            border-radius: 1px;
+        }
+
+        // Too small for a second text line at 16px.
+        > span:nth-child(3) {
+            display: none;
+        }
+    }
+
+    // Inside a medium Select: the tallest square that keeps the select 40px tall.
+    &--large {
+        width: 24px;
+        height: 24px;
+        border-radius: 4px;
+
+        .ThemeSwatch__center {
+            padding: 4px 3px;
+            gap: 2px;
+
+            > span {
+                height: 3px;
+            }
+
+            > span:nth-child(3) {
+                display: block;
+                height: 2px;
+            }
+
+            > span:nth-child(2) {
+                height: 2px;
+            }
+        }
+    }
+}

@@ -10855,22 +10855,6 @@
     "translation": "O início de sessão SAML não foi bem-sucedido porque a resposta do Provedor de Identidade não está encriptada. Por favor, contacte o seu Administrador do Sistema."
   },
   {
-    "id": "ent.saml.do_login.empty_response.app_error",
-    "translation": "Recebemos uma resposta vazia do Provedor de Identidade."
-  },
-  {
-    "id": "ent.saml.do_login.invalid_signature.app_error",
-    "translation": "Recebemos uma assinatura inválida na resposta do Provedor de Identidade. Por favor, contacte o seu Administrador do Sistema."
-  },
-  {
-    "id": "ent.saml.do_login.invalid_time.app_error",
-    "translation": "Recebemos uma hora inválida na resposta do Provedor de Identidade. Por favor, contacte o seu Administrador do Sistema."
-  },
-  {
-    "id": "ent.saml.do_login.parse.app_error",
-    "translation": "Ocorreu um erro ao interpretar a resposta do Provedor de Identidade. Por favor, contacte o seu Administrador do Sistema."
-  },
-  {
     "id": "ent.saml.license_disable.app_error",
     "translation": "A sua licença não suporta a autenticação SAML."
   },

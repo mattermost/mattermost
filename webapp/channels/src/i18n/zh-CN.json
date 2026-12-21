@@ -3453,7 +3453,6 @@
   "admin.reset_password.titleResetFor": "为{name}重置密码",
   "admin.reset_password.titleSwitchFor": "将账号切换为邮箱/密码登录（{name}）",
   "admin.revoke_token_button.delete": "删除",
-  "admin.saml.adminAttrEx": "例如：“usertype=Guest”或“isAdmin=true”",
   "admin.saml.adminAttrTitle": "管理员属性：",
   "admin.saml.assertionConsumerServiceURLEx": "例如：“<urlChunk>your-mattermost-url</urlChunk>”",
   "admin.saml.assertionConsumerServiceURLPopulatedDesc": "此字段又名断言用户服务 URL。",

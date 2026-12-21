@@ -278,7 +278,10 @@ describe('components/integrations/bots/Bots', () => {
         await waitFor(() => {
             expect(screen.getByText('Bot accounts could not be loaded. Refresh the page to try again.')).toBeInTheDocument();
         });
-        expect(screen.getByText('No bot accounts found')).toBeInTheDocument();
+
+        // Nothing loaded, so the list must not claim there are no bot accounts.
+        expect(screen.queryByText('No bot accounts found')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Next page'})).not.toBeInTheDocument();
         expect(loadBots).toHaveBeenCalledTimes(1);
         expect(loadBots).toHaveBeenCalledWith(0, 200);
         expect(getProfilesByIds).not.toHaveBeenCalled();
@@ -652,20 +655,23 @@ describe('components/integrations/bots/Bots', () => {
 
         it('moves back to the last page when the bots on the current page go away', async () => {
             const bots = makeBots(101);
-            const {container, rerender} = renderWithContext(pagingElement(bots));
+
+            // The connected actions keep their identity, so re-rendering doesn't load the bots again.
+            const loadBots = jest.fn().mockResolvedValue({data: bots});
+            const {container, rerender} = renderWithContext(pagingElement(bots, {loadBots}));
             await screen.findByText('1 - 50 of 101');
             await userEvent.click(nextButton());
             await userEvent.click(nextButton());
             expect(screen.getByText('101 - 101 of 101')).toBeInTheDocument();
 
-            rerender(pagingElement(bots.filter((bot) => bot.username !== 'bot100')));
+            rerender(pagingElement(bots.filter((bot) => bot.username !== 'bot100'), {loadBots}));
 
             expect(screen.getByText('51 - 100 of 100')).toBeInTheDocument();
             expect(rowCount(container)).toBe(50);
             expect(nextButton()).toBeDisabled();
 
             // The page it fell back to sticks when the list grows again.
-            rerender(pagingElement(bots));
+            rerender(pagingElement(bots, {loadBots}));
 
             expect(screen.getByText('51 - 100 of 101')).toBeInTheDocument();
             expect(nextButton()).toBeEnabled();
@@ -723,16 +729,18 @@ describe('components/integrations/bots/Bots', () => {
         });
 
         it('does not walk the page again when the list re-renders without changing', async () => {
-            const getUserAccessTokensForUser = jest.fn().mockResolvedValue({data: []});
-            const element = (accessTokens: Record<string, Record<string, ReturnType<typeof TestHelper.getUserAccessTokenMock>>>) => React.cloneElement(pagingElement(allBots, {getUserAccessTokensForUser}), {accessTokens});
-            const {rerender} = renderWithContext(element({}));
+            // A failed request is retried the next time the page is walked, so a retry shows a walk.
+            const getUserAccessTokensForUser = jest.fn(async (userId: string) => (userId === 'id001' ? {error: new Error('network')} : {data: []}));
+            const requestCount = (userId: string) => getUserAccessTokensForUser.mock.calls.filter(([id]) => id === userId).length;
+            const element = pagingElement(allBots, {getUserAccessTokensForUser});
+            const {rerender} = renderWithContext(element);
             await screen.findByText('1 - 50 of 230');
-            const loadTokens = jest.spyOn(Bots.prototype as unknown as {loadTokens: (userId: string) => Promise<void>}, 'loadTokens');
+            await waitFor(() => expect(requestCount('id001')).toBe(1));
 
-            rerender(element({id001: {}}));
+            rerender(React.cloneElement(element, {accessTokens: {id002: {}}}));
+            await act(async () => {});
 
-            expect(loadTokens).not.toHaveBeenCalled();
-            loadTokens.mockRestore();
+            expect(requestCount('id001')).toBe(1);
         });
 
         it('keeps a token created while paging away and shows it when the page comes back', async () => {

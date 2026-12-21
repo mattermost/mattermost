@@ -19,6 +19,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	storemocks "github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	einterfacesmocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
@@ -753,6 +754,8 @@ func TestRevokeScopedSessionsForPlugin(t *testing.T) {
 		var appErr *model.AppError
 		require.ErrorAs(t, revokeErr, &appErr)
 		assert.Equal(t, "app.session.revoke_scoped.app_error", appErr.Id)
+		appErr.Translate(i18n.GetUserTranslations("en"))
+		assert.Equal(t, "Unable to revoke 1 scoped session.", appErr.Message)
 		_, appErr = th.App.GetSession(next.Token)
 		assert.NotNil(t, appErr, "the session after the failure is revoked")
 	})

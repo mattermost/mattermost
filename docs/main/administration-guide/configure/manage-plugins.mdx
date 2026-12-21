@@ -56,8 +56,11 @@ Upload a plugin bundle when you're installing a custom or third-party plugin tha
 1.  Download the plugin bundle (a `.tar.gz` file), typically from the plugin's GitHub releases page. Many plugins offer a separate, smaller bundle for each platform (for example, `linux-amd64`) alongside a larger universal bundle that contains the binaries for all supported platforms. Download the bundle that matches your server's operating system and architecture; a bundle built for a different platform won't start. If you use the universal bundle instead, Mattermost automatically selects the correct binary for your server.
 2.  Log in to your Mattermost System Console as a system admin.
 3.  Go to **Plugins > Plugin Management**.
-4.  In the **Upload Plugin** section, select **Choose File**, select the plugin bundle you downloaded, and then select **Upload**.
-5.  The plugin appears in the **Installed Plugins** list. Select **Enable** to turn it on.
+4.  In Mattermost v12.0 and later, select the **Click or drop plugin bundle to upload** area and choose your downloaded bundle, or drag the bundle into that area.
+5.  If a plugin with the same ID is already installed, the **Review plugin overwrite** dialog shows the installed and uploaded versions. Select **Overwrite** to replace the installed plugin, or cancel to keep the existing installation.
+6.  After uploading succeeds, find the plugin in **Installed Plugins**. For a newly installed plugin, select **Enable** to turn it on.
+
+In versions earlier than Mattermost v12.0, select **Choose File**, choose the bundle, then select **Upload**.
 
 ### mmctl
 
@@ -98,6 +101,8 @@ To enable or disable a plugin in the System Console:
 1.  Go to **Plugins > Plugin Management**.
 2.  In the **Installed Plugins** list, locate the plugin.
 3.  Select **Enable** or **Disable**.
+
+From Mattermost v12.0, you can also enable or disable a plugin from its settings page. In the System Console, go to **Plugins**, select the plugin by name, and use the toggle labeled **Enabled** or **Disabled** in the plugin details panel.
 
 To enable or disable a plugin with mmctl:
 

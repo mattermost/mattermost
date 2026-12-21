@@ -93,10 +93,15 @@ export function readGlossary(tree, locale) {
  * definition says which sense the target is for, since a form can match a
  * string that means something else: a message thread, not an operating-system
  * thread.
+ *
+ * Given prose, the spans of the string a reader sees (rules.mjs, proseSpans),
+ * a match outside them is not the term: "scheme" in "{scheme, select, ...}"
+ * names an argument.
  */
-export function termsIn(glossary, english) {
+export function termsIn(glossary, english, prose = null) {
     const text = flatten(english);
-    const found = glossary.map((entry) => ({entry, spans: spansOf(entry, text)})).filter(({spans}) => spans.length);
+    const inProse = (span) => !prose || prose.some((outer) => within(span, outer));
+    const found = glossary.map((entry) => ({entry, spans: spansOf(entry, text).filter(inProse)})).filter(({spans}) => spans.length);
 
     // A form inside another term's longer match is that term's word, as
     // "notification" is in "notification area", and its hint would mislead.
@@ -229,5 +234,5 @@ export function departures(then, now) {
 export function describeDeparture({locale, term, target, precedent}) {
     const [first] = precedent;
     const example = flatten(first.translation).replace(/\s+/g, ' ');
-    return `${GLOSSARY_DIR}/${locale}.json: "${term}": the target "${target}" is in none of the ${precedent.length} translation(s) of strings that use the term, such as ${first.ref}: ${JSON.stringify(example.length > 160 ? `${example.slice(0, 157)}...` : example)}. Follow the catalogs, or name the keys in the term's note and say why the target departs from them`;
+    return `${GLOSSARY_DIR}/${locale}.json: "${term}": the target "${target}" is in none of the ${precedent.length} translation(s) of strings that use the term, such as ${first.ref}: ${JSON.stringify(example.length > 160 ? `${example.slice(0, 157)}...` : example)}. Follow the catalogs, or name one of those keys in the term's note and say why the target departs from them`;
 }

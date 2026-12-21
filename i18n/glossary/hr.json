@@ -539,5 +539,13 @@
   "server level": {
     "target": "razina servera",
     "note": "No precedent in the catalogs: the System Console > Attributes strings that use it (admin.global_attributes.applies_to.value_rules.*) have no Croatian translation yet. Short form of 'razina klasifikacije servera', following 'razina' in channel_modal.classification.level_label and admin.classification_markings.levels.title and 'servera' in about.serverVersion. Feminine ('iznad razine servera')."
+  },
+  "exposure report": {
+    "target": "izvješće o izloženosti",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "pružatelj identiteta",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 16 more. Departs from 'pružatelj usluge identifikacije' in `api.admin.saml.failure_get_metadata_from_idp.app_error`, `api.admin.saml.failure_parse_idp_certificate.app_error` and 13 more: the SAML settings in the System Console, where the admin configures it, all say 'pružatelj identiteta'."
   }
 }

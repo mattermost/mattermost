@@ -302,9 +302,10 @@ func (ch *Channels) InstallMarketplacePlugin(request *model.InstallMarketplacePl
 
 	var pluginFile, signatureFile io.ReadSeeker
 
-	prepackagedPlugin, appErr := ch.getPrepackagedPlugin(request.Id, request.Version)
-	if appErr != nil && appErr.Id != "app.plugin.marketplace_plugins.not_found.app_error" {
-		return nil, appErr
+	prepackagedPlugin, prepackagedErr := ch.getPrepackagedPlugin(request.Id, request.Version)
+	var appErr *model.AppError
+	if prepackagedErr != nil && (!errors.As(prepackagedErr, &appErr) || appErr.Id != "app.plugin.marketplace_plugins.not_found.app_error") {
+		return nil, model.AsAppError(prepackagedErr)
 	}
 	if prepackagedPlugin != nil {
 		fileReader, err := os.Open(prepackagedPlugin.Path)
@@ -377,9 +378,8 @@ func (ch *Channels) InstallMarketplacePlugin(request *model.InstallMarketplacePl
 		return nil, model.NewAppError("InstallMarketplacePlugin", "app.plugin.marketplace_plugins.signature_not_found.app_error", nil, "", http.StatusInternalServerError)
 	}
 
-	appErr = ch.verifyPlugin(logger, pluginFile, signatureFile)
-	if appErr != nil {
-		return nil, appErr
+	if err := ch.verifyPlugin(logger, pluginFile, signatureFile); err != nil {
+		return nil, model.AsAppError(err)
 	}
 
 	manifest, appErr := ch.installPlugin(pluginFile, signatureFile, installPluginLocallyAlways)

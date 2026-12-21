@@ -4,14 +4,13 @@
 import React from 'react';
 import type {MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
+import {Link} from 'react-router-dom';
 
 import type {AdminConfig} from '@mattermost/types/config';
 
-import {recycleDatabaseConnection, ping} from 'actions/admin_actions';
+import {recycleDatabaseConnection} from 'actions/admin_actions';
 
-import ExternalLink from 'components/external_link';
-
-import {DocLinks} from 'utils/constants';
+import {ConsolePages} from 'utils/constants';
 
 import BooleanSetting from './boolean_setting';
 import MigrationsTable from './database';
@@ -30,11 +29,9 @@ type Props = {
 };
 
 interface State extends BaseState {
-    searchBackend: string;
     maxIdleConns: number;
     maxOpenConns: number;
     trace: boolean;
-    disableDatabaseSearch: boolean;
     queryTimeout: number;
     analyticsQueryTimeout: number;
     connMaxLifetimeMilliseconds: number;
@@ -51,8 +48,8 @@ const messages = defineMessages({
     reloadConfiguration: {id: 'admin.recycle.recycleDescription.reloadConfiguration', defaultMessage: 'Environment > Web Server > Reload Configuration from Disk'},
     button: {id: 'admin.recycle.button', defaultMessage: 'Recycle Database Connections'},
     noteDescription: {id: 'admin.sql.noteDescription', defaultMessage: 'Changing properties in this section will require a server restart before taking effect.'},
-    disableDatabaseSearchTitle: {id: 'admin.sql.disableDatabaseSearchTitle', defaultMessage: 'Disable database search: '},
-    disableDatabaseSearchDescription: {id: 'admin.sql.disableDatabaseSearchDescription', defaultMessage: 'Disables the use of the database to perform searches. Should only be used when other <link>search engines</link> are configured.'},
+    databaseSearchTitle: {id: 'admin.database.databaseSearchTitle', defaultMessage: 'Database search:'},
+    databaseSearchDescription: {id: 'admin.database.databaseSearchDescription', defaultMessage: 'Disable database search and the active search backend are configured on the <link>Search</link> page.'},
     driverName: {id: 'admin.sql.driverName', defaultMessage: 'Driver Name:'},
     driverNameDescription: {id: 'admin.sql.driverNameDescription', defaultMessage: 'Set the database driver in the config.json file.'},
     dataSource: {id: 'admin.sql.dataSource', defaultMessage: 'Data Source:'},
@@ -82,8 +79,6 @@ export const searchableStrings: Array<string | MessageDescriptor | [MessageDescr
     messages.reloadConfiguration,
     messages.button,
     messages.noteDescription,
-    messages.disableDatabaseSearchTitle,
-    messages.disableDatabaseSearchDescription,
     messages.driverName,
     messages.driverNameDescription,
     messages.dataSource,
@@ -105,22 +100,12 @@ export const searchableStrings: Array<string | MessageDescriptor | [MessageDescr
 ];
 
 export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
-    constructor(props: Props) {
-        super(props);
-
-        this.state = {
-            ...this.state,
-            searchBackend: '',
-        };
-    }
-
     getConfigFromState = (config: AdminConfig) => {
         // driverName and dataSource are read-only from the UI
 
         config.SqlSettings.MaxIdleConns = this.parseIntNonZero(this.state.maxIdleConns);
         config.SqlSettings.MaxOpenConns = this.parseIntNonZero(this.state.maxOpenConns);
         config.SqlSettings.Trace = this.state.trace;
-        config.SqlSettings.DisableDatabaseSearch = this.state.disableDatabaseSearch;
         config.SqlSettings.QueryTimeout = this.parseIntNonZero(this.state.queryTimeout);
         config.SqlSettings.AnalyticsQueryTimeout = this.parseIntNonZero(this.state.analyticsQueryTimeout);
         config.SqlSettings.ConnMaxLifetimeMilliseconds = this.parseIntNonNegative(this.state.connMaxLifetimeMilliseconds);
@@ -130,17 +115,6 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
         return config;
     };
 
-    componentDidMount() {
-        this.getSearchBackend().then((searchBackend) => {
-            this.setState({searchBackend});
-        });
-    }
-
-    async getSearchBackend() {
-        const res = await ping()();
-        return res.ActiveSearchBackend;
-    }
-
     getStateFromConfig(config: AdminConfig) {
         return {
             driverName: config.SqlSettings.DriverName,
@@ -148,7 +122,6 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
             maxIdleConns: config.SqlSettings.MaxIdleConns,
             maxOpenConns: config.SqlSettings.MaxOpenConns,
             trace: config.SqlSettings.Trace,
-            disableDatabaseSearch: config.SqlSettings.DisableDatabaseSearch,
             queryTimeout: config.SqlSettings.QueryTimeout,
             analyticsQueryTimeout: config.SqlSettings.AnalyticsQueryTimeout,
             connMaxLifetimeMilliseconds: config.SqlSettings.ConnMaxLifetimeMilliseconds,
@@ -365,31 +338,21 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                     disabled={this.props.isDisabled}
                 />
                 {recycleDbButton}
-                <BooleanSetting
-                    id='disableDatabaseSearch'
-                    label={
-                        <FormattedMessage {...messages.disableDatabaseSearchTitle}/>
-                    }
-                    helpText={
-                        <FormattedMessage
-                            {...messages.disableDatabaseSearchDescription}
-                            values={{
-                                link: (msg) => (
-                                    <ExternalLink
-                                        location='database_settings'
-                                        href={DocLinks.ELASTICSEARCH}
-                                    >
-                                        {msg}
-                                    </ExternalLink>
-                                ),
-                            }}
-                        />
-                    }
-                    value={this.state.disableDatabaseSearch}
-                    onChange={this.handleChange}
-                    setByEnv={this.isSetByEnv('SqlSettings.DisableDatabaseSearch')}
-                    disabled={this.props.isDisabled}
-                />
+                <div className='form-group'>
+                    <span className='control-label col-sm-4'>
+                        <FormattedMessage {...messages.databaseSearchTitle}/>
+                    </span>
+                    <div className='col-sm-8'>
+                        <div className='help-text'>
+                            <FormattedMessage
+                                {...messages.databaseSearchDescription}
+                                values={{
+                                    link: (msg) => <Link to={ConsolePages.ELASTICSEARCH}>{msg}</Link>,
+                                }}
+                            />
+                        </div>
+                    </div>
+                </div>
                 <SettingSet
                     label={
                         <FormattedMessage
@@ -409,32 +372,6 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                         />
                     </div>
                 </SettingSet>
-                <div className='form-group'>
-                    <label
-                        className='control-label col-sm-4'
-                        htmlFor='activeSearchBackend'
-                    >
-                        <FormattedMessage
-                            id='admin.database.search_backend.title'
-                            defaultMessage='Active Search Backend:'
-                        />
-                    </label>
-                    <div className='col-sm-8'>
-                        <input
-                            id='activeSearchBackend'
-                            type='text'
-                            className='form-control'
-                            value={this.state.searchBackend}
-                            disabled={true}
-                        />
-                        <div className='help-text'>
-                            <FormattedMessage
-                                id='admin.database.search_backend.help_text'
-                                defaultMessage='Shows the currently active backend used for search. Values can be none, database, elasticsearch.'
-                            />
-                        </div>
-                    </div>
-                </div>
             </SettingsGroup>
         );
     };

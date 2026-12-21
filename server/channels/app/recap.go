@@ -25,7 +25,7 @@ func (a *App) CreateRecap(rctx request.CTX, title string, channelIDs []string, a
 
 	limits, err := a.GetEffectiveLimits()
 	if err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	// The channel count check runs first so it bounds the permission check below.
@@ -111,7 +111,7 @@ func (a *App) CreateRecap(rctx request.CTX, title string, channelIDs []string, a
 }
 
 // GetRecap retrieves a recap by ID
-func (a *App) GetRecap(rctx request.CTX, recapID string) (*model.Recap, *model.AppError) {
+func (a *App) GetRecap(rctx request.CTX, recapID string) (*model.Recap, error) {
 	recap, err := a.Srv().Store().Recap().GetRecap(recapID)
 	if err != nil {
 		return nil, model.NewAppError("GetRecap", "app.recap.get.app_error", nil, "", http.StatusNotFound).Wrap(err)
@@ -128,7 +128,7 @@ func (a *App) GetRecap(rctx request.CTX, recapID string) (*model.Recap, *model.A
 }
 
 // GetRecapsForUser retrieves all recaps for a user
-func (a *App) GetRecapsForUser(rctx request.CTX, page, perPage int) ([]*model.Recap, *model.AppError) {
+func (a *App) GetRecapsForUser(rctx request.CTX, page, perPage int) ([]*model.Recap, error) {
 	userID := rctx.Session().UserId
 	recaps, err := a.Srv().Store().Recap().GetRecapsForUser(userID, page, perPage)
 	if err != nil {
@@ -138,7 +138,7 @@ func (a *App) GetRecapsForUser(rctx request.CTX, page, perPage int) ([]*model.Re
 }
 
 // MarkRecapAsRead marks a recap as read
-func (a *App) MarkRecapAsRead(rctx request.CTX, recap *model.Recap) (*model.Recap, *model.AppError) {
+func (a *App) MarkRecapAsRead(rctx request.CTX, recap *model.Recap) (*model.Recap, error) {
 	// Mark as read
 	if markErr := a.Srv().Store().Recap().MarkRecapAsRead(recap.Id); markErr != nil {
 		return nil, model.NewAppError("MarkRecapAsRead", "app.recap.mark_read.app_error", nil, "", http.StatusInternalServerError).Wrap(markErr)
@@ -163,7 +163,7 @@ func (a *App) MarkRecapAsRead(rctx request.CTX, recap *model.Recap) (*model.Reca
 // MarkRecapsAsViewed marks all of the user's not-yet-viewed completed/failed
 // recaps as viewed at the current timestamp and broadcasts a recap_updated
 // WebSocket event for each affected recap so other clients can refresh.
-func (a *App) MarkRecapsAsViewed(rctx request.CTX) ([]string, *model.AppError) {
+func (a *App) MarkRecapsAsViewed(rctx request.CTX) ([]string, error) {
 	userID := rctx.Session().UserId
 	statuses := []string{model.RecapStatusCompleted, model.RecapStatusFailed}
 
@@ -206,7 +206,7 @@ func (a *App) RegenerateRecap(rctx request.CTX, userID string, recap *model.Reca
 
 	limits, limitsErr := a.GetEffectiveLimits()
 	if limitsErr != nil {
-		return nil, limitsErr
+		return nil, model.AsAppError(limitsErr)
 	}
 
 	if model.IsLimitEnabled(limits.MaxChannelsPerRecap) && len(channelIDs) > limits.MaxChannelsPerRecap {
@@ -268,14 +268,14 @@ func (a *App) RegenerateRecap(rctx request.CTX, userID string, recap *model.Reca
 	// Return updated recap
 	updatedRecap, getErr := a.GetRecap(rctx, recapID)
 	if getErr != nil {
-		return nil, getErr
+		return nil, model.AsAppError(getErr)
 	}
 
 	return updatedRecap, nil
 }
 
 // DeleteRecap deletes a recap (soft delete)
-func (a *App) DeleteRecap(rctx request.CTX, recapID string) *model.AppError {
+func (a *App) DeleteRecap(rctx request.CTX, recapID string) error {
 	// Delete recap
 	if deleteErr := a.Srv().Store().Recap().DeleteRecap(recapID); deleteErr != nil {
 		return model.NewAppError("DeleteRecap", "app.recap.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(deleteErr)
@@ -347,7 +347,7 @@ func (a *App) ProcessRecapChannelWithOptions(rctx request.CTX, recapID, channelI
 	// every already-processed channel's posts; capping per channel bounds each LLM payload cheaply.
 	remainingTokens, tokensErr := a.getRemainingTokensForRecap(userID)
 	if tokensErr != nil {
-		return result, tokensErr
+		return result, model.AsAppError(tokensErr)
 	}
 	if model.IsLimitEnabled(remainingTokens) {
 		if trimmed, wasTrimmed := trimPostsToTokenLimit(posts, remainingTokens); wasTrimmed {
@@ -376,12 +376,12 @@ func (a *App) ProcessRecapChannelWithOptions(rctx request.CTX, recapID, channelI
 	}
 
 	// Summarize posts
-	summary, err := a.SummarizePostsWithInstructions(rctx, userID, posts, channel.DisplayName, team.Name, agentID, options.CustomInstructions)
-	if err != nil {
+	summary, summaryErr := a.SummarizePostsWithInstructions(rctx, userID, posts, channel.DisplayName, team.Name, agentID, options.CustomInstructions)
+	if summaryErr != nil {
 		if saveErr := a.saveRecapChannelRecord(recapID, channel.Id, channel.DisplayName, nil, nil, sourcePostIDs); saveErr != nil {
 			return result, model.AsAppError(saveErr)
 		}
-		return result, err
+		return result, model.AsAppError(summaryErr)
 	}
 
 	if err := a.saveRecapChannelRecord(recapID, channelID, channel.DisplayName, summary.Highlights, summary.ActionItems, sourcePostIDs); err != nil {
@@ -536,7 +536,7 @@ func (a *App) getRemainingPostsForRecap(rctx request.CTX, userID string, recapID
 
 	limits, limitsErr := a.GetEffectiveLimits()
 	if limitsErr != nil {
-		return 0, limitsErr
+		return 0, model.AsAppError(limitsErr)
 	}
 
 	remaining := defaultFetchLimit
@@ -571,10 +571,10 @@ func (a *App) getRemainingPostsForRecap(rctx request.CTX, userID string, recapID
 // getRemainingTokensForRecap returns the per-channel token cap for a recap, or
 // model.UnlimitedValue (-1) when token enforcement is disabled. It mirrors
 // getRemainingPostsForRecap but is per-channel (see ProcessRecapChannelWithOptions).
-func (a *App) getRemainingTokensForRecap(userID string) (int, *model.AppError) {
-	limits, limitsErr := a.GetEffectiveLimits()
-	if limitsErr != nil {
-		return 0, limitsErr
+func (a *App) getRemainingTokensForRecap(userID string) (int, error) {
+	limits, err := a.GetEffectiveLimits()
+	if err != nil {
+		return 0, err
 	}
 	return limits.MaxTokensPerRecap, nil
 }
