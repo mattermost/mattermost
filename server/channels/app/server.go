@@ -1321,6 +1321,15 @@ func (s *Server) Start() error {
 		return errors.Wrap(err, "Unable to start channels")
 	}
 
+	if rt := s.Channels().GetPluginRuntime(); rt != nil {
+		s.SetOnPluginV2ApprovalRevoked(func(pluginID string) {
+			rt.Deactivate(pluginID)
+		})
+		if pluginV2Enabled(s.Config()) && model.SafeDereference(s.Config().PluginSettings.Enable) {
+			rt.SyncRemoteRegistryPlugins()
+		}
+	}
+
 	if s.joinCluster && s.platform.Cluster() != nil {
 		s.registerClusterHandlers()
 		s.platform.Cluster().StartInterNodeCommunication()
