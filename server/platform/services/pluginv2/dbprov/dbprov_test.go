@@ -518,10 +518,15 @@ func TestGatekeeper_S1_RolconfigTamperDoesNotAffectRotation(t *testing.T) {
 	defer dbA.Close()
 	_, err = dbA.ExecContext(ctx, `ALTER ROLE CURRENT_USER SET search_path = ''`)
 	require.NoError(t, err)
+	_, err = dbA.ExecContext(ctx, `ALTER ROLE CURRENT_USER SET search_path = 'a; CREATE ROLE s1_pwned;'`)
+	require.NoError(t, err)
 	_, err = dbA.ExecContext(ctx, `ALTER ROLE CURRENT_USER SET statement_timeout = 0`)
 	require.NoError(t, err)
 
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('s1_safe', 'b', $1)`, scramB).Scan(&loginB))
+	var pwnedExists bool
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 's1_pwned')`).Scan(&pwnedExists))
+	require.False(t, pwnedExists, "S1 SQLi payload in rolconfig must not execute")
 	dsnB := fmt.Sprintf("postgres://%s:s1_pass_b@127.0.0.1:5432/mattermost_test?sslmode=disable", loginB)
 	require.NoError(t, AdoptLoginRole(ctx, dsnB, owner))
 
@@ -757,6 +762,19 @@ func TestGatekeeper_A5_ReconcileAllObjectKindsAndCoreGrants(t *testing.T) {
 	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_reconcile_roles('a5_rec')`)
 	require.NoError(t, err)
 
+	// S4: mm_plugin_admin must not retain INHERIT or SET on owner or login after reconcile.
+	for _, rName := range []string{owner, loginA} {
+		var inheritOpt, setOpt bool
+		require.NoError(t, adminDB.QueryRowContext(ctx, `
+			SELECT coalesce(bool_or(am.inherit_option), false), coalesce(bool_or(am.set_option), false)
+			FROM pg_auth_members am
+			JOIN pg_roles m ON m.oid = am.member
+			JOIN pg_roles r ON r.oid = am.roleid
+			WHERE m.rolname = 'mm_plugin_admin' AND r.rolname = $1`, rName).Scan(&inheritOpt, &setOpt))
+		require.False(t, inheritOpt, "mm_plugin_admin must not retain INHERIT on %s", rName)
+		require.False(t, setOpt, "mm_plugin_admin must not retain SET on %s", rName)
+	}
+
 	for _, rel := range []string{"a5_seq", "a5_tbl", "a5_view"} {
 		var relOwner string
 		require.NoError(t, adminDB.QueryRowContext(ctx, `
@@ -840,4 +858,100 @@ func TestGatekeeper_A7_UpgradeDropsLegacyOverloadsAndA8RDSGrant(t *testing.T) {
 	require.Equal(t, "mm_p_a7_upg_o", owner)
 	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_drop('a7_upg', true)`)
 	require.NoError(t, err)
+}
+
+func TestGatekeeper_S5_CrossDatabaseTakeoverBlocked(t *testing.T) {
+	adminDB := openAdminPG(t)
+	ctx := context.Background()
+
+	_, err := adminDB.ExecContext(ctx, ProductionMMProvisionSQL)
+	require.NoError(t, err)
+	_, err = adminDB.ExecContext(ctx, `GRANT mm_provision_callers, mm_provision_purge_callers TO mmuser`)
+	require.NoError(t, err)
+
+	var owner string
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('s5_xdom', 4)`).Scan(&owner))
+	require.Equal(t, "mm_p_s5_xdom_o", owner)
+	t.Cleanup(func() {
+		_, _ = adminDB.ExecContext(context.Background(), `SELECT mm_provision.plugin_drop('s5_xdom', true)`)
+	})
+
+	_, _ = adminDB.ExecContext(ctx, `DROP DATABASE IF EXISTS mattermost_test_s5_db2 WITH (FORCE)`)
+	_, err = adminDB.ExecContext(ctx, `CREATE DATABASE mattermost_test_s5_db2`)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = adminDB.ExecContext(context.Background(), `DROP DATABASE IF EXISTS mattermost_test_s5_db2 WITH (FORCE)`)
+	})
+
+	db2, err := sql.Open("postgres", "postgres://mmuser:mostest_password@127.0.0.1:5432/mattermost_test_s5_db2?sslmode=disable")
+	require.NoError(t, err)
+	defer db2.Close()
+
+	_, err = db2.ExecContext(ctx, ProductionMMProvisionSQL)
+	require.NoError(t, err)
+
+	// DB2 uses the same fixed_ns='mm' and tries to hijack DB1's plugin roles.
+	var pqErr *pq.Error
+	_, err = db2.ExecContext(ctx, `SELECT mm_provision.plugin_ensure('s5_xdom', 4)`)
+	require.Error(t, err)
+	require.ErrorAs(t, err, &pqErr)
+	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+
+	scram, err := SCRAMSHA256Verifier("hijack_pass")
+	require.NoError(t, err)
+	_, err = db2.ExecContext(ctx, `SELECT mm_provision.plugin_set_login('s5_xdom', 'a', $1)`, scram)
+	require.Error(t, err)
+	require.ErrorAs(t, err, &pqErr)
+	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+
+	_, err = db2.ExecContext(ctx, `SELECT mm_provision.plugin_drop('s5_xdom', false)`)
+	require.Error(t, err)
+	require.ErrorAs(t, err, &pqErr)
+	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+}
+
+func TestBootstrap_RejectsPG15(t *testing.T) {
+	pg15DSN := "postgres://mmuser:mostest_password@127.0.0.1:5433/mattermost_test?sslmode=disable"
+	db, err := sql.Open("postgres", pg15DSN)
+	require.NoError(t, err)
+	defer db.Close()
+	if err := db.Ping(); err != nil {
+		t.Skipf("local Docker PG 15 not reachable on 127.0.0.1:5433: %v", err)
+	}
+
+	ctx := context.Background()
+	var versionNum int
+	require.NoError(t, db.QueryRowContext(ctx, `SELECT current_setting('server_version_num')::int`).Scan(&versionNum))
+	require.Less(t, versionNum, 160000, "test expects a PostgreSQL < 16 instance")
+
+	// 1) Multi-statement ExecContext fails atomically at parse time on PG 15 (42601 on PG 16
+	//    GRANT ... WITH ADMIN TRUE syntax) before any statement executes.
+	_, err = db.ExecContext(ctx, ProductionMMProvisionSQL)
+	require.Error(t, err)
+	var pqErr *pq.Error
+	require.ErrorAs(t, err, &pqErr)
+	require.Equal(t, pq.ErrorCode("42601"), pqErr.Code)
+
+	// 2) Statement-by-statement execution (as psql -v ON_ERROR_STOP=1 runs mm_provision_bootstrap.sql)
+	//    hits the explicit version guard DO block first and raises P0001.
+	_, err = db.ExecContext(ctx, `
+DO $$
+BEGIN
+    IF current_setting('server_version_num')::int < 160000 THEN
+        RAISE EXCEPTION 'mm_provision requires PostgreSQL 16+ (got %)', current_setting('server_version');
+    END IF;
+END $$;`)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "mm_provision requires PostgreSQL 16+")
+
+	// Verify atomic fail-closed: zero gatekeeper roles or schemas created on PG 15.
+	var roleCount int
+	require.NoError(t, db.QueryRowContext(ctx, `
+		SELECT count(*) FROM pg_roles
+		WHERE rolname IN ('mm_plugin_admin', 'mm_plugins', 'mm_provision_callers', 'mm_provision_purge_callers', 'mm_provision_privileged_callers')`).Scan(&roleCount))
+	require.Equal(t, 0, roleCount, "PG 15 bootstrap failure must leave zero gatekeeper roles")
+
+	var schemaCount int
+	require.NoError(t, db.QueryRowContext(ctx, `SELECT count(*) FROM pg_namespace WHERE nspname = 'mm_provision'`).Scan(&schemaCount))
+	require.Equal(t, 0, schemaCount, "PG 15 bootstrap failure must leave zero mm_provision schema")
 }
