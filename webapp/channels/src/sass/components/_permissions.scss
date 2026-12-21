@@ -1,7 +1,4 @@
-@use "utils/functions";
 @use "utils/variables";
-
-@use 'sass:color';
 
 @keyframes rowhighlight {
     0% {
@@ -32,20 +29,20 @@
     .no-team-schemes {
         padding: 20px;
         margin: 20px;
-        background: rgba(255, 255, 255, 0.5);
-        color: variables.$gray;
+        background: rgba(var(--center-channel-bg-rgb), 0.5);
+        color: rgba(var(--center-channel-color-rgb), 0.56);
         font-size: 16px;
         text-align: center;
     }
 
     .team-override-unavailable {
         padding: 20px;
-        color: #3333337d;
+        color: rgba(var(--center-channel-color-rgb), 0.56);
         opacity: 50%;
 
         .team-override-unavailable__inner {
             padding: 20px;
-            background-color: variables.$white;
+            background-color: var(--center-channel-bg);
         }
     }
 
@@ -61,7 +58,7 @@
             padding: 10px;
 
             &:nth-child(even) {
-                background: rgba(255, 255, 255, 0.5);
+                background: rgba(var(--center-channel-bg-rgb), 0.5);
             }
 
             .remove {
@@ -95,9 +92,9 @@
         display: flex;
         flex-direction: row;
         padding: 0.5em 0;
-        border-bottom: 1px solid #ccc;
+        border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
         font-size: 1.1em;
-        font-weight: bold;
+        font-weight: 600;
 
         .permission-name {
             min-width: 300px;
@@ -107,14 +104,14 @@
         .permission-description {
             display: block;
             width: 100%;
-            color: variables.$black;
+            color: var(--center-channel-color);
             opacity: 1;
         }
     }
 
     .permissions-tree--body {
-        background-color: variables.$bg--gray;
-        background-image: linear-gradient(transparent 50%, functions.alpha-color(variables.$white, 0.5) 50%);
+        background-color: var(--admin-console-bg);
+        background-image: linear-gradient(transparent 50%, rgba(var(--center-channel-bg-rgb), 0.5) 50%);
         background-size: 68px 68px;
         cursor: pointer;
     }
@@ -142,7 +139,7 @@
         min-height: 18px;
         align-items: center;
         justify-content: space-around;
-        border: 2px solid variables.$dark-gray;
+        border: 2px solid rgba(var(--center-channel-color-rgb), 0.72);
         border-radius: 3px;
         margin-right: 5px;
 
@@ -151,8 +148,8 @@
             border: 0;
 
             svg {
-                background: variables.$white;
-                fill: variables.$primary-color;
+                background: var(--center-channel-bg);
+                fill: var(--link-color);
             }
         }
     }
@@ -254,8 +251,8 @@
         border: 2px solid variables.$transparent;
 
         &:hover {
-            border-left: 2px solid variables.$primary-color;
-            background-color: color.adjust(variables.$primary-color, $lightness: 40%);
+            border-left: 2px solid var(--button-bg);
+            background-color: rgba(var(--button-bg-rgb), 0.08);
 
             .permission-description {
                 opacity: 1;
@@ -270,13 +267,13 @@
         &.read-only {
             .permission-check {
                 border: none;
-                background-color: variables.$gray;
+                background-color: rgba(var(--center-channel-color-rgb), 0.32);
 
                 &.checked,
                 &.intermediate {
                     svg {
-                        background: variables.$white;
-                        fill: variables.$gray;
+                        background: var(--center-channel-bg);
+                        fill: rgba(var(--center-channel-color-rgb), 0.56);
                     }
                 }
             }
@@ -299,12 +296,12 @@
     }
 
     &:nth-child(odd) {
-        background: rgba(255, 255, 255, 0.5);
+        background: rgba(var(--center-channel-bg-rgb), 0.5);
     }
 
     &:hover {
-        border-left: 2px solid variables.$primary-color;
-        background-color: color.adjust(variables.$primary-color, $lightness: 40%);
+        border-left: 2px solid var(--button-bg);
+        background-color: rgba(var(--button-bg-rgb), 0.08);
     }
 
     .permissions-scheme-summary--header {
@@ -315,7 +312,7 @@
         .title {
             flex-grow: 1;
             font-size: 14px;
-            font-weight: bold;
+            font-weight: 600;
         }
 
         .actions {
@@ -340,8 +337,8 @@
             border-radius: 13px;
             margin-right: 10px;
             margin-bottom: 10px;
-            background: rgba(0, 0, 0, 0.05);
-            color: functions.alpha-color(variables.$black, 0.75);
+            background: rgba(var(--center-channel-color-rgb), 0.05);
+            color: rgba(var(--center-channel-color-rgb), 0.75);
             font-size: 11px;
         }
     }
@@ -355,7 +352,7 @@
 }
 
 .permission-scheme-summary-error-message {
-    color: variables.$red;
+    color: var(--error-text);
 }
 
 .team-scheme-details {
@@ -380,11 +377,11 @@
         padding: 0 0 0 10px;
 
         .title {
-            font-weight: bold;
+            font-weight: 600;
         }
     }
 
     .TeamIcon {
-        background: rgba(0, 0, 0, 0.12);
+        background: rgba(var(--center-channel-color-rgb), 0.12);
     }
 }

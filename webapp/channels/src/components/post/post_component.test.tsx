@@ -193,8 +193,8 @@ describe('PostComponent', () => {
                         byFieldId: {},
                     },
                     groups: {
-                        byId: {[GROUP_ID]: {id: GROUP_ID, name: 'post_attributes'}},
-                        byName: {post_attributes: {id: GROUP_ID, name: 'post_attributes'}},
+                        byId: {[GROUP_ID]: {id: GROUP_ID, name: 'access_control'}},
+                        byName: {access_control: {id: GROUP_ID, name: 'access_control'}},
                     },
                 },
             },
@@ -218,6 +218,50 @@ describe('PostComponent', () => {
 
             expect(screen.getByTestId('post-attributes-chips')).toBeInTheDocument();
             expect(screen.getByText('SECRET')).toBeInTheDocument();
+        });
+
+        // Whether the values sit after the time or under the name is decided by CSS
+        // on the header, so they are drawn once, in the header row, after the badges
+        // and before the post's message.
+        test('should draw the chips once, in the post header after the badges', () => {
+            const {container} = renderWithContext(
+                <PostComponent
+                    {...props}
+                    shouldDisplayBurnOnReadConcealed={false}
+                />,
+                state,
+            );
+
+            const chips = container.querySelectorAll('[data-testid="post-attributes-chips"]');
+            expect(chips).toHaveLength(1);
+
+            const header = container.querySelector('.post__header');
+            expect(header).toContainElement(chips[0] as HTMLElement);
+
+            const frame = chips[0].closest('.PostAttributesChipsFrame');
+            expect(frame?.parentElement).toBe(header);
+
+            const badges = header?.querySelector('.badges-wrapper');
+            expect(badges).toBeInTheDocument();
+            expect(frame?.previousElementSibling).toBe(badges);
+
+            const body = container.querySelector('[data-testid="post-body"]');
+            expect(body).not.toContainElement(chips[0] as HTMLElement);
+        });
+
+        // A board's card shows its attributes inside the plugin's own preview.
+        test('should not show chips on a board card', () => {
+            renderWithContext(
+                <PostComponent
+                    {...props}
+                    isBoardCard={true}
+                    shouldDisplayBurnOnReadConcealed={false}
+                />,
+                state,
+            );
+
+            expect(screen.queryByTestId('post-attributes-chips')).not.toBeInTheDocument();
+            expect(screen.queryByText('SECRET')).not.toBeInTheDocument();
         });
 
         test('should not show chips on a concealed burn-on-read post', () => {
@@ -679,6 +723,25 @@ describe('PostComponent', () => {
     });
 
     describe('priority labels', () => {
+        test('the priority label in the post header is 18px tall', () => {
+            const post = TestHelper.getPostMock({
+                metadata: {
+                    priority: {
+                        priority: PostPriority.IMPORTANT,
+                    },
+                },
+            });
+            renderWithContext(
+                <PostComponent
+                    {...baseProps}
+                    post={post}
+                    isPostPriorityEnabled={true}
+                />,
+            );
+
+            expect(screen.getByTestId('post-priority-label')).toHaveClass('Tag--xs-plus');
+        });
+
         test('should show priority label for non-deleted post with priority metadata', () => {
             const post = TestHelper.getPostMock({
                 metadata: {

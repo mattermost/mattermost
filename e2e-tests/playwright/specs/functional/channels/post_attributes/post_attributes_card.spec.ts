@@ -5,7 +5,17 @@ import type {PropertyField} from '@mattermost/types/properties';
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {createField, deleteFields, fieldName, optionId, purgeFields, setPostValues} from './support';
+import {
+    createField,
+    createOverflowFields,
+    deleteFields,
+    fieldName,
+    optionId,
+    overflowValues,
+    purgeFields,
+    setPostValues,
+    skipIfNoPostAttributesLicense,
+} from './support';
 
 const CHIPS = 'post-attributes-chips';
 const OVERFLOW = 'post-attributes-overflow';
@@ -13,15 +23,16 @@ const CARD = 'post-attributes-card';
 
 /**
  * @objective Verify hovering the chip row opens a card that reads every attribute the
- * post carries, including the ones the row had no room to draw.
+ * post carries, including the one the row had no room to draw.
  *
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('reads every attribute from the hover card, overflow included', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
-    // # Provision four ordered fields and set all four on one post, so two of them
-    // land in the row and two only exist behind the badge
+    // # Provision four ordered fields and set all four on one post, so three of them
+    // land in the row and one only exists behind the badge
     const {adminClient, user, userClient, team} = await pw.initSetup();
     const suffix = pw.random.id();
     const created: PropertyField[] = [];
@@ -57,21 +68,24 @@ test('reads every attribute from the hover card, overflow included', {tag: '@pos
         ]);
 
         const {page, channelsPage} = await pw.testBrowser.login(user);
+        await page.setViewportSize({width: 1600, height: 1000});
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
 
         const postOnScreen = await channelsPage.centerView.getPostById(post.id);
         const chips = postOnScreen.container.getByTestId(CHIPS);
 
-        // * Verify the row drew the first two and reported the rest as a badge
+        // * Verify the row drew the first three on one line and reported the last as a badge
         await expect(chips.getByText('SECRET', {exact: true})).toBeVisible();
         await expect(chips.getByText('NOFORN', {exact: true})).toBeVisible();
-        await expect(postOnScreen.container.getByTestId(OVERFLOW)).toHaveText('+2');
+        await expect(chips.getByTestId('user-property')).toContainText(user.username);
+        await expect(chips.getByText('Q3 planning', {exact: true})).toHaveCount(0);
+        await expect(postOnScreen.container.getByTestId(OVERFLOW)).toHaveText('+1');
 
-        // * Verify the badge reads as a count rather than as the glyph "+2". It is
+        // * Verify the badge reads as a count rather than as the glyph "+1". It is
         // `role='img'` with a counted label, so assistive technology is told how many
         // attributes are hidden and never has to interpret the arithmetic.
-        await expect(postOnScreen.container.getByRole('img', {name: '2 more attributes'})).toBeVisible();
+        await expect(postOnScreen.container.getByRole('img', {name: '1 more attribute'})).toBeVisible();
 
         // # Hover the row
         await chips.hover();
@@ -80,8 +94,8 @@ test('reads every attribute from the hover card, overflow included', {tag: '@pos
         const card = page.getByTestId(CARD);
         await expect(card).toBeVisible();
 
-        // * Verify the card lists all four attributes, named and valued — the two the
-        // row drew and the two only the badge accounted for. This is what the card is
+        // * Verify the card lists all four attributes, named and valued — the three the
+        // row drew and the one only the badge accounted for. This is what the card is
         // for: the row is a summary, and the badge is otherwise unreadable.
         await expect(card.getByRole('listitem')).toHaveCount(4);
         await expect(card.getByRole('listitem').nth(0)).toContainText('SECRET');
@@ -111,9 +125,11 @@ test('reads every attribute from the hover card, overflow included', {tag: '@pos
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('closes when the pointer leaves, and Edit opens the modal', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
-    // # Provision a select field and set it on a post
+    // # Provision a select field and set it on a post, with three more attributes behind
+    // it: the card opens only while the row has a badge for something it could not draw
     const {adminClient, user, userClient, team} = await pw.initSetup();
     const suffix = pw.random.id();
     const created: PropertyField[] = [];
@@ -124,12 +140,14 @@ test('closes when the pointer leaves, and Edit opens the modal', {tag: '@post_at
         const classification = await createField(adminClient, fieldName('classification', suffix), {
             options: ['SECRET'],
         });
-        created.push(classification);
+        const fillers = await createOverflowFields(adminClient, suffix, 3);
+        created.push(classification, ...fillers);
 
         const channel = await adminClient.getChannelByName(team.id, 'town-square');
         const post = await userClient.createTestPost({channel_id: channel.id, message: 'card to modal'});
         await setPostValues(adminClient, post.id, [
             {field_id: classification.id, value: optionId(classification, 'SECRET')},
+            ...overflowValues(fillers),
         ]);
 
         const {page, channelsPage} = await pw.testBrowser.login(user);

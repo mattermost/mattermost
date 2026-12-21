@@ -26,8 +26,68 @@ type Props = {
     hasCard?: boolean;
     postId?: string;
     occurrence?: string;
+    badgeText?: string;
+    badgeIcon?: string;
+    badgeColor?: string;
     children?: React.ReactNode;
 };
+
+const BADGE_COLORS: Record<string, {background: string; color: string}> = {
+    none: {background: '#53aa33', color: '#1f1f1f'},
+    low: {background: '#ffcb0d', color: '#1f1f1f'},
+    medium: {background: '#f9a009', color: '#1f1f1f'},
+    high: {background: '#df3d03', color: '#ffffff'},
+    critical: {background: '#cc0500', color: '#ffffff'},
+};
+
+const BADGE_ICONS = new Set(['shield-outline', 'shield-alert-outline', 'alert-outline', 'lock-outline']);
+
+const badgeChip: React.CSSProperties = {
+    flex: 'none',
+    display: 'inline-block',
+    marginInlineEnd: 4,
+    padding: '0 4px',
+    borderRadius: 'var(--radius-s, 2px)',
+    fontSize: 10,
+    lineHeight: '16px',
+    fontWeight: 600,
+    whiteSpace: 'nowrap',
+    textDecoration: 'none',
+};
+
+const mentionText: React.CSSProperties = {
+    minWidth: 0,
+    overflowWrap: 'anywhere',
+    textDecorationLine: 'underline',
+    textDecorationStyle: 'dotted',
+    textUnderlineOffset: '0.18em',
+};
+
+function MentionBadge({text, icon, color}: {text?: string; icon?: string; color?: string}) {
+    const hasText = Boolean(text);
+    const hasIcon = Boolean(icon && BADGE_ICONS.has(icon));
+    if (hasText === hasIcon) {
+        return null;
+    }
+    const palette = (color && BADGE_COLORS[color]) || {
+        background: 'rgba(var(--center-channel-color-rgb), 0.08)',
+        color: 'var(--center-channel-color)',
+    };
+    return (
+        <span
+            aria-hidden={true}
+            data-testid='entity-mention-badge'
+            style={{...badgeChip, ...palette}}
+        >
+            {hasIcon ? (
+                <i
+                    className={`icon icon-${icon}`}
+                    style={{fontSize: 12, margin: 0}}
+                />
+            ) : text}
+        </span>
+    );
+}
 
 type CardCacheEntry = {
     card: EntityCard;
@@ -73,23 +133,72 @@ function entityHref(url?: string): string | undefined {
     return undefined;
 }
 
-function formatInstant(instant: number, timeZone: string | undefined, military: boolean, intl: ReturnType<typeof useIntl>) {
-    const date = new Date(instant);
+function zoneAbbreviation(date: Date, timeZone: string | undefined, locale: string) {
+    return new Intl.DateTimeFormat(locale, {timeZone, timeZoneName: 'short'}).
+        formatToParts(date).
+        find((part) => part.type === 'timeZoneName')?.value;
+}
+
+function formatInstant(
+    instant: number,
+    instantEnd: number | undefined,
+    timeZone: string | undefined,
+    military: boolean,
+    intl: ReturnType<typeof useIntl>,
+) {
+    const start = new Date(instant);
     const zone = timeZone || undefined;
-    const time = intl.formatTime(date, {
+    const hourCycle = military ? 'h23' : 'h12';
+    const formatOne = (date: Date) => {
+        const time = intl.formatTime(date, {
+            timeZone: zone,
+            hour: 'numeric',
+            minute: '2-digit',
+            hourCycle,
+            timeZoneName: 'short',
+        });
+        const day = intl.formatDate(date, {
+            timeZone: zone,
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+        });
+        return `${day}, ${time}`;
+    };
+    if (!instantEnd) {
+        return formatOne(start);
+    }
+    const end = new Date(instantEnd);
+    const dayKey = (date: Date) => intl.formatDate(date, {
         timeZone: zone,
-        hour: 'numeric',
-        minute: '2-digit',
-        hourCycle: military ? 'h23' : 'h12',
-        timeZoneName: 'short',
-    });
-    const day = intl.formatDate(date, {
-        timeZone: zone,
-        weekday: 'short',
-        month: 'short',
+        year: 'numeric',
+        month: 'numeric',
         day: 'numeric',
     });
-    return `${day}, ${time}`;
+    if (dayKey(start) === dayKey(end)) {
+        const day = intl.formatDate(start, {
+            timeZone: zone,
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+        });
+        const startTime = intl.formatTime(start, {
+            timeZone: zone,
+            hour: 'numeric',
+            minute: '2-digit',
+            hourCycle,
+            timeZoneName: zoneAbbreviation(start, zone, intl.locale) === zoneAbbreviation(end, zone, intl.locale) ? undefined : 'short',
+        });
+        const endTime = intl.formatTime(end, {
+            timeZone: zone,
+            hour: 'numeric',
+            minute: '2-digit',
+            hourCycle,
+            timeZoneName: 'short',
+        });
+        return `${day}, ${startTime}–${endTime}`;
+    }
+    return `${formatOne(start)}–${formatOne(end)}`;
 }
 
 const HOVER_OPEN_MS = 400;
@@ -103,10 +212,19 @@ const mention: React.CSSProperties = {
     background: 'none',
     font: 'inherit',
     color: 'inherit',
+    textAlign: 'start',
     textDecorationLine: 'underline',
     textDecorationStyle: 'dotted',
     textUnderlineOffset: '0.18em',
     cursor: 'pointer',
+};
+
+const mentionWithBadge: React.CSSProperties = {
+    ...mention,
+    display: 'inline-flex',
+    alignItems: 'baseline',
+    maxWidth: '100%',
+    textDecorationLine: 'none',
 };
 
 const card: React.CSSProperties = {
@@ -142,7 +260,7 @@ function placeCard(anchor: DOMRect, cardBox: DOMRect) {
     return {top, left: Math.max(margin, left)};
 }
 
-export default function EntityMention({typeId, value, url, label: labelProp, title, hasCard, postId, occurrence, children}: Props) {
+export default function EntityMention({typeId, value, url, label: labelProp, title, hasCard, postId, occurrence, badgeText, badgeIcon, badgeColor, children}: Props) {
     const dispatch = useDispatch();
     const intl = useIntl();
     const timezone = useSelector(getCurrentTimezone);
@@ -244,7 +362,7 @@ export default function EntityMention({typeId, value, url, label: labelProp, tit
         dispatch(showEntity({typeId, value, url: safeURL, label, postId, occurrence}));
     };
 
-    const localTime = hoverCard?.instant ? formatInstant(hoverCard.instant, timezone, military, intl) : '';
+    const localTime = hoverCard?.instant ? formatInstant(hoverCard.instant, hoverCard.instant_end, timezone, military, intl) : '';
     const primary = localTime || (title && title !== value ? title : value);
 
     const tip = open ? createPortal(
@@ -281,19 +399,54 @@ export default function EntityMention({typeId, value, url, label: labelProp, tit
         document.getElementById('root-portal') ?? document.body,
     ) : null;
 
+    const badge = (
+        <MentionBadge
+            text={badgeText}
+            icon={badgeIcon}
+            color={badgeColor}
+        />
+    );
+    const hasBadge = Boolean(
+        (badgeText && !(badgeIcon && BADGE_ICONS.has(badgeIcon))) ||
+        (!badgeText && badgeIcon && BADGE_ICONS.has(badgeIcon)),
+    );
+    const ariaLabel = [value, label, badgeText].filter(Boolean).join(', ');
+    const rootStyle = hasBadge ? mentionWithBadge : mention;
+    const body = hasBadge ? (
+        <>
+            {badge}
+            <span style={mentionText}>{children}</span>
+        </>
+    ) : children;
+
     if (!hasCard && safeURL) {
         const showTitle = Boolean(title && title !== value);
+        const linkStyle = hasBadge ? {
+            ...mentionWithBadge,
+            color: 'var(--link-color)',
+        } : {
+            ...mention,
+            textDecorationStyle: 'solid' as const,
+            color: 'var(--link-color)',
+        };
+        const linkBody = hasBadge ? (
+            <>
+                {badge}
+                <span style={{...mentionText, textDecorationStyle: 'solid'}}>{children}</span>
+            </>
+        ) : body;
         return (
             <a
                 ref={anchorRef as React.RefObject<HTMLAnchorElement>}
                 href={safeURL}
                 className='entity-mention'
                 data-testid='entity-mention'
-                style={{...mention, textDecorationStyle: 'solid', color: 'var(--link-color)'}}
+                aria-label={ariaLabel}
+                style={linkStyle}
                 onMouseEnter={showTitle ? scheduleOpen : undefined}
                 onMouseLeave={showTitle ? scheduleClose : undefined}
             >
-                {children}
+                {linkBody}
                 {showTitle ? tip : null}
             </a>
         );
@@ -305,14 +458,15 @@ export default function EntityMention({typeId, value, url, label: labelProp, tit
             type='button'
             className='entity-mention'
             data-testid='entity-mention'
-            style={mention}
+            aria-label={ariaLabel}
+            style={rootStyle}
             onMouseEnter={scheduleOpen}
             onMouseLeave={scheduleClose}
             onFocus={() => setOpen(true)}
             onBlur={scheduleClose}
             onClick={openSidebar}
         >
-            {children}
+            {body}
             {tip}
         </button>
     );

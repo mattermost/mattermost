@@ -311,8 +311,8 @@ export const GraphRow = React.memo(({
 
 const messages = defineMessages({
     parentsBadge: {
-        id: 'admin.global_attributes.attribute_details.options.graph.parents_badge',
-        defaultMessage: '{n} parents',
+        id: 'admin.global_attributes.attribute_details.options.graph.parent_count_badge',
+        defaultMessage: '{n, plural, one {# parent} other {# parents}}',
     },
     addChildAria: {
         id: 'admin.global_attributes.attribute_details.options.graph.add_child_aria',
@@ -328,7 +328,7 @@ const messages = defineMessages({
     },
     parentsActionTooltip: {
         id: 'admin.global_attributes.attribute_details.options.graph.parents_action_tooltip',
-        defaultMessage: 'Parents — who this value is granted by',
+        defaultMessage: 'Parents — the values that grant this one',
     },
     parentsBadgeTooltip: {
         id: 'admin.global_attributes.attribute_details.options.graph.parents_badge_tooltip',

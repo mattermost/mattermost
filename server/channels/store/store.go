@@ -7,6 +7,7 @@ package store
 
 import (
 	"database/sql"
+	"encoding/json"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -91,7 +92,6 @@ type Store interface {
 	DesktopTokens() DesktopTokensStore
 	ChannelBookmark() ChannelBookmarkStore
 	ScheduledPost() ScheduledPostStore
-	View() ViewStore
 	PropertyGroup() PropertyGroupStore
 	PropertyField() PropertyFieldStore
 	PropertyValue() PropertyValueStore
@@ -104,6 +104,7 @@ type Store interface {
 	DeliveryTracking() DeliveryTrackingStore
 	Recap() RecapStore
 	ScheduledRecap() ScheduledRecapStore
+	Passkey() PasskeyStore
 	ReadReceipt() ReadReceiptStore
 	TemporaryPost() TemporaryPostStore
 	ChannelJoinRequest() ChannelJoinRequestStore
@@ -226,13 +227,11 @@ type ChannelStore interface {
 	Save(rctx request.CTX, channel *model.Channel, maxChannelsPerTeam int64, channelOptions ...model.ChannelOption) (*model.Channel, error)
 	CreateDirectChannel(rctx request.CTX, userID *model.User, otherUserID *model.User, channelOptions ...model.ChannelOption) (*model.Channel, error)
 	SaveDirectChannel(rctx request.CTX, channel *model.Channel, member1 *model.ChannelMember, member2 *model.ChannelMember) (*model.Channel, error)
-	SaveBoardChannel(rctx request.CTX, channel *model.Channel, maxChannelsPerTeam int64, view *model.View) (*model.Channel, *model.View, error)
 	Update(rctx request.CTX, channel *model.Channel) (*model.Channel, error)
 	UpdateSidebarChannelCategoryOnMove(channel *model.Channel, newTeamID string) error
 	ClearSidebarOnTeamLeave(userID, teamID string) error
 	PermanentDeleteSidebarByUser(userID string) error
 	Get(id string, allowFromCache bool) (*model.Channel, error)
-	GetBoardChannel(id string) (*model.Channel, error)
 	GetChannelOfType(rctx request.CTX, id string, channelType model.ChannelType) (*model.Channel, error)
 	GetMany(ids []string, allowFromCache bool) (model.ChannelList, error)
 	InvalidateChannel(id string)
@@ -249,8 +248,26 @@ type ChannelStore interface {
 	GetDeletedByName(teamID string, name string) (*model.Channel, error)
 	GetDeleted(teamID string, offset int, limit int, userID string, skipTeamMembershipCheck bool) (model.ChannelList, error)
 	GetChannels(teamID, userID string, opts *model.ChannelSearchOpts) (model.ChannelList, error)
+	// GetChannelIDsInSessionScope returns the IDs of the channels in a session
+	// scope's resources, ordered by display name, on teamID when it is set and
+	// only public ones when publicOnly is set.
+	GetChannelIDsInSessionScope(teamID string, resources *model.SessionScopeResources, publicOnly bool) ([]string, error)
+	// GetPublicChannelsForTeamInSessionScope is GetPublicChannelsForTeam limited
+	// to the public channels in a session scope's resources, paged in SQL.
+	GetPublicChannelsForTeamInSessionScope(teamID string, resources *model.SessionScopeResources, offset int, limit int) (model.ChannelList, error)
+	// SearchInTeamInSessionScope is SearchInTeam limited to the channels in a
+	// session scope's resources.
+	SearchInTeamInSessionScope(teamID string, term string, resources *model.SessionScopeResources) (model.ChannelList, error)
+	// AutocompleteInSessionScope is Autocomplete limited to the channels in a
+	// session scope's resources, on teamID when it is set. Of opts it applies
+	// Public, Private (which leaves out shared channels), and
+	// ExcludeGroupConstrained, before the result limit.
+	AutocompleteInSessionScope(teamID string, term string, resources *model.SessionScopeResources, opts *model.ChannelSearchOpts) (model.ChannelListWithTeamData, error)
 	GetChannelsByUser(userID string, includeDeleted bool, lastDeleteAt, pageSize int, fromChannelID string) (model.ChannelList, error)
 	GetAllChannelMemberIdsByChannelId(id string) ([]string, error)
+	// GetAllChannelMemberIdsByChannelIds returns member user IDs keyed by channel ID.
+	// A channel without members is absent from the map.
+	GetAllChannelMemberIdsByChannelIds(channelIDs []string) (map[string][]string, error)
 	GetAllChannels(page, perPage int, opts ChannelSearchOpts) (model.ChannelListWithTeamData, error)
 	GetAllChannelsCount(opts ChannelSearchOpts) (int64, error)
 	GetMoreChannels(teamID string, userID string, offset int, limit int) (model.ChannelList, error)
@@ -310,6 +327,10 @@ type ChannelStore interface {
 	AnalyticsCountAll(teamID string) (map[model.ChannelType]int64, error)
 	GetMembersForUser(teamID string, userID string) (model.ChannelMembers, error)
 	GetTeamMembersForChannel(rctx request.CTX, channelID string) ([]string, error)
+	// GetTeamMembersForTeams returns team member user IDs keyed by team ID, matching
+	// GetTeamMembersForChannel for every channel of that team. A team without members
+	// is absent from the map.
+	GetTeamMembersForTeams(rctx request.CTX, teamIDs []string) (map[string][]string, error)
 	GetMembersForUserWithPagination(userID string, page, perPage int) (model.ChannelMembersWithTeamData, error)
 	GetMembersForUserWithCursorPagination(userId string, perPage int, fromChanneID string) (model.ChannelMembersWithTeamData, error)
 	Autocomplete(rctx request.CTX, userID, term string, includeDeleted, isGuest bool) (model.ChannelListWithTeamData, error)
@@ -466,7 +487,16 @@ type PostStore interface {
 	Search(teamID string, userID string, params *model.SearchParams) (*model.PostList, error)
 	AnalyticsUserCountsWithPostsByDay(teamID string) (model.AnalyticsRows, error)
 	AnalyticsPostCountsByDay(options *model.AnalyticsPostCountsOptions) (model.AnalyticsRows, error)
+	// AnalyticsPostCount counts the rows in Posts that match options. With few filters it reads
+	// most of the table, which takes seconds on a large install, so don't call it from routine
+	// work: use AnalyticsPostCountEstimate for the size of the table.
 	AnalyticsPostCount(options *model.PostCountOptions) (int64, error)
+	// AnalyticsPostCountEstimate estimates the number of rows in Posts from the database's table
+	// statistics. When the statistics are missing or out of date, it counts the rows of a small
+	// table exactly; known is false only for a large table without usable statistics.
+	AnalyticsPostCountEstimate() (count int64, known bool, err error)
+	// AnalyticsPostCountUpTo counts the rows in Posts, but stops counting at limit.
+	AnalyticsPostCountUpTo(limit int) (int64, error)
 	AnalyticsPostCountByTeam(teamID string) (int64, error)
 	ClearCaches()
 	InvalidateLastPostTimeCache(channelID string)
@@ -614,7 +644,11 @@ type SessionStore interface {
 	GetMobileSessionMetadata() ([]*model.MobileSessionMetadata, error)
 	GetSessionsWithActiveDeviceIds(userID string) ([]*model.Session, error)
 	GetAllSessionsWithActiveDeviceIds() ([]*model.Session, error)
+	GetSessionsByLoginMethod(loginMethod string) ([]*model.Session, error)
+	GetSessionsByPasskeyId(userID, passkeyID string) ([]*model.Session, error)
 	GetSessionsExpired(thresholdMillis int64, mobileOnly bool, unnotifiedOnly bool) ([]*model.Session, error)
+	// GetScopedSessions returns every unexpired session that carries a scope.
+	GetScopedSessions(rctx request.CTX) ([]*model.Session, error)
 	UpdateExpiredNotify(sessionid string, notified bool) error
 	Remove(sessionIDOrToken string) error
 	RemoveAllSessions() error
@@ -921,6 +955,8 @@ type JobStore interface {
 	GetNewestJobByStatusesAndType(statuses []string, jobType string) (*model.Job, error)
 	GetCountByStatusAndType(status string, jobType string) (int64, error)
 	GetByTypeAndData(rctx request.CTX, jobType string, data map[string]string, useMaster bool, statuses ...string) ([]*model.Job, error)
+	// GetTypeSummaries returns one row per job type in the Jobs table. The run counts include only runs created at or after since.
+	GetTypeSummaries(rctx request.CTX, since int64) ([]*JobTypeSummary, error)
 	Delete(id string) (string, error)
 	Cleanup(expiryTime int64, batchSize int) error
 }
@@ -1073,7 +1109,7 @@ type GroupStore interface {
 	ChannelMembersToRemove(channelID *string) ([]*model.ChannelMember, error)
 
 	GetGroupsByChannel(channelID string, opts model.GroupSearchOpts) ([]*model.GroupWithSchemeAdmin, error)
-	CountGroupsByChannel(channelID string, opts model.GroupSearchOpts) (int64, error)
+	CountGroupsByChannel(rctx request.CTX, channelID string, opts model.GroupSearchOpts) (int64, error)
 
 	GetGroupsByTeam(teamID string, opts model.GroupSearchOpts) ([]*model.GroupWithSchemeAdmin, error)
 	GetGroupsAssociatedToChannelsByTeam(teamID string, opts model.GroupSearchOpts) (map[string][]*model.GroupWithSchemeAdmin, error)
@@ -1243,16 +1279,6 @@ type ChannelBookmarkStore interface {
 	GetBookmarksForChannelSince(channelID string, since int64) ([]*model.ChannelBookmarkWithFileInfo, error)
 }
 
-type ViewStore interface {
-	Save(view *model.View) (*model.View, error)
-	Get(id string) (*model.View, error)
-	GetForChannel(channelID string, opts model.ViewQueryOpts) ([]*model.View, error)
-	CountForChannel(channelID string, opts model.ViewQueryOpts) (int64, error)
-	Update(view *model.View) (*model.View, error)
-	Delete(viewID string, deleteAt int64) error
-	UpdateSortOrder(viewID, channelID string, newIndex int64) ([]*model.View, error)
-}
-
 type ScheduledPostStore interface {
 	GetMaxMessageSize() int
 	CreateScheduledPost(rctx request.CTX, scheduledPost *model.ScheduledPost) (*model.ScheduledPost, error)
@@ -1288,9 +1314,11 @@ type PropertyFieldStore interface {
 	CountLinkedFields(fieldID string) (int64, error)
 	GetLinkedFields(fieldIDs, excludeIDs []string) ([]*model.PropertyField, error)
 	GetExistingOptionIDs(field *model.PropertyField, optionIDs []string) ([]string, error)
+	GetDeletedOptionIDs(field *model.PropertyField, optionIDs []string) ([]string, error)
 	GetFieldOptions(field *model.PropertyField, cursorCreateAt int64, cursorID string, perPage int, filter *model.PropertyFieldOptionPageFilter) (*model.PropertyFieldOptionPage, error)
 	GetOptionsByID(field *model.PropertyField, optionIDs []string) ([]*model.PropertyFieldOption, error)
 	GetOptionsByName(field *model.PropertyField, names []string) ([]*model.PropertyFieldOption, error)
+	GetOptionRanks(field *model.PropertyField, optionIDs []string) (map[string]int64, error)
 	GetLinkedFieldOptionNames(fieldID string, names []string) (map[string]string, error)
 	CountOptions(fieldID string) (int, error)
 	MutateOptions(groupID, fieldID string, expectedUpdateAt int64, upsert []*model.PropertyFieldOption, add, remove []*model.PropertyOptionEdge) error
@@ -1319,6 +1347,38 @@ type PropertyFieldStore interface {
 	HasGrantForIdentity(rctx request.CTX, ownerType, ownerID string) (bool, error)
 }
 
+// PropertyValueKey names the one live value a field can hold for a target.
+type PropertyValueKey struct {
+	FieldID  string
+	TargetID string
+}
+
+// PostValueScope narrows a count of property values to those on live posts.
+type PostValueScope struct {
+	// ChannelID keeps only posts in this channel; empty keeps every channel.
+	ChannelID string
+	// ChannelFieldID names a channel field whose value the post's channel must
+	// hold (ChannelValue) or must not hold (ChannelValue empty); empty skips
+	// the check.
+	ChannelFieldID string
+	// ChannelValue is the JSON string value ChannelFieldID must equal on the
+	// post's channel; empty keeps the posts whose channel holds no non-empty
+	// value of ChannelFieldID.
+	ChannelValue string
+}
+
+// OutsideOptionsQuery matches the live, non-empty values of a field that name
+// an option outside OptionIDs: a string value whose text is not listed, an
+// array with an element that is not listed, or any other non-empty value. A
+// nil Scope matches every value of the field; a scope only values on live
+// posts that match it.
+type OutsideOptionsQuery struct {
+	GroupID   string
+	FieldID   string
+	OptionIDs []string
+	Scope     *PostValueScope
+}
+
 type PropertyValueStore interface {
 	Create(value *model.PropertyValue) (*model.PropertyValue, error)
 	CreateMany(values []*model.PropertyValue) ([]*model.PropertyValue, error)
@@ -1330,12 +1390,57 @@ type PropertyValueStore interface {
 	Delete(groupID string, id string) error
 	DeleteForField(groupID, fieldID string) error
 	DeleteForTarget(groupID string, targetType string, targetID string) error
+	// DeleteForTargetExceptFields does what DeleteForTarget does, but leaves
+	// the rows whose field is in keepFieldIDs alone, whatever their value.
+	// Rows are kept by field, which never changes, so a row written while
+	// the delete runs cannot be removed by it.
+	DeleteForTargetExceptFields(groupID, targetType, targetID string, keepFieldIDs []string) error
+	// UpsertIfUnchanged does what Upsert does, but each value with a key in
+	// read is written only if its live row still holds what the caller read:
+	// a nil or empty entry means the caller found no live row, anything else
+	// is the value it read. A value that fails its condition returns
+	// *ErrConflict and nothing in the batch is written. A value with no live
+	// row is always inserted, so a first write is never refused here. A nil
+	// or empty read map makes this the same as Upsert.
+	UpsertIfUnchanged(values []*model.PropertyValue, read map[PropertyValueKey]json.RawMessage) ([]*model.PropertyValue, error)
+	// UpdateIfUnchanged does what Update does, but each value with a key in
+	// read is written only if its row is still live and holds the value the
+	// caller read, or, for a nil or empty entry, is still not live. Any
+	// value that fails its condition, including one whose ID names no row,
+	// returns *ErrConflict and nothing in the batch is written. A nil or
+	// empty read map makes this the same as Update.
+	UpdateIfUnchanged(groupID string, values []*model.PropertyValue, read map[PropertyValueKey]json.RawMessage) ([]*model.PropertyValue, error)
 	// GetReferencedOptionIDs returns the distinct option IDs that live values
 	// of the given select-shaped fields reference, from both single-option
 	// (JSON string) and multi-option (JSON string array) values. Pass a
 	// template together with the fields linking to it to cover every value
 	// that points at the template's options.
 	GetReferencedOptionIDs(groupID string, fieldIDs []string) ([]string, error)
+	// CountForField counts live, non-empty PropertyValue rows for one field
+	// across every target. Empty is the same set ListValuesOutsideOptions
+	// skips (null, "" and []). The read is from master: callers warn before a
+	// destructive delete, so a lagging replica must not hide a value just written.
+	CountForField(groupID, fieldID string) (int64, error)
+	// ListValuesOutsideOptions returns how many values the queries match
+	// together, by target type, and the limit of them that follow the first
+	// offset, ordered by the rank ranks gives the option a value names,
+	// highest first (a value with no rank, such as an array, last), then by
+	// target ID and field ID. A non-empty targetType narrows the page, not
+	// the counts, to values of that target type. A value two queries match is
+	// counted and listed twice. No queries match nothing.
+	ListValuesOutsideOptions(queries []OutsideOptionsQuery, ranks map[string]int, targetType string, offset, limit int) (map[string]int64, []*model.PropertyValue, error)
+	// CountValuesHoldingOptions counts the live values of a field that name
+	// one of optionIDs: a string value whose text is listed, or an array with
+	// a listed element. Empty values and values of any other shape never
+	// count. It returns that count and the target IDs of up to examples of
+	// them, lowest first. A nil scope counts every value of the field; a
+	// scope counts only values on live posts that match it. optionIDs must
+	// not be empty.
+	CountValuesHoldingOptions(groupID, fieldID string, optionIDs []string, scope *PostValueScope, examples int) (int64, []string, error)
+	// SelectOptionIDsInUse returns the subset of optionIDs that a live value of
+	// one of the given fields holds on a channel, archived or not. A value
+	// counts when it is the option's ID or a JSON array containing it.
+	SelectOptionIDsInUse(groupID string, fieldIDs, optionIDs []string) ([]string, error)
 }
 
 type AccessControlPolicyStore interface {
@@ -1507,6 +1612,7 @@ type ChannelSearchOpts struct {
 	Term                               string
 	NotAssociatedToGroup               string
 	IncludeDeleted                     bool
+	IncludeHidden                      bool
 	Deleted                            bool
 	ExcludeChannelNames                []string
 	TeamIds                            []string
@@ -1589,6 +1695,12 @@ type ThreadMembershipImportData struct {
 	UnreadMentions int64
 }
 
+// JobTypeSummary describes the runs of one job type. LastRunError is the newest run's raw error.
+type JobTypeSummary struct {
+	Type string
+	model.SupportPacketJobTypeSummary
+}
+
 // ChannelJoinRequestStore persists user requests to join discoverable private
 // channels. Rows are never deleted; status transitions are recorded with
 // reviewer and timestamps so the table doubles as an audit trail.
@@ -1638,6 +1750,30 @@ type RecapStore interface {
 	// soft-deleted recaps so deleting a recap does not bypass cooldown.
 	// Returns nil, nil if no manual recap exists.
 	GetLastCompletedManualRecap(userId string) (*model.Recap, error)
+}
+
+type PasskeyStore interface {
+	// SaveIfUnderLimit inserts the passkey unless the user already has limit of them
+	// (ErrLimitExceeded), its user handle differs from the user's oldest passkey's
+	// (ErrInvalidInput), or its credential id is already registered (ErrConflict).
+	SaveIfUnderLimit(passkey *model.Passkey, limit int) (*model.Passkey, error)
+	// GetForUser returns the user's passkeys, oldest first.
+	GetForUser(userID string) ([]*model.Passkey, error)
+	// GetByCredentialId returns the passkey with the given credential id, or ErrNotFound.
+	GetByCredentialId(credentialID []byte) (*model.Passkey, error)
+	// UpdateUsage sets the sign count and last-used time only if the stored sign count is still
+	// prevSignCount, so a cloned authenticator racing the real one cannot both succeed; otherwise ErrNotFound.
+	UpdateUsage(id string, prevSignCount, signCount, lastUsedAt int64) error
+	// UpdateName renames the passkey only if userID owns it; otherwise ErrNotFound.
+	UpdateName(userID, passkeyID, name string) error
+	// Delete removes the passkey only if userID owns it; otherwise ErrNotFound.
+	Delete(userID, passkeyID string) error
+	PermanentDeleteByUser(userID string) error
+	// GetCoverage counts the users who could add a passkey and those of them with none.
+	GetCoverage() (*model.PasskeyCoverage, error)
+	// GetCoveragePage returns up to limit of the users GetCoverage counts, ordered by username and
+	// starting after afterUsername ("" for the first page), with their passkey count and last use.
+	GetCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, error)
 }
 
 type ScheduledRecapStore interface {

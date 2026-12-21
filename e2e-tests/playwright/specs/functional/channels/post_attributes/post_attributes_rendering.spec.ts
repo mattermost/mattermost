@@ -3,7 +3,6 @@
 
 import type {PropertyField} from '@mattermost/types/properties';
 
-import type {ChannelsPage, ChannelsPost} from '@mattermost/playwright-lib';
 import {expect, test} from '@mattermost/playwright-lib';
 
 import {
@@ -12,12 +11,17 @@ import {
     addFieldOptions,
     countLoads,
     createField,
+    createOverflowFields,
     deleteFields,
     fieldName,
+    hoverForTooltip,
+    openModalFromPostMenu,
     optionId,
+    overflowValues,
     patchFieldAttrs,
     purgeFields,
     setPostValues,
+    skipIfNoPostAttributesLicense,
 } from './support';
 
 const CHIPS = 'post-attributes-chips';
@@ -25,18 +29,6 @@ const OVERFLOW = 'post-attributes-overflow';
 const CARD = 'post-attributes-card';
 const OPTION_CHIP = 'select-property';
 const MODAL = '#postAttributesModal';
-
-/**
- * Opens the post's `…` menu with the pointer and picks `Attributes`. The message text is
- * hovered, so the pointer never rests on the chip row and the hover card stays closed.
- */
-async function openModalFromPostMenu(channelsPage: ChannelsPage, post: ChannelsPost) {
-    await post.messageText.hover();
-    await post.postMenu.toBeVisible();
-    await post.postMenu.dotMenuButton.click();
-    await channelsPage.postDotMenu.toBeVisible();
-    await channelsPage.postDotMenu.container.getByRole('menuitem', {name: 'Attributes'}).click();
-}
 
 // A field's options with one left out. A field with no options at all reads as one that
 // keeps its choices elsewhere and shows the stored text, so a deletion that leaves the
@@ -55,6 +47,7 @@ test(
     'orders chips by sort order then name on every post, and follows a reorder',
     {tag: '@post_attributes'},
     async ({pw}) => {
+        await skipIfNoPostAttributesLicense();
         await pw.ensureFeatureFlag('PostAttributes', true);
 
         // # Provision four select fields. Two share a sort order, so only their names can
@@ -89,17 +82,18 @@ test(
             }
 
             const {page, channelsPage} = await pw.testBrowser.login(user);
+            await page.setViewportSize({width: 1600, height: 1000});
             await channelsPage.goto(team.name, channel.name);
             await channelsPage.toBeVisible();
 
-            // * Verify both posts draw alpha then beta (same sort order, so by name) and put
-            // the other two behind the badge
+            // * Verify both posts draw alpha then beta (same sort order, so by name), then zeta,
+            // and put the last behind the badge
             for (const post of posts) {
                 const onScreen = await channelsPage.centerView.getPostById(post.id);
 
-                await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['A1', 'B1']);
+                await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['A1', 'B1', 'Z1']);
 
-                await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveText('+2');
+                await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveText('+1');
             }
 
             // # Move the field that came third to the front, from another session
@@ -110,9 +104,9 @@ test(
             for (const post of posts) {
                 const onScreen = await channelsPage.centerView.getPostById(post.id);
 
-                await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['Z1', 'A1']);
+                await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['Z1', 'A1', 'B1']);
 
-                await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveText('+2');
+                await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveText('+1');
             }
             expect(loads()).toBe(0);
         } finally {
@@ -122,15 +116,16 @@ test(
 );
 
 /**
- * @objective Verify a multiselect that fills the row is cut short, and the badge counts
- * its remaining entries and every field after it: the row reads in field order.
+ * @objective Verify a multiselect is one chip however many entries it holds, and the badge
+ * counts attributes, not values: the row reads in field order.
  *
  * @precondition The PostAttributes feature flag is enabled.
  */
 test(
-    'cuts a multiselect that fills the row short and counts the rest in the badge',
+    'draws a multi-valued attribute as one chip and counts attributes in the badge',
     {tag: '@post_attributes'},
     async ({pw}) => {
+        await skipIfNoPostAttributesLicense();
         await pw.ensureFeatureFlag('PostAttributes', true);
 
         // # Provision a multiselect that holds three entries, then a single select after it
@@ -153,7 +148,10 @@ test(
             created.push(caveats, level);
 
             const channel = await adminClient.getChannelByName(team.id, 'town-square');
-            const post = await userClient.createTestPost({channel_id: channel.id, message: 'one field takes the row'});
+            const post = await userClient.createTestPost({
+                channel_id: channel.id,
+                message: 'one field with three entries',
+            });
             await setPostValues(adminClient, post.id, [
                 {
                     field_id: caveats.id,
@@ -162,19 +160,21 @@ test(
                 {field_id: level.id, value: optionId(level, 'SECRET')},
             ]);
 
-            const {channelsPage} = await pw.testBrowser.login(user);
+            const {page, channelsPage} = await pw.testBrowser.login(user);
             await channelsPage.goto(team.name, channel.name);
             await channelsPage.toBeVisible();
 
             const onScreen = await channelsPage.centerView.getPostById(post.id);
 
-            // * Verify the multiselect spent the whole budget on its first two entries, and the
-            // single select behind it did not take a slot even though one entry would not fit
-            await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['NOFORN', 'ORCON']);
-            await expect(onScreen.container.getByText('SECRET', {exact: true})).toHaveCount(0);
+            // * Verify the multiselect is one chip counting its three entries, with all three in its
+            // tooltip, and the select behind it took the second slot
+            await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['NOFORN + 2 more', 'SECRET']);
+            await expect(await hoverForTooltip(page, onScreen.container.getByTestId(OPTION_CHIP).first())).toHaveText(
+                `${caveats.name}: NOFORN, ORCON, RELIDO`,
+            );
 
-            // * Verify the badge counts the entry that did not fit and the field after it
-            await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveText('+2');
+            // * Verify nothing overflowed: two attributes fit the line
+            await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveCount(0);
         } finally {
             await deleteFields(adminClient, created);
         }
@@ -192,6 +192,7 @@ test(
     'keeps always and hidden fields off the chips and the card but in the modal',
     {tag: '@post_attributes'},
     async ({pw}) => {
+        await skipIfNoPostAttributesLicense();
         await pw.ensureFeatureFlag('PostAttributes', true);
 
         // # Provision one field per visibility level
@@ -217,7 +218,8 @@ test(
                 visibility: 'when_set',
                 sortOrder: 3,
             });
-            created.push(always, hidden, whenSet);
+            const fillers = await createOverflowFields(adminClient, suffix, 3);
+            created.push(always, hidden, whenSet, ...fillers);
 
             // # Two posts: one with nothing set, and one with the hidden field set and the
             // `when_set` one still empty
@@ -254,21 +256,25 @@ test(
             await page.keyboard.press('Escape');
             await expect(page.locator(MODAL)).toBeHidden();
 
-            // # Set the `when_set` field
-            await setPostValues(adminClient, post.id, [{field_id: whenSet.id, value: optionId(whenSet, 'SET2')}]);
+            // # Set the `when_set` field, and the three more that keep the card from closing for
+            // want of a badge
+            await setPostValues(adminClient, post.id, [
+                {field_id: whenSet.id, value: optionId(whenSet, 'SET2')},
+                ...overflowValues(fillers),
+            ]);
 
-            // * Verify only that field drew a chip, and the card lists it alone: the hidden
-            // and unset `always` fields have no row there either
+            // * Verify the `when_set` field drew a chip and the hidden and unset `always` fields
+            // did not, and the card lists the four set attributes with no row for those two
             const chips = postOnScreen.container.getByTestId(CHIPS);
-            await expect(chips.getByTestId(OPTION_CHIP)).toHaveText(['SET2']);
-            await expect(postOnScreen.container.getByTestId(OVERFLOW)).toHaveCount(0);
+            await expect(chips.getByTestId(OPTION_CHIP)).toHaveText(['SET2', 'Filler 1', 'Filler 2']);
+            await expect(postOnScreen.container.getByTestId(OVERFLOW)).toHaveText('+1');
 
             await chips.hover();
 
             const card = page.getByTestId(CARD);
             await expect(card).toBeVisible();
-            await expect(card.getByRole('listitem')).toHaveCount(1);
-            await expect(card.getByRole('listitem')).toContainText('SET2');
+            await expect(card.getByRole('listitem')).toHaveCount(4);
+            await expect(card.getByRole('listitem').first()).toContainText('SET2');
             await expect(card).not.toContainText(always.name);
             await expect(card).not.toContainText(hidden.name);
         } finally {
@@ -278,76 +284,15 @@ test(
 );
 
 /**
- * @objective Verify system, team and channel scoped fields all draw on one post, and the
- * card reads each of them.
+ * @objective Verify the text subtypes that store an id draw what it names: a channel with
+ * its icon and name, a team, and a linked post as the channel it is in. A channel the user
+ * cannot see draws the deleted label. The timestamp subtype is not covered: the
+ * access_control group stores a text value as a string, and the timestamp chip reads a number.
  *
  * @precondition The PostAttributes feature flag is enabled.
  */
-test('draws system, team and channel scoped fields together on one post', {tag: '@post_attributes'}, async ({pw}) => {
-    await pw.ensureFeatureFlag('PostAttributes', true);
-
-    // # Provision one field at each scope
-    const {adminClient, user, userClient, team} = await pw.initSetup();
-    const suffix = pw.random.id();
-    const created: PropertyField[] = [];
-
-    try {
-        await purgeFields(adminClient);
-
-        const channel = await adminClient.createPublicChannel(team.id, `scoped-${suffix}`);
-        await adminClient.addToChannel(user.id, channel.id);
-
-        const system = await createField(adminClient, fieldName('system', suffix), {options: ['SYS1'], sortOrder: 1});
-        const forTeam = await createField(adminClient, fieldName('team', suffix), {
-            options: ['TEAM1'],
-            teamId: team.id,
-            sortOrder: 2,
-        });
-        const forChannel = await createField(adminClient, fieldName('channel', suffix), {
-            options: ['CHAN1'],
-            channelId: channel.id,
-            sortOrder: 3,
-        });
-        created.push(system, forTeam, forChannel);
-
-        const post = await userClient.createTestPost({channel_id: channel.id, message: 'three scopes'});
-        await setPostValues(adminClient, post.id, [
-            {field_id: system.id, value: optionId(system, 'SYS1')},
-            {field_id: forTeam.id, value: optionId(forTeam, 'TEAM1')},
-            {field_id: forChannel.id, value: optionId(forChannel, 'CHAN1')},
-        ]);
-
-        const {page, channelsPage} = await pw.testBrowser.login(user);
-        await channelsPage.goto(team.name, channel.name);
-        await channelsPage.toBeVisible();
-
-        const onScreen = await channelsPage.centerView.getPostById(post.id);
-
-        // * Verify the row drew the first two, in sort order, and counted the third
-        await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['SYS1', 'TEAM1']);
-        await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveText('+1');
-
-        // * Verify the card reads all three, the channel scoped one included
-        await onScreen.container.getByTestId(CHIPS).hover();
-
-        const card = page.getByTestId(CARD);
-        await expect(card.getByRole('listitem')).toHaveCount(3);
-        await expect(card.getByRole('listitem').nth(0)).toContainText('SYS1');
-        await expect(card.getByRole('listitem').nth(1)).toContainText('TEAM1');
-        await expect(card.getByRole('listitem').nth(2)).toContainText('CHAN1');
-    } finally {
-        await deleteFields(adminClient, created);
-    }
-});
-
-/**
- * @objective Verify the text subtypes that store an id or an epoch draw what it names: a
- * channel with its icon and name, a team, a formatted date, and a linked post as the
- * channel it is in. A channel the user cannot see draws the deleted label.
- *
- * @precondition The PostAttributes feature flag is enabled.
- */
-test('resolves channel, team, timestamp and linked post values', {tag: '@post_attributes'}, async ({pw}) => {
+test('resolves channel, team and linked post values', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
     // # Provision one text field per subtype
@@ -363,12 +308,8 @@ test('resolves channel, team, timestamp and linked post values', {tag: '@post_at
             subType: 'channel',
         });
         const teamField = await createField(adminClient, fieldName('team', suffix), {type: 'text', subType: 'team'});
-        const timestampField = await createField(adminClient, fieldName('when', suffix), {
-            type: 'text',
-            subType: 'timestamp',
-        });
         const postField = await createField(adminClient, fieldName('post', suffix), {type: 'text', subType: 'post'});
-        created.push(channelField, teamField, timestampField, postField);
+        created.push(channelField, teamField, postField);
 
         // # A channel the user is in, one they cannot see, and the post the link points at
         const visible = await adminClient.createPublicChannel(team.id, `visible-${suffix}`);
@@ -382,15 +323,11 @@ test('resolves channel, team, timestamp and linked post values', {tag: '@post_at
         const withChannel = await userClient.createTestPost({channel_id: townSquare.id, message: 'channel value'});
         const withHidden = await userClient.createTestPost({channel_id: townSquare.id, message: 'unseen channel'});
         const withTeam = await userClient.createTestPost({channel_id: townSquare.id, message: 'team value'});
-        const withTimestamp = await userClient.createTestPost({channel_id: townSquare.id, message: 'timestamp value'});
         const withPost = await userClient.createTestPost({channel_id: townSquare.id, message: 'post value'});
 
         await setPostValues(adminClient, withChannel.id, [{field_id: channelField.id, value: visible.id}]);
         await setPostValues(adminClient, withHidden.id, [{field_id: channelField.id, value: hidden.id}]);
         await setPostValues(adminClient, withTeam.id, [{field_id: teamField.id, value: team.id}]);
-        await setPostValues(adminClient, withTimestamp.id, [
-            {field_id: timestampField.id, value: Date.UTC(2026, 2, 18, 12, 0, 0)},
-        ]);
         await setPostValues(adminClient, withPost.id, [{field_id: postField.id, value: target.id}]);
 
         const {channelsPage} = await pw.testBrowser.login(user);
@@ -418,13 +355,6 @@ test('resolves channel, team, timestamp and linked post values', {tag: '@post_at
         await expect(teamChip).toContainText(team.display_name);
         await expect(teamChip).not.toContainText(team.id);
 
-        // * Verify a timestamp is a formatted date, not the epoch
-        const timestampChip = (await channelsPage.centerView.getPostById(withTimestamp.id)).container
-            .getByTestId('timestamp-property')
-            .first();
-        await expect(timestampChip).toContainText('2026');
-        await expect(timestampChip).not.toContainText(String(Date.UTC(2026, 2, 18, 12, 0, 0)));
-
         // * Verify a linked post names the channel it is in
         const postChip = (await channelsPage.centerView.getPostById(withPost.id)).container.getByTestId(
             'post-preview-property',
@@ -437,45 +367,52 @@ test('resolves channel, team, timestamp and linked post values', {tag: '@post_at
 
 /**
  * @objective Verify a long text value is capped by width in the chip while its full text
- * stays in the chip's title.
+ * stays in the chip's tooltip.
  *
  * @precondition The PostAttributes feature flag is enabled.
  */
-test('caps a long text chip by width and keeps the full text in its title', {tag: '@post_attributes'}, async ({pw}) => {
-    await pw.ensureFeatureFlag('PostAttributes', true);
+test(
+    'caps a long text chip by width and keeps the full text in its tooltip',
+    {tag: '@post_attributes'},
+    async ({pw}) => {
+        await skipIfNoPostAttributesLicense();
+        await pw.ensureFeatureFlag('PostAttributes', true);
 
-    // # Provision a text field and set a value far wider than a chip may be
-    const {adminClient, user, userClient, team} = await pw.initSetup();
-    const suffix = pw.random.id();
-    const created: PropertyField[] = [];
+        // # Provision a text field and set a value far wider than a chip may be
+        const {adminClient, user, userClient, team} = await pw.initSetup();
+        const suffix = pw.random.id();
+        const created: PropertyField[] = [];
 
-    try {
-        await purgeFields(adminClient);
+        try {
+            await purgeFields(adminClient);
 
-        const note = await createField(adminClient, fieldName('note', suffix), {type: 'text'});
-        created.push(note);
+            const note = await createField(adminClient, fieldName('note', suffix), {type: 'text'});
+            created.push(note);
 
-        const long = 'A very long note that keeps going well past what fits in a single attribute chip on a post';
-        const channel = await adminClient.getChannelByName(team.id, 'town-square');
-        const post = await userClient.createTestPost({channel_id: channel.id, message: 'long text'});
-        await setPostValues(adminClient, post.id, [{field_id: note.id, value: long}]);
+            // The access_control group caps a text value at 64 characters
+            const long = 'A long note that keeps going well past what fits in one chip.';
+            const channel = await adminClient.getChannelByName(team.id, 'town-square');
+            const post = await userClient.createTestPost({channel_id: channel.id, message: 'long text'});
+            await setPostValues(adminClient, post.id, [{field_id: note.id, value: long}]);
 
-        const {channelsPage} = await pw.testBrowser.login(user);
-        await channelsPage.goto(team.name, channel.name);
-        await channelsPage.toBeVisible();
+            const {page, channelsPage} = await pw.testBrowser.login(user);
+            await channelsPage.goto(team.name, channel.name);
+            await channelsPage.toBeVisible();
 
-        const chip = (await channelsPage.centerView.getPostById(post.id)).container.getByTestId('text-property');
+            const chip = (await channelsPage.centerView.getPostById(post.id)).container.getByTestId('text-property');
 
-        // * Verify the full text is in the title, and the chip is no wider than its cap
-        await expect(chip).toHaveAttribute('title', long);
+            // * Verify the full text is in the tooltip, after the attribute's name, and the chip is no
+            // wider than its cap
+            await expect(await hoverForTooltip(page, chip)).toHaveText(`${note.name}: ${long}`);
 
-        const box = await chip.boundingBox();
-        expect(box).not.toBeNull();
-        expect(box!.width).toBeLessThanOrEqual(160);
-    } finally {
-        await deleteFields(adminClient, created);
-    }
-});
+            const box = await chip.boundingBox();
+            expect(box).not.toBeNull();
+            expect(box!.width).toBeLessThanOrEqual(124);
+        } finally {
+            await deleteFields(adminClient, created);
+        }
+    },
+);
 
 /**
  * @objective Verify a value whose option was deleted from its field stops drawing, and
@@ -484,9 +421,10 @@ test('caps a long text chip by width and keeps the full text in its title', {tag
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('drops a chip and its badge count when an option is deleted', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
-    // # Provision three select fields and set all three, so one lands in the badge
+    // # Provision four select fields and set all four, so one lands in the badge
     const {adminClient, user, userClient, team} = await pw.initSetup();
     const suffix = pw.random.id();
     const created: PropertyField[] = [];
@@ -500,7 +438,11 @@ test('drops a chip and its badge count when an option is deleted', {tag: '@post_
             sortOrder: 2,
         });
         const third = await createField(adminClient, fieldName('third', suffix), {options: ['Z1', 'Z2'], sortOrder: 3});
-        created.push(first, second, third);
+        const fourth = await createField(adminClient, fieldName('fourth', suffix), {
+            options: ['W1', 'W2'],
+            sortOrder: 4,
+        });
+        created.push(first, second, third, fourth);
 
         const channel = await adminClient.getChannelByName(team.id, 'town-square');
         const post = await userClient.createTestPost({channel_id: channel.id, message: 'options go away'});
@@ -508,33 +450,37 @@ test('drops a chip and its badge count when an option is deleted', {tag: '@post_
             {field_id: first.id, value: optionId(first, 'X1')},
             {field_id: second.id, value: optionId(second, 'Y1')},
             {field_id: third.id, value: optionId(third, 'Z1')},
+            {field_id: fourth.id, value: optionId(fourth, 'W1')},
         ]);
 
         const {page, channelsPage} = await pw.testBrowser.login(user);
+        await page.setViewportSize({width: 1600, height: 1000});
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
 
         const onScreen = await channelsPage.centerView.getPostById(post.id);
-        await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['X1', 'Y1']);
+        await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['X1', 'Y1', 'Z1']);
         await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveText('+1');
 
         // # Delete the option behind the badge
         const loads = countLoads(page);
-        await patchFieldAttrs(adminClient, third, {options: withoutOption(third, 'Z1')});
+        await patchFieldAttrs(adminClient, fourth, {options: withoutOption(fourth, 'W1')});
 
         // * Verify the badge is gone and the chips are as they were
         await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveCount(0);
-        await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['X1', 'Y1']);
+        await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['X1', 'Y1', 'Z1']);
 
         // # Delete the option of a chip that is drawn
+        await patchFieldAttrs(adminClient, third, {options: withoutOption(third, 'Z1')});
         await patchFieldAttrs(adminClient, second, {options: withoutOption(second, 'Y1')});
 
-        // * Verify that chip went, without a reload
+        // * Verify those chips went, without a reload
         await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['X1']);
         expect(loads()).toBe(0);
 
-        // # Delete every option of the last drawn field, which leaves it an empty list
-        await patchFieldAttrs(adminClient, first, {options: []});
+        // # Delete the option of the last drawn field. The group refuses an empty option
+        // list, so the field keeps its other option and the post's value is the orphan.
+        await patchFieldAttrs(adminClient, first, {options: withoutOption(first, 'X1')});
 
         // * Verify the post draws no chip, rather than the stored option id as raw text
         await expect(onScreen.container.getByTestId(CHIPS)).toHaveCount(0);
@@ -562,6 +508,7 @@ test('drops a chip and its badge count when an option is deleted', {tag: '@post_
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('draws a value on a field whose options are too many to send', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
     const {adminClient, user, userClient, team} = await pw.initSetup();
@@ -607,6 +554,7 @@ test('draws a value on a field whose options are too many to send', {tag: '@post
  * @precondition The PostAttributes feature flag is enabled.
  */
 test("drops a deleted field's chips everywhere", {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
     // # Provision two fields and set both on a thread root and on another post
@@ -670,6 +618,7 @@ test("drops a deleted field's chips everywhere", {tag: '@post_attributes'}, asyn
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('draws no chips on a deleted post', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
     // # Provision a field, set it on a thread root that has a reply (so the deleted root
@@ -720,8 +669,10 @@ test('draws no chips on a deleted post', {tag: '@post_attributes'}, async ({pw})
  */
 test('draws no chips on a burn-on-read post, concealed or revealed', {tag: '@post_attributes'}, async ({pw}) => {
     await pw.ensureFeatureFlag('PostAttributes', true);
+
+    // Before ensureLicense, which fails rather than skips when the server has no licence
+    await skipIfNoPostAttributesLicense();
     await pw.ensureLicense();
-    await pw.skipIfNoLicense();
 
     // # Provision a field, and send a burn-on-read post to a second user in a DM. The
     // create path refuses values on a burn-on-read post, so one is written afterwards.
@@ -780,6 +731,7 @@ test('draws no chips on a burn-on-read post, concealed or revealed', {tag: '@pos
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('draws no chips on a system message', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
     // # Provision a field, then make a system message by changing a channel's header

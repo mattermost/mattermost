@@ -7,20 +7,23 @@ import type {PropertyField} from '@mattermost/types/properties';
 import {expect, test} from '@mattermost/playwright-lib';
 
 import {
+    GROUP,
+    OBJECT_TYPE,
     addMember,
     countLoads,
     createField,
     createPostWithValues,
     deleteFields,
     fieldName,
+    hoverForTooltip,
     optionId,
     patchFieldAttrs,
     purgeFields,
     setPostValues,
+    skipIfNoPostAttributesLicense,
 } from './support';
 
 const CHIPS = 'post-attributes-chips';
-const CARD = 'post-attributes-card';
 const OPTION_CHIP = 'select-property';
 const TEXT_CHIP = 'text-property';
 
@@ -32,6 +35,7 @@ const TEXT_CHIP = 'text-property';
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('shows a post and a reply from another user with their chips, live', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
     const {adminClient, user: reader, team} = await pw.initSetup();
@@ -133,6 +137,7 @@ test('shows a post and a reply from another user with their chips, live', {tag: 
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('follows values added to and cleared from a post by another user', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
     const {adminClient, user: reader, team} = await pw.initSetup();
@@ -203,6 +208,7 @@ test('follows values added to and cleared from a post by another user', {tag: '@
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('follows a field changing while a post by another user is on screen', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
     const {adminClient, user: reader, team} = await pw.initSetup();
@@ -247,15 +253,15 @@ test('follows a field changing while a post by another user is on screen', {tag:
 
         // # The field is renamed
         const renamed = `${classification.name}_renamed`;
-        await adminClient.patchPropertyField('post_attributes', 'post', classification.id, {name: renamed});
+        await adminClient.patchPropertyField(GROUP, OBJECT_TYPE, classification.id, {name: renamed});
 
-        // * Verify the hover card, the one place a chip's field name is read, shows it
-        await chips.hover();
-        const card = page.getByTestId(CARD);
-        await expect(card.getByText(renamed, {exact: true})).toBeVisible();
-        await expect(card.getByText(classification.name, {exact: true})).toHaveCount(0);
+        // * Verify the chip's tooltip, the one place a chip's field name is read while nothing is
+        // hidden behind a badge, shows it
+        const tooltip = await hoverForTooltip(page, chips.getByTestId(OPTION_CHIP));
+        await expect(tooltip).toHaveText(`${renamed}: TOP SECRET`);
+        await expect(tooltip).not.toContainText(`${classification.name}:`);
         await page.mouse.move(0, 0);
-        await expect(card).toBeHidden();
+        await expect(tooltip).toBeHidden();
 
         // # A field is created after the page loaded, and the author sets it on the post
         const note = await createField(adminClient, fieldName('note', suffix), {type: 'text', sortOrder: 2});

@@ -4,6 +4,7 @@
 package app
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -37,12 +38,12 @@ var summarizePostsJSONSchema = map[string]any{
 }
 
 // SummarizePosts generates an AI summary of posts with highlights and action items
-func (a *App) SummarizePosts(rctx request.CTX, userID string, posts []*model.Post, channelName, teamName string, agentID string) (*model.AIRecapSummaryResponse, *model.AppError) {
+func (a *App) SummarizePosts(rctx request.CTX, userID string, posts []*model.Post, channelName, teamName string, agentID string) (*model.AIRecapSummaryResponse, error) {
 	return a.SummarizePostsWithInstructions(rctx, userID, posts, channelName, teamName, agentID, "")
 }
 
 // SummarizePostsWithInstructions generates an AI summary and includes optional user-provided instructions.
-func (a *App) SummarizePostsWithInstructions(rctx request.CTX, userID string, posts []*model.Post, channelName, teamName string, agentID string, customInstructions string) (*model.AIRecapSummaryResponse, *model.AppError) {
+func (a *App) SummarizePostsWithInstructions(rctx request.CTX, userID string, posts []*model.Post, channelName, teamName string, agentID string, customInstructions string) (*model.AIRecapSummaryResponse, error) {
 	if len(posts) == 0 {
 		return &model.AIRecapSummaryResponse{Highlights: []string{}, ActionItems: []string{}}, nil
 	}
@@ -200,9 +201,7 @@ func buildConversationTextWithIDs(posts []*model.Post) (string, []string) {
 				username = usernameStr
 			}
 		}
-		if username == "" {
-			username = post.UserId
-		}
+		username = cmp.Or(username, post.UserId)
 		sb.WriteString(fmt.Sprintf("[%s] %s (Post ID: %s): %s\n",
 			time.UnixMilli(post.CreateAt).Format("15:04"),
 			username,

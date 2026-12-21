@@ -9,6 +9,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
+	"github.com/stretchr/testify/assert"
 )
 
 func listenOn(address string) func(*model.Config) {
@@ -195,7 +196,7 @@ func TestNodeFDExhaustion(t *testing.T) {
 		{"open not collected", fdNode(nil, new(int64(1000))), diagUnknown},
 		{"max not collected", fdNode(new(int64(100)), nil), diagUnknown},
 		{"server_fds absent", withoutSection(fdNode(new(int64(950)), new(int64(1000))), model.SectionServerFDs), diagUnknown},
-		{"server_fds failed", fdsFailed, diagUnknown},
+		{"server_fds failed", fdsFailed, diagError("error while getting open file descriptor count")},
 		{"nil diagnostics", &healthcheck.NodeSnapshot{Hostname: "app-1"}, diagUnknown},
 	}
 
@@ -206,4 +207,62 @@ func TestNodeFDExhaustion(t *testing.T) {
 			assertResult(t, tc.want, nodeFDExhaustion.EvalNode(healthcheck.NewSnapshot([]*healthcheck.NodeSnapshot{tc.node}), tc.node))
 		})
 	}
+}
+
+func rootNode(hostname string, runningAsRoot *bool) *healthcheck.NodeSnapshot {
+	return diagNode(hostname, false, func(diag *model.SupportPacketDiagnostics) {
+		diag.Server.RunningAsRoot = runningAsRoot
+	})
+}
+
+func TestProcessRunsAsRoot(t *testing.T) {
+	t.Parallel()
+
+	runsAsRoot := firing("health.rule.process_runs_as_root.message", nil)
+
+	withHostError := func(node *healthcheck.NodeSnapshot) *healthcheck.NodeSnapshot {
+		node.Diagnostics.Errors[model.SectionServerHost] = errors.New("error while getting hostname")
+		return node
+	}
+
+	testCases := []struct {
+		name string
+		node *healthcheck.NodeSnapshot
+		want want
+	}{
+		{"root", rootNode("app-1", new(true)), runsAsRoot},
+		{"not root", rootNode("app-1", new(false)), resolved},
+		{"not collected", rootNode("app-1", nil), diagUnknown},
+		{"a failed server_host lookup does not hide the field", withHostError(rootNode("app-1", new(true))), runsAsRoot},
+		{"a failed server_host lookup is not the reason it is missing", withHostError(rootNode("app-1", nil)), diagUnknown},
+		{"server_host absent from an older packet", withoutSection(rootNode("app-1", new(true)), model.SectionServerHost), runsAsRoot},
+		{"nil diagnostics", &healthcheck.NodeSnapshot{Hostname: "app-1"}, diagUnknown},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assertResult(t, tc.want, processRunsAsRoot.EvalNode(healthcheck.NewSnapshot([]*healthcheck.NodeSnapshot{tc.node}), tc.node))
+		})
+	}
+
+	t.Run("one finding per server", func(t *testing.T) {
+		t.Parallel()
+
+		registry := healthcheck.NewRegistry()
+		registry.Register(processRunsAsRoot)
+		engine := healthcheck.NewEngine(healthcheck.EngineOpts{Registry: registry})
+		snapshot := healthcheck.NewSnapshot([]*healthcheck.NodeSnapshot{rootNode("app-1", new(true)), rootNode("app-2", new(false)), rootNode("app-3", nil)})
+
+		states := map[string]healthcheck.State{}
+		for _, evaluation := range engine.Evaluate(snapshot) {
+			states[evaluation.Result.Scope] = evaluation.Result.State
+		}
+		assert.Equal(t, map[string]healthcheck.State{
+			"app-1": healthcheck.StateFiring,
+			"app-2": healthcheck.StateResolved,
+			"app-3": healthcheck.StateUnknown,
+		}, states)
+	})
 }

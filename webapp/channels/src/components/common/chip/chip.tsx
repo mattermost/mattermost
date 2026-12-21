@@ -22,12 +22,12 @@ type Props = {
     additionalMarkup?: React.ReactNode | readonly React.ReactNode[];
 };
 
-const StyledChip = styled.button<{otherOption?: boolean}>`
+const StyledChip = styled.button<{$otherOption?: boolean}>`
     display: flex;
     flex-shrink: 0;
     align-items: center;
     box-shadow: var(--elevation-1);
-    font-weight: bold;
+    font-weight: 600;
 
     padding: 6px 12px;
     margin-right: 12px;
@@ -41,7 +41,7 @@ const StyledChip = styled.button<{otherOption?: boolean}>`
     border-radius: 16px;
 
     background-color: var(--center-channel-bg);
-    ${(p) => (p.otherOption ? 'color: rgba(var(--center-channel-color-rgb), 0.75);' : '')}
+    ${(p) => (p.$otherOption ? 'color: rgba(var(--center-channel-color-rgb), 0.75);' : '')}
 
     &:hover {
         background-color: rgba(var(--center-channel-color-rgb), 0.08);
@@ -71,7 +71,7 @@ const Chip = ({
     return (
         <StyledChip
             onClick={handleClick}
-            otherOption={otherOption}
+            $otherOption={otherOption}
             className={className || ''}
         >
             {leadingIcon && (

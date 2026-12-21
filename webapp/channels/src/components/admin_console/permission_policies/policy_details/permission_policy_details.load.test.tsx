@@ -391,6 +391,104 @@ describe('components/admin_console/permission_policies/policy_details/Permission
         });
     });
 
+    describe('unverified attributes warning', () => {
+        const TITLE = 'Some attributes in these rules aren\'t verified';
+        const ADVICE = 'Consider including other limiting attributes to ensure that only intended users are granted the permission listed below.';
+        const NETWORK_NAME_BULLET = 'Session attributes reported by the device: network_name';
+        const NICKNAME_BULLET = 'User-managed attributes that users can change themselves: Nickname';
+        const USER_MANAGED_FIELDS = [
+            LDAP_TEAMS,
+            customField('u-dept', 'department', {managed: 'admin'}),
+            customField('u-nick', 'nickname', {display_name: 'Nickname'}),
+            customField('u-color', 'color', {display_name: 'Favorite color'}),
+        ];
+
+        beforeEach(() => {
+            useFields(USER_MANAGED_FIELDS);
+        });
+
+        test.each([
+            ['a single session attribute', 'user.session.network_name == "office"', [NETWORK_NAME_BULLET]],
+            ['several session attributes, falling back to the name when the field is not enabled', 'user.session.network_name == "office" && user.session.os_platform == "macos"', ['Session attributes reported by the device: network_name, os_platform']],
+            ['a client-reported session attribute OR-ed with the server-measured IP address', 'user.session.ip_address.inCIDR("10.0.0.0/8") || user.session.network_name == "office"', [NETWORK_NAME_BULLET]],
+            ['user agent attributes, which the client sets', 'user.session.user_agent_browser_name == "Desktop App"', ['Session attributes reported by the device: user_agent_browser_name']],
+            ['session and channel attributes', 'user.session.network_name == resource.attributes.network', [NETWORK_NAME_BULLET]],
+            ['a user-managed attribute', 'user.attributes.nickname == "boss"', [NICKNAME_BULLET]],
+            ['several user-managed attributes', 'user.attributes.nickname == "boss" && user.attributes["color"] == "red"', ['User-managed attributes that users can change themselves: Nickname, Favorite color']],
+            ['session and user-managed attributes', 'user.attributes.nickname == "boss" && user.session.network_name == "office"', [NETWORK_NAME_BULLET, NICKNAME_BULLET]],
+            ['a session attribute OR-ed with an admin-managed attribute', 'user.session.network_name == "office" || user.attributes.department == "sales"', [NETWORK_NAME_BULLET]],
+            ['a session presence test OR-ed with an admin-managed attribute', '"network_name" in user.session || user.attributes.department == "sales"', [NETWORK_NAME_BULLET]],
+            ['a user-managed attribute OR-ed with a synced attribute', 'user.attributes.nickname == "boss" || user.attributes.teams == "eng"', [NICKNAME_BULLET]],
+            ['a negated AND with a trusted side', '!(user.attributes.department == "sales" && user.session.network_name == "office")', [NETWORK_NAME_BULLET]],
+            ['a ternary on a session attribute with a user-managed branch', 'user.session.network_name == "office" ? user.attributes.teams == "eng" : user.attributes.nickname == "boss"', [NETWORK_NAME_BULLET, NICKNAME_BULLET]],
+        ])('shows when the rules only use %s', async (_label, expression, expectedBullets) => {
+            renderWithExpression(expression);
+            await screen.findByTestId(/editor/);
+
+            const attributesPanel = document.querySelector('#permission_policy_attributes')!;
+            expect(attributesPanel).toHaveTextContent(TITLE);
+            expect(attributesPanel).toHaveTextContent(ADVICE);
+            const items = Array.from(attributesPanel.querySelectorAll('.pp-unverified-notice li')).map((li) => li.textContent?.trim());
+            expect(items).toEqual(expectedBullets);
+        });
+
+        test.each([
+            ['no rules', ''],
+            ['only a synced attribute', E],
+            ['a session and a synced attribute', 'user.session.network_name == "office" && user.attributes.teams == "engineering"'],
+            ['a session and a built-in attribute', 'user.session.network_name == "office" && user.email.endsWith("@acme.com")'],
+            ['a user-managed and an admin-managed attribute', 'user.attributes.nickname == "boss" && user.attributes.department == "sales"'],
+            ['an attribute that is not in the field list', 'user.session.network_name == "office" && user.attributes.unknown == "x"'],
+            ['only the server-measured IP address', 'user.session.ip_address.inCIDR("10.0.0.0/8")'],
+            ['a client-reported session attribute AND-ed with the server-measured IP address', 'user.session.network_name == "office" && user.session.ip_address.inCIDR("10.0.0.0/8")'],
+            ['a user-managed attribute AND-ed with the server-measured IP address', 'user.attributes.nickname == "boss" && user.session.ip_address == "10.0.0.1"'],
+            ['an OR of unverified attributes AND-ed with a trusted one', '(user.session.network_name == "office" || user.attributes.nickname == "boss") && user.attributes.department == "sales"'],
+            ['a session attribute AND-ed with an OR of trusted attributes', 'user.session.network_name == "office" && (user.attributes.department == "sales" || user.attributes.teams == "eng")'],
+            ['a ternary where both branches need a trusted attribute', 'user.session.network_name == "office" ? user.attributes.teams == "eng" : user.attributes.department == "sales"'],
+        ])('hides when the rules use %s', async (_label, expression) => {
+            renderWithExpression(expression);
+            await screen.findByTestId(/editor/);
+
+            expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+        });
+
+        test('skips session attributes when the scope is Bot accounts', async () => {
+            renderBotPolicy(['user.session.network_name == "office"']);
+            await screen.findByTestId(/editor/);
+            expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+        });
+
+        test('still warns on user-managed attributes in Bot accounts without the session bullet', async () => {
+            renderBotPolicy(['user.session.network_name == "office" && user.attributes.nickname == "boss"']);
+            await screen.findByTestId(/editor/);
+
+            expect(screen.getByText(TITLE)).toBeInTheDocument();
+            const items = Array.from(document.querySelectorAll('.pp-unverified-notice li')).map((li) => li.textContent?.trim());
+            expect(items).toEqual([NICKNAME_BULLET]);
+        });
+
+        test('names session attributes by their display name', async () => {
+            mockUseEnabledSessionAttributeFields.mockReturnValue([customField('s1', 'network_name', {display_name: 'Network name'})]);
+            renderWithExpression('user.session.network_name == "office"');
+            await screen.findByTestId('table-editor');
+
+            const items = Array.from(document.querySelectorAll('.pp-unverified-notice li')).map((li) => li.textContent?.trim());
+            expect(items).toEqual(['Session attributes reported by the device: Network name']);
+        });
+
+        test('appears and disappears as the rules change', async () => {
+            renderWithExpression(E);
+            await screen.findByTestId('table-editor');
+            expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+
+            await act(() => lastTableProps().onChange('user.session.network_name == "office"'));
+            expect(screen.getByText(TITLE)).toBeInTheDocument();
+
+            await act(() => lastTableProps().onChange(`user.session.network_name == "office" && ${E}`));
+            expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+        });
+    });
+
     describe('copy', () => {
         test('switching to Bot accounts swaps the copy', async () => {
             renderWithExpression(E);

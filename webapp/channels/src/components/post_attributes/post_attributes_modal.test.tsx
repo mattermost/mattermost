@@ -31,6 +31,9 @@ type UserSelectorStubProps = {
     id: string;
     isMulti: boolean;
     disabled?: boolean;
+    menuPlacement?: string;
+    menuPosition?: string;
+    menuShouldScrollIntoView?: boolean;
     singleSelectInitialValue?: string;
     singleSelectOnChange?: (userId: string) => void;
     multiSelectInitialValue?: string[];
@@ -39,11 +42,16 @@ type UserSelectorStubProps = {
 
 jest.mock('components/admin_console/content_flagging/user_multiselector/user_multiselector', () => ({
     __esModule: true,
-    UserSelector: ({id, isMulti, disabled, singleSelectInitialValue, singleSelectOnChange, multiSelectInitialValue, multiSelectOnChange}: UserSelectorStubProps) => {
+    UserSelector: ({id, isMulti, disabled, menuPlacement, menuPosition, menuShouldScrollIntoView, singleSelectInitialValue, singleSelectOnChange, multiSelectInitialValue, multiSelectOnChange}: UserSelectorStubProps) => {
         const stored = isMulti ? (multiSelectInitialValue ?? []) : [singleSelectInitialValue ?? ''];
 
         return (
-            <div data-testid={`user-selector-${id}`}>
+            <div
+                data-testid={`user-selector-${id}`}
+                data-menu-placement={menuPlacement}
+                data-menu-position={menuPosition}
+                data-menu-should-scroll-into-view={menuShouldScrollIntoView === undefined ? undefined : String(menuShouldScrollIntoView)}
+            >
                 <span data-testid={`${id}-value`}>{stored.filter(Boolean).join(',')}</span>
                 <button
                     data-testid={`${id}-pick`}
@@ -167,8 +175,8 @@ function makeState(fields: PropertyField[], values: Array<PropertyValue<unknown>
                 fields: {byId, byObjectType: {post: {[GROUP_ID]: byId}}},
                 values: {byTargetId, byFieldId: {}},
                 groups: {
-                    byId: {[GROUP_ID]: {id: GROUP_ID, name: 'post_attributes'}},
-                    byName: {post_attributes: {id: GROUP_ID, name: 'post_attributes'}},
+                    byId: {[GROUP_ID]: {id: GROUP_ID, name: 'access_control'}},
+                    byName: {access_control: {id: GROUP_ID, name: 'access_control'}},
                 },
             },
         },
@@ -450,7 +458,7 @@ describe('PostAttributesModal', () => {
         await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
 
         expect(patchSpy).toHaveBeenCalledWith(
-            'post_attributes',
+            'access_control',
             'post',
             POST_ID,
             [{field_id: 'field_1', value: 'opt_unclassified'}],
@@ -591,7 +599,7 @@ describe('PostAttributesModal', () => {
         await userEvent.click(screen.getByTestId('post-attribute-clear-classification'));
 
         await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-            'post_attributes',
+            'access_control',
             'post',
             POST_ID,
             [{field_id: 'field_1', value: ''}],
@@ -802,11 +810,20 @@ describe('PostAttributesModal', () => {
 
             await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
             expect(patchSpy).toHaveBeenCalledWith(
-                'post_attributes',
+                'access_control',
                 'post',
                 POST_ID,
                 [{field_id: 'field_user', value: 'user_carol'}],
             );
+        });
+
+        test("the modal's user picker passes react-select no menu placement, position or scroll setting", () => {
+            renderModal([multiuserField], [makeValue({field_id: 'field_multiuser', value: ['user_alice']})]);
+
+            const selector = screen.getByTestId('user-selector-postAttributeValueUser-field_multiuser');
+            expect(selector).not.toHaveAttribute('data-menu-placement');
+            expect(selector).not.toHaveAttribute('data-menu-position');
+            expect(selector).not.toHaveAttribute('data-menu-should-scroll-into-view');
         });
 
         test('picking a user for a multiuser field writes one item carrying the whole array', async () => {
@@ -818,7 +835,7 @@ describe('PostAttributesModal', () => {
 
             await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
             expect(patchSpy).toHaveBeenCalledWith(
-                'post_attributes',
+                'access_control',
                 'post',
                 POST_ID,
                 [{field_id: 'field_multiuser', value: ['user_alice', 'user_carol']}],
@@ -834,7 +851,7 @@ describe('PostAttributesModal', () => {
 
             await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
             expect(patchSpy).toHaveBeenCalledWith(
-                'post_attributes',
+                'access_control',
                 'post',
                 POST_ID,
                 [{field_id: 'field_multiuser', value: ['user_alice']}],
@@ -898,7 +915,7 @@ describe('PostAttributesModal', () => {
         await userEvent.click(screen.getByRole('menuitemcheckbox', {name: /UNCLASSIFIED/}));
 
         await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-            'post_attributes',
+            'access_control',
             'post',
             POST_ID,
             [{field_id: 'field_multi', value: ['opt_secret', 'opt_unclassified']}],
@@ -907,4 +924,121 @@ describe('PostAttributesModal', () => {
         // Still open, so a second option can be picked without reopening.
         expect(screen.getByRole('menuitemcheckbox', {name: /SECRET/})).toBeInTheDocument();
     });
+
+    describe('value rules', () => {
+        const RANKED = [
+            {id: 'opt_ts', name: 'TOP SECRET', rank: 4},
+            {id: 'opt_s', name: 'SECRET', rank: 3},
+            {id: 'opt_c', name: 'CONFIDENTIAL', rank: 2},
+            {id: 'opt_u', name: 'UNCLASSIFIED', rank: 1},
+        ];
+
+        function ruledField(overrides: Partial<PropertyField>): PropertyField {
+            return makeField({type: 'rank', attrs: {options: RANKED, display_name: 'Classification'}, ...overrides});
+        }
+
+        function renderRuled(fields: PropertyField[], values: Array<PropertyValue<unknown>>) {
+            const state = makeState(fields, values);
+            state.entities!.general = {config: {}, license: {IsLicensed: 'true', SkuShortName: 'advanced'}};
+            return renderWithContext(
+                <PostAttributesModal
+                    post={post}
+                    onExited={jest.fn()}
+                />,
+                state,
+            );
+        }
+
+        function listed() {
+            return screen.getAllByRole('menuitemradio').map((item) => item.textContent);
+        }
+
+        test('a write_once value shows its lock and reason, and no menu or clear', () => {
+            renderRuled([ruledField({mutability: 'write_once'})], [makeValue({value: 'opt_c'})]);
+
+            expect(screen.getByRole('img', {name: 'This attribute cannot be changed after it is set'})).toBeInTheDocument();
+            expect(screen.getByTestId('post-attribute-row-classification')).toHaveTextContent('CONFIDENTIAL');
+            expect(screen.queryByTestId('post-attribute-trigger-classification')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('post-attribute-clear-classification')).not.toBeInTheDocument();
+        });
+
+        test('a set_on_create value shows its lock and the posting reason', () => {
+            renderRuled([ruledField({mutability: 'set_on_create'})], [makeValue({value: 'opt_c'})]);
+
+            expect(screen.getByRole('img', {name: 'This attribute can only be set when posting'})).toBeInTheDocument();
+            expect(screen.queryByTestId('post-attribute-trigger-classification')).not.toBeInTheDocument();
+        });
+
+        test('an unset set_on_create attribute isn\'t offered in the add list', async () => {
+            renderRuled([ruledField({id: 'f_soc', name: 'soc', mutability: 'set_on_create'}), spareField()], []);
+
+            await userEvent.click(screen.getByTestId('post-attributes-add'));
+
+            expect(screen.getByTestId('post-attribute-add-spare')).toBeInTheDocument();
+            expect(screen.queryByTestId('post-attribute-add-soc')).not.toBeInTheDocument();
+        });
+
+        test('raise-only lists the value and above, and offers no clear', async () => {
+            renderRuled([ruledField({bounds: [{operator: 'at_or_above', reference: 'self'}]})], [makeValue({value: 'opt_c'})]);
+
+            expect(screen.queryByTestId('post-attribute-clear-classification')).not.toBeInTheDocument();
+            await openMenu('classification');
+
+            expect(listed()).toEqual(['TOP SECRET', 'SECRET', 'CONFIDENTIAL']);
+        });
+
+        test('lower-only lists the value and below', async () => {
+            renderRuled([ruledField({bounds: [{operator: 'at_or_below', reference: 'self'}]})], [makeValue({value: 'opt_c'})]);
+
+            await openMenu('classification');
+
+            expect(listed()).toEqual(['CONFIDENTIAL', 'UNCLASSIFIED']);
+        });
+
+        test('a raise-only value at the top is locked with its reason', async () => {
+            renderRuled([ruledField({bounds: [{operator: 'at_or_above', reference: 'self'}]})], [makeValue({value: 'opt_ts'})]);
+
+            const reason = "This attribute can only be raised, and it's already at the highest value allowed";
+            const lock = screen.getByRole('img', {name: reason});
+            expect(screen.queryByTestId('post-attribute-trigger-classification')).not.toBeInTheDocument();
+
+            // The open modal marks the tooltip's portal aria-hidden; the padlock's
+            // own label is what a screen reader reads.
+            await userEvent.hover(lock);
+            expect(await screen.findByRole('tooltip', {hidden: true})).toHaveTextContent(reason);
+        });
+
+        test('a mutable value can still be cleared', () => {
+            renderRuled([ruledField({})], [makeValue({value: 'opt_c'})]);
+
+            expect(screen.getByTestId('post-attribute-clear-classification')).toBeInTheDocument();
+        });
+
+        test('a raise under raise-only asks first, and writes only once confirmed', async () => {
+            patchSpy.mockResolvedValue([]);
+            renderRuled([ruledField({bounds: [{operator: 'at_or_above', reference: 'self'}]})], [makeValue({value: 'opt_c'})]);
+
+            await openMenu('classification');
+            await userEvent.click(screen.getByRole('menuitemradio', {name: /^SECRET/}));
+
+            // Named by its own title, not the post modal's underneath it.
+            expect(await screen.findByRole('dialog', {name: 'Raise this post to SECRET?'})).toBeInTheDocument();
+            expect(screen.getByText('Classification changes from CONFIDENTIAL to SECRET. It can\'t be lowered again after this.')).toBeInTheDocument();
+            expect(patchSpy).not.toHaveBeenCalled();
+
+            await userEvent.click(screen.getByRole('button', {name: 'Raise'}));
+
+            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'post', POST_ID, [{field_id: 'field_1', value: 'opt_s'}]));
+        });
+
+        test('without Enterprise Advanced nothing is narrowed or locked', async () => {
+            renderModal([ruledField({bounds: [{operator: 'at_or_below', reference: 'self'}]}), ruledField({id: 'f_wo', name: 'wo', mutability: 'write_once'})], [makeValue({value: 'opt_c'}), makeValue({id: 'v_wo', field_id: 'f_wo', value: 'opt_c'})]);
+
+            expect(screen.getByTestId('post-attribute-trigger-wo')).toBeInTheDocument();
+            await openMenu('classification');
+
+            expect(listed()).toEqual(['TOP SECRET', 'SECRET', 'CONFIDENTIAL', 'UNCLASSIFIED']);
+        });
+    });
 });
+

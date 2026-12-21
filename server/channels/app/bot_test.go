@@ -703,6 +703,35 @@ func TestUpdateBotActive(t *testing.T) {
 		require.Equal(t, reenabledBot.DeleteAt, reenabledBotAgain.DeleteAt)
 	})
 
+	t.Run("disable/enable bot converted from user", func(t *testing.T) {
+		th := Setup(t).InitBasic(t)
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ServiceSettings.DisableBotsWhenOwnerIsDeactivated = true
+		})
+
+		user := th.CreateUser(t)
+		bot, err := th.App.ConvertUserToBot(th.Context, user)
+		require.Nil(t, err)
+		require.Equal(t, bot.UserId, bot.OwnerId)
+
+		disabledBot, err := th.App.UpdateBotActive(th.Context, bot.UserId, false)
+		require.Nil(t, err)
+		require.NotZero(t, disabledBot.DeleteAt)
+
+		botUser, err := th.App.GetUser(th.Context, bot.UserId)
+		require.Nil(t, err)
+		require.NotZero(t, botUser.DeleteAt)
+
+		reenabledBot, err := th.App.UpdateBotActive(th.Context, bot.UserId, true)
+		require.Nil(t, err)
+		require.Zero(t, reenabledBot.DeleteAt)
+
+		botUser, err = th.App.GetUser(th.Context, bot.UserId)
+		require.Nil(t, err)
+		require.Zero(t, botUser.DeleteAt)
+	})
+
 	for username := range model.ProtectedBotUsernames {
 		t.Run("cannot disable protected bot "+username, func(t *testing.T) {
 			th := Setup(t).InitBasic(t)
@@ -942,6 +971,21 @@ func TestNotifySysadminsBotOwnerDisabled(t *testing.T) {
 	_, err = th.App.UpdateUserRoles(th.Context, sysadmin2.Id, model.SystemUserRoleId+" "+model.SystemAdminRoleId, false)
 	require.Nil(t, err)
 
+	createDeactivatedSysadmin := func(withSelfDM bool) (*model.User, *model.Channel) {
+		sysadmin, appErr := th.App.UpdateUserRoles(th.Context, th.CreateUser(t).Id, model.SystemUserRoleId+" "+model.SystemAdminRoleId, false)
+		require.Nil(t, appErr)
+		var selfDM *model.Channel
+		if withSelfDM {
+			selfDM, appErr = th.App.GetOrCreateDirectChannel(th.Context, sysadmin.Id, sysadmin.Id)
+			require.Nil(t, appErr)
+		}
+		_, appErr = th.App.UpdateActive(th.Context, sysadmin, false)
+		require.Nil(t, appErr)
+		return sysadmin, selfDM
+	}
+	deactivatedSysadmin, _ := createDeactivatedSysadmin(false)
+	deactivatedSysadminWithSelfDM, deactivatedSelfDM := createDeactivatedSysadmin(true)
+
 	// create user to be disabled
 	user1, err := th.App.CreateUser(th.Context, &model.User{
 		Email:    "user1@example.com",
@@ -1007,6 +1051,17 @@ func TestNotifySysadminsBotOwnerDisabled(t *testing.T) {
 	require.Nil(t, err)
 	assert.Len(t, posts2.Order, 1)
 
+	// deactivated sysadmins get neither a new self-DM nor a post in an existing one
+	_, nErr := th.App.Srv().Store().Channel().GetByName("", model.GetDMNameFromIds(sysadmin1.Id, sysadmin1.Id), false)
+	require.NoError(t, nErr)
+	var nfErr *store.ErrNotFound
+	_, nErr = th.App.Srv().Store().Channel().GetByName("", model.GetDMNameFromIds(deactivatedSysadmin.Id, deactivatedSysadmin.Id), false)
+	require.ErrorAs(t, nErr, &nfErr, "self-DM should not be created for deactivated sysadmin %s", deactivatedSysadmin.Username)
+
+	deactivatedPosts, err := th.App.GetPosts(th.Context, deactivatedSelfDM.Id, 0, 5)
+	require.Nil(t, err)
+	assert.Empty(t, deactivatedPosts.Order, "deactivated sysadmin %s should not be notified", deactivatedSysadminWithSelfDM.Username)
+
 	post := posts1.Posts[posts1.Order[0]].Message
 	assert.Equal(t, "user1_disabled was deactivated. They managed the following bot accounts which have now been disabled.\n\n* bot0\n* bot1\n* bot2\n* bot3\n* bot4\n* bot5\n* bot6\n* bot7\n* bot8\n* bot9\nYou can take ownership of each bot by enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).", post)
 
@@ -1019,6 +1074,15 @@ func TestNotifySysadminsBotOwnerDisabled(t *testing.T) {
 	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.DisableBotsWhenOwnerIsDeactivated = false })
 	message = th.App.getDisableBotSysadminMessage(user1, userBots)
 	assert.Equal(t, "user1_disabled was deactivated. They managed the following bot accounts which are still enabled.\n\n* bot0\n* bot1\n* bot2\n* bot3\n* bot4\n* bot5\n* bot6\n* bot7\n* bot8\n* bot9\n\nWe strongly recommend you to take ownership of each bot by re-enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nIf you want bot accounts to disable automatically after owner deactivation, set “Disable bot accounts when owner is deactivated” in **System Console > Integrations > Bot Accounts** to true.", message)
+
+	// a single bot
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.DisableBotsWhenOwnerIsDeactivated = true })
+	message = th.App.getDisableBotSysadminMessage(user1, userBots[:1])
+	assert.Equal(t, "user1_disabled was deactivated. They managed the following bot account which has now been disabled.\n\n* bot0\nYou can take ownership of the bot by enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).", message)
+
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.DisableBotsWhenOwnerIsDeactivated = false })
+	message = th.App.getDisableBotSysadminMessage(user1, userBots[:1])
+	assert.Equal(t, "user1_disabled was deactivated. They managed the following bot account which is still enabled.\n\n* bot0\n\nWe strongly recommend you to take ownership of the bot by re-enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nIf you want bot accounts to disable automatically after owner deactivation, set “Disable bot accounts when owner is deactivated” in **System Console > Integrations > Bot Accounts** to true.", message)
 
 	// create additional bot to go over the printable limit
 	for i := numBotsToPrint; i < numBotsToPrint+1; i++ {

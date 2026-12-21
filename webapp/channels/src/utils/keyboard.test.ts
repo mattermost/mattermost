@@ -1,7 +1,53 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import * as UserAgent from '@mattermost/shared/utils/user_agent';
+
 import * as Keyboard from './keyboard';
+
+jest.mock('@mattermost/shared/utils/user_agent', () => ({
+    ...jest.requireActual('@mattermost/shared/utils/user_agent'),
+    isMac: jest.fn(() => false),
+    isMacApp: jest.fn(() => false),
+    isDesktopApp: jest.fn(() => false),
+    getDesktopVersion: jest.fn(() => ''),
+}));
+
+describe('isSearchShortcut', () => {
+    afterEach(() => {
+        jest.mocked(UserAgent.isMac).mockReturnValue(false);
+        jest.mocked(UserAgent.isMacApp).mockReturnValue(false);
+        jest.mocked(UserAgent.isDesktopApp).mockReturnValue(false);
+        jest.mocked(UserAgent.getDesktopVersion).mockReturnValue('');
+    });
+
+    const f = {key: 'f', keyCode: 70};
+    const browser = {mac: false, macApp: false, desktop: false, desktopVersion: ''};
+    const macBrowser = {...browser, mac: true};
+    const desktop = {...browser, desktop: true, desktopVersion: '5.10.0'};
+    const macDesktop = {mac: true, macApp: true, desktop: true, desktopVersion: '5.10.0'};
+
+    test.each([
+        ['Ctrl+Shift+F in a browser', browser, {...f, ctrlKey: true, shiftKey: true}, true],
+        ['Cmd+Shift+F in a Mac browser', macBrowser, {...f, metaKey: true, shiftKey: true}, true],
+        ['plain Ctrl+F in a browser, which is find-in-page', browser, {...f, ctrlKey: true}, false],
+        ['Ctrl+Shift+F on a Mac, where Cmd is the modifier', macBrowser, {...f, ctrlKey: true, shiftKey: true}, false],
+        ['Shift+F without a modifier', browser, {...f, shiftKey: true}, false],
+        ['Ctrl+Shift+G', browser, {key: 'g', keyCode: 71, ctrlKey: true, shiftKey: true}, false],
+        ['Ctrl+F in the Desktop app', desktop, {...f, ctrlKey: true}, true],
+        ['Ctrl+Shift+F in the Desktop app, sent by its Find menu item', desktop, {...f, ctrlKey: true, shiftKey: true}, true],
+        ['plain Ctrl+F in a Desktop app older than 4.7.0', {...desktop, desktopVersion: '4.6.0'}, {...f, ctrlKey: true}, false],
+        ['Cmd+F in the Mac Desktop app', macDesktop, {...f, metaKey: true}, true],
+        ['Ctrl+Cmd+F in the Mac Desktop app, which toggles full screen', macDesktop, {...f, metaKey: true, ctrlKey: true}, false],
+    ])('%s', (_, agent, init, expected) => {
+        jest.mocked(UserAgent.isMac).mockReturnValue(agent.mac);
+        jest.mocked(UserAgent.isMacApp).mockReturnValue(agent.macApp);
+        jest.mocked(UserAgent.isDesktopApp).mockReturnValue(agent.desktop);
+        jest.mocked(UserAgent.getDesktopVersion).mockReturnValue(agent.desktopVersion);
+
+        expect(Keyboard.isSearchShortcut(new KeyboardEvent('keydown', init))).toBe(expected);
+    });
+});
 
 describe('isKeyPressed', () => {
     test('Key match is used over keyCode if it exists', () => {

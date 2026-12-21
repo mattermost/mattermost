@@ -226,6 +226,14 @@ components:
           format: int64
         creator_id:
           type: string
+        hidden_from_channel_list:
+          description: >-
+            Whether the channel is left out of channel lists, the sidebar,
+            browse, autocomplete and channel search. Only plugins can set it,
+            when they create an open or private channel; the REST API ignores
+            it on create, update and patch.
+          type: boolean
+          readOnly: true
     ChannelStats:
       type: object
       properties:
@@ -350,10 +358,7 @@ components:
           type: string
         type:
           type: string
-          enum: [link, file, board]
-        target_id:
-          type: string
-          description: Mattermost 26-character ID of a referenced Mattermost entity when the bookmark includes one.
+          enum: [link, file]
         original_id:
           description: The ID of the original channel bookmark
           type: string
@@ -374,72 +379,6 @@ components:
           $ref: "#/components/schemas/ChannelBookmarkWithFileInfo"
         deleted:
           $ref: "#/components/schemas/ChannelBookmarkWithFileInfo"
-    View:
-      type: object
-      properties:
-        id:
-          type: string
-          description: The unique identifier of the view
-        channel_id:
-          type: string
-          description: The ID of the channel this view belongs to
-        type:
-          type: string
-          enum: [kanban]
-        creator_id:
-          type: string
-          description: The ID of the user who created this view
-        title:
-          type: string
-          description: The title of the view
-        description:
-          type: string
-          description: The description of the view
-        sort_order:
-          type: integer
-          description: The display order of the view within the channel
-        props:
-          type: object
-          description: Arbitrary key-value properties for the view
-          additionalProperties: true
-        create_at:
-          description: The time in milliseconds the view was created
-          type: integer
-          format: int64
-        update_at:
-          description: The time in milliseconds the view was last updated
-          type: integer
-          format: int64
-        delete_at:
-          description: The time in milliseconds the view was deleted
-          type: integer
-          format: int64
-    ViewPatch:
-      type: object
-      description: Fields that can be updated on a view via PATCH
-      properties:
-        title:
-          type: string
-        description:
-          type: string
-        sort_order:
-          type: integer
-        props:
-          type: object
-          description: Arbitrary key-value properties for the view
-          additionalProperties: true
-    ViewsWithCount:
-      type: object
-      description: Paginated list of views with total count
-      properties:
-        views:
-          type: array
-          items:
-            $ref: "#/components/schemas/View"
-        total_count:
-          type: integer
-          format: int64
-          description: Total number of views matching the query (ignoring pagination)
     Post:
       type: object
       properties:
@@ -723,15 +662,20 @@ components:
           description: The scope level (system, team, channel)
         protected:
           type: boolean
-          description: Whether this field is protected from API modification
+          description: >
+            Whether this field is protected from API modification. From server
+            version 12.2, it's worked out from `permissions` so older clients
+            keep working; read `permissions` instead.
         permission_field:
           type: string
           description: >
             Permission level for editing (and deleting) the field definition.
             `creator` resolves to the field's `created_by`, in addition to
             everyone `admin` grants, and is only valid on fields whose object
-            type is `post` or `channel`.
-          enum: [none, sysadmin, member, admin, creator]
+            type is `post` or `channel`. From server version 12.2, it's
+            worked out from `permissions` so older clients keep working; read
+            `permissions` instead.
+          enum: [none, sysadmin, member, admin, creator, everyone]
         permission_values:
           type: string
           description: >
@@ -739,16 +683,21 @@ components:
             to the creator of the object the value is attached to (a post's
             author, a channel's creator), in addition to everyone `admin`
             grants, and is only valid on fields whose object type is `post` or
-            `channel`.
-          enum: [none, sysadmin, member, admin, creator]
+            `channel`. From server version 12.2, it's worked out from
+            `permissions.restrictions.value.write`.
+          enum: [none, sysadmin, member, admin, creator, everyone]
         permission_options:
           type: string
           description: >
             Permission level for managing options on select/multiselect fields.
             `creator` resolves to the field's `created_by`, in addition to
             everyone `admin` grants, and is only valid on fields whose object
-            type is `post` or `channel`.
-          enum: [none, sysadmin, member, admin, creator]
+            type is `post` or `channel`. From server version 12.2, it's worked
+            out from `permissions` so older clients keep working; read
+            `permissions` instead.
+          enum: [none, sysadmin, member, admin, creator, everyone]
+        permissions:
+          $ref: "#/components/schemas/PropertyFieldPermissions"
         linked_field_id:
           type: string
           nullable: true
@@ -786,6 +735,170 @@ components:
           description: >
             Set to empty string to unlink a linked field. Cannot be set to a new
             value on an existing field; linking is only allowed at creation time.
+        permissions:
+          type: object
+          description: >
+            Changes to the field's `permissions`. Only accepted for fields in
+            version 3 property groups, such as `access_control`.
+
+
+            `restrictions`, `grants` and `masking` are handled separately. A
+            key you leave out stays as it is. `null` removes `grants` or
+            `masking`. Any other value replaces the whole setting.
+
+
+            `restrictions` must set all five levels, and can't be removed.
+            `restrictions.field.write` can't be `none`. Sending back the object
+            exactly as you read it isn't a change, unless it has
+            `filtered: true`. Leave out a filtered object.
+
+
+            __Minimum server version__: 12.2
+          properties:
+            restrictions:
+              $ref: "#/components/schemas/PropertyFieldRestrictions"
+            grants:
+              type: array
+              nullable: true
+              items:
+                $ref: "#/components/schemas/PropertyFieldGrant"
+            masking:
+              oneOf:
+                - $ref: "#/components/schemas/PropertyFieldMasking"
+                - type: object
+                  title: "null"
+                  nullable: true
+                  enum: [null]
+    PropertyFieldPermissions:
+      type: object
+      description: >
+        Who can change the field, who can read and change its options, and
+        who can read and change its values. A person can perform an action
+        when they meet the level `restrictions` sets for it, or when a grant
+        names them and lists the action. Plugins and services are checked
+        against grants only.
+
+
+        Returned only for fields in version 3 property groups, such as
+        `access_control`.
+
+
+        Callers with `field.write` on the field, and system admins, see the
+        whole object. Everyone else sees only the grants that name them, by
+        user ID or by one of their system roles. On a masked field, they see
+        masking as `{}`. When anything is left out, `filtered` is `true`. A
+        field linked to a masked template shows masking as `{}`.
+
+
+        __Minimum server version__: 12.2
+      properties:
+        restrictions:
+          $ref: "#/components/schemas/PropertyFieldRestrictions"
+        grants:
+          type: array
+          description: Identities with access to the field, and the actions each can perform.
+          items:
+            $ref: "#/components/schemas/PropertyFieldGrant"
+        masking:
+          $ref: "#/components/schemas/PropertyFieldMasking"
+        filtered:
+          type: boolean
+          description: >
+            Set by the server when it left part of the object out of the
+            response for the caller. Can't be sent.
+    PropertyFieldRestrictions:
+      type: object
+      description: >
+        The level a person needs for each action. Levels are, from most to
+        least restrictive: `none` (no person, only grants), `sysadmin`,
+        `admin`, `creator` (only on fields whose object type is `post` or
+        `channel`), `member` and `everyone`. `field.write`, `option.read` and
+        `option.write` are measured against where the field is defined;
+        `value.read` and `value.write` against the object the value belongs
+        to. A level left out is stored as `none`.
+      properties:
+        field:
+          type: object
+          properties:
+            write:
+              type: string
+              enum: [none, sysadmin, admin, creator, member, everyone]
+        option:
+          type: object
+          properties:
+            read:
+              type: string
+              enum: [none, sysadmin, admin, creator, member, everyone]
+            write:
+              type: string
+              enum: [none, sysadmin, admin, creator, member, everyone]
+        value:
+          type: object
+          properties:
+            read:
+              type: string
+              enum: [none, sysadmin, admin, creator, member, everyone]
+            write:
+              type: string
+              enum: [none, sysadmin, admin, creator, member, everyone]
+    PropertyFieldGrant:
+      type: object
+      required:
+        - type
+        - id
+        - allow
+      properties:
+        type:
+          type: string
+          enum: [plugin, service, role, user]
+        id:
+          type: string
+          description: >
+            A plugin's manifest ID, a service name such as `ldap`, `saml` or
+            `openid`, a system role name, or a user ID. `*` matches every
+            plugin or every service, and is only allowed for those two types.
+            Up to 255 characters.
+        allow:
+          type: array
+          description: The actions the identity can perform. At least one.
+          items:
+            type: string
+            enum: [field.write, option.read, option.write, value.read, value.write]
+        scopes:
+          type: array
+          description: >
+            Limits the grant to plugin calls made with one of these scopes. Up
+            to 32 scopes of up to 64 characters each, using letters, digits,
+            `.`, `_`, `:` and `-`.
+          items:
+            type: string
+    PropertyFieldMasking:
+      type: object
+      description: >
+        When present, even as `{}`, each caller sees only the values and
+        options that match the values they hold themselves. Masking never
+        gives access. It only narrows reads the field already allows.
+      properties:
+        mask_by_field_id:
+          type: string
+          description: >
+            Only on a template: the ID of the user field, linked to the
+            template, that holds callers' values.
+        except:
+          type: array
+          description: >
+            Identities that see every value and option. `*` isn't allowed.
+          items:
+            type: object
+            required:
+              - type
+              - id
+            properties:
+              type:
+                type: string
+                enum: [plugin, service, role, user]
+              id:
+                type: string
     ChannelAttributeAdmin:
       type: object
       properties:
@@ -832,6 +945,16 @@ components:
         total_count:
           type: integer
           format: int64
+    PropertyFieldValueCount:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int64
+          description: >
+            Live, non-empty values stored for the field across every target.
+            Empty is null, an empty string, or an empty array. Soft-deleted
+            rows are excluded.
     ChannelAttributeComplianceSummary:
       type: object
       properties:
@@ -3235,6 +3358,43 @@ components:
         is_active:
           type: boolean
           description: Indicates whether the token is active
+    Passkey:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the passkey
+        user_id:
+          type: string
+          description: The user the passkey belongs to
+        name:
+          type: string
+          description: The name of the passkey
+        create_at:
+          type: integer
+          format: int64
+          description: The time the passkey was registered, in milliseconds since the Unix epoch
+        last_used_at:
+          type: integer
+          format: int64
+          description: The time the passkey was last used to log in or to confirm it as an existing passkey, in milliseconds since the Unix epoch. 0 if it has never been used.
+        credential_id:
+          type: string
+          description: The WebAuthn credential ID, base64url without padding. Browsers use it to tell a passkey manager which passkeys the server still accepts.
+        user_handle:
+          type: string
+          description: The WebAuthn user handle the passkey was registered under, base64url without padding. A user's passkeys usually share one handle, but can have more than one.
+    PasskeyCoverage:
+      type: object
+      properties:
+        users:
+          type: integer
+          format: int64
+          description: Users who could add a passkey (active, not bots, not remote users; guests included)
+        users_without_passkey:
+          type: integer
+          format: int64
+          description: How many of those users have no passkey
     GlobalDataRetentionPolicy:
       type: object
       properties:
@@ -5808,7 +5968,9 @@ components:
           enum: [critical, warning, info]
         state:
           type: string
-          description: Whether the rule's condition holds (`firing`), no longer holds (`resolved`), or could not be evaluated (`unknown`).
+          description: |
+            Whether the rule's condition holds (`firing`), no longer holds (`resolved`), or could not be evaluated (`unknown`).
+            A `resolved` finding with a `resolved_reason` was resolved for that reason, not because the condition stopped holding.
           enum: [firing, resolved, unknown]
         area:
           type: string
@@ -5830,18 +5992,27 @@ components:
           description: The rule's title in the request locale.
         remediation:
           type: string
-          description: How to resolve the finding, in the request locale.
+          description: How to resolve the finding, in the request locale. Set only for a `firing` finding.
         message:
           type: string
           description: The finding-specific detail in the request locale. For an `unknown` finding, why the rule could not be evaluated.
         docs_url:
           type: string
-          description: A link to documentation about the rule. Omitted when the rule has none.
+          description: A link to documentation about the rule. Set only for a `firing` finding, and omitted when the rule has none.
           example: https://mattermost.com/pl/configure-site-url
         console_path:
           type: string
-          description: The System Console path of the setting that resolves the finding. Omitted when the rule has none.
+          description: The System Console path of the setting that resolves the finding. Set only for a `firing` finding, and omitted when the rule has none.
           example: /admin_console/environment/web_server
+        resolved_reason:
+          type: string
+          description: |
+            Why a `resolved` finding was resolved when its check did not pass. Omitted otherwise.
+            `node_left` means the server in `scope` is no longer part of the deployment, so the check no longer runs there.
+            It does not mean the problem was fixed.
+
+            __Minimum server version__: 12.3
+          enum: [node_left]
         first_seen_at:
           type: integer
           format: int64
@@ -6327,7 +6498,11 @@ components:
         instant:
           type: integer
           format: int64
-          description: Unix milliseconds instant when the entity represents a point in time
+          description: Unix milliseconds instant when the entity represents a point in time or the start of a time range
+        instant_end:
+          type: integer
+          format: int64
+          description: Unix milliseconds end instant when the entity represents a time range
     EntityCardRow:
       type: object
       properties:

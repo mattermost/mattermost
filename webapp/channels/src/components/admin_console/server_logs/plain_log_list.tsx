@@ -9,14 +9,12 @@ import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
+import useCopyText from 'components/common/hooks/useCopyText';
 import ExternalLink from 'components/external_link';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 
 import * as SyntaxHighlighting from 'utils/syntax_highlighting';
 import * as TextFormatting from 'utils/text_formatting';
-
-import useClipboardCopy from './use_clipboard_copy';
-import type {CopyStatus} from './use_clipboard_copy';
 
 import './plain_log_list.scss';
 
@@ -167,18 +165,18 @@ function highlightPlainLog(line: string): React.ReactNode {
     return <>{parts}</>;
 }
 
-function getCopyIconClass(status: CopyStatus): string {
-    if (status === 'copied') {
+function getCopyIconClass(copied: boolean, failed: boolean): string {
+    if (copied) {
         return 'icon icon-check';
     }
-    if (status === 'failed') {
+    if (failed) {
         return 'icon icon-alert-outline';
     }
     return 'icon icon-content-copy';
 }
 
-function getCopyLabel(status: CopyStatus): React.ReactNode {
-    if (status === 'copied') {
+function getCopyLabel(copied: boolean, failed: boolean): React.ReactNode {
+    if (copied) {
         return (
             <FormattedMessage
                 id='admin.logs.copied'
@@ -186,7 +184,7 @@ function getCopyLabel(status: CopyStatus): React.ReactNode {
             />
         );
     }
-    if (status === 'failed') {
+    if (failed) {
         return (
             <FormattedMessage
                 id='admin.logs.copyFailed'
@@ -212,7 +210,7 @@ export default function PlainLogList({
     const logPanelRef = useRef<HTMLDivElement>(null);
     const [followTail, setFollowTail] = useState(true);
     const [wrapText, setWrapText] = useState(false);
-    const [copyStatus, copy] = useClipboardCopy();
+    const {copiedRecently, copyError, copy} = useCopyText({successCopyTimeout: 2000});
     const [showLineNumbers, setShowLineNumbers] = useState(true);
     const [newestFirst, setNewestFirst] = useState(false);
     const [goToPageInput, setGoToPageInput] = useState('');
@@ -487,8 +485,8 @@ export default function PlainLogList({
                         className='btn btn-sm btn-quaternary'
                         onClick={handleCopyAll}
                     >
-                        <i className={getCopyIconClass(copyStatus)}/>
-                        {getCopyLabel(copyStatus)}
+                        <i className={getCopyIconClass(copiedRecently, copyError)}/>
+                        {getCopyLabel(copiedRecently, copyError)}
                     </button>
 
                     <div className='PlainLogViewer__pagination'>

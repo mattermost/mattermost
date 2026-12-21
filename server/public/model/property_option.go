@@ -224,6 +224,13 @@ type PropertyFieldOptionPage struct {
 	NextCursorID       string                 `json:"next_cursor_id,omitempty"`
 }
 
+// PropertyFieldOptionsInUse names which of the options asked about are held by
+// a channel value. Deliberately no counts. OptionIDs should be non-nil so that
+// none in use serializes as [] rather than null.
+type PropertyFieldOptionsInUse struct {
+	OptionIDs []string `json:"option_ids"`
+}
+
 // PropertyFieldOptionPageFilter is the coverage filter a listing's page query
 // is narrowed by, decided once per listing by the hooks and consumed by the
 // store.
@@ -234,6 +241,9 @@ type PropertyFieldOptionPage struct {
 // row. CoveredBy names the caller's own options: a candidate is kept when one
 // of them is at-or-above it, the same covering relation the hooks' own
 // masking applies elsewhere -- this filter only narrows the query by it.
+// At-or-above reads per type: graph through the hierarchy, rank by rank number
+// (a candidate's rank at or below the highest held), select and multiselect by
+// identity.
 //
 // ShowNothing is checked first when both fields are set on the same value. A
 // non-nil filter whose CoveredBy is empty means "nothing", not "everything":

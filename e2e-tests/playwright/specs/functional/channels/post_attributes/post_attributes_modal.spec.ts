@@ -8,21 +8,28 @@ import type {ChannelsPage, ChannelsPost} from '@mattermost/playwright-lib';
 import {expect, test} from '@mattermost/playwright-lib';
 
 import {
+    GROUP,
+    OBJECT_TYPE,
     activeSystemFields,
     countLoads,
     createField,
+    createOverflowFields,
     deleteFields,
+    dropFieldUpdates,
     fieldName,
+    hoverForTooltip,
     modalClear,
     modalInput,
     modalRow,
     modalTrigger,
     openModalFromPostMenu,
     optionId,
+    overflowValues,
     pickerItem,
     purgeFields,
     setPostValues,
     VALUES_ROUTE,
+    skipIfNoPostAttributesLicense,
 } from './support';
 
 const CHIPS = 'post-attributes-chips';
@@ -74,9 +81,11 @@ async function addAttribute(page: Page, field: PropertyField) {
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('opens from the post menu and from the hover card', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
-    // # Provision a select field and set it on a post
+    // # Provision a select field and set it on a post, with three more attributes behind it:
+    // the card opens only while the row has a badge for something it could not draw
     const {adminClient, user, userClient, team} = await pw.initSetup();
     const suffix = pw.random.id();
     const created: PropertyField[] = [];
@@ -85,11 +94,15 @@ test('opens from the post menu and from the hover card', {tag: '@post_attributes
         await purgeFields(adminClient);
 
         const level = await createField(adminClient, fieldName('level', suffix), {options: ['Low', 'High']});
-        created.push(level);
+        const fillers = await createOverflowFields(adminClient, suffix, 3);
+        created.push(level, ...fillers);
 
         const channel = await adminClient.getChannelByName(team.id, 'town-square');
         const post = await userClient.createTestPost({channel_id: channel.id, message: `two ways in ${suffix}`});
-        await setPostValues(adminClient, post.id, [{field_id: level.id, value: optionId(level, 'High')}]);
+        await setPostValues(adminClient, post.id, [
+            {field_id: level.id, value: optionId(level, 'High')},
+            ...overflowValues(fillers),
+        ]);
 
         const {page, channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, channel.name);
@@ -134,6 +147,7 @@ test('opens from the post menu and from the hover card', {tag: '@post_attributes
  * give the menu something to add. It skips when the server has one.
  */
 test('offers no Attributes item when there is nothing to view or add', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
     // # Provision one field only a system admin may write, and leave it unset. A member
@@ -202,9 +216,10 @@ test(
     'offers no Attributes item on system messages or concealed burn-on-read posts',
     {tag: '@post_attributes'},
     async ({pw}) => {
+        await skipIfNoPostAttributesLicense();
         await pw.ensureFeatureFlag('PostAttributes', true);
         await pw.ensureLicense();
-        await pw.skipIfNoLicense();
+        await skipIfNoPostAttributesLicense();
 
         // # Provision an `always` field any member may write, so an ordinary post would offer
         // the item
@@ -294,6 +309,7 @@ test(
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('writes a text attribute on Enter and on blur', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
     // # Provision a when_set text field and a post with no values
@@ -359,6 +375,7 @@ test(
     'writes user and multiuser attributes through a picker above the modal',
     {tag: '@post_attributes'},
     async ({pw}) => {
+        await skipIfNoPostAttributesLicense();
         await pw.ensureFeatureFlag('PostAttributes', true);
 
         // # Provision a user and a multiuser field, two people to pick, and a post with no values
@@ -427,18 +444,24 @@ test(
             await page.getByRole('option', {name: new RegExp(bob.username)}).click();
             expect((await write).status()).toBe(200);
 
-            // * Verify the post carries a chip for the owner and one per reviewer. The row
-            // draws only two chips, so the card, which lists every value, is read for the rest.
+            // * Verify the post carries a chip for the owner and one for both reviewers. Both
+            // attributes fit the line, so there is no card: the owner's chip names alice, and the
+            // reviewers' chip leads with her and carries both names in its tooltip.
             await page.keyboard.press('Escape');
             await expect(page.locator(MODAL)).toBeHidden();
-            await postOnScreen.container.getByTestId(CHIPS).hover();
 
-            const card = page.getByTestId(CARD);
-            await expect(card).toBeVisible();
-            await expect(card.getByRole('listitem')).toHaveCount(2);
-            await expect(card.getByRole('listitem').nth(0)).toContainText(alice.username);
-            await expect(card.getByRole('listitem').nth(1)).toContainText(alice.username);
-            await expect(card.getByRole('listitem').nth(1)).toContainText(bob.username);
+            const chips = postOnScreen.container.getByTestId(CHIPS);
+            await expect(chips.getByTestId(USER_CHIP)).toContainText(alice.username);
+
+            const reviewerChip = chips.getByTestId('multiuser-property');
+            await expect(reviewerChip).toContainText(alice.username);
+            await expect(reviewerChip).toContainText('+ 1 more');
+
+            const everyone = await hoverForTooltip(page, reviewerChip);
+            await expect(everyone).toContainText(`${reviewers.name}: `);
+            await expect(everyone).toContainText(alice.username);
+            await expect(everyone).toContainText(bob.username);
+            await expect(page.getByTestId(CARD)).toHaveCount(0);
 
             // * Verify nothing reloaded the page
             expect(loads()).toBe(0);
@@ -456,6 +479,7 @@ test(
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('writes select, rank and multiselect attributes', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
     // # Provision a rank and a multiselect field, and a post with no values
@@ -514,7 +538,7 @@ test('writes select, rank and multiselect attributes', {tag: '@post_attributes'}
         expect((await write).status()).toBe(200);
 
         // * Verify the menu is still open with both options ticked, and the post has the
-        // rank chip and one chip per ticked colour, in the order they were ticked
+        // rank chip and one chip for the ticked colours, joined in the order they were ticked
         await expect(page.getByRole('menuitemcheckbox', {name: 'Red', exact: true})).toHaveAttribute(
             'aria-checked',
             'true',
@@ -527,7 +551,7 @@ test('writes select, rank and multiselect attributes', {tag: '@post_attributes'}
             'aria-checked',
             'false',
         );
-        await expect(chips).toHaveText(['Second', 'Red']);
+        await expect(chips).toHaveText(['Second', 'Red, Blue']);
 
         // # Untick the first option
         write = waitForWrite(page, post.id);
@@ -559,6 +583,7 @@ test(
     'searches the field picker inside the modal, and Escape closes only the menu',
     {tag: '@post_attributes'},
     async ({pw}) => {
+        await skipIfNoPostAttributesLicense();
         await pw.ensureFeatureFlag('PostAttributes', true);
 
         // # Provision five fields, none set on the post
@@ -653,10 +678,12 @@ test(
     'removes a cleared attribute from the card, and from the modal unless it is always',
     {tag: '@post_attributes'},
     async ({pw}) => {
+        await skipIfNoPostAttributesLicense();
         await pw.ensureFeatureFlag('PostAttributes', true);
 
         // # Provision three fields and set all three on one post: an `always` one and a
-        // `when_set` one to clear, and a second `when_set` one to keep the card on screen
+        // `when_set` one to clear, and a second `when_set` one to keep, with three more behind
+        // it so the card, which opens only while the row has a badge, still has something to say
         const {adminClient, user, userClient, team} = await pw.initSetup();
         const suffix = pw.random.id();
         const created: PropertyField[] = [];
@@ -679,7 +706,8 @@ test(
                 visibility: 'when_set',
                 sortOrder: 3,
             });
-            created.push(always, whenSet, kept);
+            const fillers = await createOverflowFields(adminClient, suffix, 3);
+            created.push(always, whenSet, kept, ...fillers);
 
             const channel = await adminClient.getChannelByName(team.id, 'town-square');
             const post = await userClient.createTestPost({channel_id: channel.id, message: `removing ${suffix}`});
@@ -687,6 +715,7 @@ test(
                 {field_id: always.id, value: optionId(always, 'SECRET')},
                 {field_id: whenSet.id, value: optionId(whenSet, 'NOFORN')},
                 {field_id: kept.id, value: optionId(kept, 'ORCON')},
+                ...overflowValues(fillers),
             ]);
 
             const {page, channelsPage} = await pw.testBrowser.login(user);
@@ -719,10 +748,10 @@ test(
             await expect(modal).toBeHidden();
             await chips.hover();
 
-            // * Verify the card lists only the attribute that kept its value
+            // * Verify the card lists only the attributes that kept their value
             const card = page.getByTestId(CARD);
             await expect(card).toBeVisible();
-            await expect(card.getByRole('listitem')).toHaveCount(1);
+            await expect(card.getByRole('listitem')).toHaveCount(4);
             await expect(card).toContainText('ORCON');
             await expect(card.getByText(always.name, {exact: true})).toHaveCount(0);
             await expect(card.getByText(whenSet.name, {exact: true})).toHaveCount(0);
@@ -750,3 +779,199 @@ test(
         }
     },
 );
+
+/**
+ * @objective Verify a write the server refuses while the modal is open shows the permission
+ * message on that row and leaves the chip on the post with its old value.
+ *
+ * The field is linked to a template, so its `permission_values` can be patched from `member`
+ * to `sysadmin` after the modal opened. The page does not get the field's
+ * `property_field_updated` websocket event (`dropFieldUpdates` filters it on the page's own
+ * socket): with it the modal would lock the row before the pick and no write would be
+ * attempted, so there would be nothing to refuse. The server still enforces the new level,
+ * which is what refuses the write.
+ *
+ * @precondition The PostAttributes feature flag is enabled, and the server has an
+ * Enterprise Advanced licence (Entry counts).
+ */
+test(
+    'shows the refusal on the row when a write is refused, and keeps the chip',
+    {tag: '@post_attributes'},
+    async ({pw}) => {
+        await skipIfNoPostAttributesLicense();
+        await pw.ensureFeatureFlag('PostAttributes', true);
+
+        // # Provision a member-writable select field and set one value on the user's post
+        const {adminClient, user, userClient, team} = await pw.initSetup();
+        const suffix = pw.random.id();
+        const created: PropertyField[] = [];
+
+        try {
+            await purgeFields(adminClient);
+
+            const level = await createField(adminClient, fieldName('level', suffix), {
+                options: ['Low', 'High'],
+                permissionValues: 'member',
+                visibility: 'always',
+            });
+            created.push(level);
+
+            const channel = await adminClient.getChannelByName(team.id, 'town-square');
+            const post = await userClient.createTestPost({channel_id: channel.id, message: `refused write ${suffix}`});
+            await setPostValues(adminClient, post.id, [{field_id: level.id, value: optionId(level, 'Low')}]);
+
+            const {page, channelsPage} = await pw.testBrowser.login(user);
+            await dropFieldUpdates(page);
+            await channelsPage.goto(team.name, channel.name);
+            await channelsPage.toBeVisible();
+
+            const postOnScreen = await channelsPage.centerView.getPostById(post.id);
+            const chip = postOnScreen.container.getByTestId(CHIPS).getByTestId(OPTION_CHIP);
+            await expect(chip).toHaveText('Low');
+
+            // # Open the modal, then take the permission away from members. The page is not told.
+            await openModalFromPostMenu(channelsPage, postOnScreen);
+            await expect(page.locator(MODAL)).toBeVisible();
+            await expect(modalTrigger(page, level)).toHaveText('Low');
+            await adminClient.patchPropertyField(GROUP, OBJECT_TYPE, level.id, {permission_values: 'sysadmin'});
+
+            // # Pick the other option
+            const refused = page.waitForResponse(
+                (response) =>
+                    response.url().includes(`${VALUES_ROUTE}${post.id}`) && response.request().method() === 'PATCH',
+            );
+            await modalTrigger(page, level).click();
+            await page.getByRole('menuitemradio', {name: 'High', exact: true}).click();
+
+            // * Verify the server refused it, and the row says so
+            expect((await refused).status()).toBe(403);
+            await expect(page.getByTestId(`post-attribute-error-${level.name}`)).toHaveText(
+                'You do not have permission to change this attribute',
+            );
+
+            // * Verify the chip on the post and the row both still hold the old value
+            await expect(chip).toHaveText('Low');
+            await expect(modalTrigger(page, level)).toHaveText('Low');
+        } finally {
+            await deleteFields(adminClient, created);
+        }
+    },
+);
+
+/**
+ * @objective Verify the user pickers in the edit modal are named after their field, that a
+ * multiuser row holding three reviewers is the height of the other rows with its label and
+ * the value on one centre line, that clicking the control focuses its combobox, and that Tab
+ * from the Owner row reaches it.
+ *
+ * @precondition The PostAttributes feature flag is enabled.
+ */
+test('lays out and names the user rows in the modal', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
+    await pw.ensureFeatureFlag('PostAttributes', true);
+
+    const {adminClient, user, userClient, team} = await pw.initSetup();
+    const suffix = pw.random.id();
+    const created: PropertyField[] = [];
+
+    try {
+        await purgeFields(adminClient);
+
+        const owner = await createField(adminClient, fieldName('owner', suffix), {type: 'user', sortOrder: 1});
+        const reviewers = await createField(adminClient, fieldName('reviewers', suffix), {
+            type: 'multiuser',
+            sortOrder: 2,
+        });
+        created.push(owner, reviewers);
+
+        // # Three people with short names, so their chips fit the value's line whatever the font
+        const people = [];
+        for (const name of [`al${suffix}`, `bo${suffix}`, `ca${suffix}`]) {
+            const person = await adminClient.createUser({...(await pw.random.user('x')), username: name}, '', '');
+            await adminClient.addToTeam(team.id, person.id);
+            people.push(person);
+        }
+
+        const channel = await adminClient.getChannelByName(team.id, 'town-square');
+        const post = await userClient.createTestPost({channel_id: channel.id, message: `people ${suffix}`});
+        await setPostValues(adminClient, post.id, [
+            {field_id: owner.id, value: people[0].id},
+            {field_id: reviewers.id, value: people.map((person) => person.id)},
+        ]);
+
+        const {page, channelsPage} = await pw.testBrowser.login(user);
+        await channelsPage.goto(team.name, channel.name);
+        await channelsPage.toBeVisible();
+
+        const postOnScreen = await channelsPage.centerView.getPostById(post.id);
+        await openModalFromPostMenu(channelsPage, postOnScreen);
+        await expect(modalRow(page, reviewers)).toBeVisible();
+
+        // * Verify both pickers' comboboxes are named after their field
+        const ownerCombobox = page.getByRole('combobox', {name: owner.name});
+        const reviewersCombobox = page.getByRole('combobox', {name: reviewers.name});
+        await expect(ownerCombobox).toBeVisible();
+        await expect(reviewersCombobox).toBeVisible();
+
+        // * Verify all three reviewers are drawn as chips before they are measured
+        await expect(modalRow(page, reviewers).locator('.UserProfilePill')).toHaveCount(3);
+
+        // # Size the control to its chips, its indicators and 3px: the chips fill their line, with
+        // less than a search box's width to spare. The width the names happen to take depends
+        // on the font, so it is measured rather than assumed.
+        const controlWidth = await modalRow(page, reviewers).evaluate((row) => {
+            const pills = Array.from(row.querySelectorAll('.UserProfilePill')).map((pill) =>
+                pill.getBoundingClientRect(),
+            );
+            const indicators = row.querySelector('.UserMultiSelector__indicators')!.getBoundingClientRect();
+            const gaps = (pills.length - 1) * 4;
+            return pills.reduce((total, pill) => total + pill.width, 0) + gaps + 2 * 8 + 3 + indicators.width;
+        });
+        await page.addStyleTag({
+            content: `.PostAttributesModalRow .PostAttributesModalRow__users {max-width: ${controlWidth}px;}`,
+        });
+
+        // * Verify the chips sit on one line, filling it
+        // Everything is read in one go, so a modal still sliding in cannot skew the boxes.
+        const layout = await modalRow(page, reviewers).evaluate((row) => {
+            const rect = (selector: string) => row.querySelector(selector)!.getBoundingClientRect();
+            const container = rect('.UserMultiSelector__value-container');
+            const pills = Array.from(row.querySelectorAll('.UserProfilePill')).map((pill) =>
+                pill.getBoundingClientRect(),
+            );
+            const value = rect('.PostAttributesModalRow__value');
+            const label = rect('.PostAttributesModalRow__label');
+
+            return {
+                sameLine: pills.every((pill) => pill.y === pills[0].y),
+                spare: container.right - 8 - Math.max(...pills.map((pill) => pill.right)),
+                valueHeight: value.height,
+                centreGap: Math.abs(value.y + value.height / 2 - (label.y + label.height / 2)),
+            };
+        });
+        expect(layout.sameLine).toBe(true);
+        expect(layout.spare).toBeGreaterThanOrEqual(0);
+        expect(layout.spare).toBeLessThan(6);
+
+        // * Verify the row's value is 28px tall while unfocused, and its label and value share a centre line
+        expect(Math.abs(layout.valueHeight - 28)).toBeLessThanOrEqual(0.5);
+        expect(layout.centreGap).toBeLessThanOrEqual(2);
+
+        // # Click the multiuser control
+        await page.getByTestId(`post-attribute-user-${reviewers.name}`).click();
+
+        // * Verify its combobox took focus
+        await expect(reviewersCombobox).toBeFocused();
+
+        // # Go back to the Owner row and Tab on: past its clear button
+        await ownerCombobox.focus();
+        await page.keyboard.press('Tab');
+        await expect(modalClear(page, owner)).toBeFocused();
+        await page.keyboard.press('Tab');
+
+        // * Verify Tab reached the multiuser control
+        await expect(reviewersCombobox).toBeFocused();
+    } finally {
+        await deleteFields(adminClient, created);
+    }
+});

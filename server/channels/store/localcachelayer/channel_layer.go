@@ -5,6 +5,7 @@ package localcachelayer
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -304,6 +305,12 @@ func (s LocalCacheChannelStore) GetMany(ids []string, allowFromCache bool) (mode
 
 	channels, err := s.ChannelStore.GetMany(channelsToQuery, allowFromCache)
 	if err != nil {
+		// The SQL store returns ErrNotFound only when none of the IDs it was given exist, so
+		// cache hits still make this a partial result, as an uncached call would return.
+		var nfErr *store.ErrNotFound
+		if errors.As(err, &nfErr) && len(foundChannels) > 0 {
+			return foundChannels, nil
+		}
 		return nil, err
 	}
 

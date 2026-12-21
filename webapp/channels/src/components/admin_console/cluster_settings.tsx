@@ -4,12 +4,12 @@
 import React from 'react';
 import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
 
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {AdminConfig, ClientLicense} from '@mattermost/types/config';
 
 import {Client4} from 'mattermost-redux/client';
 
 import ExternalLink from 'components/external_link';
-import WarningIcon from 'components/widgets/icons/fa_warning_icon';
 
 import {DocLinks} from 'utils/constants';
 
@@ -122,25 +122,26 @@ export default class ClusterSettings extends OLDAdminSettings<Props, State> {
 
         if (Client4.clusterId) {
             configLoadedFromCluster = (
-                <div
-                    style={style.configLoadedFromCluster}
-                    className='alert alert-warning'
-                >
-                    <WarningIcon/>
-                    <FormattedMessage
-                        id='admin.cluster.loadedFrom'
-                        defaultMessage='This configuration file was loaded from Node ID {clusterId}. Please see the Troubleshooting Guide in our <link>documentation</link> if you are accessing the System Console through a load balancer and experiencing issues.'
-                        values={{
-                            clusterId: Client4.clusterId,
-                            link: (msg) => (
-                                <ExternalLink
-                                    location='cluster_settings'
-                                    href={DocLinks.HIGH_AVAILABILITY_CLUSTER}
-                                >
-                                    {msg}
-                                </ExternalLink>
-                            ),
-                        }}
+                <div style={style.configLoadedFromCluster}>
+                    <SectionNotice
+                        type='warning'
+                        title={
+                            <FormattedMessage
+                                id='admin.cluster.loadedFrom'
+                                defaultMessage='This configuration file was loaded from Node ID {clusterId}. Please see the Troubleshooting Guide in our <link>documentation</link> if you are accessing the System Console through a load balancer and experiencing issues.'
+                                values={{
+                                    clusterId: Client4.clusterId,
+                                    link: (msg) => (
+                                        <ExternalLink
+                                            location='cluster_settings'
+                                            href={DocLinks.HIGH_AVAILABILITY_CLUSTER}
+                                        >
+                                            {msg}
+                                        </ExternalLink>
+                                    ),
+                                }}
+                            />
+                        }
                     />
                 </div>
             );
@@ -150,24 +151,25 @@ export default class ClusterSettings extends OLDAdminSettings<Props, State> {
 
         if (this.state.showWarning) {
             warning = (
-                <div
-                    style={style.warning}
-                    className='alert alert-warning'
-                >
-                    <WarningIcon/>
-                    <FormattedMessage
-                        id='admin.cluster.should_not_change'
-                        defaultMessage='WARNING: These settings may not sync with the other servers in the cluster. High Availability inter-node communication will not start until you modify the config.json to be identical on all servers and restart Mattermost. Please see the <link>documentation</link> on how to add or remove a server from the cluster. If you are accessing the System Console through a load balancer and experiencing issues, please see the Troubleshooting Guide in our <link>documentation</link>.'
-                        values={{
-                            link: (msg) => (
-                                <ExternalLink
-                                    location='cluster_settings'
-                                    href={DocLinks.HIGH_AVAILABILITY_CLUSTER}
-                                >
-                                    {msg}
-                                </ExternalLink>
-                            ),
-                        }}
+                <div style={style.warning}>
+                    <SectionNotice
+                        type='warning'
+                        title={
+                            <FormattedMessage
+                                id='admin.cluster.should_not_change'
+                                defaultMessage='WARNING: These settings may not sync with the other servers in the cluster. High Availability inter-node communication will not start until you modify the config.json to be identical on all servers and restart Mattermost. Please see the <link>documentation</link> on how to add or remove a server from the cluster. If you are accessing the System Console through a load balancer and experiencing issues, please see the Troubleshooting Guide in our <link>documentation</link>.'
+                                values={{
+                                    link: (msg) => (
+                                        <ExternalLink
+                                            location='cluster_settings'
+                                            href={DocLinks.HIGH_AVAILABILITY_CLUSTER}
+                                        >
+                                            {msg}
+                                        </ExternalLink>
+                                    ),
+                                }}
+                            />
+                        }
                     />
                 </div>
             );
