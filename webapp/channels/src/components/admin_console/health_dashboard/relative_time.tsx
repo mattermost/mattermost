@@ -42,13 +42,13 @@ export const exactTimeFormat: TimestampProps['useTime'] = {
     timeZoneName: 'short',
 };
 
-export const ExactTime = ({value}: {value: number}) => (
+export const ExactTime = ({value, useSemanticOutput = false}: {value: number; useSemanticOutput?: boolean}) => (
     <Timestamp
         value={value}
         useRelative={false}
         useDate={exactDateFormat}
         useTime={exactTimeFormat}
-        useSemanticOutput={false}
+        useSemanticOutput={useSemanticOutput}
     />
 );
 

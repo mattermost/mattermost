@@ -161,7 +161,12 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
                     {times.map(([label, value]) => (
                         <React.Fragment key={label.id}>
                             <dt><FormattedMessage {...label}/></dt>
-                            <dd><ExactTime value={value}/></dd>
+                            <dd>
+                                <ExactTime
+                                    value={value}
+                                    useSemanticOutput={true}
+                                />
+                            </dd>
                         </React.Fragment>
                     ))}
                     {finding.scope && (
