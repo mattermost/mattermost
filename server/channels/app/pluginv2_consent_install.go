@@ -35,7 +35,7 @@ func pluginV2SnapshotFromManifest(manifest *model.Manifest) contract.PermissionS
 // that needs no approval.
 func (ch *Channels) installedPluginV2Permissions(manifest *model.Manifest) (permissions contract.ManifestPermissions, ok bool) {
 	if entry := ch.pluginV2RegistryEntry(manifest.Id); entry != nil && entry.IsRunner() {
-		return manifestPermissionsFromRegistryEntry(entry), true
+		return ch.operatorPermissions(manifest), true
 	}
 	if usesPluginV2Permissions(manifest) {
 		return ManifestPermissionsFromModel(manifest), true

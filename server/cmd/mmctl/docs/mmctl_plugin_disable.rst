@@ -9,7 +9,7 @@ Synopsis
 ~~~~~~~~
 
 
-Disable plugins. Disabled plugins are immediately removed from the user interface and logged out of all sessions.
+Disable plugins. Disabled plugins are immediately removed from the user interface and logged out of all sessions. In local mode (--local), break-glass disable immediately suspends any active Plugin v2 fail-closed filters even if plugin pods are crash-looping.
 
 ::
 
@@ -21,6 +21,7 @@ Examples
 ::
 
     plugin disable hovercardexample pluginexample
+    plugin disable --local com.mattermost.example-guard
 
 Options
 ~~~~~~~

@@ -28,6 +28,7 @@ func (s *Server) pluginV2ApprovalChanged(pluginID, sha, action string) {
 		})
 	}
 	s.applyPluginV2ApprovalChange(pluginID, sha)
+	s.Channels().syncPluginV2OperatorOnApprovalChange(pluginID)
 }
 
 func (s *Server) clusterPluginV2ApprovalChangedHandler(msg *model.ClusterMessage) {

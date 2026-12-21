@@ -1,0 +1,67 @@
+{
+  "title": "Mattermost Plugin v2 Runtime & Gateway",
+  "uid": "mattermost-plugin-v2-overview",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Gateway RPC Request Rate",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum(rate(mattermost_pluginv2_gateway_rpc_requests_total[5m])) by (plugin_id, method, code)"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Gateway RPC p99 Latency",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(mattermost_pluginv2_gateway_rpc_duration_seconds_bucket[5m])) by (le, plugin_id, method))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Gateway Scope Denials",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum(rate(mattermost_pluginv2_gateway_rpc_requests_total{code=\"PermissionDenied\"}[5m])) by (plugin_id, method)"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "SDK Hook Execution Rate",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum(rate(mattermost_pluginv2_sdk_hook_requests_total[5m])) by (plugin_id, method, code)"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "SDK Hook Duration Sum",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum(rate(mattermost_pluginv2_sdk_hook_duration_seconds_sum[5m])) by (plugin_id, method)"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "SDK Hook Panics Recovered",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "sum(increase(mattermost_pluginv2_sdk_panics_total[15m])) by (plugin_id, method)"
+        }
+      ]
+    }
+  ]
+}

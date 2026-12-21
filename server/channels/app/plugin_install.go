@@ -156,6 +156,8 @@ func (ch *Channels) installPluginFromClusterMessage(pluginID string) {
 		return
 	}
 
+	ch.syncPluginV2OperatorOnInstall(manifest, bundle)
+
 	if err := ch.notifyPluginEnabled(manifest); err != nil {
 		logger.Error("Failed notify plugin enabled", mlog.Err(err))
 	}
@@ -173,6 +175,8 @@ func (ch *Channels) removePluginFromClusterMessage(pluginID string) {
 	if err := ch.removePluginLocally(pluginID); err != nil {
 		logger.Error("Failed to remove plugin locally", mlog.Err(err))
 	}
+
+	ch.deletePluginV2OperatorState(pluginID)
 
 	ch.notifyPluginStatusesChanged()
 }
@@ -211,6 +215,7 @@ func (ch *Channels) installPlugin(bundle, signature io.ReadSeeker, installationS
 	}
 
 	ch.clearPluginV2ApprovalRequests(manifest.Id)
+	ch.syncPluginV2OperatorOnInstall(manifest, bundle)
 
 	if err := ch.notifyPluginEnabled(manifest); err != nil {
 		logger.Warn("Failed to notify plugin enabled", mlog.Err(err))
@@ -625,6 +630,7 @@ func (ch *Channels) RemovePlugin(id string) *model.AppError {
 	}
 
 	ch.clearPluginV2ApprovalRequests(id)
+	ch.deletePluginV2OperatorState(id)
 	ch.forgetNativeCommands(id)
 
 	// Remove bundle from the file store.

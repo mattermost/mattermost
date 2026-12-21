@@ -320,6 +320,9 @@ func (s *Server) PluginV2ActorAuthority() *contract.ActorTokenAuthority {
 func (s *Server) PluginV2FilterStore() *filters.FilterStore {
 	s.pluginV2Mu.Lock()
 	defer s.pluginV2Mu.Unlock()
+	if s.pluginV2FilterStore == nil {
+		s.pluginV2FilterStore = filters.NewFilterStore(0)
+	}
 	return s.pluginV2FilterStore
 }
 
@@ -355,6 +358,16 @@ func (s *Server) ensurePluginV2OperatorStoreLocked(cfg *model.Config) (gateway.O
 	if cfg != nil && cfg.PluginSettings.Directory != nil {
 		if dir := strings.TrimSpace(*cfg.PluginSettings.Directory); dir != "" {
 			bundleDir = filepath.Join(dir, ".pluginv2-operator-bundles")
+		}
+	}
+	if s.Store() != nil {
+		if pgDB := s.Store().GetInternalMasterDB(); pgDB != nil {
+			store, err := gateway.NewPGOperatorBundleStore(pgDB, bundleDir)
+			if err != nil {
+				return nil, err
+			}
+			s.pluginV2OperatorStore = store
+			return store, nil
 		}
 	}
 	store, err := gateway.NewLocalOperatorBundleStore(bundleDir)

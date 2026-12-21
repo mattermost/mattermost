@@ -1,0 +1,31 @@
+groups:
+  - name: mattermost-plugin-v2
+    rules:
+      - alert: PluginV2GatewayHighErrorRate
+        expr: sum(rate(mattermost_pluginv2_gateway_rpc_requests_total{code!="OK"}[5m])) by (plugin_id) / clamp_min(sum(rate(mattermost_pluginv2_gateway_rpc_requests_total[5m])) by (plugin_id), 1) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Plugin v2 gateway RPC error rate above 5% for {{ $labels.plugin_id }}"
+      - alert: PluginV2GatewayLatencyP99High
+        expr: histogram_quantile(0.99, sum(rate(mattermost_pluginv2_gateway_rpc_duration_seconds_bucket[5m])) by (le, plugin_id)) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Plugin v2 gateway p99 latency > 500ms for {{ $labels.plugin_id }}"
+      - alert: PluginV2ScopeDenialSpike
+        expr: sum(increase(mattermost_pluginv2_gateway_rpc_requests_total{code="PermissionDenied"}[10m])) by (plugin_id) > 20
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Plugin v2 repeated scope denials for {{ $labels.plugin_id }}"
+      - alert: PluginV2SDKPanicRecovered
+        expr: sum(increase(mattermost_pluginv2_sdk_panics_total[5m])) by (plugin_id) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Plugin v2 SDK recovered a panic in {{ $labels.plugin_id }}"

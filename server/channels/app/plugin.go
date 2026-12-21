@@ -419,8 +419,12 @@ func (ch *Channels) syncPlugins() *model.AppError {
 			}
 
 			logger.Info("Syncing plugin from file store")
-			if _, err := ch.installPluginLocally(bundle, installPluginLocallyAlways); err != nil && err.Id != "app.plugin.skip_installation.app_error" {
-				logger.Error("Failed to sync plugin from file store", mlog.Err(err))
+			if manifest, err := ch.installPluginLocally(bundle, installPluginLocallyAlways); err != nil {
+				if err.Id != "app.plugin.skip_installation.app_error" {
+					logger.Error("Failed to sync plugin from file store", mlog.Err(err))
+				}
+			} else if manifest != nil {
+				ch.syncPluginV2OperatorOnInstall(manifest, bundle)
 			}
 		}(plugin)
 	}
@@ -598,6 +602,8 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 		// The settings did not change, so nothing else starts a plugin that has crashed.
 		ch.syncPluginsActiveState()
 	}
+	ch.syncPluginV2OperatorOnStateChange(manifest, true)
+
 	return nil
 }
 
@@ -652,6 +658,8 @@ func (ch *Channels) disablePlugin(id string) error {
 	if _, _, err := ch.cfgSvc.SaveConfigWithOptions(ch.cfgSvc.Config(), true, platform.SaveConfigOptions{IgnoreFailingPlugins: true}); err != nil {
 		return model.NewAppError("DisablePlugin", "app.plugin.config.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
+
+	ch.syncPluginV2OperatorOnStateChange(manifest, false)
 
 	return nil
 }

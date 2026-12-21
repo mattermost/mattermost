@@ -31,11 +31,15 @@ type pluginV2Target struct {
 // plugin, unless the Operator runs it.
 func (ch *Channels) pluginV2SnapshotForReview(manifest *model.Manifest) (snapshot contract.PermissionSnapshot, ok bool) {
 	snapshot = pluginV2SnapshotFromManifest(manifest)
-	permissions, needsApproval := ch.installedPluginV2Permissions(manifest)
-	if needsApproval {
+	if permissions, needsApproval := ch.installedPluginV2Permissions(manifest); needsApproval {
 		snapshot.Permissions = permissions
+		return snapshot, true
 	}
-	return snapshot, needsApproval
+	if ch.pluginV2OperatorStore() == nil {
+		return snapshot, false
+	}
+	snapshot.Permissions = ch.operatorPermissions(manifest)
+	return snapshot, true
 }
 
 func (a *App) pluginV2Targets() (map[string]pluginV2Target, error) {
