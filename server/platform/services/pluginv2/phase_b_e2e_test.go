@@ -31,11 +31,11 @@ import (
 )
 
 type fakePluginTarget struct {
-	activateGate     chan struct{}
-	onActivateCalls  atomic.Int64
+	activateGate      chan struct{}
+	onActivateCalls   atomic.Int64
 	onDeactivateCalls atomic.Int64
-	bridgeCalls      atomic.Int64
-	delay            time.Duration
+	bridgeCalls       atomic.Int64
+	delay             time.Duration
 }
 
 func (f *fakePluginTarget) OnActivate(ctx context.Context) error {
@@ -72,15 +72,15 @@ func (f *fakePluginTarget) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 type pkiFixture struct {
-	ca         *mtls.InternalCA
-	pluginID   string
-	namespace  string
-	pluginSAN  string
-	coreSAN    string
-	pluginDir  string
-	coreDir    string
-	pluginRel  *mtls.CertReloader
-	coreRel    *mtls.CertReloader
+	ca        *mtls.InternalCA
+	pluginID  string
+	namespace string
+	pluginSAN string
+	coreSAN   string
+	pluginDir string
+	coreDir   string
+	pluginRel *mtls.CertReloader
+	coreRel   *mtls.CertReloader
 }
 
 func newPKIFixture(t testing.TB, pluginID, namespace string) *pkiFixture {

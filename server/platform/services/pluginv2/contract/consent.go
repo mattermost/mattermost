@@ -57,7 +57,7 @@ const (
 type ManifestPermissions struct {
 	PluginID       string         `json:"plugin_id"`
 	Scopes         []string       `json:"scopes"`
-	DatabaseTier   string         `json:"database_tier"` // none | durable_kv | own_tables | core_views | all_tables | shared_role
+	DatabaseTier   string         `json:"database_tier"` // none | durable_kv | own_tables | privileged
 	IsolationLevel IsolationLevel `json:"isolation_level"`
 	StaticHooks    []string       `json:"static_hooks,omitempty"`
 	FailClosed     bool           `json:"fail_closed,omitempty"`
@@ -139,7 +139,7 @@ func ClassifyRiskTier(m ManifestPermissions) RiskTier {
 			return TierCritical
 		}
 	}
-	if m.FailClosed || m.DatabaseTier == "core_views" || m.DatabaseTier == "own_tables" {
+	if m.FailClosed || m.DatabaseTier == "own_tables" {
 		return TierElevated
 	}
 	for _, sc := range m.Scopes {
@@ -291,9 +291,9 @@ func (e *ConsentEvaluator) SetActiveManifest(m ManifestPermissions) {
 //   - Standard tier installs are auto-allowed unless upgrading/changing into a higher tier.
 //   - Elevated and Critical installs require an unexpired, unrevoked approval matching permissions_sha256.
 //   - On upgrade from an active manifest:
-//     * Same permissions_sha256: allowed if active approval is still valid (or Standard).
-//     * Strictly narrowing scopes without increasing tier/db/fail_closed: allowed if prior approval valid.
-//     * Any scope widening, new hook, fail_closed escalation, or tier increase: requires new approval matching new permissions_sha256.
+//   - Same permissions_sha256: allowed if active approval is still valid (or Standard).
+//   - Strictly narrowing scopes without increasing tier/db/fail_closed: allowed if prior approval valid.
+//   - Any scope widening, new hook, fail_closed escalation, or tier increase: requires new approval matching new permissions_sha256.
 //   - Rollback (S10): rolling back to an older permissions_sha256 is allowed ONLY if that older
 //     permissions_sha256 has an approval that is both UNEXPIRED and UNREVOKED.
 func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPermissions) ConsentDecision {

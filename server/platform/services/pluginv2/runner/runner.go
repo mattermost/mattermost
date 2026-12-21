@@ -94,10 +94,10 @@ type Config struct {
 type Runner struct {
 	cfg Config
 
-	ready       atomic.Bool
-	draining    atomic.Bool
-	inFlight    atomic.Int64
-	totalCalls  atomic.Int64
+	ready      atomic.Bool
+	draining   atomic.Bool
+	inFlight   atomic.Int64
+	totalCalls atomic.Int64
 
 	tlsLn       net.Listener
 	probeLn     net.Listener

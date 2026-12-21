@@ -23,10 +23,10 @@ const (
 )
 
 var (
-	ErrRevisionMismatch   = errors.New("filters: revision CAS mismatch")
-	ErrFilterCapExceeded  = errors.New("filters: dynamic filter row cap exceeded")
-	ErrStaticWidenDenied  = errors.New("filters: non-privileged plugin cannot widen manifest static predicate")
-	ErrBarrierTimeout     = errors.New("filters: cross-node revision barrier timed out")
+	ErrRevisionMismatch  = errors.New("filters: revision CAS mismatch")
+	ErrFilterCapExceeded = errors.New("filters: dynamic filter row cap exceeded")
+	ErrStaticWidenDenied = errors.New("filters: non-privileged plugin cannot widen manifest static predicate")
+	ErrBarrierTimeout    = errors.New("filters: cross-node revision barrier timed out")
 )
 
 type filterKey struct {
@@ -37,16 +37,16 @@ type filterKey struct {
 // HookFilterEntry stores a plugin's static manifest predicate (immutable at runtime for
 // non-privileged plugins per S12) ANDed with its dynamic runtime filter set.
 type HookFilterEntry struct {
-	PluginID     string
-	HookName     string
-	Revision     int64
-	Active       bool
-	Privileged   bool
-	Static       registry.StaticFilter
-	UseDynamic   bool
-	DynamicIDs   map[string]struct{} // e.g. channel_ids guarded dynamically
-	FailPolicy   FailPolicy
-	IsAuthHook   bool
+	PluginID   string
+	HookName   string
+	Revision   int64
+	Active     bool
+	Privileged bool
+	Static     registry.StaticFilter
+	UseDynamic bool
+	DynamicIDs map[string]struct{} // e.g. channel_ids guarded dynamically
+	FailPolicy FailPolicy
+	IsAuthHook bool
 }
 
 // Matches evaluates whether an event matches this filter entry.

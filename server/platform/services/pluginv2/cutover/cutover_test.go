@@ -24,9 +24,9 @@ import (
 const testPGDSN = "postgres://mmuser:mostest_password@127.0.0.1:5432/mattermost_test?sslmode=disable"
 
 // TestPhaseD_ThreeDrillsCompatViewFailClosedAndUnfinalize executes all three Phase D drills:
-//   1. Compat-view drill (no empty shadow, lock_timeout <= 3s, 0 Core privileges via db doctor)
-//   2. Live fail-closed cutover under active posting (0 false 503s, 0 unguarded window, mmctl --local recovery)
-//   3. Unfinalize rollback drill (v1 sees all pre-cutover + v2-window writes, webapp bundle hash rolls back)
+//  1. Compat-view drill (no empty shadow, lock_timeout <= 3s, 0 Core privileges via db doctor)
+//  2. Live fail-closed cutover under active posting (0 false 503s, 0 unguarded window, mmctl --local recovery)
+//  3. Unfinalize rollback drill (v1 sees all pre-cutover + v2-window writes, webapp bundle hash rolls back)
 func TestPhaseD_ThreeDrillsCompatViewFailClosedAndUnfinalize(t *testing.T) {
 	ctx := context.Background()
 	leases := contract.NewLeaseService()
@@ -53,7 +53,7 @@ func TestPhaseD_ThreeDrillsCompatViewFailClosedAndUnfinalize(t *testing.T) {
 	var owner, loginA string
 	drillVerifier, err := dbprov.SCRAMSHA256Verifier("drill_pass_a")
 	require.NoError(t, err)
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('drill_d', 8, true, NULL, 30000, false)`).Scan(&owner))
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('drill_d', 8, true, 30000, false)`).Scan(&owner))
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('drill_d', 'a', $1, 8)`, drillVerifier).Scan(&loginA))
 	dsnA := fmt.Sprintf("postgres://%s:drill_pass_a@127.0.0.1:5432/mattermost_test?sslmode=disable", loginA)
 	require.NoError(t, dbprov.AdoptLoginRole(ctx, dsnA, owner))

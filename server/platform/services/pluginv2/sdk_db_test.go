@@ -44,7 +44,7 @@ func TestStableDBDedupeAndPoolDrainUnderTightConnLimit(t *testing.T) {
 	require.NoError(t, err)
 	leakVerifierB, err := dbprov.SCRAMSHA256Verifier("leak_pass_b")
 	require.NoError(t, err)
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('sdk_leak_reg', $1, true, NULL, 30000, false)`, tightConnLimit).Scan(&owner))
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('sdk_leak_reg', $1, true, 30000, false)`, tightConnLimit).Scan(&owner))
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_leak_reg', 'a', $1, $2)`, leakVerifierA, tightConnLimit).Scan(&loginA))
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_leak_reg', 'b', $1, $2)`, leakVerifierB, tightConnLimit).Scan(&loginB))
 
@@ -61,6 +61,7 @@ func TestStableDBDedupeAndPoolDrainUnderTightConnLimit(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = sdb.Close() }()
 	require.Equal(t, int64(1), sdb.ReloadCount())
+	require.Equal(t, 4, sdb.Primary().Stats().MaxOpenConnections)
 
 	// 1. Fire 25 rapid fsnotify events (identical rewrites, chmods, sibling temp files) -> 0 new reloads.
 	for i := 0; i < 25; i++ {
@@ -88,4 +89,27 @@ func TestStableDBDedupeAndPoolDrainUnderTightConnLimit(t *testing.T) {
 		require.Equal(t, expectedUser, gotUser)
 	}
 	require.Equal(t, int64(17), sdb.ReloadCount(), "1 initial load + 16 distinct rotations")
+
+	// 3. A2: transient reload failure surfaces via callback/LastReloadError and recovers on retry.
+	errCh := make(chan error, 8)
+	sdb.SetReloadErrorHandler(func(err error) {
+		select {
+		case errCh <- err:
+		default:
+		}
+	})
+	badDSN := "postgres://" + loginA + ":wrong_password@127.0.0.1:5432/mattermost_test?sslmode=disable"
+	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, badDSN))
+	select {
+	case gotErr := <-errCh:
+		require.Error(t, gotErr)
+	case <-time.After(2 * time.Second):
+		t.Fatal("expected reload error callback on invalid DSN")
+	}
+	require.Error(t, sdb.LastReloadError())
+
+	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, dsnB))
+	require.Eventually(t, func() bool {
+		return sdb.LastReloadError() == nil
+	}, 3*time.Second, 50*time.Millisecond)
 }

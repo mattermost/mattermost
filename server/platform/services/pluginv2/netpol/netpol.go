@@ -51,7 +51,7 @@ type GeneratedPolicy struct {
 type PolicySpec struct {
 	PluginSlug          string
 	Namespace           string
-	DatabaseTier        string // "none" | "own_tables" | "core_views" | "all_tables" | "shared_role"
+	DatabaseTier        string // "none" | "own_tables" | "privileged"
 	ExistingPolicy      string
 	CorePostgresCIDR    string
 	CoreValkeyCIDR      string

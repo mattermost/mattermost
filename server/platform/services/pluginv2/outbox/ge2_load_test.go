@@ -118,6 +118,7 @@ func TestGE2_OutboxFiveSubscribersLoadWALAndRollingRestart(t *testing.T) {
 	}
 
 	sub1Ctx, stopSub1Old := context.WithCancel(workerCtx)
+	defer stopSub1Old()
 	startWorker(subscribers[0], "sub1-old", sub1Ctx)
 	for _, s := range subscribers[1:] {
 		startWorker(s, s+"-worker", workerCtx)

@@ -50,7 +50,7 @@ func TestFilestoreWritePrefix_FilesReadContent_AndNoUnsanitizedConfig(t *testing
 	scoped.RegisterGrant(contract.PluginGrant{
 		PluginID: pluginID,
 		Scopes: map[string]struct{}{
-			"files:write_prefix":             {},
+			"files:write_prefix":               {},
 			"files:read_all_bypass_membership": {},
 		},
 		AllowedFilestorePrefixes: []string{"legal-hold/"},

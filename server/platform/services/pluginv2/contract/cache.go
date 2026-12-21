@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	MaxCacheTTL           = 24 * time.Hour
-	DefaultMaxKeysPerPlug = 10_000
+	MaxCacheTTL            = 24 * time.Hour
+	DefaultMaxKeysPerPlug  = 10_000
 	DefaultMaxBytesPerPlug = 32 * 1024 * 1024 // 32 MiB (S8)
 )
 
