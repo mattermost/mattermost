@@ -175,6 +175,7 @@ type managedV2Plugin struct {
 	// Mode 3 (local UDS) fields.
 	pluginSock   string
 	gatewaySock  string
+	dsnFile      string
 	gwSrv        *grpc.Server
 	gwLn         net.Listener
 	cmd          *exec.Cmd
@@ -477,17 +478,47 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 	}
 	_ = authW.Close()
 
+	mpPerms := ManifestPermissionsFromModel(bundle.Manifest)
+	childEnvVars := map[string]string{
+		"MM_PLUGIN_ID":                 pluginID,
+		"MM_PLUGIN_VERSION":            bundle.Manifest.Version,
+		"MM_PLUGIN_PERMISSIONS_SHA256": mpPerms.PermissionsSHA256(),
+		"MM_PLUGIN_MODE":               sdk.ModeLocal,
+		"MM_PLUGIN_SOCKET_PATH":        pluginSock,
+		"MM_PLUGIN_GATEWAY_SOCKET":     gwSock,
+		"MM_PLUGIN_PROBE_ADDR":         "disabled",
+		sdk.EnvAuthFD:                  "3",
+	}
+
+	var dsnFile string
+	dbTier := strings.ToLower(strings.TrimSpace(mpPerms.DatabaseTier))
+	if dbTier == "own_tables" || dbTier == "privileged" || dbTier == "dedicated" {
+		dsn := r.mode3SQLDSN()
+		if dsn == "" {
+			_ = authR.Close()
+			gwPeerLn.CancelPendingPID()
+			gwSrv.Stop()
+			_ = os.Remove(gwSock)
+			return nil, fmt.Errorf("pluginv2 mode3: plugin %q requests database_tier %q but Core SQL DataSource is unavailable", pluginID, dbTier)
+		}
+		dsnFile = filepath.Join(runDir, fmt.Sprintf("%s-%s.dsn", slug, spawnID))
+		if err := sdk.WriteDSNFile0600(dsnFile, dsn); err != nil {
+			_ = authR.Close()
+			gwPeerLn.CancelPendingPID()
+			gwSrv.Stop()
+			_ = os.Remove(gwSock)
+			return nil, fmt.Errorf("pluginv2 mode3: write DSN file for %q: %w", pluginID, err)
+		}
+		childEnvVars["MM_PLUGIN_DB_DSN_FILE"] = dsnFile
+		childEnvVars["MM_PLUGIN_DB_TIER"] = dbTier
+		childEnvVars["MM_PLUGIN_DB_ISOLATION"] = string(mpPerms.IsolationLevel)
+	}
+
 	cmd := exec.Command(execPath)
 	cmd.Dir = bundle.Path
+	configureMode3SysProcAttr(cmd)
 	cmd.ExtraFiles = []*os.File{authR} // Inherited by child as fd 3 (MM_PLUGIN_AUTH_FD=3).
-	cmd.Env = sdk.BuildMode3ChildEnv(os.Environ(), map[string]string{
-		"MM_PLUGIN_ID":             pluginID,
-		"MM_PLUGIN_MODE":           sdk.ModeLocal,
-		"MM_PLUGIN_SOCKET_PATH":    pluginSock,
-		"MM_PLUGIN_GATEWAY_SOCKET": gwSock,
-		"MM_PLUGIN_PROBE_ADDR":     "disabled",
-		sdk.EnvAuthFD:              "3",
-	})
+	cmd.Env = sdk.BuildMode3ChildEnv(os.Environ(), childEnvVars)
 	var stderrBuf bytes.Buffer
 	cmd.Stderr = &stderrBuf
 
@@ -496,6 +527,9 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 		gwPeerLn.CancelPendingPID()
 		gwSrv.Stop()
 		_ = os.Remove(gwSock)
+		if dsnFile != "" {
+			_ = os.Remove(dsnFile)
+		}
 		return nil, fmt.Errorf("pluginv2 mode3: start %q: %w", execPath, err)
 	}
 	_ = authR.Close()
@@ -520,6 +554,9 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 			gwSrv.Stop()
 			_ = os.Remove(gwSock)
 			_ = os.Remove(pluginSock)
+			if dsnFile != "" {
+				_ = os.Remove(dsnFile)
+			}
 			return nil, fmt.Errorf("pluginv2 mode3: plugin %q exited before ready: %s", pluginID, strings.TrimSpace(stderrBuf.String()))
 		default:
 		}
@@ -543,6 +580,9 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 		gwSrv.Stop()
 		_ = os.Remove(gwSock)
 		_ = os.Remove(pluginSock)
+		if dsnFile != "" {
+			_ = os.Remove(dsnFile)
+		}
 		return nil, fmt.Errorf("pluginv2 mode3: plugin %q timed out waiting for gRPC health SERVING (%v): %s", pluginID, timeout, strings.TrimSpace(stderrBuf.String()))
 	}
 
@@ -555,6 +595,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 		implemented:  make(map[string]bool),
 		pluginSock:   pluginSock,
 		gatewaySock:  gwSock,
+		dsnFile:      dsnFile,
 		gwSrv:        gwSrv,
 		gwLn:         gwPeerLn,
 		cmd:          cmd,
@@ -824,7 +865,21 @@ func (r *V2PluginRuntime) Deactivate(pluginID string) bool {
 	if mp.gatewaySock != "" {
 		_ = os.Remove(mp.gatewaySock)
 	}
+	if mp.dsnFile != "" {
+		_ = os.Remove(mp.dsnFile)
+	}
 	return wasRunning
+}
+
+func (r *V2PluginRuntime) mode3SQLDSN() string {
+	if r.ch == nil || r.ch.cfgSvc == nil {
+		return ""
+	}
+	cfg := r.ch.cfgSvc.Config()
+	if cfg == nil || cfg.SqlSettings.DataSource == nil {
+		return ""
+	}
+	return strings.TrimSpace(*cfg.SqlSettings.DataSource)
 }
 
 func (r *V2PluginRuntime) IsActive(pluginID string) bool {

@@ -26,6 +26,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/plugin/utils"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
@@ -693,6 +694,14 @@ func main() {
 			APIScopes: []string{"kv:own", "posts:write", "commands:register"},
 		},
 	}
+	mpPerms := ManifestPermissionsFromModel(manifest)
+	require.NoError(t, th.Server.ApprovePluginV2Permissions(contract.ApprovalRecord{
+		PluginID:          manifest.Id,
+		PermissionsSHA256: mpPerms.PermissionsSHA256(),
+		Tier:              contract.ClassifyRiskTier(mpPerms),
+		IsolationLevel:    mpPerms.IsolationLevel,
+		ApprovedBy:        "test-admin",
+	}))
 	rawManifest, err := json.Marshal(manifest)
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(bundleDir, "plugin.json"), rawManifest, 0600))
