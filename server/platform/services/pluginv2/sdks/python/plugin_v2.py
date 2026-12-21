@@ -106,6 +106,8 @@ class PluginV2Server:
         self._server: Optional[_UnixHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
         self._draining = False
+        self._in_flight_cond = threading.Condition()
+        self._in_flight = 0
 
     def serve_uds(self, socket_path: str) -> None:
         if len(socket_path.encode("utf-8")) > MAX_UDS_SOCKET_PATH_BYTES:
@@ -119,7 +121,14 @@ class PluginV2Server:
             protocol_version = "HTTP/1.1"
 
             def do_POST(self) -> None:  # noqa: N802
-                if parent._draining:
+                with parent._in_flight_cond:
+                    if parent._draining:
+                        draining = True
+                    else:
+                        draining = False
+                        parent._in_flight += 1
+
+                if draining:
                     body = b"draining"
                     self.send_response(503)
                     self.send_header("Content-Type", "text/plain; charset=utf-8")
@@ -130,24 +139,36 @@ class PluginV2Server:
                     self.close_connection = True
                     return
 
-                length = int(self.headers.get("Content-Length", "0"))
-                payload = self.rfile.read(length) if length > 0 else b""
-                method = self.path.removeprefix("/v2/hook/")
                 try:
-                    out = parent._handler(method, payload)
-                except Exception as exc:  # noqa: BLE001
-                    err_body = f"handler error: {exc}".encode("utf-8")
-                    self.send_response(500)
-                    self.send_header("Content-Type", "text/plain; charset=utf-8")
-                    self.send_header("Content-Length", str(len(err_body)))
-                    self.end_headers()
-                    self.wfile.write(err_body)
-                    return
+                    length = int(self.headers.get("Content-Length", "0"))
+                    payload = self.rfile.read(length) if length > 0 else b""
+                    method = self.path.removeprefix("/v2/hook/")
+                    try:
+                        out = parent._handler(method, payload)
+                    except Exception as exc:  # noqa: BLE001
+                        err_body = f"handler error: {exc}".encode("utf-8")
+                        self.send_response(500)
+                        self.send_header("Content-Type", "text/plain; charset=utf-8")
+                        self.send_header("Content-Length", str(len(err_body)))
+                        if parent._draining:
+                            self.send_header("Connection", "close")
+                            self.close_connection = True
+                        self.end_headers()
+                        self.wfile.write(err_body)
+                        return
 
-                self.send_response(200)
-                self.send_header("Content-Length", str(len(out)))
-                self.end_headers()
-                self.wfile.write(out)
+                    self.send_response(200)
+                    self.send_header("Content-Length", str(len(out)))
+                    if parent._draining:
+                        self.send_header("Connection", "close")
+                        self.close_connection = True
+                    self.end_headers()
+                    self.wfile.write(out)
+                finally:
+                    with parent._in_flight_cond:
+                        parent._in_flight -= 1
+                        if parent._in_flight == 0:
+                            parent._in_flight_cond.notify_all()
 
             def log_message(self, format: str, *args: object) -> None:  # noqa: A002
                 return
@@ -158,8 +179,13 @@ class PluginV2Server:
         self._thread = threading.Thread(target=srv.serve_forever, daemon=True)
         self._thread.start()
 
-    def drain(self, on_release_leases: Optional[Callable[[], None]] = None) -> None:
-        self._draining = True
+    def drain(
+        self,
+        on_release_leases: Optional[Callable[[], None]] = None,
+        timeout: float = 5.0,
+    ) -> None:
+        with self._in_flight_cond:
+            self._draining = True
         if on_release_leases is not None:
             on_release_leases()
         if self._server is not None:
@@ -167,3 +193,5 @@ class PluginV2Server:
             self._server.server_close()
         if self._thread is not None:
             self._thread.join(timeout=2.0)
+        with self._in_flight_cond:
+            self._in_flight_cond.wait_for(lambda: self._in_flight == 0, timeout=timeout)

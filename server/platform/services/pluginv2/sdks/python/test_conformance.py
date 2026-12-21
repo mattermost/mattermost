@@ -7,6 +7,7 @@ import os
 import socket
 import stat
 import tempfile
+import threading
 import time
 import unittest
 
@@ -161,6 +162,39 @@ class TestPythonSDKConformance(unittest.TestCase):
                     conn.close()
             finally:
                 srv.drain()
+
+    def test_drain_waits_for_in_flight_hook(self) -> None:
+        started = threading.Event()
+        finished = threading.Event()
+
+        def _handler(method: str, payload: bytes) -> bytes:
+            started.set()
+            time.sleep(0.15)
+            finished.set()
+            return f"done:{method}:{payload.decode('utf-8')}".encode("utf-8")
+
+        with tempfile.TemporaryDirectory(prefix="mm-py-drain-") as tmpdir:
+            sock_path = socket_path_for_plugin(tmpdir, "py-drain")
+            srv = PluginV2Server(_handler)
+            srv.serve_uds(sock_path)
+
+            def _call() -> tuple[int, bytes]:
+                conn = _UnixHTTPConnection(sock_path)
+                try:
+                    conn.request("POST", "/v2/hook/SlowHook", body=b"inflight")
+                    resp = conn.getresponse()
+                    return resp.status, resp.read()
+                finally:
+                    conn.close()
+
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                fut = pool.submit(_call)
+                self.assertTrue(started.wait(timeout=2.0), "handler did not start in time")
+                srv.drain()
+                self.assertTrue(finished.is_set(), "drain returned before in-flight hook finished")
+                status, body = fut.result(timeout=2.0)
+                self.assertEqual(status, 200)
+                self.assertEqual(body, b"done:SlowHook:inflight")
 
 
 if __name__ == "__main__":
