@@ -2,7 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage} from 'react-intl';
+import {defineMessages, FormattedMessage} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 import {Link, useHistory} from 'react-router-dom';
 
 import {
@@ -18,10 +19,19 @@ import type {HealthFinding} from '@mattermost/types/health';
 import {isHealthFindingNodeLeft} from 'mattermost-redux/utils/health_utils';
 
 import ExternalLink from 'components/external_link';
-import Timestamp from 'components/timestamp';
 
 import FindingText from './finding_text';
+import {ExactTime} from './relative_time';
 import {severityMessages} from './severity';
+
+const timeMessages = defineMessages({
+    firstSeen: {id: 'admin.health_dashboard.detail.first_seen', defaultMessage: 'First detected'},
+    firing: {id: 'admin.health_dashboard.detail.firing_since', defaultMessage: 'Open since'},
+    unknown: {id: 'admin.health_dashboard.detail.unknown_since', defaultMessage: "Couldn't run since"},
+    resolved: {id: 'admin.health_dashboard.detail.resolved_at', defaultMessage: 'Resolved'},
+    lastSeen: {id: 'admin.health_dashboard.detail.last_seen', defaultMessage: 'Last seen'},
+    muted: {id: 'admin.health_dashboard.detail.muted_at', defaultMessage: 'Muted'},
+});
 
 type Props = {
     id: string;
@@ -42,7 +52,21 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
 
     // A firing finding's severity is already on its badge or section header.
     const showSeverity = finding.state !== 'firing';
-    const hasDetails = showSeverity || seenEarlier || Boolean(finding.scope) || details.length > 0;
+
+    // The exact times behind the row's relative times and durations, for keyboard and screen
+    // reader users who can't open their tooltips.
+    const times: Array<[MessageDescriptor, number]> = [];
+    if (seenEarlier) {
+        times.push([timeMessages.firstSeen, finding.first_seen_at]);
+    }
+    if (isHealthFindingNodeLeft(finding)) {
+        times.push([timeMessages.lastSeen, finding.last_seen_at]);
+    } else {
+        times.push([timeMessages[finding.state], finding.state_since]);
+    }
+    if (finding.muted_at) {
+        times.push([timeMessages.muted, finding.muted_at]);
+    }
 
     return (
         <div
@@ -115,64 +139,50 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
                     )}
                 </section>
             )}
-            {hasDetails && (
-                <section className='HealthFinding__detailSection'>
-                    <h4 className='HealthFinding__detailTitle'>
-                        <FormattedMessage
-                            id='admin.health_dashboard.detail.details'
-                            defaultMessage='Details'
-                        />
-                    </h4>
-                    <dl className='HealthFinding__details'>
-                        {showSeverity && (
-                            <>
-                                <dt>
-                                    <FormattedMessage
-                                        id='admin.health_dashboard.detail.severity'
-                                        defaultMessage='Severity'
-                                    />
-                                </dt>
-                                <dd><FormattedMessage {...severityMessages[finding.severity]}/></dd>
-                            </>
-                        )}
-                        {seenEarlier && (
-                            <>
-                                <dt>
-                                    <FormattedMessage
-                                        id='admin.health_dashboard.detail.first_seen'
-                                        defaultMessage='First detected'
-                                    />
-                                </dt>
-                                <dd>
-                                    <Timestamp
-                                        value={finding.first_seen_at}
-                                        useRelative={false}
-                                        useDate={{year: 'numeric', month: 'long', day: 'numeric'}}
-                                        useTime={false}
-                                    />
-                                </dd>
-                            </>
-                        )}
-                        {finding.scope && (
-                            <>
-                                <dt>
-                                    <FormattedMessage
-                                        id='admin.health_dashboard.detail.node'
-                                        defaultMessage='Node'
-                                    />
-                                </dt>
-                                <dd>{finding.scope}</dd>
-                            </>
-                        )}
-                        {details.map(([key, value]) => (
-                            <React.Fragment key={key}>
-                                <dt><code>{key}</code></dt>
-                                <dd>{value}</dd>
-                            </React.Fragment>
-                        ))}
-                    </dl>
-                </section>
-            )}
+            <section className='HealthFinding__detailSection'>
+                <h4 className='HealthFinding__detailTitle'>
+                    <FormattedMessage
+                        id='admin.health_dashboard.detail.details'
+                        defaultMessage='Details'
+                    />
+                </h4>
+                <dl className='HealthFinding__details'>
+                    {showSeverity && (
+                        <>
+                            <dt>
+                                <FormattedMessage
+                                    id='admin.health_dashboard.detail.severity'
+                                    defaultMessage='Severity'
+                                />
+                            </dt>
+                            <dd><FormattedMessage {...severityMessages[finding.severity]}/></dd>
+                        </>
+                    )}
+                    {times.map(([label, value]) => (
+                        <React.Fragment key={label.id}>
+                            <dt><FormattedMessage {...label}/></dt>
+                            <dd><ExactTime value={value}/></dd>
+                        </React.Fragment>
+                    ))}
+                    {finding.scope && (
+                        <>
+                            <dt>
+                                <FormattedMessage
+                                    id='admin.health_dashboard.detail.node'
+                                    defaultMessage='Node'
+                                />
+                            </dt>
+                            <dd>{finding.scope}</dd>
+                        </>
+                    )}
+                    {details.map(([key, value]) => (
+                        <React.Fragment key={key}>
+                            <dt><code>{key}</code></dt>
+                            <dd>{value}</dd>
+                        </React.Fragment>
+                    ))}
+                </dl>
+            </section>
             {consolePath && (
                 <div className='HealthFinding__actions'>
                     <button
