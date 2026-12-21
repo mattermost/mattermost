@@ -1,0 +1,16 @@
+FROM golang:1.25-bookworm AS builder
+WORKDIR /src
+COPY server/ ./server/
+ARG COMMIT_SHA=unknown
+RUN cd server && CGO_ENABLED=0 GOOS=linux go build \
+    -trimpath \
+    -ldflags="-s -w -X main.commitSHA=${COMMIT_SHA}" \
+    -o /out/plugin-runner ./cmd/plugin-runner
+
+FROM gcr.io/distroless/static-debian12:nonroot
+LABEL org.opencontainers.image.title="mattermost-plugin-runner" \
+      org.opencontainers.image.description="Mattermost Plugin v2 Mode 2 remote v1 plugin runner"
+COPY --from=builder /out/plugin-runner /usr/local/bin/plugin-runner
+USER nonroot:nonroot
+EXPOSE 8443 9090
+ENTRYPOINT ["/usr/local/bin/plugin-runner"]
