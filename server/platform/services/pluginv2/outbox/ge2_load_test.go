@@ -22,7 +22,7 @@ import (
 // decision metrics on live Docker PostgreSQL 16 with 5 subscribed v2 plugins and a
 // mid-load subscriber rolling restart (verifying 0 lost in-transaction events).
 func TestGE2_OutboxFiveSubscribersLoadWALAndRollingRestart(t *testing.T) {
-	// Cross-language golden hash lock: Go == TypeScript == Python.
+	// Cross-language golden hash lock: Go == Python (reference SDK).
 	const goldenWeaveSHA256 = "fc204922f5dcfe530ba300b24ce02977ca0baf3dbf86bf40a838f48a44773614"
 	gotSHA := contract.ManifestPermissions{
 		PluginID:       "com.mattermost.weave",
@@ -30,7 +30,7 @@ func TestGE2_OutboxFiveSubscribersLoadWALAndRollingRestart(t *testing.T) {
 		DatabaseTier:   "own_tables",
 		IsolationLevel: contract.IsolationIsolated,
 	}.PermissionsSHA256()
-	require.Equal(t, goldenWeaveSHA256, gotSHA, "Go, TypeScript, and Python golden permissions_sha256 must match")
+	require.Equal(t, goldenWeaveSHA256, gotSHA, "Go and Python golden permissions_sha256 must match")
 
 	db := openTestOutboxDB(t)
 	ctx := context.Background()
@@ -118,6 +118,7 @@ func TestGE2_OutboxFiveSubscribersLoadWALAndRollingRestart(t *testing.T) {
 	}
 
 	sub1Ctx, stopSub1Old := context.WithCancel(workerCtx)
+	defer stopSub1Old()
 	startWorker(subscribers[0], "sub1-old", sub1Ctx)
 	for _, s := range subscribers[1:] {
 		startWorker(s, s+"-worker", workerCtx)
