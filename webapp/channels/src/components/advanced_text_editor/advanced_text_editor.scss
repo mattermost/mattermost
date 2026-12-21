@@ -450,18 +450,15 @@
 @keyframes stop-generating-pulse {
     0% {
         background: color-mix(in srgb, var(--button-bg) 4%, transparent);
-        color: color-mix(in srgb, var(--button-bg) 55%, transparent);
     }
 
     40%,
     55% {
         background: color-mix(in srgb, var(--button-bg) 12%, transparent);
-        color: var(--button-bg);
     }
 
     95%,
     100% {
         background: color-mix(in srgb, var(--button-bg) 4%, transparent);
-        color: color-mix(in srgb, var(--button-bg) 55%, transparent);
     }
 }
