@@ -337,6 +337,7 @@
     }
 
     &__stop-button {
+        position: relative;
         display: flex;
         width: 32px;
         height: 32px;
@@ -348,6 +349,27 @@
         background: transparent;
         color: rgba(var(--center-channel-color-rgb), 0.75);
         cursor: pointer;
+        isolation: isolate;
+
+        // A faint circle behind the square that breathes while the response streams.
+        &::before {
+            position: absolute;
+            z-index: -1;
+            top: 50%;
+            left: 50%;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            animation: stop-generating-pulse 1.8s ease-in-out infinite;
+            background: currentColor;
+            content: '';
+            opacity: 0.12;
+            transform: translate(-50%, -50%);
+
+            @media (prefers-reduced-motion: reduce) {
+                animation: none;
+            }
+        }
 
         &:hover {
             background: rgba(var(--center-channel-color-rgb), 0.08);
@@ -439,3 +461,15 @@
     white-space: nowrap;
 }
 
+@keyframes stop-generating-pulse {
+    0%,
+    100% {
+        opacity: 0.12;
+        transform: translate(-50%, -50%) scale(0.9);
+    }
+
+    50% {
+        opacity: 0.3;
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+}
