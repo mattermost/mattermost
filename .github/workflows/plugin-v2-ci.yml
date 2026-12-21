@@ -1,0 +1,57 @@
+name: Plugin v2 CI
+
+on:
+  pull_request:
+    paths:
+      - 'server/public/pluginv2/**'
+      - 'server/platform/services/pluginv2/**'
+      - 'server/channels/app/plugin*'
+      - 'server/public/plugin/**'
+      - '.github/workflows/plugin-v2-ci.yml'
+  push:
+    branches:
+      - master
+    paths:
+      - 'server/public/pluginv2/**'
+      - 'server/platform/services/pluginv2/**'
+      - 'server/channels/app/plugin*'
+      - 'server/public/plugin/**'
+      - '.github/workflows/plugin-v2-ci.yml'
+
+jobs:
+  proto:
+    name: Proto lint and codegen drift
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+      - name: Install buf and protoc Go plugins
+        run: |
+          go install github.com/bufbuild/buf/cmd/buf@v1.50.0
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.6
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.5.1
+      - name: Lint and check generation drift
+        working-directory: server/public/pluginv2/proto/v2
+        run: |
+          buf lint
+          buf generate
+          git diff --exit-code
+
+  sdk:
+    name: Plugin v2 SDK standalone (GOWORK=off)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+      - name: Build, vet, and race test SDK standalone
+        working-directory: server/public/pluginv2
+        env:
+          GOWORK: "off"
+        run: |
+          go build ./...
+          go vet ./...
+          go test -race ./...

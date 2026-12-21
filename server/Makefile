@@ -500,6 +500,7 @@ ifneq ($(SKIP_SETUP_GO_WORK),true)
 	$(GO) work init; \
 	$(GO) work use .; \
 	$(GO) work use ./public; \
+	$(GO) work use ./public/pluginv2; \
 	if [ "$(BUILD_ENTERPRISE_READY)" = "true" ]; then \
 		$(GO) work use $(BUILD_ENTERPRISE_DIR); \
 	fi; \
