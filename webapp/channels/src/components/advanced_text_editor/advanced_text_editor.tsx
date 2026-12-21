@@ -1018,10 +1018,15 @@ const AdvancedTextEditor = ({
                 data-testid='StopGeneratingButton'
                 onClick={handleStopClick}
             >
-                <SquareIcon
-                    size={18}
-                    color='currentColor'
-                />
+                <span
+                    className='AdvancedTextEditor__stop-icon'
+                    aria-hidden='true'
+                >
+                    <SquareIcon
+                        size={18}
+                        color='currentColor'
+                    />
+                </span>
             </button>
         </WithTooltip>
     ) : sendButton;
