@@ -337,7 +337,6 @@
     }
 
     &__stop-button {
-        position: relative;
         display: flex;
         width: 32px;
         height: 32px;
@@ -346,32 +345,19 @@
         padding: 0;
         border: none;
         border-radius: var(--radius-s);
+
+        // Breathes while the response streams; hover takes over so the pointer still gets feedback.
+        animation: stop-generating-pulse 2.4s ease-in-out infinite;
         background: transparent;
         color: rgba(var(--center-channel-color-rgb), 0.75);
         cursor: pointer;
-        isolation: isolate;
 
-        // A faint circle behind the square that breathes while the response streams.
-        &::before {
-            position: absolute;
-            z-index: -1;
-            top: 50%;
-            left: 50%;
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            animation: stop-generating-pulse 1.8s ease-in-out infinite;
-            background: currentColor;
-            content: '';
-            opacity: 0.12;
-            transform: translate(-50%, -50%);
-
-            @media (prefers-reduced-motion: reduce) {
-                animation: none;
-            }
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
         }
 
         &:hover {
+            animation: none;
             background: rgba(var(--center-channel-color-rgb), 0.08);
             color: rgba(var(--center-channel-color-rgb), 0.8);
         }
@@ -462,14 +448,17 @@
 }
 
 @keyframes stop-generating-pulse {
-    0%,
-    100% {
-        opacity: 0.12;
-        transform: translate(-50%, -50%) scale(0.9);
+    0% {
+        background: rgba(var(--center-channel-color-rgb), 0.02);
     }
 
-    50% {
-        opacity: 0.3;
-        transform: translate(-50%, -50%) scale(1.1);
+    40%,
+    55% {
+        background: rgba(var(--center-channel-color-rgb), 0.12);
+    }
+
+    95%,
+    100% {
+        background: rgba(var(--center-channel-color-rgb), 0.02);
     }
 }
