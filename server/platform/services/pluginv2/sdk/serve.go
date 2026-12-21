@@ -98,6 +98,8 @@ func WithOnActivate(fn func(ctx context.Context) error) ServerOption {
 // and graceful Drain() semantics.
 type Server struct {
 	handler        HookHandler
+	hooksMu        sync.RWMutex
+	hooks          map[string]HookHandler
 	httpHandler    http.Handler
 	metricsHandler http.Handler
 	onConfigChange func(ctx context.Context) error
@@ -108,16 +110,17 @@ type Server struct {
 	inFlight   atomic.Int64
 	totalCalls atomic.Int64
 
-	srv         *http.Server
-	ln          net.Listener
-	probeSrv    *http.Server
-	probeLn     net.Listener
-	drainOnce   sync.Once
+	srv       *http.Server
+	ln        net.Listener
+	probeSrv  *http.Server
+	probeLn   net.Listener
+	drainOnce sync.Once
 }
 
 func NewServer(handler HookHandler, opts ...ServerOption) *Server {
 	s := &Server{
 		handler: handler,
+		hooks:   make(map[string]HookHandler),
 	}
 	for _, opt := range opts {
 		if opt != nil {
@@ -127,9 +130,7 @@ func NewServer(handler HookHandler, opts ...ServerOption) *Server {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/v2/hook/", s.handleHook)
-	if s.httpHandler != nil {
-		mux.HandleFunc("/", s.handleDirectHTTP)
-	}
+	mux.HandleFunc("/", s.handleDirectHTTP)
 
 	s.srv = &http.Server{
 		Handler:           mux,
@@ -154,19 +155,31 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if method == ServeHTTPHookMethod && s.httpHandler != nil {
-		s.handleServeHTTPEnvelope(w, r, body)
+	s.hooksMu.RLock()
+	httpH := s.httpHandler
+	typedHandler := s.hooks[method]
+	s.hooksMu.RUnlock()
+
+	if method == ServeHTTPHookMethod && httpH != nil {
+		s.handleServeHTTPEnvelope(w, r, body, httpH)
 		return
 	}
 
-	if s.handler == nil {
-		http.Error(w, "hook handler not configured", http.StatusNotImplemented)
+	fn := typedHandler
+	if fn == nil {
+		fn = s.handler
+	}
+	if fn == nil {
+		http.Error(w, fmt.Sprintf("hook %q not implemented", method), http.StatusNotImplemented)
 		return
 	}
-	out, err := s.handler(r.Context(), method, body)
+	out, err := fn(r.Context(), method, body)
 	if err != nil {
 		status := http.StatusInternalServerError
-		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		var badReq *badRequestError
+		if errors.As(err, &badReq) {
+			status = http.StatusBadRequest
+		} else if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 			status = http.StatusGatewayTimeout
 		}
 		http.Error(w, err.Error(), status)
@@ -177,6 +190,13 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleDirectHTTP(w http.ResponseWriter, r *http.Request) {
+	s.hooksMu.RLock()
+	httpH := s.httpHandler
+	s.hooksMu.RUnlock()
+	if httpH == nil {
+		http.NotFound(w, r)
+		return
+	}
 	if s.draining.Load() {
 		http.Error(w, "server draining", http.StatusServiceUnavailable)
 		return
@@ -184,10 +204,10 @@ func (s *Server) handleDirectHTTP(w http.ResponseWriter, r *http.Request) {
 	s.inFlight.Add(1)
 	s.totalCalls.Add(1)
 	defer s.inFlight.Add(-1)
-	s.httpHandler.ServeHTTP(w, r)
+	httpH.ServeHTTP(w, r)
 }
 
-func (s *Server) handleServeHTTPEnvelope(w http.ResponseWriter, r *http.Request, payload []byte) {
+func (s *Server) handleServeHTTPEnvelope(w http.ResponseWriter, r *http.Request, payload []byte, httpH http.Handler) {
 	var envReq HTTPProxyRequest
 	if err := json.Unmarshal(payload, &envReq); err != nil {
 		http.Error(w, fmt.Sprintf("decode ServeHTTP envelope: %v", err), http.StatusBadRequest)
@@ -229,7 +249,7 @@ func (s *Server) handleServeHTTPEnvelope(w http.ResponseWriter, r *http.Request,
 	}
 
 	rec := httptest.NewRecorder()
-	s.httpHandler.ServeHTTP(rec, httpReq)
+	httpH.ServeHTTP(rec, httpReq)
 
 	res := rec.Result()
 	defer res.Body.Close()
@@ -272,8 +292,11 @@ func (s *Server) StartProbeServer(addr string) (string, error) {
 		_, _ = w.Write([]byte("ready\n"))
 	})
 	probeMux.HandleFunc("/metrics", func(w http.ResponseWriter, req *http.Request) {
-		if s.metricsHandler != nil {
-			s.metricsHandler.ServeHTTP(w, req)
+		s.hooksMu.RLock()
+		metricsH := s.metricsHandler
+		s.hooksMu.RUnlock()
+		if metricsH != nil {
+			metricsH.ServeHTTP(w, req)
 			return
 		}
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4")
@@ -305,13 +328,18 @@ func (s *Server) ProbeAddr() string {
 // Activate invokes OnConfigurationChange (if configured) BEFORE OnActivate (if configured),
 // flipping /readyz to 200 OK only when both succeed and the server is not draining.
 func (s *Server) Activate(ctx context.Context) error {
-	if s.onConfigChange != nil {
-		if err := s.onConfigChange(ctx); err != nil {
+	s.hooksMu.RLock()
+	onConfigChange := s.onConfigChange
+	onActivate := s.onActivate
+	s.hooksMu.RUnlock()
+
+	if onConfigChange != nil {
+		if err := onConfigChange(ctx); err != nil {
 			return err
 		}
 	}
-	if s.onActivate != nil {
-		if err := s.onActivate(ctx); err != nil {
+	if onActivate != nil {
+		if err := onActivate(ctx); err != nil {
 			return err
 		}
 	}
