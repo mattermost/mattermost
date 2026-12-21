@@ -21,9 +21,7 @@ func TestAccessControlPolicyStore(t *testing.T) {
 }
 
 func TestSearchPoliciesRespectsMasterContext(t *testing.T) {
-	prevDefs := model.SystemSettingDefinitions
-	t.Cleanup(func() { model.SystemSettingDefinitions = prevDefs })
-	model.SystemSettingDefinitions = map[string]model.SystemSettingDefinition{
+	model.SetSystemSettingDefinitionsForTesting(t, map[string]model.SystemSettingDefinition{
 		"MobileEnableBiometrics": {
 			Validate: func(val any) error {
 				if _, ok := val.(bool); !ok {
@@ -38,7 +36,7 @@ func TestSearchPoliciesRespectsMasterContext(t *testing.T) {
 				return "false"
 			},
 		},
-	}
+	})
 
 	StoreTestWithSqlStore(t, func(t *testing.T, rctx request.CTX, ss store.Store, s storetest.SqlStore) {
 		sqlStore := ss.(*SqlStore)
