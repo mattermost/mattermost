@@ -44,10 +44,6 @@
     "translation": "Lỗi trong quá trình đọc request dữ liệu multiform"
   },
   {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Lỗi khi truy xuất kênh hiện tại."
-  },
-  {
     "id": "model.config.is_valid.email_security.app_error",
     "translation": "Bảo mật kết nối không hợp lệ cho các cài đặt email. Phải là '', 'TLS' hoặc 'STARTTLS'"
   },
@@ -152,16 +148,8 @@
     "translation": "Dòng dữ liệu nhập có loại \"người dùng\" nhưng đối tượng người dùng không hợp lệ"
   },
   {
-    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
-    "translation": "Thời gian chờ yêu cầu của Elaticsearch phải ít nhất 1 giây."
-  },
-  {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
     "translation": "Bạn không thể đổi tên kênh tin nhắn trực tiếp."
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.windows",
-    "translation": "Windows 7+"
   },
   {
     "id": "ent.saml.configure.encryption_not_enabled.app_error",
@@ -466,10 +454,6 @@
     "translation": "Nhận được phản hồi không hợp lệ từ nhà cung cấp dịch vụ OAuth"
   },
   {
-    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
-    "translation": "Bài viết của ElaticsearchAggregatorJobStartTime phải là một thời gian ở định dạng \"hh: mm\""
-  },
-  {
     "id": "app.import.import_line.unknown_line_type.error",
     "translation": "Dòng dữ liệu nhập có loại không xác định \"{{.Type}}\"."
   },
@@ -512,10 +496,6 @@
   {
     "id": "api.oauth.get_access_token.bad_client_id.app_error",
     "translation": "Yêu cầu không hợp lệ: Id khách hàng xấu"
-  },
-  {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "Tên trình điều khiển không hợp lệ cho cài đặt tệp. Phải là 'local' hoặc 'amazons3'"
   },
   {
     "id": "model.config.is_valid.websocket_url.app_error",
@@ -708,10 +688,6 @@
   {
     "id": "app.plugin.get_statuses.app_error",
     "translation": "Không thể lấy trạng thái plugin"
-  },
-  {
-    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
-    "translation": "Lưu giữ tệp phải là một ngày hoặc lâu hơn."
   },
   {
     "id": "ent.ldap_groups.reachable_groups_error",
@@ -1084,20 +1060,12 @@
     "translation": "Tiêu đề kênh trực tiếp quá dài"
   },
   {
-    "id": "model.user.is_valid.auth_data_type.app_error",
-    "translation": "Người dùng không hợp lệ, dữ liệu xác thực phải được đặt với loại xác thực"
-  },
-  {
     "id": "model.config.is_valid.ldap_basedn",
     "translation": "Trường AD / LDAP \"BaseDN\" là bắt buộc."
   },
   {
     "id": "api.team.set_team_icon.encode.app_error",
     "translation": "Không thể mã hóa biểu tượng nhóm"
-  },
-  {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Địa chỉ nghe không hợp lệ cho cài đặt dịch vụ Phải được đặt."
   },
   {
     "id": "app.import.validate_post_import_data.team_missing.error",
@@ -1300,10 +1268,6 @@
     "translation": "Không có tệp tin trong trường 'image' của yêu cầu"
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Không thể thêm người dùng vào kiểu kênh này"
-  },
-  {
     "id": "api.context.404.app_error",
     "translation": "Xin lỗi, chúng tôi không thể tìm thấy trang."
   },
@@ -1456,10 +1420,6 @@
     "translation": "[{{.SiteName}}] Xác thực email"
   },
   {
-    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
-    "translation": "URL nhà cung cấp nhận dạng nhà cung cấp phải là một URL hợp lệ và bắt đầu bằng http:// hoặc https://."
-  },
-  {
     "id": "web.error.unsupported_browser.download",
     "translation": "Tải xuống App"
   },
@@ -1490,10 +1450,6 @@
   {
     "id": "app.import.validate_role_import_data.display_name_invalid.error",
     "translation": "Tên hiển thị vai trò không hợp lệ."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
-    "translation": "Elasticsearch Live Indexing Batch Size phải có ít nhất 1"
   },
   {
     "id": "api.channel.remove.default.app_error",
@@ -1542,10 +1498,6 @@
   {
     "id": "api.team.move_channel.post.error",
     "translation": "Không thể đăng bài tham gia / để lại tin nhắn."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
-    "translation": "Cài đặt Elasticsearch AggregatePostsAfterDays phải là một số lớn hơn hoặc bằng 1"
   },
   {
     "id": "model.emoji.user_id.app_error",
@@ -1660,10 +1612,6 @@
     "translation": "Firefox"
   },
   {
-    "id": "api.post.disabled_channel",
-    "translation": "@channel đã bị vô hiệu hóa vì kênh đã vượt quá {{.Users}} thành viên."
-  },
-  {
     "id": "api.reaction.save_reaction.user_id.app_error",
     "translation": "Bạn không thể lưu phản ứng cho người dùng khác."
   },
@@ -1748,10 +1696,6 @@
     "translation": "Liên kết email xác minh có hại"
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Không thể xóa người dùng từ kiểu kênh này"
-  },
-  {
     "id": "api.command_away.name",
     "translation": "vắng"
   },
@@ -1786,10 +1730,6 @@
   {
     "id": "api.templates.reset_body.title",
     "translation": "Bạn đã yêu cầu đặt lại mật khẩu"
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Không thể cập nhật một bài đăng trong một kênh bị xóa."
   },
   {
     "id": "api.command.invite_people.sent",
@@ -1946,10 +1886,6 @@
   {
     "id": "api.channel.delete_channel.archived",
     "translation": "%v Đã lưu trữ kênh."
-  },
-  {
-    "id": "ent.elasticsearch.test_config.reenter_password",
-    "translation": "URL hoặc tên người dùng của Elaticsearch đã thay đổi. Vui lòng nhập lại mật khẩu Elaticsearch để kiểm tra kết nối."
   },
   {
     "id": "api.oauth.get_access_token.internal_session.app_error",
@@ -2178,10 +2114,6 @@
     "translation": "Bot đăng nhập bị cấm"
   },
   {
-    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
-    "translation": "Không thể lấy chỉ mục Elaticsearch"
-  },
-  {
     "id": "api.file.upload_file.too_large_detailed.app_error",
     "translation": "Không thể upload file {{.Filename}}. {{.Length}} byte vượt quá dung lượng {{.Limit}} cho phép."
   },
@@ -2290,10 +2222,6 @@
     "translation": "Lỗi xuất hiện khi xây dựng dữ liệu Cung cấp Dịch vụ Metadata."
   },
   {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Lỗi cập nhật kênh hiện tại."
-  },
-  {
     "id": "app.plugin.not_installed.app_error",
     "translation": "Plugin chưa được cài đặt"
   },
@@ -2362,10 +2290,6 @@
     "translation": "Id mời không hợp lệ"
   },
   {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Đăng nhập thất bại vì tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ với quản trị viên."
-  },
-  {
     "id": "model.config.is_valid.ldap_sync_interval.app_error",
     "translation": "Thời gian đồng bộ không hợp lệ. Phải ít nhất một phút."
   },
@@ -2408,10 +2332,6 @@
   {
     "id": "api.oauth.get_access_token.credentials.app_error",
     "translation": "invalid_client: thông tin khách hàng không hợp lệ"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Version 12+"
   },
   {
     "id": "api.team.demote_user_to_guest.license.error",
@@ -2714,10 +2634,6 @@
     "translation": "Tên phải từ 1 đến 64 ký tự thường hoặc chữ số"
   },
   {
-    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
-    "translation": "Cài đặt kết nối Elasticsearch phải được cung cấp khi lập chỉ mục Elasticsearch được bật."
-  },
-  {
     "id": "api.oauth.revoke_access_token.del_session.app_error",
     "translation": "Lỗi xóa phiên từ DB"
   },
@@ -2780,10 +2696,6 @@
   {
     "id": "store.sql_channel.save.direct_channel.app_error",
     "translation": "Sử dụng SaveDirectChannel để tạo kênh trực tiếp"
-  },
-  {
-    "id": "api.post.disabled_here",
-    "translation": "@here đã bị vô hiệu hóa vì kênh đã vượt quá {{.Users}} thành viên."
   },
   {
     "id": "app.channel.get_by_name.missing.app_error",
@@ -2902,10 +2814,6 @@
     "translation": "Không thể tạo emoji. Một emoji với cùng một tên đã tồn tại."
   },
   {
-    "id": "api.command_channel_rename.channel.app_error",
-    "translation": "Lỗi khi truy xuất kênh hiện tại."
-  },
-  {
     "id": "app.import.validate_team_import_data.description_length.error",
     "translation": "Mô tả nhóm quá dài."
   },
@@ -2938,10 +2846,6 @@
     "translation": "Không thể sao chép hình ảnh biểu tượng cảm xúc tùy chỉnh"
   },
   {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "Loại hình ảnh proxy không hợp lệ. Phải là 'local' hoặc 'atmos / camo'."
-  },
-  {
     "id": "api.webhook.team_mismatch.app_error",
     "translation": "Không thể cập nhật webhook giữa các nhóm."
   },
@@ -2952,10 +2856,6 @@
   {
     "id": "api.templates.deactivate_body.title",
     "translation": "Tài khoản của bạn đã bị vô hiệu hóa tại {{.ServerURL}}"
-  },
-  {
-    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
-    "translation": "Vượt quá giới hạn kích thước. Hãy thử kiểm tra [kích thước trang tối đa] của bạn (https://docs.mattermost.com/deployment/sso-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded)."
   },
   {
     "id": "app.import.validate_channel_import_data.display_name_length.error",
@@ -2976,10 +2876,6 @@
   {
     "id": "api.post.create_webhook_post.creating.app_error",
     "translation": "Lỗi tạo bài"
-  },
-  {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Máy chủ này không cho phép mở đăng ký. Vui lòng nói chuyện với Quản trị viên của bạn để nhận được lời mời."
   },
   {
     "id": "api.post.create_post.channel_root_id.app_error",
@@ -3126,10 +3022,6 @@
     "translation": "Không thể phân tích ngày cài đặt"
   },
   {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Giấy phép của bạn không cho phép cập nhật"
-  },
-  {
     "id": "model.outgoing_hook.is_valid.update_at.app_error",
     "translation": "Trường Updated_at phải là thời gian hợp lệ"
   },
@@ -3154,10 +3046,6 @@
     "translation": "Mô tả kế hoạch không hợp lệ."
   },
   {
-    "id": "model.config.is_valid.sql_driver.app_error",
-    "translation": "Tên trình điều khiển không hợp lệ cho cài đặt SQL. Phải là 'mysql' hoặc 'postgres'"
-  },
-  {
     "id": "model.config.is_valid.message_export.batch_size.app_error",
     "translation": "BatchSize cho việc trích xuất tin nhắn phải là một số nguyên dương."
   },
@@ -3168,10 +3056,6 @@
   {
     "id": "api.context.invalid_param.app_error",
     "translation": "Parameter {{.Name}} không hợp lệ"
-  },
-  {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Tên trình điều khiển không hợp lệ cho cài đặt tệp. Phải là 'local' hoặc 'amazons3'"
   },
   {
     "id": "api.file.get_file_preview.no_preview.app_error",
@@ -3410,10 +3294,6 @@
     "translation": "Xảy ra lỗi khi nhận nhóm"
   },
   {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Không thể chuyển đổi tài khoản khách thành user khi không phải là tài khoản khách."
-  },
-  {
     "id": "web.error.unsupported_browser.open_system_browser.edge",
     "translation": "Open Edge"
   },
@@ -3474,10 +3354,6 @@
     "translation": "Giá trị không hợp lệ cho đường dẫn."
   },
   {
-    "id": "ent.elasticsearch.test_config.license.error",
-    "translation": "Giấy phép của bạn không hỗ trợ Elaticsearch."
-  },
-  {
     "id": "api.user.check_user_mfa.bad_code.app_error",
     "translation": "Token MFA không hợp lệ."
   },
@@ -3496,10 +3372,6 @@
   {
     "id": "api.team.update_team_scheme.scheme_scope.error",
     "translation": "Không thể đặt scheme cho kênh vì scheme được cung cấp không phải là scheme kênh."
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 10.9+"
   },
   {
     "id": "model.config.is_valid.data_retention.deletion_job_start_time.app_error",
@@ -3894,10 +3766,6 @@
     "translation": "Tên nhóm bị thiếu trong Tư cách thành viên nhóm của người dùng."
   },
   {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Xác minh chữ ký không thành công của ID kích hoạt cho hộp thoại tương tác."
-  },
-  {
     "id": "store.sql_channel.save_channel.limit.app_error",
     "translation": "Bạn đã đạt đến giới hạn số lượng kênh được phép."
   },
@@ -3908,10 +3776,6 @@
   {
     "id": "app.import.validate_scheme_import_data.unknown_scheme.error",
     "translation": "Phạm vi kế hoạch không xác định."
-  },
-  {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Thiếu thuộc tính người dùng yêu cầu: tên người dùng."
   },
   {
     "id": "app.channel.get_deleted.missing.app_error",
@@ -3964,10 +3828,6 @@
   {
     "id": "model.job.is_valid.type.app_error",
     "translation": "Loại job không hợp lệ"
-  },
-  {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Không thể đăng lên kênh đã bị xóa."
   },
   {
     "id": "api.post.send_notification_and_forget.push_comment_on_thread",
@@ -4038,10 +3898,6 @@
     "translation": "Chứng chỉ nhà cung cấp nhận dạng công cộng bị thiếu. Bạn đã quên tải nó lên?"
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Giấy phép của bạn không hỗ trợ xóa các chương trình cấp phép"
-  },
-  {
     "id": "api.emoji.storage.app_error",
     "translation": "File lưu trữ không được cấu hình đúng. Xin vui lòng cấu hình cho cả hai S3 hay máy chủ lưu trữ local."
   },
@@ -4092,10 +3948,6 @@
   {
     "id": "api.command_invite.channel.error",
     "translation": "Không thể tìm thấy kênh {{.Channel}}. Vui lòng sử dụng [xử lý kênh](https://about.mattermost.com/default-channel-handle-documentation) để xác định các kênh."
-  },
-  {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Không thể chuyển đổi user thành khách vì đang là khách"
   },
   {
     "id": "api.admin.upload_brand_image.no_file.app_error",
@@ -4182,10 +4034,6 @@
   {
     "id": "api.user.update_user.accepted_guest_domain.app_error",
     "translation": "Email bạn cung cấp không thuộc về một miền được chấp nhận. Vui lòng liên hệ với quản trị viên của bạn hoặc đăng ký với một email khác."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Không thể xóa một bài đăng trong một kênh bị xóa."
   },
   {
     "id": "model.incoming_hook.update_at.app_error",
@@ -4328,10 +4176,6 @@
     "translation": "Không thể tạo ra webapp bundle cho plugin"
   },
   {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD / LDAP bị vô hiệu hóa hoặc giấy phép không hỗ trợ AD / LDAP."
-  },
-  {
     "id": "api.user.create_user.accepted_domain.app_error",
     "translation": "Email bạn cung cấp không thuộc về một miền được chấp nhận. Vui lòng liên hệ với quản trị viên của bạn hoặc đăng ký với một email khác."
   },
@@ -4408,10 +4252,6 @@
   {
     "id": "app.import.validate_user_import_data.first_name_length.error",
     "translation": "Tên người dùng quá dài."
-  },
-  {
-    "id": "api.post.disabled_all",
-    "translation": "@all đã bị vô hiệu hóa vì kênh đã vượt quá {{.Users}} thành viên."
   },
   {
     "id": "api.command_msg.desc",
@@ -4528,10 +4368,6 @@
   {
     "id": "api.command_msg.fail.app_error",
     "translation": "Đã xảy ra lỗi khi nhắn tin cho người dùng."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "ID plugin không hợp lệ, phải dài hơn {{.Min}} và tối đa {{.Max}} ký tự."
   },
   {
     "id": "api.user.send_password_reset.sso.app_error",
@@ -4782,10 +4618,6 @@
     "translation": "Mời người dùng vào một kênh"
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Lỗi khi truy xuất kênh hiện tại."
-  },
-  {
     "id": "api.admin.upload_brand_image.storage.app_error",
     "translation": "Không thể tải hình ảnh lên. Kho dữ liệu ảnh chưa được cấu hình."
   },
@@ -4894,10 +4726,6 @@
     "translation": "AD/LDAP không khả dụng trên máy chủ này"
   },
   {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Không thể cập nhật một bài đăng trong một kênh bị xóa."
-  },
-  {
     "id": "api.command_me.desc",
     "translation": "Thực hiện một hành động"
   },
@@ -4940,10 +4768,6 @@
   {
     "id": "ent.migration.migratetosaml.user_not_found_in_users_mapping_file",
     "translation": "Không tìm thấy người dùng trong tập tin người dùng."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Khóa không hợp lệ, phải dài hơn {{.Min}} và dài tối đa {{.Max}} ký tự."
   },
   {
     "id": "api.cloud.cws_webhook_event_missing_error",
@@ -5024,10 +4848,6 @@
   {
     "id": "api.command_exportlink.permission.app_error",
     "translation": "Bạn không có quyền để chạy lệnh này."
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Kênh này được quản lý bởi các nhóm. Người dùng này không phải là thành viên của nhóm được đồng bộ hóa với kênh này."
   },
   {
     "id": "api.command_invite.user_not_in_team.messageOverflow",
@@ -5210,10 +5030,6 @@
     "translation": "Không thể chia sẻ kênh này: {{.Error}}"
   },
   {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[chỉ đọc] - 'Y' hoặc 'N'. Mặc định là 'N'"
-  },
-  {
     "id": "api.channel.gm_to_channel_conversion.not_allowed_for_user.request_error",
     "translation": "Người dùng không được phép chuyển tin nhắn nhóm sang kênh riêng tư"
   },
@@ -5236,14 +5052,6 @@
   {
     "id": "api.channel.update_channel.update_direct_or_group_messages_not_allowed.app_error",
     "translation": "Bạn không được phép cập nhật tên, display_name và mục đích của tin nhắn trực tiếp hoặc tin nhắn nhóm."
-  },
-  {
-    "id": "api.command_exportlink.desc",
-    "translation": "Tạo liên kết để tải xuống bản xuất."
-  },
-  {
-    "id": "api.command_help.success",
-    "translation": "Matter Extreme là một nền tảng nguồn mở để liên lạc, cộng tác và điều phối công việc một cách an toàn giữa các công cụ và nhóm.\nMattermost chứa ba công cụ chính:\n\n**Kênh** - Luôn kết nối với nhóm của bạn thông qua nhắn tin 1:1 và nhóm.\n**[Playbooks](/playbooks)** - Xây dựng và định cấu hình các quy trình có thể lặp lại để đạt được kết quả cụ thể và có thể dự đoán được.\n**[Boards](/boards)** - Quản lý các dự án và nhiệm vụ theo cấu trúc bảng Kanban để giúp nhóm của bạn đạt được các cột mốc quan trọng.\n\n[Xem tài liệu và hướng dẫn]({{.HelpLink}})"
   },
   {
     "id": "api.command_exportlink.driver.app_error",
@@ -5276,10 +5084,6 @@
   {
     "id": "api.command_remote.permission_required",
     "translation": "Bạn phải có quyền `{{.Permission}}` để quản lý kết nối an toàn."
-  },
-  {
-    "id": "api.command_remote.remote_table_header",
-    "translation": "| Kết nối an toàn | Tên hiển thị | ID | URL | Lời mời đã chấp nhận | Đang trực tuyến | ping lần cuối  |"
   },
   {
     "id": "api.command_share.available_actions",
@@ -5642,10 +5446,6 @@
     "translation": "[{{ .SiteName }}] {{ .SenderName }} đã mời bạn tham gia các kênh {{ .ChannelsLen }} trên Nhóm {{ .TeamDisplayName }}"
   },
   {
-    "id": "api.templates.license_up_for_renewal_title",
-    "translation": "Đăng ký Mattermost của bạn sắp được gia hạn"
-  },
-  {
     "id": "api.templates.questions_footer.info",
     "translation": "Cần giúp hoặc có câu hỏi? Gửi email cho chúng tôi theo địa chỉ "
   },
@@ -5696,10 +5496,6 @@
   {
     "id": "api.system.id_loaded.not_available.app_error",
     "translation": "Thông báo đẩy được tải ID không được định cấu hình hoặc hỗ trợ trên máy chủ này."
-  },
-  {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Đội này được quản lý bởi các nhóm. Người dùng này không thuộc nhóm được đồng bộ hóa với nhóm này."
   },
   {
     "id": "api.templates.reset_body.subTitle",
@@ -5904,10 +5700,6 @@
   {
     "id": "app.post.analytics_posts_count_by_day.app_error",
     "translation": "Không thể đếm số bài viết theo ngày."
-  },
-  {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Không thể tìm nạp bài đăng vì nó đã vượt quá giới hạn gói của đám mây."
   },
   {
     "id": "app.session.remove.app_error",
@@ -6136,10 +5928,6 @@
   {
     "id": "api.custom_status.recent_custom_statuses.delete.app_error",
     "translation": "Không xóa được trạng thái gần đây. Vui lòng thử thêm trạng thái trước hoặc liên hệ với quản trị viên hệ thống của bạn để biết chi tiết."
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Không thể lưu bản nháp vào kênh đã xóa"
   },
   {
     "id": "api.drafts.disabled.app_error",
@@ -6402,10 +6190,6 @@
     "translation": "Không thể lập chỉ mục tệp"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Không thể truy xuất thực thể cũ nhất (người dùng, kênh hoặc bài đăng) từ cơ sở dữ liệu"
-  },
-  {
     "id": "ent.elasticsearch.post.get_files_batch_for_indexing.error",
     "translation": "Không thể lấy hàng loạt tệp để lập chỉ mục."
   },
@@ -6496,10 +6280,6 @@
   {
     "id": "humanize.list_join",
     "translation": "{{.OtherItems}} và {{.LastItem}}"
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Không thể xử lý quá trình nhập: tệp không tồn tại."
   },
   {
     "id": "import_process.worker.do_job.missing_file",
@@ -6622,10 +6402,6 @@
     "translation": "Không thể truy cập vào bộ lưu trữ tập tin."
   },
   {
-    "id": "api.file.test_connection_email_settings_nil.app_error",
-    "translation": "Cài đặt email có giá trị chưa được đặt."
-  },
-  {
     "id": "api.file.upload_file.incorrect_channelId.app_error",
     "translation": "Không thể tải tập tin lên. ID kênh không chính xác: {{.channelId}}"
   },
@@ -6656,10 +6432,6 @@
   {
     "id": "api.invalid_redirect_url",
     "translation": "Url chuyển hướng không hợp lệ đã được cung cấp"
-  },
-  {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Loại công việc của công việc bạn đang cố truy xuất không chứa quyền"
   },
   {
     "id": "api.job.unable_to_create_job.incorrect_job_type",
@@ -6696,14 +6468,6 @@
   {
     "id": "api.license.request-trial.can-start-trial.error",
     "translation": "Không thể kiểm tra xem có thể bắt đầu dùng thử hay không"
-  },
-  {
-    "id": "api.license.request-trial.can-start-trial.not-allowed",
-    "translation": "Không thể áp dụng giấy phép dùng thử mới. Trước đây, bạn đã đăng ký giấy phép dùng thử cho phiên bản Matter Extreme này. Nếu bạn muốn kéo dài thời gian dùng thử, vui lòng [liên hệ với nhóm bán hàng của chúng tôi](https://mattermost.com/contact-us/)."
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Không thể nhận được giấy phép dùng thử, vui lòng thử lại hoặc liên hệ với support@mattermost.com."
   },
   {
     "id": "api.license.request_trial_license.embargoed",
@@ -7004,10 +6768,6 @@
   {
     "id": "app.post.save.existing.app_error",
     "translation": "Bạn không thể cập nhật Bài đăng hiện có."
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Không thể phân tích cú pháp phiên bản plugin đóng gói sẵn."
   },
   {
     "id": "app.select_error",
@@ -7322,10 +7082,6 @@
     "translation": "Chúng tôi đã gặp lỗi khi tìm phiên của người dùng."
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Không thể nhận được tất cả công việc theo loại và trạng thái."
-  },
-  {
     "id": "app.post.get_posts_created_at.app_error",
     "translation": "Không thể tải bài đăng cho kênh."
   },
@@ -7372,10 +7128,6 @@
   {
     "id": "app.team.get_user_team_ids.app_error",
     "translation": "Không thể lấy danh sách nhóm của một người dùng."
-  },
-  {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Tổng số thông báo liên tục trên mỗi bài đăng không hợp lệ. Phải là một số dương."
   },
   {
     "id": "app.team.join_user_to_team.save_member.max_accounts.app_error",
@@ -7606,10 +7358,6 @@
     "translation": "Không thể phân tích mã thông báo khi vô hiệu hóa mã thông báo xác minh email"
   },
   {
-    "id": "api.user.login.remote_users.login.error",
-    "translation": "Đăng nhập không thành công vì người dùng từ xa không được phép đăng nhập."
-  },
-  {
     "id": "api.user.login_by_cws.invalid_token.app_error",
     "translation": "Mã thông báo CWS không hợp lệ"
   },
@@ -7736,14 +7484,6 @@
   {
     "id": "app.upload.upload_data.first_part_too_small.app_error",
     "translation": "Không thể tải lên dữ liệu. Phần đầu tiên phải có ít nhất {{.Size}} Byte."
-  },
-  {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "Cài đặt CollapsedThreads phải được tắt, default_on hoặc default_off"
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.bulk_indexing_batch_size.app_error",
-    "translation": "Kích thước lô lập chỉ mục hàng loạt của Elaticsearch phải ít nhất là {{.BatchSize}}."
   },
   {
     "id": "model.config.is_valid.saml_spidentifier_attribute.app_error",
@@ -7982,10 +7722,6 @@
     "translation": "Không thể tạo thành viên nhóm mặc định"
   },
   {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Không thể tạo thành viên nhóm mặc định vì họ đã tồn tại"
-  },
-  {
     "id": "app.custom_group.unique_name",
     "translation": "tên nhóm không phải là duy nhất"
   },
@@ -8202,10 +7938,6 @@
     "translation": "Không thể tìm thấy tài khoản hiện có khớp với tên người dùng của bạn cho nhóm này. Nhóm này có thể yêu cầu lời mời từ chủ sở hữu nhóm để tham gia."
   },
   {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "Không thể biết người dùng từ cơ sở dữ liệu."
-  },
-  {
     "id": "app.user.get_profile_by_group_channel_ids_for_user.app_error",
     "translation": "Chúng tôi đã gặp lỗi khi tìm hồ sơ người dùng."
   },
@@ -8244,10 +7976,6 @@
   {
     "id": "app.user.save.app_error",
     "translation": "Không thể lưu tài khoản."
-  },
-  {
-    "id": "common.parse_error_int64",
-    "translation": "Không phân tích được giá trị:{{.Value}} thành int64"
   },
   {
     "id": "ent.api.post.send_notifications_and_forget.push_image_only",
@@ -8616,10 +8344,6 @@
   {
     "id": "api.channel.update_channel_member_roles.user_and_guest.app_error",
     "translation": "Cập nhật thành viên kênh không hợp lệ: Không thể đặt vai trò khách cho một kênh đơn lẻ, Quản trị viên hệ thống phải nâng cấp hoặc hạ cấp người dùng thành/từ khách."
-  },
-  {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Không thể chạy lệnh trong kênh đã bị xoá."
   },
   {
     "id": "api.command.execute_command.provided_site_url_different.app_error",
@@ -9366,10 +9090,6 @@
     "translation": "Không thể xác định kênh có được chia sẻ với máy chủ từ xa hay không"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Không thể mời máy chủ từ xa vào kênh"
-  },
-  {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
     "translation": "Không thể hủy mời máy chủ từ xa khỏi kênh."
   },
@@ -9398,10 +9118,6 @@
     "translation": "ID nhóm không khớp với ID nhóm của bài đăng bị gắn cờ."
   },
   {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Không thể mời khách vào kênh này vì kênh có các hạn chế truy cập dựa trên thuộc tính người dùng."
-  },
-  {
     "id": "api.team.invite_guests_to_channels.guest_magic_link_disabled.error",
     "translation": "Liên kết đăng nhập nhanh cho khách chưa được bật"
   },
@@ -9428,10 +9144,6 @@
   {
     "id": "api.team.update.group_constrained.policy_exists",
     "translation": "Không thể bật đồng bộ nhóm người dùng trên nhóm đã áp dụng chính sách thành viên."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Cập nhật thành viên nhóm không hợp lệ: Không thể đặt khách làm thành viên nhóm hoặc quản trị viên nhóm, vui lòng nâng cấp thành người dùng trước."
   },
   {
     "id": "api.team.update_team_member_roles.guest_and_admin.app_error",
@@ -9964,10 +9676,6 @@
   {
     "id": "app.channel.get_channels_by_team_with_unreads_and_with_mentions.app_error",
     "translation": "Không thể lấy các kênh cùng tin nhắn chưa đọc và lượt đề cập."
-  },
-  {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Lỗi khi lấy các nhóm chung cho kênh"
   },
   {
     "id": "app.channel.join_request.get.app_error",
@@ -10522,18 +10230,6 @@
     "translation": "Không thể tìm kiếm Giá trị thuộc tính cho bài đăng bị gắn cờ."
   },
   {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Không thể tìm kiếm cụm từ tìm kiếm trong danh sách Người xét duyệt là quản trị viên hệ thống."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Không thể tìm kiếm cụm từ tìm kiếm trong danh sách Người xét duyệt là quản trị viên nhóm."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Không thể tìm kiếm cụm từ tìm kiếm trong danh sách Người xét duyệt của nhóm."
-  },
-  {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
     "translation": "Không thể đặt giá trị thuộc tính trên các trả lời trong chủ đề cho bài đăng bị gắn cờ."
   },
@@ -10898,10 +10594,6 @@
     "translation": "Bạn không thể xóa chính sách này vì nó chứa các giá trị thuộc tính mà bạn không có quyền xem."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Không thể tạo AST trực quan từ biểu thức."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Không thể lấy gợi ý tự động hoàn thành cho kiểm soát truy cập."
   },
@@ -11014,10 +10706,6 @@
     "translation": "Quy tắc truy cập này sử dụng thuộc tính kênh, thứ mà nhóm không có. Hãy gỡ bỏ các nhóm được gán cho chính sách này trước khi lưu."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Không thể khởi tạo trình phân giải thuộc tính để lưu chính sách."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Quy tắc truy cập không thể sử dụng thuộc tính kênh trên máy chủ này. Tính năng này chưa được bật."
   },
@@ -11074,10 +10762,6 @@
     "translation": "Cần ít nhất một người dùng để mô phỏng."
   },
   {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Không thể khởi tạo trình phân giải thuộc tính cho mô phỏng chính sách."
-  },
-  {
     "id": "app.pap.simulate.too_many_users",
     "translation": "Yêu cầu quá nhiều người dùng. Số lượng tối đa được phép là {{.Max}}."
   },
@@ -11100,10 +10784,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "Không thể cập nhật trạng thái hoạt động của các chính sách kiểm soát truy cập."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Không thể đánh giá chính sách kiểm soát truy cập."
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -12158,10 +11838,6 @@
     "translation": "Không thể mở tệp khóa máy khách cho {{.Backend}}"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Thiết lập máy khách {{.Backend}} không thành công"
-  },
-  {
     "id": "ent.elasticsearch.create_processor.bulk_processor_create_failed",
     "translation": "Không thể tạo bộ xử lý hàng loạt (bulk processor) của Elasticsearch"
   },
@@ -12214,20 +11890,12 @@
     "translation": "Công việc lập chỉ mục đã hoàn tất nhưng {{.NumFailed}} tài liệu đã bị hệ thống tìm kiếm từ chối và không được lập chỉ mục"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Tiến trình lập chỉ mục không thể khởi tạo bộ xử lý hàng loạt (bulk processor)"
-  },
-  {
     "id": "ent.elasticsearch.indexer.do_job.parse_end_time.error",
     "translation": "Tiến trình lập chỉ mục {{.Backend}} không thể phân tích thời gian kết thúc"
   },
   {
     "id": "ent.elasticsearch.indexer.do_job.parse_start_time.error",
     "translation": "Tiến trình lập chỉ mục {{.Backend}} không thể phân tích thời gian bắt đầu"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} chưa được khởi động"
   },
   {
     "id": "ent.elasticsearch.purge_index.delete_failed",
@@ -13600,10 +13268,6 @@
   {
     "id": "web.incoming_webhook.general.app_error",
     "translation": "Không thể xử lý payload thuộc loại phương tiện {{.media_type}} cho webhook đến {{.hook_id}}."
-  },
-  {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Không thể phân tích loại phương tiện của webhook đến {{.hook_id}}."
   },
   {
     "id": "web.incoming_webhook.parse_form.app_error",

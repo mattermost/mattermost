@@ -69,11 +69,16 @@ func (*LeaveProvider) DoCommand(a *app.App, rctx request.CTX, args *model.Comman
 		if err != nil || len(members) == 0 {
 			return &model.CommandResponse{Text: args.T("api.command_leave.fail.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
 		}
-		channel, err := a.GetChannel(rctx, members[0].ChannelId)
-		if err != nil {
-			return &model.CommandResponse{Text: args.T("api.command_leave.fail.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
+		for _, m := range members {
+			channel, err := a.GetChannel(rctx, m.ChannelId)
+			if err != nil {
+				return &model.CommandResponse{Text: args.T("api.command_leave.fail.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
+			}
+			if !channel.HiddenFromChannelList {
+				return &model.CommandResponse{GotoLocation: args.SiteURL + "/" + team.Name + "/channels/" + channel.Name}
+			}
 		}
-		return &model.CommandResponse{GotoLocation: args.SiteURL + "/" + team.Name + "/channels/" + channel.Name}
+		return &model.CommandResponse{GotoLocation: args.SiteURL + "/"}
 	}
 
 	return &model.CommandResponse{GotoLocation: args.SiteURL + "/" + team.Name + "/channels/" + model.DefaultChannelName}

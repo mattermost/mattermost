@@ -12,13 +12,17 @@
 //   2. validate every locale's payloads together; any error, or a worklist
 //      item a locale with payloads leaves unanswered, applies nothing
 //   3. for every catalog, whatever the payloads hold: prune the keys en.json no
-//      longer has, carry renamed keys, and write the payload's answers
-//   4. run both CI checkers over the result, and restore every file if either
-//      fails. --no-verify skips this, for the pipeline's own tests.
-//   5. advance i18n/baseline.json to the plan's base for each surface and locale
-//      with nothing left to do: one with a payload, or a worklist of repairs at
-//      most, since a repair is never owed. A locale left out keeps its
-//      baseline, so the next plan finds the same work again.
+//      longer has, carry renamed keys, take the translations a plan made with
+//      --sync-from syncs, and write the payload's answers
+//   4. run the project's checkers over the result, the checks in
+//      i18n/config.json, and restore every file if any fails. --no-verify skips
+//      this, for the pipeline's own tests.
+//   5. record in i18n/sync.json the commit a plan made with --sync-from took
+//      its translations from, and advance i18n/baseline.json to the plan's base
+//      for each surface and locale with nothing left to do: one with a
+//      payload, or a worklist of repairs at most, since a repair is never
+//      owed. A locale left out keeps its baseline, so the next plan finds the
+//      same work again, though its catalog still takes the synced translations.
 //
 // An error after step 3 has begun restores every file it wrote. An interrupt
 // to the process group, such as Ctrl-C, also stops a checker that is running,
@@ -31,12 +35,14 @@
 // translations pruning removed. The notes of a large run outgrow a pull
 // request description, so they are kept apart, to post as comments. The
 // choice notes are for the orchestrator to read, not for the pull request.
+import './lib/select_project.mjs';
+
 import {execFileSync} from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import {parseArgs} from 'util';
 
-import {BASELINE, catalogPath, parseCatalog, readBaseline, same, serializeBaseline, serializeCatalog} from './lib/catalogs.mjs';
+import {BASELINE, catalogPath, parseCatalog, PROJECT, readBaseline, same, serializeBaseline, serializeCatalog, serializeSync, SYNC} from './lib/catalogs.mjs';
 import {formatChoices, formatFollowUps} from './lib/notes.mjs';
 import {commitTree, workingTree} from './lib/repo.mjs';
 import {mergePayloads, unanswered, validatePayload} from './lib/validate.mjs';
@@ -116,11 +122,12 @@ if (invalid) {
     process.exit(1);
 }
 
-// 3. Every catalog.
+// 3. Every catalog. A file the run creates, such as a project's first
+// baseline, is null among the originals, and restoring removes it.
 const originals = new Map();
 const write = (rel, text) => {
     const file = path.join(root, rel);
-    const before = fs.readFileSync(file, 'utf8');
+    const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
     if (before !== text) {
         if (!originals.has(file)) {
             originals.set(file, before);
@@ -132,7 +139,9 @@ const restore = () => {
     const failed = [];
     for (const [file, text] of originals) {
         try {
-            if (fs.readFileSync(file, 'utf8') !== text) {
+            if (text === null) {
+                fs.rmSync(file, {force: true});
+            } else if (fs.readFileSync(file, 'utf8') !== text) {
                 fs.writeFileSync(file, text);
             }
         } catch (e) {
@@ -166,12 +175,16 @@ try {
         for (const [locale, l] of Object.entries(locales)) {
             const rel = catalogPath(surface, locale);
             const {map, order} = parseCatalog(tree.read(rel), surface);
-            tally[locale] ||= {new: 0, rewritten: 0, kept: 0, repaired: 0, untouched: 0, carried: 0, pruned: 0};
+            tally[locale] ||= {new: 0, rewritten: 0, kept: 0, repaired: 0, untouched: 0, synced: 0, carried: 0, pruned: 0};
             const t = tally[locale];
 
             for (const [newKey, oldKey] of Object.entries(l.carry)) {
                 map.set(newKey, map.get(oldKey));
                 t.carried++;
+            }
+            for (const [k, value] of Object.entries(l.sync || {})) {
+                map.set(k, value);
+                t.synced++;
             }
             const answers = payloads[locale]?.[surface] || {};
 
@@ -204,7 +217,7 @@ try {
         }
     }
 
-    // 4. The real checkers, as CI runs them.
+    // 4. The project's checkers, as its CI runs them.
     if (!options.values['no-verify']) {
         const run = (cmd, args, cwd) => {
             try {
@@ -214,22 +227,25 @@ try {
                 return `${e.stdout || ''}${e.stderr || e.message}`;
             }
         };
-        const failures = [
-            ['check_icu.mjs', run(process.execPath, ['scripts/check_icu.mjs', 'src/i18n', '--warn-missing-keys'], path.join(root, 'webapp/channels'))],
-            ['mmgotool i18n verify', run('go', ['run', '.', 'i18n', 'verify', '--warn-missing-ids', `--server-dir=${path.join(root, 'server')}`], path.join(root, 'tools/mmgotool'))],
-        ].filter(([, out]) => out !== null);
+        const failures = PROJECT.checks.map(({name, command: [cmd, ...args], cwd}) => [name, run(cmd === 'node' ? process.execPath : cmd, args, path.join(root, cwd || '.'))]).
+            filter(([, out]) => out !== null);
 
-        // Both checkers print their warnings, then "<n> warning(s)", then their errors.
+        // The monorepo's checkers print their warnings, then "<n> warning(s)",
+        // then their errors; for any other, the end of what it printed.
         const errorsIn = (out) => {
             const lines = out.split('\n');
-            return lines.slice(lines.findLastIndex((line) => (/^\d+ warning\(s\)$/).test(line)) + 1).filter(Boolean).slice(0, 30).join('\n');
+            const marker = lines.findLastIndex((line) => (/^\d+ warning\(s\)$/).test(line));
+            return (marker === -1 ? lines.slice(-30) : lines.slice(marker + 1)).filter(Boolean).slice(0, 30).join('\n');
         };
         if (failures.length) {
             abort(failures.map(([name, out]) => `${name} failed:\n${errorsIn(out)}`).join('\n'));
         }
     }
 
-    // 5. The baseline.
+    // 5. The sync and the baseline.
+    if (plan.sync) {
+        write(SYNC, serializeSync(plan.sync));
+    }
     const baseline = readBaseline(tree);
     for (const [surface, {locales}] of Object.entries(plan.surfaces)) {
         for (const [locale, l] of Object.entries(locales)) {
@@ -271,12 +287,14 @@ function writeOutputs() {
 // left for the next run, and how many follow-ups of each kind notes.md holds.
 function formatReport(noteCounts) {
     const acknowledgedBy = Object.fromEntries(Object.entries(results).map(([locale, r]) => [locale, r.acknowledged.length]));
-    const lines = [`Translation run against ${plan.base}.`, ''];
-    lines.push('| Locale | New | Changed: rewritten | Changed: kept | Repaired | Repair: no action | Acknowledged | Carried | Pruned |', '|---|---|---|---|---|---|---|---|---|');
+    const synced = plan.sync ? ` Translations ${plan.sync.from} ships for the same English are taken from it as of ${plan.sync.commit}, under Synced.` : '';
+    const lines = [`Translation run against ${plan.base}.${synced}`, ''];
+    const syncColumn = plan.sync ? ' Synced |' : '';
+    lines.push(`| Locale | New | Changed: rewritten | Changed: kept | Repaired | Repair: no action | Acknowledged |${syncColumn} Carried | Pruned |`, `|---|---|---|---|---|---|---|${plan.sync ? '---|' : ''}---|---|`);
     for (const locale of Object.keys(tally).sort()) {
         const t = tally[locale];
         if (Object.values(t).some(Boolean)) {
-            lines.push(`| ${locale} | ${t.new} | ${t.rewritten} | ${t.kept} | ${t.repaired} | ${t.untouched} | ${acknowledgedBy[locale] || 0} | ${t.carried} | ${t.pruned} |`);
+            lines.push(`| ${locale} | ${t.new} | ${t.rewritten} | ${t.kept} | ${t.repaired} | ${t.untouched} | ${acknowledgedBy[locale] || 0} |${plan.sync ? ` ${t.synced} |` : ''} ${t.carried} | ${t.pruned} |`);
         }
     }
     if (Object.keys(behind).length) {

@@ -98,10 +98,6 @@
     "target": "pubblicazione",
     "note": "Established webapp/server rendering (~148 occurrences); mobile often renders 'post' as 'messaggio' since the UI treats them interchangeably. Feminine. Verb 'to post' = 'pubblicare'."
   },
-  "message": {
-    "target": "messaggio",
-    "note": "Masculine; plural 'messaggi'."
-  },
   "thread": {
     "target": "thread",
     "note": "Kept in English (majority across webapp/mobile/calls); masculine, invariable: 'il thread', 'i thread'. Some older strings use 'discussione' or 'conversazione' — avoid mixing."
@@ -186,14 +182,6 @@
     "target": "ospite",
     "note": "Majority rendering; one legacy string uses 'Visitatori'. Beware collision with Calls 'host' mistranslated as 'ospite' in some Calls strings."
   },
-  "member": {
-    "target": "membro",
-    "note": "Masculine; plural 'membri'."
-  },
-  "user": {
-    "target": "utente",
-    "note": "Masculine/feminine; plural 'utenti'."
-  },
   "system admin": {
     "target": "amministratore di sistema",
     "note": "Existing: 'Amministratore di Sistema' (capitalized as a role name in admin UI)."
@@ -216,14 +204,6 @@
   "sign out": {
     "target": "uscire",
     "note": "Existing consistent rendering: 'Esci' for both Log Out and Sign Out. Alternative 'disconnettersi' appears rarely."
-  },
-  "join": {
-    "target": "unirsi (a)",
-    "note": "Existing: 'Unirsi', 'Ti sei unito alla squadra'; button form 'Unisciti'. Calls uses 'partecipare' for joining a call — keep that distinction."
-  },
-  "leave": {
-    "target": "abbandonare",
-    "note": "Existing majority: 'Abbandona canale', 'Abbandona la squadra'."
   },
   "archive": {
     "target": "archiviare",
@@ -248,10 +228,6 @@
   "favorite": {
     "target": "preferito",
     "note": "Noun/adjective 'preferito'; verb: 'aggiungere ai preferiti', unfavorite: 'rimuovi dai preferiti' (existing)."
-  },
-  "search": {
-    "target": "ricerca",
-    "note": "Noun 'ricerca' (feminine); verb 'cercare', button 'Cerca'."
   },
   "integration": {
     "target": "integrazione"
@@ -288,7 +264,7 @@
   },
   "permission": {
     "target": "permesso",
-    "note": "Existing consistent: 'Permessi', 'Schemi di Permesso'. The alternative 'autorizzazione' is not used in this product."
+    "note": "Existing consistent: 'Permessi', 'Schemi di Permesso'. The alternative 'autorizzazione' is not used in this product. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "schema",
@@ -309,21 +285,9 @@
     "target": "spazio di lavoro",
     "note": "Majority rendering; one legacy string uses 'area di lavoro' — avoid."
   },
-  "subscription": {
-    "target": "abbonamento",
-    "note": "Standard Italian SaaS term; the single existing string uses 'sottoscrizione', which is less idiomatic for recurring plans."
-  },
   "deactivate": {
     "target": "disattivare",
     "note": "Existing: 'Disattiva', 'disattivato'."
-  },
-  "invite": {
-    "target": "invitare",
-    "note": "Verb 'invitare' ('Invita ospiti'); noun (an invite) = 'invito'."
-  },
-  "invitation": {
-    "target": "invito",
-    "note": "Masculine; plural 'inviti'."
   },
   "sidebar": {
     "target": "barra laterale"
@@ -331,9 +295,6 @@
   "unread": {
     "target": "non letto",
     "note": "'Segna come non letto'; plural noun usage (unreads) = 'non letti' ('Filtra non letti')."
-  },
-  "attachment": {
-    "target": "allegato"
   },
   "public channel": {
     "target": "canale pubblico"
@@ -391,10 +352,6 @@
   "channel banner": {
     "target": "banner del canale"
   },
-  "keyword": {
-    "target": "parola chiave",
-    "note": "Existing consistent: 'Parole chiave che attivano le menzioni'."
-  },
   "user group": {
     "target": "gruppo di utenti",
     "note": "Plain 'gruppo' when context is clear (existing: 'Citazione gruppo')."
@@ -450,14 +407,6 @@
   },
   "Off-Topic": {
     "target": "Senza-Argomento"
-  },
-  "read-only": {
-    "target": "in sola lettura",
-    "note": "Existing: 'Questo canale è in sola lettura' (webapp); mobile uses 'di sola lettura' — either preposition works, prefer 'in sola lettura'."
-  },
-  "server": {
-    "target": "server",
-    "note": "Kept in English; masculine, invariable: 'il server', 'i server' (avoid legacy plural 'servers' in Italian text)."
   },
   "health dashboard": {
     "target": "Integrità del sito",
@@ -575,5 +524,13 @@
   "server level": {
     "target": "livello del server",
     "note": "Masculine. No translated string uses the term yet. Short form of the server classification level: \"livello\" as in admin.classification_markings.global_banner.level.title and channel_modal.classification.level_label (\"Livello di classificazione\"); \"server\" as in admin.environment.webServer. Not \"livello globale\"."
+  },
+  "exposure report": {
+    "target": "report di esposizione",
+    "note": "As in `api.data_spillage.exposure.write.app_error`, `app.data_spillage.exposure.checksum_notification` and 3 more. Departs from 'rapporto di esposizione' in `data_spillage_report.exposure_report.button_text` and `data_spillage_report.row.exposure_report.label`: the catalog says 'report' for a generated report about four times as often as 'rapporto', and in every server string of this feature (`api.data_spillage.report.hash.app_error`, `app.data_spillage.report.checksum_notification`)."
+  },
+  "Identity Provider": {
+    "target": "Identity Provider",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 18 more. Departs from 'fornitore d'identità' in `api.admin.saml.failure_get_metadata_from_idp.app_error`, `api.admin.saml.failure_parse_idp_certificate.app_error` and 5 more. Departs from 'provider di identità' in `health.rule.ldap_recommended_at_scale.remediation` and `health.rule.saml_signature_sha1.message`. Departs from the remaining Italian renderings, 'fornitore' in various forms, in `admin.saml.idpMetadataUrlTitle`, `app.admin.saml.invalid_response_from_idp.app_error` and 1 more. Italian keeps the English term, as every webapp string does; treat it as a masculine noun ('l'Identity Provider', 'dall'Identity Provider')."
   }
 }

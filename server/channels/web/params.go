@@ -189,18 +189,18 @@ func ParamsFromRequest(r *http.Request) *Params {
 	params.GroupId = props["group_id"]
 	params.RemoteId = props["remote_id"]
 	params.OutgoingOAuthConnectionID = props["outgoing_oauth_connection_id"]
-	params.ExcludeOffline, _ = strconv.ParseBool(query.Get("exclude_offline"))
+	params.ExcludeOffline, _ = ParseBoolParam(query.Get("exclude_offline"))
 	params.InChannel = query.Get("in_channel")
 	params.NotInChannel = query.Get("not_in_channel")
 	params.Topic = query.Get("topic")
 	params.CreatorId = query.Get("creator_id")
-	params.OnlyConfirmed, _ = strconv.ParseBool(query.Get("only_confirmed"))
-	params.OnlyPlugins, _ = strconv.ParseBool(query.Get("only_plugins"))
-	params.IncludeUnconfirmed, _ = strconv.ParseBool(query.Get("include_unconfirmed"))
-	params.ExcludeConfirmed, _ = strconv.ParseBool(query.Get("exclude_confirmed"))
-	params.ExcludePlugins, _ = strconv.ParseBool(query.Get("exclude_plugins"))
-	params.ExcludeHome, _ = strconv.ParseBool(query.Get("exclude_home"))
-	params.ExcludeRemote, _ = strconv.ParseBool(query.Get("exclude_remote"))
+	params.OnlyConfirmed, _ = ParseBoolParam(query.Get("only_confirmed"))
+	params.OnlyPlugins, _ = ParseBoolParam(query.Get("only_plugins"))
+	params.IncludeUnconfirmed, _ = ParseBoolParam(query.Get("include_unconfirmed"))
+	params.ExcludeConfirmed, _ = ParseBoolParam(query.Get("exclude_confirmed"))
+	params.ExcludePlugins, _ = ParseBoolParam(query.Get("exclude_plugins"))
+	params.ExcludeHome, _ = ParseBoolParam(query.Get("exclude_home"))
+	params.ExcludeRemote, _ = ParseBoolParam(query.Get("exclude_remote"))
 	params.ChannelBookmarkId = props["bookmark_id"]
 	params.ViewId = props["view_id"]
 	params.FieldId = props["field_id"]
@@ -210,7 +210,7 @@ func ParamsFromRequest(r *http.Request) *Params {
 	params.RequestId = props["request_id"]
 	params.Scope = query.Get("scope")
 
-	if val, err := strconv.Atoi(query.Get("page")); err != nil || (val < 0 && params.UserId == "" && !getChannelMembersForUserRegex.MatchString(r.URL.Path)) {
+	if val, ok := AtoiParam(query.Get("page")); !ok || (val < 0 && params.UserId == "" && !getChannelMembersForUserRegex.MatchString(r.URL.Path)) {
 		// We don't want to apply this logic for the getChannelMembersForUser API handler
 		// because that API allows page=-1 to switch to streaming mode.
 		params.Page = PageDefault
@@ -218,17 +218,16 @@ func ParamsFromRequest(r *http.Request) *Params {
 		params.Page = val
 	}
 
-	if val, err := strconv.ParseInt(props["timestamp"], 10, 64); err != nil || val < 0 {
+	if val, ok := ParseInt64Param(props["timestamp"]); !ok || val < 0 {
 		params.Timestamp = 0
 	} else {
 		params.Timestamp = val
 	}
 
 	params.TimeRange = query.Get("time_range")
-	params.Permanent, _ = strconv.ParseBool(query.Get("permanent"))
+	params.Permanent, _ = ParseBoolParam(query.Get("permanent"))
 
-	val, err := strconv.Atoi(query.Get("per_page"))
-	if err != nil || val < 0 {
+	if val, ok := AtoiParam(query.Get("per_page")); !ok || val < 0 {
 		params.PerPage = PerPageDefault
 	} else if val > PerPageMaximum {
 		params.PerPage = PerPageMaximum
@@ -236,7 +235,7 @@ func ParamsFromRequest(r *http.Request) *Params {
 		params.PerPage = val
 	}
 
-	if val, err := strconv.Atoi(query.Get("logs_per_page")); err != nil || val < 0 {
+	if val, ok := AtoiParam(query.Get("logs_per_page")); !ok || val < 0 {
 		params.LogsPerPage = LogsPerPageDefault
 	} else if val > LogsPerPageMaximum {
 		params.LogsPerPage = LogsPerPageMaximum
@@ -244,7 +243,7 @@ func ParamsFromRequest(r *http.Request) *Params {
 		params.LogsPerPage = val
 	}
 
-	if val, err := strconv.Atoi(query.Get("limit_after")); err != nil || val < 0 {
+	if val, ok := AtoiParam(query.Get("limit_after")); !ok || val < 0 {
 		params.LimitAfter = LimitDefault
 	} else if val > LimitMaximum {
 		params.LimitAfter = LimitMaximum
@@ -252,7 +251,7 @@ func ParamsFromRequest(r *http.Request) *Params {
 		params.LimitAfter = val
 	}
 
-	if val, err := strconv.Atoi(query.Get("limit_before")); err != nil || val < 0 {
+	if val, ok := AtoiParam(query.Get("limit_before")); !ok || val < 0 {
 		params.LimitBefore = LimitDefault
 	} else if val > LimitMaximum {
 		params.LimitBefore = LimitMaximum
@@ -272,38 +271,38 @@ func ParamsFromRequest(r *http.Request) *Params {
 	params.BotUserId = props["bot_user_id"]
 	params.Q = query.Get("q")
 
-	if val, err := strconv.ParseBool(query.Get("is_linked")); err == nil {
+	if val, ok := ParseBoolParam(query.Get("is_linked")); ok {
 		params.IsLinked = &val
 	}
 
-	if val, err := strconv.ParseBool(query.Get("is_configured")); err == nil {
+	if val, ok := ParseBoolParam(query.Get("is_configured")); ok {
 		params.IsConfigured = &val
 	}
 
 	params.NotAssociatedToTeam = query.Get("not_associated_to_team")
 	params.NotAssociatedToChannel = query.Get("not_associated_to_channel")
-	params.FilterAllowReference, _ = strconv.ParseBool(query.Get("filter_allow_reference"))
-	params.FilterArchived, _ = strconv.ParseBool(query.Get("filter_archived"))
-	params.FilterParentTeamPermitted, _ = strconv.ParseBool(query.Get("filter_parent_team_permitted"))
+	params.FilterAllowReference, _ = ParseBoolParam(query.Get("filter_allow_reference"))
+	params.FilterArchived, _ = ParseBoolParam(query.Get("filter_archived"))
+	params.FilterParentTeamPermitted, _ = ParseBoolParam(query.Get("filter_parent_team_permitted"))
 	params.IncludeChannelMemberCount = query.Get("include_channel_member_count")
 
-	if val, err := strconv.ParseBool(query.Get("paginate")); err == nil {
+	if val, ok := ParseBoolParam(query.Get("paginate")); ok {
 		params.Paginate = &val
 	}
 
-	params.IncludeMemberCount, _ = strconv.ParseBool(query.Get("include_member_count"))
-	params.IncludeMemberIDs, _ = strconv.ParseBool(query.Get("include_member_ids"))
+	params.IncludeMemberCount, _ = ParseBoolParam(query.Get("include_member_count"))
+	params.IncludeMemberIDs, _ = ParseBoolParam(query.Get("include_member_ids"))
 	params.NotAssociatedToGroup = query.Get("not_associated_to_group")
-	params.ExcludeDefaultChannels, _ = strconv.ParseBool(query.Get("exclude_default_channels"))
+	params.ExcludeDefaultChannels, _ = ParseBoolParam(query.Get("exclude_default_channels"))
 	params.GroupIDs = query.Get("group_ids")
-	params.IncludeTotalCount, _ = strconv.ParseBool(query.Get("include_total_count"))
-	params.IncludeDeleted, _ = strconv.ParseBool(query.Get("include_deleted"))
+	params.IncludeTotalCount, _ = ParseBoolParam(query.Get("include_total_count"))
+	params.IncludeDeleted, _ = ParseBoolParam(query.Get("include_deleted"))
 	params.ExportName = props["export_name"]
 	params.ImportName = props["import_name"]
-	params.ExcludePolicyConstrained, _ = strconv.ParseBool(query.Get("exclude_policy_constrained"))
-	params.ForDirectory, _ = strconv.ParseBool(query.Get("for_directory"))
-	params.AccessControlPolicyEnforced, _ = strconv.ParseBool(query.Get("access_control_policy_enforced"))
-	params.ExcludeAccessControlPolicyEnforced, _ = strconv.ParseBool(query.Get("exclude_access_control_policy_enforced"))
+	params.ExcludePolicyConstrained, _ = ParseBoolParam(query.Get("exclude_policy_constrained"))
+	params.ForDirectory, _ = ParseBoolParam(query.Get("for_directory"))
+	params.AccessControlPolicyEnforced, _ = ParseBoolParam(query.Get("access_control_policy_enforced"))
+	params.ExcludeAccessControlPolicyEnforced, _ = ParseBoolParam(query.Get("exclude_access_control_policy_enforced"))
 	params.ContentReviewerId = props["content_reviewer_id"]
 
 	if val := query.Get("group_source"); val != "" {
@@ -317,11 +316,44 @@ func ParamsFromRequest(r *http.Request) *Params {
 
 	params.FilterHasMember = query.Get("filter_has_member")
 
-	if val, err := strconv.ParseInt(query.Get("bookmarks_since"), 10, 64); err != nil || val < 0 {
+	if val, ok := ParseInt64Param(query.Get("bookmarks_since")); !ok || val < 0 {
 		params.BookmarksSince = 0
 	} else {
 		params.BookmarksSince = val
 	}
 
 	return params
+}
+
+// The helpers below wrap strconv but skip parsing when a parameter is absent.
+// Parsing an empty string always fails, and every strconv failure allocates a
+// *strconv.NumError and a copy of the input, which ParamsFromRequest would
+// otherwise pay for each of its absent query parameters on every request.
+// Present values, valid or invalid, give the same result as strconv.
+
+// ParseBoolParam is strconv.ParseBool with ok instead of err.
+func ParseBoolParam(v string) (bool, bool) {
+	if v == "" {
+		return false, false
+	}
+	b, err := strconv.ParseBool(v)
+	return b, err == nil
+}
+
+// AtoiParam is strconv.Atoi with ok instead of err.
+func AtoiParam(v string) (int, bool) {
+	if v == "" {
+		return 0, false
+	}
+	i, err := strconv.Atoi(v)
+	return i, err == nil
+}
+
+// ParseInt64Param is strconv.ParseInt(v, 10, 64) with ok instead of err.
+func ParseInt64Param(v string) (int64, bool) {
+	if v == "" {
+		return 0, false
+	}
+	i, err := strconv.ParseInt(v, 10, 64)
+	return i, err == nil
 }

@@ -31,7 +31,7 @@ type Props = {
     onDividerDoubleClick?: (prevWidth: number, cssVarProperty: string) => void;
 };
 
-const Divider = styled.div<{isActive: boolean}>`
+const Divider = styled.div<{$isActive: boolean}>`
     position: absolute;
     z-index: 50;
     top: 0;
@@ -46,7 +46,7 @@ const Divider = styled.div<{isActive: boolean}>`
         position: absolute;
         width: 4px;
         height: 100%;
-        background-color: ${({isActive}) => (isActive ? 'var(--sidebar-text-active-border)' : 'transparent')};
+        background-color: ${({$isActive}) => ($isActive ? 'var(--sidebar-text-active-border)' : 'transparent')};
         content: '';
     }
     &:hover {
@@ -279,7 +279,7 @@ function ResizableDivider({
                     right: dir === ResizeDirection.RIGHT,
                 })}
                 ref={resizeLineRef}
-                isActive={isActive}
+                $isActive={isActive}
                 onMouseDown={onMouseDown}
                 onDoubleClick={onDoubleClick}
             />

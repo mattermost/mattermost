@@ -4,6 +4,7 @@
 package api4
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
@@ -17,6 +18,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
+	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
 const maxListSize = 1000
@@ -162,6 +164,8 @@ func createChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.SetInvalidParamWithDetails("type", "cannot create space channels via /channels endpoint")
 		return
 	}
+
+	channel.HiddenFromChannelList = false
 
 	license := c.App.Channels().License()
 	if !channel.IsGroupOrDirect() && model.SafeDereference(c.App.Config().PrivacySettings.UseAnonymousURLs) && model.MinimumEnterpriseAdvancedLicense(license) {
@@ -339,6 +343,8 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.SetInvalidParam("channel_id")
 		return
 	}
+
+	channel.HiddenFromChannelList = false
 
 	auditRec := c.MakeAuditRecord(model.AuditEventUpdateChannel, model.AuditStatusFail)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "channel", channel)
@@ -2726,7 +2732,13 @@ func addChannelMember(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	props := model.StringInterfaceFromJSON(r.Body)
+	// A read error is ignored on purpose: the truncated body then fails below as a missing user_id or user_ids.
+	body, _ := io.ReadAll(r.Body)
+	if err := utils.CheckJSONValues(body); err != nil {
+		c.SetInvalidParamWithErr("user_id or user_ids", err)
+		return
+	}
+	props := model.StringInterfaceFromJSON(bytes.NewReader(body))
 
 	var userIds []string
 	interfaceIds, ok := props["user_ids"].([]any)

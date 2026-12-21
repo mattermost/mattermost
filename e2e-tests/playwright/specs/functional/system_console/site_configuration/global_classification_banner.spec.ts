@@ -308,6 +308,7 @@ test.describe('Global Classification Banner', () => {
             await page.locator('input[name="classificationEnabled"][value="false"]').click();
             const saveBtn3 = page.getByRole('button', {name: 'Save', exact: true});
             await saveBtn3.click();
+            await page.getByRole('button', {name: 'Turn off and delete values'}).click();
             await expect(saveBtn3).toBeDisabled({timeout: 30000});
 
             // Banners should be gone

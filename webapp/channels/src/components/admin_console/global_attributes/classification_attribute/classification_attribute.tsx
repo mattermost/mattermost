@@ -13,7 +13,7 @@ import {Icon} from '@mattermost/compass-ui/components/icon';
 import type {PropertyField, PropertyFieldOption} from '@mattermost/types/properties';
 
 import {Client4} from 'mattermost-redux/client';
-import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
+import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, POST_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
 import {getLicense, isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {formatPropertyFieldLabel, isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
 import {getContrastingSimpleColor} from 'mattermost-redux/utils/theme_utils';
@@ -23,6 +23,7 @@ import {setNavigationBlocked} from 'actions/admin_actions';
 import BlockableLink from 'components/admin_console/blockable_link';
 import {
     CLASSIFICATIONS_MARKINGS_ADMIN_URL,
+    CLASSIFICATIONS_POST_FIELD_NAME,
     fetchChannelClassificationField,
     fetchClassificationField,
     fetchSystemClassificationValue,
@@ -37,22 +38,24 @@ import Input from 'components/widgets/inputs/input/input';
 
 import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
-import {useChannelResourceRemove} from './remove_channel_resource_modal';
+import {useChannelResourceRemove, usePostResourceRemove} from './remove_channel_resource_modal';
 
 import AppliesToCard from '../applies_to/applies_to_card';
 import {DEFAULT_CHANNEL_RESOURCE_CONFIG, buildChannelFieldPatch, buildChannelFieldPayload, parseChannelFieldConfig} from '../applies_to/channels';
 import type {ChannelResourceConfig} from '../applies_to/channels';
 import {LIMIT_REFUSED_ERROR_ID, loadChannelsAboveLevel, loweringLock} from '../applies_to/channels/channels_above_level';
 import type {ChannelsAboveLevel} from '../applies_to/channels/channels_above_level';
-import {buildValueRulesPayload} from '../applies_to/value_rules';
+import {POST_VALUE_SETTER} from '../applies_to/posts';
+import {DEFAULT_VALUE_RULES, buildValueRulesPayload, parseValueRules} from '../applies_to/value_rules';
+import type {ValueRules} from '../applies_to/value_rules';
 import type {ResourceObjectType} from '../attribute_details/attribute_applies_to_constants';
-import {GLOBAL_ATTRIBUTES_LIST_ROUTE} from '../constants';
+import {CLASSIFICATION_ATTRIBUTE_ROUTE, GLOBAL_ATTRIBUTES_LIST_ROUTE} from '../constants';
 import useAllowedResourceTypes from '../use_allowed_resource_types';
-import {fetchLinkedFieldsForTemplate, isResourceObjectType, linkedFieldsByResourceType} from '../utils';
+import {createLinkedAttributeField, deleteLinkedAttributeField, fetchLinkedFieldsForTemplate, isResourceObjectType, linkedFieldsByResourceType, patchLinkedAttributeField} from '../utils';
 
 import './classification_attribute.scss';
 
-export const CLASSIFICATION_ATTRIBUTE_ROUTE = `${GLOBAL_ATTRIBUTES_LIST_ROUTE}/classification`;
+export {CLASSIFICATION_ATTRIBUTE_ROUTE};
 
 type LoadState = 'loading' | 'ready' | 'missing' | 'failed' | 'conflict';
 
@@ -83,7 +86,9 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
     const {promptRemove} = useChannelResourceRemove();
+    const {promptRemove: promptPostRemove} = usePostResourceRemove();
     const allowedResourceTypes = useAllowedResourceTypes();
+    const canEditPosts = allowedResourceTypes.includes('post');
     const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
     const licensed = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
 
@@ -100,6 +105,26 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
 
     // null means classification does not apply to channels.
     const [channelResource, setChannelResource] = useState<ChannelResourceConfig | null>(null);
+
+    // Whether the Channels row was edited since the field was loaded or saved, so
+    // a Save that only adds Posts does not rewrite the channel field.
+    const [channelDirty, setChannelDirty] = useState(false);
+
+    // The post field as the server holds it. Only ever set while post attributes
+    // are allowed, because the linked-field listing leaves the post scope out
+    // otherwise.
+    const [postField, setPostField] = useState<PropertyField | null>(null);
+
+    // Posts added on this page and not saved yet.
+    const [postPending, setPostPending] = useState(false);
+    const postApplied = Boolean(postField) || postPending;
+
+    // The Posts row's limit and "Changing the value", as the post field stores
+    // them once saved, and whether they were edited since, so a Save that only
+    // touches Channels does not rewrite the post field.
+    const [postRules, setPostRules] = useState<ValueRules>(DEFAULT_VALUE_RULES);
+    const [postRulesDirty, setPostRulesDirty] = useState(false);
+    const [postListingSettled, setPostListingSettled] = useState(false);
 
     // The template's other linked fields. Classification Markings applies the
     // template to Users under a different name (`clearance`), and Attribute
@@ -197,14 +222,25 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                     return;
                 }
                 const otherResources: Array<{type: ResourceObjectType; name: string}> = [];
+                let linkedPostField: PropertyField | null = null;
                 for (const linked of linkedFields) {
-                    if (linked.object_type !== CHANNEL_OBJECT_TYPE && isResourceObjectType(linked.object_type)) {
+                    if (linked.object_type === POST_OBJECT_TYPE) {
+                        linkedPostField ??= linked;
+                    } else if (linked.object_type !== CHANNEL_OBJECT_TYPE && isResourceObjectType(linked.object_type)) {
                         otherResources.push({type: linked.object_type, name: linked.name});
                     }
                 }
                 setOtherLinkedResources(otherResources);
+
+                // Only this listing and Save set the post field, so one already set got
+                // there through a Save that finished first: a stale empty answer must
+                // not clear it.
+                setPostField((current) => current ?? linkedPostField);
             } catch (error) {
                 console.error('ClassificationAttribute-load-linked-resources: ', error); // eslint-disable-line no-console
+            }
+            if (!cancelled) {
+                setPostListingSettled(true);
             }
         })();
 
@@ -245,6 +281,16 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
         };
     }, [rulesEnabled, template]);
 
+    // Read back whenever the stored post field changes: when the listing finds
+    // it, and after a Save writes it. Rules edited and not saved yet stay: a
+    // listing that answers after the admin edited a pending row must not drop
+    // the edit, and Save then patches the stored field with it.
+    useEffect(() => {
+        if (postField && !postRulesDirty) {
+            setPostRules(parseValueRules(postField));
+        }
+    }, [postField, postRulesDirty]);
+
     const levels = useMemo(() => {
         const options = (template?.attrs?.options ?? []) as PropertyFieldOption[];
         return optionsToLevels(options);
@@ -265,6 +311,11 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     // would only reach rows added later.
     const serverFieldPending = rulesEnabled && licensed && serverField === undefined;
 
+    // Until the listing answers, a Posts row added now would start from the
+    // default rules, and a post field the listing then finds would be saved
+    // with them over its own.
+    const postFieldPending = canEditPosts && !postListingSettled;
+
     const markDirty = useCallback(() => {
         setDirty(true);
         dispatch(setNavigationBlocked(true));
@@ -279,8 +330,15 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
 
     const handleChannelResourceChange = useCallback((next: ChannelResourceConfig | null) => {
         setChannelResource(next);
+        setChannelDirty(true);
+
+        // A post limit compares with the channel's value, so it goes with Channels.
+        if (!next && postRules.limit !== 'none') {
+            setPostRules({...postRules, limit: 'none'});
+            setPostRulesDirty(true);
+        }
         markDirty();
-    }, [markDirty]);
+    }, [markDirty, postRules]);
 
     // Removal is destructive on this page in a way it is not on the New attribute
     // page: there the resource has not been saved yet, here the field exists and its
@@ -302,11 +360,22 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             }
             setChannelField(null);
             setChannelResource(null);
+            setChannelDirty(false);
 
             // The report names the deleted field, so a re-added row would show it
             // and its Review channels would ask about a field that's gone.
             setLimitBreaches(null);
-            markClean();
+
+            // A post limit compares with the channel's value, so it goes with
+            // Channels, and the cleared limit still needs Save. Otherwise, posts
+            // added and not saved yet, or their edited rules, still need Save.
+            if (postRules.limit !== 'none') {
+                setPostRules({...postRules, limit: 'none'});
+                setPostRulesDirty(true);
+                markDirty();
+            } else if (!postPending && !postRulesDirty) {
+                markClean();
+            }
         } catch (error) {
             if (isMountedRef.current) {
                 setSaveFailed(true);
@@ -317,7 +386,70 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 setSaving(false);
             }
         }
-    }, [channelField, handleChannelResourceChange, markClean, promptRemove]);
+    }, [channelField, handleChannelResourceChange, markClean, markDirty, postPending, postRules, postRulesDirty, promptRemove]);
+
+    // Dropping an unsaved Posts row undoes the only change unless Channels was
+    // edited too, so the page goes back to clean.
+    const handlePostResourceChange = useCallback((applied: boolean) => {
+        setPostPending(applied);
+        if (!applied) {
+            setPostRules(DEFAULT_VALUE_RULES);
+            setPostRulesDirty(false);
+        }
+        if (applied || channelDirty) {
+            markDirty();
+        } else {
+            markClean();
+        }
+    }, [channelDirty, markClean, markDirty]);
+
+    // Same rule as the channel removal: a saved field is deleted after asking, an
+    // unsaved row just goes away.
+    const handlePostResourceRemove = useCallback(async () => {
+        if (!postField) {
+            handlePostResourceChange(false);
+            return;
+        }
+        if (!await promptPostRemove()) {
+            return;
+        }
+        setSaving(true);
+        setSaveFailed(false);
+        try {
+            await deleteLinkedAttributeField(POST_OBJECT_TYPE, postField.id);
+            if (!isMountedRef.current) {
+                return;
+            }
+            setPostField(null);
+            setPostPending(false);
+            setPostRules(DEFAULT_VALUE_RULES);
+            setPostRulesDirty(false);
+
+            // The removed field's edited rules were the only change unless
+            // Channels was edited too.
+            if (!channelDirty) {
+                markClean();
+            }
+        } catch (error) {
+            if (isMountedRef.current) {
+                setSaveFailed(true);
+                setServerErrorMessage((error as ClientError | undefined)?.message ?? null);
+            }
+        } finally {
+            if (isMountedRef.current) {
+                setSaving(false);
+            }
+        }
+    }, [channelDirty, handlePostResourceChange, markClean, postField, promptPostRemove]);
+
+    const handlePostRulesChange = useCallback((next: ValueRules) => {
+        setPostRules(next);
+        setPostRulesDirty(true);
+        markDirty();
+    }, [markDirty]);
+
+    const displayName = (template?.attrs?.display_name as string | undefined)?.trim() ||
+        formatPropertyFieldLabel(template?.name ?? formatMessage(messages.nameFallback));
 
     const canSave = dirty && !saving && !disabled;
 
@@ -328,8 +460,12 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
         setSaving(true);
         setSaveFailed(false);
         setLimitBreaches(null);
+
+        // The post field's rules are refused with the same error as the Channels
+        // limit, and the channels-above notice is only about the Channels limit.
+        let writingPost = false;
         try {
-            if (channelResource && channelField) {
+            if (channelResource && channelField && channelDirty) {
                 const patched = await Client4.patchPropertyField(
                     ACCESS_CONTROL_PROPERTY_GROUP,
                     CHANNEL_OBJECT_TYPE,
@@ -341,7 +477,8 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 }
                 setChannelField(patched);
                 setChannelResource(parseChannelFieldConfig(patched));
-            } else if (channelResource) {
+                setChannelDirty(false);
+            } else if (channelResource && !channelField) {
                 const created = await Client4.createPropertyField(
                     ACCESS_CONTROL_PROPERTY_GROUP,
                     CHANNEL_OBJECT_TYPE,
@@ -352,6 +489,41 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 }
                 setChannelField(created);
                 setChannelResource(parseChannelFieldConfig(created));
+                setChannelDirty(false);
+            }
+
+            writingPost = true;
+            if (postPending && !postField) {
+                const created = await createLinkedAttributeField(
+                    POST_OBJECT_TYPE,
+                    CLASSIFICATIONS_POST_FIELD_NAME,
+                    'rank',
+                    displayName,
+                    template.id,
+                    undefined,
+                    POST_VALUE_SETTER,
+                    rulesEnabled ? buildValueRulesPayload(postRules) : undefined,
+                );
+                if (!isMountedRef.current) {
+                    return;
+                }
+                setPostField(created);
+                setPostPending(false);
+                setPostRulesDirty(false);
+            } else if (postField && postRulesDirty && rulesEnabled) {
+                const patched = await patchLinkedAttributeField(
+                    POST_OBJECT_TYPE,
+                    postField.id,
+                    undefined,
+                    undefined,
+                    buildValueRulesPayload(postRules),
+                );
+                if (!isMountedRef.current) {
+                    return;
+                }
+                setPostField(patched);
+                setPostPending(false);
+                setPostRulesDirty(false);
             }
 
             if (!isMountedRef.current) {
@@ -360,7 +532,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             markClean();
         } catch (error) {
             let breaches: ChannelsAboveLevel | null = null;
-            if (rulesEnabled && channelResource && channelField && (error as ClientError | undefined)?.server_error_id === LIMIT_REFUSED_ERROR_ID) {
+            if (rulesEnabled && !writingPost && channelResource && channelField && (error as ClientError | undefined)?.server_error_id === LIMIT_REFUSED_ERROR_ID) {
                 breaches = await loadChannelsAboveLevel({
                     request: {field: {id: channelField.id, ...buildValueRulesPayload(channelResource.rules)}},
                     level: serverLevelName ?? '',
@@ -387,10 +559,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 setSaving(false);
             }
         }
-    }, [canSave, channelField, channelResource, formatMessage, levels, markClean, rulesEnabled, serverLevelName, template]);
-
-    const displayName = (template?.attrs?.display_name as string | undefined)?.trim() ||
-        formatPropertyFieldLabel(template?.name ?? formatMessage(messages.nameFallback));
+    }, [canSave, channelDirty, channelField, channelResource, displayName, formatMessage, levels, markClean, postField, postPending, postRules, postRulesDirty, rulesEnabled, serverLevelName, template]);
 
     return (
         <div
@@ -590,10 +759,16 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                                 onChannelResourceChange={handleChannelResourceChange}
                                 onChannelResourceRemove={handleChannelResourceRemove}
                                 disabled={saving || disabled}
-                                addDisabled={serverFieldPending}
+                                addDisabled={serverFieldPending || postFieldPending}
                                 channelFieldId={channelField?.id}
                                 attributeDisplayName={displayName}
                                 channelFieldUpdateAt={channelField?.update_at}
+                                addableTypes={canEditPosts ? ['channel', 'post'] : ['channel']}
+                                postResource={canEditPosts && postApplied}
+                                onPostResourceChange={handlePostResourceChange}
+                                onPostResourceRemove={handlePostResourceRemove}
+                                postRules={postRules}
+                                onPostRulesChange={handlePostRulesChange}
                                 newChannelResource={newChannelResource}
                                 serverField={Boolean(serverField)}
                                 serverLevelName={serverLevelName}
@@ -689,8 +864,8 @@ const messages = defineMessages({
         defaultMessage: 'Something went wrong while saving. Please try again.',
     },
     valueRulesRefused: {
-        id: 'admin.global_attributes.attribute_details.save_error.value_rules_refused',
-        defaultMessage: 'The Limit or Changing the value setting couldn\'t be saved. Please check the settings and try again.',
+        id: 'admin.global_attributes.attribute_details.save_error.value_rules_refused_lower_first',
+        defaultMessage: 'The Limit or Changing the value setting couldn\'t be saved. Lower the channels or posts above the limit first.',
     },
     save: {id: 'admin.global_attributes.classification.save', defaultMessage: 'Save'},
     cancel: {id: 'admin.global_attributes.classification.cancel', defaultMessage: 'Cancel'},

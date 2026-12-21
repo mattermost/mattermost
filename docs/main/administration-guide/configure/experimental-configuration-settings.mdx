@@ -819,10 +819,16 @@ From Mattermost v10.10, when this [experimental](/administration-guide/manage/fe
 </colgroup>
 <tbody>
 <tr>
-<td>This feature's <code>config.json</code> setting is <code>"ExperimentalEnableChannelCategorySorting": false</code> with options <code>true</code> and <code>false</code>.</td>
+<td>This feature's <code>config.json</code> setting is <code>"ExperimentalChannelCategorySorting": false</code> with options <code>true</code> and <code>false</code>.</td>
 </tr>
 </tbody>
 </table>
+
+<Note>
+
+From Mattermost v11.8, channel category sorting is generally available and enabled by default. Configure it from **System Console \> Site Configuration \> Users and Teams** using the [Channel category sorting](/administration-guide/configure/site-configuration-settings#channel-category-sorting) setting (`TeamSettings.EnableChannelCategorySorting`). This experimental setting no longer has any effect.
+
+</Note>
 
 ### Strict CSRF token enforcement
 

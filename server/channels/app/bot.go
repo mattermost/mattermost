@@ -656,6 +656,7 @@ func (a *App) getDisableBotSysadminMessage(user *model.User, userBots model.BotL
 		map[string]any{
 			"UserName":           user.Username,
 			"NumBots":            len(userBots),
+			"Count":              len(userBots),
 			"BotNames":           botList,
 			"disableBotsSetting": disableBotsSetting,
 			"printAllBots":       printAllBots,
@@ -696,7 +697,7 @@ func (a *App) ConvertUserToBot(rctx request.CTX, user *model.User) (*model.Bot, 
 		return nil, model.NewAppError("CreateBot", "app.bot.createbot.internal_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	if err := a.RevokeAllSessions(rctx, user.Id); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 	a.InvalidateCacheForUser(user.Id)
 

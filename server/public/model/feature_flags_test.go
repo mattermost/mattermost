@@ -90,8 +90,8 @@ func TestFeatureFlagsSetDefaults_PostAttributes(t *testing.T) {
 	var flags FeatureFlags
 	flags.SetDefaults()
 
-	require.False(t, flags.PostAttributes, "PostAttributes should default to false")
-	require.Equal(t, "false", flags.ToMap()["PostAttributes"])
+	require.True(t, flags.PostAttributes, "PostAttributes should default to true")
+	require.Equal(t, "true", flags.ToMap()["PostAttributes"])
 }
 
 func TestFeatureFlagsSetDefaults_PropertyFieldRank(t *testing.T) {

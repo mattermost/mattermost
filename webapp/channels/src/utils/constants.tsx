@@ -217,6 +217,7 @@ export const suitePluginIds = {
 
     apps: 'com.mattermost.apps',
     calls: 'com.mattermost.calls',
+    callsV2: 'com.mattermost.calls_v2',
     nps: 'com.mattermost.nps',
     channelExport: 'com.mattermost.plugin-channel-export',
 };
@@ -498,6 +499,7 @@ export const ModalIdentifiers = {
     SESSION_ATTRIBUTE_DISABLE: 'session_attribute_disable',
     BOARD_ATTRIBUTE_FIELD_DELETE: 'board_attribute_field_delete',
     CHANNEL_RESOURCE_REMOVE: 'channel_resource_remove',
+    POST_RESOURCE_REMOVE: 'post_resource_remove',
     GLOBAL_ATTRIBUTE_FIELD_DELETE: 'global_attribute_field_delete',
     GRAPH_NODE_DELETE: 'graph_node_delete',
     GRAPH_GRANT_CONFIRM: 'graph_grant_confirm',
@@ -1982,6 +1984,7 @@ export const Constants = {
         stylus: {name: 'Stylus', extensions: ['styl'], aliases: ['styl']},
         swift: {name: 'Swift', extensions: ['swift']},
         text: {name: 'Text', extensions: ['txt', 'log'], aliases: ['txt']},
+        toml: {name: 'TOML', extensions: ['toml']},
         typescript: {name: 'TypeScript', extensions: ['ts', 'tsx'], aliases: ['ts', 'tsx']},
         vbnet: {name: 'VB.Net', extensions: ['vbnet', 'vb', 'bas'], aliases: ['vb', 'visualbasic']},
         vbscript: {name: 'VBScript', extensions: ['vbs'], aliases: ['vbs']},
