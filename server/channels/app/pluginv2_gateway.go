@@ -9,15 +9,23 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net"
+	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
 // PluginV2GatewayBackend adapts Mattermost Core (*App) to the Plugin v2 Gateway
@@ -67,13 +75,159 @@ func (a *App) PluginV2GatewayHandler(scoped *contract.ScopedGateway, kv contract
 	return gateway.NewV2Dispatcher(NewPluginV2GatewayBackend(a, scoped, kv, leases))
 }
 
+func (a *App) PluginV2LegacyAPIHandler() gateway.LegacyAPIHandler {
+	var dispatchers sync.Map
+	return func(ctx context.Context, pluginID, method string, payload []byte) ([]byte, error) {
+		if fn, ok := dispatchers.Load(pluginID); ok {
+			return fn.(plugin.LegacyCallFunc)(ctx, method, payload)
+		}
+		api := NewPluginAPI(a, request.EmptyContext(a.Log()), &model.Manifest{Id: pluginID})
+		created := plugin.NewLegacyAPIDispatcher(api)
+		actual, _ := dispatchers.LoadOrStore(pluginID, created)
+		return actual.(plugin.LegacyCallFunc)(ctx, method, payload)
+	}
+}
+
 // NewPluginV2GatewayServer constructs a gateway.Server with ServerConfig.V2Handler wired to
 // this App's production V2CoreBackend and V2PropertyBackend (unless cfg.V2Handler is already set).
 func (a *App) NewPluginV2GatewayServer(cfg gateway.ServerConfig, kv contract.DurableKVService, leases *contract.LeaseService) *gateway.Server {
 	if cfg.V2Handler == nil {
 		cfg.V2Handler = a.PluginV2GatewayHandler(cfg.ScopedGateway, kv, leases)
 	}
+	if cfg.LegacyHandler == nil {
+		cfg.LegacyHandler = a.PluginV2LegacyAPIHandler()
+	}
 	return gateway.NewServer(cfg)
+}
+
+type registryConsentStore struct {
+	reg registry.PluginRegistry
+}
+
+func (s *registryConsentStore) Approve(_ gateway.ConsentRecord) error { return nil }
+func (s *registryConsentStore) Revoke(_ string) error                { return nil }
+
+func (s *registryConsentStore) Check(pluginID string, needsSharedDB bool) error {
+	entry, ok := s.reg.Get(pluginID)
+	if !ok || !entry.ConsentApproved {
+		return gateway.ErrConsentRequired
+	}
+	if needsSharedDB && !entry.LegacySharedDBOptIn {
+		return gateway.ErrSharedDBConsentRequired
+	}
+	return nil
+}
+
+func (s *Server) PluginV2Registry() registry.PluginRegistry {
+	return s.pluginV2Registry
+}
+
+func (s *Server) startPluginV2Gateway() error {
+	if s.platform == nil || s.platform.Config() == nil || !s.platform.Config().FeatureFlags.PluginV2Gateway {
+		return nil
+	}
+
+	cfg := s.platform.Config()
+	addr := strings.TrimSpace(model.SafeDereference(cfg.PluginSettings.PluginV2GatewayListenAddress))
+	if addr == "" {
+		addr = model.PluginSettingsDefaultV2GatewayListenAddress
+	}
+	tlsDir := strings.TrimSpace(model.SafeDereference(cfg.PluginSettings.PluginV2GatewayTLSDir))
+	if tlsDir == "" {
+		return errors.New("PluginSettings.PluginV2GatewayTLSDir is required when FeatureFlags.PluginV2Gateway is enabled")
+	}
+
+	var reg registry.PluginRegistry
+	var regCloser io.Closer
+	if registryPath := strings.TrimSpace(model.SafeDereference(cfg.PluginSettings.PluginV2RegistryPath)); registryPath != "" {
+		staticReg, err := registry.NewStaticYAMLRegistry(registryPath)
+		if err != nil {
+			return fmt.Errorf("load plugin v2 registry: %w", err)
+		}
+		reg = staticReg
+		regCloser = staticReg
+	} else {
+		reg = registry.NewOperatorRegistry()
+	}
+
+	reloader, err := mtls.NewCertReloader(tlsDir)
+	if err != nil {
+		if regCloser != nil {
+			_ = regCloser.Close()
+		}
+		return fmt.Errorf("init plugin v2 gateway tls: %w", err)
+	}
+
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		_ = reloader.Close()
+		if regCloser != nil {
+			_ = regCloser.Close()
+		}
+		return fmt.Errorf("listen plugin v2 gateway on %q: %w", addr, err)
+	}
+
+	leases := contract.NewLeaseService()
+	kv := contract.NewMemoryDurableKVService()
+	scoped := contract.NewScopedGateway(nil, nil, nil, leases)
+	gwHandler := New(ServerConnector(s.Channels())).NewPluginV2GatewayServer(gateway.ServerConfig{
+		Registry:      reg,
+		Consent:       &registryConsentStore{reg: reg},
+		ScopedGateway: scoped,
+	}, kv, leases)
+
+	srv := &http.Server{
+		Handler:           gwHandler,
+		TLSConfig:         reloader.ServerTLSConfig(),
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       90 * time.Second,
+		ErrorLog:          s.Log().With(mlog.String("source", "pluginv2_gateway")).StdLogger(mlog.LvlError),
+	}
+
+	done := make(chan struct{})
+	s.PluginV2GatewayListenAddr = ln.Addr().(*net.TCPAddr)
+	s.pluginV2GatewayServer = srv
+	s.pluginV2GatewayDidFinishListen = done
+	s.pluginV2CertReloader = reloader
+	s.pluginV2Registry = reg
+	s.pluginV2RegistryCloser = regCloser
+
+	s.Log().Info("Plugin v2 gateway is listening", mlog.String("address", ln.Addr().String()))
+
+	go func() {
+		defer close(done)
+		if serveErr := srv.ServeTLS(ln, "", ""); serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+			s.Log().Error("Error serving plugin v2 gateway", mlog.Err(serveErr))
+		}
+	}()
+
+	return nil
+}
+
+func (s *Server) stopPluginV2Gateway() {
+	if s.pluginV2GatewayServer != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), TimeToWaitForConnectionsToCloseOnServerShutdown)
+		defer cancel()
+		if err := s.pluginV2GatewayServer.Shutdown(ctx); err != nil {
+			s.Log().Warn("Unable to shutdown plugin v2 gateway", mlog.Err(err))
+		}
+		if s.pluginV2GatewayDidFinishListen != nil {
+			<-s.pluginV2GatewayDidFinishListen
+		}
+		_ = s.pluginV2GatewayServer.Close()
+		s.pluginV2GatewayServer = nil
+		s.pluginV2GatewayDidFinishListen = nil
+	}
+	if s.pluginV2CertReloader != nil {
+		_ = s.pluginV2CertReloader.Close()
+		s.pluginV2CertReloader = nil
+	}
+	if s.pluginV2RegistryCloser != nil {
+		_ = s.pluginV2RegistryCloser.Close()
+		s.pluginV2RegistryCloser = nil
+	}
+	s.pluginV2Registry = nil
+	s.PluginV2GatewayListenAddr = nil
 }
 
 func (b *PluginV2GatewayBackend) apiFor(pluginID string) *PluginAPI {

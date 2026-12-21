@@ -9,6 +9,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -76,6 +77,8 @@ import (
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/platform/services/awsmeter"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 	"github.com/mattermost/mattermost/server/v8/platform/services/remotecluster"
 	"github.com/mattermost/mattermost/server/v8/platform/services/sharedchannel"
 	"github.com/mattermost/mattermost/server/v8/platform/services/telemetry"
@@ -104,15 +107,21 @@ type Server struct {
 	// from RootRouter only if the SiteURL contains a /subpath.
 	Router *mux.Router
 
-	Server          *http.Server
-	ListenAddr      *net.TCPAddr
-	ProbeListenAddr *net.TCPAddr
-	RateLimiter     *RateLimiter
+	Server                    *http.Server
+	ListenAddr                *net.TCPAddr
+	ProbeListenAddr           *net.TCPAddr
+	PluginV2GatewayListenAddr *net.TCPAddr
+	RateLimiter               *RateLimiter
 
-	localModeServer      *http.Server
-	probeListenAddr      string
-	probeServer          *http.Server
-	probeDidFinishListen chan struct{}
+	localModeServer                *http.Server
+	probeListenAddr                string
+	probeServer                    *http.Server
+	probeDidFinishListen           chan struct{}
+	pluginV2GatewayServer          *http.Server
+	pluginV2GatewayDidFinishListen chan struct{}
+	pluginV2CertReloader           *mtls.CertReloader
+	pluginV2Registry               registry.PluginRegistry
+	pluginV2RegistryCloser         io.Closer
 
 	didFinishListen chan struct{}
 
@@ -1057,6 +1066,7 @@ func (s *Server) Shutdown() {
 	s.StopHTTPServer()
 	s.stopProbeServer()
 	s.stopLocalModeServer()
+	s.stopPluginV2Gateway()
 	if s.dbReadiness != nil {
 		s.dbReadiness.Stop()
 	}
@@ -1289,6 +1299,10 @@ func (s *Server) Start() error {
 	// This needs to happen before because channels is dependent on the HTTP server.
 	if err := s.Channels().Start(); err != nil {
 		return errors.Wrap(err, "Unable to start channels")
+	}
+
+	if err := s.startPluginV2Gateway(); err != nil {
+		return errors.Wrap(err, "Unable to start plugin v2 gateway")
 	}
 
 	if s.joinCluster && s.platform.Cluster() != nil {

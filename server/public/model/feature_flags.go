@@ -243,6 +243,8 @@ type FeatureFlags struct {
 	// When on, a request whose Content-Type header exceeds 8 KiB is rejected with
 	// 431 before any handler parses it.
 	ContentTypeHeaderLimit bool
+
+	PluginV2Gateway bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -334,6 +336,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.WebSocketFrameLimits = true
 
 	f.ContentTypeHeaderLimit = true
+
+	f.PluginV2Gateway = false
 }
 
 // isValid rejects feature flag combinations that are no longer supported.
