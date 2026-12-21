@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"strings"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -81,6 +82,23 @@ var pluginHandoffInterstitialTmpl = template.Must(template.New("plugin_auth_hand
   button:hover {
     background-color: #1648b3;
   }
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  input[type="text"] {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px 12px;
+    margin-bottom: 16px;
+    font-size: 16px;
+    letter-spacing: 2px;
+    border: 1px solid #c7cad1;
+    border-radius: 4px;
+  }
 </style>
 </head>
 <body>
@@ -91,6 +109,8 @@ var pluginHandoffInterstitialTmpl = template.Must(template.New("plugin_auth_hand
     <form method="POST" action="{{.ActionPath}}">
       <input type="hidden" name="token" value="{{.Token}}">
       <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <label for="code">{{.CodeLabel}}</label>
+      <input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus>
       <button type="submit">{{.ButtonLabel}}</button>
     </form>
   </main>
@@ -384,6 +404,7 @@ func getPluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request) {
 		ActionPath  string
 		Token       string
 		CSRFToken   string
+		CodeLabel   string
 		ButtonLabel string
 	}{
 		Title: c.AppContext.T("web.plugin_auth_handoff.title"),
@@ -396,6 +417,7 @@ func getPluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request) {
 		ActionPath:  pluginHandoffActionPath(c.App.Config()),
 		Token:       tokenStr,
 		CSRFToken:   csrfToken,
+		CodeLabel:   c.AppContext.T("web.plugin_auth_handoff.code_label"),
 		ButtonLabel: c.AppContext.T("web.plugin_auth_handoff.continue_button"),
 	})
 	if err != nil {
@@ -579,6 +601,21 @@ func consumePluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request
 
 		w.Header().Set("Cache-Control", "no-store")
 		http.Redirect(w, r, extra.TargetPath, http.StatusSeeOther)
+		return
+	}
+
+	// The token is already consumed here, so each handoff allows a single code attempt.
+	formCode := strings.TrimSpace(r.FormValue("code"))
+	if extra.Code == "" || subtle.ConstantTimeCompare([]byte(formCode), []byte(extra.Code)) != 1 {
+		auditRec.AddMeta("outcome", "code_mismatch")
+		auditRec.AddErrorCode(http.StatusForbidden)
+		renderPluginHandoffError(
+			c,
+			w,
+			http.StatusForbidden,
+			c.AppContext.T("web.plugin_auth_handoff.code_mismatch.title"),
+			c.AppContext.T("web.plugin_auth_handoff.code_mismatch.message"),
+		)
 		return
 	}
 

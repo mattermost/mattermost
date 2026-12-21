@@ -30,6 +30,7 @@ type pluginAuthHandoffRequest struct {
 
 type pluginAuthHandoffResponse struct {
 	Token string `json:"token"`
+	Code  string `json:"code"`
 }
 
 func (api *API) InitPluginAuthHandoff() {
@@ -139,7 +140,7 @@ func makeCreatePluginAuthHandoffHandler(rateLimiter *throttled.GCRARateLimiterCt
 		c.LogAudit("target_path=" + auditTargetPath)
 
 		w.Header().Set("Cache-Control", "no-store")
-		if err := json.NewEncoder(w).Encode(pluginAuthHandoffResponse{Token: token.Token}); err != nil {
+		if err := json.NewEncoder(w).Encode(pluginAuthHandoffResponse{Token: token.Token, Code: app.PluginAuthHandoffTokenCode(token)}); err != nil {
 			c.Logger.Warn("Error while writing plugin auth handoff response", mlog.Err(err))
 		}
 	}

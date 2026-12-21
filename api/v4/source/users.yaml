@@ -121,6 +121,12 @@
                   token:
                     type: string
                     description: Short-lived single-use handoff token.
+                  code:
+                    type: string
+                    description: >
+                      Six-digit confirmation code to show to the user in Mattermost Desktop.
+                      The user must enter it on the browser confirmation page before a new
+                      browser session is created.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":

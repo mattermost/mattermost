@@ -21103,6 +21103,21 @@
     "description": "API error when the user record tied to an incoming webhook cannot be found; {{.user}} is a user ID."
   },
   {
+    "id": "web.plugin_auth_handoff.code_label",
+    "translation": "Enter the code shown in Mattermost Desktop",
+    "description": "Label of the confirmation code field on the browser interstitial for desktop-to-browser plugin auth handoff."
+  },
+  {
+    "id": "web.plugin_auth_handoff.code_mismatch.message",
+    "translation": "The code you entered does not match the one shown in Mattermost Desktop. Return to Mattermost Desktop and try again.",
+    "description": "Error body shown on the plugin auth handoff browser page when the entered confirmation code is missing or incorrect."
+  },
+  {
+    "id": "web.plugin_auth_handoff.code_mismatch.title",
+    "translation": "Incorrect code",
+    "description": "Heading of the plugin auth handoff browser error page when the entered confirmation code is missing or incorrect."
+  },
+  {
     "id": "web.plugin_auth_handoff.continue_button",
     "translation": "Continue",
     "description": "Submit button label on the browser confirmation interstitial for desktop-to-browser plugin auth handoff."

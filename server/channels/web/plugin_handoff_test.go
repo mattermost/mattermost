@@ -22,6 +22,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/config"
 )
 
@@ -131,6 +132,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 		form := url.Values{
 			"token":      {token.Token},
 			"csrf_token": {csrfCookie.Value},
+			"code":       {app.PluginAuthHandoffTokenCode(token)},
 		}
 		cPost := newPluginHandoffContext(t, th, nil, "/auth/plugin_handoff")
 		recPost := httptest.NewRecorder()
@@ -218,7 +220,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 		assert.NotEqual(t, cookieA.Name, cookieB.Name)
 
 		// Confirm A while browser holds both cookies; A succeeds and clears only A's cookie.
-		formA := url.Values{"token": {tokenA.Token}, "csrf_token": {cookieA.Value}}
+		formA := url.Values{"token": {tokenA.Token}, "csrf_token": {cookieA.Value}, "code": {app.PluginAuthHandoffTokenCode(tokenA)}}
 		reqPostA := httptest.NewRequest(http.MethodPost, testSiteURL+"/auth/plugin_handoff", strings.NewReader(formA.Encode()))
 		reqPostA.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		reqPostA.AddCookie(cookieA)
@@ -230,7 +232,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 		assert.Nil(t, extractCookie(recPostA.Result().Cookies(), cookieB.Name), "confirming A must not clear B's CSRF cookie")
 
 		// Confirm B afterwards; B also succeeds.
-		formB := url.Values{"token": {tokenB.Token}, "csrf_token": {cookieB.Value}}
+		formB := url.Values{"token": {tokenB.Token}, "csrf_token": {cookieB.Value}, "code": {app.PluginAuthHandoffTokenCode(tokenB)}}
 		reqPostB := httptest.NewRequest(http.MethodPost, testSiteURL+"/auth/plugin_handoff", strings.NewReader(formB.Encode()))
 		reqPostB.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		reqPostB.AddCookie(cookieB)
@@ -328,7 +330,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 		for range workers {
 			wg.Go(func() {
 				<-start
-				form := url.Values{"token": {token.Token}, "csrf_token": {csrfVal}}
+				form := url.Values{"token": {token.Token}, "csrf_token": {csrfVal}, "code": {app.PluginAuthHandoffTokenCode(token)}}
 				c := newPluginHandoffContext(t, th, nil, "/auth/plugin_handoff")
 				rec := httptest.NewRecorder()
 				req := httptest.NewRequest(http.MethodPost, testSiteURL+"/auth/plugin_handoff", strings.NewReader(form.Encode()))
@@ -465,7 +467,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 		require.NotNil(t, csrfCookie)
 
 		// POST via RootRouter
-		form := url.Values{"token": {token.Token}, "csrf_token": {csrfCookie.Value}}
+		form := url.Values{"token": {token.Token}, "csrf_token": {csrfCookie.Value}, "code": {app.PluginAuthHandoffTokenCode(token)}}
 		recPost := httptest.NewRecorder()
 		reqPost := httptest.NewRequest(http.MethodPost, "/auth/plugin_handoff", strings.NewReader(form.Encode()))
 		reqPost.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -474,5 +476,90 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 		require.Equal(t, http.StatusSeeOther, recPost.Code)
 		assert.Equal(t, targetPath, recPost.Header().Get("Location"))
 		require.NotNil(t, extractCookie(recPost.Result().Cookies(), model.SessionCookieToken))
+	})
+}
+
+func TestPluginAuthHandoffRequiresDesktopCode(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	confirm := func(t *testing.T, token string, code *string) *httptest.ResponseRecorder {
+		t.Helper()
+		recGet := httptest.NewRecorder()
+		reqGet := httptest.NewRequest(http.MethodGet, "/auth/plugin_handoff?token="+token, nil)
+		th.App.Srv().RootRouter.ServeHTTP(recGet, reqGet)
+		require.Equal(t, http.StatusOK, recGet.Code)
+		assert.Contains(t, recGet.Body.String(), `name="code"`)
+
+		csrfCookie := extractCookie(recGet.Result().Cookies(), pluginHandoffCSRFCookieName(token))
+		require.NotNil(t, csrfCookie)
+		matches := hiddenCSRFPattern.FindStringSubmatch(recGet.Body.String())
+		require.Len(t, matches, 2)
+
+		form := url.Values{"token": {token}, "csrf_token": {matches[1]}}
+		if code != nil {
+			form.Set("code", *code)
+		}
+		recPost := httptest.NewRecorder()
+		reqPost := httptest.NewRequest(http.MethodPost, "/auth/plugin_handoff", strings.NewReader(form.Encode()))
+		reqPost.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		reqPost.AddCookie(csrfCookie)
+		th.App.Srv().RootRouter.ServeHTTP(recPost, reqPost)
+		return recPost
+	}
+
+	targetPath := "/plugins/com.github.manland.mattermost-plugin-github/oauth/connect"
+
+	t.Run("confirming without the Desktop code does not create a session", func(t *testing.T) {
+		token, _, appErr := th.App.CreatePluginAuthHandoffToken(th.Context, th.BasicUser, targetPath)
+		require.NoError(t, appErr)
+
+		recPost := confirm(t, token.Token, nil)
+
+		assert.Nil(t, extractCookie(recPost.Result().Cookies(), model.SessionCookieToken), "got %d, Location %q", recPost.Code, recPost.Header().Get("Location"))
+		assert.Equal(t, http.StatusForbidden, recPost.Code)
+	})
+
+	t.Run("confirming with a different code does not create a session and uses up the link", func(t *testing.T) {
+		token, _, appErr := th.App.CreatePluginAuthHandoffToken(th.Context, th.BasicUser, targetPath)
+		require.NoError(t, appErr)
+
+		wrong := "000000"
+		if app.PluginAuthHandoffTokenCode(token) == wrong {
+			wrong = "111111"
+		}
+		recPost := confirm(t, token.Token, &wrong)
+
+		assert.Equal(t, http.StatusForbidden, recPost.Code)
+		assert.Nil(t, extractCookie(recPost.Result().Cookies(), model.SessionCookieToken))
+		_, storeErr := th.App.Srv().Store().Token().GetByToken(token.Token)
+		assert.Error(t, storeErr)
+	})
+
+	t.Run("confirming with the Desktop code creates a session and redirects", func(t *testing.T) {
+		token, _, appErr := th.App.CreatePluginAuthHandoffToken(th.Context, th.BasicUser, targetPath)
+		require.NoError(t, appErr)
+
+		code := app.PluginAuthHandoffTokenCode(token)
+		require.Len(t, code, 6)
+		recPost := confirm(t, token.Token, &code)
+
+		require.Equal(t, http.StatusSeeOther, recPost.Code)
+		assert.Equal(t, targetPath, recPost.Header().Get("Location"))
+		require.NotNil(t, extractCookie(recPost.Result().Cookies(), model.SessionCookieToken))
+	})
+
+	t.Run("browser already signed in as the token owner is redirected without a code", func(t *testing.T) {
+		sess, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id, Roles: th.BasicUser.GetRawRoles()})
+		require.Nil(t, appErr)
+
+		token, _, tErr := th.App.CreatePluginAuthHandoffToken(th.Context, th.BasicUser, "/plugins/routerplugin/oauth/start")
+		require.NoError(t, tErr)
+
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/auth/plugin_handoff?token="+token.Token, nil)
+		req.AddCookie(&http.Cookie{Name: model.SessionCookieToken, Value: sess.Token})
+		th.App.Srv().RootRouter.ServeHTTP(rec, req)
+		assert.Equal(t, http.StatusFound, rec.Code)
+		assert.Equal(t, "/plugins/routerplugin/oauth/start", rec.Header().Get("Location"))
 	})
 }

@@ -105,6 +105,7 @@ func TestCreatePluginAuthHandoff(t *testing.T) {
 		var payload pluginAuthHandoffResponse
 		require.NoError(t, json.Unmarshal(raw, &payload))
 		assert.Len(t, payload.Token, model.TokenSize)
+		assert.Len(t, payload.Code, 6)
 
 		// Verify audit record was emitted with actor, success, path-only target_path,
 		// and NEVER the token or query parameters.

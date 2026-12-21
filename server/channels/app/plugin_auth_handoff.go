@@ -4,7 +4,10 @@
 package app
 
 import (
+	"crypto/rand"
 	"encoding/json"
+	"fmt"
+	"math/big"
 	"net/http"
 	"net/url"
 	"path"
@@ -29,6 +32,29 @@ const (
 type PluginAuthHandoffTokenExtra struct {
 	UserID     string `json:"user_id"`
 	TargetPath string `json:"target_path"`
+	Code       string `json:"code"`
+}
+
+// newPluginAuthHandoffCode returns the short numeric code the user copies from
+// Desktop into the browser confirmation page.
+func newPluginAuthHandoffCode() (string, error) {
+	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%06d", n.Int64()), nil
+}
+
+// PluginAuthHandoffTokenCode returns the confirmation code stored with a handoff token.
+func PluginAuthHandoffTokenCode(token *model.Token) string {
+	if token == nil {
+		return ""
+	}
+	var extra PluginAuthHandoffTokenExtra
+	if err := json.Unmarshal([]byte(token.Extra), &extra); err != nil {
+		return ""
+	}
+	return extra.Code
 }
 
 func containsControlChar(s string) bool {
@@ -235,9 +261,15 @@ func (a *App) CreatePluginAuthHandoffToken(rctx request.CTX, user *model.User, t
 		return nil, "", err
 	}
 
+	code, codeErr := newPluginAuthHandoffCode()
+	if codeErr != nil {
+		return nil, "", model.NewAppError("CreatePluginAuthHandoffToken", "app.plugin_auth_handoff.create_token.app_error", nil, "", http.StatusInternalServerError).Wrap(codeErr)
+	}
+
 	extraBytes, marshalErr := json.Marshal(PluginAuthHandoffTokenExtra{
 		UserID:     user.Id,
 		TargetPath: normalizedPath,
+		Code:       code,
 	})
 	if marshalErr != nil {
 		return nil, "", model.NewAppError("CreatePluginAuthHandoffToken", "app.plugin_auth_handoff.create_token.app_error", nil, "", http.StatusInternalServerError).Wrap(marshalErr)
