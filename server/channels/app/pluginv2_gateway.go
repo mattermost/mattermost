@@ -838,10 +838,9 @@ func (b *PluginV2GatewayBackend) GetPostsForChannel(_ context.Context, pluginID 
 	return modelPostListToV2(pl), nil
 }
 
-// GetFile enforces verified Core-signed actor-token authorization (never trusting plugin-supplied
-// req.UserID) before returning file content. Fails closed with 403 when the actor token is absent,
-// invalid, mismatched, or lacks channel read permission.
-func (b *PluginV2GatewayBackend) GetFile(ctx context.Context, pluginID string, req *gateway.V2GetFileRequest) (*gateway.V2GetFileResponse, error) {
+// GetFileStream enforces verified Core-signed actor-token authorization and returns a
+// streaming io.ReadCloser directly from Core's filestore without buffering the full file in RAM.
+func (b *PluginV2GatewayBackend) GetFileStream(ctx context.Context, pluginID string, req *gateway.V2GetFileRequest) (io.ReadCloser, error) {
 	claims, err := b.verifiedActorClaims(ctx, pluginID)
 	if err != nil {
 		return nil, err
@@ -862,9 +861,25 @@ func (b *PluginV2GatewayBackend) GetFile(ctx context.Context, pluginID string, r
 	if fi.ChannelId == "" || !api.HasPermissionToChannel(actingUserID, fi.ChannelId, model.PermissionReadChannel) {
 		return nil, fmt.Errorf("%w: actor %q lacks read access to file %q", contract.ErrScopeDenied, actingUserID, req.FileID)
 	}
-	data, appErr := api.GetFile(req.FileID)
+	rc, appErr := b.app.FileReader(fi.Path)
 	if appErr != nil {
 		return nil, appErr
+	}
+	return rc, nil
+}
+
+// GetFile enforces verified Core-signed actor-token authorization (never trusting plugin-supplied
+// req.UserID) before returning file content. Fails closed with 403 when the actor token is absent,
+// invalid, mismatched, or lacks channel read permission.
+func (b *PluginV2GatewayBackend) GetFile(ctx context.Context, pluginID string, req *gateway.V2GetFileRequest) (*gateway.V2GetFileResponse, error) {
+	rc, err := b.GetFileStream(ctx, pluginID, req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rc.Close() }()
+	data, err := io.ReadAll(rc)
+	if err != nil {
+		return nil, err
 	}
 	return &gateway.V2GetFileResponse{Data: data}, nil
 }
@@ -1479,11 +1494,30 @@ func (b *PluginV2GatewayBackend) FilesWritePrefix(_ context.Context, pluginID st
 	}, nil
 }
 
-// FilesReadContent performs a privileged file read for plugins granted files:read_all_bypass_membership.
-func (b *PluginV2GatewayBackend) FilesReadContent(_ context.Context, pluginID string, req *gateway.V2FilesReadContentRequest) (*gateway.V2FilesReadContentResponse, error) {
-	data, appErr := b.apiFor(pluginID).GetFile(req.FileID)
+// FilesReadContentStream opens a direct filestore io.ReadCloser for plugins granted
+// files:read_all_bypass_membership, avoiding full-file buffering in Core.
+func (b *PluginV2GatewayBackend) FilesReadContentStream(_ context.Context, pluginID string, req *gateway.V2FilesReadContentRequest) (io.ReadCloser, error) {
+	fi, appErr := b.apiFor(pluginID).GetFileInfo(req.FileID)
 	if appErr != nil {
 		return nil, appErr
+	}
+	rc, appErr := b.app.FileReader(fi.Path)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return rc, nil
+}
+
+// FilesReadContent performs a privileged file read for plugins granted files:read_all_bypass_membership.
+func (b *PluginV2GatewayBackend) FilesReadContent(ctx context.Context, pluginID string, req *gateway.V2FilesReadContentRequest) (*gateway.V2FilesReadContentResponse, error) {
+	rc, err := b.FilesReadContentStream(ctx, pluginID, req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rc.Close() }()
+	data, err := io.ReadAll(rc)
+	if err != nil {
+		return nil, err
 	}
 	return &gateway.V2FilesReadContentResponse{Data: data}, nil
 }

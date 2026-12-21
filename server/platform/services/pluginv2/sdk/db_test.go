@@ -179,3 +179,41 @@ func TestStableDB_SinglePoolHandle_PreservesInFlightQueriesAcrossRotation(t *tes
 		require.Equal(t, "dsn://slot-b", got)
 	}
 }
+
+func TestStableDB_PoolDivisorEnv(t *testing.T) {
+	registerRotatingTestDriver()
+
+	tests := []struct {
+		name        string
+		divisor     string
+		connLimit   string
+		wantMaxOpen int
+		wantMaxIdle int
+	}{
+		{"UnsetUsesDefault", "", "", defaultMaxOpenConns, defaultMaxIdleConns},
+		{"InvalidDivisorUsesDefault", "not-a-number", "", defaultMaxOpenConns, defaultMaxIdleConns},
+		{"ZeroDivisorUsesDefault", "0", "", defaultMaxOpenConns, defaultMaxIdleConns},
+		{"Divisor2WithDefaultAggregate", "2", "", 8, 4},
+		{"Divisor4WithDefaultAggregate", "4", "", 4, 2},
+		{"Divisor32ClampsTo1", "32", "", 1, 1},
+		{"CustomAggregateWithDivisor4", "4", "40", 10, 5},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(EnvPluginPoolDivisor, tc.divisor)
+			t.Setenv(EnvPluginDBConnLimit, tc.connLimit)
+
+			maxOpen, maxIdle := resolveDefaultPoolLimits()
+			require.Equal(t, tc.wantMaxOpen, maxOpen)
+			require.Equal(t, tc.wantMaxIdle, maxIdle)
+
+			dsnFile := filepath.Join(t.TempDir(), "plugin.dsn")
+			require.NoError(t, WriteDSNFile0600(dsnFile, "dsn://pool-test"))
+			sdb, err := OpenStableDB("sdk_rotating_test", dsnFile, "isolated")
+			require.NoError(t, err)
+			defer func() { _ = sdb.Close() }()
+			require.Equal(t, tc.wantMaxOpen, sdb.Primary().Stats().MaxOpenConnections)
+		})
+	}
+}

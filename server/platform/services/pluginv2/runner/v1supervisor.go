@@ -46,7 +46,8 @@ type V1SupervisorConfig struct {
 	// opened via sdk.OpenStableDB inside plugin-runner and never exposed to the v1 child.
 	DSNFile string
 
-	// DBTier selects the Mode 2 DB tier ("own_tables", "dedicated", or "privileged"); defaults to V1PluginDBTier(pluginID).
+	// DBTier selects the Mode 2 DB tier ("own_tables", "dedicated", or "privileged"), driven strictly from CR/env (MM_PLUGIN_DB_TIER).
+	// When empty, defaults to DBTierNone (fail closed if a DSN file is present).
 	DBTier string
 
 	// SQLDriverName overrides the database/sql driver name (defaults to "postgres").
@@ -114,7 +115,7 @@ func NewV1Supervisor(cfg V1SupervisorConfig) (*V1Supervisor, error) {
 	if cfg.Driver == nil && strings.TrimSpace(cfg.DSNFile) != "" {
 		tier := strings.TrimSpace(cfg.DBTier)
 		if tier == "" {
-			tier = V1PluginDBTier(bundleInfo.Manifest.Id)
+			tier = DBTierNone
 		}
 		if strings.EqualFold(tier, DBTierNone) {
 			return nil, fmt.Errorf("v1supervisor: plugin %q has DB tier %q but received a DSN file", bundleInfo.Manifest.Id, DBTierNone)
@@ -428,8 +429,27 @@ func (a *gatewayBackedAPI) ReceiveSharedChannelAttachmentSyncMsg(_, _ string, _ 
 	return nil, errors.New("ReceiveSharedChannelAttachmentSyncMsg is Mode-1-only and unsupported in plugin-runner")
 }
 
-func (a *gatewayBackedAPI) UploadData(_ *model.UploadSession, _ io.Reader) (*model.FileInfo, error) {
-	return nil, errors.New("UploadData streaming is unsupported over Mode 2 legacy-api gateway; use UploadFile or native v2 streaming")
+const maxUploadDataBytes = 64 << 20 // 64 MiB
+
+func (a *gatewayBackedAPI) UploadData(us *model.UploadSession, rd io.Reader) (*model.FileInfo, error) {
+	if us == nil {
+		return nil, errors.New("v1supervisor: UploadData requires a non-nil UploadSession")
+	}
+	if rd == nil {
+		return nil, errors.New("v1supervisor: UploadData requires a non-nil reader")
+	}
+	data, err := io.ReadAll(io.LimitReader(rd, maxUploadDataBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("v1supervisor: UploadData read: %w", err)
+	}
+	if int64(len(data)) > maxUploadDataBytes {
+		return nil, fmt.Errorf("v1supervisor: UploadData payload exceeds %d byte limit", maxUploadDataBytes)
+	}
+	fi, appErr := a.API.UploadFile(data, us.ChannelId, us.Filename)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return fi, nil
 }
 
 // resolveV1Bundle locates plugin.json in bundleDir (supporting both flat extraction

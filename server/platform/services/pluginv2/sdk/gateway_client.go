@@ -1098,27 +1098,92 @@ func (c *GatewayClient) FilesWritePrefix(ctx context.Context, relPath string, da
 	return &FilesWritePrefixResponse{Path: resp.GetPath(), BytesWritten: resp.GetBytesWritten()}, nil
 }
 
-// FilesReadContent consumes the server-streaming CoreGatewayService.FilesReadContent RPC.
-func (c *GatewayClient) FilesReadContent(ctx context.Context, fileID string) ([]byte, error) {
-	ctx, err := c.callCtx(ctx, "")
+const (
+	// DefaultMaxFileReadBytes caps buffered file reads in FilesReadContent to prevent unbounded memory growth.
+	DefaultMaxFileReadBytes int64 = 64 << 20 // 64 MiB
+)
+
+// ErrFileSizeLimitExceeded is returned when a buffered file read exceeds the configured size cap.
+var ErrFileSizeLimitExceeded = errors.New("sdk/gateway: file size exceeds limit")
+
+type grpcFileStreamReader struct {
+	stream pb.CoreGatewayService_FilesReadContentClient
+	cancel context.CancelFunc
+	buf    []byte
+	eof    bool
+}
+
+func (r *grpcFileStreamReader) Read(p []byte) (int, error) {
+	for len(r.buf) == 0 {
+		if r.eof {
+			return 0, io.EOF
+		}
+		chunk, err := r.stream.Recv()
+		if errors.Is(err, io.EOF) {
+			r.eof = true
+			return 0, io.EOF
+		}
+		if err != nil {
+			return 0, mapGRPCError(err)
+		}
+		r.buf = chunk.GetData()
+	}
+	n := copy(p, r.buf)
+	r.buf = r.buf[n:]
+	return n, nil
+}
+
+func (r *grpcFileStreamReader) Close() error {
+	r.cancel()
+	return nil
+}
+
+// FilesReadContentStream opens a streaming io.ReadCloser over CoreGatewayService.FilesReadContent
+// without buffering the full file in memory. Callers must close the returned reader.
+func (c *GatewayClient) FilesReadContentStream(ctx context.Context, fileID string) (io.ReadCloser, error) {
+	streamCtx, cancel := context.WithCancel(ctx)
+	callCtx, err := c.callCtx(streamCtx, "")
+	if err != nil {
+		cancel()
+		return nil, err
+	}
+	stream, err := c.client.FilesReadContent(callCtx, &pb.FilesReadContentRequest{FileId: fileID})
+	if err != nil {
+		cancel()
+		return nil, mapGRPCError(err)
+	}
+	return &grpcFileStreamReader{
+		stream: stream,
+		cancel: cancel,
+	}, nil
+}
+
+// FilesReadContentWithLimit consumes the server-streaming CoreGatewayService.FilesReadContent RPC
+// up to maxBytes, returning ErrFileSizeLimitExceeded if the stream exceeds the cap.
+func (c *GatewayClient) FilesReadContentWithLimit(ctx context.Context, fileID string, maxBytes int64) ([]byte, error) {
+	if maxBytes <= 0 {
+		maxBytes = DefaultMaxFileReadBytes
+	}
+	rc, err := c.FilesReadContentStream(ctx, fileID)
 	if err != nil {
 		return nil, err
 	}
-	stream, err := c.client.FilesReadContent(ctx, &pb.FilesReadContentRequest{FileId: fileID})
+	defer func() { _ = rc.Close() }()
+
+	out, err := io.ReadAll(io.LimitReader(rc, maxBytes+1))
 	if err != nil {
-		return nil, mapGRPCError(err)
+		return nil, err
 	}
-	var out []byte
-	for {
-		chunk, recvErr := stream.Recv()
-		if errors.Is(recvErr, io.EOF) {
-			return out, nil
-		}
-		if recvErr != nil {
-			return nil, mapGRPCError(recvErr)
-		}
-		out = append(out, chunk.GetData()...)
+	if int64(len(out)) > maxBytes {
+		return nil, fmt.Errorf("%w: limit %d bytes", ErrFileSizeLimitExceeded, maxBytes)
 	}
+	return out, nil
+}
+
+// FilesReadContent consumes the server-streaming CoreGatewayService.FilesReadContent RPC
+// with the default DefaultMaxFileReadBytes (64 MiB) safety cap.
+func (c *GatewayClient) FilesReadContent(ctx context.Context, fileID string) ([]byte, error) {
+	return c.FilesReadContentWithLimit(ctx, fileID, DefaultMaxFileReadBytes)
 }
 
 func (c *GatewayClient) KVGet(ctx context.Context, key string) ([]byte, bool, error) {

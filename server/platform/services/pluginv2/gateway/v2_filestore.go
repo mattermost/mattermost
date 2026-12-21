@@ -3,7 +3,10 @@
 
 package gateway
 
-import "context"
+import (
+	"context"
+	"io"
+)
 
 type V2FilesWritePrefixRequest struct {
 	Path string `json:"path"`
@@ -29,4 +32,11 @@ type V2FilesReadContentResponse struct {
 type V2FilestoreBackend interface {
 	FilesWritePrefix(ctx context.Context, pluginID string, req *V2FilesWritePrefixRequest) (*V2FilesWritePrefixResponse, error)
 	FilesReadContent(ctx context.Context, pluginID string, req *V2FilesReadContentRequest) (*V2FilesReadContentResponse, error)
+}
+
+// V2FilestoreStreamBackend is an optional streaming extension of V2FilestoreBackend.
+// When implemented, CoreGatewayService.FilesReadContent streams chunks directly from the
+// filestore io.ReadCloser without buffering the full file in Core memory.
+type V2FilestoreStreamBackend interface {
+	FilesReadContentStream(ctx context.Context, pluginID string, req *V2FilesReadContentRequest) (io.ReadCloser, error)
 }

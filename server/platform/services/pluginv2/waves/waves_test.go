@@ -267,7 +267,7 @@ func TestPhaseD_Wave3AndWave4IsolatedChecks(t *testing.T) {
 		require.Contains(t, err.Error(), "statement timeout")
 	}
 
-	// Mode 1 permanence check.
+	// Mode 1 permanence check: OnSharedChannels* stays excluded; FileWillBeUploaded is enabled over Bridge.
 	require.True(t, transport.IsExcludedMethod("OnSharedChannelsSyncMsg"))
-	require.True(t, transport.IsExcludedMethod("FileWillBeUploaded"))
+	require.False(t, transport.IsExcludedMethod("FileWillBeUploaded"))
 }

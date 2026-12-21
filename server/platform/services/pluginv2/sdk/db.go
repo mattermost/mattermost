@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -21,12 +22,47 @@ import (
 )
 
 const (
+	EnvPluginPoolDivisor = "MM_PLUGIN_POOL_DIVISOR"
+	EnvPluginDBConnLimit = "MM_PLUGIN_DB_CONN_LIMIT"
+
+	defaultAggregateConns  = 16
 	defaultMaxOpenConns    = 4
 	defaultMaxIdleConns    = 2
 	defaultConnMaxLifetime = 5 * time.Minute
 	reloadRetryBaseDelay   = 100 * time.Millisecond
 	reloadRetryMaxDelay    = 5 * time.Second
 )
+
+func resolveDefaultPoolLimits() (maxOpen, maxIdle int) {
+	divisorRaw := strings.TrimSpace(os.Getenv(EnvPluginPoolDivisor))
+	if divisorRaw == "" {
+		return defaultMaxOpenConns, defaultMaxIdleConns
+	}
+	divisor, err := strconv.Atoi(divisorRaw)
+	if err != nil || divisor <= 0 {
+		return defaultMaxOpenConns, defaultMaxIdleConns
+	}
+
+	aggregate := defaultAggregateConns
+	if limitRaw := strings.TrimSpace(os.Getenv(EnvPluginDBConnLimit)); limitRaw != "" {
+		if parsed, parseErr := strconv.Atoi(limitRaw); parseErr == nil && parsed > 0 {
+			aggregate = parsed
+		}
+	}
+
+	maxOpen = aggregate / divisor
+	if maxOpen < 1 {
+		maxOpen = 1
+	}
+	maxIdle = maxOpen / 2
+	if maxIdle < 1 {
+		maxIdle = 1
+	}
+	if maxIdle > maxOpen {
+		maxIdle = maxOpen
+	}
+	return maxOpen, maxIdle
+}
 
 type dsnState struct {
 	dsn          string
@@ -183,14 +219,15 @@ type StableDB struct {
 }
 
 func OpenStableDB(driverName, dsnFile, isolationLevel string) (*StableDB, error) {
+	maxOpen, maxIdle := resolveDefaultPoolLimits()
 	s := &StableDB{
 		dsnFile:         dsnFile,
 		driverName:      driverName,
 		isolationLevel:  isolationLevel,
 		stopCh:          make(chan struct{}),
 		doneCh:          make(chan struct{}),
-		maxOpenConns:    defaultMaxOpenConns,
-		maxIdleConns:    defaultMaxIdleConns,
+		maxOpenConns:    maxOpen,
+		maxIdleConns:    maxIdle,
 		connMaxLifetime: defaultConnMaxLifetime,
 	}
 	if err := s.Reload(); err != nil {

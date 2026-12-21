@@ -6,7 +6,9 @@ package gateway
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -1006,13 +1008,37 @@ func (g *coreGatewayGRPCServer) FilesReadContent(req *pb.FilesReadContentRequest
 	if err != nil {
 		return err
 	}
+	v2Req := &V2FilesReadContentRequest{FileID: req.GetFileId()}
+	if sb, ok := b.(V2FilestoreStreamBackend); ok {
+		rc, streamErr := sb.FilesReadContentStream(stream.Context(), PluginIDFromContext(stream.Context()), v2Req)
+		if streamErr != nil {
+			return streamErr
+		}
+		defer func() { _ = rc.Close() }()
+		buf := make([]byte, fileStreamChunkSize)
+		for {
+			n, readErr := rc.Read(buf)
+			if n > 0 {
+				chunk := make([]byte, n)
+				copy(chunk, buf[:n])
+				if sendErr := stream.Send(&pb.FileContentChunk{Data: chunk}); sendErr != nil {
+					return sendErr
+				}
+			}
+			if errors.Is(readErr, io.EOF) {
+				return nil
+			}
+			if readErr != nil {
+				return readErr
+			}
+		}
+	}
+
 	fb, ok := b.(V2FilestoreBackend)
 	if !ok {
 		return fmt.Errorf("%w: FilesReadContent", ErrUnknownV2RPC)
 	}
-	resp, err := fb.FilesReadContent(stream.Context(), PluginIDFromContext(stream.Context()), &V2FilesReadContentRequest{
-		FileID: req.GetFileId(),
-	})
+	resp, err := fb.FilesReadContent(stream.Context(), PluginIDFromContext(stream.Context()), v2Req)
 	if err != nil {
 		return err
 	}

@@ -116,9 +116,10 @@ func TestBridgeV1SchemaSkewExcludedHooksAndHeaderRule(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []string{"MessageWillBePosted", "ServeHTTP"}, impl)
 
-	// 2. Excluded hooks rejected.
-	_, err = client.Call(context.Background(), "FileWillBeUploaded", nil)
-	require.ErrorIs(t, err, ErrMethodExcluded)
+	// 2. FileWillBeUploaded is allowed over Bridge; OnSharedChannels* remains excluded.
+	out, err = client.Call(context.Background(), "FileWillBeUploaded", []byte("chunk"))
+	require.NoError(t, err)
+	require.Equal(t, []byte("ok:FileWillBeUploaded:chunk"), out)
 	_, err = client.Call(context.Background(), "OnSharedChannelsSyncMsg", nil)
 	require.ErrorIs(t, err, ErrMethodExcluded)
 

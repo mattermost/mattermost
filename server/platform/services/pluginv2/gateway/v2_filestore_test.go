@@ -4,7 +4,9 @@
 package gateway
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"net"
 	"sync"
 	"testing"
@@ -97,4 +99,79 @@ func TestFilestoreWritePrefix_FilesReadContent_AndNoUnsanitizedConfig(t *testing
 	// 4. GetUnsanitizedConfig remains strictly absent from RPCScopeTable and protobuf service.
 	_, exists := contract.RPCScopeTable["GetUnsanitizedConfig"]
 	assert.False(t, exists, "GetUnsanitizedConfig must stay absent")
+}
+
+type fakeStreamingFilestoreBackend struct {
+	*fakeFilestoreBackend
+	streamCalled bool
+	closed       bool
+}
+
+func (f *fakeStreamingFilestoreBackend) FilesReadContentStream(_ context.Context, _ string, req *V2FilesReadContentRequest) (io.ReadCloser, error) {
+	f.streamCalled = true
+	return &trackingReadCloser{
+		Reader: bytes.NewReader(f.files[req.FileID]),
+		onClose: func() {
+			f.closed = true
+		},
+	}, nil
+}
+
+type trackingReadCloser struct {
+	io.Reader
+	onClose func()
+}
+
+func (t *trackingReadCloser) Close() error {
+	if t.onClose != nil {
+		t.onClose()
+	}
+	return nil
+}
+
+func TestFilestoreStream_EndToEndAndSizeCap(t *testing.T) {
+	const pluginID = "com.mattermost.legal-hold"
+	payload := bytes.Repeat([]byte("A"), 200*1024) // > 3x 64 KiB chunks
+
+	scoped := contract.NewScopedGateway(nil, nil, nil, nil)
+	scoped.RegisterGrant(contract.PluginGrant{
+		PluginID: pluginID,
+		Scopes: map[string]struct{}{
+			"files:read_all_bypass_membership": {},
+		},
+	})
+	backend := &fakeStreamingFilestoreBackend{
+		fakeFilestoreBackend: &fakeFilestoreBackend{
+			scoped: scoped,
+			stored: map[string][]byte{},
+			files:  map[string][]byte{"f-big": payload},
+		},
+	}
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer func() { _ = ln.Close() }()
+
+	srv := NewMode3V2GatewayGRPCServer(pluginID, scoped, backend)
+	go func() { _ = srv.Serve(ln) }()
+	defer srv.Stop()
+
+	cli := sdk.NewInsecureGatewayClient(ln.Addr().String())
+	defer func() { _ = cli.Close() }()
+	ctx := context.Background()
+
+	// 1. Streaming reader pulls all chunks via FilesReadContentStream and closes backend reader.
+	rc, err := cli.FilesReadContentStream(ctx, "f-big")
+	require.NoError(t, err)
+	got, err := io.ReadAll(rc)
+	require.NoError(t, err)
+	require.NoError(t, rc.Close())
+	assert.True(t, backend.streamCalled)
+	assert.True(t, backend.closed)
+	assert.Equal(t, payload, got)
+
+	// 2. FilesReadContentWithLimit rejects payloads exceeding maxBytes.
+	_, err = cli.FilesReadContentWithLimit(ctx, "f-big", 1024)
+	require.Error(t, err)
+	assert.ErrorIs(t, err, sdk.ErrFileSizeLimitExceeded)
 }

@@ -41,11 +41,8 @@ var (
 )
 
 // IsExcludedMethod reports whether a hook method is explicitly excluded from Mode 2
-// remote Bridge execution (FileWillBeUploaded and OnSharedChannels* stay Mode 1 / excluded).
+// remote Bridge execution (OnSharedChannels* stays Mode 1 / excluded).
 func IsExcludedMethod(methodID string) bool {
-	if methodID == "FileWillBeUploaded" {
-		return true
-	}
 	return strings.HasPrefix(methodID, "OnSharedChannels")
 }
 

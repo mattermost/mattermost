@@ -28,22 +28,6 @@ const (
 	defaultDBConnTimeout = 30 * time.Second
 )
 
-var v1PluginDBTiers = map[string]string{
-	"com.mattermost.conflux":           DBTierDedicated,
-	"com.mattermost.weave":             DBTierDedicated,
-	"mattermost-ai":                    DBTierPrivileged,
-	"com.mattermost.boardsv2":          DBTierPrivileged,
-	"com.mattermost.plugin-legal-hold": DBTierPrivileged,
-	"playbooks":                        DBTierPrivileged,
-}
-
-func V1PluginDBTier(pluginID string) string {
-	if tier, ok := v1PluginDBTiers[strings.TrimSpace(pluginID)]; ok {
-		return tier
-	}
-	return DBTierNone
-}
-
 func isolationForTier(tier string) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(tier)) {
 	case DBTierOwnTables, DBTierDedicated:

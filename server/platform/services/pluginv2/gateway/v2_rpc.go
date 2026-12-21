@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 )
@@ -369,6 +370,11 @@ type V2PostAndFileExtBackend interface {
 	GetPostThread(ctx context.Context, pluginID string, req *V2GetPostThreadRequest) (*V2PostsListResponse, error)
 	GetPostsForChannel(ctx context.Context, pluginID string, req *V2GetPostsForChannelRequest) (*V2PostsListResponse, error)
 	GetFile(ctx context.Context, pluginID string, req *V2GetFileRequest) (*V2GetFileResponse, error)
+}
+
+// V2FileStreamBackend is an optional streaming extension for actor-scoped GetFile reads.
+type V2FileStreamBackend interface {
+	GetFileStream(ctx context.Context, pluginID string, req *V2GetFileRequest) (io.ReadCloser, error)
 }
 
 type actorTokenContextKey struct{}
