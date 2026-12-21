@@ -1,0 +1,329 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+syntax = "proto3";
+
+package mattermost.plugin.v2;
+
+option go_package = "github.com/mattermost/mattermost/server/public/pluginv2/proto/v2;v2";
+
+import "common.proto";
+
+message RegisterReplicaRequest {
+  string plugin_id = 1;
+  string version = 2;
+  string permissions_sha256 = 3;
+  string isolation_level = 4; // "isolated" | "shared" | "none"
+}
+
+message RegisterReplicaResponse {
+  bool accepted = 1;
+  string isolation_level = 2;
+  string reject_reason = 3;
+}
+
+message GetOwnPluginConfigRequest {
+  string plugin_id = 1;
+}
+
+message GetOwnPluginConfigResponse {
+  bytes config_json = 1;
+}
+
+message GetPostRequest {
+  string post_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message CreatePostRequest {
+  string channel_id = 1;
+  string message = 2;
+  ActorToken actor_token = 3;
+  string type = 4;
+  map<string, string> props = 5;
+  string root_id = 6;
+  repeated string file_ids = 7;
+  string user_id = 8;
+  int64 create_at = 9;
+  bytes props_json = 10;
+}
+
+message PostResponse {
+  string id = 1;
+  string channel_id = 2;
+  string user_id = 3;
+  string message = 4;
+  map<string, string> props = 5;
+  string type = 6;
+  string root_id = 7;
+  repeated string file_ids = 8;
+  int64 create_at = 9;
+  int64 update_at = 10;
+  int64 delete_at = 11;
+  bytes props_json = 12;
+}
+
+message PostsQueryByPropRequest {
+  string channel_id = 1;
+  string key = 2;
+  string value = 3;
+}
+
+message PostsListResponse {
+  repeated PostResponse posts = 1;
+}
+
+message ChannelsGetAdminsRequest {
+  string channel_id = 1;
+  int32 limit = 2;
+}
+
+message UserIDsResponse {
+  repeated string user_ids = 1;
+}
+
+message ChannelsGetSchemeRolesRequest {
+  string channel_id = 1;
+  string team_id = 2;
+}
+
+message SchemeRolesResponse {
+  string channel_user_role = 1;
+  string channel_admin_role = 2;
+  string channel_guest_role = 3;
+}
+
+message ClusterNodesResponse {
+  repeated string node_ids = 1;
+}
+
+message FilesAttachToPostRequest {
+  string file_id = 1;
+  string channel_id = 2;
+  string post_id = 3;
+}
+
+message FilesReadContentRequest {
+  string file_id = 1;
+}
+
+message FileContentChunk {
+  bytes data = 1;
+}
+
+message CommandRegistration {
+  string team_id = 1;
+  string trigger = 2;
+  string display_name = 3;
+  string description = 4;
+  bool auto_complete = 5;
+  string auto_complete_desc = 6;
+  string auto_complete_hint = 7;
+  bytes autocomplete_data_json = 8;
+  string autocomplete_icon_data = 9;
+  string icon_url = 10;
+  string username = 11;
+}
+
+message CommandUnregistration {
+  string team_id = 1;
+  string trigger = 2;
+}
+
+message UpdateHookFilterRequest {
+  string hook_name = 1;
+  int64 expected_revision = 2;
+  repeated string channel_ids = 3;
+  string fail_policy = 4; // "fail_open" | "fail_closed"
+}
+
+message UpdateHookFilterResponse {
+  int64 new_revision = 1;
+}
+
+message CacheGetRequest {
+  string key = 1;
+}
+
+message CacheGetResponse {
+  bool found = 1;
+  bytes value = 2;
+}
+
+message CacheSetRequest {
+  string key = 1;
+  bytes value = 2;
+  int64 ttl_seconds = 3; // max 86400 (24h)
+}
+
+message CacheDeleteRequest {
+  string key = 1;
+}
+
+message CacheIncrWithTTLRequest {
+  string key = 1;
+  int64 delta = 2;
+  int64 ttl_seconds = 3;
+}
+
+message CacheIncrWithTTLResponse {
+  int64 value = 1;
+}
+
+message LeaseAcquireRequest {
+  string key = 1;
+  string holder_id = 2;
+  int64 ttl_seconds = 3;
+}
+
+message LeaseRenewRequest {
+  string key = 1;
+  string holder_id = 2;
+  int64 ttl_seconds = 3;
+}
+
+message LeaseReleaseRequest {
+  string key = 1;
+  string holder_id = 2;
+}
+
+message LeaseResponse {
+  bool acquired = 1;
+  string current_holder = 2;
+}
+
+message RecordPostDeliveryRequest {
+  string post_id = 1;
+  repeated string plugin_ids = 2;
+}
+
+message SiteConfigResponse {
+  string site_url = 1;
+  int64 max_file_size = 2;
+  bool enable_file_attachments = 3;
+  string chimera_oauth_proxy_url = 4;
+}
+
+message UpdatePostRequest {
+  string id = 1;
+  string channel_id = 2;
+  string user_id = 3;
+  string message = 4;
+  string type = 5;
+  map<string, string> props = 6;
+  string root_id = 7;
+  repeated string file_ids = 8;
+  bytes props_json = 9;
+  ActorToken actor_token = 10;
+}
+
+message DeletePostRequest {
+  string post_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message GetPostsSinceRequest {
+  string channel_id = 1;
+  int64 since_ms = 2;
+  ActorToken actor_token = 3;
+}
+
+message SendEphemeralPostRequest {
+  string user_id = 1;
+  string channel_id = 2;
+  string message = 3;
+  string type = 4;
+  map<string, string> props = 5;
+  string root_id = 6;
+  bytes props_json = 7;
+  ActorToken actor_token = 8;
+}
+
+message GetUserRequest {
+  string user_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message UserResponse {
+  string id = 1;
+  string username = 2;
+  string email = 3;
+  string first_name = 4;
+  string last_name = 5;
+  string nickname = 6;
+  string roles = 7;
+  bool is_bot = 8;
+  int64 delete_at = 9;
+  map<string, string> props = 10;
+  string locale = 11;
+}
+
+message GetChannelRequest {
+  string channel_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message ChannelResponse {
+  string id = 1;
+  string team_id = 2;
+  string type = 3;
+  string name = 4;
+  string display_name = 5;
+  string header = 6;
+  string purpose = 7;
+  int64 delete_at = 8;
+}
+
+message GetChannelMemberRequest {
+  string channel_id = 1;
+  string user_id = 2;
+  ActorToken actor_token = 3;
+}
+
+message ChannelMemberResponse {
+  string channel_id = 1;
+  string user_id = 2;
+  string roles = 3;
+  bool scheme_user = 4;
+  bool scheme_admin = 5;
+  bool scheme_guest = 6;
+}
+
+message GetDirectChannelRequest {
+  string user_id_1 = 1;
+  string user_id_2 = 2;
+  ActorToken actor_token = 3;
+}
+
+message GetChannelsForTeamForUserRequest {
+  string team_id = 1;
+  string user_id = 2;
+  bool include_deleted = 3;
+  ActorToken actor_token = 4;
+}
+
+message ChannelsListResponse {
+  repeated ChannelResponse channels = 1;
+}
+
+message GetTeamRequest {
+  string team_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message TeamResponse {
+  string id = 1;
+  string name = 2;
+  string display_name = 3;
+  string type = 4;
+  int64 delete_at = 5;
+}
+
+message GetTeamsForUserRequest {
+  string user_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message TeamsListResponse {
+  repeated TeamResponse teams = 1;
+}
