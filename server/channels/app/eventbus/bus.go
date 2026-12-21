@@ -7,7 +7,9 @@
 package eventbus
 
 import (
+	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
@@ -33,7 +35,30 @@ type HookInvoker interface {
 	OnActionCall(pluginID string, call *model.ActionCall) (*model.ActionResult, error)
 	BotUserID(pluginID string) (string, error)
 	UserIsActive(userID string) bool
+	// CanActOnBehalf reports whether an admin granted the plugin the right to act on behalf of
+	// users.
+	CanActOnBehalf(pluginID string) bool
+	// AuditActOnBehalf records that the plugin acted on behalf of userID in a trace: by emitting
+	// event to start it, or by calling the action named as target/action.
+	AuditActOnBehalf(pluginID, event, userID, traceID string)
 }
+
+// Metrics receives the bus's counters. Every method must be cheap and non-blocking.
+type Metrics interface {
+	IncrementPluginEventEmit(publisher string)
+	IncrementPluginEventDelivery(subscriber string)
+	IncrementPluginEventDrop(subscriber, event, reason string)
+	IncrementPluginEventTimeout(subscriber string)
+	IncrementPluginEventRefusal(limit string)
+}
+
+type noopMetrics struct{}
+
+func (noopMetrics) IncrementPluginEventEmit(string)                 {}
+func (noopMetrics) IncrementPluginEventDelivery(string)             {}
+func (noopMetrics) IncrementPluginEventDrop(string, string, string) {}
+func (noopMetrics) IncrementPluginEventTimeout(string)              {}
+func (noopMetrics) IncrementPluginEventRefusal(string)              {}
 
 type Options struct {
 	Hooks  HookInvoker
@@ -42,6 +67,17 @@ type Options struct {
 	Enabled func() bool
 	// QueueSize is the number of deliveries each subscriber may have pending. Zero means DefaultQueueSize.
 	QueueSize int
+	// CauseKey returns the key that signs cause tokens, shared by every node in the cluster. It may
+	// return nothing until the key is loaded; the bus refuses to mint or verify until then. Nil
+	// means a random key, valid on this node only.
+	CauseKey func() []byte
+	Limits   Limits
+	// Settings returns the limits an admin can change while the server runs. Nil means the
+	// defaults.
+	Settings func() Settings
+	Metrics  Metrics
+	// Now is the clock; nil means time.Now.
+	Now func() time.Time
 }
 
 type Bus struct {
@@ -49,6 +85,20 @@ type Bus struct {
 	logger    *mlog.Logger
 	enabled   func() bool
 	queueSize int
+	causes    causeCodec
+	limits    Limits
+	settings  func() Settings
+	metrics   Metrics
+	now       func() time.Time
+
+	traces      *expiringCounter
+	calls       *expiringCounter
+	rootLimiter *rootLimiter
+	// stuckActions counts, per target plugin, action calls past their timeout that have not
+	// returned.
+	stuckActions *keyCounter
+	// handling counts, per delivery cause ID, OnEvent calls that have not returned.
+	handling *keyCounter
 
 	registry    *registry
 	subs        *subscriptionSet
@@ -67,14 +117,41 @@ func New(opts Options) (*Bus, error) {
 		opts.QueueSize = DefaultQueueSize
 	}
 
+	if opts.Now == nil {
+		opts.Now = time.Now
+	}
+	if opts.Metrics == nil {
+		opts.Metrics = noopMetrics{}
+	}
+	limits := opts.Limits.withDefaults()
+	settings := opts.Settings
+	if settings == nil {
+		settings = func() Settings { return Settings{} }
+	}
+	causes, err := newHMACCauseCodec(opts.CauseKey, opts.Now)
+	if err != nil {
+		return nil, err
+	}
+
 	b := &Bus{
 		hooks:     opts.Hooks,
 		logger:    opts.Logger,
 		enabled:   opts.Enabled,
 		queueSize: opts.QueueSize,
-		registry:  newRegistry(),
-		subs:      newSubscriptionSet(),
-		transport: newMemoryTransport(),
+		causes:    causes,
+		limits:    limits,
+		settings:  func() Settings { return settings().withDefaults() },
+		metrics:   opts.Metrics,
+		now:       opts.Now,
+
+		traces:       newExpiringCounter(opts.Now),
+		calls:        newExpiringCounter(opts.Now),
+		rootLimiter:  newRootLimiter(opts.Now),
+		stuckActions: newKeyCounter(),
+		handling:     newKeyCounter(),
+		registry:     newRegistry(),
+		subs:         newSubscriptionSet(),
+		transport:    newMemoryTransport(),
 	}
 
 	unsubscribe, err := b.transport.Subscribe(localConsumer, b.dispatch)
@@ -175,12 +252,19 @@ func (b *Bus) Emit(pluginID, name string, payload map[string]model.EventValue, c
 		return model.ErrEventPayloadInvalid.Wrapf("%s: %v", event.FullName(), err)
 	}
 
-	var originUserID string
-	if opts != nil && opts.OriginUserID != "" {
-		originUserID = opts.OriginUserID
-		if !model.IsValidId(originUserID) || !b.hooks.UserIsActive(originUserID) {
-			return model.ErrActingUserInvalid.Wrapf("origin user %s", originUserID)
-		}
+	size, err := encodedSize(normalized)
+	if err != nil {
+		return model.ErrEventPayloadInvalid.Wrapf("%s: %v", event.FullName(), err)
+	}
+
+	// Without the key the deliveries couldn't carry a cause, so the emit fails instead of every
+	// delivery being dropped.
+	if err = b.causes.ready(); err != nil {
+		return err
+	}
+	claims, err := b.admitEmit(pluginID, event.Name, cause, opts)
+	if err != nil {
+		return err
 	}
 
 	env := &eventEnvelope{
@@ -192,15 +276,20 @@ func (b *Bus) Emit(pluginID, name string, payload map[string]model.EventValue, c
 		Visibility:         event.Visibility,
 		AllowedSubscribers: event.AllowedSubscribers,
 		Payload:            normalized,
-		TraceID:            model.NewId(),
-		OriginUserID:       originUserID,
-		Cause:              cause,
+		Size:               size,
+		TraceID:            claims.TraceID,
+		Hop:                claims.Hop,
+		OriginUserID:       claims.OriginUserID,
+		OriginUserSetBy:    claims.OriginBy,
+		Path:               claims.Path,
 		EmittedAt:          model.GetMillis(),
+		ExpiresAt:          claims.ExpiresAt,
 	}
 
 	if err := b.transport.Publish(env); err != nil {
 		return fmt.Errorf("failed to publish event %s: %w", event.FullName(), err)
 	}
+	b.metrics.IncrementPluginEventEmit(pluginID)
 	return nil
 }
 
@@ -217,4 +306,10 @@ func (b *Bus) Catalog(callerID string) (*model.EventCatalog, error) {
 func (b *Bus) DropPlugin(pluginID string) {
 	b.registry.drop(pluginID)
 	b.subs.drop(pluginID)
+	b.rootLimiter.drop(pluginID)
+}
+
+func encodedSize(payload map[string]model.EventValue) (int, error) {
+	encoded, err := json.Marshal(payload)
+	return len(encoded), err
 }

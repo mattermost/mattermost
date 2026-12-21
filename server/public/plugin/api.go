@@ -2126,7 +2126,10 @@ type API interface {
 
 	// EmitEvent emits an event the calling plugin registered. It returns once the event is
 	// queued for subscribers, without waiting for them. Pass the cause from the delivery or
-	// action call that led to this emit, or an empty cause to start a new chain.
+	// action call that led to this emit, or an empty cause to start a new chain. A new chain may
+	// name an active origin user in opts; each such chain is audited. The server issues causes
+	// and binds each to one plugin; an invalid cause is refused. Plugins should normally use the
+	// pluginapi event helpers, which forward the cause automatically.
 	//
 	// Experimental: may change before GA.
 	//
@@ -2136,8 +2139,11 @@ type API interface {
 
 	// ExecuteAction calls an action another plugin registered and returns its declared results.
 	// Pass the cause from the delivery that led to this call, or an empty cause for a call that
-	// starts a new chain. Once timeouts are enforced, a call that runs too long returns
-	// model.ErrActionTimeout.
+	// starts a new chain; the cause of an action call is refused. Each delivery cause allows a
+	// limited number of calls, and new chains share the EmitEvent root rate limit. The acting
+	// user the target sees is the caller's bot, unless ActingUserID names the chain's origin
+	// user, or any active user if an admin granted the caller the right to act on behalf of users.
+	// A call that runs past its timeout returns model.ErrActionTimeout.
 	//
 	// Experimental: may change before GA.
 	//

@@ -56,7 +56,8 @@ type Channels struct {
 	pluginLicenseListenerID       string
 	pluginClusterLeaderListenerID string
 
-	eventBus *eventbus.Bus
+	eventBus         *eventbus.Bus
+	eventBusCauseKey atomic.Pointer[[]byte]
 
 	// guardCache caches ChannelGuards rows by ChannelId -> []*store.ChannelGuard.
 	guardCache atomic.Pointer[sync.Map]
@@ -270,6 +271,11 @@ func (ch *Channels) SetAgentsBridge(bridge AgentsBridge) {
 }
 
 func (ch *Channels) Start() error {
+	// Plugins may emit events from OnActivate, which needs the key to sign their delivery causes.
+	if err := ch.ensurePluginEventBusCauseKey(); err != nil {
+		return errors.Wrapf(err, "unable to ensure plugin event bus cause key")
+	}
+
 	// Start plugins
 	ctx := request.EmptyContext(ch.srv.Log())
 	ch.initPlugins(ctx, *ch.cfgSvc.Config().PluginSettings.Directory, *ch.cfgSvc.Config().PluginSettings.ClientDirectory)
