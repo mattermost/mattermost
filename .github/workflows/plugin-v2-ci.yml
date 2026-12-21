@@ -6,6 +6,7 @@ on:
       - 'server/public/pluginv2/**'
       - 'server/platform/services/pluginv2/**'
       - 'server/channels/app/plugin*'
+      - 'server/channels/db/migrations/**'
       - 'server/public/plugin/**'
       - '.github/workflows/plugin-v2-ci.yml'
   push:
@@ -15,6 +16,7 @@ on:
       - 'server/public/pluginv2/**'
       - 'server/platform/services/pluginv2/**'
       - 'server/channels/app/plugin*'
+      - 'server/channels/db/migrations/**'
       - 'server/public/plugin/**'
       - '.github/workflows/plugin-v2-ci.yml'
 
@@ -70,3 +72,27 @@ jobs:
           go build ./...
           go vet ./...
           go test -race ./...
+
+  unit:
+    name: Plugin v2 Core unit tests (-race)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+      - name: Run pluginv2 unit tests
+        working-directory: server
+        run: go test -race ./platform/services/pluginv2/...
+
+  contract:
+    name: Plugin v2 contract & risk registry checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+      - name: Verify contract, risk tiers, and golden hash vectors
+        working-directory: server
+        run: go test -race -v ./platform/services/pluginv2/contract/... ./platform/services/pluginv2/filters/...

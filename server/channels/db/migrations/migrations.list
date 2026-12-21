@@ -493,3 +493,17 @@ channels/db/migrations/postgres/000248_create_passkeys.down.sql
 channels/db/migrations/postgres/000248_create_passkeys.up.sql
 channels/db/migrations/postgres/000249_create_passkeys_userid_index.down.sql
 channels/db/migrations/postgres/000249_create_passkeys_userid_index.up.sql
+channels/db/migrations/postgres/000250_create_plugin_approvals.down.sql
+channels/db/migrations/postgres/000250_create_plugin_approvals.up.sql
+channels/db/migrations/postgres/000251_create_plugin_durable_kv.down.sql
+channels/db/migrations/postgres/000251_create_plugin_durable_kv.up.sql
+channels/db/migrations/postgres/000252_create_plugin_leases.down.sql
+channels/db/migrations/postgres/000252_create_plugin_leases.up.sql
+channels/db/migrations/postgres/000253_create_plugin_cache_counters.down.sql
+channels/db/migrations/postgres/000253_create_plugin_cache_counters.up.sql
+channels/db/migrations/postgres/000254_create_plugin_hook_filters.down.sql
+channels/db/migrations/postgres/000254_create_plugin_hook_filters.up.sql
+channels/db/migrations/postgres/000255_create_plugin_operator_desired_state.down.sql
+channels/db/migrations/postgres/000255_create_plugin_operator_desired_state.up.sql
+channels/db/migrations/postgres/000256_create_plugin_webapp_assets.down.sql
+channels/db/migrations/postgres/000256_create_plugin_webapp_assets.up.sql

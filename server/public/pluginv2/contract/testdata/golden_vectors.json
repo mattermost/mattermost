@@ -1,0 +1,53 @@
+[
+  {
+    "name": "standard_minimal",
+    "permissions": {
+      "plugin_id": "com.example.hello",
+      "scopes": [
+        "config:site",
+        "lifecycle:register"
+      ],
+      "database_tier": "none",
+      "isolation_level": "none"
+    },
+    "sha256": "4db0b0861199f7e881511295fb0852c90a75ac288fc43680cbffe5c9d5edf7d8"
+  },
+  {
+    "name": "elevated_prefixes_and_triggers",
+    "permissions": {
+      "plugin_id": "com.example.metrics",
+      "scopes": [
+        "files:write_prefix",
+        "commands:write",
+        "config:site"
+      ],
+      "database_tier": "own_tables",
+      "isolation_level": "isolated",
+      "static_hooks": [
+        "ExecuteCommand",
+        "ServeHTTP"
+      ],
+      "allowed_filestore_prefixes": [
+        "plugins/com.example.metrics/exports/"
+      ],
+      "declared_command_triggers": [
+        "metrics"
+      ]
+    },
+    "sha256": "c0e224e3cb5548677a8ce9864f1c2f8dd33f77e5799136326caa2c1252da058c"
+  },
+  {
+    "name": "critical_privileged",
+    "permissions": {
+      "plugin_id": "com.example.audit",
+      "scopes": [
+        "db:privileged",
+        "files:read_all_bypass_membership"
+      ],
+      "database_tier": "privileged",
+      "isolation_level": "shared",
+      "fail_closed": true
+    },
+    "sha256": "8e003d112384378f6166d6ba817c746bb1d3e1193203526be48085c363ea39f0"
+  }
+]

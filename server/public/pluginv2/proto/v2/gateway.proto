@@ -49,7 +49,7 @@ service CoreGatewayService {
     option (required_scope) = "posts:write";
   }
   rpc DeletePost(DeletePostRequest) returns (EmptyResponse) {
-    option (required_scope) = "posts:write";
+    option (required_scope) = "posts:delete";
   }
   rpc GetPostsSince(GetPostsSinceRequest) returns (PostsListResponse) {
     option (required_scope) = "posts:read";

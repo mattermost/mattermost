@@ -53,6 +53,7 @@ require (
 	github.com/mattermost/logr/v2 v2.0.26
 	github.com/mattermost/mattermost-plugin-ai v1.14.2
 	github.com/mattermost/mattermost/server/public v0.6.1
+	github.com/mattermost/mattermost/server/public/pluginv2 v0.0.0
 	github.com/mattermost/morph v1.2.0
 	github.com/mattermost/pdf v0.0.0-20261106150958-aad8dd5c3f19
 	github.com/mattermost/rsc v0.0.0-20160330161541-bbaefb05eaa0
@@ -240,3 +241,5 @@ replace github.com/vmihailenco/msgpack/v5 => github.com/mattermost/msgpack/v5 v5
 // This fork is v1.12.3 plus that revert. Remove this replace once lib/pq
 // releases a version containing the revert. See MM-72666.
 replace github.com/lib/pq => github.com/mattermost/pq v1.12.4
+
+replace github.com/mattermost/mattermost/server/public/pluginv2 => ./public/pluginv2
