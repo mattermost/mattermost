@@ -13,9 +13,17 @@ import (
 	"sync/atomic"
 	"time"
 
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/health"
+	"google.golang.org/grpc/health/grpc_health_v1"
+
+	pb "github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk/proto/v2"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/transport"
 )
+
+const maxRunnerGRPCMsgSize = 64 << 20 // 64 MiB
 
 // PluginTarget represents the plugin hosted inside the Mode 2 plugin-runner.
 type PluginTarget interface {
@@ -29,6 +37,12 @@ type PluginTarget interface {
 // OnConfigurationChange before OnActivate (matching Mode 1 Core activation ordering).
 type ConfigurableTarget interface {
 	OnConfigurationChange() error
+}
+
+// ImplementedTarget is an optional interface a PluginTarget may implement to report
+// the v1 hook names implemented by the supervised plugin.
+type ImplementedTarget interface {
+	ImplementedHooks() []string
 }
 
 // StoppableTarget is an optional interface a PluginTarget may implement to stop
@@ -87,9 +101,11 @@ type Config struct {
 }
 
 // Runner is the razor-thin Mode 2 plugin-runner host:
-//   - :8443 mTLS HTTP/2+HTTP/1.1 serving Bridge v1 RPCs and plugin ServeHTTP/SSE/WS
-//   - :9090 plaintext serving ONLY /livez, /readyz, and /metrics
-//   - SIGTERM/Drain flips /readyz -> 503, drains in-flight calls, and exits WITHOUT calling OnDeactivate
+//   - :8443 single mTLS gRPC (HTTP/2) server serving BridgeService (Call, Implemented, streaming ServeHTTP)
+//     and grpc.health.v1.Health
+//   - :9090 plaintext HTTP serving ONLY /livez, /readyz, and /metrics
+//   - SIGTERM/Drain flips /readyz -> 503 and gRPC health -> NOT_SERVING, drains in-flight calls,
+//     and exits WITHOUT calling OnDeactivate
 //   - DeactivateCluster Bridge RPC explicitly invokes OnDeactivate (uninstall / cluster disable)
 type Runner struct {
 	cfg Config
@@ -101,7 +117,8 @@ type Runner struct {
 
 	tlsLn       net.Listener
 	probeLn     net.Listener
-	tlsServer   *http.Server
+	grpcServer  *grpc.Server
+	healthSrv   *health.Server
 	probeServer *http.Server
 	startOnce   sync.Once
 	stopOnce    sync.Once
@@ -120,8 +137,9 @@ func NewRunner(cfg Config) *Runner {
 	return &Runner{cfg: cfg}
 }
 
-// Start binds both :8443 (mTLS) and :9090 (plaintext probes/metrics) and starts serving.
-// /readyz remains 503 until Activate(ctx) completes successfully.
+// Start binds both :8443 (single mTLS gRPC listener) and :9090 (plaintext probes/metrics)
+// and starts serving. /readyz remains 503 (and gRPC health NOT_SERVING) until Activate(ctx)
+// completes successfully.
 func (r *Runner) Start() error {
 	var startErr error
 	r.startOnce.Do(func() {
@@ -138,40 +156,45 @@ func (r *Runner) Start() error {
 			return
 		}
 
-		bridgeHandler := transport.NewBridgeHTTPHandler(r.cfg.SchemaVersion, func(ctx context.Context, methodID string, payload []byte) ([]byte, error) {
-			if methodID == transport.MethodDeactivateCluster {
-				return nil, r.cfg.Target.OnDeactivate()
-			}
-			return r.cfg.Target.HandleBridgeCall(ctx, methodID, payload)
-		})
-
-		tlsMux := http.NewServeMux()
-		tlsMux.Handle(transport.BridgeRPCPath, http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-			if r.draining.Load() {
-				http.Error(w, "runner draining", http.StatusServiceUnavailable)
-				return
-			}
-			r.inFlight.Add(1)
-			r.totalCalls.Add(1)
-			defer r.inFlight.Add(-1)
-			bridgeHandler.ServeHTTP(w, req)
-		}))
-		tlsMux.HandleFunc("/", func(w http.ResponseWriter, req *http.Request) {
-			if r.draining.Load() {
-				http.Error(w, "runner draining", http.StatusServiceUnavailable)
-				return
-			}
-			r.inFlight.Add(1)
-			r.totalCalls.Add(1)
-			defer r.inFlight.Add(-1)
-			r.cfg.Target.ServeHTTP(w, req)
-		})
-
-		r.tlsServer = &http.Server{
-			Handler:           tlsMux,
-			TLSConfig:         r.cfg.Reloader.ServerTLSConfig(),
-			ReadHeaderTimeout: 10 * time.Second,
+		var implFn func() []string
+		if it, ok := r.cfg.Target.(ImplementedTarget); ok {
+			implFn = it.ImplementedHooks
 		}
+
+		bridgeSvc := transport.NewBridgeGRPCService(transport.BridgeServerConfig{
+			SchemaVersion: r.cfg.SchemaVersion,
+			Handler: func(ctx context.Context, methodID string, payload []byte) ([]byte, error) {
+				if methodID == transport.MethodDeactivateCluster {
+					return nil, r.cfg.Target.OnDeactivate()
+				}
+				return r.cfg.Target.HandleBridgeCall(ctx, methodID, payload)
+			},
+			Implemented: implFn,
+			HTTPHandler: http.HandlerFunc(r.cfg.Target.ServeHTTP),
+			OnStart: func() bool {
+				if r.draining.Load() {
+					return false
+				}
+				r.inFlight.Add(1)
+				r.totalCalls.Add(1)
+				return true
+			},
+			OnDone: func() {
+				r.inFlight.Add(-1)
+			},
+		})
+
+		r.healthSrv = health.NewServer()
+		r.healthSrv.SetServingStatus("", grpc_health_v1.HealthCheckResponse_NOT_SERVING)
+		r.healthSrv.SetServingStatus("mattermost.plugin.v2.BridgeService", grpc_health_v1.HealthCheckResponse_NOT_SERVING)
+
+		r.grpcServer = grpc.NewServer(
+			grpc.Creds(credentials.NewTLS(r.cfg.Reloader.ServerTLSConfig())),
+			grpc.MaxRecvMsgSize(maxRunnerGRPCMsgSize),
+			grpc.MaxSendMsgSize(maxRunnerGRPCMsgSize),
+		)
+		pb.RegisterBridgeServiceServer(r.grpcServer, bridgeSvc)
+		grpc_health_v1.RegisterHealthServer(r.grpcServer, r.healthSrv)
 
 		probeMux := http.NewServeMux()
 		probeMux.HandleFunc("/livez", func(w http.ResponseWriter, _ *http.Request) {
@@ -207,7 +230,7 @@ func (r *Runner) Start() error {
 		}
 
 		go func() {
-			_ = r.tlsServer.ServeTLS(r.tlsLn, "", "")
+			_ = r.grpcServer.Serve(r.tlsLn)
 		}()
 		go func() {
 			_ = r.probeServer.Serve(r.probeLn)
@@ -217,7 +240,7 @@ func (r *Runner) Start() error {
 }
 
 // Activate invokes OnConfigurationChange (if implemented) before OnActivate and marks
-// /readyz as 200 OK only on success.
+// /readyz as 200 OK and gRPC health as SERVING only on success.
 func (r *Runner) Activate(ctx context.Context) error {
 	if ct, ok := r.cfg.Target.(ConfigurableTarget); ok {
 		if err := ct.OnConfigurationChange(); err != nil {
@@ -229,42 +252,44 @@ func (r *Runner) Activate(ctx context.Context) error {
 	}
 	if !r.draining.Load() {
 		r.ready.Store(true)
+		if r.healthSrv != nil {
+			r.healthSrv.SetServingStatus("", grpc_health_v1.HealthCheckResponse_SERVING)
+			r.healthSrv.SetServingStatus("mattermost.plugin.v2.BridgeService", grpc_health_v1.HealthCheckResponse_SERVING)
+		}
 	}
 	return nil
 }
 
-// Drain handles SIGTERM: flips /readyz -> 503, rejects new calls with 503, drains
-// in-flight calls cleanly, and shuts down WITHOUT invoking plugin OnDeactivate().
+// Drain handles SIGTERM: flips /readyz -> 503 and gRPC health -> NOT_SERVING, rejects new
+// calls with codes.Unavailable, drains in-flight calls via GracefulStop, and shuts down
+// WITHOUT invoking plugin OnDeactivate().
 func (r *Runner) Drain(ctx context.Context) error {
 	var err error
 	r.stopOnce.Do(func() {
 		r.draining.Store(true)
 		r.ready.Store(false)
-		if r.tlsServer != nil {
-			r.tlsServer.SetKeepAlivesEnabled(false)
-			// Close listener immediately so no new connections arrive, wait for in-flight RPCs,
-			// then close any idle keep-alive/HTTP2 connections cleanly.
-			_ = r.tlsLn.Close()
-			deadline := time.NewTimer(5 * time.Second)
-			defer deadline.Stop()
-			for r.inFlight.Load() > 0 {
-				select {
-				case <-ctx.Done():
-					err = r.tlsServer.Close()
-					goto closeProbe
-				case <-deadline.C:
-					err = r.tlsServer.Close()
-					goto closeProbe
-				case <-time.After(2 * time.Millisecond):
-				}
-			}
-			// Allow graceful HTTP/2 GOAWAY and final frame flush before force-closing idle sockets.
-			shutCtx, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
-			_ = r.tlsServer.Shutdown(shutCtx)
-			cancel()
-			err = r.tlsServer.Close()
+		if r.healthSrv != nil {
+			r.healthSrv.SetServingStatus("", grpc_health_v1.HealthCheckResponse_NOT_SERVING)
+			r.healthSrv.SetServingStatus("mattermost.plugin.v2.BridgeService", grpc_health_v1.HealthCheckResponse_NOT_SERVING)
 		}
-	closeProbe:
+		if r.grpcServer != nil {
+			done := make(chan struct{})
+			go func() {
+				r.grpcServer.GracefulStop()
+				close(done)
+			}()
+			timer := time.NewTimer(5 * time.Second)
+			defer timer.Stop()
+			select {
+			case <-done:
+			case <-ctx.Done():
+				r.grpcServer.Stop()
+				<-done
+			case <-timer.C:
+				r.grpcServer.Stop()
+				<-done
+			}
+		}
 		if r.probeServer != nil {
 			_ = r.probeServer.Close()
 		}

@@ -5,14 +5,14 @@ package gateway
 
 import (
 	"context"
-	"fmt"
-	"net/http"
-	"net/http/httptest"
+	"net"
 	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
@@ -60,10 +60,14 @@ func TestFilestoreWritePrefix_FilesReadContent_AndNoUnsanitizedConfig(t *testing
 		scoped: scoped,
 		files:  map[string][]byte{"f-99": []byte("evidence-blob")},
 	}
-	ts := httptest.NewServer(NewMode3V2GatewayHandler(pluginID, scoped, NewV2Dispatcher(backend)))
-	defer ts.Close()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	srv := NewMode3V2GatewayGRPCServer(pluginID, scoped, backend)
+	go func() { _ = srv.Serve(ln) }()
+	defer srv.Stop()
 
-	cli := sdk.NewHTTPGatewayClient(ts.URL, ts.Client())
+	cli := sdk.NewInsecureGatewayClient(ln.Addr().String())
+	defer func() { _ = cli.Close() }()
 	ctx := context.Background()
 
 	// 1. Write inside declared prefix succeeds.
@@ -73,7 +77,7 @@ func TestFilestoreWritePrefix_FilesReadContent_AndNoUnsanitizedConfig(t *testing
 	assert.Equal(t, int64(len("zip-bytes")), resp.BytesWritten)
 	assert.Equal(t, []byte("zip-bytes"), backend.stored["legal-hold/2026/export.zip"])
 
-	// 2. Writes outside declared prefix or with traversal are rejected with 403.
+	// 2. Writes outside declared prefix or with traversal are rejected with PermissionDenied.
 	for _, badPath := range []string{
 		"other-plugin/export.zip",
 		"legal-hold/../secret.key",
@@ -82,17 +86,15 @@ func TestFilestoreWritePrefix_FilesReadContent_AndNoUnsanitizedConfig(t *testing
 	} {
 		_, err := cli.FilesWritePrefix(ctx, badPath, []byte("x"))
 		require.Error(t, err, "path=%q", badPath)
-		assert.Contains(t, err.Error(), fmt.Sprintf("%d", http.StatusForbidden))
+		assert.Equal(t, codes.PermissionDenied, status.Code(err))
 	}
 
-	// 3. Privileged FilesReadContent succeeds when granted files:read_all_bypass_membership.
+	// 3. Privileged FilesReadContent succeeds over gRPC server-streaming when granted files:read_all_bypass_membership.
 	data, err := cli.FilesReadContent(ctx, "f-99")
 	require.NoError(t, err)
 	assert.Equal(t, []byte("evidence-blob"), data)
 
-	// 4. GetUnsanitizedConfig remains strictly absent from RPCScopeTable and gateway.
+	// 4. GetUnsanitizedConfig remains strictly absent from RPCScopeTable and protobuf service.
 	_, exists := contract.RPCScopeTable["GetUnsanitizedConfig"]
 	assert.False(t, exists, "GetUnsanitizedConfig must stay absent")
-	err = cli.CallRPC(ctx, "GetUnsanitizedConfig", "", map[string]any{}, nil)
-	require.Error(t, err)
 }

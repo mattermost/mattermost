@@ -9,7 +9,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -488,13 +487,14 @@ func TestPhaseB_ProcessKillIsolationDeadlineAndGatewayEndToEnd(t *testing.T) {
 			return []byte(pid + ":" + method), nil
 		},
 	})
-	gwSrv := httptest.NewUnstartedServer(gw)
-	gwSrv.EnableHTTP2 = true
-	gwSrv.TLS = pki.coreRel.ServerTLSConfig()
-	gwSrv.StartTLS()
-	defer gwSrv.Close()
+	gwLn, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	gwSrv := gw.NewGRPCServer(pki.coreRel)
+	go func() { _ = gwSrv.Serve(gwLn) }()
+	defer gwSrv.Stop()
 
-	gwClient := gateway.NewClient(gwSrv.URL, pki.coreSAN, pki.pluginRel)
+	gwClient := gateway.NewClient(gwLn.Addr().String(), pki.coreSAN, pki.pluginRel)
+	defer func() { _ = gwClient.Close() }()
 	out, err := gwClient.CallLegacyAPI(context.Background(), "CreatePost", []byte("hi"))
 	require.NoError(t, err)
 	require.Equal(t, []byte("com.mattermost.slow:CreatePost"), out)

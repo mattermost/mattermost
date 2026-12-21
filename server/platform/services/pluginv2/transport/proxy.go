@@ -6,10 +6,7 @@ package transport
 import (
 	"net"
 	"net/http"
-	"net/http/httputil"
-	"net/url"
 	"strings"
-	"time"
 
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 )
@@ -23,7 +20,7 @@ const (
 )
 
 // AuditContext carries trusted Core request audit metadata forwarded to a plugin
-// over the mTLS reverse proxy.
+// over the mTLS gRPC ServeHTTP stream.
 type AuditContext struct {
 	UserID    string
 	SessionID string
@@ -123,10 +120,18 @@ func clientIPFromRequest(r *http.Request) string {
 	return strings.TrimSpace(r.RemoteAddr)
 }
 
-// NewPluginReverseProxy builds a single-port :8443 mTLS ReverseProxy targeting a
-// Mode 2 plugin's EndpointResolver. It supports HTTP/2 (HTTP + SSE via FlushInterval=-1)
-// and HTTP/1.1 WebSocket upgrades, enforces header sanitization, and forwards
-// audit context headers (SessionId, RequestId, and client IP).
+func remoteHostIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
+	if err == nil && host != "" {
+		return host
+	}
+	return ""
+}
+
+// NewPluginReverseProxy builds a single-port :8443 mTLS gRPC streaming HTTP proxy
+// targeting a Mode 2 plugin's EndpointResolver. It streams HTTP + SSE chunks immediately
+// over BridgeService.ServeHTTP, enforces header sanitization, and forwards audit context
+// headers (SessionId, RequestId, and client IP).
 func NewPluginReverseProxy(
 	serverSAN string,
 	reloader *mtls.CertReloader,
@@ -153,8 +158,9 @@ func NewPluginReverseProxy(
 	)
 }
 
-// NewPluginReverseProxyWithAuditContext builds a single-port :8443 mTLS ReverseProxy
-// that uses extractAudit to supply Core-trusted UserID, SessionID, RequestID, and ClientIP.
+// NewPluginReverseProxyWithAuditContext builds a single-port :8443 mTLS gRPC streaming
+// HTTP proxy that uses extractAudit to supply Core-trusted UserID, SessionID, RequestID,
+// and ClientIP.
 func NewPluginReverseProxyWithAuditContext(
 	serverSAN string,
 	reloader *mtls.CertReloader,
@@ -162,39 +168,18 @@ func NewPluginReverseProxyWithAuditContext(
 	isSessionToken SessionTokenChecker,
 	extractAudit AuditContextExtractor,
 ) http.Handler {
-	h2Transport := &http.Transport{
-		TLSClientConfig:     reloader.ClientTLSConfig(serverSAN),
-		ForceAttemptHTTP2:   true,
-		MaxIdleConns:        100,
-		MaxIdleConnsPerHost: 32,
-		IdleConnTimeout:     90 * time.Second,
-	}
-	// WebSocket upgrades require HTTP/1.1 over TLS.
-	wsTransport := &http.Transport{
-		TLSClientConfig:   reloader.ClientTLSConfig(serverSAN, "http/1.1"),
-		ForceAttemptHTTP2: false,
-	}
+	bridgeClient := NewBridgeClient("", serverSAN, reloader, resolver)
+	return NewGRPCBridgeHTTPProxy(bridgeClient, isSessionToken, extractAudit)
+}
 
-	makeProxy := func(target string, tr http.RoundTripper, ac AuditContext) *httputil.ReverseProxy {
-		targetURL := &url.URL{Scheme: "https", Host: target}
-		p := httputil.NewSingleHostReverseProxy(targetURL)
-		p.Transport = tr
-		p.FlushInterval = -1 // Immediate flush for SSE streaming.
-		origDirector := p.Director
-		p.Director = func(req *http.Request) {
-			origDirector(req)
-			SanitizePluginRequestHeaders(req.Header, ac.UserID, isSessionToken)
-			ApplyAuditContextHeaders(req.Header, ac)
-		}
-		return p
-	}
-
+// NewGRPCBridgeHTTPProxy builds an http.Handler backed by an existing pooled BridgeClient
+// so Core shares a single mTLS HTTP/2 gRPC connection pool for both hook calls and ServeHTTP.
+func NewGRPCBridgeHTTPProxy(
+	bridgeClient *BridgeClient,
+	isSessionToken SessionTokenChecker,
+	extractAudit AuditContextExtractor,
+) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		eps, err := resolver.NextEndpoints()
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadGateway)
-			return
-		}
 		var ac AuditContext
 		if extractAudit != nil {
 			ac = extractAudit(r)
@@ -202,11 +187,22 @@ func NewPluginReverseProxyWithAuditContext(
 		if ac.ClientIP == "" {
 			ac.ClientIP = clientIPFromRequest(r)
 		}
-		tr := h2Transport
-		if strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
-			tr = wsTransport
+
+		cloned := r.Clone(r.Context())
+		SanitizePluginRequestHeaders(cloned.Header, ac.UserID, isSessionToken)
+		ApplyAuditContextHeaders(cloned.Header, ac)
+		if peerIP := remoteHostIP(r); peerIP != "" {
+			if existing := strings.TrimSpace(cloned.Header.Get(HeaderForwardedFor)); existing != "" {
+				if !strings.Contains(existing, peerIP) {
+					cloned.Header.Set(HeaderForwardedFor, existing+", "+peerIP)
+				}
+			} else {
+				cloned.Header.Set(HeaderForwardedFor, peerIP)
+			}
 		}
-		proxy := makeProxy(eps[0], tr, ac)
-		proxy.ServeHTTP(w, r)
+
+		if err := bridgeClient.ServeHTTP(r.Context(), w, cloned); err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+		}
 	})
 }

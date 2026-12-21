@@ -7,13 +7,13 @@ import (
 	"context"
 	"encoding/json"
 	"net"
-	"net/http"
-	"net/http/httptest"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
@@ -267,21 +267,21 @@ func TestGatewayV2RPCs_MTLSAndMode3UDS_All21RPCsAndScopeEnforcement(t *testing.T
 	})
 
 	backend := newFakeV2CoreBackend()
-	v2Disp := gateway.NewV2Dispatcher(backend)
 
 	gw := gateway.NewServer(gateway.ServerConfig{
 		Registry:      reg,
 		ScopedGateway: scoped,
-		V2Handler:     v2Disp,
+		V2Backend:     backend,
 	})
-	srv := httptest.NewUnstartedServer(gw)
-	srv.EnableHTTP2 = true
-	srv.TLS = coreRel.ServerTLSConfig()
-	srv.StartTLS()
-	defer srv.Close()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	grpcSrv := gw.NewGRPCServer(coreRel)
+	go func() { _ = grpcSrv.Serve(ln) }()
+	defer grpcSrv.Stop()
 
-	// Exercise all 21 new RPCs + enriched CreatePost + RegisterCommand over Mode 4 mTLS.
-	cli := sdk.NewMTLSGatewayClient(srv.URL, coreSAN, pluginRel)
+	// Exercise all 21 new RPCs + enriched CreatePost + RegisterCommand over Mode 4 mTLS gRPC.
+	cli := sdk.NewMTLSGatewayClient(ln.Addr().String(), coreSAN, pluginRel)
+	defer func() { _ = cli.Close() }()
 	ctx := context.Background()
 
 	// 1. GetConfig (SiteURL)
@@ -427,26 +427,27 @@ func TestGatewayV2RPCs_MTLSAndMode3UDS_All21RPCsAndScopeEnforcement(t *testing.T
 	require.True(t, backend.registeredCmds[0].AutoComplete)
 	require.Equal(t, "data:image/svg+xml;base64,AAA", backend.registeredCmds[0].AutocompleteIconData)
 
-	// Verify Mode 3 UDS GatewayClient + NewMode3V2GatewayHandler + scope denial (403).
+	// Verify Mode 3 UDS GatewayClient + NewMode3V2GatewayGRPCServer + scope denial (PermissionDenied).
 	narrowScoped := contract.NewScopedGateway(nil, nil, nil, nil)
 	narrowScoped.RegisterGrant(contract.PluginGrant{
 		PluginID: pluginID,
 		Scopes:   map[string]struct{}{"config:site": {}},
 	})
 	udsPath := filepath.Join(t.TempDir(), "gw.sock")
-	ln, err := net.Listen("unix", udsPath)
+	udsLn, err := net.Listen("unix", udsPath)
 	require.NoError(t, err)
-	udsSrv := &http.Server{Handler: gateway.NewMode3V2GatewayHandler(pluginID, narrowScoped, v2Disp)}
-	go func() { _ = udsSrv.Serve(ln) }()
-	defer func() { _ = udsSrv.Close() }()
+	udsSrv := gateway.NewMode3V2GatewayGRPCServer(pluginID, narrowScoped, backend)
+	go func() { _ = udsSrv.Serve(udsLn) }()
+	defer udsSrv.Stop()
 
 	udsCli := sdk.NewUDSGatewayClient(udsPath)
+	defer func() { _ = udsCli.Close() }()
 	udsCfg, err := udsCli.GetConfig(ctx)
 	require.NoError(t, err)
 	require.Equal(t, "https://mm.example.com", udsCfg.SiteURL)
 
-	// Missing websocket:write scope MUST fail closed with 403.
+	// Missing websocket:write scope MUST fail closed with PermissionDenied.
 	err = udsCli.PublishWebSocketEvent(ctx, &sdk.PublishWebSocketEventRequest{Event: "denied"})
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "403")
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
 }

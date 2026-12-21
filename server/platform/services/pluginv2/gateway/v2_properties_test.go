@@ -6,10 +6,12 @@ package gateway_test
 import (
 	"context"
 	"encoding/json"
-	"net/http/httptest"
+	"net"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
@@ -124,10 +126,14 @@ func TestGatewayV2Properties_All11MethodsAndScopes(t *testing.T) {
 	})
 
 	backend := newFakePropertyCoreBackend()
-	srv := httptest.NewServer(gateway.NewMode3V2GatewayHandler(pluginID, scoped, gateway.NewV2Dispatcher(backend)))
-	defer srv.Close()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	srv := gateway.NewMode3V2GatewayGRPCServer(pluginID, scoped, backend)
+	go func() { _ = srv.Serve(ln) }()
+	defer srv.Stop()
 
-	cli := sdk.NewHTTPGatewayClient(srv.URL, srv.Client())
+	cli := sdk.NewInsecureGatewayClient(ln.Addr().String())
+	defer func() { _ = cli.Close() }()
 	ctx := context.Background()
 
 	// 1. GetPropertyGroup
@@ -196,19 +202,23 @@ func TestGatewayV2Properties_All11MethodsAndScopes(t *testing.T) {
 	// 11. DeletePropertyField
 	require.NoError(t, cli.DeletePropertyField(ctx, grp.ID, fld.ID))
 
-	// Verify read-only plugin cannot invoke properties:write RPCs (403).
+	// Verify read-only plugin cannot invoke properties:write RPCs (PermissionDenied).
 	roScoped := contract.NewScopedGateway(nil, nil, nil, nil)
 	roScoped.RegisterGrant(contract.PluginGrant{
 		PluginID: pluginID,
 		Scopes:   map[string]struct{}{"properties:read": {}},
 	})
-	roSrv := httptest.NewServer(gateway.NewMode3V2GatewayHandler(pluginID, roScoped, gateway.NewV2Dispatcher(backend)))
-	defer roSrv.Close()
-	roCli := sdk.NewHTTPGatewayClient(roSrv.URL, roSrv.Client())
+	roLn, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	roSrv := gateway.NewMode3V2GatewayGRPCServer(pluginID, roScoped, backend)
+	go func() { _ = roSrv.Serve(roLn) }()
+	defer roSrv.Stop()
+	roCli := sdk.NewInsecureGatewayClient(roLn.Addr().String())
+	defer func() { _ = roCli.Close() }()
 
 	_, err = roCli.GetPropertyGroup(ctx, "boards")
 	require.NoError(t, err)
 	_, err = roCli.CreatePropertyField(ctx, &sdk.PropertyField{GroupID: grp.ID, Name: "Denied", Type: "text"})
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "403")
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
 }

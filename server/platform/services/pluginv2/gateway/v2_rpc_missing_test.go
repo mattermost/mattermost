@@ -4,16 +4,19 @@
 package gateway
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"net/http"
-	"net/http/httptest"
+	"net"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 
+	pb "github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk/proto/v2"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 )
 
@@ -27,7 +30,7 @@ type fakeExtendedBackend struct {
 	deliveries []V2RecordPostDeliveryRequest
 }
 
-func (f *fakeExtendedBackend) RegisterReplica(_ context.Context, pluginID string, req *V2RegisterReplicaRequest) (*V2RegisterReplicaResponse, error) {
+func (f *fakeExtendedBackend) RegisterReplica(_ context.Context, _ string, req *V2RegisterReplicaRequest) (*V2RegisterReplicaResponse, error) {
 	return &V2RegisterReplicaResponse{Accepted: true, IsolationLevel: req.IsolationLevel}, nil
 }
 
@@ -107,100 +110,97 @@ func TestV2Dispatcher_All12ExtendedRPCsAndActorTokenEnforcement(t *testing.T) {
 	})
 
 	backend := &fakeExtendedBackend{}
-	handler := NewMode3V2GatewayHandler("com.example.ext", scoped, NewV2Dispatcher(backend))
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	srv := NewMode3V2GatewayGRPCServer("com.example.ext", scoped, backend)
+	go func() { _ = srv.Serve(ln) }()
+	defer srv.Stop()
 
-	call := func(rpc, token string, body any) *httptest.ResponseRecorder {
-		raw, err := json.Marshal(body)
-		require.NoError(t, err)
-		req := httptest.NewRequest(http.MethodPost, V2RPCPathPrefix+rpc, bytes.NewReader(raw))
-		req.Header.Set("Content-Type", "application/json")
-		if token != "" {
-			req.Header.Set(ActorTokenHeader, token)
-		}
-		rr := httptest.NewRecorder()
-		handler.ServeHTTP(rr, req)
-		return rr
+	conn, err := grpc.NewClient(ln.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	require.NoError(t, err)
+	defer func() { _ = conn.Close() }()
+	cli := pb.NewCoreGatewayServiceClient(conn)
+
+	ctx := context.Background()
+	withActor := func(token string) context.Context {
+		return metadata.AppendToOutgoingContext(ctx, ActorTokenHeader, token)
 	}
 
 	// 1. RegisterReplica
-	rr := call("RegisterReplica", "", &V2RegisterReplicaRequest{PluginID: "com.example.ext", Version: "1.0.0", IsolationLevel: "isolated"})
-	require.Equal(t, http.StatusOK, rr.Code)
-	var regResp V2RegisterReplicaResponse
-	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &regResp))
-	require.True(t, regResp.Accepted)
-	require.Equal(t, "isolated", regResp.IsolationLevel)
+	regResp, err := cli.RegisterReplica(ctx, &pb.RegisterReplicaRequest{
+		PluginId:       "com.example.ext",
+		Version:        "1.0.0",
+		IsolationLevel: "isolated",
+	})
+	require.NoError(t, err)
+	require.True(t, regResp.GetAccepted())
+	require.Equal(t, "isolated", regResp.GetIsolationLevel())
 
 	// 2. UpdateHookFilter
-	rr = call("UpdateHookFilter", "", &V2UpdateHookFilterRequest{HookName: "MessageWillBePosted", ExpectedRevision: 0, ChannelIDs: []string{"ch1"}, FailPolicy: "fail_closed"})
-	require.Equal(t, http.StatusOK, rr.Code)
-	var fResp V2UpdateHookFilterResponse
-	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &fResp))
-	require.Equal(t, int64(1), fResp.NewRevision)
+	fResp, err := cli.UpdateHookFilter(ctx, &pb.UpdateHookFilterRequest{
+		HookName:         "MessageWillBePosted",
+		ExpectedRevision: 0,
+		ChannelIds:       []string{"ch1"},
+		FailPolicy:       "fail_closed",
+	})
+	require.NoError(t, err)
+	require.Equal(t, int64(1), fResp.GetNewRevision())
 
 	// 3-6. CacheSet, CacheGet, CacheDelete, CacheIncrWithTTL
-	rr = call("CacheSet", "", &V2CacheSetRequest{Key: "k", Value: []byte("val"), TTLSeconds: 60})
-	require.Equal(t, http.StatusOK, rr.Code)
-	rr = call("CacheGet", "", &V2CacheGetRequest{Key: "k"})
-	require.Equal(t, http.StatusOK, rr.Code)
-	var cgResp V2CacheGetResponse
-	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &cgResp))
-	require.True(t, cgResp.Found)
-	require.Equal(t, []byte("val"), cgResp.Value)
-	rr = call("CacheDelete", "", &V2CacheDeleteRequest{Key: "k"})
-	require.Equal(t, http.StatusOK, rr.Code)
-	rr = call("CacheIncrWithTTL", "", &V2CacheIncrWithTTLRequest{Key: "cnt", Delta: 5, TTLSeconds: 60})
-	require.Equal(t, http.StatusOK, rr.Code)
-	var ciResp V2CacheIncrWithTTLResponse
-	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &ciResp))
-	require.Equal(t, int64(5), ciResp.Value)
+	_, err = cli.CacheSet(ctx, &pb.CacheSetRequest{Key: "k", Value: []byte("val"), TtlSeconds: 60})
+	require.NoError(t, err)
+	cgResp, err := cli.CacheGet(ctx, &pb.CacheGetRequest{Key: "k"})
+	require.NoError(t, err)
+	require.True(t, cgResp.GetFound())
+	require.Equal(t, []byte("val"), cgResp.GetValue())
+	_, err = cli.CacheDelete(ctx, &pb.CacheDeleteRequest{Key: "k"})
+	require.NoError(t, err)
+	ciResp, err := cli.CacheIncrWithTTL(ctx, &pb.CacheIncrWithTTLRequest{Key: "cnt", Delta: 5, TtlSeconds: 60})
+	require.NoError(t, err)
+	require.Equal(t, int64(5), ciResp.GetValue())
 
 	// 7. ClusterListNodes
-	rr = call("ClusterListNodes", "", map[string]any{})
-	require.Equal(t, http.StatusOK, rr.Code)
-	var clResp V2ClusterNodesResponse
-	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &clResp))
-	require.Equal(t, []string{"node-1", "node-2"}, clResp.NodeIDs)
+	clResp, err := cli.ClusterListNodes(ctx, &pb.EmptyRequest{})
+	require.NoError(t, err)
+	require.Equal(t, []string{"node-1", "node-2"}, clResp.GetNodeIds())
 
 	// 8. ChannelsGetAdmins with valid verified actor token -> claims injected into ctx
 	validToken, err := auth.MintWithRequestID("com.example.ext", "user-alice", "sess-1", "req-99", nil, time.Minute)
 	require.NoError(t, err)
-	rr = call("ChannelsGetAdmins", validToken, &V2ChannelsGetAdminsRequest{ChannelID: "ch1", Limit: 10})
-	require.Equal(t, http.StatusOK, rr.Code)
+	adminsResp, err := cli.ChannelsGetAdmins(withActor(validToken), &pb.ChannelsGetAdminsRequest{ChannelId: "ch1", Limit: 10})
+	require.NoError(t, err)
+	require.Equal(t, []string{"u-admin-1"}, adminsResp.GetUserIds())
 	require.NotNil(t, backend.lastClaims)
 	require.Equal(t, "user-alice", backend.lastClaims.ActingUserID)
 	require.Equal(t, "req-99", backend.lastClaims.RequestID)
 
-	// Tampered / wrong-plugin actor token rejected with 403
+	// Tampered / wrong-plugin actor token rejected with PermissionDenied
 	wrongPluginToken, err := auth.Mint("com.example.other", "user-alice", "sess-1", nil, time.Minute)
 	require.NoError(t, err)
-	rr = call("ChannelsGetAdmins", wrongPluginToken, &V2ChannelsGetAdminsRequest{ChannelID: "ch1"})
-	require.Equal(t, http.StatusForbidden, rr.Code)
+	_, err = cli.ChannelsGetAdmins(withActor(wrongPluginToken), &pb.ChannelsGetAdminsRequest{ChannelId: "ch1"})
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
 
-	rr = call("ChannelsGetAdmins", "bad.token", &V2ChannelsGetAdminsRequest{ChannelID: "ch1"})
-	require.Equal(t, http.StatusForbidden, rr.Code)
+	_, err = cli.ChannelsGetAdmins(withActor("bad.token"), &pb.ChannelsGetAdminsRequest{ChannelId: "ch1"})
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
 
 	// 9. ChannelsGetSchemeRoles
-	rr = call("ChannelsGetSchemeRoles", "", &V2ChannelsGetSchemeRolesRequest{ChannelID: "ch1"})
-	require.Equal(t, http.StatusOK, rr.Code)
-	var srResp V2SchemeRolesResponse
-	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &srResp))
-	require.Equal(t, "channel_admin", srResp.ChannelAdminRole)
+	srResp, err := cli.ChannelsGetSchemeRoles(ctx, &pb.ChannelsGetSchemeRolesRequest{ChannelId: "ch1"})
+	require.NoError(t, err)
+	require.Equal(t, "channel_admin", srResp.GetChannelAdminRole())
 
 	// 10. PostsQueryByProp
-	rr = call("PostsQueryByProp", "", &V2PostsQueryByPropRequest{ChannelID: "ch1", Key: "card_id", Value: "c-42"})
-	require.Equal(t, http.StatusOK, rr.Code)
-	var pqResp V2PostsListResponse
-	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &pqResp))
-	require.Len(t, pqResp.Posts, 1)
-	require.Equal(t, "card_id=c-42", pqResp.Posts[0].Message)
+	pqResp, err := cli.PostsQueryByProp(ctx, &pb.PostsQueryByPropRequest{ChannelId: "ch1", Key: "card_id", Value: "c-42"})
+	require.NoError(t, err)
+	require.Len(t, pqResp.GetPosts(), 1)
+	require.Equal(t, "card_id=c-42", pqResp.GetPosts()[0].GetMessage())
 
 	// 11. FilesAttachToPost
-	rr = call("FilesAttachToPost", "", &V2FilesAttachToPostRequest{FileID: "f1", ChannelID: "ch1", PostID: "p1"})
-	require.Equal(t, http.StatusOK, rr.Code)
+	_, err = cli.FilesAttachToPost(ctx, &pb.FilesAttachToPostRequest{FileId: "f1", ChannelId: "ch1", PostId: "p1"})
+	require.NoError(t, err)
 	require.Len(t, backend.attached, 1)
 
 	// 12. RecordPostDeliveryToPlugins
-	rr = call("RecordPostDeliveryToPlugins", "", &V2RecordPostDeliveryRequest{PostID: "p1", PluginIDs: []string{"com.example.ext"}})
-	require.Equal(t, http.StatusOK, rr.Code)
+	_, err = cli.RecordPostDeliveryToPlugins(ctx, &pb.RecordPostDeliveryRequest{PostId: "p1", PluginIds: []string{"com.example.ext"}})
+	require.NoError(t, err)
 	require.Len(t, backend.deliveries, 1)
 }

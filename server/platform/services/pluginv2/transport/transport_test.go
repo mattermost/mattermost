@@ -5,7 +5,6 @@ package transport
 
 import (
 	"context"
-	"encoding/gob"
 	"io"
 	"net"
 	"net/http"
@@ -15,7 +14,10 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 
+	pb "github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk/proto/v2"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
@@ -80,29 +82,39 @@ func TestBridgeV1SchemaSkewExcludedHooksAndHeaderRule(t *testing.T) {
 	defer func() { _ = cliReloader.Close() }()
 
 	mux := http.NewServeMux()
-	mux.Handle(BridgeRPCPath, NewBridgeHTTPHandler(BridgeSchemaVersion, func(_ context.Context, methodID string, payload []byte) ([]byte, error) {
-		return append([]byte("ok:"+methodID+":"), payload...), nil
-	}))
 	mux.HandleFunc("/echo-headers", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, "auth="+r.Header.Get("Authorization")+"|cookie="+r.Header.Get("Cookie")+"|uid="+r.Header.Get("Mattermost-User-Id"))
 	})
 
-	srv := httptest.NewUnstartedServer(mux)
-	srv.EnableHTTP2 = true
-	srv.TLS = srvReloader.ServerTLSConfig()
-	srv.StartTLS()
-	defer srv.Close()
+	grpcSrv := grpc.NewServer(grpc.Creds(credentials.NewTLS(srvReloader.ServerTLSConfig())))
+	pb.RegisterBridgeServiceServer(grpcSrv, NewBridgeGRPCService(BridgeServerConfig{
+		SchemaVersion: BridgeSchemaVersion,
+		Handler: func(_ context.Context, methodID string, payload []byte) ([]byte, error) {
+			return append([]byte("ok:"+methodID+":"), payload...), nil
+		},
+		Implemented: func() []string { return []string{"MessageWillBePosted", "ServeHTTP"} },
+		HTTPHandler: mux,
+	}))
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	go func() { _ = grpcSrv.Serve(ln) }()
+	defer grpcSrv.Stop()
 
 	resolver := NewEndpointResolver(ResolverConfig{Mode: ModeEndpointSlice})
 	defer resolver.Close()
-	resolver.UpdateEndpoints([]string{srv.Listener.Addr().String()})
+	resolver.UpdateEndpoints([]string{ln.Addr().String()})
 
 	client := NewBridgeClient("com.mattermost.demo", pluginSAN, cliReloader, resolver)
+	defer func() { _ = client.Close() }()
 
-	// 1. Valid Bridge v1 call succeeds.
+	// 1. Valid Bridge protobuf/gRPC call + Implemented succeeds.
 	out, err := client.Call(context.Background(), "MessageWillBePosted", []byte("hello"))
 	require.NoError(t, err)
 	require.Equal(t, []byte("ok:MessageWillBePosted:hello"), out)
+
+	impl, err := client.Implemented(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, []string{"MessageWillBePosted", "ServeHTTP"}, impl)
 
 	// 2. Excluded hooks rejected.
 	_, err = client.Call(context.Background(), "FileWillBeUploaded", nil)
@@ -110,8 +122,9 @@ func TestBridgeV1SchemaSkewExcludedHooksAndHeaderRule(t *testing.T) {
 	_, err = client.Call(context.Background(), "OnSharedChannelsSyncMsg", nil)
 	require.ErrorIs(t, err, ErrMethodExcluded)
 
-	// 3. Schema version skew rejected cleanly without corrupting gob.
+	// 3. Schema version skew rejected cleanly without corrupting stream.
 	skewClient := NewBridgeClient("com.mattermost.demo", pluginSAN, cliReloader, resolver)
+	defer func() { _ = skewClient.Close() }()
 	skewClient.SetSchemaVersion(BridgeSchemaVersion + 99)
 	_, err = skewClient.Call(context.Background(), "MessageWillBePosted", []byte("hello"))
 	require.ErrorIs(t, err, ErrSchemaMismatch)
@@ -121,7 +134,7 @@ func TestBridgeV1SchemaSkewExcludedHooksAndHeaderRule(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []byte("ok:MessageWillBePosted:still-good"), out)
 
-	// 4. ReverseProxy header sanitization: strip session cookie/token, preserve non-session Bearer.
+	// 4. gRPC streaming ServeHTTP proxy header sanitization: strip session cookie/token, preserve non-session Bearer.
 	proxy := NewPluginReverseProxy(
 		pluginSAN,
 		cliReloader,
@@ -147,9 +160,6 @@ func TestBridgeV1SchemaSkewExcludedHooksAndHeaderRule(t *testing.T) {
 	proxy.ServeHTTP(recB, reqB)
 	require.Equal(t, http.StatusOK, recB.Code)
 	require.Equal(t, "auth=|cookie=|uid=user-123", recB.Body.String())
-
-	// Keep gob import referenced if needed.
-	_ = gob.NewDecoder
 }
 
 func TestPluginReverseProxy_AuditContextForwarding(t *testing.T) {
@@ -183,15 +193,18 @@ func TestPluginReverseProxy_AuditContextForwarding(t *testing.T) {
 			"|xff="+r.Header.Get(HeaderForwardedFor))
 	})
 
-	srv := httptest.NewUnstartedServer(mux)
-	srv.EnableHTTP2 = true
-	srv.TLS = srvReloader.ServerTLSConfig()
-	srv.StartTLS()
-	defer srv.Close()
+	grpcSrv := grpc.NewServer(grpc.Creds(credentials.NewTLS(srvReloader.ServerTLSConfig())))
+	pb.RegisterBridgeServiceServer(grpcSrv, NewBridgeGRPCService(BridgeServerConfig{
+		HTTPHandler: mux,
+	}))
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	go func() { _ = grpcSrv.Serve(ln) }()
+	defer grpcSrv.Stop()
 
 	resolver := NewEndpointResolver(ResolverConfig{Mode: ModeEndpointSlice})
 	defer resolver.Close()
-	resolver.UpdateEndpoints([]string{srv.Listener.Addr().String()})
+	resolver.UpdateEndpoints([]string{ln.Addr().String()})
 
 	proxy := NewPluginReverseProxyWithAuditContext(
 		pluginSAN,
@@ -227,5 +240,5 @@ func TestPluginReverseProxy_AuditContextForwarding(t *testing.T) {
 	rec2 := httptest.NewRecorder()
 	defaultProxy.ServeHTTP(rec2, req2)
 	require.Equal(t, http.StatusOK, rec2.Code)
-	require.Equal(t, "uid=u-def|sid=sess-def|rid=req-def|rip=198.51.100.9|xff=198.51.100.9, 198.51.100.9", rec2.Body.String())
+	require.Equal(t, "uid=u-def|sid=sess-def|rid=req-def|rip=198.51.100.9|xff=198.51.100.9", rec2.Body.String())
 }

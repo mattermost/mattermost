@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
@@ -319,7 +320,8 @@ type v1TestHarness struct {
 	pluginRel *mtls.CertReloader
 	coreRel   *mtls.CertReloader
 	coreAPI   *fakeCoreAPI
-	gwSrv     *httptest.Server
+	gwSrv     *grpc.Server
+	gwURL     string
 	gwClient  *gateway.Client
 	relayHits atomic.Int64
 }
@@ -397,14 +399,16 @@ func newV1TestHarness(t *testing.T, pluginID string, coreAPI *fakeCoreAPI) *v1Te
 			}, nil
 		},
 	})
-	gwSrv := httptest.NewUnstartedServer(gw)
-	gwSrv.EnableHTTP2 = true
-	gwSrv.TLS = cRel.ServerTLSConfig()
-	gwSrv.StartTLS()
-	t.Cleanup(gwSrv.Close)
+	gwLn, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	gwSrv := gw.NewGRPCServer(cRel)
+	go func() { _ = gwSrv.Serve(gwLn) }()
+	t.Cleanup(gwSrv.Stop)
 
 	h.gwSrv = gwSrv
-	h.gwClient = gateway.NewClient(gwSrv.URL, coreSAN, pRel)
+	h.gwURL = "https://" + gwLn.Addr().String()
+	h.gwClient = gateway.NewClient(h.gwURL, coreSAN, pRel)
+	t.Cleanup(func() { _ = h.gwClient.Close() })
 	return h
 }
 
@@ -1075,7 +1079,7 @@ func TestPluginRunnerBinary_SIGTERMHygieneEndToEnd(t *testing.T) {
 		"MM_PLUGIN_LISTEN_ADDR="+tlsAddr,
 		"MM_PLUGIN_PROBE_ADDR="+probeAddr,
 		"PLUGIN_BUNDLE_DIR="+bundleDir,
-		"MM_CORE_GATEWAY_URL="+h.gwSrv.URL,
+		"MM_CORE_GATEWAY_URL="+h.gwURL,
 		"MM_CORE_GATEWAY_SAN="+h.coreSAN,
 	)
 	var stderrBuf lockedBuffer

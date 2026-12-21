@@ -75,6 +75,7 @@ func main() {
 	defer func() { _ = logger.Shutdown() }()
 
 	gwClient := gateway.NewClient(gatewayURL, gatewaySAN, reloader)
+	defer func() { _ = gwClient.Close() }()
 	target, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{
 		BundleDir:         bundleDir,
 		GatewayClient:     gwClient,

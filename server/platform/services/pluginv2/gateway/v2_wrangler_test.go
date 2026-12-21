@@ -6,12 +6,13 @@ package gateway
 import (
 	"context"
 	"fmt"
-	"net/http"
-	"net/http/httptest"
+	"net"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
@@ -63,10 +64,14 @@ func TestWranglerRPCs_ThreadChannelPostsAndActorScopedGetFile(t *testing.T) {
 		files:        map[string][]byte{"f1": []byte("attachment-bytes")},
 	}
 
-	ts := httptest.NewServer(NewMode3V2GatewayHandler(pluginID, scoped, NewV2Dispatcher(backend)))
-	defer ts.Close()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	srv := NewMode3V2GatewayGRPCServer(pluginID, scoped, backend)
+	go func() { _ = srv.Serve(ln) }()
+	defer srv.Stop()
 
-	cli := sdk.NewHTTPGatewayClient(ts.URL, ts.Client())
+	cli := sdk.NewInsecureGatewayClient(ln.Addr().String())
+	defer func() { _ = cli.Close() }()
 	ctx := context.Background()
 
 	thread, err := cli.GetPostThread(ctx, "", "root-1")
@@ -88,5 +93,5 @@ func TestWranglerRPCs_ThreadChannelPostsAndActorScopedGetFile(t *testing.T) {
 	// Actor-scoped GetFile fails closed for non-member.
 	_, err = cli.GetFile(ctx, "", "f1", "u-outsider")
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), fmt.Sprintf("%d", http.StatusForbidden))
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }

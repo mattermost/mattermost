@@ -6,7 +6,6 @@ package gateway
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 )
 
 type V2SavePluginConfigRequest struct {
@@ -76,102 +75,4 @@ type V2PluginAPIExtBackend interface {
 	HasPermissionToFileAction(ctx context.Context, pluginID string, req *V2HasPermissionToFileActionRequest) (*V2PermissionResponse, error)
 	HasPermissionToChannelAction(ctx context.Context, pluginID string, req *V2HasPermissionToChannelActionRequest) (*V2PermissionResponse, error)
 	BroadcastReplicaEvent(ctx context.Context, pluginID string, req *V2ReplicaEvent) error
-}
-
-func dispatchV2PluginAPIExtRPC(ctx context.Context, b any, pluginID, rpcName string, payload []byte) ([]byte, bool, error) {
-	switch rpcName {
-	case "SavePluginConfig", "GetLicense", "GetServerVersion",
-		"GetUserByUsername", "UpdateUser", "OpenInteractiveDialog",
-		"LogAuditRec", "RegisterChannelGuard", "UnregisterChannelGuard",
-		"HasPermissionToFileAction", "HasPermissionToChannelAction",
-		"BroadcastReplicaEvent":
-	default:
-		return nil, false, nil
-	}
-
-	ext, ok := b.(V2PluginAPIExtBackend)
-	if !ok {
-		return nil, true, fmt.Errorf("%w: %s", ErrUnknownV2RPC, rpcName)
-	}
-
-	switch rpcName {
-	case "SavePluginConfig":
-		var req V2SavePluginConfigRequest
-		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, true, err
-		}
-		return nil, true, ext.SavePluginConfig(ctx, pluginID, &req)
-	case "GetLicense":
-		resp, err := ext.GetLicense(ctx, pluginID)
-		out, mErr := marshalV2Resp(resp, err)
-		return out, true, mErr
-	case "GetServerVersion":
-		resp, err := ext.GetServerVersion(ctx, pluginID)
-		out, mErr := marshalV2Resp(resp, err)
-		return out, true, mErr
-	case "GetUserByUsername":
-		var req V2GetUserByUsernameRequest
-		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, true, err
-		}
-		resp, err := ext.GetUserByUsername(ctx, pluginID, &req)
-		out, mErr := marshalV2Resp(resp, err)
-		return out, true, mErr
-	case "UpdateUser":
-		var req V2UpdateUserRequest
-		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, true, err
-		}
-		resp, err := ext.UpdateUser(ctx, pluginID, &req)
-		out, mErr := marshalV2Resp(resp, err)
-		return out, true, mErr
-	case "OpenInteractiveDialog":
-		var req V2OpenInteractiveDialogRequest
-		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, true, err
-		}
-		return nil, true, ext.OpenInteractiveDialog(ctx, pluginID, &req)
-	case "LogAuditRec":
-		var req V2LogAuditRecRequest
-		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, true, err
-		}
-		return nil, true, ext.LogAuditRec(ctx, pluginID, &req)
-	case "RegisterChannelGuard":
-		var req V2ChannelGuardRequest
-		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, true, err
-		}
-		return nil, true, ext.RegisterChannelGuard(ctx, pluginID, &req)
-	case "UnregisterChannelGuard":
-		var req V2ChannelGuardRequest
-		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, true, err
-		}
-		return nil, true, ext.UnregisterChannelGuard(ctx, pluginID, &req)
-	case "HasPermissionToFileAction":
-		var req V2HasPermissionToFileActionRequest
-		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, true, err
-		}
-		resp, err := ext.HasPermissionToFileAction(ctx, pluginID, &req)
-		out, mErr := marshalV2Resp(resp, err)
-		return out, true, mErr
-	case "HasPermissionToChannelAction":
-		var req V2HasPermissionToChannelActionRequest
-		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, true, err
-		}
-		resp, err := ext.HasPermissionToChannelAction(ctx, pluginID, &req)
-		out, mErr := marshalV2Resp(resp, err)
-		return out, true, mErr
-	case "BroadcastReplicaEvent":
-		var req V2ReplicaEvent
-		if err := json.Unmarshal(payload, &req); err != nil {
-			return nil, true, err
-		}
-		return nil, true, ext.BroadcastReplicaEvent(ctx, pluginID, &req)
-	default:
-		return nil, false, nil
-	}
 }

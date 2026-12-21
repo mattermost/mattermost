@@ -8,12 +8,13 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
@@ -74,21 +75,23 @@ func TestGatewayMTLSAuthConsentAndRelay(t *testing.T) {
 		},
 	})
 
-	srv := httptest.NewUnstartedServer(gw)
-	srv.EnableHTTP2 = true
-	srv.TLS = coreReloader.ServerTLSConfig()
-	srv.StartTLS()
-	defer srv.Close()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	grpcSrv := gw.NewGRPCServer(coreReloader)
+	go func() { _ = grpcSrv.Serve(ln) }()
+	defer grpcSrv.Stop()
 
-	pluginClient := NewClient(srv.URL, coreSAN, pluginReloader)
-	unknownClient := NewClient(srv.URL, coreSAN, unknownReloader)
+	pluginClient := NewClient(ln.Addr().String(), coreSAN, pluginReloader)
+	defer func() { _ = pluginClient.Close() }()
+	unknownClient := NewClient(ln.Addr().String(), coreSAN, unknownReloader)
+	defer func() { _ = unknownClient.Close() }()
 
-	// 1. Unconsented plugin is rejected (403).
+	// 1. Unconsented plugin is rejected (PermissionDenied).
 	_, err = pluginClient.CallLegacyAPI(context.Background(), "GetPost", []byte("p1"))
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "403")
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
 
-	// 2. Grant Critical consent -> legacy-full call succeeds!
+	// 2. Grant Critical consent -> legacy-full call succeeds over protobuf/gRPC!
 	require.NoError(t, consent.Approve(ConsentRecord{
 		PluginID:           pluginID,
 		ApprovedByUserID:   "admin-1",
@@ -98,16 +101,16 @@ func TestGatewayMTLSAuthConsentAndRelay(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []byte("com.mattermost.demo:GetPost:p1"), out)
 
-	// 3. Unknown SAN (even signed by same CA!) is rejected (403).
+	// 3. Unknown SAN (even signed by same CA!) is rejected (PermissionDenied).
 	_, err = unknownClient.CallLegacyAPI(context.Background(), "GetPost", []byte("p1"))
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "403")
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
 
-	// 4. Inter-plugin HTTP relay stamps verified Mattermost-Plugin-ID.
-	req, err := http.NewRequest(http.MethodGet, srv.URL+PluginHTTPRelayPath+"com.mattermost.target/ping", nil)
+	// 4. Inter-plugin HTTP relay via gRPC bidi stream stamps verified Mattermost-Plugin-ID.
+	req, err := http.NewRequest(http.MethodGet, "http://plugin.local/com.mattermost.target/ping", nil)
 	require.NoError(t, err)
 	req.Header.Set("Mattermost-Plugin-ID", "spoofed-caller")
-	resp, err := pluginClient.httpClient.Do(req)
+	resp, err := pluginClient.RelayPluginHTTP(context.Background(), req)
 	require.NoError(t, err)
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(resp.Body)
@@ -124,5 +127,6 @@ func TestGatewayMTLSAuthConsentAndRelay(t *testing.T) {
 	}))
 	_, err = pluginClient.CallLegacyAPI(context.Background(), "GetPost", []byte("p1"))
 	require.Error(t, err)
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
 	require.Contains(t, err.Error(), "legacySharedDBOptIn")
 }

@@ -6,7 +6,7 @@ package gateway
 import (
 	"context"
 	"encoding/json"
-	"net/http/httptest"
+	"net"
 	"regexp"
 	"sync"
 	"testing"
@@ -137,10 +137,14 @@ func TestPluginAPIExtRPCsAndDTOFields(t *testing.T) {
 	})
 
 	backend := &fakePluginAPIExtBackend{}
-	ts := httptest.NewServer(NewMode3V2GatewayHandler(pluginID, scoped, NewV2Dispatcher(backend)))
-	defer ts.Close()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	srv := NewMode3V2GatewayGRPCServer(pluginID, scoped, backend)
+	go func() { _ = srv.Serve(ln) }()
+	defer srv.Stop()
 
-	cli := sdk.NewHTTPGatewayClient(ts.URL, ts.Client())
+	cli := sdk.NewInsecureGatewayClient(ln.Addr().String())
+	defer func() { _ = cli.Close() }()
 	ctx := context.Background()
 
 	// SiteConfig includes ChimeraOAuthProxyURL.

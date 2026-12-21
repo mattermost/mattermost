@@ -4,12 +4,9 @@
 package pluginv2_test
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
-	"io"
 	"net"
-	"net/http"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -71,6 +68,7 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 	defer func() { _ = udsSrv.Close() }()
 
 	udsCli := sdk.NewUDSClient(udsPath)
+	defer func() { _ = udsCli.Close() }()
 	out, err := udsCli.Call(context.Background(), "MessageWillBePosted", []byte("hi-uds"))
 	require.NoError(t, err)
 	require.Equal(t, []byte("v2:MessageWillBePosted:hi-uds"), out)
@@ -106,17 +104,10 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = mtlsSrv.Close() }()
 
-	mtlsClient := &http.Client{
-		Transport: &http.Transport{
-			TLSClientConfig:   cRel.ClientTLSConfig(pSAN),
-			ForceAttemptHTTP2: true,
-		},
-	}
-	resp, err := mtlsClient.Post("https://"+addr+"/v2/hook/MessageWillBePosted", "application/octet-stream", bytes.NewReader([]byte("hi-mtls")))
+	mtlsCli := sdk.NewMTLSPluginClient(addr, pSAN, cRel)
+	defer func() { _ = mtlsCli.Close() }()
+	body, err := mtlsCli.Call(context.Background(), "MessageWillBePosted", []byte("hi-mtls"))
 	require.NoError(t, err)
-	body, _ := io.ReadAll(resp.Body)
-	resp.Body.Close()
-	require.Equal(t, http.StatusOK, resp.StatusCode)
 	require.Equal(t, []byte("v2:MessageWillBePosted:hi-mtls"), body)
 
 	// (4) On 3-node HA Linux, OnInstall runs ONCE via LeaseService.
