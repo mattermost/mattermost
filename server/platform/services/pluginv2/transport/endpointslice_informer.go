@@ -31,6 +31,38 @@ const (
 	defaultRetryMax           = 5 * time.Second
 )
 
+var (
+	inClusterTokenFile = defaultInClusterTokenFile
+	inClusterCAFile    = defaultInClusterCAFile
+)
+
+// normalizeEndpointSliceServiceName strips trailing Kubernetes service DNS suffixes
+// (e.g. ".<namespace>.svc" or ".<namespace>.svc.cluster.local") so the value matches
+// the short Service name in the kubernetes.io/service-name EndpointSlice label.
+func normalizeEndpointSliceServiceName(namespace, serviceName string) string {
+	svc := strings.TrimSpace(serviceName)
+	svc = strings.TrimSuffix(svc, ".")
+	ns := strings.TrimSpace(namespace)
+	if ns != "" {
+		marker := "." + ns + ".svc"
+		if idx := strings.Index(svc, marker); idx > 0 {
+			rest := svc[idx+len(marker):]
+			if rest == "" || strings.HasPrefix(rest, ".") {
+				return svc[:idx]
+			}
+		}
+	}
+	if idx := strings.Index(svc, ".svc"); idx > 0 {
+		rest := svc[idx+len(".svc"):]
+		if rest == "" || strings.HasPrefix(rest, ".") {
+			if dot := strings.IndexByte(svc[:idx], '.'); dot > 0 {
+				return svc[:dot]
+			}
+		}
+	}
+	return svc
+}
+
 // K8sObjectMeta is the minimal Kubernetes ObjectMeta subset used by EndpointSlice list/watch.
 type K8sObjectMeta struct {
 	Name            string `json:"name"`
@@ -121,16 +153,16 @@ func InClusterEndpointSliceConfig(namespace, serviceName, defaultPort string) (E
 	if host == "" || port == "" || namespace == "" || serviceName == "" {
 		return EndpointSliceInformerConfig{}, false
 	}
-	if _, err := os.Stat(defaultInClusterTokenFile); err != nil {
+	if _, err := os.Stat(inClusterTokenFile); err != nil {
 		return EndpointSliceInformerConfig{}, false
 	}
 	return EndpointSliceInformerConfig{
 		APIServerURL: "https://" + net.JoinHostPort(host, port),
 		Namespace:    namespace,
-		ServiceName:  serviceName,
+		ServiceName:  normalizeEndpointSliceServiceName(namespace, serviceName),
 		DefaultPort:  defaultPort,
-		TokenFile:    defaultInClusterTokenFile,
-		CAFile:       defaultInClusterCAFile,
+		TokenFile:    inClusterTokenFile,
+		CAFile:       inClusterCAFile,
 	}, true
 }
 
@@ -166,6 +198,7 @@ func NewEndpointSliceInformer(cfg EndpointSliceInformerConfig, resolver *Endpoin
 	if strings.TrimSpace(cfg.Namespace) == "" || strings.TrimSpace(cfg.ServiceName) == "" {
 		return nil, errors.New("pluginv2/transport: Namespace and ServiceName are required")
 	}
+	cfg.ServiceName = normalizeEndpointSliceServiceName(cfg.Namespace, cfg.ServiceName)
 	cfg.APIServerURL = strings.TrimRight(strings.TrimSpace(cfg.APIServerURL), "/")
 	if cfg.WatchTimeout <= 0 {
 		cfg.WatchTimeout = defaultWatchTimeout

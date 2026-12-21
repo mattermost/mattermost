@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -187,4 +189,74 @@ func TestEndpointSliceInformer_ListWatchDrainAndRelist(t *testing.T) {
 		return len(eps) == 1 && eps[0] == "10.0.1.9:8443"
 	}, 2*time.Second, 10*time.Millisecond)
 	require.GreaterOrEqual(t, inf.SyncCount(), int64(2))
+}
+
+func TestInClusterEndpointSliceConfig_ShortServiceName(t *testing.T) {
+	tokenFile := filepath.Join(t.TempDir(), "token")
+	require.NoError(t, os.WriteFile(tokenFile, []byte("test-token"), 0600))
+
+	prevTokenFile := inClusterTokenFile
+	inClusterTokenFile = tokenFile
+	t.Cleanup(func() { inClusterTokenFile = prevTokenFile })
+
+	t.Setenv("KUBERNETES_SERVICE_HOST", "10.96.0.1")
+	t.Setenv("KUBERNETES_SERVICE_PORT", "443")
+
+	tests := []struct {
+		name      string
+		namespace string
+		input     string
+		want      string
+	}{
+		{
+			name:      "already short service name",
+			namespace: "mattermost",
+			input:     "mm-plugin-demo-a1b2c3d4",
+			want:      "mm-plugin-demo-a1b2c3d4",
+		},
+		{
+			name:      "namespace svc FQDN",
+			namespace: "mattermost",
+			input:     "mm-plugin-demo-a1b2c3d4.mattermost.svc",
+			want:      "mm-plugin-demo-a1b2c3d4",
+		},
+		{
+			name:      "cluster.local FQDN",
+			namespace: "mattermost",
+			input:     "mm-plugin-demo-a1b2c3d4.mattermost.svc.cluster.local",
+			want:      "mm-plugin-demo-a1b2c3d4",
+		},
+		{
+			name:      "trailing dot FQDN",
+			namespace: "mattermost",
+			input:     "mm-plugin-demo-a1b2c3d4.mattermost.svc.cluster.local.",
+			want:      "mm-plugin-demo-a1b2c3d4",
+		},
+		{
+			name:      "custom cluster domain FQDN",
+			namespace: "prod-mm",
+			input:     "mm-plugin-demo-a1b2c3d4.prod-mm.svc.corp.internal",
+			want:      "mm-plugin-demo-a1b2c3d4",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg, ok := InClusterEndpointSliceConfig(tc.namespace, tc.input, "8443")
+			require.True(t, ok)
+			require.Equal(t, tc.want, cfg.ServiceName)
+
+			resolver := NewEndpointResolver(ResolverConfig{Mode: ModeEndpointSlice, Port: "8443"})
+			defer resolver.Close()
+			inf, err := NewEndpointSliceInformer(EndpointSliceInformerConfig{
+				APIServerURL: "https://10.96.0.1:443",
+				Namespace:    tc.namespace,
+				ServiceName:  tc.input,
+				DefaultPort:  "8443",
+				HTTPClient:   http.DefaultClient,
+			}, resolver)
+			require.NoError(t, err)
+			require.Contains(t, inf.buildURL(false, ""), "labelSelector=kubernetes.io%2Fservice-name%3D"+tc.want)
+		})
+	}
 }
