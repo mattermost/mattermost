@@ -31915,6 +31915,10 @@
     "defaultMessage": "Search messages by keyword",
     "description": "Placeholder and screen-reader label of the search box input when the search type is messages, the default."
   },
+  "search_bar.search_type_selector": {
+    "defaultMessage": "Search type",
+    "description": "Accessible name for the group of options in the search box that choose between searching messages, files, or plugin search types."
+  },
   "search_bar.search_types.files": {
     "defaultMessage": "FILES",
     "description": "Tab label in the search box for switching to file search; displayed in all caps in a very compact tab."
