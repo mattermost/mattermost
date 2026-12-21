@@ -449,7 +449,7 @@
 
 @keyframes stop-generating-pulse {
     0% {
-        background: rgba(var(--center-channel-color-rgb), 0.02);
+        background: rgba(var(--center-channel-color-rgb), 0.04);
     }
 
     40%,
@@ -459,6 +459,6 @@
 
     95%,
     100% {
-        background: rgba(var(--center-channel-color-rgb), 0.02);
+        background: rgba(var(--center-channel-color-rgb), 0.04);
     }
 }
