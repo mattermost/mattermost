@@ -24,7 +24,21 @@ import (
 // maxSessionsLimit prevents a potential DOS caused by creating an unbounded number of sessions; MM-55320
 const maxSessionsLimit = 500
 
+// CreateSession creates a session. It rejects a scope prop: scoped sessions can
+// only be made through CreateScopedSession.
 func (a *App) CreateSession(rctx request.CTX, session *model.Session) (*model.Session, *model.AppError) {
+	if session.IsScoped() {
+		return nil, model.NewAppError("CreateSession", "app.session.create.scope_prop.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	session, err := a.createSession(rctx, session)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return session, nil
+}
+
+func (a *App) createSession(rctx request.CTX, session *model.Session) (*model.Session, error) {
 	if appErr := a.limitNumberOfSessions(rctx, session.UserId); appErr != nil {
 		return nil, appErr
 	}
@@ -51,7 +65,7 @@ func (a *App) CreateSession(rctx request.CTX, session *model.Session) (*model.Se
 	return session, nil
 }
 
-func (a *App) GetCloudSession(token string) (*model.Session, *model.AppError) {
+func (a *App) GetCloudSession(token string) (*model.Session, error) {
 	apiKey := os.Getenv("MM_CLOUD_API_KEY")
 	if apiKey != "" && subtle.ConstantTimeCompare([]byte(apiKey), []byte(token)) == 1 {
 		// Need a bare-bones session object for later checks
@@ -66,7 +80,7 @@ func (a *App) GetCloudSession(token string) (*model.Session, *model.AppError) {
 	return nil, model.NewAppError("GetCloudSession", "api.context.invalid_session.error", nil, "The provided token is invalid", http.StatusUnauthorized)
 }
 
-func (a *App) GetRemoteClusterSession(token string, remoteId string) (*model.Session, *model.AppError) {
+func (a *App) GetRemoteClusterSession(token string, remoteId string) (*model.Session, error) {
 	rc, appErr := a.GetRemoteCluster(remoteId, false)
 	if appErr == nil && subtle.ConstantTimeCompare([]byte(rc.Token), []byte(token)) == 1 {
 		// Need a bare-bones session object for later checks
@@ -83,6 +97,24 @@ func (a *App) GetRemoteClusterSession(token string, remoteId string) (*model.Ses
 		detail += ", remote_id=" + remoteId
 	}
 	return nil, model.NewAppError("GetRemoteClusterSession", "api.context.invalid_session.error", nil, detail, http.StatusUnauthorized)
+}
+
+func (a *App) isSessionIdleTimedOut(session *model.Session) bool {
+	if session == nil {
+		return true
+	}
+
+	if *a.Config().ServiceSettings.SessionIdleTimeoutInMinutes > 0 &&
+		!session.IsOAuth && !session.IsMobileApp() &&
+		session.Props[model.SessionPropType] != model.SessionTypeUserAccessToken &&
+		!*a.Config().ServiceSettings.ExtendSessionLengthWithActivity {
+		timeout := int64(*a.Config().ServiceSettings.SessionIdleTimeoutInMinutes) * 1000 * 60
+		if (model.GetMillis() - session.LastActivityAt) > timeout {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (a *App) GetSession(token string) (*model.Session, *model.AppError) {
@@ -117,27 +149,21 @@ func (a *App) GetSession(token string) (*model.Session, *model.AppError) {
 		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "session is either nil or expired, session_id="+session.Id, http.StatusUnauthorized)
 	}
 
-	if *a.Config().ServiceSettings.SessionIdleTimeoutInMinutes > 0 &&
-		!session.IsOAuth && !session.IsMobileApp() &&
-		session.Props[model.SessionPropType] != model.SessionTypeUserAccessToken &&
-		!*a.Config().ServiceSettings.ExtendSessionLengthWithActivity {
-		timeout := int64(*a.Config().ServiceSettings.SessionIdleTimeoutInMinutes) * 1000 * 60
-		if (model.GetMillis() - session.LastActivityAt) > timeout {
-			// Revoking the session is an asynchronous task anyways since we are not checking
-			// for the return value of the call before returning the error.
-			// So moving this to a goroutine has 2 advantages:
-			// 1. We are treating this as a proper asynchronous task.
-			// 2. This also fixes a race condition in the web hub, where GetSession
-			// gets called from (*WebConn).isMemberOfTeam and revoking a session involves
-			// clearing the webconn cache, which needs the hub again.
-			a.Srv().Go(func() {
-				err := a.RevokeSessionById(rctx, session.Id)
-				if err != nil {
-					rctx.Logger().Warn("Error while revoking session", mlog.Err(err))
-				}
-			})
-			return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "idle timeout, session_id="+session.Id, http.StatusUnauthorized)
-		}
+	if a.isSessionIdleTimedOut(session) {
+		// Revoking the session is an asynchronous task anyways since we are not checking
+		// for the return value of the call before returning the error.
+		// So moving this to a goroutine has 2 advantages:
+		// 1. We are treating this as a proper asynchronous task.
+		// 2. This also fixes a race condition in the web hub, where GetSession
+		// gets called from (*WebConn).isMemberOfTeam and revoking a session involves
+		// clearing the webconn cache, which needs the hub again.
+		a.Srv().Go(func() {
+			err := a.RevokeSessionById(rctx, session.Id)
+			if err != nil {
+				rctx.Logger().Warn("Error while revoking session", mlog.Err(err))
+			}
+		})
+		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "idle timeout, session_id="+session.Id, http.StatusUnauthorized)
 	}
 
 	return session, nil
@@ -256,24 +282,26 @@ func (a *App) sendMobileWipeSignal(rctx request.CTX, sessions ...*model.Session)
 	}
 }
 
-func (a *App) RevokeAllSessions(rctx request.CTX, userID string) *model.AppError {
+func (a *App) RevokeAllSessions(rctx request.CTX, userID string) error {
 	sessions, err := a.ch.srv.platform.RevokeAllSessions(rctx, userID)
-	if err != nil {
-		switch {
-		case errors.Is(err, platform.GetSessionError):
-			return model.NewAppError("RevokeAllSessions", "app.session.get_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		case errors.Is(err, platform.DeleteSessionError):
-			return model.NewAppError("RevokeAllSessions", "app.session.remove.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		default:
-			return model.NewAppError("RevokeAllSessions", "app.session.remove.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
+	// Sessions come back with an error once their rows are gone, so notify their devices
+	// either way: a retry can't find them again.
+	if len(sessions) > 0 {
+		a.Srv().Go(func() {
+			a.sendMobileWipeSignal(rctx, sessions...)
+		})
 	}
 
-	a.Srv().Go(func() {
-		a.sendMobileWipeSignal(rctx, sessions...)
-	})
-
-	return nil
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, platform.GetSessionError):
+		return model.NewAppError("RevokeAllSessions", "app.session.get_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	case errors.Is(err, platform.DeleteTokenError):
+		return model.NewAppError("RevokeAllSessions", "app.oauth.remove_access_data.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	default:
+		return model.NewAppError("RevokeAllSessions", "app.session.remove.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
 }
 
 func (a *App) AddSessionToCache(session *model.Session) {
@@ -284,7 +312,7 @@ func (a *App) AddSessionToCache(session *model.Session) {
 
 // RevokeSessionsFromAllUsers will go through all the sessions active
 // in the server and revoke them
-func (a *App) RevokeSessionsFromAllUsers(rctx request.CTX) *model.AppError {
+func (a *App) RevokeSessionsFromAllUsers(rctx request.CTX) error {
 	// When Mobile Ephemeral Mode is enabled, fetch sessions with active device ids
 	// before revoking them, so we can send wipe signals to the correct devices.
 	var sessionsWithActiveDevices []*model.Session
@@ -313,6 +341,25 @@ func (a *App) RevokeSessionsFromAllUsers(rctx request.CTX) *model.AppError {
 	return nil
 }
 
+// RevokePasskeySessions revokes every session started by a passkey sign-in, for all users.
+func (a *App) RevokePasskeySessions(rctx request.CTX) error {
+	sessions, err := a.Srv().Store().Session().GetSessionsByLoginMethod(model.SessionLoginMethodPasskey)
+	if err != nil {
+		return model.NewAppError("RevokePasskeySessions", "app.session.get_passkey_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	var errs []error
+	for _, session := range sessions {
+		if err := a.RevokeSession(rctx, session); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if len(errs) > 0 {
+		return model.NewAppError("RevokePasskeySessions", "app.session.revoke_passkey_sessions.app_error", map[string]any{"Count": len(errs)}, "", http.StatusInternalServerError).Wrap(errors.Join(errs...))
+	}
+	return nil
+}
+
 func (a *App) ClearSessionCacheForUser(userID string) {
 	a.ch.srv.platform.ClearUserSessionCache(userID)
 }
@@ -333,7 +380,7 @@ func (a *App) ClearSessionCacheForAllUsersSkipClusterSend() {
 	}
 }
 
-func (a *App) RevokeOtherSessionsForDeviceId(rctx request.CTX, userID string, deviceId string, currentSessionId string) *model.AppError {
+func (a *App) RevokeOtherSessionsForDeviceId(rctx request.CTX, userID string, deviceId string, currentSessionId string) error {
 	if err := a.ch.srv.platform.RevokeOtherSessionsForDeviceId(rctx, userID, deviceId, currentSessionId); err != nil {
 		if errors.Is(err, platform.ErrEmptyDeviceId) {
 			return model.NewAppError("RevokeOtherSessionsForDeviceId", "app.session.revoke_other_sessions.empty_device_id.app_error", nil, "", http.StatusBadRequest).Wrap(err)
@@ -344,7 +391,7 @@ func (a *App) RevokeOtherSessionsForDeviceId(rctx request.CTX, userID string, de
 	return nil
 }
 
-func (a *App) RevokeOtherSessionsForVoIPDeviceId(rctx request.CTX, userID string, voIPDeviceId string, currentSessionId string) *model.AppError {
+func (a *App) RevokeOtherSessionsForVoIPDeviceId(rctx request.CTX, userID string, voIPDeviceId string, currentSessionId string) error {
 	if err := a.ch.srv.platform.RevokeOtherSessionsForVoIPDeviceId(rctx, userID, voIPDeviceId, currentSessionId); err != nil {
 		if errors.Is(err, platform.ErrEmptyVoIPDeviceId) {
 			return model.NewAppError("RevokeOtherSessionsForVoIPDeviceId", "app.session.revoke_other_sessions.empty_voip_device_id.app_error", nil, "", http.StatusBadRequest).Wrap(err)
@@ -355,7 +402,7 @@ func (a *App) RevokeOtherSessionsForVoIPDeviceId(rctx request.CTX, userID string
 	return nil
 }
 
-func (a *App) GetSessionById(rctx request.CTX, sessionID string) (*model.Session, *model.AppError) {
+func (a *App) GetSessionById(rctx request.CTX, sessionID string) (*model.Session, error) {
 	session, err := a.ch.srv.platform.GetSessionByID(rctx, sessionID)
 	if err != nil {
 		return nil, model.NewAppError("GetSessionById", "app.session.get.app_error", nil, "", http.StatusBadRequest).Wrap(err)
@@ -364,7 +411,7 @@ func (a *App) GetSessionById(rctx request.CTX, sessionID string) (*model.Session
 	return session, nil
 }
 
-func (a *App) RevokeSessionById(rctx request.CTX, sessionID string) *model.AppError {
+func (a *App) RevokeSessionById(rctx request.CTX, sessionID string) error {
 	session, err := a.GetSessionById(rctx, sessionID)
 	if err != nil {
 		return model.NewAppError("RevokeSessionById", "app.session.get.app_error", nil, "", http.StatusBadRequest).Wrap(err)
@@ -373,7 +420,7 @@ func (a *App) RevokeSessionById(rctx request.CTX, sessionID string) *model.AppEr
 	return a.RevokeSession(rctx, session)
 }
 
-func (a *App) RevokeSession(rctx request.CTX, session *model.Session) *model.AppError {
+func (a *App) RevokeSession(rctx request.CTX, session *model.Session) error {
 	if err := a.ch.srv.platform.RevokeSession(rctx, session); err != nil {
 		switch {
 		case errors.Is(err, platform.DeleteSessionError):
@@ -390,7 +437,7 @@ func (a *App) RevokeSession(rctx request.CTX, session *model.Session) *model.App
 	return nil
 }
 
-func (a *App) AttachDeviceId(sessionID string, deviceId string, voIPDeviceId string, expiresAt int64) *model.AppError {
+func (a *App) AttachDeviceId(sessionID string, deviceId string, voIPDeviceId string, expiresAt int64) error {
 	if err := a.Srv().Store().Session().UpdateDeviceId(sessionID, deviceId, voIPDeviceId, expiresAt); err != nil {
 		return model.NewAppError("AttachDeviceId", "app.session.update_device_id.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -398,7 +445,7 @@ func (a *App) AttachDeviceId(sessionID string, deviceId string, voIPDeviceId str
 	return nil
 }
 
-func (a *App) SetExtraSessionProps(session *model.Session, newProps map[string]string) *model.AppError {
+func (a *App) SetExtraSessionProps(session *model.Session, newProps map[string]string) error {
 	changed := false
 	for k, v := range newProps {
 		if session.Props[k] == v {
@@ -429,7 +476,7 @@ func (a *App) ExtendSessionExpiryIfNeeded(rctx request.CTX, session *model.Sessi
 		return false
 	}
 
-	if session == nil || session.IsExpired() {
+	if session == nil || session.IsExpired() || session.IsScoped() {
 		return false
 	}
 
@@ -519,7 +566,7 @@ func (a *App) SetSessionExpireInHours(session *model.Session, hours int) {
 // within that many days, so ExpiresAt == 0 or an expiry beyond the cap is
 // rejected. Only newly created tokens are checked; existing tokens are not
 // re-validated.
-func (a *App) validateUserAccessTokenExpiry(token *model.UserAccessToken) *model.AppError {
+func (a *App) validateUserAccessTokenExpiry(token *model.UserAccessToken) error {
 	cfg := a.Config().ServiceSettings
 
 	maxDays := int64(0)
@@ -595,7 +642,7 @@ func (a *App) enforceUserAccessTokenExpiryPolicy(rctx request.CTX, user *model.U
 		return nil
 	}
 
-	return validationErr
+	return model.AsAppError(validationErr)
 }
 
 // resolveAccessTokenNotificationRecipient returns the user who should be
@@ -743,7 +790,7 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 	return session, nil
 }
 
-func (a *App) RevokeUserAccessToken(rctx request.CTX, token *model.UserAccessToken) *model.AppError {
+func (a *App) RevokeUserAccessToken(rctx request.CTX, token *model.UserAccessToken) error {
 	var session *model.Session
 	session, _ = a.ch.srv.platform.GetSessionContext(rctx, token.Token)
 
@@ -854,7 +901,7 @@ func (a *App) RevokeNonCompliantUserAccessTokens(rctx request.CTX) (int64, *mode
 	return totalRevoked, nil
 }
 
-func (a *App) DisableUserAccessToken(rctx request.CTX, token *model.UserAccessToken) *model.AppError {
+func (a *App) DisableUserAccessToken(rctx request.CTX, token *model.UserAccessToken) error {
 	var session *model.Session
 	session, _ = a.ch.srv.platform.GetSessionContext(rctx, token.Token)
 
@@ -869,7 +916,7 @@ func (a *App) DisableUserAccessToken(rctx request.CTX, token *model.UserAccessTo
 	return a.RevokeSession(rctx, session)
 }
 
-func (a *App) EnableUserAccessToken(rctx request.CTX, token *model.UserAccessToken) *model.AppError {
+func (a *App) EnableUserAccessToken(rctx request.CTX, token *model.UserAccessToken) error {
 	if err := a.Srv().Store().UserAccessToken().UpdateTokenEnable(token.Id); err != nil {
 		return model.NewAppError("EnableUserAccessToken", "app.user_access_token.update_token_enable.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}

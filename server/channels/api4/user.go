@@ -28,19 +28,25 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
+// loginRateLimit is shared with the passkey endpoints so they stay limited like password sign-in.
+// Each call returns fresh pointers, as RateLimitedHandler's SetDefaults writes through them.
+func loginRateLimit() model.RateLimitSettings {
+	return model.RateLimitSettings{PerSec: new(5), MaxBurst: new(10)}
+}
+
 func (api *API) InitUser() {
 	api.BaseRoutes.Users.Handle("", api.APIHandler(createUser)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("", api.APISessionRequired(getUsers)).Methods(http.MethodGet)
-	api.BaseRoutes.Users.Handle("/ids", api.APISessionRequired(getUsersByIds)).Methods(http.MethodPost)
-	api.BaseRoutes.Users.Handle("/usernames", api.APISessionRequired(getUsersByNames)).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/ids", api.APISessionRequired(getUsersByIds, handlerParamScopedSession)).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/usernames", api.APISessionRequired(getUsersByNames, handlerParamScopedSession)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/known", api.APISessionRequired(getKnownUsers)).Methods(http.MethodGet)
-	api.BaseRoutes.Users.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchUsers)).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchUsers, handlerParamScopedSession)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/autocomplete", api.APISessionRequired(autocompleteUsers)).Methods(http.MethodGet)
 	api.BaseRoutes.Users.Handle("/stats", api.APISessionRequired(getTotalUsersStats)).Methods(http.MethodGet)
 	api.BaseRoutes.Users.Handle("/stats/filtered", api.APISessionRequired(getFilteredUsersStats)).Methods(http.MethodGet)
 	api.BaseRoutes.Users.Handle("/group_channels", api.APISessionRequired(getUsersByGroupChannelIds)).Methods(http.MethodPost)
 
-	api.BaseRoutes.User.Handle("", api.APISessionRequired(getUser)).Methods(http.MethodGet)
+	api.BaseRoutes.User.Handle("", api.APISessionRequired(getUser, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.User.Handle("/image/default", api.APISessionRequiredTrustRequester(getDefaultProfileImage)).Methods(http.MethodGet)
 	api.BaseRoutes.User.Handle("/image", api.APISessionRequiredTrustRequester(getProfileImage)).Methods(http.MethodGet)
 	api.BaseRoutes.User.Handle("/image", api.APISessionRequired(setProfileImage, handlerParamFileAPI)).Methods(http.MethodPost)
@@ -68,15 +74,15 @@ func (api *API) InitUser() {
 	api.BaseRoutes.User.Handle("/mfa", api.APISessionRequiredMfa(updateUserMfa)).Methods(http.MethodPut)
 	api.BaseRoutes.User.Handle("/mfa/generate", api.APISessionRequiredMfa(generateMfaSecret)).Methods(http.MethodPost)
 
-	api.BaseRoutes.Users.Handle("/login", api.RateLimitedHandler(api.APIHandler(login), model.RateLimitSettings{PerSec: new(5), MaxBurst: new(10)})).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/login", api.RateLimitedHandler(api.APIHandler(login), loginRateLimit())).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/sso/code-exchange", api.APIHandler(loginSSOCodeExchange)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/desktop_token", api.RateLimitedHandler(api.APIHandler(loginWithDesktopToken), model.RateLimitSettings{PerSec: new(2), MaxBurst: new(1)})).Methods(http.MethodPost)
-	api.BaseRoutes.Users.Handle("/login/switch", api.APIHandler(switchAccountType)).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/login/switch", api.RateLimitedHandler(api.APIHandler(switchAccountType), model.RateLimitSettings{PerSec: new(5), MaxBurst: new(10)})).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/cws", api.APIHandlerTrustRequester(loginCWS)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/type", api.APIHandler(getLoginType)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/logout", api.APIHandler(logout)).Methods(http.MethodPost)
 
-	api.BaseRoutes.UserByUsername.Handle("", api.APISessionRequired(getUserByUsername)).Methods(http.MethodGet)
+	api.BaseRoutes.UserByUsername.Handle("", api.APISessionRequired(getUserByUsername, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.UserByEmail.Handle("", api.APISessionRequired(getUserByEmail)).Methods(http.MethodGet)
 	api.BaseRoutes.Users.Handle("/auth_data", api.APISessionRequired(getUserByAuthData)).Methods(http.MethodGet)
 
@@ -1297,6 +1303,14 @@ func searchUsers(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if c.AppContext.Session().IsScoped() &&
+		(props.InGroupId != "" || props.NotInGroupId != "" ||
+			props.InChannelId != "" || props.NotInChannelId != "" ||
+			props.TeamId != "" || props.NotInTeamId != "") {
+		c.SetPermissionError(model.PermissionReadChannel)
+		return
+	}
+
 	if props.InGroupId != "" {
 		if appErr := hasPermissionToReadGroupMembers(c, props.InGroupId); appErr != nil {
 			appErr.Where = "Api.searchUsers"
@@ -1520,6 +1534,11 @@ func updateUser(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if model.NormalizeEmail(ouser.Email) != model.NormalizeEmail(user.Email) && !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), ouser) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
 	auditRec.AddEventPriorState(ouser)
 	auditRec.AddEventObjectType("user")
 
@@ -1604,6 +1623,11 @@ func patchUser(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	// Cannot update a system admin unless user making request is a systemadmin also
 	if ouser.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
+	if patch.Email != nil && model.NormalizeEmail(ouser.Email) != model.NormalizeEmail(*patch.Email) && !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), ouser) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
@@ -1933,8 +1957,16 @@ func updateUserMfa(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if user, appErr := c.App.GetUser(c.AppContext, c.Params.UserId); appErr == nil {
-		model.AddEventParameterAuditableToAuditRec(auditRec, "user", user)
+	user, appErr := c.App.GetUser(c.AppContext, c.Params.UserId)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+	model.AddEventParameterAuditableToAuditRec(auditRec, "user", user)
+
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
 	}
 
 	props := model.StringInterfaceFromJSON(r.Body)
@@ -1984,6 +2016,17 @@ func generateMfaSecret(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	user, err := c.App.GetUser(c.AppContext, c.Params.UserId)
+	if err != nil {
+		c.Err = err
+		return
+	}
+
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
 	secret, err := c.App.GenerateMfaSecret(c.AppContext, c.Params.UserId)
 	if err != nil {
 		c.Err = err
@@ -2015,12 +2058,14 @@ func updatePassword(c *Context, w http.ResponseWriter, r *http.Request) {
 	if user, err := c.App.GetUser(c.AppContext, c.Params.UserId); err == nil {
 		model.AddEventParameterAuditableToAuditRec(auditRec, "user", user)
 
-		if user.IsSystemAdmin() {
-			canUpdatePassword = c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem)
-		} else if user.IsBot {
-			canUpdatePassword = c.App.SessionHasPermissionToManageBot(c.AppContext, *c.AppContext.Session(), c.Params.UserId) == nil
+		if user.IsBot {
+			canUpdatePassword = c.App.SessionHasPermissionToManageBot(c.AppContext, *c.AppContext.Session(), c.Params.UserId) == nil &&
+				c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user)
+		} else if c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+			canUpdatePassword = true
 		} else {
-			canUpdatePassword = c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleWriteUserManagementUsers)
+			canUpdatePassword = c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleWriteUserManagementUsers) &&
+				c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user)
 		}
 	}
 
@@ -2220,7 +2265,7 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 
 		if authErr := c.App.CheckUserAllAuthenticationCriteria(c.AppContext, user, ""); authErr != nil {
 			c.LogAuditWithUserId(user.Id, "failure - guest_magic_link")
-			c.Err = authErr
+			c.SetError(authErr)
 			return
 		}
 	} else {
@@ -2236,26 +2281,8 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 	auditRec.AddEventResultState(user)
 
-	if user.IsMagicLinkEnabled() {
-		if !*c.App.Config().GuestAccountsSettings.EnableGuestMagicLink {
-			c.Err = model.NewAppError("login", "api.user.login.guest_magic_link.disabled.error", nil, "", http.StatusUnauthorized)
-			return
-		}
-	}
-
-	if user.IsGuest() {
-		if c.App.Channels().License() == nil {
-			c.Err = model.NewAppError("login", "api.user.login.guest_accounts.license.error", nil, "", http.StatusUnauthorized)
-			return
-		}
-		if !*c.App.Config().GuestAccountsSettings.Enable {
-			c.Err = model.NewAppError("login", "api.user.login.guest_accounts.disabled.error", nil, "", http.StatusUnauthorized)
-			return
-		}
-	}
-
-	if user.IsRemote() {
-		c.Err = model.NewAppError("login", "api.user.login.remote_users.login.error", nil, "", http.StatusUnauthorized)
+	if appErr := checkUserMaySignIn(c, user); appErr != nil {
+		c.Err = appErr
 		return
 	}
 
@@ -2296,6 +2323,31 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(user); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
+}
+
+// checkUserMaySignIn is the account checks password sign-in and passkey sign-in share once the
+// user is authenticated: magic-link, guest and remote users.
+func checkUserMaySignIn(c *Context, user *model.User) *model.AppError {
+	if user.IsMagicLinkEnabled() {
+		if !*c.App.Config().GuestAccountsSettings.EnableGuestMagicLink {
+			return model.NewAppError("login", "api.user.login.guest_magic_link.disabled.error", nil, "", http.StatusUnauthorized)
+		}
+	}
+
+	if user.IsGuest() {
+		if c.App.Channels().License() == nil {
+			return model.NewAppError("login", "api.user.login.guest_accounts.license.error", nil, "", http.StatusUnauthorized)
+		}
+		if !*c.App.Config().GuestAccountsSettings.Enable {
+			return model.NewAppError("login", "api.user.login.guest_accounts.disabled.error", nil, "", http.StatusUnauthorized)
+		}
+	}
+
+	if user.IsRemote() {
+		return model.NewAppError("login", "api.user.login.remote_users.login.error", nil, "", http.StatusUnauthorized)
+	}
+
+	return nil
 }
 
 func loginWithDesktopToken(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -2553,7 +2605,7 @@ func Logout(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RemoveSessionCookie(w, r)
 	if c.AppContext.Session().Id != "" {
 		if err := c.App.RevokeSessionById(c.AppContext, c.AppContext.Session().Id); err != nil {
-			c.Err = err
+			c.SetError(err)
 			return
 		}
 	}
@@ -2618,7 +2670,7 @@ func revokeSession(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	session, err := c.App.GetSessionById(c.AppContext, sessionId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2631,7 +2683,7 @@ func revokeSession(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := c.App.RevokeSession(c.AppContext, session); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2657,7 +2709,7 @@ func revokeAllSessionsForUser(c *Context, w http.ResponseWriter, r *http.Request
 	}
 
 	if err := c.App.RevokeAllSessions(c.AppContext, c.Params.UserId); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2677,7 +2729,7 @@ func revokeAllSessionsAllUsers(c *Context, w http.ResponseWriter, r *http.Reques
 	defer c.LogAuditRec(auditRec)
 
 	if err := c.App.RevokeSessionsFromAllUsers(c.AppContext); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2734,7 +2786,7 @@ func handleDeviceProps(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := c.App.SetExtraSessionProps(c.AppContext.Session(), newProps); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2760,13 +2812,13 @@ func attachDeviceIds(c *Context, w http.ResponseWriter, r *http.Request, deviceI
 	// Logout other sessions for the same device(s).
 	if deviceId != "" {
 		if err := c.App.RevokeOtherSessionsForDeviceId(c.AppContext, c.AppContext.Session().UserId, deviceId, c.AppContext.Session().Id); err != nil {
-			c.Err = err
+			c.SetError(err)
 			return
 		}
 	}
 	if voIPDeviceId != "" {
 		if err := c.App.RevokeOtherSessionsForVoIPDeviceId(c.AppContext, c.AppContext.Session().UserId, voIPDeviceId, c.AppContext.Session().Id); err != nil {
-			c.Err = err
+			c.SetError(err)
 			return
 		}
 	}
@@ -2811,7 +2863,7 @@ func attachDeviceIds(c *Context, w http.ResponseWriter, r *http.Request, deviceI
 	}
 
 	if err := c.App.AttachDeviceId(c.AppContext.Session().Id, deviceId, voIPDeviceId, c.AppContext.Session().ExpiresAt); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2942,6 +2994,9 @@ func switchAccountType(c *Context, w http.ResponseWriter, r *http.Request) {
 		link, err = c.App.SwitchOAuthToEmail(c.AppContext, switchRequest.Email, switchRequest.NewPassword, c.AppContext.Session().UserId)
 	} else if switchRequest.EmailToLdap() {
 		link, err = c.App.SwitchEmailToLdap(c.AppContext, switchRequest.Email, switchRequest.Password, switchRequest.MfaCode, switchRequest.LdapLoginId, switchRequest.NewPassword)
+		if err != nil && err.Id == "ent.ldap.do_login.invalid_password.app_error" {
+			err = model.NewAppError("switchAccountType", "ent.ldap.do_login.invalid_password.app_error", nil, "", http.StatusUnauthorized)
+		}
 	} else if switchRequest.LdapToEmail() {
 		link, err = c.App.SwitchLdapToEmail(c.AppContext, switchRequest.Password, switchRequest.MfaCode, switchRequest.Email, switchRequest.NewPassword)
 	} else {
@@ -3015,7 +3070,7 @@ func createUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if user.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
@@ -3246,8 +3301,8 @@ func revokeUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err = c.App.RevokeUserAccessToken(c.AppContext, accessToken); err != nil {
-		c.Err = err
+	if revokeErr := c.App.RevokeUserAccessToken(c.AppContext, accessToken); revokeErr != nil {
+		c.SetError(revokeErr)
 		return
 	}
 
@@ -3297,8 +3352,8 @@ func disableUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if err = c.App.DisableUserAccessToken(c.AppContext, accessToken); err != nil {
-		c.Err = err
+	if disableErr := c.App.DisableUserAccessToken(c.AppContext, accessToken); disableErr != nil {
+		c.SetError(disableErr)
 		return
 	}
 
@@ -3348,8 +3403,8 @@ func enableUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err = c.App.EnableUserAccessToken(c.AppContext, accessToken); err != nil {
-		c.Err = err
+	if enableErr := c.App.EnableUserAccessToken(c.AppContext, accessToken); enableErr != nil {
+		c.SetError(enableErr)
 		return
 	}
 
@@ -3409,7 +3464,7 @@ func rotateUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if user.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
@@ -3619,7 +3674,7 @@ func publishUserTyping(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := c.App.PublishUserTyping(c.Params.UserId, typingRequest.ChannelId, typingRequest.ParentId); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -4341,7 +4396,7 @@ func resetPasswordFailedAttempts(c *Context, w http.ResponseWriter, r *http.Requ
 	auditRec.AddEventPriorState(user)
 	auditRec.AddEventObjectType("user")
 
-	if user.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}

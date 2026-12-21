@@ -98,10 +98,6 @@
     "target": "message",
     "note": "Use 'publication' only for the root message of a thread or integration-posted content."
   },
-  "message": {
-    "target": "message",
-    "note": "Masculine. A user 'envoie' (sends) a message; the system 'publie' (posts) system messages."
-  },
   "thread": {
     "target": "fil de discussion",
     "note": "Masculine. 'fil' alone is acceptable when space is tight or on repeat mentions."
@@ -186,14 +182,6 @@
     "target": "utilisateur invité",
     "note": "Not 'invité' alone, which produces awkward phrases like 'inviter des invités'."
   },
-  "member": {
-    "target": "membre",
-    "note": "Masculine."
-  },
-  "user": {
-    "target": "utilisateur",
-    "note": "Masculine; no inclusive middot forms."
-  },
   "system admin": {
     "target": "administrateur système",
     "note": "Plural: 'administrateurs système' (invariable 'système')."
@@ -216,13 +204,6 @@
     "target": "se déconnecter",
     "note": "Noun/label: 'Déconnexion'. Translate 'log out' identically."
   },
-  "join": {
-    "target": "rejoindre",
-    "note": "For channels/teams/calls. 'joindre' is reserved for attaching files."
-  },
-  "leave": {
-    "target": "quitter"
-  },
   "archive": {
     "target": "archiver",
     "note": "Adjective: 'archivé'."
@@ -232,7 +213,7 @@
   },
   "mute": {
     "target": "mettre en sourdine",
-    "note": "Channel notifications context. Muted: 'en sourdine'; unmute: 'réactiver' or 'enlever la sourdine'."
+    "note": "Channel notifications context. Muted: 'en sourdine'; unmute: 'réactiver' or 'enlever la sourdine'. For a Site health finding the dashboard says 'Masquer' ('masquez ce constat'); muted = 'masqué'; unmute = 'Réafficher'. Not 'mettre en sourdine'."
   },
   "follow": {
     "target": "suivre"
@@ -243,10 +224,6 @@
   "favorite": {
     "target": "favori",
     "note": "Noun: 'favori' (m.); category: 'Favoris'. Verb: 'mettre en favori' / 'ajouter aux favoris'."
-  },
-  "search": {
-    "target": "recherche",
-    "note": "Noun: 'recherche' (f.); verb/button: 'rechercher'."
   },
   "integration": {
     "target": "intégration",
@@ -283,7 +260,7 @@
   },
   "permission": {
     "target": "permission",
-    "note": "Feminine. Not 'droit' or 'autorisation' for role capabilities."
+    "note": "Feminine. Not 'droit' or 'autorisation' for role capabilities. For an operating system or browser permission (camera, microphone, screen sharing, notifications), use 'autorisation', as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "schéma de permissions",
@@ -305,21 +282,9 @@
     "target": "espace de travail",
     "note": "Masculine."
   },
-  "subscription": {
-    "target": "abonnement",
-    "note": "Masculine."
-  },
   "deactivate": {
     "target": "désactiver",
     "note": "Deactivated: 'désactivé'."
-  },
-  "invite": {
-    "target": "inviter",
-    "note": "Verb: 'inviter'; noun: 'invitation' (f.)."
-  },
-  "invitation": {
-    "target": "invitation",
-    "note": "'invitation par e-mail' (never 'adresse électronique' — use 'e-mail')."
   },
   "sidebar": {
     "target": "barre latérale",
@@ -328,10 +293,6 @@
   "unread": {
     "target": "non lu",
     "note": "No hyphen; plural 'non lus'."
-  },
-  "attachment": {
-    "target": "pièce jointe",
-    "note": "Feminine. Verb attach (files): 'joindre'."
   },
   "public channel": {
     "target": "canal public"
@@ -388,10 +349,6 @@
   },
   "channel banner": {
     "target": "bannière de canal"
-  },
-  "keyword": {
-    "target": "mot-clé",
-    "note": "Masculine; plural 'mots-clés'."
   },
   "user group": {
     "target": "groupe d'utilisateurs"
@@ -451,13 +408,6 @@
     "target": "Hors-sujet",
     "note": "Established default-channel name in server fr.json."
   },
-  "read-only": {
-    "target": "en lecture seule"
-  },
-  "server": {
-    "target": "serveur",
-    "note": "Masculine."
-  },
   "health dashboard": {
     "target": "tableau de bord Santé du site",
     "note": "Masculine. The page title and sidebar entry are 'Santé du site'; use the full form in running text."
@@ -480,5 +430,106 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "tableau",
+    "note": "Masculine; plural \"tableaux\". The catalog already says \"tableau\" for a board (newChannelWithBoard.tutorialTip.*, admin.board_attributes.*). Keep the product name Boards in English: newChannelWithBoard.tutorialTip.description ships \"l’icône des Tableaux\", which should be \"l’icône de Boards\". Do not confuse with \"tableau de bord\" (dashboard) or a Markdown table."
+  },
+  "post attribute": {
+    "target": "attribut de message",
+    "note": "Masculine; plural \"attributs de message\". Built from attribut (attribute) and message (post); server fr.json already says \"attributs des messages\". The Post attributes modal title: \"Attributs du message\"."
+  },
+  "holdings": {
+    "target": "valeurs détenues",
+    "note": "Feminine plural. No precedent; render as the user’s own values in the field: \"ses valeurs détenues\", or rephrase as \"les valeurs qu’il ou elle détient\". Never \"avoirs\" or \"possessions\", which read as financial assets."
+  },
+  "Manage Channel": {
+    "target": "Gérer le canal",
+    "note": "No precedent. Policy action labels are verb phrases in the catalog (\"Téléverser des fichiers\", \"Télécharger des fichiers\"); capitalize only the first word in both the System Console and Channel Settings. In running text, quote it: l’action « Gérer le canal »."
+  },
+  "Channel Read Access": {
+    "target": "Accès en lecture au canal",
+    "note": "Masculine. Built on the catalog’s \"accès en lecture\". Capitalize only the first word in every context; in running text, quote it: l’action « Accès en lecture au canal »."
+  },
+  "Channel Write Access": {
+    "target": "Accès en écriture au canal",
+    "note": "Masculine. Built on the catalog’s \"accès en écriture\". Capitalize only the first word in every context; in running text, quote it: l’action « Accès en écriture au canal »."
+  },
+  "Extended Support Release": {
+    "target": "version ESR",
+    "note": "Feminine. No precedent in the catalogs. Spell it out on first mention as \"version à support étendu (ESR)\" where space allows; keep the acronym ESR as is."
+  },
+  "release line": {
+    "target": "branche de version",
+    "note": "Feminine; plural \"branches de version\". No precedent. A major.minor series such as 10.5: \"la branche 10.5\". Not \"ligne de version\"."
+  },
+  "bounds": {
+    "target": "limites",
+    "note": "Feminine plural, built on the catalog’s \"limites\". A bounds rule is \"une règle de limites\"; \"Bounds and mutability\" is \"les limites et la modifiabilité\". Not \"bornes\", which the catalog never uses."
+  },
+  "mutability": {
+    "target": "modifiabilité",
+    "note": "Feminine. No precedent; built on the catalog’s \"modifiable\" and on the System Console label « Modification de la valeur », which is how the UI names this setting. Its values: mutable = modifiable, write once = modifiable une seule fois, set on create = définie à la création."
+  },
+  "parent rule": {
+    "target": "règle de champ parent",
+    "note": "Feminine; plural \"règles de champ parent\". No precedent; built from \"règle\" and \"champ\" (field) with the catalog’s \"parent\". Not \"règle parente\": that reads as a rule that is itself a parent, and mirrors \"politique parente\" (parent policy)."
+  },
+  "app node": {
+    "target": "nœud applicatif",
+    "note": "Masculine; plural \"nœuds applicatifs\". Every server fr.json string that names an app node already says \"nœud applicatif\", built on the catalog's \"nœud\" for a cluster node. Not \"nœud d'application\", which could read as the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "options du message",
+    "note": "Feminine plural; as a label \"Options du message\". No precedent; built like \"priorité du message\" (message priority) with the catalog's \"options\". Keep distinct from the \"Actions\" menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "paquet de support",
+    "note": "Masculine."
+  },
+  "revoke": {
+    "target": "révoquer"
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "session à portée limitée",
+    "note": "Feminine; plural \"sessions à portée limitée\". No translated string uses the term yet. \"session\" as for a login session in api.context.invalid_session.error, app.session.remove.app_error and api.push_notifications.session.expired; \"à portée\" for scoped as in app.pap.simulate.missing_channel_id (\"politique à portée de canal\"), with the \"portée\" of session scope. Keep distinct from an ordinary session."
+  },
+  "session scope": {
+    "target": "portée de la session",
+    "note": "Feminine. No translated string uses the term yet. \"portée\" as for an authorization scope in model.authorize.is_valid.scope.app_error, admin.openid.additionalScopesTitle, model.access_policy.is_valid.scope_id.app_error and app.import.validate_scheme_import_data.null_scope.error; \"session\" as in api.context.invalid_session.error. Departs from \"périmètre\" in model.access_policy.is_valid.scope_id_without_scope.app_error, admin.access_control.simulate_access.subtitle, admin.access_control.simulate_access.no_candidates and admin.access_control.simulate_access.details.multi_policy_explainer_mixed: there it names the users or resources a policy covers, while a session scope is a grant of permissions and IDs, like an OAuth scope, which the catalog calls \"portée\"."
+  },
+  "server classification level": {
+    "target": "niveau de classification du serveur",
+    "note": "Masculine. \"niveau de classification\" as in admin.classification_markings.global_banner.level.title, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.levels.title and channel_modal.classification.level_label; \"serveur\" as in admin.environment.webServer. The translations of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from \"Global classification level\" and say \"niveau de classification global\" or \"bannière globale\": do not follow their \"global\"."
+  },
+  "server level": {
+    "target": "niveau du serveur",
+    "note": "Masculine. No translated string uses the term yet. Short form of the server classification level: \"niveau\" as in admin.classification_markings.global_banner.level.title and channel_modal.classification.level_label (\"Niveau de classification\"); \"serveur\" as in admin.environment.webServer. Not \"niveau global\"."
+  },
+  "exposure report": {
+    "target": "rapport d'exposition",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "fournisseur d'identité",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 29 more."
   }
 }

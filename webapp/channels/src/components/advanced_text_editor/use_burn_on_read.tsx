@@ -35,6 +35,8 @@ import type {PostDraft} from 'types/store/draft';
  * @param shouldShowPreview - Whether the preview mode is active
  * @param showIndividualCloseButton - Whether to show individual close button on label
  * @param blockedReason - Why burn-on-read can't be turned on for this message right now; disables the button, is its tooltip, and stops anything else from turning it on
+ * @param showTourTip - Whether the burn-on-read introduction may show. The composer holds it
+ *   back until the + tour has been seen, so the two tips never show at once.
  * @returns Object containing label and control components, plus handlers
  */
 const useBurnOnRead = (
@@ -44,6 +46,7 @@ const useBurnOnRead = (
     shouldShowPreview: boolean,
     showIndividualCloseButton = true,
     blockedReason?: string,
+    showTourTip = true,
 ) => {
     const rootId = draft.rootId;
     const channelId = draft.channelId;
@@ -126,9 +129,12 @@ const useBurnOnRead = (
         ) : undefined
     ), [hasBurnOnReadSet, rootId, showIndividualCloseButton, shouldShowPreview, handleRemoveBurnOnRead, durationMinutes]);
 
-    // Button component with tour tip wrapper (in formatting bar)
+    const canSetBurnOnRead = Boolean(!rootId && isEnabled && allowedByPolicy && isAllowedInChannel);
+
+    // Formatting-bar control. The + menu row is separate and only mounted while
+    // this control is not in the bar. The tour tip anchors to this button.
     const additionalControl = useMemo(() =>
-        (!rootId && isEnabled && allowedByPolicy && isAllowedInChannel ? (
+        (canSetBurnOnRead ? (
             <div
                 key='burn-on-read-control-key'
                 className='BurnOnReadControl'
@@ -141,16 +147,19 @@ const useBurnOnRead = (
                     durationMinutes={durationMinutes}
                     blockedReason={blockedReason}
                 />
-                <BurnOnReadTourTip
-                    key='burn-on-read-tour-tip-key'
-                    onTryItOut={() => handleBurnOnReadApply(true)}
-                />
+                {showTourTip && (
+                    <BurnOnReadTourTip
+                        key='burn-on-read-tour-tip-key'
+                        onTryItOut={() => handleBurnOnReadApply(true)}
+                    />
+                )}
             </div>
-        ) : undefined), [rootId, isEnabled, allowedByPolicy, isAllowedInChannel, hasBurnOnReadSet, handleBurnOnReadApply, shouldShowPreview, durationMinutes, blockedReason]);
+        ) : undefined), [rootId, isEnabled, allowedByPolicy, isAllowedInChannel, hasBurnOnReadSet, handleBurnOnReadApply, shouldShowPreview, durationMinutes, blockedReason, showTourTip]);
 
     return {
         labels,
         additionalControl,
+        canSetBurnOnRead,
         handleBurnOnReadApply,
         handleRemoveBurnOnRead,
         isBurnOnReadSendable,

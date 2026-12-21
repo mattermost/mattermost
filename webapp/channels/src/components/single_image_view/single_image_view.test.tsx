@@ -308,6 +308,140 @@ describe('components/SingleImageView', () => {
         expect(container.querySelector('.image-header')?.textContent).toEqual(baseProps.fileInfo.name);
     });
 
+    describe('an image that cannot be displayed', () => {
+        const emptyImage = TestHelper.getFileInfoMock({
+            id: 'empty_png_id',
+            name: 'empty_img.png',
+            extension: 'png',
+            has_preview_image: false,
+            width: 0,
+            height: 0,
+            size: 0,
+            delete_at: 0,
+        });
+
+        test.each([
+            ['expanded', true],
+            ['collapsed', false],
+        ])('should show a file card with a download link instead of a broken image when %s', (_, isEmbedVisible) => {
+            const {container} = renderWithContext(
+                <SingleImageView
+                    {...baseProps}
+                    fileInfo={emptyImage}
+                    isEmbedVisible={isEmbedVisible}
+                />,
+            );
+
+            expect(container.querySelector('.post-image__name')).toHaveTextContent('empty_img.png');
+            expect(screen.getByRole('link', {name: 'download'})).toHaveAttribute('href', expect.stringMatching(/\/api\/v4\/files\/empty_png_id\?download=1$/));
+            expect(container.querySelector('img')).not.toBeInTheDocument();
+            expect(container.querySelector('[style*="/api/v4/files/"]')).not.toBeInTheDocument();
+        });
+
+        test('should keep the filename and preview link visible in compact display when downloads are disabled', () => {
+            const state = {entities: {general: {config: {EnableFileAttachments: 'true', EnableMobileFileDownload: 'false'}}}};
+            const {container} = renderWithContext(
+                <SingleImageView
+                    {...baseProps}
+                    fileInfo={emptyImage}
+                    compactDisplay={true}
+                />,
+                state,
+            );
+
+            expect(container.querySelector('.post-image__name')).toHaveTextContent('empty_img.png');
+            expect(screen.getByRole('link', {name: 'file thumbnail empty_img.png'})).toBeInTheDocument();
+        });
+
+        test('should open the preview modal when the file card is clicked', async () => {
+            const props = {...baseProps, fileInfo: emptyImage, actions: {...baseProps.actions, openModal: jest.fn()}};
+            renderWithContext(<SingleImageView {...props}/>);
+
+            await userEvent.click(screen.getByRole('link', {name: 'file thumbnail empty_img.png'}));
+
+            expect(props.actions.openModal).toHaveBeenCalledTimes(1);
+            expect(props.actions.openModal).toHaveBeenCalledWith(expect.objectContaining({
+                dialogProps: expect.objectContaining({fileInfos: [emptyImage]}),
+            }));
+        });
+
+        test('should not offer a download where downloads are disabled', () => {
+            const {container} = renderWithContext(
+                <SingleImageView
+                    {...baseProps}
+                    fileInfo={emptyImage}
+                    disableDownload={true}
+                />,
+            );
+
+            expect(container.querySelector('.post-image__name')).toHaveTextContent('empty_img.png');
+            expect(screen.queryByRole('link', {name: 'download'})).not.toBeInTheDocument();
+        });
+
+        test('should download from the URL the caller provides, such as the content reviewer URL', () => {
+            renderWithContext(
+                <SingleImageView
+                    {...baseProps}
+                    fileInfo={emptyImage}
+                    overrideGenerateFileDownloadUrl={(fileId) => `/reviewer/files/${fileId}`}
+                />,
+            );
+
+            expect(screen.getByRole('link', {name: 'download'})).toHaveAttribute('href', '/reviewer/files/empty_png_id');
+        });
+
+        test('should not open the preview modal for a deleted file', async () => {
+            const props = {...baseProps, fileInfo: {...emptyImage, delete_at: 1000}, actions: {...baseProps.actions, openModal: jest.fn()}};
+            renderWithContext(<SingleImageView {...props}/>);
+
+            await userEvent.click(screen.getByRole('link', {name: 'file thumbnail empty_img.png'}));
+
+            expect(props.actions.openModal).not.toHaveBeenCalled();
+        });
+
+        test('should still try to show a non-empty image the server stored no dimensions for, such as a 16-bit BMP', () => {
+            const bmp = TestHelper.getFileInfoMock({id: 'bmp_id', extension: 'bmp', has_preview_image: false, width: 0, height: 0, size: 1234});
+            const {container} = renderWithContext(
+                <SingleImageView
+                    {...baseProps}
+                    fileInfo={bmp}
+                />,
+            );
+
+            expect(container.querySelector('.post-image__column')).not.toBeInTheDocument();
+            expect(container.querySelector('img:not(.image-loading__placeholder)')?.getAttribute('src')).toMatch(/\/api\/v4\/files\/bmp_id$/);
+        });
+
+        test('should switch to the file card when the image fails to load', () => {
+            const corruptImage = TestHelper.getFileInfoMock({id: 'corrupt_id', name: 'corrupt.png', extension: 'png', has_preview_image: false, width: 0, height: 0, size: 1234, delete_at: 0});
+            const {container} = renderWithContext(
+                <SingleImageView
+                    {...baseProps}
+                    fileInfo={corruptImage}
+                />,
+            );
+
+            fireEvent.error(container.querySelector('img:not(.image-loading__placeholder)')!);
+
+            expect(container.querySelector('.post-image__name')).toHaveTextContent('corrupt.png');
+            expect(screen.getByRole('link', {name: 'download'})).toHaveAttribute('href', expect.stringMatching(/\/api\/v4\/files\/corrupt_id\?download=1$/));
+            expect(container.querySelector('img')).not.toBeInTheDocument();
+        });
+
+        test('should still show a valid image without a generated preview, such as an animated GIF, from the file URL', () => {
+            const animatedGif = TestHelper.getFileInfoMock({id: 'animated_gif_id', extension: 'gif', has_preview_image: false, width: 200, height: 150});
+            const {container} = renderWithContext(
+                <SingleImageView
+                    {...baseProps}
+                    fileInfo={animatedGif}
+                />,
+            );
+
+            expect(container.querySelector('.post-image__column')).not.toBeInTheDocument();
+            expect(container.querySelector('img:not(.image-loading__placeholder)')?.getAttribute('src')).toMatch(/\/api\/v4\/files\/animated_gif_id$/);
+        });
+    });
+
     describe('permalink preview', () => {
         test('should render with permalink styling if in permalink', async () => {
             const props = {

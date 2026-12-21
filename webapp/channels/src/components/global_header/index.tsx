@@ -3,11 +3,13 @@
 
 import React from 'react';
 import {useSelector} from 'react-redux';
+import {useLocation} from 'react-router-dom';
 
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
 
 import {getIsMobileView} from 'selectors/views/browser';
 
+import {isBackstagePath} from 'utils/path';
 import {useCurrentProductId} from 'utils/products';
 
 import CenterControls from './center_controls/center_controls';
@@ -21,12 +23,13 @@ const GlobalHeader = () => {
     const currentProductID = useCurrentProductId();
 
     const isMobileView = useSelector(getIsMobileView);
+    const {pathname} = useLocation();
 
     if (!isLoggedIn) {
         return null;
     }
 
-    if (isMobileView) {
+    if (isMobileView || isBackstagePath(pathname)) {
         return null;
     }
 

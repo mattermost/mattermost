@@ -564,7 +564,7 @@ describe('components/PluginManagement', () => {
             expect(within(row).getByTestId('plugin-deprecated-badge')).toHaveTextContent('Deprecated');
             expect(within(row).getByTestId('plugin-status-label')).toHaveTextContent('Deprecated');
             expect(within(row).getByTestId('plugin-notice')).toHaveTextContent('This plugin is deprecated.');
-            expect(within(row).getByTestId('plugin-notice')).toHaveClass('alert-warning');
+            expect(within(row).getByTestId('plugin-notice').className).toContain('section-notice--type-warning');
             expect(row).toHaveTextContent('This plugin is not enabled.');
             expect(row).toHaveTextContent('Enable');
         });
@@ -642,6 +642,221 @@ describe('components/PluginManagement', () => {
             renderWithLogs(canReadLogs, restrictSystemAdmin, fileJson);
 
             expect(screen.queryByRole('link', {name: 'View logs'})).not.toBeInTheDocument();
+        });
+    });
+
+    describe('plugin event bus settings', () => {
+        const eventBusConfig = {
+            ...defaultProps.config,
+            FeatureFlags: {PluginEventBus: true},
+            PluginSettings: {
+                ...defaultProps.config.PluginSettings,
+                EventBusActOnBehalfPluginIds: ['plugin_0'],
+                EventBusMaxQueueSize: 1000,
+                EventBusMaxWorkers: 8,
+                EventBusRootRate: 10,
+                EventBusRootBurst: 50,
+            },
+        };
+
+        const renderEventBus = (config: Record<string, unknown> = eventBusConfig) => {
+            const patchConfig = jest.fn().mockResolvedValue({data: config});
+            renderWithContext(
+                <PluginManagement
+                    {...defaultProps}
+                    config={config}
+                    patchConfig={patchConfig}
+                />,
+            );
+            return {patchConfig};
+        };
+
+        test('shows the configured values when the feature flag is on', () => {
+            renderEventBus();
+
+            expect(screen.getByText('Plugin Event Configuration')).toBeInTheDocument();
+            expect(screen.getByRole('spinbutton', {name: 'Max queue size'})).toHaveValue(1000);
+            expect(screen.getByRole('spinbutton', {name: 'Max workers'})).toHaveValue(8);
+            expect(screen.getByRole('spinbutton', {name: 'Root rate'})).toHaveValue(10);
+            expect(screen.getByRole('spinbutton', {name: 'Root burst'})).toHaveValue(50);
+            expect(screen.getByRole('toolbar', {name: 'Act on behalf of users'})).toHaveTextContent('Plugin 0');
+        });
+
+        test.each([
+            ['the feature flag is off', {...eventBusConfig, FeatureFlags: {PluginEventBus: false}}],
+            ['plugins are disabled', {...eventBusConfig, PluginSettings: {...eventBusConfig.PluginSettings, Enable: false}}],
+            ['system admins are restricted', {...eventBusConfig, ExperimentalSettings: {RestrictSystemAdmin: true}}],
+        ])('is hidden when %s', (_, config) => {
+            renderEventBus(config);
+
+            expect(screen.queryByText('Plugin Event Configuration')).not.toBeInTheDocument();
+        });
+
+        test('saves edited values', async () => {
+            const {patchConfig} = renderEventBus();
+
+            const workers = screen.getByRole('spinbutton', {name: 'Max workers'});
+            await userEvent.clear(workers);
+            await userEvent.type(workers, '4');
+            await userEvent.type(screen.getByRole('combobox', {name: 'Act on behalf of users'}), 'com.mattermost.weave{Enter}');
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            await waitFor(() => expect(patchConfig).toHaveBeenCalled());
+            expect(patchConfig.mock.calls[0][0].PluginSettings).toMatchObject({
+                EventBusActOnBehalfPluginIds: ['plugin_0', 'com.mattermost.weave'],
+                EventBusMaxQueueSize: 1000,
+                EventBusMaxWorkers: 4,
+                EventBusRootRate: 10,
+                EventBusRootBurst: 50,
+            });
+        });
+
+        test('blocks saving an out-of-range value', async () => {
+            const {patchConfig} = renderEventBus();
+
+            const workers = screen.getByRole('spinbutton', {name: 'Max workers'});
+            await userEvent.clear(workers);
+            await userEvent.type(workers, '25');
+
+            expect(screen.getByText('Enter a whole number from 1 to 24.')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
+            expect(patchConfig).not.toHaveBeenCalled();
+        });
+
+        test('leaves the event bus settings untouched when the feature flag is off', async () => {
+            const config = {...eventBusConfig, FeatureFlags: {PluginEventBus: false}};
+            const {patchConfig} = renderEventBus(config);
+
+            await userEvent.type(screen.getByRole('textbox', {name: /Marketplace URL/}), '/v2');
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            await waitFor(() => expect(patchConfig).toHaveBeenCalled());
+            expect(patchConfig.mock.calls[0][0].PluginSettings).toMatchObject({
+                MarketplaceURL: 'marketplace.example.com/v2',
+                EventBusActOnBehalfPluginIds: ['plugin_0'],
+                EventBusMaxWorkers: 8,
+            });
+        });
+    });
+
+    describe('admin panel structure', () => {
+        test('hides Plugin Settings, Plugin Marketplace, and upload dropzone when RestrictSystemAdmin is true', async () => {
+            renderWithContext(
+                <PluginManagement
+                    {...defaultProps}
+                    config={{
+                        ...defaultProps.config,
+                        ExperimentalSettings: {
+                            RestrictSystemAdmin: true,
+                        },
+                    }}
+                />,
+            );
+
+            expect(screen.queryByRole('heading', {name: 'Plugin Settings'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('heading', {name: 'Plugin Marketplace'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /Click or drop plugin bundle to upload/})).not.toBeInTheDocument();
+            expect(screen.getByRole('heading', {name: 'Installed Plugins'})).toBeInTheDocument();
+            expect(await screen.findByTestId('plugin_0')).toBeInTheDocument();
+        });
+
+        test('renders LoadingScreen inside Installed Plugins while plugins are loading', () => {
+            const pending = new Promise(() => {});
+            renderWithContext(
+                <PluginManagement
+                    {...defaultProps}
+                    actions={{
+                        ...defaultProps.actions,
+                        getPlugins: jest.fn().mockReturnValue(pending),
+                        getPluginStatuses: jest.fn().mockReturnValue(pending),
+                    }}
+                />,
+            );
+
+            const installedPanel = document.getElementById('InstalledPlugins')!;
+            expect(within(installedPanel).getByText('Loading')).toBeInTheDocument();
+        });
+    });
+
+    describe('plugin state notices', () => {
+        type StatusOverrides = Partial<typeof defaultProps.pluginStatuses.plugin_0> & {error?: string};
+
+        const renderPlugin = (overrides: StatusOverrides) => {
+            const props = {
+                ...defaultProps,
+                pluginStatuses: {
+                    plugin_0: {...defaultProps.pluginStatuses.plugin_0, ...overrides},
+                },
+            };
+            const ref = React.createRef<InstanceType<typeof PluginManagement>>();
+            renderWithContext(
+                <PluginManagement
+                    {...props}
+                    ref={ref}
+                />,
+            );
+            act(() => {
+                ref.current!.setState({loading: false} as any);
+            });
+            return within(screen.getByTestId('plugin_0'));
+        };
+
+        test.each([
+            [PluginState.PLUGIN_STATE_NOT_RUNNING, 'This plugin is not enabled.'],
+            [PluginState.PLUGIN_STATE_STARTING, 'This plugin is starting.'],
+            [PluginState.PLUGIN_STATE_RUNNING, 'This plugin is running.'],
+            [PluginState.PLUGIN_STATE_STOPPING, 'This plugin is stopping.'],
+        ])('shows a single-line notice for state %s', (state, message) => {
+            const row = renderPlugin({state});
+
+            expect(row.getByText(message)).toBeVisible();
+        });
+
+        test('splits a failed start into a title and the plugin error as subtext', () => {
+            const row = renderPlugin({state: PluginState.PLUGIN_STATE_FAILED_TO_START, error: 'failed to load plugin bundle'});
+
+            expect(row.getByText('This plugin failed to start.')).toBeVisible();
+            expect(row.getByText('failed to load plugin bundle')).toBeVisible();
+            expect(row.queryByText('Check your system logs for errors.')).not.toBeInTheDocument();
+        });
+
+        test('falls back to a log hint as subtext when a failed start has no error message', () => {
+            const row = renderPlugin({state: PluginState.PLUGIN_STATE_FAILED_TO_START});
+
+            expect(row.getByText('This plugin failed to start.')).toBeVisible();
+            expect(row.getByText('Check your system logs for errors.')).toBeVisible();
+        });
+
+        test('splits a crashing plugin into a title and a log hint as subtext', () => {
+            const row = renderPlugin({state: PluginState.PLUGIN_STATE_FAILED_TO_STAY_RUNNING});
+
+            expect(row.getByText('This plugin crashed multiple times and is no longer running.')).toBeVisible();
+            expect(row.getByText('Check your system logs for errors.')).toBeVisible();
+        });
+
+        test('warns when cluster instances run different versions of the plugin', () => {
+            const row = renderPlugin({
+                state: PluginState.PLUGIN_STATE_RUNNING,
+                instances: [
+                    {cluster_id: 'cluster_id_1', state: PluginState.PLUGIN_STATE_RUNNING, version: '0.1.0'},
+                    {cluster_id: 'cluster_id_2', state: PluginState.PLUGIN_STATE_RUNNING, version: '0.0.9'},
+                ],
+            });
+
+            expect(row.getByText(/There are multiple versions of this plugin installed across your cluster/)).toBeVisible();
+            expect(row.getByText('This plugin is running.')).toBeVisible();
+        });
+
+        test('does not warn about versions when every instance matches', () => {
+            const row = renderPlugin({
+                state: PluginState.PLUGIN_STATE_RUNNING,
+                instances: [
+                    {cluster_id: 'cluster_id_1', state: PluginState.PLUGIN_STATE_RUNNING, version: '0.1.0'},
+                    {cluster_id: 'cluster_id_2', state: PluginState.PLUGIN_STATE_RUNNING, version: '0.1.0'},
+                ],
+            });
+
+            expect(row.queryByText(/There are multiple versions of this plugin/)).not.toBeInTheDocument();
         });
     });
 });

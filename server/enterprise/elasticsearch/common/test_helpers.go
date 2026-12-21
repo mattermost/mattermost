@@ -4,8 +4,14 @@
 package common
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -114,6 +120,64 @@ func (r *ClusterRecorder) ResetSearches() {
 	r.searchBodies = nil
 }
 
+// BulkDeleteRecorder is a pass-through proxy to a search cluster that records
+// the document IDs of every delete operation sent in a _bulk request.
+type BulkDeleteRecorder struct {
+	URL string
+
+	mut        sync.Mutex
+	deletedIDs []string
+}
+
+func NewBulkDeleteRecorder(t *testing.T, target string) *BulkDeleteRecorder {
+	t.Helper()
+
+	targetURL, err := url.Parse(target)
+	require.NoError(t, err)
+	proxy := httputil.NewSingleHostReverseProxy(targetURL)
+
+	r := &BulkDeleteRecorder{}
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if strings.HasSuffix(req.URL.Path, "/_bulk") {
+			body, readErr := io.ReadAll(req.Body)
+			if readErr != nil {
+				http.Error(w, readErr.Error(), http.StatusBadRequest)
+				return
+			}
+			req.Body = io.NopCloser(bytes.NewReader(body))
+			r.recordDeletes(body)
+		}
+		proxy.ServeHTTP(w, req)
+	}))
+	t.Cleanup(ts.Close)
+	r.URL = ts.URL
+
+	return r
+}
+
+func (r *BulkDeleteRecorder) recordDeletes(bulkBody []byte) {
+	r.mut.Lock()
+	defer r.mut.Unlock()
+
+	for line := range bytes.SplitSeq(bulkBody, []byte("\n")) {
+		var action struct {
+			Delete *struct {
+				ID string `json:"_id"`
+			} `json:"delete"`
+		}
+		if json.Unmarshal(line, &action) == nil && action.Delete != nil {
+			r.deletedIDs = append(r.deletedIDs, action.Delete.ID)
+		}
+	}
+}
+
+func (r *BulkDeleteRecorder) DeletedIDs() []string {
+	r.mut.Lock()
+	defer r.mut.Unlock()
+
+	return slices.Clone(r.deletedIDs)
+}
+
 // CatPluginsResponse builds a response for the CAT plugins API. As in a real CAT plugins response,
 // nodes with no plugins have no rows.
 func CatPluginsResponse(nodePlugins ...[]string) string {
@@ -184,15 +248,30 @@ func TemplateAnalyzers(t *testing.T, body []byte) []string {
 func SimpleQueryStringFields(t *testing.T, body []byte) [][]string {
 	t.Helper()
 
+	var collected [][]string
+	for _, lists := range SimpleQueryStringFieldsByQuery(t, body) {
+		collected = append(collected, lists...)
+	}
+
+	return collected
+}
+
+// SimpleQueryStringFieldsByQuery collects the field list of every simple_query_string clause in a
+// search request body, grouped by the query string of the clause.
+func SimpleQueryStringFieldsByQuery(t *testing.T, body []byte) map[string][][]string {
+	t.Helper()
+
 	var doc any
 	require.NoError(t, json.Unmarshal(body, &doc))
 
-	var collected [][]string
+	collected := map[string][][]string{}
 	var walk func(node any)
 	walk = func(node any) {
 		switch typed := node.(type) {
 		case map[string]any:
 			if clause, ok := typed["simple_query_string"].(map[string]any); ok {
+				query, ok := clause["query"].(string)
+				require.True(t, ok, "simple_query_string clause without query: %v", clause)
 				rawFields, ok := clause["fields"].([]any)
 				require.True(t, ok, "simple_query_string clause without fields: %v", clause)
 				fields := make([]string, 0, len(rawFields))
@@ -201,7 +280,7 @@ func SimpleQueryStringFields(t *testing.T, body []byte) [][]string {
 					require.True(t, ok, "non-string field name: %v", rawField)
 					fields = append(fields, field)
 				}
-				collected = append(collected, fields)
+				collected[query] = append(collected[query], fields)
 			}
 			for _, value := range typed {
 				walk(value)
@@ -215,6 +294,22 @@ func SimpleQueryStringFields(t *testing.T, body []byte) [][]string {
 	walk(doc)
 
 	return collected
+}
+
+// DistinctTextFieldLists returns the distinct field lists of the message and attachments
+// simple_query_string clauses, which appear in both the search and the highlight query.
+func DistinctTextFieldLists(fields [][]string) [][]string {
+	var distinct [][]string
+	for _, fieldList := range fields {
+		if fieldList[0] != "message" && fieldList[0] != "attachments" {
+			continue
+		}
+		if !slices.ContainsFunc(distinct, func(seen []string) bool { return slices.Equal(seen, fieldList) }) {
+			distinct = append(distinct, fieldList)
+		}
+	}
+
+	return distinct
 }
 
 // RequireOnlyBaseFields asserts that the given search field lists cover the base message and

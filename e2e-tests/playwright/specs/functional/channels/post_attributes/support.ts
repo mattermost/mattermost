@@ -29,21 +29,20 @@ export const VALUES_ROUTE = `/api/v4/properties/groups/${GROUP}/${OBJECT_TYPE}/v
 // The query parameter that asks a posts endpoint to hydrate.
 export const HYDRATION_PARAM = `propertyGroup=${GROUP}`;
 
-// The SKUs the webapp's `isPostAttributesEnabled` accepts. `hasEnterpriseLicense` is not
-// used because it also accepts the legacy E20 SKU, which the webapp rejects.
-const POST_ATTRIBUTES_SKUS = ['enterprise', 'advanced', 'entry'];
+// The SKUs the webapp's `isPostAttributesEnabled` accepts.
+const POST_ATTRIBUTES_SKUS = ['advanced', 'entry'];
 
 /**
  * Skips unless the server's licence enables post attributes. Mirrors the webapp's
- * `isPostAttributesEnabled`, so a Professional or E20 server skips instead of timing out
- * on a chip that never renders.
+ * `isPostAttributesEnabled`, so a Professional, Enterprise or E20 server skips instead of
+ * timing out on a chip that never renders.
  */
 export async function skipIfNoPostAttributesLicense() {
     const {adminClient} = await getAdminClient();
     const license = await adminClient.getClientLicenseOld();
     test.skip(
         license.IsLicensed !== 'true' || !POST_ATTRIBUTES_SKUS.includes(license.SkuShortName),
-        'Skipping test - server needs an Enterprise, Enterprise Advanced or Entry licence',
+        'Skipping test - server needs an Enterprise Advanced or Entry licence',
     );
 }
 
@@ -315,6 +314,52 @@ export async function createPostWithValues(
     } as unknown as Parameters<Client4['createPost']>[0]);
 }
 
+/**
+ * Makes `count` select fields that sort after anything else a spec made, each with one option,
+ * for a spec that needs a post to carry more attributes than one line of chips can show. The
+ * hover card opens only while the row has a "+N", and a post with four attributes always has
+ * one, because a row draws at most three chips.
+ */
+export async function createOverflowFields(
+    adminClient: Client4,
+    suffix: string,
+    count: number,
+): Promise<PropertyField[]> {
+    const fields: PropertyField[] = [];
+
+    for (let index = 1; index <= count; index++) {
+        fields.push(
+            await createField(adminClient, fieldName(`filler${index}`, suffix), {
+                options: [`Filler ${index}`],
+                sortOrder: 900 + index,
+            }),
+        );
+    }
+
+    return fields;
+}
+
+/**
+ * The values that set each field made by `createOverflowFields` on a post.
+ */
+export function overflowValues(fields: PropertyField[]): Array<{field_id: string; value: unknown}> {
+    return fields.map((field, index) => ({field_id: field.id, value: optionId(field, `Filler ${index + 1}`)}));
+}
+
+/**
+ * Hovers a chip and returns the tooltip it opens, which reads "{attribute}: {value}". The
+ * pointer is moved off first, so a tooltip left by an earlier chip closes and the one returned
+ * is the new one. A chip's tooltip always has the ": " between the attribute and its value, which
+ * tells it apart from the tooltip of a button that kept focus, such as the post menu's "More"
+ * when a dialog opened from it closes.
+ */
+export async function hoverForTooltip(page: Page, chip: Locator): Promise<Locator> {
+    await page.mouse.move(0, 0);
+    await chip.hover();
+
+    return page.getByRole('tooltip').filter({hasText: ': '});
+}
+
 export type MemberOptions = {
     // A guest account. The server refuses to make one while guest accounts are off.
     guest?: boolean;
@@ -506,9 +551,28 @@ export function composerRemove(scope: Locator, field: PropertyField) {
     return scope.getByTestId(`post-attribute-remove-${field.name}`);
 }
 
-// The `+` in the action row, and the `Add attribute` control that follows the chips.
+// The picker's trigger. In the action row it is invisible, over the composer's + button,
+// so it is only there or not: the `Add attributes` row in the + menu is what a person
+// uses. The `+ Add` control that follows the chips shares this test id.
 export function composerPlus(scope: Locator) {
     return scope.getByTestId('post-attributes-composer-add');
+}
+
+// The `Add attributes` row of the composer's + menu, once that menu is open.
+export function addAttributesRow(scope: Locator) {
+    return scope.page().getByRole('menuitem', {name: /^Add attributes/});
+}
+
+/**
+ * Opens the + menu if it is closed, and chooses `Add attributes`, which opens the
+ * picker from the + button.
+ */
+export async function openAttributesPicker(scope: Locator) {
+    const plus = scope.getByTestId('agent-composer-menu-button');
+    if ((await plus.getAttribute('aria-expanded')) !== 'true') {
+        await plus.click();
+    }
+    await addAttributesRow(scope).click();
 }
 
 export function composerInlineAdd(scope: Locator) {
@@ -521,12 +585,12 @@ export function pickerItem(page: Page, field: PropertyField) {
 }
 
 /**
- * Stages a field by opening the `+` in the action row and choosing it from the
- * picker. A select field's value menu opens by itself afterwards, and a text or user
+ * Stages a field by opening the picker from the + menu's `Add attributes` row and
+ * choosing it from the picker. A select field's value menu opens by itself afterwards, and a text or user
  * field's control takes focus.
  */
 export async function stageField(page: Page, scope: Locator, field: PropertyField) {
-    await composerPlus(scope).click();
+    await openAttributesPicker(scope);
     await pickerItem(page, field).click();
 }
 
@@ -568,27 +632,16 @@ export function modalInput(page: Page, field: PropertyField) {
 }
 
 /**
- * Opens the post's `…` menu with the pointer and picks `Attributes`. The message text is
- * hovered rather than the post, so the pointer never rests on the chip row and the hover
- * card is not what opened the modal.
+ * Opens the post's `…` menu and picks `Attributes`. The message text is hovered rather than
+ * the post, so the pointer never rests on the chip row and the hover card is not what opened
+ * the modal. The menu is opened with Enter, not a click: on a post near the bottom of the
+ * window it opens over its own button, and the pointer left there can land on `Remind`,
+ * whose submenu then replaces the menu.
  */
-export async function openModalFromPostMenu(
-    channelsPage: ChannelsPage,
-    post: ChannelsPost,
-    {keyboard = false}: {keyboard?: boolean} = {},
-) {
+export async function openModalFromPostMenu(channelsPage: ChannelsPage, post: ChannelsPost) {
     await post.messageText.hover();
     await post.postMenu.toBeVisible();
-
-    if (keyboard) {
-        // Opened with Enter so the pointer is not left over a menu item: on a post whose
-        // menu opens under it, the pointer lands on `Remind` and its submenu replaces the menu.
-        await post.postMenu.dotMenuButton.focus();
-        await post.postMenu.dotMenuButton.press('Enter');
-    } else {
-        await post.postMenu.dotMenuButton.click();
-    }
-
+    await post.postMenu.dotMenuButton.press('Enter');
     await channelsPage.postDotMenu.toBeVisible();
     await channelsPage.postDotMenu.container.getByRole('menuitem', {name: 'Attributes'}).click();
 }

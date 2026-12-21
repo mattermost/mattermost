@@ -70,6 +70,33 @@ type MetricsInterface interface {
 	IncrementUserIndexCounter()
 	IncrementChannelIndexCounter()
 
+	// Bulk indexing job. Labels are bounded enums: backend (opensearch|elasticsearch),
+	// outcome, error class, entity (posts|channels|users|files) and phase.
+	ObserveSearchBulkRequestDuration(backend string, elapsed float64)
+	IncrementSearchBulkTransportErrors(backend, errorClass string)
+	IncrementSearchBulkInflightRequests(backend string)
+	DecrementSearchBulkInflightRequests(backend string)
+	AddSearchBulkItems(backend, result string, count int)
+	ObserveSearchIndexJobPhaseDuration(entity, phase string, elapsed float64)
+	AddSearchIndexJobDocs(entity, outcome string, count int)
+	IncrementSearchIndexJobDBRetries(entity string)
+	ObserveSearchIndexJobDuration(outcome string, elapsed float64)
+
+	IncrementPluginEventEmit(publisher, event string)
+	IncrementPluginEventDelivery(subscriber, event string)
+	IncrementPluginEventDrop(subscriber, event, reason string)
+	IncrementPluginEventTimeout(subscriber, event string)
+	IncrementPluginEventRefusal(pluginID, limit string)
+	IncrementPluginEventActionCall(caller, target, action, result string)
+	ObservePluginEventActionCallDuration(target, action string, elapsed float64)
+	ObservePluginEventFanout(publisher, event string, subscribers float64)
+	ObservePluginEventQueueWait(subscriber string, elapsed float64)
+	ObservePluginEventDeliveryLatency(subscriber, event string, elapsed float64)
+	SetPluginEventQueueDepth(subscriber string, depth float64)
+	SetPluginEventStuckCalls(subscriber string, calls float64)
+	SetPluginEventStuckActionCalls(target string, calls float64)
+	ResetPluginEventSubscriber(subscriber string)
+
 	ObservePluginHookDuration(pluginID, hookName string, success bool, elapsed float64)
 	ObservePluginMultiHookIterationDuration(pluginID string, elapsed float64)
 	ObservePluginMultiHookDuration(elapsed float64)

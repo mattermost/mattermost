@@ -8,7 +8,8 @@ import {describe, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
 import {readGlossary, readStyle} from './glossary.mjs';
-import {checkTranslation} from './rules.mjs';
+import {checkTranslation, proseSpans} from './rules.mjs';
+import {Labels} from './ui_paths.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const files = (contents) => ({read: (rel) => (rel in contents ? JSON.stringify(contents[rel]) : null)});
@@ -153,5 +154,37 @@ describe('rules', () => {
         const real = readGlossary(repoTree, 'de');
         assert.deepEqual(check('de', 'Channels are listed here', 'Kanäle werden hier aufgelistet', 'webapp', real), []);
         assert.deepEqual(check('de', 'Ask Mattermost support', 'Frag den Support', 'webapp', real), ['soft do-not-translate']);
+    });
+
+    test('a path through the UI that uses none of a step\'s labels is soft', () => {
+        const labels = new Labels(files({
+            'webapp/channels/src/i18n/en.json': {'settings.title': {defaultMessage: 'Settings'}, 'settings.display': {defaultMessage: 'Display'}},
+            'webapp/channels/src/i18n/lt.json': {'settings.title': 'Nustatymai', 'settings.display': 'Ekranas'},
+        }), 'lt');
+        const path = (value, surface = 'webapp') => checkTranslation({item: {english: 'Change it in Settings > Display.', description: ''}, value, locale: 'lt', surface, glossary: [], labels});
+        assert.deepEqual(path('Pakeiskite tai: Nustatymai > Ekranas.'), []);
+        const [f, ...rest] = path('Pakeiskite tai: Nustatymai > Rodinys.', 'server');
+        assert.deepEqual(rest, []);
+        assert.equal(`${f.severity} ${f.rule}`, 'soft ui-path');
+        assert.match(f.message, /"Display" uses none of this locale's labels for it: "Ekranas" \(settings\.display\)/);
+    });
+});
+
+describe('proseSpans', () => {
+    const prose = (english, surface) => proseSpans(english, surface).map(([start, end]) => english.slice(start, end));
+
+    test('an ICU message\'s prose leaves out argument names, select and plural keys, and tag names', () => {
+        assert.deepEqual(prose('Choose a {scheme, select, dark {dark} other {light}} theme', 'webapp'), ['Choose a ', 'dark', 'light', ' theme']);
+        assert.deepEqual(prose('{count, plural, one {# reply} other {# replies}}', 'webapp'), [' reply', ' replies']);
+        assert.deepEqual(prose('Read the <link>docs</link>', 'webapp'), ['Read the ', 'docs']);
+    });
+
+    test('an ICU message that does not parse is all prose', () => {
+        assert.equal(proseSpans('Choose a {scheme', 'webapp'), null);
+    });
+
+    test('a Go message\'s prose leaves out its actions', () => {
+        assert.deepEqual(prose('{{.UserName}} was deactivated.', 'server'), ['', ' was deactivated.']);
+        assert.deepEqual(prose('Status: {{if .On}}on{{else}}off{{end}}', 'server'), ['Status: ', 'on', 'off', '']);
     });
 });

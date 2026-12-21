@@ -1,3 +1,14 @@
+.backstage-list__error {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: var(--spacing-l);
+    gap: var(--spacing-xs);
+
+    &:empty {
+        display: none;
+    }
+}
+
 #searchInput {
     flex: none;
 }

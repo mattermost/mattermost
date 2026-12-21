@@ -1,6 +1,6 @@
 {
   "name": "mattermost-redux",
-  "version": "12.2.0",
+  "version": "12.3.0",
   "description": "Common code (API client, Redux stores, logic, utility functions) for building a Mattermost client",
   "keywords": [
     "mattermost"
@@ -39,15 +39,15 @@
     "directory": "webapp/platform/mattermost-redux"
   },
   "dependencies": {
-    "@mattermost/client": "12.2.0",
-    "@mattermost/types": "12.2.0",
-    "@redux-devtools/extension": "3.3.0",
-    "lodash": "^4.17.21",
+    "@mattermost/client": "12.3.0",
+    "@mattermost/types": "12.3.0",
+    "@redux-devtools/extension": "4.0.1",
+    "lodash": "^4.18.1",
     "moment-timezone": "^0.6.6",
-    "redux": "^5.0.0",
+    "redux": "^5.0.1",
     "redux-batched-actions": "0.5.0",
-    "redux-thunk": "^3.0.0",
-    "serialize-error": "^11.0.3",
+    "redux-thunk": "^3.1.0",
+    "serialize-error": "^13.1.0",
     "shallow-equals": "^1.0.0",
     "timezones.json": "^1.7.2"
   },

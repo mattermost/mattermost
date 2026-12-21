@@ -12,6 +12,9 @@ import type {RouteComponentProps} from 'react-router-dom';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 import type {UserProfile} from '@mattermost/types/users';
 
+import {Client4} from 'mattermost-redux/client';
+
+import ConnectedSystemUserDetail from 'components/admin_console/system_user_detail';
 import SystemUserDetail, {getUserAuthenticationTextField} from 'components/admin_console/system_user_detail/system_user_detail';
 import type {Params, Props} from 'components/admin_console/system_user_detail/system_user_detail';
 import {clearPropertyFieldOptionWalks, pageAllAccessControlFieldOptions} from 'components/property_fields/graph/page_all_access_control_field_options';
@@ -50,6 +53,7 @@ describe('SystemUserDetail', () => {
         customProfileAttributeEnabled: true,
         customProfileAttributeFields: [],
         canEditAdminManaged: true,
+        showPasskeys: false,
         patchUser: jest.fn(),
         updateUserAuth: jest.fn(),
         updateUserMfa: jest.fn(),
@@ -100,6 +104,85 @@ describe('SystemUserDetail', () => {
 
         const activateButton = container.querySelector('button[disabled]');
         expect(activateButton).toHaveTextContent('Deactivate (Managed By LDAP)');
+    });
+
+    test('shows the user\'s passkeys when the page is allowed to', async () => {
+        const getPasskeys = jest.spyOn(Client4, 'getPasskeys').mockResolvedValue([]);
+        renderWithContext(
+            <SystemUserDetail
+                {...defaultProps}
+                showPasskeys={true}
+            />,
+        );
+
+        await waitForLoadingToFinish();
+
+        expect(await screen.findByText('This user has no passkeys.')).toBeInTheDocument();
+        expect(getPasskeys).toHaveBeenCalledWith(user.id);
+        getPasskeys.mockRestore();
+    });
+
+    test('neither shows nor fetches passkeys when the page is not allowed to', async () => {
+        const getPasskeys = jest.spyOn(Client4, 'getPasskeys').mockResolvedValue([]);
+        renderWithContext(<SystemUserDetail {...defaultProps}/>);
+
+        await waitForLoadingToFinish();
+
+        expect(screen.queryByText('Passkeys')).not.toBeInTheDocument();
+        expect(getPasskeys).not.toHaveBeenCalled();
+        getPasskeys.mockRestore();
+    });
+
+    describe('passkeys licence', () => {
+        let getPasskeys: jest.SpyInstance;
+
+        beforeEach(() => {
+            jest.spyOn(Client4, 'getUser').mockResolvedValue(user);
+            jest.spyOn(Client4, 'getCustomProfileAttributeFields').mockResolvedValue([]);
+            jest.spyOn(Client4, 'getUserCustomProfileAttributesValues').mockResolvedValue({});
+            getPasskeys = jest.spyOn(Client4, 'getPasskeys').mockResolvedValue([]);
+        });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        const renderConnected = (skuShortName: string) => renderWithContext(
+            <ConnectedSystemUserDetail {...({match: {params: {user_id: user.id}}} as RouteComponentProps<Params>)}/>,
+            {
+                entities: {
+                    general: {
+                        config: {FeatureFlagPasskeys: 'true'},
+                        license: {IsLicensed: 'true', SkuShortName: skuShortName},
+                    },
+                    users: {
+                        currentUserId: 'admin1',
+                        profiles: {admin1: TestHelper.getUserMock({id: 'admin1', roles: 'system_user system_admin'})},
+                    },
+                    roles: {
+                        roles: {system_admin: TestHelper.getRoleMock({name: 'system_admin', permissions: ['manage_system']})},
+                    },
+                },
+            },
+        );
+
+        test('hides the passkeys panel on a Professional licence', async () => {
+            renderConnected('professional');
+
+            await waitForLoadingToFinish();
+
+            expect(screen.queryByText('Passkeys')).not.toBeInTheDocument();
+            expect(getPasskeys).not.toHaveBeenCalled();
+        });
+
+        test('shows the passkeys panel on an Enterprise licence', async () => {
+            renderConnected('enterprise');
+
+            await waitForLoadingToFinish();
+
+            expect(await screen.findByText('This user has no passkeys.')).toBeInTheDocument();
+            expect(getPasskeys).toHaveBeenCalledWith(user.id);
+        });
     });
 
     test('should not fetch CPA data if disabled', async () => {
@@ -1345,7 +1428,7 @@ describe('SystemUserDetail', () => {
                 // A wrapping <label> forwards clicks to a <button> but does not
                 // contribute to its accessible name, so without the explicit
                 // ariaLabel every graph trigger on the page announces as
-                // "Select values...". Every other test addresses the trigger by
+                // "Select values…". Every other test addresses the trigger by
                 // test id, which would not notice the prop being dropped.
                 mockPageAll.mockResolvedValue(REGIME_1);
                 renderDetail(buildGraphField({options_omitted: true}), ['opt-1']);

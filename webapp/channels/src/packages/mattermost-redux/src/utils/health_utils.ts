@@ -9,6 +9,10 @@ export type HealthFindingTab = 'open' | HealthFindingSeverity | 'resolved' | 'un
 // folded into the severity of their rule.
 export type HealthFindingSection = HealthFindingSeverity | 'unknown' | 'resolved';
 
+// How a finding row looks: its section, except that a finding whose server left is listed as
+// resolved but does not look fixed.
+export type HealthFindingTone = HealthFindingSection | 'nodeLeft';
+
 export const HEALTH_FINDING_TABS: HealthFindingTab[] = ['open', 'critical', 'warning', 'info', 'resolved', 'unknown'];
 
 export const HEALTH_FINDING_SECTIONS: HealthFindingSection[] = ['critical', 'warning', 'info', 'unknown', 'resolved'];
@@ -33,6 +37,11 @@ export function isHealthFindingOpen(finding: HealthFinding) {
     return finding.state === 'firing' || finding.state === 'unknown';
 }
 
+// Resolved because no running server reports its hostname any more, not because the problem cleared.
+export function isHealthFindingNodeLeft(finding: HealthFinding) {
+    return finding.state === 'resolved' && finding.resolved_reason === 'node_left';
+}
+
 // A check that passed on its first run is stored as resolved without ever having changed state.
 export function isRecentlyResolved(finding: HealthFinding, now: number) {
     return finding.state === 'resolved' &&
@@ -42,6 +51,10 @@ export function isRecentlyResolved(finding: HealthFinding, now: number) {
 
 export function getHealthFindingSection(finding: HealthFinding): HealthFindingSection {
     return finding.state === 'firing' ? finding.severity : finding.state;
+}
+
+export function getHealthFindingTone(finding: HealthFinding): HealthFindingTone {
+    return isHealthFindingNodeLeft(finding) ? 'nodeLeft' : getHealthFindingSection(finding);
 }
 
 export function isInHealthFindingTab(finding: HealthFinding, tab: HealthFindingTab, now: number) {

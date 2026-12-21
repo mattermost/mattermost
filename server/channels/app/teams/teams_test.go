@@ -4,7 +4,6 @@
 package teams
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -19,7 +18,7 @@ func TestCreateTeam(t *testing.T) {
 	team := &model.Team{
 		DisplayName: "dn_" + id,
 		Name:        "name" + id,
-		Email:       "success+" + id + "@simulator.amazonses.com",
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	}
 
@@ -40,7 +39,7 @@ func TestCreateTeamWithExperimentalDefaultChannels(t *testing.T) {
 	team := &model.Team{
 		DisplayName: "dn_" + id,
 		Name:        "name" + id,
-		Email:       "success+" + id + "@simulator.amazonses.com",
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	}
 
@@ -77,7 +76,7 @@ func TestJoinUserToTeam(t *testing.T) {
 	team := &model.Team{
 		DisplayName: "dn_" + id,
 		Name:        "name" + id,
-		Email:       "success+" + id + "@simulator.amazonses.com",
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	}
 
@@ -93,7 +92,7 @@ func TestJoinUserToTeam(t *testing.T) {
 	th.UpdateConfig(func(cfg *model.Config) { cfg.TeamSettings.MaxUsersPerTeam = &one })
 
 	t.Run("new join", func(t *testing.T) {
-		user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser := th.CreateUser(&user)
 		defer th.DeleteUser(&user)
 
@@ -103,7 +102,7 @@ func TestJoinUserToTeam(t *testing.T) {
 	})
 
 	t.Run("join when you are a member", func(t *testing.T) {
-		user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser := th.CreateUser(&user)
 		defer th.DeleteUser(&user)
 
@@ -116,7 +115,7 @@ func TestJoinUserToTeam(t *testing.T) {
 	})
 
 	t.Run("re-join after leaving", func(t *testing.T) {
-		user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser := th.CreateUser(&user)
 		defer th.DeleteUser(&user)
 
@@ -164,9 +163,9 @@ func TestJoinUserToTeam(t *testing.T) {
 	})
 
 	t.Run("new join with limit problem", func(t *testing.T) {
-		user1 := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user1 := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser1 := th.CreateUser(&user1)
-		user2 := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user2 := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser2 := th.CreateUser(&user2)
 
 		defer th.DeleteUser(&user1)
@@ -180,10 +179,10 @@ func TestJoinUserToTeam(t *testing.T) {
 	})
 
 	t.Run("re-join after leaving with limit problem", func(t *testing.T) {
-		user1 := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user1 := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser1 := th.CreateUser(&user1)
 
-		user2 := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user2 := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser2 := th.CreateUser(&user2)
 
 		defer th.DeleteUser(&user1)
@@ -204,10 +203,10 @@ func TestJoinUserToTeam(t *testing.T) {
 		th.UpdateConfig(func(cfg *model.Config) { cfg.TeamSettings.MaxUsersPerTeam = new(0) })
 		defer th.UpdateConfig(func(cfg *model.Config) { cfg.TeamSettings.MaxUsersPerTeam = &one })
 
-		user1 := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user1 := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser1 := th.CreateUser(&user1)
 
-		user2 := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
+		user2 := model.User{Email: model.NewTestEmail(), Nickname: "Darth Vader", Username: "vader" + model.NewId(), Password: model.NewTestPassword(), AuthService: ""}
 		ruser2 := th.CreateUser(&user2)
 
 		defer th.DeleteUser(&user1)

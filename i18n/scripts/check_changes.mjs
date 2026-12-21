@@ -5,48 +5,85 @@
 // by default master: in CI on every pull request, at the end of a translation
 // run, and by anyone editing a catalog by hand.
 //
-//   node i18n/scripts/check_changes.mjs [--upstream origin/master | --base <rev>]
+//   node i18n/scripts/check_changes.mjs [--upstream <ref> | --base <rev>]
 //
-// Run from the repository root, with enough history to find the base, by
-// default where HEAD leaves --upstream. The working tree is compared with the
+// Run from the root of the repository being checked, the monorepo or a project
+// with an i18n/config.json, with enough history to find the base, by default
+// where HEAD leaves --upstream, which defaults to the config's upstream. The working tree is compared with the
 // base, so uncommitted changes count.
 //
-// Every branch: each translation it adds or changes passes the rules a
-// translation run's answers do (lib/rules.mjs), as errors; what a run would
-// have to acknowledge is printed as a warning. Each key it adds to either
-// en.json has a description, which every translator of it reads. The catalogs
-// as they stand are not checked here, so a branch is answerable only for what
-// it changes.
+// Every branch: each key it adds to either en.json, or whose English it
+// changes, has a description, which every translator of it reads. Each
+// glossary term it adds follows how the catalogs at the base render it, or its
+// note says why not, as
+// check_glossary.mjs --upstream checks: an error in a translation run, and a
+// warning anywhere else.
 //
-// A branch that moves i18n/baseline.json is a translation run, since only
-// finalize.mjs moves it, and is held to what plan_translations.mjs would have
-// given it from the base:
+// Only a translations/* branch changes a non-English catalog or
+// i18n/baseline.json (lib/translation_run.mjs says how that is decided). Any
+// other branch that does fails, even to remove keys en.json dropped or to fix
+// a translation its English change broke: the next run does both, and an edit
+// here conflicts with it.
+//
+// A translations/* branch: each translation it adds or changes passes the
+// rules a translation run's answers do (lib/rules.mjs), as errors; what a run
+// would have to acknowledge is printed as a warning. The catalogs as they
+// stand are not checked here, so a branch is answerable only for what it
+// changes.
+//
+// A translations/* branch that moves i18n/baseline.json is a translation run,
+// since only finalize.mjs moves it, and is held to what plan_translations.mjs
+// would have given it from the base:
 //
 //   - it changes only catalogs, baseline.json and the glossary; in en.json,
 //     only descriptions that were empty; in the glossary, only new terms
 //   - it removes only keys en.json no longer has, adds only worklist keys and
-//     carried renames, with the carried translation, and changes only worklist
-//     keys, repairs among them
+//     carried renames, and changes only worklist keys, repairs among them; a
+//     carried rename holds the old key's translation as it is, or one held to
+//     the rules for new work
 //   - each baseline entry it moves, it moves to the base, and only once every
 //     worklist key for that surface and locale has a translation
+//
+// A translations/* branch off a base with no i18n/baseline.json is a project's
+// first run. One that adds or changes a translation adds the baseline, every
+// entry at the base. It does not sync: with no baseline, there is no plan to
+// check a sync against.
+//
+// A translations/* branch that moves i18n/sync.json is a run that took the
+// translations another branch ships, as plan_translations.mjs --sync-from
+// does, and is held to that too: the commit it names is on that branch, as
+// <remote>/<from> has it, descends from the one it replaces, and every key it
+// syncs holds exactly that commit's translation. A synced translation passed
+// the other branch's checks, so it is not held to the rules for new work here.
+import './lib/select_project.mjs';
+
 import {parseArgs} from 'util';
 
-import {BASELINE, catalogPath, GLOSSARY_DIR, isBlank, localesOf, parseCatalog, readBaseline, readSource, same, SOURCE, SURFACES} from './lib/catalogs.mjs';
-import {readGlossary, readStyle} from './lib/glossary.mjs';
+import {BASELINE, catalogPath, CONFIG, formatOf, GLOSSARY_DIR, isBlank, localesOf, NOT_CATALOGS, parseCatalog, PROJECT, readBaseline, readSource, readSync, same, serializeBaseline, SOURCE, SURFACES, SYNC} from './lib/catalogs.mjs';
+import {departures, describeDeparture, readGlossary, readStyle} from './lib/glossary.mjs';
 import {computePlan} from './lib/plan.mjs';
 import {changedFiles, commitTree, commitTrees, isAncestor, mergeBase, revParse, workingTree} from './lib/repo.mjs';
 import {checkTranslation} from './lib/rules.mjs';
+import {isTranslationRun, TRANSLATION_BRANCH_PREFIX} from './lib/translation_run.mjs';
+import {Labels} from './lib/ui_paths.mjs';
 
 const usage = 'usage: node i18n/scripts/check_changes.mjs [--upstream <ref> | --base <rev>]';
 let options;
 try {
-    options = parseArgs({options: {upstream: {type: 'string', default: 'origin/master'}, base: {type: 'string'}}});
+    options = parseArgs({options: {upstream: {type: 'string', default: PROJECT.upstream}, base: {type: 'string'}}});
 } catch (e) {
     console.error(`${e.message}\n${usage}`);
     process.exit(2);
 }
 
-const root = process.cwd();
+const root = PROJECT.root;
+let translationRun;
+try {
+    translationRun = isTranslationRun(root);
+} catch (e) {
+    console.error(e.message);
+    process.exit(2);
+}
 const base = options.values.base ? revParse(root, options.values.base) : mergeBase(root, 'HEAD', options.values.upstream);
 if (!base) {
     console.error(options.values.base ?
@@ -66,12 +103,21 @@ const catalogOf = (tree, surface, locale) => {
     return text === null ? new Map() : parseCatalog(text, surface).map;
 };
 
-// What the branch did to each catalog: keys it added, changed and removed.
+// The locales the branch renamed, such as pt to pt-PT, each to its old name:
+// on every surface, its catalog is the old name's as it was.
+const renamedFrom = findLocaleRenames();
+
+// What the branch did to each catalog: keys it added, changed and removed. A
+// renamed locale's catalog is compared with its old name's.
 const changes = {};
 for (const surface of Object.keys(SURFACES)) {
     changes[surface] = {};
+    const renamed = new Set(renamedFrom.values());
     for (const locale of new Set([...localesOf(then, surface), ...localesOf(head, surface)])) {
-        const before = catalogOf(then, surface, locale);
+        if (renamed.has(locale)) {
+            continue;
+        }
+        const before = catalogOf(then, surface, renamedFrom.get(locale) ?? locale);
         const after = catalogOf(head, surface, locale);
         const c = {added: [], changed: [], removed: []};
         for (const [k, v] of after) {
@@ -86,55 +132,184 @@ for (const surface of Object.keys(SURFACES)) {
     }
 }
 
-// A base with no baseline is before the pipeline existed: nothing to hold a run to.
-const baselineMoved = then.read(BASELINE) !== null && head.read(BASELINE) !== then.read(BASELINE);
+// A base with no baseline is before the project's first run: there is no plan
+// to hold the run to, but the run writes the first baseline, at its base.
+// Outside a translation run, moving it is an error of its own, below.
+const firstRun = translationRun && then.read(BASELINE) === null;
+const syncMoved = translationRun && head.read(SYNC) !== then.read(SYNC);
+const baselineMoved = translationRun && !firstRun && (serializeBaseline(readBaseline(head)) !== serializeBaseline(renameBaseline(readBaseline(then))) || syncMoved);
 
 // What a run was given to do: the plan from the base, as the run made it.
 let plan = null;
 let planError = null;
 if (baselineMoved) {
     try {
-        plan = computePlan({tree: describedBy(then, head), history: commitTrees(root), base});
+        const sync = syncMoved ? syncedWith() : null;
+        plan = computePlan({tree: describedBy(then, head), history: commitTrees(root), base, sync});
     } catch (e) {
         planError = e.message;
     }
 }
 
-// Every branch: what it writes is held to the rules for new work. A run
+/** The commit the branch's i18n/sync.json names, once it is shown to be one the run could sync with. */
+function syncedWith() {
+    const sync = readSync(head);
+    if (!sync) {
+        throw new Error(`${SYNC} removed; a run only moves it on`);
+    }
+    const remote = options.values.upstream.split('/')[0];
+    const branch = revParse(root, `${remote}/${sync.from}`);
+    if (!branch) {
+        throw new Error(`${SYNC} names ${sync.from}, but ${remote}/${sync.from} is not here; fetch it, with history`);
+    }
+    if (!revParse(root, sync.commit) || !isAncestor(root, sync.commit, branch)) {
+        throw new Error(`${SYNC}: ${sync.commit} is not on ${remote}/${sync.from}`);
+    }
+    const was = readSync(then);
+    if (was && !isAncestor(root, was.commit, sync.commit)) {
+        throw new Error(`${SYNC}: moved from ${was.commit} to ${sync.commit}, which does not descend from it; a sync never goes back`);
+    }
+    return sync;
+}
+
+// Outside a translation run: no change to a non-English catalog or the baseline.
+// The catalogs are where the base's config or the branch's says, so a branch
+// cannot drop a surface from the config to edit its catalogs.
+const catalogDirs = new Set(Object.values(SURFACES).map(({dir}) => dir));
+try {
+    for (const s of Object.values(JSON.parse(then.read(CONFIG) ?? '{}').surfaces || {})) {
+        if (typeof s?.dir === 'string') {
+            catalogDirs.add(s.dir.replace(/\/+$/, ''));
+        }
+    }
+} catch {
+    // A base config that does not parse names no catalogs.
+}
+const isLocaleCatalog = (file) => [...catalogDirs].some((dir) => {
+    const name = file.slice(dir.length + 1);
+    return file.startsWith(`${dir}/`) && name.endsWith('.json') && !name.includes('/') && !NOT_CATALOGS.has(name);
+});
+if (!translationRun) {
+    for (const file of changedFiles(root, base).filter((f) => isLocaleCatalog(f) || f === BASELINE || f === SYNC)) {
+        errors.push(`${file}: changed outside a translation run. Only a ${TRANSLATION_BRANCH_PREFIX}* branch changes a non-English catalog, ${BASELINE} or ${SYNC}, even to remove keys en.json dropped or to fix a translation the English change broke; revert it, and the next translation run does both`);
+    }
+}
+
+// A translation run: what it writes is held to the rules for new work. A run
 // is judged by the glossary it started from, so a term it adds cannot exempt
-// its own translations. A rename a run carries is not new work: it is the
-// catalog's own translation under a new key, checked as the old key was.
+// its own translations. The UI paths it writes are checked against the labels
+// as the branch leaves them, so one that corrects a label and the paths that
+// name it together passes. A rename that carries the base's translation as it
+// is is not new work: it is the catalog's own translation under a new key,
+// checked as the old key was. One that carries any other translation, such as
+// one an earlier run on the branch repaired before the target renamed its key,
+// is new work.
 const guidance = baselineMoved ? then : head;
-for (const surface of Object.keys(SURFACES)) {
+for (const surface of translationRun ? Object.keys(SURFACES) : []) {
     const en = readSource(head, surface);
     for (const [locale, {added, changed, after}] of Object.entries(changes[surface])) {
         const glossary = readGlossary(guidance, locale);
         const style = readStyle(guidance, locale);
         const carry = plan?.surfaces[surface].locales[locale]?.carry || {};
+        const synced = plan?.surfaces[surface].locales[locale]?.sync || {};
+        const labels = new Labels(head, locale);
         for (const k of [...added, ...changed]) {
             const value = after.get(k);
-            if (!en.has(k) || isBlank(value) || (carry[k] && same(value, changes[surface][locale].before.get(carry[k])))) {
+            if (!en.has(k) || isBlank(value) || (carry[k] && same(value, changes[surface][locale].before.get(carry[k]))) || (k in synced && same(value, synced[k]))) {
                 continue;
             }
-            for (const f of checkTranslation({item: en.get(k), value, locale, surface, glossary, style})) {
+            for (const f of checkTranslation({item: en.get(k), value, locale, surface, glossary, style, labels})) {
                 (f.severity === 'error' ? errors : warnings).push(`${catalogPath(surface, locale)}: ${k}: ${f.message}`);
             }
         }
     }
 }
 
-// Every branch: a key it adds to en.json says where it appears.
+// Every branch: a key it adds to en.json, or whose English it changes, says
+// where it appears. Extraction empties the description of a reworded key, so
+// the author, who has the string's code in front of them, writes it again.
 for (const surface of Object.keys(SURFACES)) {
     const before = readSource(then, surface);
-    for (const [k, {description}] of readSource(head, surface)) {
-        if (!before.has(k) && !description.trim()) {
-            errors.push(`${sourceDir(surface)}: ${k}: added with no description. Say where the string appears and what its variables are, ${surface === 'webapp' ? 'in its message descriptor or in en.json' : 'in en.json'}; i18n/README.md says how`);
+    const where = formatOf(surface) === 'icu' ? 'in its message descriptor or in en.json' : 'in en.json';
+    for (const [k, {english, description}] of readSource(head, surface)) {
+        if (description.trim()) {
+            continue;
+        }
+        if (!before.has(k)) {
+            errors.push(`${sourceDir(surface)}: ${k}: added with no description. Say where the string appears and what its variables are, ${where}; i18n/README.md says how`);
+        } else if (!same(before.get(k).english, english)) {
+            errors.push(`${sourceDir(surface)}: ${k}: English changed with no description. Write it again for the new English, ${where}, reusing the old text only if it still fits; i18n/README.md says how`);
         }
     }
 }
 
 if (baselineMoved) {
     checkRun();
+}
+if (firstRun) {
+    checkFirstBaseline();
+}
+
+/**
+ * The locales the branch renamed, each to its old name: a locale the base did
+ * not have whose catalog on every surface is, as it was, the catalog of one the
+ * branch no longer has.
+ */
+function findLocaleRenames() {
+    const all = (tree) => new Set(Object.keys(SURFACES).flatMap((surface) => localesOf(tree, surface)));
+    const was = all(then);
+    const now = all(head);
+    const gone = [...was].filter((locale) => !now.has(locale));
+    const renamed = new Map();
+    for (const locale of [...now].filter((l) => !was.has(l))) {
+        const from = gone.find((old) => ![...renamed.values()].includes(old) &&
+            Object.keys(SURFACES).every((surface) => then.read(catalogPath(surface, old)) === head.read(catalogPath(surface, locale))));
+        if (from) {
+            renamed.set(locale, from);
+        }
+    }
+    return renamed;
+}
+
+/** baseline, with each renamed locale's entries under its new name. */
+function renameBaseline(baseline) {
+    for (const [locale, from] of renamedFrom) {
+        for (const entries of Object.values(baseline)) {
+            if (from in entries) {
+                entries[locale] = entries[from];
+                delete entries[from];
+            }
+        }
+    }
+    return baseline;
+}
+
+/**
+ * A project's first run: finalize.mjs writes i18n/baseline.json, every entry at
+ * the run's base. Without it the next plan cannot tell which translations'
+ * English changed. An entry anywhere else names English the catalogs were not
+ * translated against, as when a run's commits are rebased or cherry-picked
+ * onto a new base.
+ */
+function checkFirstBaseline() {
+    if (syncMoved) {
+        errors.push(`translation run: ${SYNC}: a project's first run cannot sync, since it has no baseline to plan the sync against. Finish the first run without syncing, and sync in the next`);
+    }
+    if (head.read(BASELINE) === null) {
+        const translated = Object.values(changes).flatMap((byLocale) => Object.values(byLocale)).some((c) => c.added.length || c.changed.length);
+        if (translated) {
+            errors.push(`translation run: ${BASELINE}: missing. A project's first run writes it, and finalize.mjs did; commit it with the catalogs. If it was lost moving the run's commits to a new base, run the translate-i18n skill again on this branch rather than write one by hand`);
+        }
+        return;
+    }
+    const now = readBaseline(head);
+    for (const surface of Object.keys(SURFACES)) {
+        for (const [locale, to] of Object.entries(now[surface])) {
+            if (to !== base) {
+                errors.push(`translation run: ${BASELINE}: ${surface}/${locale} is ${to}, but a project's first baseline is at the run's base, ${base}. A run moved to a new base by rebase or cherry-pick needs a second run there; the translate-i18n skill's "Refreshing a run" says how`);
+            }
+        }
+    }
 }
 
 /**
@@ -173,8 +348,8 @@ function describedBy(tree, from) {
 function checkRun() {
     const fail = (message) => errors.push(`translation run: ${message}`);
 
-    const allowed = (file) => file === BASELINE ||
-        Object.values(SURFACES).some(({dir}) => file.startsWith(`${dir}/`) && file.endsWith('.json') && !file.slice(dir.length + 1).includes('/')) ||
+    const allowed = (file) => file === BASELINE || file === SYNC ||
+        (file !== CONFIG && Object.values(SURFACES).some(({dir}) => file.startsWith(`${dir}/`) && file.endsWith('.json') && !file.slice(dir.length + 1).includes('/'))) ||
         (file.startsWith(`${GLOSSARY_DIR}/`) && file.endsWith('.json'));
     for (const file of changedFiles(root, base)) {
         if (!allowed(file)) {
@@ -231,7 +406,7 @@ function checkRun() {
                 continue;
             }
             if (to !== base && isAncestor(root, to, base)) {
-                fail(`${BASELINE}: ${surface}/${locale} moved to ${to}, but a run moves it to its base, ${base}. If its target branch has moved on since the run planned, rebuild the branch from the target and finalize again; the translate-i18n skill's "Refreshing a run" says how`);
+                fail(`${BASELINE}: ${surface}/${locale} moved to ${to}, but a run moves it to its base, ${base}. If its target branch has moved on since the run planned, run the translate-i18n skill again on the merged branch to translate what the target added; its "Refreshing a run" says how`);
                 continue;
             }
             if (to !== base) {
@@ -247,7 +422,7 @@ function checkRun() {
     }
 
     for (const [surface, byLocale] of Object.entries(changes)) {
-        for (const [locale, {added, changed, removed, before, after}] of Object.entries(byLocale)) {
+        for (const [locale, {added, changed, removed, after}] of Object.entries(byLocale)) {
             const l = plan.surfaces[surface].locales[locale];
             const where = catalogPath(surface, locale);
             if (!l) {
@@ -265,10 +440,19 @@ function checkRun() {
                     fail(`${where}: ${k} removed, but en.json still has it`);
                 }
             }
+            const synced = l.sync || {};
+            for (const [k, value] of Object.entries(synced)) {
+                if (!same(after.get(k), value)) {
+                    fail(`${where}: ${k} does not hold the translation ${plan.sync.from} has at ${plan.sync.commit}, which a sync takes`);
+                }
+            }
             for (const k of [...added, ...changed]) {
+                if (k in synced) {
+                    continue;
+                }
                 if (l.carry[k]) {
-                    if (!same(after.get(k), before.get(l.carry[k]))) {
-                        fail(`${where}: ${k} is a rename of ${l.carry[k]}, whose translation it carries as it is`);
+                    if (isBlank(after.get(k))) {
+                        fail(`${where}: ${k} is a rename of ${l.carry[k]}, but has no translation`);
                     }
                 } else if (!l.items[k]) {
                     fail(`${where}: ${k} changed, but it is not in this locale's worklist`);
@@ -278,6 +462,15 @@ function checkRun() {
     }
 }
 
+// A glossary that does not parse is check_glossary.mjs's to report.
+let departed = [];
+try {
+    departed = departures(then, head).map(describeDeparture);
+} catch {
+    departed = [];
+}
+(translationRun ? errors : warnings).push(...departed);
+
 for (const w of warnings) {
     console.log(`warning: ${w}`);
 }
@@ -285,5 +478,9 @@ for (const e of errors) {
     console.error(`error: ${e}`);
 }
 const touched = Object.values(changes).flatMap((byLocale) => Object.values(byLocale)).reduce((n, c) => n + c.added.length + c.changed.length + c.removed.length, 0);
-console.log(`\n${touched} catalog entries changed since ${base}${baselineMoved ? ', checked as a translation run' : ''}: ${errors.length} error(s), ${warnings.length} warning(s)`);
+let mode = baselineMoved ? ', checked as a translation run' : '';
+if (!translationRun) {
+    mode = ', outside a translation run, so only en.json is checked';
+}
+console.log(`\n${touched} catalog entries changed since ${base}${mode}: ${errors.length} error(s), ${warnings.length} warning(s)`);
 process.exit(errors.length ? 1 : 0);

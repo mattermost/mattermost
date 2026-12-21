@@ -38,4 +38,12 @@ describe('components/widgets/tag/BotTag', () => {
         const tag = botText.parentElement;
         expect(tag).toHaveClass('Tag', 'BotTag', 'Tag--sm');
     });
+
+    test('should render BOT tag at the 18px size', () => {
+        render(withIntl(<BotTag size={'xs-plus'}/>));
+
+        const tag = screen.getByText('BOT').parentElement;
+        expect(tag).toHaveClass('Tag', 'BotTag', 'Tag--xs-plus');
+        expect(tag).not.toHaveClass('Tag--xs');
+    });
 });

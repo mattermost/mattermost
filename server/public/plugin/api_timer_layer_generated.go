@@ -518,6 +518,13 @@ func (api *apiTimerLayer) GetPublicChannelsForTeam(teamID string, page, perPage 
 	return _returnsA, _returnsB
 }
 
+func (api *apiTimerLayer) GetPublicChannelsByIdsForTeamForUser(teamID, userID string, channelIDs []string) ([]*model.Channel, *model.AppError) {
+	startTime := timePkg.Now()
+	_returnsA, _returnsB := api.apiImpl.GetPublicChannelsByIdsForTeamForUser(teamID, userID, channelIDs)
+	api.recordTime(startTime, "GetPublicChannelsByIdsForTeamForUser", _returnsB == nil)
+	return _returnsA, _returnsB
+}
+
 func (api *apiTimerLayer) GetChannel(channelId string) (*model.Channel, *model.AppError) {
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := api.apiImpl.GetChannel(channelId)
@@ -948,6 +955,13 @@ func (api *apiTimerLayer) HasPermissionToFileAction(sessionID, fileID, action st
 	startTime := timePkg.Now()
 	_returnsA := api.apiImpl.HasPermissionToFileAction(sessionID, fileID, action)
 	api.recordTime(startTime, "HasPermissionToFileAction", true)
+	return _returnsA
+}
+
+func (api *apiTimerLayer) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
+	startTime := timePkg.Now()
+	_returnsA := api.apiImpl.HasPermissionToChannelAction(sessionID, channelID, action)
+	api.recordTime(startTime, "HasPermissionToChannelAction", true)
 	return _returnsA
 }
 
@@ -1861,10 +1875,10 @@ func (api *apiTimerLayer) EvaluateAccessControl(userID, resourceType, resourceID
 	return _returnsA, _returnsB
 }
 
-func (api *apiTimerLayer) EvaluateAccessControlBatch(userID, resourceType, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError) {
+func (api *apiTimerLayer) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
 	startTime := timePkg.Now()
-	_returnsA, _returnsB := api.apiImpl.EvaluateAccessControlBatch(userID, resourceType, action, resourceIDs)
-	api.recordTime(startTime, "EvaluateAccessControlBatch", _returnsB == nil)
+	_returnsA, _returnsB := api.apiImpl.EvaluateAccessControlEvaluations(req)
+	api.recordTime(startTime, "EvaluateAccessControlEvaluations", _returnsB == nil)
 	return _returnsA, _returnsB
 }
 
@@ -1924,6 +1938,13 @@ func (api *apiTimerLayer) GetAccessControlVisualAST(actingUserID, resourceType, 
 	return _returnsA, _returnsB
 }
 
+func (api *apiTimerLayer) CreateScopedSession(req *model.CreateScopedSessionRequest) (*model.Session, *model.AppError) {
+	startTime := timePkg.Now()
+	_returnsA, _returnsB := api.apiImpl.CreateScopedSession(req)
+	api.recordTime(startTime, "CreateScopedSession", _returnsB == nil)
+	return _returnsA, _returnsB
+}
+
 func (api *apiTimerLayer) RegisterEntityType(t *model.EntityType) *model.AppError {
 	startTime := timePkg.Now()
 	_returnsA := api.apiImpl.RegisterEntityType(t)
@@ -1957,4 +1978,53 @@ func (api *apiTimerLayer) RegisterEntityTerms(typeName string, terms []model.Ent
 	_returnsA := api.apiImpl.RegisterEntityTerms(typeName, terms)
 	api.recordTime(startTime, "RegisterEntityTerms", _returnsA == nil)
 	return _returnsA
+}
+
+func (api *apiTimerLayer) RegisterEventGroup(group model.EventGroup) error {
+	startTime := timePkg.Now()
+	_returnsA := api.apiImpl.RegisterEventGroup(group)
+	api.recordTime(startTime, "RegisterEventGroup", _returnsA == nil)
+	return _returnsA
+}
+
+func (api *apiTimerLayer) RegisterEvent(event model.EventDescriptor) error {
+	startTime := timePkg.Now()
+	_returnsA := api.apiImpl.RegisterEvent(event)
+	api.recordTime(startTime, "RegisterEvent", _returnsA == nil)
+	return _returnsA
+}
+
+func (api *apiTimerLayer) RegisterAction(action model.ActionDescriptor) error {
+	startTime := timePkg.Now()
+	_returnsA := api.apiImpl.RegisterAction(action)
+	api.recordTime(startTime, "RegisterAction", _returnsA == nil)
+	return _returnsA
+}
+
+func (api *apiTimerLayer) SetSubscriptions(subs []model.EventSubscription, opts model.SubscriptionOptions) error {
+	startTime := timePkg.Now()
+	_returnsA := api.apiImpl.SetSubscriptions(subs, opts)
+	api.recordTime(startTime, "SetSubscriptions", _returnsA == nil)
+	return _returnsA
+}
+
+func (api *apiTimerLayer) EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) (*model.EmitResult, error) {
+	startTime := timePkg.Now()
+	_returnsA, _returnsB := api.apiImpl.EmitEvent(name, payload, cause, opts)
+	api.recordTime(startTime, "EmitEvent", _returnsB == nil)
+	return _returnsA, _returnsB
+}
+
+func (api *apiTimerLayer) ExecuteAction(req *model.ActionRequest, cause model.EventCause) (*model.ActionResponse, error) {
+	startTime := timePkg.Now()
+	_returnsA, _returnsB := api.apiImpl.ExecuteAction(req, cause)
+	api.recordTime(startTime, "ExecuteAction", _returnsB == nil)
+	return _returnsA, _returnsB
+}
+
+func (api *apiTimerLayer) ListEventContributions(opts *model.EventCatalogOptions) (*model.EventCatalog, error) {
+	startTime := timePkg.Now()
+	_returnsA, _returnsB := api.apiImpl.ListEventContributions(opts)
+	api.recordTime(startTime, "ListEventContributions", _returnsB == nil)
+	return _returnsA, _returnsB
 }

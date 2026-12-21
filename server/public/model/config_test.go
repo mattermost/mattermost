@@ -339,6 +339,38 @@ func TestAnnouncementSettingsIsValid(t *testing.T) {
 	})
 }
 
+func TestThemeSettingsIsValid(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		light string
+		dark  string
+		errID string
+	}{
+		{"unset", "", "", ""},
+		{"light and dark presets", "quartz", "indigo", ""},
+		{"names are case-insensitive", " Sapphire ", "ONYX", ""},
+		{"dark preset as the light default", "indigo", "onyx", "model.config.is_valid.theme_settings.default_light_theme.app_error"},
+		{"unknown light theme", "default", "", "model.config.is_valid.theme_settings.default_light_theme.app_error"},
+		{"light preset as the dark default", "denim", "quartz", "model.config.is_valid.theme_settings.default_dark_theme.app_error"},
+		{"unknown dark theme", "", "mattermost dark", "model.config.is_valid.theme_settings.default_dark_theme.app_error"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := &Config{}
+			cfg.SetDefaults()
+			cfg.ThemeSettings.DefaultLightTheme = NewPointer(tc.light)
+			cfg.ThemeSettings.DefaultDarkTheme = NewPointer(tc.dark)
+
+			appErr := cfg.IsValid()
+			if tc.errID == "" {
+				require.Nil(t, appErr)
+				return
+			}
+			require.NotNil(t, appErr)
+			require.Equal(t, tc.errID, appErr.Id)
+		})
+	}
+}
+
 func TestFeatureFlagsIsValid(t *testing.T) {
 	t.Run("defaults are valid", func(t *testing.T) {
 		f := &FeatureFlags{}
@@ -355,16 +387,6 @@ func TestFeatureFlagsIsValid(t *testing.T) {
 		require.NotNil(t, appErr)
 		require.Equal(t, "model.config.is_valid.feature_flags.apps_enabled.app_error", appErr.Id)
 	})
-
-	t.Run("MoveThreadsEnabled is rejected", func(t *testing.T) {
-		f := &FeatureFlags{}
-		f.SetDefaults()
-		f.MoveThreadsEnabled = true
-
-		appErr := f.isValid()
-		require.NotNil(t, appErr)
-		require.Equal(t, "model.config.is_valid.feature_flags.move_threads_enabled.app_error", appErr.Id)
-	})
 }
 
 func TestConfigIsValidAppsEnabled(t *testing.T) {
@@ -376,21 +398,6 @@ func TestConfigIsValidAppsEnabled(t *testing.T) {
 	appErr := c.IsValid()
 	require.NotNil(t, appErr)
 	require.Equal(t, "model.config.is_valid.feature_flags.apps_enabled.app_error", appErr.Id)
-
-	// A nil FeatureFlags must not panic the validation chain.
-	c.FeatureFlags = nil
-	require.Nil(t, c.IsValid())
-}
-
-func TestConfigIsValidMoveThreadsEnabled(t *testing.T) {
-	c := Config{}
-	c.SetDefaults()
-	require.Nil(t, c.IsValid())
-
-	c.FeatureFlags.MoveThreadsEnabled = true
-	appErr := c.IsValid()
-	require.NotNil(t, appErr)
-	require.Equal(t, "model.config.is_valid.feature_flags.move_threads_enabled.app_error", appErr.Id)
 
 	// A nil FeatureFlags must not panic the validation chain.
 	c.FeatureFlags = nil
@@ -462,11 +469,71 @@ func TestServiceSettingsIsValid(t *testing.T) {
 			},
 			ExpectError: false,
 		},
+		"DefaultMessageEditor is markdown": {
+			ServiceSettings: ServiceSettings{
+				DefaultMessageEditor: new(DefaultMessageEditorMarkdown),
+			},
+			ExpectError: false,
+		},
+		"DefaultMessageEditor is rich_text": {
+			ServiceSettings: ServiceSettings{
+				DefaultMessageEditor: new(DefaultMessageEditorRichText),
+			},
+			ExpectError: false,
+		},
+		"DefaultMessageEditor is invalid": {
+			ServiceSettings: ServiceSettings{
+				DefaultMessageEditor: new("wysiwyg"),
+			},
+			ExpectError: true,
+		},
+		"PasskeyEnrollmentPrompt is after_login": {
+			ServiceSettings: ServiceSettings{
+				PasskeyEnrollmentPrompt: new(PasskeyEnrollmentPromptAfterLogin),
+			},
+			ExpectError: false,
+		},
+		"PasskeyEnrollmentPrompt is never": {
+			ServiceSettings: ServiceSettings{
+				PasskeyEnrollmentPrompt: new(PasskeyEnrollmentPromptNever),
+			},
+			ExpectError: false,
+		},
+		"PasskeyEnrollmentPrompt is invalid": {
+			ServiceSettings: ServiceSettings{
+				PasskeyEnrollmentPrompt: new("sometimes"),
+			},
+			ExpectError: true,
+		},
 		"FeatureFlagSyncIntervalSeconds is zero": {
 			ServiceSettings: ServiceSettings{
 				FeatureFlagSyncIntervalSeconds: new(0),
 			},
 			ExpectError: true,
+		},
+		"MaxEmailInvitationsPerUserPerHour is zero": {
+			ServiceSettings: ServiceSettings{
+				MaxEmailInvitationsPerUserPerHour: new(0),
+			},
+			ExpectError: true,
+		},
+		"MaxEmailInvitationsPerUserPerHour is above the upper limit": {
+			ServiceSettings: ServiceSettings{
+				MaxEmailInvitationsPerUserPerHour: new(ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit + 1),
+			},
+			ExpectError: true,
+		},
+		"MaxEmailInvitationsPerUserPerHour is at the upper limit": {
+			ServiceSettings: ServiceSettings{
+				MaxEmailInvitationsPerUserPerHour: new(ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit),
+			},
+			ExpectError: false,
+		},
+		"MaxEmailInvitationsPerUserPerHour is positive": {
+			ServiceSettings: ServiceSettings{
+				MaxEmailInvitationsPerUserPerHour: new(100),
+			},
+			ExpectError: false,
 		},
 		"FeatureFlagSyncIntervalSeconds is negative": {
 			ServiceSettings: ServiceSettings{
@@ -1386,24 +1453,76 @@ func TestConfigOverwriteSignatureAlgorithm(t *testing.T) {
 	require.Equal(t, *c1.SamlSettings.CanonicalAlgorithm, testAlgorithm)
 }
 
-func TestWranglerSettingsIsValid(t *testing.T) {
-	// // Test valid domains
-	w := &WranglerSettings{
-		AllowedEmailDomain: []string{"example.com", "subdomain.example.com"},
-	}
-	if err := w.IsValid(); err != nil {
-		t.Errorf("Expected no error for valid domains, but got %v", err)
-	}
+func TestSamlSettingsVerifyAudienceDefaults(t *testing.T) {
+	t.Run("fresh install defaults VerifyAudience to true", func(t *testing.T) {
+		cfg := Config{}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.True(t, *cfg.SamlSettings.VerifyAudience)
+	})
 
-	// Test invalid domains
-	w = &WranglerSettings{
-		AllowedEmailDomain: []string{"example", "example..com", "example-.com", "-example.com", "example.com.", "example.com-"},
-	}
-	if err := w.IsValid(); err == nil {
-		t.Errorf("Expected error for invalid domains, but got none")
-	}
+	t.Run("upgrade without SAML enabled defaults VerifyAudience to true", func(t *testing.T) {
+		cfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+		}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.True(t, *cfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("upgrade with SAML enabled defaults VerifyAudience to false", func(t *testing.T) {
+		cfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+			SamlSettings: SamlSettings{
+				Enable: new(true),
+			},
+		}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.False(t, *cfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("explicit VerifyAudience is preserved regardless of SAML Enable", func(t *testing.T) {
+		enabledCfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+			SamlSettings: SamlSettings{
+				Enable:         new(true),
+				VerifyAudience: new(true),
+			},
+		}
+		enabledCfg.SetDefaults()
+		require.NotNil(t, enabledCfg.SamlSettings.VerifyAudience)
+		assert.True(t, *enabledCfg.SamlSettings.VerifyAudience)
+
+		disabledCfg := Config{
+			SamlSettings: SamlSettings{
+				Enable:         new(false),
+				VerifyAudience: new(false),
+			},
+		}
+		disabledCfg.SetDefaults()
+		require.NotNil(t, disabledCfg.SamlSettings.VerifyAudience)
+		assert.False(t, *disabledCfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("SamlSettings.SetDefaults keys off Enable", func(t *testing.T) {
+		disabled := SamlSettings{}
+		disabled.SetDefaults()
+		require.NotNil(t, disabled.VerifyAudience)
+		assert.True(t, *disabled.VerifyAudience)
+
+		enabled := SamlSettings{Enable: new(true)}
+		enabled.SetDefaults()
+		require.NotNil(t, enabled.VerifyAudience)
+		assert.False(t, *enabled.VerifyAudience)
+	})
 }
-
 func TestConfigIsValidDefaultAlgorithms(t *testing.T) {
 	c1 := Config{}
 	c1.SetDefaults()
@@ -2517,6 +2636,67 @@ func TestListenAddressIsValidated(t *testing.T) {
 	}
 }
 
+func TestProbeListenAddressIsValidated(t *testing.T) {
+	for _, addr := range []string{"", ":8088", "0.0.0.0:8088", "[::]:8088"} {
+		ss := &ServiceSettings{
+			ListenAddress:      new(":8065"),
+			ProbeListenAddress: new(addr),
+		}
+		ss.SetDefaults(true)
+		require.Nil(t, ss.isValid(), fmt.Sprintf("expected %q to be valid", addr))
+		require.NotNil(t, ss.ProbeListenAddress)
+	}
+
+	for _, addr := range []string{"   ", ":8088 ", " :8088", "8088", "127.0.0.1", "http://127.0.0.1:8088"} {
+		ss := &ServiceSettings{
+			ListenAddress:      new(":8065"),
+			ProbeListenAddress: new(addr),
+		}
+		ss.SetDefaults(true)
+		appErr := ss.isValid()
+		require.NotNil(t, appErr, fmt.Sprintf("expected %q to be invalid", addr))
+		require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
+	}
+
+	ss := &ServiceSettings{ListenAddress: new(":8065")}
+	ss.SetDefaults(true)
+	require.Equal(t, "", *ss.ProbeListenAddress)
+	require.Nil(t, ss.isValid())
+
+	// Ephemeral :0 addresses do not collide.
+	ssZero := &ServiceSettings{
+		ListenAddress:      new("127.0.0.1:0"),
+		ProbeListenAddress: new("127.0.0.1:0"),
+	}
+	ssZero.SetDefaults(true)
+	require.Nil(t, ssZero.isValid())
+
+	// Colliding with ListenAddress is rejected, including zero-padded ports.
+	for _, probeAddr := range []string{":8065", ":08065"} {
+		ssCollide := &ServiceSettings{
+			ListenAddress:      new(":8065"),
+			ProbeListenAddress: new(probeAddr),
+		}
+		ssCollide.SetDefaults(true)
+		appErr := ssCollide.isValid()
+		require.NotNil(t, appErr, fmt.Sprintf("expected %q to collide with :8065", probeAddr))
+		require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
+	}
+
+	// Colliding with MetricsSettings.ListenAddress is rejected only when metrics are enabled.
+	cfg := &Config{}
+	cfg.SetDefaults()
+	*cfg.ServiceSettings.ProbeListenAddress = ":8067"
+	*cfg.MetricsSettings.ListenAddress = ":8067"
+	*cfg.MetricsSettings.Enable = false
+	require.Nil(t, cfg.IsValid())
+
+	*cfg.MetricsSettings.Enable = true
+	appErr := cfg.IsValid()
+	require.NotNil(t, appErr)
+	require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
+}
+
 func TestImageProxySettingsSetDefaults(t *testing.T) {
 	t.Run("default settings", func(t *testing.T) {
 		ips := ImageProxySettings{}
@@ -3287,6 +3467,9 @@ func TestConfigSanitize(t *testing.T) {
 	*c.ServiceSettings.GoogleDeveloperKey = "google-api-key"
 	*c.ServiceSettings.GiphySdkKey = "giphy-sdk-key"
 	*c.AutoTranslationSettings.LibreTranslate.APIKey = "libre-api-key"
+	*c.ElasticsearchSettings.Password = "elastic-password"
+	*c.CacheSettings.RedisPassword = "redis-password"
+	*c.ServiceSettings.SplitKey = "split-key"
 	c.SqlSettings.DataSourceReplicas = []string{"stuff"}
 	c.SqlSettings.DataSourceSearchReplicas = []string{"stuff"}
 	c.SqlSettings.ReplicaLagSettings = []*ReplicaLagSettings{{
@@ -3307,6 +3490,8 @@ func TestConfigSanitize(t *testing.T) {
 	assert.Equal(t, FakeSetting, *c.AutoTranslationSettings.LibreTranslate.APIKey)
 	assert.Equal(t, FakeSetting, *c.SqlSettings.DataSource)
 	assert.Equal(t, FakeSetting, *c.ElasticsearchSettings.Password)
+	assert.Equal(t, FakeSetting, *c.CacheSettings.RedisPassword)
+	assert.Equal(t, FakeSetting, *c.ServiceSettings.SplitKey)
 	assert.Equal(t, FakeSetting, *c.ServiceSettings.GoogleDeveloperKey)
 	assert.Equal(t, FakeSetting, *c.ServiceSettings.GiphySdkKey)
 	assert.Equal(t, FakeSetting, c.SqlSettings.DataSourceReplicas[0])
@@ -3323,6 +3508,19 @@ func TestConfigSanitize(t *testing.T) {
 		c.Sanitize(nil, nil)
 
 		assert.Len(t, c.SqlSettings.ReplicaLagSettings, 0)
+	})
+
+	t.Run("unset secrets stay empty", func(t *testing.T) {
+		c := Config{}
+		c.SetDefaults()
+		*c.ElasticsearchSettings.Password = ""
+		*c.CacheSettings.RedisPassword = ""
+		*c.ServiceSettings.SplitKey = ""
+		c.Sanitize(nil, nil)
+
+		assert.Empty(t, *c.ElasticsearchSettings.Password)
+		assert.Empty(t, *c.CacheSettings.RedisPassword)
+		assert.Empty(t, *c.ServiceSettings.SplitKey)
 	})
 
 	t.Run("partially sanitize DataSource", func(t *testing.T) {
@@ -5555,6 +5753,18 @@ func TestConfigAccessTagsMapToValidPermissions(t *testing.T) {
 	}
 
 	checkStruct(t, reflect.TypeFor[Config](), "Config")
+}
+
+func TestPasskeySettingsDefaults(t *testing.T) {
+	c := Config{}
+	c.SetDefaults()
+
+	require.NotNil(t, c.ServiceSettings.EnablePasskeyEnrollment)
+	require.False(t, *c.ServiceSettings.EnablePasskeyEnrollment)
+	require.NotNil(t, c.ServiceSettings.PasskeyEnrollmentPrompt)
+	require.Equal(t, PasskeyEnrollmentPromptAfterLogin, *c.ServiceSettings.PasskeyEnrollmentPrompt)
+	require.NotNil(t, c.ServiceSettings.EnablePasskeyLogin)
+	require.False(t, *c.ServiceSettings.EnablePasskeyLogin)
 }
 
 func TestMobileEphemeralModeSettingsDefaults(t *testing.T) {

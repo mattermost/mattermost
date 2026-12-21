@@ -323,10 +323,6 @@ func ValidateUserImportData(data *UserImportData) *model.AppError {
 		}
 	}
 
-	if data.UseMarkdownPreview != nil && !isValidTrueOrFalseString(*data.UseMarkdownPreview) {
-		return model.NewAppError("BulkImport", "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error", nil, "", http.StatusBadRequest)
-	}
-
 	if data.UseFormatting != nil && !isValidTrueOrFalseString(*data.UseFormatting) {
 		return model.NewAppError("BulkImport", "app.import.validate_user_import_data.advanced_props_formatting.error", nil, "", http.StatusBadRequest)
 	}
@@ -337,6 +333,27 @@ func ValidateUserImportData(data *UserImportData) *model.AppError {
 
 	if data.EmailInterval != nil && !isValidEmailBatchingInterval(*data.EmailInterval) {
 		return model.NewAppError("BulkImport", "app.import.validate_user_import_data.advanced_props_email_interval.error", nil, "", http.StatusBadRequest)
+	}
+
+	for _, theme := range []struct {
+		field    string
+		category string
+		value    *string
+	}{
+		{"theme", model.PreferenceCategoryTheme, data.Theme},
+		{"light_theme", model.PreferenceCategoryLightTheme, data.LightTheme},
+		{"dark_theme", model.PreferenceCategoryDarkTheme, data.DarkTheme},
+	} {
+		if theme.value == nil {
+			continue
+		}
+		if err := model.ValidateThemePreferenceValue(theme.category, *theme.value); err != nil {
+			return model.NewAppError("BulkImport", "app.import.validate_user_import_data.invalid_theme.error", map[string]any{"Field": theme.field}, "", http.StatusBadRequest).Wrap(err)
+		}
+	}
+
+	if data.SyncThemeWithOS != nil && !isValidTrueOrFalseString(*data.SyncThemeWithOS) {
+		return model.NewAppError("BulkImport", "app.import.validate_user_import_data.sync_theme_with_os_invalid.error", nil, "", http.StatusBadRequest)
 	}
 
 	if data.Teams != nil {

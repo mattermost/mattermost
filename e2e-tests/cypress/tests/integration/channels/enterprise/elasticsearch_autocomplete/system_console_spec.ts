@@ -36,7 +36,7 @@ describe('Elasticsearch system console', () => {
 
         // * Verify that we can connect to Elasticsearch
         cy.get('#testConfig').find('button').click();
-        cy.get('.alert-success').should('have.text', 'Test successful. Configuration saved.');
+        cy.contains('Test successful. Configuration saved.').should('be.visible');
     });
 
     it('MM-T2519 can purge indexes', () => {
@@ -45,7 +45,7 @@ describe('Elasticsearch system console', () => {
             cy.contains('button', 'Purge Indexes').click();
 
             // * We should see a message saying we are successful
-            cy.get('.alert-success').should('have.text', 'Indexes purged successfully.');
+            cy.contains('Indexes purged successfully.').should('be.visible');
         });
     });
 

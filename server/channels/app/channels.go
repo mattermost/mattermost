@@ -21,6 +21,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/eventbus"
 	"github.com/mattermost/mattermost/server/v8/channels/app/imaging"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs"
 	"github.com/mattermost/mattermost/server/v8/config"
@@ -55,6 +56,9 @@ type Channels struct {
 	pluginLicenseListenerID       string
 	pluginClusterLeaderListenerID string
 
+	eventBus         *eventbus.Bus
+	eventBusCauseKey atomic.Pointer[[]byte]
+
 	// guardCache caches ChannelGuards rows by ChannelId -> []*store.ChannelGuard.
 	guardCache atomic.Pointer[sync.Map]
 
@@ -75,6 +79,9 @@ type Channels struct {
 
 	managedCategoryGroupID string
 	managedCategoryFieldID string
+
+	importMarkerGroupID string
+	importMarkerFieldID string
 
 	AccountMigration einterfaces.AccountMigrationInterface
 	Compliance       einterfaces.ComplianceInterface
@@ -99,9 +106,10 @@ type Channels struct {
 	imgDecoder *imaging.Decoder
 	imgEncoder *imaging.Encoder
 
-	dndTask           clusterTask
-	postReminderTask  clusterTask
-	scheduledPostTask clusterTask
+	dndTask            clusterTask
+	postReminderTask   clusterTask
+	scheduledPostTask  clusterTask
+	inviteReminderTask clusterTask
 
 	healthCheckWorkers *jobs.Workers
 	cancelHealthCheck  context.CancelFunc
@@ -120,6 +128,11 @@ func NewChannels(s *Server) (*Channels, error) {
 		interruptQuitChan: make(chan struct{}),
 	}
 	ch.guardCache.Store(&sync.Map{})
+
+	var err error
+	if ch.eventBus, err = newEventBus(ch); err != nil {
+		return nil, errors.Wrap(err, "failed to create the plugin event bus")
+	}
 
 	if s.agentsBridgeOverride != nil {
 		ch.agentsBridge = s.agentsBridgeOverride
@@ -258,6 +271,11 @@ func (ch *Channels) SetAgentsBridge(bridge AgentsBridge) {
 }
 
 func (ch *Channels) Start() error {
+	// Plugins may emit events from OnActivate, which needs the key to sign their delivery causes.
+	if err := ch.ensurePluginEventBusCauseKey(); err != nil {
+		return errors.Wrapf(err, "unable to ensure plugin event bus cause key")
+	}
+
 	// Start plugins
 	ctx := request.EmptyContext(ch.srv.Log())
 	ch.initPlugins(ctx, *ch.cfgSvc.Config().PluginSettings.Directory, *ch.cfgSvc.Config().PluginSettings.ClientDirectory)
@@ -300,6 +318,7 @@ func (ch *Channels) Start() error {
 				ch.initPlugins(ctx, *cfg.PluginSettings.Directory, *ch.cfgSvc.Config().PluginSettings.ClientDirectory)
 			} else {
 				ch.ShutDownPlugins()
+				ch.revokeAllScopedSessions()
 			}
 		}
 	})
@@ -325,10 +344,14 @@ func (ch *Channels) Start() error {
 
 func (ch *Channels) Stop() error {
 	ch.ShutDownPlugins()
+	if ch.eventBus != nil {
+		ch.eventBus.Close()
+	}
 
 	ch.dndTask.stop()
 	ch.postReminderTask.stop()
 	ch.scheduledPostTask.stop()
+	ch.inviteReminderTask.stop()
 	ch.stopHealthCheckWorkers()
 
 	close(ch.interruptQuitChan)

@@ -26,6 +26,8 @@ export type Props = {
      * Used by plugins to act after the post is made
      */
     afterSubmit?: (response: SubmitPostReturnType) => void;
+    agentMode?: boolean;
+    onStop?: () => void;
 };
 
 const AdvancedCreateComment = ({
@@ -34,6 +36,8 @@ const AdvancedCreateComment = ({
     isThreadView,
     placeholder,
     afterSubmit,
+    agentMode,
+    onStop,
 }: Props) => {
     return (
         <AdvancedTextEditor
@@ -43,6 +47,8 @@ const AdvancedCreateComment = ({
             isThreadView={isThreadView}
             placeholder={placeholder}
             afterSubmit={afterSubmit}
+            agentMode={agentMode}
+            onStop={onStop}
         />
     );
 };

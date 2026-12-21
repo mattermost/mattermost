@@ -503,13 +503,12 @@ func TestFileStoreSet(t *testing.T) {
 		defer tearDown()
 
 		newCfg := &model.Config{}
-		newCfg.FeatureFlags = &model.FeatureFlags{AppsEnabled: true, MoveThreadsEnabled: true}
+		newCfg.FeatureFlags = &model.FeatureFlags{AppsEnabled: true}
 
 		_, _, err := configStore.Set(newCfg)
 		require.NoError(t, err)
 
 		assert.False(t, configStore.Get().FeatureFlags.AppsEnabled)
-		assert.False(t, configStore.Get().FeatureFlags.MoveThreadsEnabled)
 	})
 
 	t.Run("read-only", func(t *testing.T) {
@@ -698,13 +697,10 @@ func TestFileStoreLoad(t *testing.T) {
 
 		os.Setenv("MM_FEATUREFLAGS_APPSENABLED", "true")
 		defer os.Unsetenv("MM_FEATUREFLAGS_APPSENABLED")
-		os.Setenv("MM_FEATUREFLAGS_MOVETHREADSENABLED", "true")
-		defer os.Unsetenv("MM_FEATUREFLAGS_MOVETHREADSENABLED")
 
 		err := configStore.Load()
 		require.NoError(t, err)
 		assert.False(t, configStore.Get().FeatureFlags.AppsEnabled)
-		assert.False(t, configStore.Get().FeatureFlags.MoveThreadsEnabled)
 	})
 
 	t.Run("honour environment", func(t *testing.T) {

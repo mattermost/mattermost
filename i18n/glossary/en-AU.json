@@ -89,9 +89,6 @@
   "post": {
     "target": "post"
   },
-  "message": {
-    "target": "message"
-  },
   "thread": {
     "target": "thread"
   },
@@ -158,12 +155,6 @@
   "guest": {
     "target": "guest"
   },
-  "member": {
-    "target": "member"
-  },
-  "user": {
-    "target": "user"
-  },
   "system admin": {
     "target": "system admin"
   },
@@ -181,12 +172,6 @@
   },
   "sign out": {
     "target": "sign out"
-  },
-  "join": {
-    "target": "join"
-  },
-  "leave": {
-    "target": "leave"
   },
   "archive": {
     "target": "archive"
@@ -206,9 +191,6 @@
   "favorite": {
     "target": "favourite",
     "note": "AU spelling; Favourites category, Unfavourite."
-  },
-  "search": {
-    "target": "search"
   },
   "integration": {
     "target": "integration"
@@ -256,26 +238,14 @@
   "workspace": {
     "target": "workspace"
   },
-  "subscription": {
-    "target": "subscription"
-  },
   "deactivate": {
     "target": "deactivate"
-  },
-  "invite": {
-    "target": "invite"
-  },
-  "invitation": {
-    "target": "invitation"
   },
   "sidebar": {
     "target": "sidebar"
   },
   "unread": {
     "target": "unread"
-  },
-  "attachment": {
-    "target": "attachment"
   },
   "public channel": {
     "target": "public channel"
@@ -325,9 +295,6 @@
   "channel banner": {
     "target": "channel banner"
   },
-  "keyword": {
-    "target": "keyword"
-  },
   "user group": {
     "target": "user group"
   },
@@ -373,12 +340,6 @@
   "Off-Topic": {
     "target": "Off-Topic"
   },
-  "read-only": {
-    "target": "read-only"
-  },
-  "server": {
-    "target": "server"
-  },
   "health dashboard": {
     "target": "health dashboard",
     "note": "The page itself is titled 'Site health'."
@@ -397,5 +358,92 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "board"
+  },
+  "post attribute": {
+    "target": "post attribute"
+  },
+  "holdings": {
+    "target": "holdings"
+  },
+  "Manage Channel": {
+    "target": "Manage Channel"
+  },
+  "Channel Read Access": {
+    "target": "Channel Read Access"
+  },
+  "Channel Write Access": {
+    "target": "Channel Write Access"
+  },
+  "Extended Support Release": {
+    "target": "Extended Support Release"
+  },
+  "release line": {
+    "target": "release line"
+  },
+  "bounds": {
+    "target": "bounds"
+  },
+  "mutability": {
+    "target": "mutability"
+  },
+  "parent rule": {
+    "target": "parent rule"
+  },
+  "app node": {
+    "target": "app node"
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "message options"
+  },
+  "Support Packet": {
+    "target": "Support Packet"
+  },
+  "revoke": {
+    "target": "revoke"
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "scoped session",
+    "note": "Localisation, not translation: the English term, with no Australian spelling to change. No precedent in the catalogs: neither en-AU catalog has a scoped-session string yet. Session stays session, as in activity_log.sessionsDescription."
+  },
+  "session scope": {
+    "target": "session scope",
+    "note": "Localisation, not translation: the English term, with no Australian spelling to change. No precedent in the catalogs: neither en-AU catalog has a session-scope string yet."
+  },
+  "server classification level": {
+    "target": "server classification level",
+    "note": "Localisation, not translation: the English term. Classification level stays classification level, as in channel_modal.classification.level_label and channel_settings.classification.level_label. The en-AU strings of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from 'Global classification level' and still say global classification level; follow the new English, not their global."
+  },
+  "server level": {
+    "target": "server level",
+    "note": "Localisation, not translation: the English term, with no Australian spelling to change. No precedent in the catalogs: neither en-AU catalog has a server-level string yet."
+  },
+  "exposure report": {
+    "target": "exposure report",
+    "note": "Localisation, not translation: the English term, with no Australian spelling to change, as both en-AU catalogs already have it in `data_spillage_report.row.exposure_report.label` and `app.data_spillage.exposure.unsupported_channel_type.app_error`."
+  },
+  "Identity Provider": {
+    "target": "Identity Provider",
+    "note": "Localisation, not translation: the English term, with no Australian spelling to change, as both en-AU catalogs have it, for example in `admin.saml.idpDescriptorUrlTitle` and `ent.saml.do_login.empty_response.app_error`."
   }
 }

@@ -611,6 +611,71 @@ describe('Actions.Channels', () => {
         }
     });
 
+    describe('unarchiveChannel with property values', () => {
+        const valuesRoute = (channelId: string) => `/properties/groups/access_control/channel/values/${channelId}`;
+
+        it('stores the values sent with the restore', async () => {
+            const channelId = TestHelper.generateId();
+            const fieldId = TestHelper.generateId();
+            const optionId = TestHelper.generateId();
+            store = configureStore();
+
+            const restoreScope = nock(Client4.getBaseRoute()).
+                post(`/channels/${channelId}/restore`, {property_values: [{field_id: fieldId, value: optionId}]}).
+                reply(200, {id: channelId});
+            const valuesScope = nock(Client4.getBaseRoute()).
+                get(valuesRoute(channelId)).
+                query(true).
+                reply(200, [{id: TestHelper.generateId(), target_id: channelId, target_type: 'channel', group_id: 'group', field_id: fieldId, value: optionId}]);
+
+            const result = await store.dispatch(Actions.unarchiveChannel(channelId, [{field_id: fieldId, value: optionId}]));
+
+            expect(result).toEqual({data: true});
+            const stored = store.getState().entities.properties.values.byTargetId[channelId];
+            expect(stored?.[fieldId]?.value).toBe(optionId);
+            expect(store.getState().entities.properties.loadedValueTargets[channelId]).toBe(true);
+            expect(restoreScope.isDone()).toBe(true);
+            expect(valuesScope.isDone()).toBe(true);
+        });
+
+        it('does not fetch values when none were sent', async () => {
+            const channelId = TestHelper.generateId();
+            store = configureStore();
+
+            nock(Client4.getBaseRoute()).
+                post(`/channels/${channelId}/restore`).
+                reply(200, {id: channelId});
+            const valuesScope = nock(Client4.getBaseRoute()).
+                get(valuesRoute(channelId)).
+                query(true).
+                reply(200, []);
+
+            const result = await store.dispatch(Actions.unarchiveChannel(channelId));
+
+            expect(result).toEqual({data: true});
+            expect(valuesScope.isDone()).toBe(false);
+        });
+
+        it('still succeeds when the values refetch fails', async () => {
+            const channelId = TestHelper.generateId();
+            const fieldId = TestHelper.generateId();
+            store = configureStore();
+
+            nock(Client4.getBaseRoute()).
+                post(`/channels/${channelId}/restore`).
+                reply(200, {id: channelId});
+            const valuesScope = nock(Client4.getBaseRoute()).
+                get(valuesRoute(channelId)).
+                query(true).
+                reply(500, {message: 'boom'});
+
+            const result = await store.dispatch(Actions.unarchiveChannel(channelId, [{field_id: fieldId, value: 'x'}]));
+
+            expect(result).toEqual({data: true});
+            expect(valuesScope.isDone()).toBe(true);
+        });
+    });
+
     describe('markChannelAsRead', () => {
         it('one read channel', async () => {
             const channelId = TestHelper.generateId();

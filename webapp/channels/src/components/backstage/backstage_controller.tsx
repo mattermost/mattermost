@@ -243,7 +243,6 @@ export default BackstageController;
 
 const BackstageGlobalStyle = createGlobalStyle`
     #root {
-        > #global-header,
         > .team-sidebar,
         > .main-wrapper .sidebar--right,
         > .app-bar {

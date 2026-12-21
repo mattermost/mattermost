@@ -20,6 +20,7 @@ All inputs come from environment variables set by the GitHub Actions workflow:
   HEAD_SHA      — head commit SHA
   DEFAULT_BRANCH — repository default branch (defaults to master)
   REPO          — owner/repo  (e.g. mattermost/mattermost)
+  GITHUB_EVENT_PATH — the triggering pull_request event, set by Actions itself
 """
  
 import base64
@@ -305,7 +306,7 @@ def check_config(patches: dict[str, str]) -> CheckResult:
 # without having to enumerate every possible wrapper signature.
 _HANDLE_RE = re.compile(
     r'([\w.]*)\.Handle\("([^"]*)"'   # receiver and path
-    r',\s*[^)]*\((\w+)\)\)'        # wrapper(...handlerFunc))
+    r',\s*[^)]*\((\w+)(?:,\s*[\w.]+)*\)\)'  # wrapper(...handlerFunc, option...))
     r'\.Methods\(([^)]+)\)',        # .Methods(one or more methods)
 )
 
@@ -475,6 +476,8 @@ def check_api(patches: dict[str, str]) -> CheckResult:
         added_eps   |= added
         removed_eps |= removed
  
+        if fname.endswith("_test.go"):
+            continue
         # Only report a new/deleted file when it actually registers endpoints;
         # helper files with no Handle() calls are not release-note worthy.
         # Anchor the check to avoid false positives from unrelated source text.
@@ -731,6 +734,39 @@ def inject_note(body: str, note: str) -> str:
             + "\n" + _ledger(lines, placeholder) + body[fence.end():])
  
  
+def load_event() -> dict:
+    """The pull_request event that triggered this run, or {} outside Actions."""
+    path = os.environ.get("GITHUB_EVENT_PATH")
+    if not path:
+        return {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+def nothing_to_clean_up(event: dict) -> bool:
+    """True when a run without findings provably has no earlier lines to remove.
+
+    Such a run can then finish without calling the GitHub API, so a rate limit
+    or outage doesn't fail PRs that never touch the watched paths. The event's
+    description can predate a run that was still finishing for an earlier push,
+    so it is only trusted when none of the PR's commits touched a watched path,
+    and never after a base change (an earlier run compared against another base).
+    """
+    pr = event.get("pull_request")
+    if not pr or (event.get("changes") or {}).get("base"):
+        return False
+    body = (pr.get("body") or "").replace("\r\n", "\n")
+    if strip_old_note(body) != body:
+        return False
+    return not _git_output(
+        "log", "--format=", "--name-only", f"{_compute_merge_base()}..{HEAD_SHA}",
+        "--", *WATCHED_PATHS,
+    )
+
+
 # ── GitHub API ─────────────────────────────────────────────────────────────────
  
 def get_pr_body() -> str:
@@ -797,6 +833,9 @@ def main():
             print(f"  –  {r.label}: no changes")
  
     note = build_pr_note(results)
+    if not note and nothing_to_clean_up(load_event()):
+        print("\nℹ️  No notable changes and no earlier entries to remove — description left alone.")
+        return
     if not note:
         # Still continue: entries written by an earlier run (e.g. before the
         # base branch moved or the PR was retargeted) must be cleaned up.

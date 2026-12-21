@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import ChannelsPage from './channels';
+import CustomEmojiPage from './custom_emoji';
 import KeycloakLoginPage from './keycloak_login';
 import LandingLoginPage from './landing_login';
 import LoginPage from './login';
@@ -24,6 +25,7 @@ import ContentReviewPage from './content_review_dm';
 
 const pages = {
     ChannelsPage,
+    CustomEmojiPage,
     KeycloakLoginPage,
     LandingLoginPage,
     LoginPage,
@@ -48,6 +50,7 @@ const pages = {
 export {
     pages,
     ChannelsPage,
+    CustomEmojiPage,
     ContentReviewPage,
     DraftsPage,
     ErrorPage,

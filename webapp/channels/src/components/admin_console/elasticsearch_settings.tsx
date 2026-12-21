@@ -5,23 +5,26 @@ import React from 'react';
 import type {MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
 
-import type {AdminConfig} from '@mattermost/types/config';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
+import type {AdminConfig, ClientLicense} from '@mattermost/types/config';
 import type {Job, JobType} from '@mattermost/types/jobs';
 
-import {elasticsearchPurgeIndexes, elasticsearchTest, rebuildChannelsIndex} from 'actions/admin_actions';
+import {elasticsearchPurgeIndexes, elasticsearchTest, ping, rebuildChannelsIndex} from 'actions/admin_actions';
 
+import InlineSectionFeatureDiscovery from 'components/admin_console/inline_section_feature_discovery';
 import ExternalLink from 'components/external_link';
-import WarningIcon from 'components/widgets/icons/fa_warning_icon';
+import AdminSectionPanel from 'components/widgets/admin_console/admin_section_panel';
 
-import {DocLinks, JobStatuses, JobTypes} from 'utils/constants';
+import {DocLinks, JobStatuses, JobTypes, LicenseSkus} from 'utils/constants';
+import {isCloudLicense} from 'utils/license_utils';
 
 import BooleanSetting from './boolean_setting';
+import DropdownSetting from './dropdown_setting';
 import JobsTable from './jobs';
 import OLDAdminSettings from './old_admin_settings';
 import type {BaseProps, BaseState} from './old_admin_settings';
 import RequestButton from './request_button/request_button';
 import SettingSet from './setting_set';
-import SettingsGroup from './settings_group';
 import TextSetting from './text_setting';
 
 interface State extends BaseState {
@@ -43,45 +46,77 @@ interface State extends BaseState {
     canSave: boolean;
     canPurgeAndIndex: boolean;
     ignoredPurgeIndexes: string;
+    disableDatabaseSearch: boolean;
+    searchBackend: string;
 }
 
 type Props = BaseProps & {
     config: AdminConfig;
+    license?: ClientLicense;
+    isCurrentUserSystemAdmin?: boolean;
 };
 
 export const messages = defineMessages({
-    title: {id: 'admin.elasticsearch.title', defaultMessage: 'Elasticsearch'},
-    enableIndexingTitle: {id: 'admin.elasticsearch.enableIndexingTitle', defaultMessage: 'Enable Elasticsearch Indexing:'},
-    enableIndexingDescription: {id: 'admin.elasticsearch.enableIndexingDescription', defaultMessage: 'When true, indexing of new posts occurs automatically. Search queries will use database search until "Enable Elasticsearch for search queries" is enabled. <link>Learn more about Elasticsearch in our documentation.</link>'},
+    title: {id: 'admin.search.title', defaultMessage: 'Search'},
+    databaseSearchTitle: {id: 'admin.search.databaseSearch.title', defaultMessage: 'Database search'},
+    databaseSearchDescription: {id: 'admin.search.databaseSearch.description', defaultMessage: 'The database serves search queries unless an external search server is enabled for them.'},
+    activeSearchBackendTitle: {id: 'admin.database.search_backend.title', defaultMessage: 'Active search backend:'},
+    activeSearchBackendDescription: {id: 'admin.database.search_backend.help_text', defaultMessage: 'Shows the currently active backend used for search. Values can be none, database, elasticsearch, opensearch.'},
+    disableDatabaseSearchTitle: {id: 'admin.sql.disableDatabaseSearchTitle', defaultMessage: 'Disable database search: '},
+    disableDatabaseSearchDescription: {id: 'admin.sql.disableDatabaseSearchDescription', defaultMessage: 'Disables the use of the database to perform searches. Should only be used when other <link>search engines</link> are configured.'},
+    externalSearchTitle: {id: 'admin.search.externalSearch.title', defaultMessage: 'External search server'},
+    externalSearchDescription: {id: 'admin.search.externalSearch.description', defaultMessage: 'Connect an Elasticsearch or OpenSearch server, self-hosted or Amazon OpenSearch Service, to index and search messages, files, users and channels.'},
+    featureDiscoveryTitle: {id: 'admin.search.featureDiscovery.title', defaultMessage: 'Keep search fast at scale with Elasticsearch or OpenSearch'},
+    featureDiscoveryDescription: {id: 'admin.search.featureDiscovery.description', defaultMessage: 'With Mattermost Enterprise, you can connect an Elasticsearch or OpenSearch server so that searching messages, files, users and channels stays fast as your workspace grows.'},
+    backendTitle: {id: 'admin.elasticsearch.backendTitle', defaultMessage: 'Backend type:'},
+    backendDescription: {id: 'admin.elasticsearch.backendDescription', defaultMessage: 'The search server software. Choose OpenSearch for self-hosted OpenSearch and Amazon OpenSearch Service. Changing this setting requires a server restart before taking effect.'},
+    enableIndexingTitle: {id: 'admin.elasticsearch.enableIndexingTitle', defaultMessage: 'Enable indexing:'},
+    enableIndexingDescription: {id: 'admin.elasticsearch.enableIndexingDescription', defaultMessage: 'When true, indexing of new posts occurs automatically. Search queries will use database search until "Enable for search queries" is enabled. <link>Learn more about search servers in our documentation.</link>'},
     connectionUrlTitle: {id: 'admin.elasticsearch.connectionUrlTitle', defaultMessage: 'Server Connection Address:'},
-    connectionUrlDescription: {id: 'admin.elasticsearch.connectionUrlDescription', defaultMessage: 'The address of the Elasticsearch server. <link>Please see documentation with server setup instructions.</link>'},
+    connectionUrlDescription: {id: 'admin.elasticsearch.connectionUrlDescription', defaultMessage: 'The address of the search server. <link>Please see documentation with server setup instructions.</link>'},
     skipTLSVerificationTitle: {id: 'admin.elasticsearch.skipTLSVerificationTitle', defaultMessage: 'Skip TLS Verification:'},
-    skipTLSVerificationDescription: {id: 'admin.elasticsearch.skipTLSVerificationDescription', defaultMessage: 'When true, Mattermost will not require the Elasticsearch certificate to be signed by a trusted Certificate Authority.'},
+    skipTLSVerificationDescription: {id: 'admin.elasticsearch.skipTLSVerificationDescription', defaultMessage: 'When true, Mattermost will not require the search server certificate to be signed by a trusted Certificate Authority.'},
     usernameTitle: {id: 'admin.elasticsearch.usernameTitle', defaultMessage: 'Server Username:'},
-    usernameDescription: {id: 'admin.elasticsearch.usernameDescription', defaultMessage: '(Optional) The username to authenticate to the Elasticsearch server.'},
+    usernameDescription: {id: 'admin.elasticsearch.usernameDescription', defaultMessage: '(Optional) The username to authenticate to the search server.'},
     passwordTitle: {id: 'admin.elasticsearch.passwordTitle', defaultMessage: 'Server Password:'},
-    passwordDescription: {id: 'admin.elasticsearch.passwordDescription', defaultMessage: '(Optional) The password to authenticate to the Elasticsearch server.'},
+    passwordDescription: {id: 'admin.elasticsearch.passwordDescription', defaultMessage: '(Optional) The password to authenticate to the search server.'},
     sniffTitle: {id: 'admin.elasticsearch.sniffTitle', defaultMessage: 'Enable Cluster Sniffing:'},
     sniffDescription: {id: 'admin.elasticsearch.sniffDescription', defaultMessage: 'When true, sniffing finds and connects to all data nodes in your cluster automatically.'},
     sniffWarning: {id: 'admin.elasticsearch.sniffWarning', defaultMessage: 'Do not enable cluster sniffing with cloud-hosted providers such as Elastic Cloud or Amazon OpenSearch Service.'},
-    testHelpText: {id: 'admin.elasticsearch.testHelpText', defaultMessage: 'Tests if the Mattermost server can connect to the Elasticsearch server specified. Testing the connection only saves the configuration if the test is successful. A successful test will also re-initialize the client if you have started Elasticsearch after starting Mattermost. But this will not restart the workers. To do that, please toggle "Enable Elasticsearch Indexing".'},
+    testHelpText: {id: 'admin.elasticsearch.testHelpText', defaultMessage: 'Tests if the Mattermost server can connect to the search server specified. Testing the connection only saves the configuration if the test is successful. A successful test will also re-initialize the client if you have started the search server after starting Mattermost. But this will not restart the workers. To do that, please toggle "Enable indexing".'},
     elasticsearch_test_button: {id: 'admin.elasticsearch.elasticsearch_test_button', defaultMessage: 'Test Connection'},
     bulkIndexingTitle: {id: 'admin.elasticsearch.bulkIndexingTitle', defaultMessage: 'Bulk Indexing:'},
-    help: {id: 'admin.elasticsearch.createJob.help', defaultMessage: 'All users, channels and posts in the database will be indexed from oldest to newest. Elasticsearch is available during indexing but search results may be incomplete until the indexing job is complete.'},
+    help: {id: 'admin.elasticsearch.createJob.help', defaultMessage: 'All users, channels and posts in the database will be indexed from oldest to newest. The search server is available during indexing but search results may be incomplete until the indexing job is complete.'},
     rebuildChannelsIndexTitle: {id: 'admin.elasticsearch.rebuildChannelsIndexTitle', defaultMessage: 'Rebuild Channels Index'},
     rebuildChannelIndexHelpText: {id: 'admin.elasticsearch.rebuildChannelsIndex.helpText', defaultMessage: 'This purges the channels index and re-indexes all channels in the database, from oldest to newest. Channel autocomplete is available during indexing but search results may be incomplete until the indexing job is complete.\n\n<b>Note: Please ensure no other indexing job is in progress in the table above.</b>'}, // eslint-disable-line formatjs/no-multiple-whitespaces
     rebuildChannelsIndexButtonText: {id: 'admin.elasticsearch.rebuildChannelsIndex.title', defaultMessage: 'Rebuild Channels Index'},
-    purgeIndexesHelpText: {id: 'admin.elasticsearch.purgeIndexesHelpText', defaultMessage: 'Purging will entirely remove the indexes on the Elasticsearch server. Search results may be incomplete until a bulk index of the existing database is rebuilt.'},
+    purgeIndexesHelpText: {id: 'admin.elasticsearch.purgeIndexesHelpText', defaultMessage: 'Purging will entirely remove the indexes on the search server. Search results may be incomplete until a bulk index of the existing database is rebuilt.'},
     purgeIndexesButton: {id: 'admin.elasticsearch.purgeIndexesButton', defaultMessage: 'Purge Indexes'},
     label: {id: 'admin.elasticsearch.purgeIndexesButton.label', defaultMessage: 'Purge Indexes:'},
-    enableSearchingTitle: {id: 'admin.elasticsearch.enableSearchingTitle', defaultMessage: 'Enable Elasticsearch for search queries:'},
-    enableSearchingDescription: {id: 'admin.elasticsearch.enableSearchingDescription', defaultMessage: 'Requires a successful connection to the Elasticsearch server. When true, Elasticsearch will be used for all search queries using the latest index. Search results may be incomplete until a bulk index of the existing post database is finished. When false, database search is used.'},
+    enableSearchingTitle: {id: 'admin.elasticsearch.enableSearchingTitle', defaultMessage: 'Enable for search queries:'},
+    enableSearchingDescription: {id: 'admin.elasticsearch.enableSearchingDescription', defaultMessage: 'Requires a successful connection to the search server. When true, the search server will be used for all search queries using the latest index. Search results may be incomplete until a bulk index of the existing post database is finished. When false, database search is used.'},
 });
+
+const backendOptions = [
+    {value: 'elasticsearch', text: 'Elasticsearch'},
+    {value: 'opensearch', text: 'OpenSearch'},
+];
 
 export const searchableStrings: Array<string | MessageDescriptor | [MessageDescriptor, {[key: string]: any}]> = [
     [messages.connectionUrlDescription, {link: (msg: string) => msg}],
     [messages.enableIndexingDescription, {link: (msg: string) => msg}],
+    [messages.disableDatabaseSearchDescription, {link: (msg: string) => msg}],
+    ...backendOptions.map(({text}) => text),
     messages.title,
+    messages.databaseSearchTitle,
+    messages.databaseSearchDescription,
+    messages.activeSearchBackendTitle,
+    messages.activeSearchBackendDescription,
+    messages.disableDatabaseSearchTitle,
+    messages.externalSearchTitle,
+    messages.externalSearchDescription,
+    messages.backendTitle,
+    messages.backendDescription,
     messages.enableIndexingTitle,
     messages.connectionUrlTitle,
     messages.skipTLSVerificationTitle,
@@ -105,7 +140,30 @@ export const searchableStrings: Array<string | MessageDescriptor | [MessageDescr
 ];
 
 export default class ElasticsearchSettings extends OLDAdminSettings<Props, State> {
+    constructor(props: Props) {
+        super(props);
+
+        this.state = {
+            ...this.state,
+            searchBackend: '',
+        };
+    }
+
+    componentDidMount() {
+        ping()().then((res) => {
+            this.setState({searchBackend: res.ActiveSearchBackend});
+        });
+    }
+
+    isLicensedForExternalSearch = () => this.props.license?.Elasticsearch === 'true';
+
+    isCloud = () => Boolean(this.props.license && isCloudLicense(this.props.license));
+
     getConfigFromState = (config: AdminConfig) => {
+        if (!this.isCloud()) {
+            config.SqlSettings.DisableDatabaseSearch = this.state.disableDatabaseSearch;
+        }
+
         config.ElasticsearchSettings.ConnectionURL = this.state.connectionUrl;
         config.ElasticsearchSettings.Backend = this.state.backend;
         config.ElasticsearchSettings.SkipTLSVerification = this.state.skipTLSVerification;
@@ -145,10 +203,11 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
             canSave: true,
             canPurgeAndIndex: config.ElasticsearchSettings.EnableIndexing,
             ignoredPurgeIndexes: config.ElasticsearchSettings.IgnoredPurgeIndexes,
+            disableDatabaseSearch: config.SqlSettings.DisableDatabaseSearch,
         };
     }
 
-    handleSettingChanged = (id: string, value: boolean) => {
+    handleSettingChanged = (id: string, value: boolean | string) => {
         if (id === 'enableIndexing') {
             if (value === false) {
                 this.setState({
@@ -164,14 +223,14 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
             }
         }
 
-        if (id === 'connectionUrl' || id === 'backend' || id === 'skipTLSVerification' || id === 'username' || id === 'password' || id === 'sniff' || id === 'ca' || id === 'clientCert' || id === 'clientKey') {
+        if (id === 'connectionUrl' || id === 'skipTLSVerification' || id === 'username' || id === 'password' || id === 'sniff' || id === 'ca' || id === 'clientCert' || id === 'clientKey') {
             this.setState({
                 configTested: false,
                 canSave: false,
             });
         }
 
-        if (id !== 'enableSearching' && id !== 'enableAutocomplete' && id !== 'enableSearchPublicChannelsWithoutMembership') {
+        if (id !== 'enableSearching' && id !== 'enableAutocomplete' && id !== 'enableSearchPublicChannelsWithoutMembership' && id !== 'disableDatabaseSearch') {
             this.setState({
                 canPurgeAndIndex: false,
             });
@@ -249,7 +308,98 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
 
     renderSettings = () => {
         return (
-            <SettingsGroup>
+            <div className='admin-console__wrapper'>
+                <div className='admin-console__content'>
+                    <div className='admin-console__schema-sections'>
+                        <AdminSectionPanel
+                            title={messages.databaseSearchTitle}
+                            description={messages.databaseSearchDescription}
+                            data-testid='databaseSearchSection'
+                        >
+                            {this.renderDatabaseSearchSettings()}
+                        </AdminSectionPanel>
+                        {this.isLicensedForExternalSearch() ? (
+                            <AdminSectionPanel
+                                title={messages.externalSearchTitle}
+                                description={messages.externalSearchDescription}
+                                data-testid='externalSearchSection'
+                            >
+                                {this.renderExternalSearchSettings()}
+                            </AdminSectionPanel>
+                        ) : (
+                            <InlineSectionFeatureDiscovery
+                                featureName='elasticsearch'
+                                title={messages.featureDiscoveryTitle}
+                                description={messages.featureDiscoveryDescription}
+                                learnMoreURL={DocLinks.ELASTICSEARCH}
+                                requiredSku={LicenseSkus.Enterprise}
+                            />
+                        )}
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    renderDatabaseSearchSettings = () => {
+        return (
+            <>
+                <div className='form-group'>
+                    <label
+                        className='control-label col-sm-4'
+                        htmlFor='activeSearchBackend'
+                    >
+                        <FormattedMessage {...messages.activeSearchBackendTitle}/>
+                    </label>
+                    <div className='col-sm-8'>
+                        <input
+                            id='activeSearchBackend'
+                            type='text'
+                            className='form-control'
+                            value={this.state.searchBackend}
+                            disabled={true}
+                        />
+                        <div className='help-text'>
+                            <FormattedMessage {...messages.activeSearchBackendDescription}/>
+                        </div>
+                    </div>
+                </div>
+                {!this.isCloud() && (
+                    <BooleanSetting
+                        id='disableDatabaseSearch'
+                        label={<FormattedMessage {...messages.disableDatabaseSearchTitle}/>}
+                        helpText={
+                            <FormattedMessage
+                                {...messages.disableDatabaseSearchDescription}
+                                values={{
+                                    link: (msg) => (
+                                        <ExternalLink
+                                            location='elasticsearch_settings'
+                                            href={DocLinks.ELASTICSEARCH}
+                                        >
+                                            {msg}
+                                        </ExternalLink>
+                                    ),
+                                }}
+                            />
+                        }
+                        value={this.state.disableDatabaseSearch}
+                        onChange={this.handleSettingChanged}
+                        setByEnv={this.isSetByEnv('SqlSettings.DisableDatabaseSearch')}
+                        disabled={this.props.isDisabled}
+                    />
+                )}
+            </>
+        );
+    };
+
+    renderExternalSearchSettings = () => {
+        // The backend can be chosen before indexing is enabled: the connection test runs with the backend the server started with.
+        const backendDisabled = this.props.isDisabled || !this.props.isCurrentUserSystemAdmin;
+        const connectionDisabled = backendDisabled || !this.state.enableIndexing;
+
+        return (
+            <>
                 <BooleanSetting
                     id='enableIndexing'
                     label={
@@ -275,23 +425,13 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.EnableIndexing')}
                     disabled={this.props.isDisabled}
                 />
-                <TextSetting
+                <DropdownSetting
                     id='backend'
-                    label={
-                        <FormattedMessage
-                            id='admin.elasticsearch.backendTitle'
-                            defaultMessage='Backend type:'
-                        />
-                    }
-                    placeholder={defineMessage({id: 'admin.elasticsearch.backendExample', defaultMessage: 'E.g.: "elasticsearch"'})}
-                    helpText={
-                        <FormattedMessage
-                            id='admin.elasticsearch.backendDescription'
-                            defaultMessage='The type of the search backend. Changing this setting requires a server restart before taking effect.'
-                        />
-                    }
+                    values={backendOptions}
+                    label={<FormattedMessage {...messages.backendTitle}/>}
+                    helpText={<FormattedMessage {...messages.backendDescription}/>}
                     value={this.state.backend}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={backendDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Backend')}
                 />
@@ -317,7 +457,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.connectionUrl}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.ConnectionURL')}
                 />
@@ -333,11 +473,11 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     helpText={
                         <FormattedMessage
                             id='admin.elasticsearch.caDescription'
-                            defaultMessage='(Optional) Custom Certificate Authority certificates for the Elasticsearch server. Leave this empty to use the default CAs from the operating system.'
+                            defaultMessage='(Optional) Custom Certificate Authority certificates for the search server. Leave this empty to use the default CAs from the operating system.'
                         />
                     }
                     value={this.state.ca}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.CA')}
                 />
@@ -353,11 +493,11 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     helpText={
                         <FormattedMessage
                             id='admin.elasticsearch.clientCertDescription'
-                            defaultMessage='(Optional) The client certificate for the connection to the Elasticsearch server in the PEM format.'
+                            defaultMessage='(Optional) The client certificate for the connection to the search server in the PEM format.'
                         />
                     }
                     value={this.state.clientCert}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.ClientCert')}
                 />
@@ -377,7 +517,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.clientKey}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.ClientKey')}
                 />
@@ -386,7 +526,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     label={<FormattedMessage {...messages.skipTLSVerificationTitle}/>}
                     helpText={<FormattedMessage {...messages.skipTLSVerificationDescription}/>}
                     value={this.state.skipTLSVerification}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.SkipTLSVerification')}
                 />
@@ -396,7 +536,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     placeholder={defineMessage({id: 'admin.elasticsearch.usernameExample', defaultMessage: 'E.g.: "elastic"'})}
                     helpText={<FormattedMessage {...messages.usernameDescription}/>}
                     value={this.state.username}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Username')}
                 />
@@ -406,7 +546,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     placeholder={defineMessage({id: 'admin.elasticsearch.password', defaultMessage: 'E.g.: "yourpassword"'})}
                     helpText={<FormattedMessage {...messages.passwordDescription}/>}
                     value={this.state.password}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Password')}
                 />
@@ -417,15 +557,15 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         <>
                             <FormattedMessage {...messages.sniffDescription}/>
                             {this.state.sniff && (
-                                <div className='alert alert-warning'>
-                                    <WarningIcon/>
-                                    <FormattedMessage {...messages.sniffWarning}/>
-                                </div>
+                                <SectionNotice
+                                    type='warning'
+                                    title={<FormattedMessage {...messages.sniffWarning}/>}
+                                />
                             )}
                         </>
                     }
                     value={this.state.sniff}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Sniff')}
                 />
@@ -534,13 +674,13 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     label={
                         <FormattedMessage
                             id='admin.elasticsearch.enableAutocompleteTitle'
-                            defaultMessage='Enable Elasticsearch for autocomplete queries:'
+                            defaultMessage='Enable for autocomplete queries:'
                         />
                     }
                     helpText={
                         <FormattedMessage
                             id='admin.elasticsearch.enableAutocompleteDescription'
-                            defaultMessage='Requires a successful connection to the Elasticsearch server. When true, Elasticsearch will be used for all autocompletion queries on users and channels using the latest index. Autocompletion results may be incomplete until a bulk index of the existing users and channels database is finished. When false, database autocomplete is used.'
+                            defaultMessage='Requires a successful connection to the search server. When true, the search server will be used for all autocompletion queries on users and channels using the latest index. Autocompletion results may be incomplete until a bulk index of the existing users and channels database is finished. When false, database autocomplete is used.'
                         />
                     }
                     value={this.state.enableAutocomplete}
@@ -586,7 +726,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.EnableFileIndexing')}
                 />
-            </SettingsGroup>
+            </>
         );
     };
 }

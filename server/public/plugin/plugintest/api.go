@@ -600,6 +600,38 @@ func (_m *API) CreatePropertyValue(value *model.PropertyValue) (*model.PropertyV
 	return r0, r1
 }
 
+// CreateScopedSession provides a mock function with given fields: req
+func (_m *API) CreateScopedSession(req *model.CreateScopedSessionRequest) (*model.Session, *model.AppError) {
+	ret := _m.Called(req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateScopedSession")
+	}
+
+	var r0 *model.Session
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(*model.CreateScopedSessionRequest) (*model.Session, *model.AppError)); ok {
+		return rf(req)
+	}
+	if rf, ok := ret.Get(0).(func(*model.CreateScopedSessionRequest) *model.Session); ok {
+		r0 = rf(req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.Session)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(*model.CreateScopedSessionRequest) *model.AppError); ok {
+		r1 = rf(req)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
 // CreateSession provides a mock function with given fields: session
 func (_m *API) CreateSession(session *model.Session) (*model.Session, *model.AppError) {
 	ret := _m.Called(session)
@@ -1337,6 +1369,36 @@ func (_m *API) DisablePlugin(id string) *model.AppError {
 	return r0
 }
 
+// EmitEvent provides a mock function with given fields: name, payload, cause, opts
+func (_m *API) EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) (*model.EmitResult, error) {
+	ret := _m.Called(name, payload, cause, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for EmitEvent")
+	}
+
+	var r0 *model.EmitResult
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, map[string]model.EventValue, model.EventCause, *model.EmitOptions) (*model.EmitResult, error)); ok {
+		return rf(name, payload, cause, opts)
+	}
+	if rf, ok := ret.Get(0).(func(string, map[string]model.EventValue, model.EventCause, *model.EmitOptions) *model.EmitResult); ok {
+		r0 = rf(name, payload, cause, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.EmitResult)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, map[string]model.EventValue, model.EventCause, *model.EmitOptions) error); ok {
+		r1 = rf(name, payload, cause, opts)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // EnablePlugin provides a mock function with given fields: id
 func (_m *API) EnablePlugin(id string) *model.AppError {
 	ret := _m.Called(id)
@@ -1417,33 +1479,63 @@ func (_m *API) EvaluateAccessControl(userID string, resourceType string, resourc
 	return r0, r1
 }
 
-// EvaluateAccessControlBatch provides a mock function with given fields: userID, resourceType, action, resourceIDs
-func (_m *API) EvaluateAccessControlBatch(userID string, resourceType string, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError) {
-	ret := _m.Called(userID, resourceType, action, resourceIDs)
+// EvaluateAccessControlEvaluations provides a mock function with given fields: req
+func (_m *API) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
+	ret := _m.Called(req)
 
 	if len(ret) == 0 {
-		panic("no return value specified for EvaluateAccessControlBatch")
+		panic("no return value specified for EvaluateAccessControlEvaluations")
 	}
 
-	var r0 map[string]*model.AccessDecision
+	var r0 *model.AccessEvaluationsResponse
 	var r1 *model.AppError
-	if rf, ok := ret.Get(0).(func(string, string, string, []string) (map[string]*model.AccessDecision, *model.AppError)); ok {
-		return rf(userID, resourceType, action, resourceIDs)
+	if rf, ok := ret.Get(0).(func(*model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError)); ok {
+		return rf(req)
 	}
-	if rf, ok := ret.Get(0).(func(string, string, string, []string) map[string]*model.AccessDecision); ok {
-		r0 = rf(userID, resourceType, action, resourceIDs)
+	if rf, ok := ret.Get(0).(func(*model.AccessEvaluationsRequest) *model.AccessEvaluationsResponse); ok {
+		r0 = rf(req)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(map[string]*model.AccessDecision)
+			r0 = ret.Get(0).(*model.AccessEvaluationsResponse)
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func(string, string, string, []string) *model.AppError); ok {
-		r1 = rf(userID, resourceType, action, resourceIDs)
+	if rf, ok := ret.Get(1).(func(*model.AccessEvaluationsRequest) *model.AppError); ok {
+		r1 = rf(req)
 	} else {
 		if ret.Get(1) != nil {
 			r1 = ret.Get(1).(*model.AppError)
 		}
+	}
+
+	return r0, r1
+}
+
+// ExecuteAction provides a mock function with given fields: req, cause
+func (_m *API) ExecuteAction(req *model.ActionRequest, cause model.EventCause) (*model.ActionResponse, error) {
+	ret := _m.Called(req, cause)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ExecuteAction")
+	}
+
+	var r0 *model.ActionResponse
+	var r1 error
+	if rf, ok := ret.Get(0).(func(*model.ActionRequest, model.EventCause) (*model.ActionResponse, error)); ok {
+		return rf(req, cause)
+	}
+	if rf, ok := ret.Get(0).(func(*model.ActionRequest, model.EventCause) *model.ActionResponse); ok {
+		r0 = rf(req, cause)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.ActionResponse)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(*model.ActionRequest, model.EventCause) error); ok {
+		r1 = rf(req, cause)
+	} else {
+		r1 = ret.Error(1)
 	}
 
 	return r0, r1
@@ -3480,6 +3572,38 @@ func (_m *API) GetPropertyValues(groupID string, ids []string) ([]*model.Propert
 	return r0, r1
 }
 
+// GetPublicChannelsByIdsForTeamForUser provides a mock function with given fields: teamID, userID, channelIDs
+func (_m *API) GetPublicChannelsByIdsForTeamForUser(teamID string, userID string, channelIDs []string) ([]*model.Channel, *model.AppError) {
+	ret := _m.Called(teamID, userID, channelIDs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetPublicChannelsByIdsForTeamForUser")
+	}
+
+	var r0 []*model.Channel
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(string, string, []string) ([]*model.Channel, *model.AppError)); ok {
+		return rf(teamID, userID, channelIDs)
+	}
+	if rf, ok := ret.Get(0).(func(string, string, []string) []*model.Channel); ok {
+		r0 = rf(teamID, userID, channelIDs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.Channel)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string, []string) *model.AppError); ok {
+		r1 = rf(teamID, userID, channelIDs)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
 // GetPublicChannelsForTeam provides a mock function with given fields: teamID, page, perPage
 func (_m *API) GetPublicChannelsForTeam(teamID string, page int, perPage int) ([]*model.Channel, *model.AppError) {
 	ret := _m.Called(teamID, page, perPage)
@@ -4428,6 +4552,24 @@ func (_m *API) HasPermissionToChannel(userID string, channelId string, permissio
 	return r0
 }
 
+// HasPermissionToChannelAction provides a mock function with given fields: sessionID, channelID, action
+func (_m *API) HasPermissionToChannelAction(sessionID string, channelID string, action string) bool {
+	ret := _m.Called(sessionID, channelID, action)
+
+	if len(ret) == 0 {
+		panic("no return value specified for HasPermissionToChannelAction")
+	}
+
+	var r0 bool
+	if rf, ok := ret.Get(0).(func(string, string, string) bool); ok {
+		r0 = rf(sessionID, channelID, action)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+
+	return r0
+}
+
 // HasPermissionToFileAction provides a mock function with given fields: sessionID, fileID, action
 func (_m *API) HasPermissionToFileAction(sessionID string, fileID string, action string) bool {
 	ret := _m.Called(sessionID, fileID, action)
@@ -4888,6 +5030,36 @@ func (_m *API) ListCustomCommands(teamID string) ([]*model.Command, error) {
 	return r0, r1
 }
 
+// ListEventContributions provides a mock function with given fields: opts
+func (_m *API) ListEventContributions(opts *model.EventCatalogOptions) (*model.EventCatalog, error) {
+	ret := _m.Called(opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListEventContributions")
+	}
+
+	var r0 *model.EventCatalog
+	var r1 error
+	if rf, ok := ret.Get(0).(func(*model.EventCatalogOptions) (*model.EventCatalog, error)); ok {
+		return rf(opts)
+	}
+	if rf, ok := ret.Get(0).(func(*model.EventCatalogOptions) *model.EventCatalog); ok {
+		r0 = rf(opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.EventCatalog)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(*model.EventCatalogOptions) error); ok {
+		r1 = rf(opts)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // ListPluginCommands provides a mock function with given fields: teamID
 func (_m *API) ListPluginCommands(teamID string) ([]*model.Command, error) {
 	ret := _m.Called(teamID)
@@ -5273,6 +5445,24 @@ func (_m *API) ReceiveSharedChannelSyncMsg(remoteID string, msg *model.SyncMsg) 
 	return r0, r1
 }
 
+// RegisterAction provides a mock function with given fields: action
+func (_m *API) RegisterAction(action model.ActionDescriptor) error {
+	ret := _m.Called(action)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RegisterAction")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(model.ActionDescriptor) error); ok {
+		r0 = rf(action)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
 // RegisterChannelGuard provides a mock function with given fields: channelID
 func (_m *API) RegisterChannelGuard(channelID string) *model.AppError {
 	ret := _m.Called(channelID)
@@ -5404,6 +5594,42 @@ func (_m *API) RegisterEntityType(t *model.EntityType) *model.AppError {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*model.AppError)
 		}
+	}
+
+	return r0
+}
+
+// RegisterEvent provides a mock function with given fields: event
+func (_m *API) RegisterEvent(event model.EventDescriptor) error {
+	ret := _m.Called(event)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RegisterEvent")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(model.EventDescriptor) error); ok {
+		r0 = rf(event)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// RegisterEventGroup provides a mock function with given fields: group
+func (_m *API) RegisterEventGroup(group model.EventGroup) error {
+	ret := _m.Called(group)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RegisterEventGroup")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(model.EventGroup) error); ok {
+		r0 = rf(group)
+	} else {
+		r0 = ret.Error(0)
 	}
 
 	return r0
@@ -6084,6 +6310,24 @@ func (_m *API) SetProfileImage(userID string, data []byte) *model.AppError {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*model.AppError)
 		}
+	}
+
+	return r0
+}
+
+// SetSubscriptions provides a mock function with given fields: subs, opts
+func (_m *API) SetSubscriptions(subs []model.EventSubscription, opts model.SubscriptionOptions) error {
+	ret := _m.Called(subs, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetSubscriptions")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func([]model.EventSubscription, model.SubscriptionOptions) error); ok {
+		r0 = rf(subs, opts)
+	} else {
+		r0 = ret.Error(0)
 	}
 
 	return r0
