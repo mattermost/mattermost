@@ -7,7 +7,9 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"os"
 	"sort"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -118,6 +120,7 @@ func TestGE2_OutboxFiveSubscribersLoadWALAndRollingRestart(t *testing.T) {
 	}
 
 	sub1Ctx, stopSub1Old := context.WithCancel(workerCtx)
+	defer stopSub1Old()
 	startWorker(subscribers[0], "sub1-old", sub1Ctx)
 	for _, s := range subscribers[1:] {
 		startWorker(s, s+"-worker", workerCtx)
@@ -320,4 +323,363 @@ func walDiffBytes(t *testing.T, db *sql.DB, startLSN string) int64 {
 	var diff int64
 	require.NoError(t, db.QueryRow(`SELECT pg_wal_lsn_diff(pg_current_wal_lsn(), $1::pg_lsn)::bigint`, startLSN).Scan(&diff))
 	return diff
+}
+
+// TestClaimBatchBacklogNoDegradation verifies that ClaimBatch stays O(distinct keys)
+// rather than O(backlog) when head-of-line rows are leased ahead of a large pending backlog.
+func TestClaimBatchBacklogNoDegradation(t *testing.T) {
+	db := openTestOutboxDB(t)
+	ctx := context.Background()
+	ob := New(db, Config{WakeupMode: WakeupPoll, MaxBacklog: 100_000, LeaseTTL: 30 * time.Second})
+	defer func() { _ = ob.Close() }()
+	require.NoError(t, ob.EnsureSchema(ctx))
+
+	_, err := db.ExecContext(ctx, `
+		WITH ev AS (
+			INSERT INTO plugin_events (id, event_type, ordering_key, payload_json, created_at)
+			SELECT 'bl-' || g, 'post_created', 'ch-' || (g % 128), '{"id":"p"}'::jsonb, now()
+			FROM generate_series(1, 20000) g
+			RETURNING id, created_at, ordering_key
+		)
+		INSERT INTO plugin_event_deliveries (event_id, event_created_at, plugin_id, ordering_key, status)
+		SELECT ev.id, ev.created_at, 'sub1', ev.ordering_key, 'pending'
+		FROM ev
+	`)
+	require.NoError(t, err)
+	_, err = db.ExecContext(ctx, `ANALYZE plugin_events, plugin_event_deliveries`)
+	require.NoError(t, err)
+
+	// Lease 127 of 128 head-of-line keys so a naive NOT EXISTS scan would walk all ~20,000 rows.
+	leased, err := ob.ClaimBatch(ctx, "sub1", "holder-a", 127)
+	require.NoError(t, err)
+	require.Len(t, leased, 127)
+
+	t0 := time.Now()
+	rem, err := ob.ClaimBatch(ctx, "sub1", "holder-b", 64)
+	elapsed := time.Since(t0)
+	require.NoError(t, err)
+	require.Len(t, rem, 1)
+	t.Logf("BACKLOG_CLAIM_METRICS: backlog=20000 leased=127 claimed=%d elapsed=%v", len(rem), elapsed)
+	require.Less(t, elapsed, 50*time.Millisecond, "ClaimBatch must not degrade linearly with backlog")
+}
+
+// TestGE2_SteadyStateMultiProducer measures §6.2 steady-state metrics (rate, deliveries,
+// CreatePost enqueue p99 delta, lag p95, WAL bytes/event) with multiple producers and 5 subscribers.
+// Set OUTBOX_STEADY_DURATION=10m to run the full 10-minute steady-state gate.
+func TestGE2_SteadyStateMultiProducer(t *testing.T) {
+	duration := 5 * time.Second
+	if raw := os.Getenv("OUTBOX_STEADY_DURATION"); raw != "" {
+		d, err := time.ParseDuration(raw)
+		require.NoError(t, err)
+		duration = d
+	}
+	targetRate := 2000
+	if raw := os.Getenv("OUTBOX_TARGET_RATE"); raw != "" {
+		r, err := strconv.Atoi(raw)
+		require.NoError(t, err)
+		targetRate = r
+	}
+	numProducers := 8
+	if raw := os.Getenv("OUTBOX_PRODUCERS"); raw != "" {
+		p, err := strconv.Atoi(raw)
+		require.NoError(t, err)
+		numProducers = p
+	}
+	pollInterval := 15 * time.Millisecond
+	if raw := os.Getenv("OUTBOX_POLL_INTERVAL"); raw != "" {
+		pi, err := time.ParseDuration(raw)
+		require.NoError(t, err)
+		pollInterval = pi
+	}
+	batchSize := 128
+	if raw := os.Getenv("OUTBOX_BATCH_SIZE"); raw != "" {
+		bs, err := strconv.Atoi(raw)
+		require.NoError(t, err)
+		batchSize = bs
+	}
+
+	db := openTestOutboxDB(t)
+	db.SetMaxIdleConns(32)
+	db.SetMaxOpenConns(64)
+	ctx := context.Background()
+
+	_, err := db.ExecContext(ctx, `
+		DROP TABLE IF EXISTS ge2_posts;
+		CREATE TABLE ge2_posts (id text PRIMARY KEY, channel_id text NOT NULL, message text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+	`)
+	require.NoError(t, err)
+
+	ob := New(db, Config{
+		WakeupMode:     WakeupPoll,
+		MaxBacklog:     500_000,
+		MaxAge:         24 * time.Hour,
+		MaxRetries:     3,
+		LeaseTTL:       10 * time.Second,
+		ClaimBatchSize: batchSize,
+	})
+	defer func() { _ = ob.Close() }()
+	require.NoError(t, ob.EnsureSchema(ctx))
+
+	subscribers := []string{
+		"com.mattermost.sub1",
+		"com.mattermost.sub2",
+		"com.mattermost.sub3",
+		"com.mattermost.sub4",
+		"com.mattermost.sub5",
+	}
+
+	// Step 1: Multi-producer baseline CreatePost at the same targetRate (subscribers OFF).
+	baseDuration := 5 * time.Second
+	if duration >= time.Minute {
+		baseDuration = 15 * time.Second
+	}
+	basePerProdRate := float64(targetRate) / float64(numProducers)
+	baseInterval := time.Duration(float64(time.Second) / basePerProdRate)
+
+	walBeforeBase := currentWALLSN(t, db)
+	baseSlices := make([][]int64, numProducers)
+	var baseCount atomic.Int64
+	var baseWG sync.WaitGroup
+	baseEnd := time.Now().Add(baseDuration)
+	for p := 0; p < numProducers; p++ {
+		baseWG.Add(1)
+		go func(pid int) {
+			defer baseWG.Done()
+			local := make([]int64, 0, int(basePerProdRate*baseDuration.Seconds())+64)
+			nextTick := time.Now().Add(time.Duration(pid) * baseInterval / time.Duration(numProducers))
+			for seq := 0; ; seq++ {
+				now := time.Now()
+				if now.After(baseEnd) {
+					break
+				}
+				if sleep := nextTick.Sub(now); sleep > 0 {
+					time.Sleep(sleep)
+				}
+				nextTick = nextTick.Add(baseInterval)
+				t0 := time.Now()
+				tx, txErr := db.BeginTx(ctx, nil)
+				if txErr != nil {
+					t.Errorf("base begin: %v", txErr)
+					return
+				}
+				if _, execErr := tx.ExecContext(ctx, `INSERT INTO ge2_posts (id, channel_id, message) VALUES ($1, $2, $3)`,
+					fmt.Sprintf("b-%d-%d", pid, seq), fmt.Sprintf("ch-%d", (pid*31+seq)%128), "hello world post body for ge2 steady-state baseline"); execErr != nil {
+					_ = tx.Rollback()
+					t.Errorf("base insert: %v", execErr)
+					return
+				}
+				if cErr := tx.Commit(); cErr != nil {
+					t.Errorf("base commit: %v", cErr)
+					return
+				}
+				local = append(local, time.Since(t0).Nanoseconds())
+				baseCount.Add(1)
+			}
+			baseSlices[pid] = local
+		}(p)
+	}
+	baseWG.Wait()
+	walBaseBytes := walDiffBytes(t, db, walBeforeBase)
+	baseWALPerEvent := float64(walBaseBytes) / float64(baseCount.Load())
+
+	baseAll := make([]int64, 0, baseCount.Load())
+	for _, s := range baseSlices {
+		baseAll = append(baseAll, s...)
+	}
+	sort.Slice(baseAll, func(i, j int) bool { return baseAll[i] < baseAll[j] })
+	baseP99 := time.Duration(baseAll[int(float64(len(baseAll)-1)*0.99)])
+
+	// Step 2: Start 1 batch worker per subscriber with adaptive polling.
+	const lagBuckets = 100_001 // 100µs buckets up to 10s + overflow
+	var lagHist [lagBuckets]atomic.Int64
+	var ackedTotal atomic.Int64
+	var workerErr atomic.Value
+
+	workerCtx, stopWorkers := context.WithCancel(ctx)
+	var workerWG sync.WaitGroup
+	for idx, sub := range subscribers {
+		workerWG.Add(1)
+		go func(i int, pluginID string) {
+			defer workerWG.Done()
+			// Stagger initial poll across subscribers to smooth PG load.
+			time.Sleep(time.Duration(i) * pollInterval / time.Duration(len(subscribers)))
+			holder := pluginID + "-w0"
+			for workerCtx.Err() == nil {
+				batch, claimErr := ob.ClaimBatch(workerCtx, pluginID, holder, batchSize)
+				if claimErr != nil {
+					if workerCtx.Err() == nil {
+						workerErr.Store(claimErr)
+					}
+					return
+				}
+				if len(batch) == 0 {
+					time.Sleep(pollInterval)
+					continue
+				}
+				ids := make([]int64, len(batch))
+				now := time.Now()
+				for j, d := range batch {
+					ids[j] = d.ID
+					lagUs := now.Sub(d.CreatedAt).Microseconds()
+					if lagUs < 0 {
+						lagUs = 0
+					}
+					bucket := int(lagUs / 100)
+					if bucket >= lagBuckets {
+						bucket = lagBuckets - 1
+					}
+					lagHist[bucket].Add(1)
+				}
+				if ackErr := ob.AckBatch(ctx, ids); ackErr != nil {
+					workerErr.Store(ackErr)
+					return
+				}
+				ackedTotal.Add(int64(len(ids)))
+				if len(batch) < batchSize/2 {
+					time.Sleep(pollInterval)
+				}
+			}
+		}(idx, sub)
+	}
+
+	// Step 3: Sustained multi-producer CreatePost + EnqueueTx for duration.
+	walBeforeOutbox := currentWALLSN(t, db)
+	enqSlices := make([][]int64, numProducers)
+	var enqCount atomic.Int64
+	var prodWG sync.WaitGroup
+	startTime := time.Now()
+	endTime := startTime.Add(duration)
+
+	progressStop := make(chan struct{})
+	if duration >= 2*time.Minute {
+		go func() {
+			ticker := time.NewTicker(time.Minute)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-progressStop:
+					return
+				case now := <-ticker.C:
+					el := now.Sub(startTime).Seconds()
+					ev := enqCount.Load()
+					ak := ackedTotal.Load()
+					t.Logf("PROGRESS: elapsed=%.0fs events=%d (%.1f ev/s) acked=%d (%.1f deliv/s)",
+						el, ev, float64(ev)/el, ak, float64(ak)/el)
+				}
+			}
+		}()
+	}
+
+	for p := 0; p < numProducers; p++ {
+		prodWG.Add(1)
+		go func(pid int) {
+			defer prodWG.Done()
+			local := make([]int64, 0, int(basePerProdRate*duration.Seconds())+64)
+			nextTick := startTime.Add(time.Duration(pid) * baseInterval / time.Duration(numProducers))
+			for seq := 0; ; seq++ {
+				now := time.Now()
+				if now.After(endTime) {
+					break
+				}
+				if sleep := nextTick.Sub(now); sleep > 0 {
+					time.Sleep(sleep)
+				}
+				nextTick = nextTick.Add(baseInterval)
+				evID := fmt.Sprintf("s-%d-%d", pid, seq)
+				chID := fmt.Sprintf("ch-%d", (pid*31+seq)%128)
+				t0 := time.Now()
+				tx, txErr := db.BeginTx(ctx, nil)
+				if txErr != nil {
+					t.Errorf("enq begin: %v", txErr)
+					return
+				}
+				if _, execErr := tx.ExecContext(ctx, `INSERT INTO ge2_posts (id, channel_id, message) VALUES ($1, $2, $3)`,
+					evID, chID, "hello world post body for ge2 steady-state outbox"); execErr != nil {
+					_ = tx.Rollback()
+					t.Errorf("enq post insert: %v", execErr)
+					return
+				}
+				n, enqErr := ob.EnqueueTx(ctx, tx, Event{
+					ID:          evID,
+					EventType:   "post_created",
+					OrderingKey: chID,
+					PayloadJSON: []byte(`{"id":"p","msg":"hello"}`),
+					CreatedAt:   time.Now().UTC(),
+				}, subscribers)
+				if enqErr != nil || n != len(subscribers) {
+					_ = tx.Rollback()
+					t.Errorf("enq outbox: n=%d err=%v", n, enqErr)
+					return
+				}
+				if cErr := tx.Commit(); cErr != nil {
+					t.Errorf("enq commit: %v", cErr)
+					return
+				}
+				local = append(local, time.Since(t0).Nanoseconds())
+				enqCount.Add(1)
+			}
+			enqSlices[pid] = local
+		}(p)
+	}
+	prodWG.Wait()
+	close(progressStop)
+	elapsed := time.Since(startTime)
+
+	expectedDeliveries := enqCount.Load() * int64(len(subscribers))
+	drainStart := time.Now()
+	require.Eventually(t, func() bool {
+		return ackedTotal.Load() >= expectedDeliveries
+	}, 30*time.Second, 20*time.Millisecond, "expected %d deliveries, got %d", expectedDeliveries, ackedTotal.Load())
+	tailDrain := time.Since(drainStart)
+
+	stopWorkers()
+	workerWG.Wait()
+	if v := workerErr.Load(); v != nil {
+		t.Fatalf("worker error: %v", v)
+	}
+
+	walWithOutboxBytes := walDiffBytes(t, db, walBeforeOutbox)
+	totalWALPerEvent := float64(walWithOutboxBytes) / float64(enqCount.Load())
+	outboxWALPerEvent := totalWALPerEvent - baseWALPerEvent
+
+	var dbAcked int64
+	require.NoError(t, db.QueryRowContext(ctx, `SELECT count(*) FROM plugin_event_deliveries WHERE status = 'acked'`).Scan(&dbAcked))
+	require.Equal(t, expectedDeliveries, dbAcked, "every delivery must be uniquely acked in Postgres")
+
+	enqAll := make([]int64, 0, enqCount.Load())
+	for _, s := range enqSlices {
+		enqAll = append(enqAll, s...)
+	}
+	sort.Slice(enqAll, func(i, j int) bool { return enqAll[i] < enqAll[j] })
+	enqP50 := time.Duration(enqAll[len(enqAll)/2])
+	enqP95 := time.Duration(enqAll[int(float64(len(enqAll)-1)*0.95)])
+	enqP99 := time.Duration(enqAll[int(float64(len(enqAll)-1)*0.99)])
+	deltaP99 := enqP99 - baseP99
+
+	// Compute lag p95 from histogram.
+	var totalLagSamples int64
+	for i := range lagHist {
+		totalLagSamples += lagHist[i].Load()
+	}
+	p95Target := int64(float64(totalLagSamples) * 0.95)
+	var cum int64
+	var lagP95 time.Duration
+	for i := range lagHist {
+		cum += lagHist[i].Load()
+		if cum >= p95Target {
+			lagP95 = time.Duration((i+1)*100) * time.Microsecond
+			break
+		}
+	}
+
+	eventsPerSec := float64(enqCount.Load()) / elapsed.Seconds()
+	deliveriesPerSec := float64(dbAcked) / elapsed.Seconds()
+
+	t.Logf("STEADY_STATE_METRICS: duration=%v producers=%d poll=%v batch=%d | events=%d rate=%.1f ev/s deliveries=%d (%.1f deliv/s) tail_drain=%v | base_p99=%v enq_p50=%v enq_p95=%v enq_p99=%v delta_p99=%v | lag_p95=%v | wal_total=%.0f B/ev wal_base=%.0f B/ev wal_outbox=%.0f B/ev",
+		elapsed.Round(time.Millisecond), numProducers, pollInterval, batchSize,
+		enqCount.Load(), eventsPerSec, dbAcked, deliveriesPerSec, tailDrain.Round(time.Millisecond),
+		baseP99, enqP50, enqP95, enqP99, deltaP99, lagP95, totalWALPerEvent, baseWALPerEvent, outboxWALPerEvent)
+
+	require.LessOrEqual(t, deltaP99, 2*time.Millisecond, "CreatePost enqueue p99 delta must be <= 2.0 ms")
+	require.LessOrEqual(t, lagP95, 2*time.Second, "steady-state lag p95 must be <= 2.0 s")
 }

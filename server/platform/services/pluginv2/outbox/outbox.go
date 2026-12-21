@@ -39,15 +39,15 @@ const (
 
 // EventGuaranteeTable freezes the per-event transactional vs. post-commit contract (S7, GC3 #1).
 var EventGuaranteeTable = map[string]DeliveryGuarantee{
-	"post_created":           GuaranteeTransactional,
-	"post_updated":           GuaranteeTransactional,
-	"post_deleted":           GuaranteeTransactional, // S11: hook class 4 (soft, permanent, retention purge)
+	"post_created":            GuaranteeTransactional,
+	"post_updated":            GuaranteeTransactional,
+	"post_deleted":            GuaranteeTransactional, // S11: hook class 4 (soft, permanent, retention purge)
 	"channel_created":         GuaranteeTransactional,
 	"channel_member_added":    GuaranteeTransactional,
 	"channel_member_removed":  GuaranteeTransactional,
 	"property_values_updated": GuaranteeTransactional,
 	"user_has_logged_in":      GuaranteePostCommitBestEffort,
-	"user_has_been_created":  GuaranteePostCommitBestEffort,
+	"user_has_been_created":   GuaranteePostCommitBestEffort,
 }
 
 var (
@@ -107,7 +107,6 @@ type Outbox struct {
 	backlog   map[string]*atomic.Int64
 
 	stmtMu         sync.Mutex
-	claimStmt      *sql.Stmt
 	claimBatchStmt *sql.Stmt
 	ackStmt        *sql.Stmt
 	ackBatchStmt   *sql.Stmt
@@ -229,10 +228,15 @@ CREATE TABLE IF NOT EXISTS plugin_event_deliveries (
     lease_holder     text        NOT NULL DEFAULT '',
     lease_expires_at timestamptz,
     created_at       timestamptz NOT NULL DEFAULT now()
-) WITH (fillfactor = 70);
+) WITH (
+    fillfactor = 70,
+    autovacuum_vacuum_scale_factor = 0.01,
+    autovacuum_vacuum_threshold = 1000,
+    autovacuum_vacuum_cost_delay = 2,
+    autovacuum_analyze_scale_factor = 0.02
+);
 
-CREATE INDEX IF NOT EXISTS idx_ped_pending
-    ON plugin_event_deliveries (plugin_id, id) WHERE status IN ('pending', 'leased');
+DROP INDEX IF EXISTS idx_ped_pending;
 CREATE INDEX IF NOT EXISTS idx_ped_ordering
     ON plugin_event_deliveries (plugin_id, ordering_key, id) WHERE status IN ('pending', 'leased');
 
@@ -333,58 +337,47 @@ func (o *Outbox) ShedExpiredBacklog(ctx context.Context) (int64, error) {
 	return n, nil
 }
 
-const claimNextSQL = `
-WITH candidate AS (
-    SELECT d.id
-    FROM plugin_event_deliveries d
-    WHERE d.plugin_id = $1
-      AND d.status IN ('pending', 'leased')
-      AND (
-          (d.status = 'pending' AND d.next_attempt_at <= now())
-          OR (d.status = 'leased' AND d.lease_expires_at <= now())
-      )
-      AND NOT EXISTS (
-          SELECT 1 FROM plugin_event_deliveries prev
-          WHERE prev.plugin_id = d.plugin_id
-            AND prev.ordering_key = d.ordering_key
-            AND prev.status IN ('pending', 'leased')
-            AND prev.id < d.id
-      )
-    ORDER BY d.id ASC
-    LIMIT 1
-    FOR UPDATE SKIP LOCKED
-)
-UPDATE plugin_event_deliveries d
-SET status = 'leased',
-    lease_holder = $2,
-    lease_expires_at = now() + ($3 * interval '1 millisecond')
-FROM candidate, plugin_events e
-WHERE d.id = candidate.id
-  AND e.id = d.event_id
-  AND e.created_at = d.event_created_at
-RETURNING d.id, d.event_id, e.event_type, d.plugin_id, d.ordering_key, e.payload_json, d.attempts, e.created_at
-`
-
 const claimBatchSQL = `
-WITH candidate AS (
+WITH RECURSIVE keys AS (
+    (
+        SELECT d.ordering_key, d.id, d.status, d.next_attempt_at, d.lease_expires_at
+        FROM plugin_event_deliveries d
+        WHERE d.plugin_id = $1
+          AND d.status IN ('pending', 'leased')
+        ORDER BY d.ordering_key ASC, d.id ASC
+        LIMIT 1
+    )
+    UNION ALL
+    SELECT next_row.ordering_key, next_row.id, next_row.status, next_row.next_attempt_at, next_row.lease_expires_at
+    FROM keys k
+    CROSS JOIN LATERAL (
+        SELECT d.ordering_key, d.id, d.status, d.next_attempt_at, d.lease_expires_at
+        FROM plugin_event_deliveries d
+        WHERE d.plugin_id = $1
+          AND d.status IN ('pending', 'leased')
+          AND d.ordering_key > k.ordering_key
+        ORDER BY d.ordering_key ASC, d.id ASC
+        LIMIT 1
+    ) next_row
+),
+eligible AS (
+    SELECT id
+    FROM keys
+    WHERE (status = 'pending' AND next_attempt_at <= now())
+       OR (status = 'leased' AND lease_expires_at <= now())
+    LIMIT $4
+),
+candidate AS (
     SELECT d.id
     FROM plugin_event_deliveries d
-    WHERE d.plugin_id = $1
-      AND d.status IN ('pending', 'leased')
+    JOIN eligible el ON el.id = d.id
+    WHERE d.status IN ('pending', 'leased')
       AND (
           (d.status = 'pending' AND d.next_attempt_at <= now())
           OR (d.status = 'leased' AND d.lease_expires_at <= now())
       )
-      AND NOT EXISTS (
-          SELECT 1 FROM plugin_event_deliveries prev
-          WHERE prev.plugin_id = $1
-            AND prev.ordering_key = d.ordering_key
-            AND prev.status IN ('pending', 'leased')
-            AND prev.id < d.id
-      )
     ORDER BY d.id ASC
-    LIMIT $4
-    FOR UPDATE SKIP LOCKED
+    FOR UPDATE OF d SKIP LOCKED
 )
 UPDATE plugin_event_deliveries d
 SET status = 'leased',
@@ -408,20 +401,6 @@ WITH acked AS (
 )
 SELECT plugin_id, count(*) FROM acked GROUP BY plugin_id
 `
-
-func (o *Outbox) getClaimStmt() (*sql.Stmt, error) {
-	o.stmtMu.Lock()
-	defer o.stmtMu.Unlock()
-	if o.claimStmt != nil {
-		return o.claimStmt, nil
-	}
-	stmt, err := o.db.PrepareContext(context.Background(), claimNextSQL)
-	if err != nil {
-		return nil, err
-	}
-	o.claimStmt = stmt
-	return stmt, nil
-}
 
 func (o *Outbox) getClaimBatchStmt() (*sql.Stmt, error) {
 	o.stmtMu.Lock()
@@ -470,7 +449,7 @@ func (o *Outbox) Close() error {
 	o.stmtMu.Lock()
 	defer o.stmtMu.Unlock()
 	var firstErr error
-	for _, sp := range []**sql.Stmt{&o.claimStmt, &o.claimBatchStmt, &o.ackStmt, &o.ackBatchStmt} {
+	for _, sp := range []**sql.Stmt{&o.claimBatchStmt, &o.ackStmt, &o.ackBatchStmt} {
 		if *sp != nil {
 			if err := (*sp).Close(); err != nil && firstErr == nil {
 				firstErr = err
@@ -484,26 +463,16 @@ func (o *Outbox) Close() error {
 // ClaimNext leases the next eligible delivery for pluginID while strictly preserving
 // per-(plugin_id, ordering_key) FIFO ordering under redelivery (GC3 #2).
 func (o *Outbox) ClaimNext(ctx context.Context, pluginID, holderID string) (*Delivery, error) {
-	stmt, err := o.getClaimStmt()
-	if err != nil {
+	batch, err := o.ClaimBatch(ctx, pluginID, holderID, 1)
+	if err != nil || len(batch) == 0 {
 		return nil, err
 	}
-	var d Delivery
-	err = stmt.QueryRowContext(ctx, pluginID, holderID, o.cfg.LeaseTTL.Milliseconds()).Scan(
-		&d.ID, &d.EventID, &d.EventType, &d.PluginID, &d.OrderingKey, &d.PayloadJSON, &d.Attempts, &d.CreatedAt,
-	)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &d, nil
+	return &batch[0], nil
 }
 
 // ClaimBatch leases up to batchSize head-of-line deliveries for pluginID in a single
-// FOR UPDATE SKIP LOCKED statement while preserving strict per-(plugin_id, ordering_key)
-// FIFO ordering (at most one head-of-line row per ordering_key passes NOT EXISTS).
+// statement using a loose index scan over idx_ped_ordering to preserve strict
+// per-(plugin_id, ordering_key) FIFO ordering without O(backlog) NOT EXISTS scans.
 func (o *Outbox) ClaimBatch(ctx context.Context, pluginID, holderID string, batchSize int) ([]Delivery, error) {
 	if batchSize <= 0 {
 		batchSize = o.cfg.ClaimBatchSize
