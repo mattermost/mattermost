@@ -707,7 +707,9 @@ func (s *Server) stopPluginV2Gateway() {
 }
 
 func (b *PluginV2GatewayBackend) apiFor(pluginID string) *PluginAPI {
-	return NewPluginAPI(b.app, request.EmptyContext(b.app.Log()), &model.Manifest{Id: pluginID})
+	api := NewPluginAPI(b.app, request.EmptyContext(b.app.Log()), &model.Manifest{Id: pluginID})
+	api.commandOwner = PluginCommandOwnerV2
+	return api
 }
 
 // verifiedActorClaims extracts Core-verified ActorClaims from ctx (populated by gateway.dispatchV2RPC),
@@ -1221,7 +1223,33 @@ func (b *PluginV2GatewayBackend) AddReaction(ctx context.Context, pluginID strin
 	}, nil
 }
 
+func (b *PluginV2GatewayBackend) checkCommandTriggerAllowed(pluginID, trigger string) error {
+	b.mu.RLock()
+	m := b.manifests[strings.ToLower(pluginID)]
+	b.mu.RUnlock()
+	if m == nil || m.Permissions == nil {
+		return nil
+	}
+	trig := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(trigger)), "/")
+	for _, declared := range m.Permissions.DeclaredCommandTriggers {
+		if strings.TrimPrefix(strings.ToLower(strings.TrimSpace(declared)), "/") == trig {
+			return nil
+		}
+	}
+	if b.scoped != nil {
+		if grant, ok := b.scoped.GetGrant(pluginID); ok {
+			if _, hasDyn := grant.Scopes["commands:register_dynamic"]; hasDyn {
+				return nil
+			}
+		}
+	}
+	return fmt.Errorf("%w: command trigger %q is not in manifest declared_command_triggers and commands:register_dynamic is not granted", contract.ErrScopeDenied, trigger)
+}
+
 func (b *PluginV2GatewayBackend) RegisterCommand(_ context.Context, pluginID string, req *gateway.V2CommandRegistration) error {
+	if err := b.checkCommandTriggerAllowed(pluginID, req.Trigger); err != nil {
+		return err
+	}
 	cmd := &model.Command{
 		TeamId:               req.TeamID,
 		Trigger:              req.Trigger,

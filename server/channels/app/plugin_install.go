@@ -578,7 +578,16 @@ func (ch *Channels) installExtractedPlugin(manifest *model.Manifest, fromPluginD
 			return manifest, nil
 		}
 
-		updatedManifest, _, err := pluginsEnvironment.Activate(manifest.Id)
+		var (
+			updatedManifest *model.Manifest
+			err             error
+		)
+		if rt := ch.GetPluginRuntime(); rt != nil {
+			bundleInfo := &model.BundleInfo{Path: bundlePath, Manifest: manifest}
+			updatedManifest, _, err = rt.ActivateBundle(bundleInfo)
+		} else {
+			updatedManifest, _, err = pluginsEnvironment.Activate(manifest.Id)
+		}
 		if err != nil {
 			return nil, model.NewAppError("installExtractedPlugin", "app.plugin.restart.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		} else if updatedManifest == nil {
@@ -665,8 +674,17 @@ func (ch *Channels) removePluginLocally(id string) *model.AppError {
 		return model.NewAppError("removePlugin", "app.plugin.not_installed.app_error", nil, "", http.StatusNotFound)
 	}
 
+	if rt := ch.GetPluginRuntime(); rt != nil {
+		rt.Deactivate(id)
+	}
 	pluginsEnvironment.Deactivate(id)
 	pluginsEnvironment.RemovePlugin(id)
+	if fs := ch.srv.PluginV2FilterStore(); fs != nil {
+		fs.DeleteForPlugin(id)
+	}
+	if sg := ch.srv.PluginV2ScopedGateway(); sg != nil {
+		sg.RemoveGrant(id)
+	}
 	ch.revokeScopedSessionsForPlugin(id)
 
 	if err := os.RemoveAll(unpackedBundlePath); err != nil {

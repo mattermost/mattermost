@@ -16,12 +16,29 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 )
 
+// PluginCommandOwner identifies which PluginRuntime adapter registered a slash command
+// so dispatch routes to the owning adapter instead of assuming Mode 1 (go-plugin).
+type PluginCommandOwner string
+
+const (
+	PluginCommandOwnerV1 PluginCommandOwner = "v1"
+	PluginCommandOwnerV2 PluginCommandOwner = "v2"
+)
+
 type PluginCommand struct {
 	Command  *model.Command
 	PluginId string
+	Owner    PluginCommandOwner
 }
 
 func (a *App) RegisterPluginCommand(pluginID string, command *model.Command) error {
+	return a.RegisterPluginCommandWithOwner(pluginID, PluginCommandOwnerV1, command)
+}
+
+func (a *App) RegisterPluginCommandWithOwner(pluginID string, owner PluginCommandOwner, command *model.Command) error {
+	if owner == "" {
+		owner = PluginCommandOwnerV1
+	}
 	if command.Trigger == "" {
 		return errors.New("invalid command")
 	}
@@ -44,8 +61,15 @@ func (a *App) RegisterPluginCommand(pluginID string, command *model.Command) err
 		}
 	}
 
+	trigger := strings.ToLower(command.Trigger)
+	for _, builtInProvider := range commandProviders {
+		if strings.ToLower(builtInProvider.GetTrigger()) == trigger {
+			return fmt.Errorf("command trigger %q collides with a built-in command", trigger)
+		}
+	}
+
 	command = &model.Command{
-		Trigger:              strings.ToLower(command.Trigger),
+		Trigger:              trigger,
 		TeamId:               command.TeamId,
 		AutoComplete:         command.AutoComplete,
 		AutoCompleteDesc:     command.AutoCompleteDesc,
@@ -59,17 +83,23 @@ func (a *App) RegisterPluginCommand(pluginID string, command *model.Command) err
 	defer a.ch.pluginCommandsLock.Unlock()
 
 	for _, pc := range a.ch.pluginCommands {
-		if pc.Command.Trigger == command.Trigger && pc.Command.TeamId == command.TeamId {
-			if pc.PluginId == pluginID {
-				pc.Command = command
-				return nil
-			}
+		if pc.Command.Trigger != command.Trigger {
+			continue
+		}
+		if pc.PluginId == pluginID && pc.Command.TeamId == command.TeamId {
+			pc.Command = command
+			pc.Owner = owner
+			return nil
+		}
+		if pc.PluginId != pluginID && (pc.Command.TeamId == "" || command.TeamId == "" || pc.Command.TeamId == command.TeamId) {
+			return fmt.Errorf("command trigger %q is already registered by plugin %q", command.Trigger, pc.PluginId)
 		}
 	}
 
 	a.ch.pluginCommands = append(a.ch.pluginCommands, &PluginCommand{
 		Command:  command,
 		PluginId: pluginID,
+		Owner:    owner,
 	})
 	return nil
 }
@@ -82,7 +112,7 @@ func (a *App) UnregisterPluginCommand(pluginID, teamID, trigger string) {
 
 	var remaining []*PluginCommand
 	for _, pc := range a.ch.pluginCommands {
-		if pc.Command.TeamId != teamID || pc.Command.Trigger != trigger {
+		if pc.PluginId != pluginID || pc.Command.TeamId != teamID || pc.Command.Trigger != trigger {
 			remaining = append(remaining, pc)
 		}
 	}
@@ -140,8 +170,33 @@ func (a *App) tryExecutePluginCommand(rctx request.CTX, args *model.CommandArgs)
 	rctx = rctx.WithLogFields(mlog.String("plugin_id", matched.PluginId))
 
 	pluginsEnvironment := a.GetPluginsEnvironment()
-	if pluginsEnvironment == nil {
+	rt := a.ch.GetPluginRuntime()
+	if pluginsEnvironment == nil && (rt == nil || !rt.IsActive(matched.PluginId)) {
 		return nil, nil, nil
+	}
+
+	for username, userID := range a.MentionsToTeamMembers(rctx, args.Command, args.TeamId) {
+		args.AddUserMention(username, userID)
+	}
+
+	for channelName, channelID := range a.MentionsToPublicChannels(rctx, args.Command, args.TeamId) {
+		args.AddChannelMention(channelName, channelID)
+	}
+
+	if rt != nil && (matched.Owner == PluginCommandOwnerV2 || rt.V2().IsActive(matched.PluginId)) {
+		if err := rt.PerformHealthCheck(matched.PluginId, matched.Owner); err != nil {
+			return matched.Command, nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command_error.error.app_error", map[string]any{"Command": trigger}, "err= Plugin has recently crashed: "+matched.PluginId, http.StatusInternalServerError).Wrap(err)
+		}
+		response, appErr := rt.ExecuteCommand(rctx.Context(), matched.Owner, matched.PluginId, pluginContext(rctx), args)
+		if err := rt.PerformHealthCheck(matched.PluginId, matched.Owner); err != nil {
+			errMessage := fmt.Sprintf("err= Plugin %s crashed due to /%s command", matched.PluginId, trigger)
+			return matched.Command, nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command_crash.error.app_error", map[string]any{"Command": trigger, "PluginId": matched.PluginId}, errMessage, http.StatusInternalServerError)
+		}
+		if appErr != nil && (appErr.StatusCode < 100 || appErr.StatusCode > 999) {
+			rctx.Logger().Warn("Invalid status code returned from plugin. Converting to internal server error.", mlog.String("plugin_id", matched.PluginId), mlog.Int("status_code", appErr.StatusCode))
+			appErr.StatusCode = http.StatusInternalServerError
+		}
+		return matched.Command, response, appErr
 	}
 
 	// Checking if plugin is working or not
@@ -152,14 +207,6 @@ func (a *App) tryExecutePluginCommand(rctx request.CTX, args *model.CommandArgs)
 	pluginHooks, err := pluginsEnvironment.HooksForPlugin(matched.PluginId)
 	if err != nil {
 		return matched.Command, nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command.error.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	for username, userID := range a.MentionsToTeamMembers(rctx, args.Command, args.TeamId) {
-		args.AddUserMention(username, userID)
-	}
-
-	for channelName, channelID := range a.MentionsToPublicChannels(rctx, args.Command, args.TeamId) {
-		args.AddChannelMention(channelName, channelID)
 	}
 
 	response, appErr := pluginHooks.ExecuteCommand(pluginContext(rctx), args)
