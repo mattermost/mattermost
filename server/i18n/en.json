@@ -3834,6 +3834,31 @@
     "description": "Generic API error returned when a request body sent to the server cannot be parsed; 'payload' is the request body, audience is API clients/developers."
   },
   {
+    "id": "api.plugin.approval.invalid_isolation.app_error",
+    "translation": "Invalid plugin database isolation level.",
+    "description": "API error returned to a system admin when approving Plugin v2 permissions with an unrecognized isolation_level value."
+  },
+  {
+    "id": "api.plugin.approval.invalid_sha.app_error",
+    "translation": "A valid 64-character hex permissions SHA-256 digest is required.",
+    "description": "API error returned to a system admin when approving Plugin v2 permissions with a missing or malformed permissions_sha256 digest."
+  },
+  {
+    "id": "api.plugin.approval.invalid_tier.app_error",
+    "translation": "Invalid plugin risk tier.",
+    "description": "API error returned to a system admin when approving Plugin v2 permissions with an unrecognized risk tier value."
+  },
+  {
+    "id": "api.plugin.approval.missing_plugin_id.app_error",
+    "translation": "Plugin ID is required.",
+    "description": "API error returned to a system admin when approving Plugin v2 permissions without specifying a plugin ID."
+  },
+  {
+    "id": "api.plugin.approval.privileged_ack_required.app_error",
+    "translation": "Explicit administrator acknowledgement is required before approving a privileged plugin.",
+    "description": "API error returned to a system admin who attempts to approve a privileged Plugin v2 plugin without confirming the all-table database access warning."
+  },
+  {
     "id": "api.plugin.install.check_directory.app_error",
     "translation": "An error occurred while checking the plugin directory configuration.",
     "description": "API error shown to a system admin when the server cannot verify the configured plugin directory during plugin installation."
@@ -10989,6 +11014,26 @@
     "id": "app.plugin.addon_not_licensed.app_error",
     "translation": "This plugin requires the {{.AddOn}} add-on, which your license does not include.",
     "description": "Error shown to an admin trying to enable a plugin that requires a separately purchased license add-on. {{.AddOn}} is the add-on's internal name from the license; it is not translated."
+  },
+  {
+    "id": "app.plugin.approvals.list.app_error",
+    "translation": "Unable to load plugin approvals.",
+    "description": "API error returned to a system admin when querying persisted Plugin v2 consent approvals fails."
+  },
+  {
+    "id": "app.plugin.approvals.revoke.app_error",
+    "translation": "Unable to revoke plugin approval.",
+    "description": "API error returned to a system admin when revoking a persisted Plugin v2 consent approval fails."
+  },
+  {
+    "id": "app.plugin.approvals.save.app_error",
+    "translation": "Unable to save plugin approval.",
+    "description": "API error returned to a system admin when persisting a Plugin v2 consent approval fails."
+  },
+  {
+    "id": "app.plugin.approvals.unavailable.app_error",
+    "translation": "Plugin approval service is not available.",
+    "description": "API error returned to a system admin when the Plugin v2 consent evaluator is not initialized on the server."
   },
   {
     "id": "app.plugin.cluster.save_config.app_error",

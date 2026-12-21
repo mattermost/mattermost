@@ -320,6 +320,7 @@ const (
 
 // Plugins
 const (
+	AuditEventApprovePluginV2Permissions          = "approvePluginV2Permissions"          // approve plugin v2 permission consent
 	AuditEventDisablePlugin                       = "disablePlugin"                       // disable installed plugin
 	AuditEventEnablePlugin                        = "enablePlugin"                        // enable installed plugin
 	AuditEventGetFirstAdminVisitMarketplaceStatus = "getFirstAdminVisitMarketplaceStatus" // get first admin visit status
@@ -328,6 +329,7 @@ const (
 	AuditEventLocalAddPluginPublicKey             = "localAddPluginPublicKey"             // add plugin signature public key locally
 	AuditEventLocalDeletePluginPublicKey          = "localDeletePluginPublicKey"          // delete plugin signature public key locally
 	AuditEventRemovePlugin                        = "removePlugin"                        // delete plugin
+	AuditEventRevokePluginV2Permissions           = "revokePluginV2Permissions"           // revoke plugin v2 permission consent
 	AuditEventSetFirstAdminVisitMarketplaceStatus = "setFirstAdminVisitMarketplaceStatus" // set first admin visit status
 	AuditEventUploadPlugin                        = "uploadPlugin"                        // upload plugin file to server for installation
 )

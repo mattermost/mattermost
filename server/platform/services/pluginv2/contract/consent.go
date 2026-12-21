@@ -360,6 +360,79 @@ func (e *ConsentEvaluator) SetActiveManifest(m ManifestPermissions) {
 	e.mu.Unlock()
 }
 
+// ListApprovals returns all recorded approvals for pluginID, reading fresh state from the
+// attached ApprovalStore when configured.
+func (e *ConsentEvaluator) ListApprovals(ctx context.Context, pluginID string) ([]ApprovalRecord, error) {
+	e.mu.RLock()
+	store := e.store
+	e.mu.RUnlock()
+
+	if store != nil {
+		if ctx == nil {
+			ctx = context.Background()
+		}
+		qctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		fresh, err := store.ListApprovals(qctx, pluginID)
+		cancel()
+		if err != nil {
+			return nil, err
+		}
+		e.mu.Lock()
+		e.approvals[pluginID] = append([]ApprovalRecord(nil), fresh...)
+		e.mu.Unlock()
+		return fresh, nil
+	}
+
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	return append([]ApprovalRecord(nil), e.approvals[pluginID]...), nil
+}
+
+// ListAllApprovals returns all recorded approvals across all plugins, reading fresh state
+// from the attached ApprovalStore when configured.
+func (e *ConsentEvaluator) ListAllApprovals(ctx context.Context) ([]ApprovalRecord, error) {
+	e.mu.RLock()
+	store := e.store
+	e.mu.RUnlock()
+
+	if store != nil {
+		if ctx == nil {
+			ctx = context.Background()
+		}
+		qctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		fresh, err := store.ListAllApprovals(qctx)
+		cancel()
+		if err != nil {
+			return nil, err
+		}
+		byPlugin := make(map[string][]ApprovalRecord)
+		for _, rec := range fresh {
+			byPlugin[rec.PluginID] = append(byPlugin[rec.PluginID], rec)
+		}
+		e.mu.Lock()
+		e.approvals = byPlugin
+		e.mu.Unlock()
+		return fresh, nil
+	}
+
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	var out []ApprovalRecord
+	for _, recs := range e.approvals {
+		out = append(out, recs...)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].PluginID != out[j].PluginID {
+			return out[i].PluginID < out[j].PluginID
+		}
+		if !out[i].ApprovedAt.Equal(out[j].ApprovedAt) {
+			return out[i].ApprovedAt.Before(out[j].ApprovedAt)
+		}
+		return out[i].PermissionsSHA256 < out[j].PermissionsSHA256
+	})
+	return out, nil
+}
+
 // Evaluate applies the identical consent and upgrade-diff matrix on every surface.
 // Rules:
 //   - Standard tier installs are auto-allowed unless upgrading/changing into a higher tier.
