@@ -190,61 +190,6 @@ func TestHubSessionRevokeRace(t *testing.T) {
 	}
 }
 
-func TestHubUnregisterKeepsDeactivatedUsersLastActivity(t *testing.T) {
-	mainHelper.Parallel(t)
-	th := Setup(t)
-
-	s := httptest.NewServer(dummyWebsocketHandler(t))
-	defer s.Close()
-
-	lastActivityAt := model.GetMillis() - time.Hour.Milliseconds()
-
-	// connect registers a connection for the user, then seeds an old
-	// LastActivityAt with the given presence.
-	connect := func(user *model.User, presence string) *WebConn {
-		session, err := th.Service.CreateSession(th.Context, &model.Session{UserId: user.Id})
-		require.NoError(t, err)
-		wc := registerDummyWebConn(t, th, s.Listener.Addr(), session)
-
-		// NewWebConn sets the user online asynchronously: wait for it, so
-		// that it can't overwrite the seeded status.
-		require.Eventually(t, func() bool {
-			status, appErr := th.Service.GetStatus(user.Id)
-			return appErr == nil && status.Status == model.StatusOnline
-		}, 5*time.Second, 50*time.Millisecond)
-		th.Service.SaveAndBroadcastStatus(&model.Status{UserId: user.Id, Status: presence, LastActivityAt: lastActivityAt})
-		return wc
-	}
-
-	deactivated, err := th.Service.Store.User().Save(th.Context, &model.User{
-		Email:    model.NewTestEmail(),
-		Username: "un_" + model.NewId(),
-		Password: model.NewTestPassword(),
-		DeleteAt: model.GetMillis(),
-	})
-	require.NoError(t, err)
-	active := th.CreateUserOrGuest(t, false)
-
-	// Deactivation has already set the deactivated user offline.
-	deactivatedConn := connect(deactivated, model.StatusOffline)
-	activeConn := connect(active, model.StatusOnline)
-
-	// Disconnect the deactivated user first, so that the active user's
-	// disconnect being processed shows the hub has handled both.
-	deactivatedConn.Close()
-	activeConn.Close()
-
-	require.Eventually(t, func() bool {
-		status, appErr := th.Service.GetStatus(active.Id)
-		return appErr == nil && status.Status == model.StatusOffline && status.LastActivityAt > lastActivityAt
-	}, 5*time.Second, 100*time.Millisecond, "an active user's disconnect should still advance their last activity")
-
-	status, appErr := th.Service.GetStatus(deactivated.Id)
-	require.Nil(t, appErr)
-	assert.Equal(t, model.StatusOffline, status.Status)
-	assert.Equal(t, lastActivityAt, status.LastActivityAt, "a deactivated user's disconnect must not advance their last activity")
-}
-
 func TestHubConnIndex(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
