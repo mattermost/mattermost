@@ -261,10 +261,27 @@ func main() {
 	require.NoError(t, os.WriteFile(filepath.Join(bundleDir, "plugin.json"), []byte(manifestJSON), 0644))
 
 	cmd := exec.Command("go", "build", "-o", execPath, filepath.Join(srcDir, "main.go"))
-	cmd.Dir = "/agent/repos/mattermost/server"
+	cmd.Dir = findServerModuleDir(t)
 	out, err := cmd.CombinedOutput()
 	require.NoError(t, err, "build synthetic db plugin: %s", string(out))
 	return pluginID, bundleDir
+}
+
+func findServerModuleDir(t *testing.T) string {
+	t.Helper()
+	_, file, _, ok := runtime.Caller(0)
+	require.True(t, ok, "resolve caller path")
+	dir := filepath.Dir(file)
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			t.Fatalf("could not locate server go.mod above %s", file)
+		}
+		dir = parent
+	}
 }
 
 func TestV1Supervisor_DBDriverAndNilGuardEndToEnd(t *testing.T) {
@@ -317,5 +334,97 @@ func TestV1Supervisor_DBDriverAndNilGuardEndToEnd(t *testing.T) {
 		require.Empty(t, body["db_err"])
 		require.Equal(t, "postgres://weave_owner:secret@db:5432/mm", body["dsn_result"])
 		require.Empty(t, body["leaked"])
+	})
+}
+
+func TestFindServerModuleDir(t *testing.T) {
+	dir := findServerModuleDir(t)
+	_, err := os.Stat(filepath.Join(dir, "go.mod"))
+	require.NoError(t, err)
+}
+
+func TestNewStableDBDriverFromFile_DBTiers(t *testing.T) {
+	registerStubSQLDriver()
+
+	dsnFile := filepath.Join(t.TempDir(), "primary.dsn")
+	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, "dsn-own-tables"))
+
+	t.Run("AcceptsOwnTablesTier", func(t *testing.T) {
+		drv, err := runner.NewStableDBDriverFromFile(stubSQLDriver, dsnFile, runner.DBTierOwnTables)
+		require.NoError(t, err)
+		defer func() { _ = drv.Close() }()
+		require.Equal(t, runner.DBTierOwnTables, drv.Tier())
+	})
+
+	t.Run("RejectsNoneTier", func(t *testing.T) {
+		_, err := runner.NewStableDBDriverFromFile(stubSQLDriver, dsnFile, runner.DBTierNone)
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "unsupported DB tier")
+	})
+}
+
+func writeDummyV1Bundle(t *testing.T, pluginID string) string {
+	t.Helper()
+	bundleDir := t.TempDir()
+	execRel := filepath.Join("server", "dist", "plugin-"+runtime.GOOS+"-"+runtime.GOARCH)
+	execPath := filepath.Join(bundleDir, execRel)
+	require.NoError(t, os.MkdirAll(filepath.Dir(execPath), 0755))
+	require.NoError(t, os.WriteFile(execPath, []byte("#!/bin/sh\n"), 0755))
+	manifestJSON := `{"id":"` + pluginID + `","name":"Dummy","version":"0.1.0","server":{"executables":{"` + runtime.GOOS + `-` + runtime.GOARCH + `":"` + filepath.ToSlash(execRel) + `"}}}`
+	require.NoError(t, os.WriteFile(filepath.Join(bundleDir, "plugin.json"), []byte(manifestJSON), 0644))
+	return bundleDir
+}
+
+func TestV1Supervisor_DBTierHandlingWithDSNFile(t *testing.T) {
+	registerStubSQLDriver()
+
+	dsnFile := filepath.Join(t.TempDir(), "primary.dsn")
+	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, "postgres://owner:secret@db:5432/mm"))
+
+	t.Run("ExplicitDBTierNoneFailsClosed", func(t *testing.T) {
+		pluginID := "com.mattermost.weave"
+		bundleDir := writeDummyV1Bundle(t, pluginID)
+		h := newV1TestHarness(t, pluginID, newFakeCoreAPI("https://mm.example.test", map[string]any{}))
+
+		_, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{
+			BundleDir:     bundleDir,
+			GatewayClient: h.gwClient,
+			DSNFile:       dsnFile,
+			DBTier:        runner.DBTierNone,
+			SQLDriverName: stubSQLDriver,
+		})
+		require.Error(t, err)
+		require.Contains(t, err.Error(), `DB tier "none"`)
+	})
+
+	t.Run("ImplicitDBTierNoneFailsClosed", func(t *testing.T) {
+		pluginID := "com.example.stateless"
+		bundleDir := writeDummyV1Bundle(t, pluginID)
+		h := newV1TestHarness(t, pluginID, newFakeCoreAPI("https://mm.example.test", map[string]any{}))
+
+		_, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{
+			BundleDir:     bundleDir,
+			GatewayClient: h.gwClient,
+			DSNFile:       dsnFile,
+			SQLDriverName: stubSQLDriver,
+		})
+		require.Error(t, err)
+		require.Contains(t, err.Error(), `DB tier "none"`)
+	})
+
+	t.Run("OwnTablesTierAccepted", func(t *testing.T) {
+		pluginID := "com.example.stateless"
+		bundleDir := writeDummyV1Bundle(t, pluginID)
+		h := newV1TestHarness(t, pluginID, newFakeCoreAPI("https://mm.example.test", map[string]any{}))
+
+		sup, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{
+			BundleDir:     bundleDir,
+			GatewayClient: h.gwClient,
+			DSNFile:       dsnFile,
+			DBTier:        runner.DBTierOwnTables,
+			SQLDriverName: stubSQLDriver,
+		})
+		require.NoError(t, err)
+		require.NoError(t, sup.Stop())
 	})
 }

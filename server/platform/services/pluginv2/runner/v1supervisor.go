@@ -46,7 +46,7 @@ type V1SupervisorConfig struct {
 	// opened via sdk.OpenStableDB inside plugin-runner and never exposed to the v1 child.
 	DSNFile string
 
-	// DBTier selects the Mode 2 DB tier ("dedicated" or "privileged"); defaults to V1PluginDBTier(pluginID).
+	// DBTier selects the Mode 2 DB tier ("own_tables", "dedicated", or "privileged"); defaults to V1PluginDBTier(pluginID).
 	DBTier string
 
 	// SQLDriverName overrides the database/sql driver name (defaults to "postgres").
@@ -116,8 +116,8 @@ func NewV1Supervisor(cfg V1SupervisorConfig) (*V1Supervisor, error) {
 		if tier == "" {
 			tier = V1PluginDBTier(bundleInfo.Manifest.Id)
 		}
-		if tier == DBTierNone {
-			tier = DBTierDedicated
+		if strings.EqualFold(tier, DBTierNone) {
+			return nil, fmt.Errorf("v1supervisor: plugin %q has DB tier %q but received a DSN file", bundleInfo.Manifest.Id, DBTierNone)
 		}
 		drv, err := NewStableDBDriverFromFile(cfg.SQLDriverName, cfg.DSNFile, tier)
 		if err != nil {

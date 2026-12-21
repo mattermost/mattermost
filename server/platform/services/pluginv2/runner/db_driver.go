@@ -21,6 +21,7 @@ import (
 
 const (
 	DBTierNone       = "none"
+	DBTierOwnTables  = "own_tables"
 	DBTierDedicated  = "dedicated"
 	DBTierPrivileged = "privileged"
 
@@ -45,7 +46,7 @@ func V1PluginDBTier(pluginID string) string {
 
 func isolationForTier(tier string) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(tier)) {
-	case DBTierDedicated:
+	case DBTierOwnTables, DBTierDedicated:
 		return "isolated", nil
 	case DBTierPrivileged:
 		return "shared", nil
