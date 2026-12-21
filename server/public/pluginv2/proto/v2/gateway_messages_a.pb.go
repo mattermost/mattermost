@@ -1945,13 +1945,20 @@ func (x *RecordPostDeliveryRequest) GetPluginIds() []string {
 }
 
 type SiteConfigResponse struct {
-	state                 protoimpl.MessageState `protogen:"open.v1"`
-	SiteUrl               string                 `protobuf:"bytes,1,opt,name=site_url,json=siteUrl,proto3" json:"site_url,omitempty"`
-	MaxFileSize           int64                  `protobuf:"varint,2,opt,name=max_file_size,json=maxFileSize,proto3" json:"max_file_size,omitempty"`
-	EnableFileAttachments bool                   `protobuf:"varint,3,opt,name=enable_file_attachments,json=enableFileAttachments,proto3" json:"enable_file_attachments,omitempty"`
-	ChimeraOauthProxyUrl  string                 `protobuf:"bytes,4,opt,name=chimera_oauth_proxy_url,json=chimeraOauthProxyUrl,proto3" json:"chimera_oauth_proxy_url,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	state                      protoimpl.MessageState `protogen:"open.v1"`
+	SiteUrl                    string                 `protobuf:"bytes,1,opt,name=site_url,json=siteUrl,proto3" json:"site_url,omitempty"`
+	MaxFileSize                int64                  `protobuf:"varint,2,opt,name=max_file_size,json=maxFileSize,proto3" json:"max_file_size,omitempty"`
+	EnableFileAttachments      bool                   `protobuf:"varint,3,opt,name=enable_file_attachments,json=enableFileAttachments,proto3" json:"enable_file_attachments,omitempty"`
+	ChimeraOauthProxyUrl       string                 `protobuf:"bytes,4,opt,name=chimera_oauth_proxy_url,json=chimeraOauthProxyUrl,proto3" json:"chimera_oauth_proxy_url,omitempty"`
+	SiteName                   string                 `protobuf:"bytes,5,opt,name=site_name,json=siteName,proto3" json:"site_name,omitempty"`
+	DefaultClientLocale        string                 `protobuf:"bytes,6,opt,name=default_client_locale,json=defaultClientLocale,proto3" json:"default_client_locale,omitempty"`
+	EnableCustomEmoji          bool                   `protobuf:"varint,7,opt,name=enable_custom_emoji,json=enableCustomEmoji,proto3" json:"enable_custom_emoji,omitempty"`
+	EnableLinkPreviews         bool                   `protobuf:"varint,8,opt,name=enable_link_previews,json=enableLinkPreviews,proto3" json:"enable_link_previews,omitempty"`
+	EnablePostUsernameOverride bool                   `protobuf:"varint,9,opt,name=enable_post_username_override,json=enablePostUsernameOverride,proto3" json:"enable_post_username_override,omitempty"`
+	EnablePostIconOverride     bool                   `protobuf:"varint,10,opt,name=enable_post_icon_override,json=enablePostIconOverride,proto3" json:"enable_post_icon_override,omitempty"`
+	EnableUserAccessTokens     bool                   `protobuf:"varint,11,opt,name=enable_user_access_tokens,json=enableUserAccessTokens,proto3" json:"enable_user_access_tokens,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *SiteConfigResponse) Reset() {
@@ -2010,6 +2017,55 @@ func (x *SiteConfigResponse) GetChimeraOauthProxyUrl() string {
 		return x.ChimeraOauthProxyUrl
 	}
 	return ""
+}
+
+func (x *SiteConfigResponse) GetSiteName() string {
+	if x != nil {
+		return x.SiteName
+	}
+	return ""
+}
+
+func (x *SiteConfigResponse) GetDefaultClientLocale() string {
+	if x != nil {
+		return x.DefaultClientLocale
+	}
+	return ""
+}
+
+func (x *SiteConfigResponse) GetEnableCustomEmoji() bool {
+	if x != nil {
+		return x.EnableCustomEmoji
+	}
+	return false
+}
+
+func (x *SiteConfigResponse) GetEnableLinkPreviews() bool {
+	if x != nil {
+		return x.EnableLinkPreviews
+	}
+	return false
+}
+
+func (x *SiteConfigResponse) GetEnablePostUsernameOverride() bool {
+	if x != nil {
+		return x.EnablePostUsernameOverride
+	}
+	return false
+}
+
+func (x *SiteConfigResponse) GetEnablePostIconOverride() bool {
+	if x != nil {
+		return x.EnablePostIconOverride
+	}
+	return false
+}
+
+func (x *SiteConfigResponse) GetEnableUserAccessTokens() bool {
+	if x != nil {
+		return x.EnableUserAccessTokens
+	}
+	return false
 }
 
 type UpdatePostRequest struct {
@@ -3370,12 +3426,20 @@ const file_gateway_messages_a_proto_rawDesc = "" +
 	"\x19RecordPostDeliveryRequest\x12\x17\n" +
 	"\apost_id\x18\x01 \x01(\tR\x06postId\x12\x1d\n" +
 	"\n" +
-	"plugin_ids\x18\x02 \x03(\tR\tpluginIds\"\xc2\x01\n" +
+	"plugin_ids\x18\x02 \x03(\tR\tpluginIds\"\xae\x04\n" +
 	"\x12SiteConfigResponse\x12\x19\n" +
 	"\bsite_url\x18\x01 \x01(\tR\asiteUrl\x12\"\n" +
 	"\rmax_file_size\x18\x02 \x01(\x03R\vmaxFileSize\x126\n" +
 	"\x17enable_file_attachments\x18\x03 \x01(\bR\x15enableFileAttachments\x125\n" +
-	"\x17chimera_oauth_proxy_url\x18\x04 \x01(\tR\x14chimeraOauthProxyUrl\"\xa3\x03\n" +
+	"\x17chimera_oauth_proxy_url\x18\x04 \x01(\tR\x14chimeraOauthProxyUrl\x12\x1b\n" +
+	"\tsite_name\x18\x05 \x01(\tR\bsiteName\x122\n" +
+	"\x15default_client_locale\x18\x06 \x01(\tR\x13defaultClientLocale\x12.\n" +
+	"\x13enable_custom_emoji\x18\a \x01(\bR\x11enableCustomEmoji\x120\n" +
+	"\x14enable_link_previews\x18\b \x01(\bR\x12enableLinkPreviews\x12A\n" +
+	"\x1denable_post_username_override\x18\t \x01(\bR\x1aenablePostUsernameOverride\x129\n" +
+	"\x19enable_post_icon_override\x18\n" +
+	" \x01(\bR\x16enablePostIconOverride\x129\n" +
+	"\x19enable_user_access_tokens\x18\v \x01(\bR\x16enableUserAccessTokens\"\xa3\x03\n" +
 	"\x11UpdatePostRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +

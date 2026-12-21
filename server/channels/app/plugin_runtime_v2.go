@@ -1427,9 +1427,13 @@ func (r *V2PluginRuntime) ExecuteCommand(ctx context.Context, pluginID string, p
 
 	sessionID := ""
 	requestID := ""
+	sourceIP := ""
+	userAgent := ""
 	if pctx != nil {
 		sessionID = pctx.SessionId
 		requestID = pctx.RequestId
+		sourceIP = pctx.IPAddress
+		userAgent = pctx.UserAgent
 	}
 	wireReq := sdk.ExecuteCommandRequest{
 		TeamID:     args.TeamId,
@@ -1438,6 +1442,11 @@ func (r *V2PluginRuntime) ExecuteCommand(ctx context.Context, pluginID string, p
 		Command:    args.Command,
 		RootID:     args.RootId,
 		SiteURL:    args.SiteURL,
+		TriggerID:  args.TriggerId,
+		SessionID:  sessionID,
+		RequestID:  requestID,
+		SourceIP:   sourceIP,
+		UserAgent:  userAgent,
 		ActorToken: r.mintActorToken(pluginID, args.UserId, sessionID, requestID),
 	}
 

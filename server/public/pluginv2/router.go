@@ -890,6 +890,11 @@ func executeCommandReqToProto(req *ExecuteCommandRequest) *pb.ExecuteCommandRequ
 		RootId:     req.RootID,
 		ParentId:   req.ParentID,
 		SiteUrl:    req.SiteURL,
+		TriggerId:  req.TriggerID,
+		SessionId:  req.SessionID,
+		RequestId:  req.RequestID,
+		SourceIp:   req.SourceIP,
+		UserAgent:  req.UserAgent,
 	}
 }
 
@@ -903,6 +908,11 @@ func executeCommandReqFromProto(req *pb.ExecuteCommandRequest) *ExecuteCommandRe
 		RootID:     req.GetRootId(),
 		ParentID:   req.GetParentId(),
 		SiteURL:    req.GetSiteUrl(),
+		TriggerID:  req.GetTriggerId(),
+		SessionID:  req.GetSessionId(),
+		RequestID:  req.GetRequestId(),
+		SourceIP:   req.GetSourceIp(),
+		UserAgent:  req.GetUserAgent(),
 	}
 }
 

@@ -206,6 +206,13 @@ message SiteConfigResponse {
   int64 max_file_size = 2;
   bool enable_file_attachments = 3;
   string chimera_oauth_proxy_url = 4;
+  string site_name = 5;
+  string default_client_locale = 6;
+  bool enable_custom_emoji = 7;
+  bool enable_link_previews = 8;
+  bool enable_post_username_override = 9;
+  bool enable_post_icon_override = 10;
+  bool enable_user_access_tokens = 11;
 }
 
 message UpdatePostRequest {

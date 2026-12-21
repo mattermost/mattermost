@@ -259,4 +259,35 @@ service CoreGatewayService {
   rpc DeletePropertyValue(DeletePropertyValueRequest) returns (EmptyResponse) {
     option (required_scope) = "properties:write";
   }
+
+  rpc GetPluginStatus(GetPluginStatusRequest) returns (PluginStatusResponse) {
+    option (required_scope) = "plugins:read";
+  }
+  rpc DisablePlugin(DisablePluginRequest) returns (EmptyResponse) {
+    option (required_scope) = "plugins:write";
+  }
+  rpc HasPermissionTo(HasPermissionToRequest) returns (PermissionResponse) {
+    option (required_scope) = "permissions:read";
+  }
+  rpc GetDiagnosticId(EmptyRequest) returns (DiagnosticIdResponse) {
+    option (required_scope) = "config:site";
+  }
+  rpc GetChannelStats(GetChannelStatsRequest) returns (ChannelStatsResponse) {
+    option (required_scope) = "channels:read";
+  }
+  rpc GetChannelByNameForTeamName(GetChannelByNameForTeamNameRequest) returns (ChannelResponse) {
+    option (required_scope) = "channels:read";
+  }
+  rpc GetChannelMembers(GetChannelMembersRequest) returns (ChannelMembersListResponse) {
+    option (required_scope) = "channels:read";
+  }
+  rpc GetUsers(GetUsersRequest) returns (UsersListResponse) {
+    option (required_scope) = "users:read";
+  }
+  rpc GetUsersInChannel(GetUsersInChannelRequest) returns (UsersListResponse) {
+    option (required_scope) = "users:read";
+  }
+  rpc DeleteEphemeralPost(DeleteEphemeralPostRequest) returns (EmptyResponse) {
+    option (required_scope) = "posts:write";
+  }
 }

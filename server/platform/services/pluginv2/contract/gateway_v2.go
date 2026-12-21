@@ -99,6 +99,16 @@ var RPCScopeTable = map[string]string{
 	"UpsertPropertyValue":          "properties:write",
 	"UpsertPropertyValues":         "properties:write",
 	"DeletePropertyValue":          "properties:write",
+	"GetPluginStatus":              "plugins:read",
+	"DisablePlugin":                "plugins:write",
+	"HasPermissionTo":              "permissions:read",
+	"GetDiagnosticId":              "config:site",
+	"GetChannelStats":              "channels:read",
+	"GetChannelByNameForTeamName":  "channels:read",
+	"GetChannelMembers":            "channels:read",
+	"GetUsers":                     "users:read",
+	"GetUsersInChannel":            "users:read",
+	"DeleteEphemeralPost":          "posts:write",
 }
 
 // SanitizedConfigDenyList lists Core secret config paths, derived from Config.Sanitize(),
