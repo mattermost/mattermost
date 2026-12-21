@@ -1070,7 +1070,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             renderedItem.previousPostId !== previousPostId
         ) {
             const childProps = {itemId, previousItemId, nextItemId, previousPostId};
-            renderedItem = {...childProps, children, element: createElement(children, childProps)};
+            renderedItem = {...childProps, children, element: children(childProps)};
         }
 
         renderedItems.set(itemId, renderedItem);

@@ -584,6 +584,25 @@ describe('DynamicVirtualizedList', () => {
 
             expect(renderedRows.map((row) => row.itemId).sort()).toEqual([...currentItemData].sort());
         });
+
+        test('keeps the state of the rows when the children function changes', () => {
+            const mounts: string[] = [];
+            const StatefulRow = ({itemId}: {itemId: string}) => {
+                React.useEffect(() => {
+                    mounts.push(itemId);
+                }, [itemId]);
+                return <div data-testid={itemId}>{itemId}</div>;
+            };
+            const {setProps} = renderList({children: ({itemId}) => <StatefulRow itemId={itemId}/>});
+            const mountedBefore = mounts.length;
+            const rowBefore = screen.getByTestId('item-0');
+
+            setProps({children: ({itemId}) => <StatefulRow itemId={itemId}/>});
+
+            expect(mountedBefore).toBeGreaterThan(0);
+            expect(mounts).toHaveLength(mountedBefore);
+            expect(screen.getByTestId('item-0')).toBe(rowBefore);
+        });
     });
 });
 
