@@ -526,6 +526,21 @@ func (s *Server) ServeMTLS(addr string, tlsProvider ServerTLSProvider) (string, 
 	return ln.Addr().String(), nil
 }
 
+// ServeListener starts the gRPC server on a caller-provided net.Listener (for example,
+// an in-memory bufconn.Listener used by sdk/testing).
+func (s *Server) ServeListener(ln net.Listener, extraOpts ...grpc.ServerOption) error {
+	if ln == nil {
+		return errors.New("sdk: listener must not be nil")
+	}
+	gs := s.buildGRPCServer(extraOpts...)
+	s.srvMu.Lock()
+	s.ln = ln
+	s.grpcSrv = gs
+	s.srvMu.Unlock()
+	go func() { _ = gs.Serve(ln) }()
+	return nil
+}
+
 func (s *Server) Close() error {
 	s.srvMu.Lock()
 	gs := s.grpcSrv
