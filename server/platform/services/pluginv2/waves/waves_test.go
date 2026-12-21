@@ -21,9 +21,9 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/clusterreg"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/dbprov"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/events"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/netpol"
-	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/outbox"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/transport"
 )
@@ -95,7 +95,7 @@ func TestPhaseD_Wave1IsolatedChecks(t *testing.T) {
 }
 
 // TestPhaseD_Wave2IsolatedChecks verifies Wave 2 (weave & boards-v2):
-//   - weave: /logout & another plugin's trigger collide; 200 dynamic commands; empty wildcard writes 0 outbox rows;
+//   - weave: /logout & another plugin's trigger collide; 200 dynamic commands; empty wildcard enqueues 0 events;
 //     IncrWithTTL holds MaxBlockingRunsPerUserPerMinute across 3 replicas on both PG fallback and Docker Redis
 //   - boards-v2: Channels.GetSchemeRoles authorized; killing all replicas fail-closes ONLY guarded channels
 func TestPhaseD_Wave2IsolatedChecks(t *testing.T) {
@@ -111,6 +111,18 @@ func TestPhaseD_Wave2IsolatedChecks(t *testing.T) {
 		}))
 	}
 
+	// Empty wildcard filter -> 0 best-effort event enqueues (zero DB writes).
+	evDisp := events.NewDispatcher(events.Config{
+		Deliver: func(_ context.Context, _ string, _ events.Event) error { return nil },
+	})
+	defer func() { _ = evDisp.Shutdown(context.Background()) }()
+	require.Zero(t, evDisp.Enqueue(events.Event{
+		ID:          "w2-empty",
+		EventType:   "post_created",
+		OrderingKey: "ch",
+		PayloadJSON: []byte(`{}`),
+	}, nil))
+
 	// weave: 3 replicas sharing MaxBlockingRunsPerUserPerMinute via IncrWithTTL on PG fallback AND Docker Redis.
 	db, err := sql.Open("postgres", testPGDSN)
 	require.NoError(t, err)
@@ -120,16 +132,6 @@ func TestPhaseD_Wave2IsolatedChecks(t *testing.T) {
 		require.NoError(t, contract.EnsurePGCounterTable(ctx, db))
 		pgCache := contract.NewLRUCacheService(100, 1024, db, nil)
 		rdCache := contract.NewRedisCacheService("127.0.0.1:6379", "mmwave2")
-
-		// Empty wildcard filter -> 0 outbox delivery rows.
-		ob := outbox.New(db, outbox.Config{WakeupMode: outbox.WakeupPoll})
-		require.NoError(t, ob.EnsureSchema(ctx))
-		tx, err := db.BeginTx(ctx, nil)
-		require.NoError(t, err)
-		n, err := ob.EnqueueTx(ctx, tx, outbox.Event{ID: "w2-empty", EventType: "post_created", OrderingKey: "ch", PayloadJSON: []byte(`{}`)}, nil)
-		require.NoError(t, err)
-		require.Zero(t, n)
-		require.NoError(t, tx.Commit())
 
 		// 3 replicas contending on MaxBlockingRunsPerUserPerMinute = 5.
 		key := "max_runs_" + time.Now().Format("150405.000000")
