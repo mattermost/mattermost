@@ -525,6 +525,23 @@ func (r *V2PluginRuntime) activateMode4RemoteV2(bundle *model.BundleInfo) (*mana
 		hookBaseURL: "https://" + eps[0],
 		httpProxy:   r.buildRemoteStreamingProxy(pluginID, entry.SAN, reloader, resolver),
 	}
+
+	// Verify the remote Mode 4 pod is actually reachable and ready before marking Running.
+	readyCtx, readyCancel := context.WithTimeout(context.Background(), hookPolicyFor("OnActivate").Timeout)
+	defer readyCancel()
+	readyReq, reqErr := http.NewRequestWithContext(readyCtx, http.MethodGet, r.pluginBaseURL(mp)+"/readyz", nil)
+	if reqErr != nil {
+		return nil, fmt.Errorf("pluginv2 mode4: build readyz request for %q: %w", pluginID, reqErr)
+	}
+	readyResp, doErr := client.Do(readyReq)
+	if doErr != nil {
+		return nil, fmt.Errorf("pluginv2 mode4: readyz probe failed for %q: %w", pluginID, doErr)
+	}
+	_ = readyResp.Body.Close()
+	if readyResp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("pluginv2 mode4: readyz returned HTTP %d for %q", readyResp.StatusCode, pluginID)
+	}
+
 	r.discoverV2Implemented(context.Background(), mp)
 	return mp, nil
 }
