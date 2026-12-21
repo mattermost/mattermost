@@ -10,6 +10,7 @@ import type {Post} from '@mattermost/types/posts';
 
 import {savePreferences} from 'mattermost-redux/actions/preferences';
 import {setThreadFollow} from 'mattermost-redux/actions/threads';
+import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getLicense, getConfig, isPostAttributesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getPost} from 'mattermost-redux/selectors/entities/posts';
@@ -63,9 +64,14 @@ type Props = {
     location?: ComponentProps<typeof DotMenu>['location'];
 };
 
-function makeMapStateToProps() {
+export function makeMapStateToProps() {
     const getThreadOrSynthetic = makeGetThreadOrSynthetic();
     const getPostAttributeFields = makeGetPostAttributeFields();
+    const getTeamUrl = createSelector(
+        'getTeamUrl',
+        (state: GlobalState, teamName: string | undefined) => teamName,
+        (teamName) => `${getSiteURL()}/${teamName}`,
+    );
 
     return function mapStateToProps(state: GlobalState, ownProps: Props) {
         const {post} = ownProps;
@@ -76,7 +82,7 @@ function makeMapStateToProps() {
         const channel = getChannel(state, post.channel_id);
         const currentTeam = getCurrentTeam(state);
         const team = channel ? getTeam(state, channel.team_id) : undefined;
-        const teamUrl = `${getSiteURL()}/${team?.name || currentTeam?.name}`;
+        const teamUrl = getTeamUrl(state, team?.name || currentTeam?.name);
         const isMilitaryTime = getBool(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.USE_MILITARY_TIME, false);
 
         const systemMessage = isSystemMessage(post);

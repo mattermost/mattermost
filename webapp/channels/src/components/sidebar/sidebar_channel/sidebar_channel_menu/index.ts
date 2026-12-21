@@ -8,6 +8,7 @@ import type {Channel} from '@mattermost/types/channels';
 
 import {favoriteChannel, unfavoriteChannel, readMultipleChannels} from 'mattermost-redux/actions/channels';
 import Permissions from 'mattermost-redux/constants/permissions';
+import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {isFavoriteChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getMyChannelMemberships, getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
@@ -32,25 +33,33 @@ export type OwnProps = {
     onMenuToggle: (open: boolean) => void;
 };
 
-function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
-    const member = getMyChannelMemberships(state)[ownProps.channel.id];
-    const currentTeam = getCurrentTeam(state);
+export function makeMapStateToProps() {
+    const getChannelLink = createSelector(
+        'getChannelLink',
+        (state: GlobalState, channelLink: string) => channelLink,
+        (channelLink) => `${getSiteURL()}${channelLink}`,
+    );
 
-    let managePublicChannelMembers = false;
-    let managePrivateChannelMembers = false;
+    return function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
+        const member = getMyChannelMemberships(state)[ownProps.channel.id];
+        const currentTeam = getCurrentTeam(state);
 
-    if (currentTeam) {
-        managePublicChannelMembers = haveIChannelPermission(state, currentTeam.id, ownProps.channel.id, Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS);
-        managePrivateChannelMembers = haveIChannelPermission(state, currentTeam.id, ownProps.channel.id, Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS);
-    }
+        let managePublicChannelMembers = false;
+        let managePrivateChannelMembers = false;
 
-    return {
-        currentUserId: getCurrentUserId(state),
-        isFavorite: isFavoriteChannel(state, ownProps.channel.id),
-        isMuted: isChannelMuted(member),
-        channelLink: `${getSiteURL()}${ownProps.channelLink}`,
-        managePublicChannelMembers,
-        managePrivateChannelMembers,
+        if (currentTeam) {
+            managePublicChannelMembers = haveIChannelPermission(state, currentTeam.id, ownProps.channel.id, Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS);
+            managePrivateChannelMembers = haveIChannelPermission(state, currentTeam.id, ownProps.channel.id, Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS);
+        }
+
+        return {
+            currentUserId: getCurrentUserId(state),
+            isFavorite: isFavoriteChannel(state, ownProps.channel.id),
+            isMuted: isChannelMuted(member),
+            channelLink: getChannelLink(state, ownProps.channelLink),
+            managePublicChannelMembers,
+            managePrivateChannelMembers,
+        };
     };
 }
 
@@ -64,7 +73,7 @@ const mapDispatchToProps = {
     openModal,
 };
 
-const connector = connect(mapStateToProps, mapDispatchToProps);
+const connector = connect(makeMapStateToProps, mapDispatchToProps);
 
 export type PropsFromRedux = ConnectedProps<typeof connector>;
 
