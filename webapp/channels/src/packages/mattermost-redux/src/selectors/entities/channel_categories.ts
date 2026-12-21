@@ -240,7 +240,21 @@ export function makeFilterManuallyClosedDMs(): (state: GlobalState, channels: Ch
     );
 }
 
+const collatorsByLocale = new Map<string, Intl.Collator>();
+
+// localeCompare with a locale or options builds a new ICU collator on every call, which is slow in hot sorts.
+function getNumericCollator(locale: string) {
+    let collator = collatorsByLocale.get(locale);
+    if (!collator) {
+        collator = new Intl.Collator(locale, {numeric: true});
+        collatorsByLocale.set(locale, collator);
+    }
+    return collator;
+}
+
 export function makeCompareChannels(getDisplayName: (channel: Channel) => string, locale: string, myMembers: RelationOneToOne<Channel, ChannelMembership>) {
+    const collator = getNumericCollator(locale);
+
     return (a: Channel, b: Channel) => {
         // Sort muted channels last
         const aMuted = isChannelMuted(myMembers[a.id]);
@@ -253,7 +267,7 @@ export function makeCompareChannels(getDisplayName: (channel: Channel) => string
         }
 
         // And then sort alphabetically
-        return getDisplayName(a).localeCompare(getDisplayName(b), locale, {numeric: true});
+        return collator.compare(getDisplayName(a), getDisplayName(b));
     };
 }
 
@@ -314,7 +328,7 @@ export function makeSortChannelsByNameWithDMs(): (state: GlobalState, channels: 
                         userDisplayNames.push(displayUsername(user, teammateNameDisplay, false));
                     }
 
-                    displayName = userDisplayNames.sort((a, b) => a.localeCompare(b, locale, {numeric: true})).join(', ');
+                    displayName = userDisplayNames.sort(getNumericCollator(locale).compare).join(', ');
                 } else {
                     displayName = channel.display_name;
                 }
@@ -554,7 +568,7 @@ export function makeGetSidebarCategoryNamesForTeam(): (state: GlobalState, teamI
                 filter((c) => c.type === CategoryTypes.CUSTOM || c.type === CategoryTypes.MANAGED).
                 map((c) => c.display_name);
             const unique = [...new Set(names)];
-            unique.sort((a, b) => a.localeCompare(b, locale, {numeric: true}));
+            unique.sort(getNumericCollator(locale).compare);
             return unique;
         },
     );
