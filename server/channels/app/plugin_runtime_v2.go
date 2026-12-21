@@ -451,15 +451,30 @@ func (r *V2PluginRuntime) SetHookTimeoutOverride(pluginID string, d time.Duratio
 	}
 }
 
+func resolveMode3ExecPaths(bundlePath, execRel string) (string, string, error) {
+	bundleDir, err := filepath.Abs(bundlePath)
+	if err != nil {
+		return "", "", fmt.Errorf("pluginv2 mode3: resolve bundle dir %q: %w", bundlePath, err)
+	}
+	execPath, err := filepath.Abs(filepath.Join(bundleDir, filepath.Clean(execRel)))
+	if err != nil {
+		return "", "", fmt.Errorf("pluginv2 mode3: resolve executable %q: %w", execRel, err)
+	}
+	if !strings.HasPrefix(execPath, filepath.Clean(bundleDir)+string(os.PathSeparator)) {
+		return "", "", fmt.Errorf("pluginv2 mode3: executable path %q escapes bundle dir", execRel)
+	}
+	return bundleDir, execPath, nil
+}
+
 func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*managedV2Plugin, error) {
 	pluginID := bundle.Manifest.Id
 	execRel := bundle.Manifest.GetExecutableForRuntime(runtime.GOOS, runtime.GOARCH)
 	if execRel == "" {
 		return nil, fmt.Errorf("pluginv2 mode3: manifest %q has no executable for %s-%s", pluginID, runtime.GOOS, runtime.GOARCH)
 	}
-	execPath := filepath.Join(bundle.Path, filepath.Clean(execRel))
-	if !strings.HasPrefix(execPath, filepath.Clean(bundle.Path)+string(os.PathSeparator)) {
-		return nil, fmt.Errorf("pluginv2 mode3: executable path %q escapes bundle dir", execRel)
+	bundleDir, execPath, err := resolveMode3ExecPaths(bundle.Path, execRel)
+	if err != nil {
+		return nil, err
 	}
 
 	runDir, err := r.ensureRunDir()
@@ -525,7 +540,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 	_ = authW.Close()
 
 	cmd := exec.Command(execPath)
-	cmd.Dir = bundle.Path
+	cmd.Dir = bundleDir
 	cmd.ExtraFiles = []*os.File{authR} // Inherited by child as fd 3 (MM_PLUGIN_AUTH_FD=3).
 	cmd.Env = sdk.BuildMode3ChildEnv(os.Environ(), map[string]string{
 		"MM_PLUGIN_ID":             pluginID,
