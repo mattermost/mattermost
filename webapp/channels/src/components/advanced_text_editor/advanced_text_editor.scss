@@ -449,16 +449,16 @@
 
 @keyframes stop-generating-pulse {
     0% {
-        background: rgba(var(--center-channel-color-rgb), 0.04);
+        background: color-mix(in srgb, var(--button-bg) 4%, transparent);
     }
 
     40%,
     55% {
-        background: rgba(var(--center-channel-color-rgb), 0.12);
+        background: color-mix(in srgb, var(--button-bg) 12%, transparent);
     }
 
     95%,
     100% {
-        background: rgba(var(--center-channel-color-rgb), 0.04);
+        background: color-mix(in srgb, var(--button-bg) 4%, transparent);
     }
 }
