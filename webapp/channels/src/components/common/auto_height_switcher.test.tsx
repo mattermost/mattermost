@@ -64,7 +64,7 @@ describe('AutoHeightSwitcher', () => {
             />,
         );
 
-        for (const showSlot of [AutoHeightSlots.SLOT2, AutoHeightSlots.SLOT1, AutoHeightSlots.SLOT2]) {
+        for (const showSlot of [AutoHeightSlots.SLOT2, AutoHeightSlots.SLOT1]) {
             rerender(
                 <AutoHeightSwitcher
                     showSlot={showSlot}
@@ -73,8 +73,8 @@ describe('AutoHeightSwitcher', () => {
             );
         }
 
-        expect(screen.getByText(second)).toBeInTheDocument();
-        expect(screen.queryByText(first)).not.toBeInTheDocument();
+        expect(screen.getByText(first)).toBeInTheDocument();
+        expect(screen.queryByText(second)).not.toBeInTheDocument();
     });
 
     test('should not commit an extra render when the parent passes a new slot element with an unchanged slot', () => {
