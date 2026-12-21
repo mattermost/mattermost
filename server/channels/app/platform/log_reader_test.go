@@ -404,13 +404,14 @@ func dateToTestLogFile(start time.Time, count int) []string {
 func referenceFilteredLogs(rctx request.CTX, all []string, perPage int, filter *model.LogFilter) []string {
 	search := newLogSearch(filter)
 	fields := newLogFields(filter)
+	dates := newLogDateRange(filter)
 
 	var lines []string
 	for i := len(all) - 1; i >= 0 && len(lines) < perPage; i-- {
 		filtered := isLogFilteredByContent(search, fields, []byte(all[i]))
 		var entry *model.LogEntry
 		if err := json.Unmarshal([]byte(all[i]), &entry); err == nil && entry != nil {
-			filtered = filtered || isLogFilteredByLevel(filter, entry) || isLogFilteredByDate(rctx, filter, entry)
+			filtered = filtered || isLogFilteredByLevel(filter, entry) || dates.excludes(entry)
 		}
 		if !filtered {
 			lines = append(lines, all[i])

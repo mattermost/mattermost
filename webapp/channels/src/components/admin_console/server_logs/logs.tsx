@@ -20,11 +20,11 @@ import AdminPanel from 'components/widgets/admin_console/admin_panel';
 import LogFormatMenu from './log_format_menu';
 import LogList, {loadPrefs} from './log_list';
 import PlainLogList from './plain_log_list';
-import type {CustomTimeRange, LogObjectWithAdditionalInfo, PluginOption, ScanLimitedLogNode, TimeRange} from './types';
+import type {CustomTimeRange, LogDownload, LogObjectWithAdditionalInfo, PluginOption, ScanLimitedLogNode, TimeRange} from './types';
 import {parseUrlFilters, withUrlFilters} from './url_filters';
 import useAccumulated from './use_accumulated';
 import useLogPolling from './use_log_polling';
-import {LEVEL_GROUPS, PLUGIN_ID_FIELD, groupLevels, presetStartMs} from './utils';
+import {PLUGIN_ID_FIELD, enabledServerLevels, logDownloadUrl, timeRangeBounds} from './utils';
 
 import './logs.scss';
 
@@ -85,6 +85,18 @@ function formatFilterDate(date: Date): string {
     return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}.${pad(date.getUTCMilliseconds(), 3)} +00:00`;
 }
 
+// The view's filters as the server reads them, for both the logs query and the download, so a
+// filter added to one can't be missed by the other
+function viewLogFilter(enabledLevels: Set<string>, from: number | null, to: number | null, search: string, selectedPlugins: string[]) {
+    return {
+        logLevels: enabledServerLevels(enabledLevels),
+        dateFrom: from === null ? '' : formatFilterDate(new Date(from)),
+        dateTo: to === null ? '' : formatFilterDate(new Date(to)),
+        search,
+        fields: selectedPlugins.length ? {[PLUGIN_ID_FIELD]: selectedPlugins} : undefined,
+    };
+}
+
 // A poll asks for everything logged since the previous fetch started, reaching back this much further
 // for a browser clock ahead of the servers' and for entries flushed late. The repeats are dropped when merged
 const POLL_OVERLAP_MS = 30000;
@@ -126,6 +138,7 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
     const [urlFilters] = useState(() => parseUrlFilters(history.location.search, PRESET_MINUTES));
     const [isPlainLogs, setIsPlainLogs] = useState(() => getInitialFormat(configIsPlainLogs, Object.keys(urlFilters).length > 0));
     const [loading, setLoading] = useState(true);
+    const [allNodesLoaded, setAllNodesLoaded] = useState(false);
     const [search, setSearch] = useState(urlFilters.search ?? '');
     const [initialPrefs] = useState(loadPrefs);
     const [enabledLevels, setEnabledLevels] = useState(() => urlFilters.enabledLevels ?? new Set(initialPrefs.enabledLevels));
@@ -247,15 +260,7 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
             signal = reloadAbortRef.current.signal;
         }
 
-        // A preset has no end, so the server ends the range at its own clock rather than the browser's
-        let rangeStart: number | null = null;
-        let rangeEnd: number | null = null;
-        if (typeof timeRange === 'number') {
-            rangeStart = presetStartMs(timeRange);
-        } else if (timeRange) {
-            rangeStart = timeRange.from;
-            rangeEnd = timeRange.to;
-        }
+        const {start: rangeStart, end: rangeEnd} = timeRangeBounds(timeRange);
         setTimeRangeStart(rangeStart);
 
         const fetchLogs = async () => {
@@ -267,8 +272,6 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
                 await actions.getPlainLogs(plainPage, PLAIN_LOGS_PER_PAGE);
                 return;
             }
-            const allLevels = LEVEL_GROUPS.every((group) => enabledLevels.has(group));
-            const logLevels = allLevels ? [] : LEVEL_GROUPS.filter((group) => enabledLevels.has(group)).flatMap(groupLevels);
 
             // A full reload covers the whole range, a poll only what's been logged since the last fetch
             if (!silent) {
@@ -279,15 +282,14 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
 
             const query = {
                 serverNames: selectedNode ? [selectedNode] : ALL_SERVER_NAMES,
-                logLevels,
-                dateFrom: since === null ? '' : formatFilterDate(new Date(since)),
-                dateTo: rangeEnd === null ? '' : formatFilterDate(new Date(rangeEnd)),
-                search,
-                fields: selectedPlugins.length ? {[PLUGIN_ID_FIELD]: selectedPlugins} : undefined,
+                ...viewLogFilter(enabledLevels, since, rangeEnd, search, selectedPlugins),
             };
             const result = await (silent ? actions.getNewLogs(query) : actions.getLogs(query, signal));
             if (!result?.error) {
                 lastFetchStartRef.current = startedAt;
+                if (!selectedNode) {
+                    setAllNodesLoaded(true);
+                }
             }
         };
 
@@ -317,6 +319,30 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
         enabled: liveTailEnabled && !isPlainLogs,
         intervalMs: pollInterval,
     });
+
+    // Each node of a cluster has its own log file, so one has to be picked to download.
+    // On a single server, every entry comes from the node that handles the download
+    const isCluster = nodes.length >= 2;
+
+    // Until a response for all nodes lists them, there's no telling a single server from a cluster.
+    // A selected node can be downloaded once a response lists it: one left in a link or the saved
+    // prefs may no longer exist
+    const nodesPending = selectedNode ? !knownNodes.includes(selectedNode) : !allNodesLoaded;
+    const canDownload = !nodesPending && !(isCluster && !selectedNode);
+
+    // The server applies the view's filters to the whole log file, so the download has every
+    // matching entry, not only those loaded here
+    const {start, end} = timeRangeBounds(timeRange);
+
+    // A preset's start moves on with every fetch, so the download covers what's shown
+    const from = typeof timeRange === 'number' ? timeRangeStart ?? start : start;
+    const filter = viewLogFilter(enabledLevels, from, end, search, selectedPlugins);
+    const download: LogDownload = {
+        url: canDownload ? logDownloadUrl(Client4.getUrl(), {node: selectedNode, ...filter}) : null,
+        filtered: Boolean(filter.logLevels.length || filter.dateFrom || filter.dateTo || filter.search || filter.fields),
+        node: selectedNode || undefined,
+        nodesPending,
+    };
 
     const onLogFormatChange = useCallback((plain: boolean) => {
         setIsPlainLogs(plain);
@@ -376,7 +402,7 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
             selectedPlugins={selectedPlugins}
             onSelectedPluginsChange={changeSelectedPlugins}
             onReload={handleReload}
-            downloadUrl={Client4.getUrl() + '/api/v4/logs/download'}
+            download={download}
             liveTailEnabled={liveTailEnabled}
             onToggleLiveTail={() => setLiveTailEnabled(!liveTailEnabled)}
             pollInterval={pollInterval}

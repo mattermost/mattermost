@@ -66,6 +66,9 @@ func (c *captureClusterMock) GetClusterStats(rctx request.CTX) ([]*model.Cluster
 func (c *captureClusterMock) QueryLogs(rctx request.CTX, page, perPage int, logFilter *model.LogFilter) (map[string]einterfaces.NodeLogs, *model.AppError) {
 	return nil, nil
 }
+func (c *captureClusterMock) UploadLogFile(rctx request.CTX, nodeName, uploadID string, logFilter *model.LogFilter) *model.AppError {
+	return nil
+}
 func (c *captureClusterMock) GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) (map[string][]model.FileData, error) {
 	return nil, nil
 }

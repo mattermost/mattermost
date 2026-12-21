@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {readFile} from 'node:fs/promises';
+
 import type {Client4} from '@mattermost/client';
 
 import {expect, test} from '@mattermost/playwright-lib';
@@ -69,6 +71,71 @@ test.describe('System Console - Reporting - Server Logs', () => {
 
             // * Verify the other entries come back
             await expect(serverLogs.rows).not.toHaveCount(1);
+        },
+    );
+
+    /**
+     * @objective Verify Download gives every entry of the log file that matches the filters, as the
+     * lines are written in the file, and says the download is filtered.
+     */
+    test(
+        'downloads the entries of the log file that match the filters',
+        {tag: ['@system_console', '@server_logs']},
+        async ({pw}) => {
+            const {adminUser, adminClient} = await pw.initSetup();
+            const marker = `pw-download-${pw.random.id()}`;
+
+            // # Write two uniquely identifiable entries to the server log
+            await writeServerLogEntry(adminClient, `${marker} first`);
+            await writeServerLogEntry(adminClient, `${marker} second`);
+
+            // # Log in as admin and go to the server logs page
+            const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+            await systemConsolePage.gotoServerLogs();
+            const serverLogs = systemConsolePage.serverLogs;
+            await serverLogs.toBeVisible();
+
+            // * Verify the entries reach the page
+            await expect(async () => {
+                await serverLogs.reloadButton.click();
+                await expect(serverLogs.row(`${marker} second`)).toBeVisible({timeout: 2000});
+            }).toPass({timeout: 30000});
+
+            // # On a cluster, pick a node that logged an entry, as only one node's log downloads
+            if (await serverLogs.nodeMenuButton.isVisible()) {
+                const node = await serverLogs.nodeName(serverLogs.row(`${marker} second`)).innerText();
+                await serverLogs.selectNode(node);
+            }
+
+            // * Verify the button downloads the complete log file while nothing is filtered
+            await expect(serverLogs.downloadButton).toHaveText('Download log file');
+
+            // # Search for the entries
+            await serverLogs.search(marker);
+            await expect(serverLogs.row(`${marker} second`)).toBeVisible();
+
+            // Behind a load balancer, the first entry may have been logged by another node
+            const expected = [`${marker} first`, `${marker} second`];
+            if ((await serverLogs.row(expected[0]).count()) === 0) {
+                expected.shift();
+            }
+            await expect(serverLogs.rows).toHaveCount(expected.length);
+
+            // * Verify the button says the download is filtered
+            await expect(serverLogs.downloadButton).toHaveText('Download filtered log');
+
+            // # Download
+            const download = await serverLogs.download();
+
+            // * Verify the file is named as filtered and holds the matching lines, in the order they were logged
+            expect(download.suggestedFilename()).toMatch(/^mattermost_filtered_(.+_)?\d{8}T\d{6}Z\.log$/);
+            const lines = (await readFile(await download.path(), 'utf8')).split('\n').filter((line) => line !== '');
+            expect(lines.map((line) => JSON.parse(line).msg)).toEqual(
+                expected.map((msg) => expect.stringContaining(msg)),
+            );
+            for (const line of lines) {
+                expect(JSON.parse(line).level).toBe('error');
+            }
         },
     );
 

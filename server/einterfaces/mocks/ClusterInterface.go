@@ -366,6 +366,26 @@ func (_m *ClusterInterface) StopInterNodeCommunication() {
 	_m.Called()
 }
 
+// UploadLogFile provides a mock function with given fields: rctx, nodeName, uploadID, logFilter
+func (_m *ClusterInterface) UploadLogFile(rctx request.CTX, nodeName string, uploadID string, logFilter *model.LogFilter) *model.AppError {
+	ret := _m.Called(rctx, nodeName, uploadID, logFilter)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UploadLogFile")
+	}
+
+	var r0 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string, *model.LogFilter) *model.AppError); ok {
+		r0 = rf(rctx, nodeName, uploadID, logFilter)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AppError)
+		}
+	}
+
+	return r0
+}
+
 // WebConnCountForUser provides a mock function with given fields: userID
 func (_m *ClusterInterface) WebConnCountForUser(userID string) (int, *model.AppError) {
 	ret := _m.Called(userID)

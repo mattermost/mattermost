@@ -4,8 +4,46 @@
         - logs
       summary: Download system logs
       description: >
-        Downloads the system logs as a text file.
+        Downloads a node's `mattermost.log` as a text file. With any filter parameter, only
+        the matching lines are downloaded, as they are in the file. The filters work as in
+        `POST /api/v4/logs/query`, but the whole file is searched. Lines that aren't JSON
+        are kept only when `search` is the sole filter.
+
+        ##### Permissions
+
+        Must have `get_logs` permission.
       operationId: DownloadSystemLogs
+      parameters:
+        - name: server_name
+          in: query
+          description: The node to download from. Defaults to the node handling the request.
+          schema:
+            type: string
+        - name: log_levels
+          in: query
+          description: Comma-separated log levels, such as `error,warn`.
+          schema:
+            type: string
+        - name: date_from
+          in: query
+          description: Earliest entry time, in the format `2006-01-02 15:04:05.999 -07:00`.
+          schema:
+            type: string
+        - name: date_to
+          in: query
+          description: Latest entry time, in the format `2006-01-02 15:04:05.999 -07:00`.
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: Case-insensitive search term.
+          schema:
+            type: string
+        - name: fields
+          in: query
+          description: 'JSON object of fields and accepted values, such as `{"plugin_id":["com.mattermost.calls"]}`.'
+          schema:
+            type: string
       responses:
         "200":
           description: System logs downloaded successfully.
@@ -14,5 +52,13 @@
               schema:
                 type: string
                 format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalServerError"

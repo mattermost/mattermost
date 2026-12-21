@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Locator} from '@playwright/test';
+import type {Download, Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
 /**
@@ -37,6 +37,7 @@ export default class ServerLogs {
     readonly list: Locator;
     readonly rows: Locator;
     readonly reloadButton: Locator;
+    readonly downloadButton: Locator;
     readonly footerInfo: Locator;
     readonly newEntriesButton: Locator;
 
@@ -62,6 +63,7 @@ export default class ServerLogs {
         this.list = container.getByRole('list', {name: 'Server log entries'});
         this.rows = this.list.getByRole('listitem');
         this.reloadButton = container.getByRole('button', {name: 'Reload'});
+        this.downloadButton = container.getByRole('link', {name: /^Download (log file|filtered log)$/});
         this.footerInfo = container.locator('.LogViewer__footer-info');
         this.newEntriesButton = container.getByRole('button', {name: /new entr(y|ies)$/});
 
@@ -82,6 +84,13 @@ export default class ServerLogs {
     }
 
     /**
+     * The node column of a row, shown on a cluster.
+     */
+    nodeName(row: Locator): Locator {
+        return row.locator('.LogRow__node');
+    }
+
+    /**
      * The level badge of a row. It shows the entry's own level, e.g. 'Error' or 'fatal', and
      * has no role or label to locate it by.
      */
@@ -91,6 +100,22 @@ export default class ServerLogs {
 
     async search(term: string) {
         await this.searchInput.fill(term);
+    }
+
+    /**
+     * Click Download and wait for the file. The link opens a new tab, which starts the download.
+     */
+    async download(): Promise<Download> {
+        const page = this.page();
+        const download = Promise.race([
+            page.waitForEvent('download'),
+            page
+                .context()
+                .waitForEvent('page')
+                .then((popup) => popup.waitForEvent('download')),
+        ]);
+        await this.downloadButton.click();
+        return download;
     }
 
     /**
