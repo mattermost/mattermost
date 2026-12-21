@@ -40,9 +40,13 @@ func TestStableDBDedupeAndPoolDrainUnderTightConnLimit(t *testing.T) {
 	// Provision paired roles with a tight connection limit (4) to catch any leaked *sql.DB pool immediately.
 	const tightConnLimit = 4
 	var owner, loginA, loginB string
+	leakVerifierA, err := dbprov.SCRAMSHA256Verifier("leak_pass_a")
+	require.NoError(t, err)
+	leakVerifierB, err := dbprov.SCRAMSHA256Verifier("leak_pass_b")
+	require.NoError(t, err)
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('sdk_leak_reg', $1, true, NULL, 30000, false)`, tightConnLimit).Scan(&owner))
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_leak_reg', 'a', 'leak_pass_a', $1)`, tightConnLimit).Scan(&loginA))
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_leak_reg', 'b', 'leak_pass_b', $1)`, tightConnLimit).Scan(&loginB))
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_leak_reg', 'a', $1, $2)`, leakVerifierA, tightConnLimit).Scan(&loginA))
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_leak_reg', 'b', $1, $2)`, leakVerifierB, tightConnLimit).Scan(&loginB))
 
 	dsnA := "postgres://" + loginA + ":leak_pass_a@127.0.0.1:5432/mattermost_test?sslmode=disable"
 	dsnB := "postgres://" + loginB + ":leak_pass_b@127.0.0.1:5432/mattermost_test?sslmode=disable"

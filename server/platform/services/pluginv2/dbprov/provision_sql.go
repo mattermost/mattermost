@@ -167,10 +167,10 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION mm_provision.plugin_set_login(
-    p_slug       text,
-    p_slot       text,
-    p_password   text,
-    p_conn_limit int DEFAULT 8
+    p_slug           text,
+    p_slot           text,
+    p_scram_verifier text,
+    p_conn_limit     int DEFAULT 8
 ) RETURNS text
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -193,6 +193,10 @@ BEGIN
     IF p_slot NOT IN ('a', 'b') THEN
         RAISE EXCEPTION 'invalid slot: % (must be a or b)', p_slot;
     END IF;
+    IF p_scram_verifier IS NULL OR p_scram_verifier !~ '^SCRAM-SHA-256\$[0-9]{4,7}:[A-Za-z0-9+/]+={0,2}\$[A-Za-z0-9+/]{43}=:[A-Za-z0-9+/]{43}=$' THEN
+        RAISE EXCEPTION 'mm_provision: password must be a SCRAM-SHA-256 verifier'
+            USING ERRCODE = 'invalid_parameter_value';
+    END IF;
 
     SELECT namespace, max_conn_limit INTO v_ns, v_max_conn FROM mm_provision.settings WHERE id = 1;
     IF p_conn_limit < 1 OR p_conn_limit > v_max_conn THEN
@@ -207,9 +211,9 @@ BEGIN
     END IF;
 
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = v_login) THEN
-        EXECUTE format('CREATE ROLE %I LOGIN PASSWORD %L CONNECTION LIMIT %s', v_login, p_password, p_conn_limit);
+        EXECUTE format('CREATE ROLE %I LOGIN PASSWORD %L CONNECTION LIMIT %s', v_login, p_scram_verifier, p_conn_limit);
     ELSE
-        EXECUTE format('ALTER ROLE %I LOGIN PASSWORD %L CONNECTION LIMIT %s', v_login, p_password, p_conn_limit);
+        EXECUTE format('ALTER ROLE %I LOGIN PASSWORD %L CONNECTION LIMIT %s', v_login, p_scram_verifier, p_conn_limit);
     END IF;
 
     EXECUTE format('GRANT mm_plugins TO %I', v_login);

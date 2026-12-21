@@ -250,8 +250,10 @@ func TestPhaseD_Wave3AndWave4IsolatedChecks(t *testing.T) {
 
 		// Provision legal-hold test role with short 100ms statement_timeout to prove role default cancels slow queries.
 		var owner, loginA string
+		lhVerifier, err := dbprov.SCRAMSHA256Verifier("lh_pass_a")
+		require.NoError(t, err)
 		require.NoError(t, db.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('lh_w4', 4, false, 'mm_cv1', 100, true)`).Scan(&owner))
-		require.NoError(t, db.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('lh_w4', 'a', 'lh_pass_a', 4)`).Scan(&loginA))
+		require.NoError(t, db.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('lh_w4', 'a', $1, 4)`, lhVerifier).Scan(&loginA))
 		lhDSN := fmt.Sprintf("postgres://%s:lh_pass_a@127.0.0.1:5432/mattermost_test?sslmode=disable", loginA)
 		require.NoError(t, dbprov.AdoptLoginRole(ctx, lhDSN, owner))
 

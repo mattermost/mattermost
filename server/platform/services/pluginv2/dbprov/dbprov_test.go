@@ -7,10 +7,11 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"regexp"
 	"testing"
 	"time"
 
-	_ "github.com/lib/pq"
+	"github.com/lib/pq"
 	"github.com/stretchr/testify/require"
 )
 
@@ -68,10 +69,15 @@ func TestGC4_GatekeeperOwnershipRotationBoundariesAndCutover(t *testing.T) {
 	require.Equal(t, "mm_p_lh_c4_owner", lhOwner)
 
 	// Set up paired login roles _a and _b for weave_c4, then run S3 Adopt before pooling.
-	var loginA, loginB string
-	err = adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('weave_c4', 'a', 'pass_a_12345', 8)`).Scan(&loginA)
+	scramA, err := SCRAMSHA256Verifier("pass_a_12345")
 	require.NoError(t, err)
-	err = adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('weave_c4', 'b', 'pass_b_12345', 8)`).Scan(&loginB)
+	scramB, err := SCRAMSHA256Verifier("pass_b_12345")
+	require.NoError(t, err)
+
+	var loginA, loginB string
+	err = adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('weave_c4', 'a', $1, 8)`, scramA).Scan(&loginA)
+	require.NoError(t, err)
+	err = adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('weave_c4', 'b', $1, 8)`, scramB).Scan(&loginB)
 	require.NoError(t, err)
 
 	dsnA := fmt.Sprintf("postgres://%s:pass_a_12345@127.0.0.1:5432/mattermost_test?sslmode=disable", loginA)
@@ -193,4 +199,44 @@ func TestGC4_GatekeeperOwnershipRotationBoundariesAndCutover(t *testing.T) {
 	defer nonSuperDB.Close()
 	_, err = nonSuperDB.ExecContext(ctx, `SELECT mm_provision.plugin_ensure('blocked_ks', 4)`)
 	require.Error(t, err, "kill switch (REVOKE mm_provision_callers) must block non-superuser provisioning")
+}
+
+var scramVerifierPattern = regexp.MustCompile(`^SCRAM-SHA-256\$[0-9]{4,7}:[A-Za-z0-9+/]+={0,2}\$[A-Za-z0-9+/]{43}=:[A-Za-z0-9+/]{43}=$`)
+
+func TestSCRAMSHA256Verifier(t *testing.T) {
+	v, err := SCRAMSHA256Verifier("secret_pass")
+	require.NoError(t, err)
+	require.Regexp(t, scramVerifierPattern, v)
+}
+
+func TestPluginSetLogin_RejectsCleartext(t *testing.T) {
+	adminDB := openAdminPG(t)
+	ctx := context.Background()
+
+	_, err := adminDB.ExecContext(ctx, ProductionMMProvisionSQL)
+	require.NoError(t, err)
+	_, err = adminDB.ExecContext(ctx, `GRANT mm_provision_callers TO mmuser`)
+	require.NoError(t, err)
+
+	var owner string
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('scram_chk', 4)`).Scan(&owner))
+
+	for _, bad := range []any{"plainpass", "", nil, "md5abcdef", "SCRAM-SHA-256$1:salt$bad:bad"} {
+		_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_set_login('scram_chk', 'a', $1, 4)`, bad)
+		require.Error(t, err, "must reject non-SCRAM input %v", bad)
+		require.Contains(t, err.Error(), "mm_provision: password must be a SCRAM-SHA-256 verifier")
+		var pqErr *pq.Error
+		require.ErrorAs(t, err, &pqErr)
+		require.Equal(t, pq.ErrorCode("22023"), pqErr.Code)
+	}
+
+	verifier, err := SCRAMSHA256Verifier("valid_scram_pass")
+	require.NoError(t, err)
+	var login string
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('scram_chk', 'a', $1, 4)`, verifier).Scan(&login))
+
+	loginDB, err := sql.Open("postgres", fmt.Sprintf("postgres://%s:valid_scram_pass@127.0.0.1:5432/mattermost_test?sslmode=disable", login))
+	require.NoError(t, err)
+	defer loginDB.Close()
+	require.NoError(t, loginDB.PingContext(ctx))
 }

@@ -151,9 +151,13 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 	require.NoError(t, err)
 
 	var owner, loginA, loginB string
+	sdkVerifierA, err := dbprov.SCRAMSHA256Verifier("sdk_pass_a")
+	require.NoError(t, err)
+	sdkVerifierB, err := dbprov.SCRAMSHA256Verifier("sdk_pass_b")
+	require.NoError(t, err)
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('sdk_c5', 8, true, NULL, 30000, false)`).Scan(&owner))
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_c5', 'a', 'sdk_pass_a', 8)`).Scan(&loginA))
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_c5', 'b', 'sdk_pass_b', 8)`).Scan(&loginB))
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_c5', 'a', $1, 8)`, sdkVerifierA).Scan(&loginA))
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_c5', 'b', $1, 8)`, sdkVerifierB).Scan(&loginB))
 
 	dsnA := "postgres://" + loginA + ":sdk_pass_a@127.0.0.1:5432/mattermost_test?sslmode=disable"
 	dsnB := "postgres://" + loginB + ":sdk_pass_b@127.0.0.1:5432/mattermost_test?sslmode=disable"

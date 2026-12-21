@@ -38,10 +38,14 @@ func TestPrivilegedGrantLivePG_OwnerRoleOnlyAndAudited(t *testing.T) {
 
 	// Provision two plugins: one privileged (lh_priv) and one standard isolated (lh_other).
 	var privOwner, privLogin, otherOwner, otherLogin string
+	privVerifier, err := SCRAMSHA256Verifier("lh_priv_pass")
+	require.NoError(t, err)
+	otherVerifier, err := SCRAMSHA256Verifier("lh_other_pass")
+	require.NoError(t, err)
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('lh_priv', 8, true, NULL, 30000, false)`).Scan(&privOwner))
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('lh_priv', 'a', 'lh_priv_pass', 8)`).Scan(&privLogin))
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('lh_priv', 'a', $1, 8)`, privVerifier).Scan(&privLogin))
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('lh_other', 8, true, NULL, 30000, false)`).Scan(&otherOwner))
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('lh_other', 'a', 'lh_other_pass', 8)`).Scan(&otherLogin))
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('lh_other', 'a', $1, 8)`, otherVerifier).Scan(&otherLogin))
 
 	privDSN := fmt.Sprintf("postgres://%s:lh_priv_pass@127.0.0.1:5432/mattermost_test?sslmode=disable", privLogin)
 	otherDSN := fmt.Sprintf("postgres://%s:lh_other_pass@127.0.0.1:5432/mattermost_test?sslmode=disable", otherLogin)

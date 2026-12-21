@@ -97,7 +97,9 @@ func TestBoardsMMV1Views_LivePostgresCardsQueriesAndIsolation(t *testing.T) {
 	require.NoError(t, err)
 	_, err = adminDB.ExecContext(ctx, fmt.Sprintf(`ALTER ROLE %s SET search_path = mm_p_boards_v1v, mm_v1`, owner))
 	require.NoError(t, err)
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('boards_v1v', 'a', 'boards_pass_a', 8)`).Scan(&loginA))
+	boardsVerifier, err := SCRAMSHA256Verifier("boards_pass_a")
+	require.NoError(t, err)
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('boards_v1v', 'a', $1, 8)`, boardsVerifier).Scan(&loginA))
 
 	dsnA := fmt.Sprintf("postgres://%s:boards_pass_a@127.0.0.1:5432/mattermost_test?sslmode=disable", loginA)
 	require.NoError(t, AdoptLoginRole(ctx, dsnA, owner))

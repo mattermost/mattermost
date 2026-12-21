@@ -51,8 +51,10 @@ func TestPhaseD_ThreeDrillsCompatViewFailClosedAndUnfinalize(t *testing.T) {
 	require.NoError(t, err)
 
 	var owner, loginA string
+	drillVerifier, err := dbprov.SCRAMSHA256Verifier("drill_pass_a")
+	require.NoError(t, err)
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('drill_d', 8, true, NULL, 30000, false)`).Scan(&owner))
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('drill_d', 'a', 'drill_pass_a', 8)`).Scan(&loginA))
+	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('drill_d', 'a', $1, 8)`, drillVerifier).Scan(&loginA))
 	dsnA := fmt.Sprintf("postgres://%s:drill_pass_a@127.0.0.1:5432/mattermost_test?sslmode=disable", loginA)
 	require.NoError(t, dbprov.AdoptLoginRole(ctx, dsnA, owner))
 
