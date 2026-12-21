@@ -244,6 +244,8 @@ type FeatureFlags struct {
 	// 431 before any handler parses it.
 	ContentTypeHeaderLimit bool
 
+	PluginV2Gateway bool
+
 	// FEATURE_FLAG_REMOVAL: PluginEventBus - Remove this when the plugin event bus is GA.
 	// Gates the plugin event bus: registering events and actions, subscriptions, emits and
 	// action calls between plugins. While off, every event bus API method returns
@@ -341,6 +343,7 @@ func (f *FeatureFlags) SetDefaults() {
 
 	f.ContentTypeHeaderLimit = true
 
+	f.PluginV2Gateway = false
 	f.PluginEventBus = false
 }
 

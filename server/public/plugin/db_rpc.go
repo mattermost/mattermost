@@ -5,9 +5,12 @@ package plugin
 
 import (
 	"database/sql/driver"
+	"errors"
 	"log"
 	"net/rpc"
 )
+
+var errNilDBDriver = errors.New("plugin database driver is not configured")
 
 // dbRPCClient contains the client-side logic to handle the RPC communication
 // with the server. It's API is hand-written because we do not expect
@@ -53,6 +56,10 @@ func (db *dbRPCClient) Conn(isMaster bool) (string, error) {
 }
 
 func (db *dbRPCServer) Conn(isMaster bool, ret *Z_DbStrErrReturn) error {
+	if db.dbImpl == nil {
+		ret.B = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A, ret.B = db.dbImpl.Conn(isMaster)
 	ret.B = encodableError(ret.B)
 	return nil
@@ -69,6 +76,10 @@ func (db *dbRPCClient) ConnPing(connID string) error {
 }
 
 func (db *dbRPCServer) ConnPing(connID string, ret *Z_DbErrReturn) error {
+	if db.dbImpl == nil {
+		ret.A = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A = db.dbImpl.ConnPing(connID)
 	ret.A = encodableError(ret.A)
 	return nil
@@ -85,6 +96,10 @@ func (db *dbRPCClient) ConnClose(connID string) error {
 }
 
 func (db *dbRPCServer) ConnClose(connID string, ret *Z_DbErrReturn) error {
+	if db.dbImpl == nil {
+		ret.A = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A = db.dbImpl.ConnClose(connID)
 	ret.A = encodableError(ret.A)
 	return nil
@@ -110,6 +125,10 @@ func (db *dbRPCClient) Tx(connID string, opts driver.TxOptions) (string, error) 
 }
 
 func (db *dbRPCServer) Tx(args *Z_DbTxArgs, ret *Z_DbStrErrReturn) error {
+	if db.dbImpl == nil {
+		ret.B = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A, ret.B = db.dbImpl.Tx(args.A, args.B)
 	ret.B = encodableError(ret.B)
 	return nil
@@ -126,6 +145,10 @@ func (db *dbRPCClient) TxCommit(txID string) error {
 }
 
 func (db *dbRPCServer) TxCommit(txID string, ret *Z_DbErrReturn) error {
+	if db.dbImpl == nil {
+		ret.A = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A = db.dbImpl.TxCommit(txID)
 	ret.A = encodableError(ret.A)
 	return nil
@@ -142,6 +165,10 @@ func (db *dbRPCClient) TxRollback(txID string) error {
 }
 
 func (db *dbRPCServer) TxRollback(txID string, ret *Z_DbErrReturn) error {
+	if db.dbImpl == nil {
+		ret.A = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A = db.dbImpl.TxRollback(txID)
 	ret.A = encodableError(ret.A)
 	return nil
@@ -167,6 +194,10 @@ func (db *dbRPCClient) Stmt(connID, q string) (string, error) {
 }
 
 func (db *dbRPCServer) Stmt(args *Z_DbStmtArgs, ret *Z_DbStrErrReturn) error {
+	if db.dbImpl == nil {
+		ret.B = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A, ret.B = db.dbImpl.Stmt(args.A, args.B)
 	ret.B = encodableError(ret.B)
 	return nil
@@ -183,6 +214,10 @@ func (db *dbRPCClient) StmtClose(stID string) error {
 }
 
 func (db *dbRPCServer) StmtClose(stID string, ret *Z_DbErrReturn) error {
+	if db.dbImpl == nil {
+		ret.A = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A = db.dbImpl.StmtClose(stID)
 	ret.A = encodableError(ret.A)
 	return nil
@@ -202,6 +237,9 @@ func (db *dbRPCClient) StmtNumInput(stID string) int {
 }
 
 func (db *dbRPCServer) StmtNumInput(stID string, ret *Z_DbIntReturn) error {
+	if db.dbImpl == nil {
+		return errNilDBDriver
+	}
 	ret.A = db.dbImpl.StmtNumInput(stID)
 	return nil
 }
@@ -226,6 +264,10 @@ func (db *dbRPCClient) StmtQuery(stID string, argVals []driver.NamedValue) (stri
 }
 
 func (db *dbRPCServer) StmtQuery(args *Z_DbStmtQueryArgs, ret *Z_DbStrErrReturn) error {
+	if db.dbImpl == nil {
+		ret.B = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A, ret.B = db.dbImpl.StmtQuery(args.A, args.B)
 	ret.B = encodableError(ret.B)
 	return nil
@@ -248,6 +290,10 @@ func (db *dbRPCClient) StmtExec(stID string, argVals []driver.NamedValue) (Resul
 }
 
 func (db *dbRPCServer) StmtExec(args *Z_DbStmtQueryArgs, ret *Z_DbResultContErrReturn) error {
+	if db.dbImpl == nil {
+		ret.B = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A, ret.B = db.dbImpl.StmtExec(args.A, args.B)
 	ret.A.LastIDError = encodableError(ret.A.LastIDError)
 	ret.A.RowsAffectedError = encodableError(ret.A.RowsAffectedError)
@@ -277,6 +323,10 @@ func (db *dbRPCClient) ConnQuery(connID, q string, argVals []driver.NamedValue) 
 }
 
 func (db *dbRPCServer) ConnQuery(args *Z_DbConnArgs, ret *Z_DbStrErrReturn) error {
+	if db.dbImpl == nil {
+		ret.B = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A, ret.B = db.dbImpl.ConnQuery(args.A, args.B, args.C)
 	ret.B = encodableError(ret.B)
 	return nil
@@ -305,6 +355,10 @@ func (db *dbRPCClient) ConnExec(connID, q string, argVals []driver.NamedValue) (
 }
 
 func (db *dbRPCServer) ConnExec(args *Z_DbConnArgs, ret *Z_DbResultContErrReturn) error {
+	if db.dbImpl == nil {
+		ret.B = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A, ret.B = db.dbImpl.ConnExec(args.A, args.B, args.C)
 	ret.A.LastIDError = encodableError(ret.A.LastIDError)
 	ret.A.RowsAffectedError = encodableError(ret.A.RowsAffectedError)
@@ -326,6 +380,9 @@ func (db *dbRPCClient) RowsColumns(rowsID string) []string {
 }
 
 func (db *dbRPCServer) RowsColumns(rowsID string, ret *Z_DbStrSliceReturn) error {
+	if db.dbImpl == nil {
+		return errNilDBDriver
+	}
 	ret.A = db.dbImpl.RowsColumns(rowsID)
 	return nil
 }
@@ -341,6 +398,10 @@ func (db *dbRPCClient) RowsClose(resID string) error {
 }
 
 func (db *dbRPCServer) RowsClose(resID string, ret *Z_DbErrReturn) error {
+	if db.dbImpl == nil {
+		ret.A = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A = db.dbImpl.RowsClose(resID)
 	ret.A = encodableError(ret.A)
 	return nil
@@ -372,6 +433,10 @@ func (db *dbRPCClient) RowsNext(rowsID string, dest []driver.Value) error {
 }
 
 func (db *dbRPCServer) RowsNext(args *Z_DbRowScanArg, ret *Z_DbRowScanReturn) error {
+	if db.dbImpl == nil {
+		ret.A = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A = db.dbImpl.RowsNext(args.A, args.B)
 	ret.A = encodableError(ret.A)
 	// Trick to populate the dest slice. RPC doesn't have a semantic to populate
@@ -391,6 +456,9 @@ func (db *dbRPCClient) RowsHasNextResultSet(rowsID string) bool {
 }
 
 func (db *dbRPCServer) RowsHasNextResultSet(rowsID string, ret *Z_DbBoolReturn) error {
+	if db.dbImpl == nil {
+		return errNilDBDriver
+	}
 	ret.A = db.dbImpl.RowsHasNextResultSet(rowsID)
 	return nil
 }
@@ -406,6 +474,10 @@ func (db *dbRPCClient) RowsNextResultSet(rowsID string) error {
 }
 
 func (db *dbRPCServer) RowsNextResultSet(rowsID string, ret *Z_DbErrReturn) error {
+	if db.dbImpl == nil {
+		ret.A = encodableError(errNilDBDriver)
+		return nil
+	}
 	ret.A = db.dbImpl.RowsNextResultSet(rowsID)
 	ret.A = encodableError(ret.A)
 	return nil
@@ -430,6 +502,9 @@ func (db *dbRPCClient) RowsColumnTypeDatabaseTypeName(rowsID string, index int) 
 }
 
 func (db *dbRPCServer) RowsColumnTypeDatabaseTypeName(args *Z_DbRowsColumnArg, ret *string) error {
+	if db.dbImpl == nil {
+		return errNilDBDriver
+	}
 	*ret = db.dbImpl.RowsColumnTypeDatabaseTypeName(args.A, args.B)
 	return nil
 }
@@ -454,6 +529,9 @@ func (db *dbRPCClient) RowsColumnTypePrecisionScale(rowsID string, index int) (i
 }
 
 func (db *dbRPCServer) RowsColumnTypePrecisionScale(args *Z_DbRowsColumnArg, ret *Z_DbRowsColumnTypePrecisionScaleReturn) error {
+	if db.dbImpl == nil {
+		return errNilDBDriver
+	}
 	ret.A, ret.B, ret.C = db.dbImpl.RowsColumnTypePrecisionScale(args.A, args.B)
 	return nil
 }

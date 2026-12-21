@@ -13,6 +13,7 @@ import (
 
 	saml2 "github.com/mattermost/gosaml2"
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
 type hooksTimerLayer struct {
@@ -20,6 +21,15 @@ type hooksTimerLayer struct {
 	hooksImpl           Hooks
 	hooksWithRPCErrImpl HooksWithRPCErr
 	metrics             metricsInterface
+	watchdog            *hookWatchdog
+	logger              *mlog.Logger
+}
+
+func (hooks *hooksTimerLayer) startWatchdog(name string) hookWatchdogHandle {
+	if hooks.watchdog == nil {
+		return hookWatchdogHandle{}
+	}
+	return hooks.watchdog.Start(hooks.pluginID, name, hooks.logger, hooks.metrics)
 }
 
 func (hooks *hooksTimerLayer) recordTime(startTime timePkg.Time, name string, success bool) {
@@ -31,697 +41,1212 @@ func (hooks *hooksTimerLayer) recordTime(startTime timePkg.Time, name string, su
 
 func (hooks *hooksTimerLayer) OnActivate() error {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnActivate")
+	watchdog := hooks.startWatchdog("OnActivate")
 	_returnsA := hooks.hooksImpl.OnActivate()
-	hooks.recordTime(startTime, "OnActivate", _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnActivate", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) Implemented() ([]string, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "Implemented")
+	watchdog := hooks.startWatchdog("Implemented")
 	_returnsA, _returnsB := hooks.hooksImpl.Implemented()
-	hooks.recordTime(startTime, "Implemented", _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "Implemented", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) OnDeactivate() error {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnDeactivate")
+	watchdog := hooks.startWatchdog("OnDeactivate")
 	_returnsA := hooks.hooksImpl.OnDeactivate()
-	hooks.recordTime(startTime, "OnDeactivate", _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnDeactivate", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) OnConfigurationChange() error {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnConfigurationChange")
+	watchdog := hooks.startWatchdog("OnConfigurationChange")
 	_returnsA := hooks.hooksImpl.OnConfigurationChange()
-	hooks.recordTime(startTime, "OnConfigurationChange", _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnConfigurationChange", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) ServeHTTP(c *Context, w http.ResponseWriter, r *http.Request) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ServeHTTP")
+	watchdog := hooks.startWatchdog("ServeHTTP")
 	hooks.hooksImpl.ServeHTTP(c, w, r)
-	hooks.recordTime(startTime, "ServeHTTP", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ServeHTTP", _success)
 }
 
 func (hooks *hooksTimerLayer) ExecuteCommand(c *Context, args *model.CommandArgs) (*model.CommandResponse, *model.AppError) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ExecuteCommand")
+	watchdog := hooks.startWatchdog("ExecuteCommand")
 	_returnsA, _returnsB := hooks.hooksImpl.ExecuteCommand(c, args)
-	hooks.recordTime(startTime, "ExecuteCommand", _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ExecuteCommand", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) UserHasBeenCreated(c *Context, user *model.User) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserHasBeenCreated")
+	watchdog := hooks.startWatchdog("UserHasBeenCreated")
 	hooks.hooksImpl.UserHasBeenCreated(c, user)
-	hooks.recordTime(startTime, "UserHasBeenCreated", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserHasBeenCreated", _success)
 }
 
 func (hooks *hooksTimerLayer) UserWillLogIn(c *Context, user *model.User) string {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserWillLogIn")
+	watchdog := hooks.startWatchdog("UserWillLogIn")
 	_returnsA := hooks.hooksImpl.UserWillLogIn(c, user)
-	hooks.recordTime(startTime, "UserWillLogIn", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserWillLogIn", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) UserHasLoggedIn(c *Context, user *model.User) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserHasLoggedIn")
+	watchdog := hooks.startWatchdog("UserHasLoggedIn")
 	hooks.hooksImpl.UserHasLoggedIn(c, user)
-	hooks.recordTime(startTime, "UserHasLoggedIn", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserHasLoggedIn", _success)
 }
 
 func (hooks *hooksTimerLayer) MessageWillBePosted(c *Context, post *model.Post) (*model.Post, string) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "MessageWillBePosted")
+	watchdog := hooks.startWatchdog("MessageWillBePosted")
 	_returnsA, _returnsB := hooks.hooksImpl.MessageWillBePosted(c, post)
-	hooks.recordTime(startTime, "MessageWillBePosted", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "MessageWillBePosted", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) MessageWillBeUpdated(c *Context, newPost, oldPost *model.Post) (*model.Post, string) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "MessageWillBeUpdated")
+	watchdog := hooks.startWatchdog("MessageWillBeUpdated")
 	_returnsA, _returnsB := hooks.hooksImpl.MessageWillBeUpdated(c, newPost, oldPost)
-	hooks.recordTime(startTime, "MessageWillBeUpdated", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "MessageWillBeUpdated", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) MessageHasBeenPosted(c *Context, post *model.Post) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "MessageHasBeenPosted")
+	watchdog := hooks.startWatchdog("MessageHasBeenPosted")
 	hooks.hooksImpl.MessageHasBeenPosted(c, post)
-	hooks.recordTime(startTime, "MessageHasBeenPosted", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "MessageHasBeenPosted", _success)
 }
 
 func (hooks *hooksTimerLayer) MessageHasBeenUpdated(c *Context, newPost, oldPost *model.Post) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "MessageHasBeenUpdated")
+	watchdog := hooks.startWatchdog("MessageHasBeenUpdated")
 	hooks.hooksImpl.MessageHasBeenUpdated(c, newPost, oldPost)
-	hooks.recordTime(startTime, "MessageHasBeenUpdated", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "MessageHasBeenUpdated", _success)
 }
 
 func (hooks *hooksTimerLayer) MessagesWillBeConsumed(posts []*model.Post) []*model.Post {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "MessagesWillBeConsumed")
+	watchdog := hooks.startWatchdog("MessagesWillBeConsumed")
 	_returnsA := hooks.hooksImpl.MessagesWillBeConsumed(posts)
-	hooks.recordTime(startTime, "MessagesWillBeConsumed", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "MessagesWillBeConsumed", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) MessagesWillBeConsumedWithContext(c *Context, posts []*model.Post) []*model.Post {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "MessagesWillBeConsumedWithContext")
+	watchdog := hooks.startWatchdog("MessagesWillBeConsumedWithContext")
 	_returnsA := hooks.hooksImpl.MessagesWillBeConsumedWithContext(c, posts)
-	hooks.recordTime(startTime, "MessagesWillBeConsumedWithContext", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "MessagesWillBeConsumedWithContext", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) MessageHasBeenDeleted(c *Context, post *model.Post) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "MessageHasBeenDeleted")
+	watchdog := hooks.startWatchdog("MessageHasBeenDeleted")
 	hooks.hooksImpl.MessageHasBeenDeleted(c, post)
-	hooks.recordTime(startTime, "MessageHasBeenDeleted", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "MessageHasBeenDeleted", _success)
 }
 
 func (hooks *hooksTimerLayer) ChannelHasBeenCreated(c *Context, channel *model.Channel) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ChannelHasBeenCreated")
+	watchdog := hooks.startWatchdog("ChannelHasBeenCreated")
 	hooks.hooksImpl.ChannelHasBeenCreated(c, channel)
-	hooks.recordTime(startTime, "ChannelHasBeenCreated", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ChannelHasBeenCreated", _success)
 }
 
 func (hooks *hooksTimerLayer) ChannelWillBeArchived(c *Context, channel *model.Channel) string {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ChannelWillBeArchived")
+	watchdog := hooks.startWatchdog("ChannelWillBeArchived")
 	_returnsA := hooks.hooksImpl.ChannelWillBeArchived(c, channel)
-	hooks.recordTime(startTime, "ChannelWillBeArchived", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ChannelWillBeArchived", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) ChannelMemberWillBeAdded(c *Context, channelMember *model.ChannelMember) (*model.ChannelMember, string) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ChannelMemberWillBeAdded")
+	watchdog := hooks.startWatchdog("ChannelMemberWillBeAdded")
 	_returnsA, _returnsB := hooks.hooksImpl.ChannelMemberWillBeAdded(c, channelMember)
-	hooks.recordTime(startTime, "ChannelMemberWillBeAdded", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ChannelMemberWillBeAdded", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) UserHasJoinedChannel(c *Context, channelMember *model.ChannelMember, actor *model.User) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserHasJoinedChannel")
+	watchdog := hooks.startWatchdog("UserHasJoinedChannel")
 	hooks.hooksImpl.UserHasJoinedChannel(c, channelMember, actor)
-	hooks.recordTime(startTime, "UserHasJoinedChannel", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserHasJoinedChannel", _success)
 }
 
 func (hooks *hooksTimerLayer) UserHasLeftChannel(c *Context, channelMember *model.ChannelMember, actor *model.User) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserHasLeftChannel")
+	watchdog := hooks.startWatchdog("UserHasLeftChannel")
 	hooks.hooksImpl.UserHasLeftChannel(c, channelMember, actor)
-	hooks.recordTime(startTime, "UserHasLeftChannel", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserHasLeftChannel", _success)
 }
 
 func (hooks *hooksTimerLayer) TeamMemberWillBeAdded(c *Context, teamMember *model.TeamMember) (*model.TeamMember, string) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "TeamMemberWillBeAdded")
+	watchdog := hooks.startWatchdog("TeamMemberWillBeAdded")
 	_returnsA, _returnsB := hooks.hooksImpl.TeamMemberWillBeAdded(c, teamMember)
-	hooks.recordTime(startTime, "TeamMemberWillBeAdded", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "TeamMemberWillBeAdded", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) UserHasJoinedTeam(c *Context, teamMember *model.TeamMember, actor *model.User) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserHasJoinedTeam")
+	watchdog := hooks.startWatchdog("UserHasJoinedTeam")
 	hooks.hooksImpl.UserHasJoinedTeam(c, teamMember, actor)
-	hooks.recordTime(startTime, "UserHasJoinedTeam", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserHasJoinedTeam", _success)
 }
 
 func (hooks *hooksTimerLayer) UserHasLeftTeam(c *Context, teamMember *model.TeamMember, actor *model.User) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserHasLeftTeam")
+	watchdog := hooks.startWatchdog("UserHasLeftTeam")
 	hooks.hooksImpl.UserHasLeftTeam(c, teamMember, actor)
-	hooks.recordTime(startTime, "UserHasLeftTeam", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserHasLeftTeam", _success)
 }
 
 func (hooks *hooksTimerLayer) FileWillBeUploaded(c *Context, info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "FileWillBeUploaded")
+	watchdog := hooks.startWatchdog("FileWillBeUploaded")
 	_returnsA, _returnsB := hooks.hooksImpl.FileWillBeUploaded(c, info, file, output)
-	hooks.recordTime(startTime, "FileWillBeUploaded", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "FileWillBeUploaded", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) FileWillBeDownloaded(c *Context, fileInfo *model.FileInfo, userID string, downloadType model.FileDownloadType) string {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "FileWillBeDownloaded")
+	watchdog := hooks.startWatchdog("FileWillBeDownloaded")
 	_returnsA := hooks.hooksImpl.FileWillBeDownloaded(c, fileInfo, userID, downloadType)
-	hooks.recordTime(startTime, "FileWillBeDownloaded", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "FileWillBeDownloaded", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) ReactionHasBeenAdded(c *Context, reaction *model.Reaction) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ReactionHasBeenAdded")
+	watchdog := hooks.startWatchdog("ReactionHasBeenAdded")
 	hooks.hooksImpl.ReactionHasBeenAdded(c, reaction)
-	hooks.recordTime(startTime, "ReactionHasBeenAdded", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ReactionHasBeenAdded", _success)
 }
 
 func (hooks *hooksTimerLayer) ReactionHasBeenRemoved(c *Context, reaction *model.Reaction) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ReactionHasBeenRemoved")
+	watchdog := hooks.startWatchdog("ReactionHasBeenRemoved")
 	hooks.hooksImpl.ReactionHasBeenRemoved(c, reaction)
-	hooks.recordTime(startTime, "ReactionHasBeenRemoved", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ReactionHasBeenRemoved", _success)
 }
 
 func (hooks *hooksTimerLayer) OnPluginClusterEvent(c *Context, ev model.PluginClusterEvent) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "OnPluginClusterEvent")
+	watchdog := hooks.startWatchdog("OnPluginClusterEvent")
 	hooks.hooksImpl.OnPluginClusterEvent(c, ev)
-	hooks.recordTime(startTime, "OnPluginClusterEvent", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnPluginClusterEvent", _success)
 }
 
 func (hooks *hooksTimerLayer) OnWebSocketConnect(webConnID, userID string) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnWebSocketConnect")
+	watchdog := hooks.startWatchdog("OnWebSocketConnect")
 	hooks.hooksImpl.OnWebSocketConnect(webConnID, userID)
-	hooks.recordTime(startTime, "OnWebSocketConnect", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnWebSocketConnect", _success)
 }
 
 func (hooks *hooksTimerLayer) OnWebSocketDisconnect(webConnID, userID string) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnWebSocketDisconnect")
+	watchdog := hooks.startWatchdog("OnWebSocketDisconnect")
 	hooks.hooksImpl.OnWebSocketDisconnect(webConnID, userID)
-	hooks.recordTime(startTime, "OnWebSocketDisconnect", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnWebSocketDisconnect", _success)
 }
 
 func (hooks *hooksTimerLayer) WebSocketMessageHasBeenPosted(webConnID, userID string, req *model.WebSocketRequest) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "WebSocketMessageHasBeenPosted")
+	watchdog := hooks.startWatchdog("WebSocketMessageHasBeenPosted")
 	hooks.hooksImpl.WebSocketMessageHasBeenPosted(webConnID, userID, req)
-	hooks.recordTime(startTime, "WebSocketMessageHasBeenPosted", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "WebSocketMessageHasBeenPosted", _success)
 }
 
 func (hooks *hooksTimerLayer) RunDataRetention(nowTime, batchSize int64) (int64, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "RunDataRetention")
+	watchdog := hooks.startWatchdog("RunDataRetention")
 	_returnsA, _returnsB := hooks.hooksImpl.RunDataRetention(nowTime, batchSize)
-	hooks.recordTime(startTime, "RunDataRetention", _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "RunDataRetention", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) OnInstall(c *Context, event model.OnInstallEvent) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "OnInstall")
+	watchdog := hooks.startWatchdog("OnInstall")
 	_returnsA := hooks.hooksImpl.OnInstall(c, event)
-	hooks.recordTime(startTime, "OnInstall", _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnInstall", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) OnSendDailyTelemetry() {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnSendDailyTelemetry")
+	watchdog := hooks.startWatchdog("OnSendDailyTelemetry")
 	hooks.hooksImpl.OnSendDailyTelemetry()
-	hooks.recordTime(startTime, "OnSendDailyTelemetry", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnSendDailyTelemetry", _success)
 }
 
 func (hooks *hooksTimerLayer) OnCloudLimitsUpdated(limits *model.ProductLimits) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnCloudLimitsUpdated")
+	watchdog := hooks.startWatchdog("OnCloudLimitsUpdated")
 	hooks.hooksImpl.OnCloudLimitsUpdated(limits)
-	hooks.recordTime(startTime, "OnCloudLimitsUpdated", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnCloudLimitsUpdated", _success)
 }
 
 func (hooks *hooksTimerLayer) OnLicenseChanged(oldLicense, newLicense *model.License) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnLicenseChanged")
+	watchdog := hooks.startWatchdog("OnLicenseChanged")
 	hooks.hooksImpl.OnLicenseChanged(oldLicense, newLicense)
-	hooks.recordTime(startTime, "OnLicenseChanged", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnLicenseChanged", _success)
 }
 
 func (hooks *hooksTimerLayer) ConfigurationWillBeSaved(newCfg *model.Config) (*model.Config, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "ConfigurationWillBeSaved")
+	watchdog := hooks.startWatchdog("ConfigurationWillBeSaved")
 	_returnsA, _returnsB := hooks.hooksImpl.ConfigurationWillBeSaved(newCfg)
-	hooks.recordTime(startTime, "ConfigurationWillBeSaved", _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ConfigurationWillBeSaved", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) EmailNotificationWillBeSent(emailNotification *model.EmailNotification) (*model.EmailNotificationContent, string) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "EmailNotificationWillBeSent")
+	watchdog := hooks.startWatchdog("EmailNotificationWillBeSent")
 	_returnsA, _returnsB := hooks.hooksImpl.EmailNotificationWillBeSent(emailNotification)
-	hooks.recordTime(startTime, "EmailNotificationWillBeSent", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "EmailNotificationWillBeSent", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) NotificationWillBePushed(pushNotification *model.PushNotification, userID string) (*model.PushNotification, string) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "NotificationWillBePushed")
+	watchdog := hooks.startWatchdog("NotificationWillBePushed")
 	_returnsA, _returnsB := hooks.hooksImpl.NotificationWillBePushed(pushNotification, userID)
-	hooks.recordTime(startTime, "NotificationWillBePushed", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "NotificationWillBePushed", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) UserHasBeenDeactivated(c *Context, user *model.User) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserHasBeenDeactivated")
+	watchdog := hooks.startWatchdog("UserHasBeenDeactivated")
 	hooks.hooksImpl.UserHasBeenDeactivated(c, user)
-	hooks.recordTime(startTime, "UserHasBeenDeactivated", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserHasBeenDeactivated", _success)
 }
 
 func (hooks *hooksTimerLayer) ServeMetrics(c *Context, w http.ResponseWriter, r *http.Request) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ServeMetrics")
+	watchdog := hooks.startWatchdog("ServeMetrics")
 	hooks.hooksImpl.ServeMetrics(c, w, r)
-	hooks.recordTime(startTime, "ServeMetrics", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ServeMetrics", _success)
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsSyncMsg(msg *model.SyncMsg, rc *model.RemoteCluster) (model.SyncResponse, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnSharedChannelsSyncMsg")
+	watchdog := hooks.startWatchdog("OnSharedChannelsSyncMsg")
 	_returnsA, _returnsB := hooks.hooksImpl.OnSharedChannelsSyncMsg(msg, rc)
-	hooks.recordTime(startTime, "OnSharedChannelsSyncMsg", _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnSharedChannelsSyncMsg", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsPing(rc *model.RemoteCluster) bool {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnSharedChannelsPing")
+	watchdog := hooks.startWatchdog("OnSharedChannelsPing")
 	_returnsA := hooks.hooksImpl.OnSharedChannelsPing(rc)
-	hooks.recordTime(startTime, "OnSharedChannelsPing", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnSharedChannelsPing", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) PreferencesHaveChanged(c *Context, preferences []model.Preference) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "PreferencesHaveChanged")
+	watchdog := hooks.startWatchdog("PreferencesHaveChanged")
 	hooks.hooksImpl.PreferencesHaveChanged(c, preferences)
-	hooks.recordTime(startTime, "PreferencesHaveChanged", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "PreferencesHaveChanged", _success)
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsAttachmentSyncMsg(fi *model.FileInfo, post *model.Post, rc *model.RemoteCluster) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnSharedChannelsAttachmentSyncMsg")
+	watchdog := hooks.startWatchdog("OnSharedChannelsAttachmentSyncMsg")
 	_returnsA := hooks.hooksImpl.OnSharedChannelsAttachmentSyncMsg(fi, post, rc)
-	hooks.recordTime(startTime, "OnSharedChannelsAttachmentSyncMsg", _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnSharedChannelsAttachmentSyncMsg", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsProfileImageSyncMsg(user *model.User, rc *model.RemoteCluster) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnSharedChannelsProfileImageSyncMsg")
+	watchdog := hooks.startWatchdog("OnSharedChannelsProfileImageSyncMsg")
 	_returnsA := hooks.hooksImpl.OnSharedChannelsProfileImageSyncMsg(user, rc)
-	hooks.recordTime(startTime, "OnSharedChannelsProfileImageSyncMsg", _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnSharedChannelsProfileImageSyncMsg", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) GenerateSupportData(c *Context) ([]*model.FileData, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "GenerateSupportData")
+	watchdog := hooks.startWatchdog("GenerateSupportData")
 	_returnsA, _returnsB := hooks.hooksImpl.GenerateSupportData(c)
-	hooks.recordTime(startTime, "GenerateSupportData", _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "GenerateSupportData", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) OnSAMLLogin(c *Context, user *model.User, assertion *saml2.AssertionInfo) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "OnSAMLLogin")
+	watchdog := hooks.startWatchdog("OnSAMLLogin")
 	_returnsA := hooks.hooksImpl.OnSAMLLogin(c, user, assertion)
-	hooks.recordTime(startTime, "OnSAMLLogin", _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnSAMLLogin", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) ChannelWillBeUpdated(c *Context, newChannel, oldChannel *model.Channel) (*model.Channel, string) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ChannelWillBeUpdated")
+	watchdog := hooks.startWatchdog("ChannelWillBeUpdated")
 	_returnsA, _returnsB := hooks.hooksImpl.ChannelWillBeUpdated(c, newChannel, oldChannel)
-	hooks.recordTime(startTime, "ChannelWillBeUpdated", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ChannelWillBeUpdated", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) ChannelWillBeRestored(c *Context, channel *model.Channel) string {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ChannelWillBeRestored")
+	watchdog := hooks.startWatchdog("ChannelWillBeRestored")
 	_returnsA := hooks.hooksImpl.ChannelWillBeRestored(c, channel)
-	hooks.recordTime(startTime, "ChannelWillBeRestored", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ChannelWillBeRestored", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) ScheduledPostWillBeCreated(c *Context, scheduledPost *model.ScheduledPost) (*model.ScheduledPost, string) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ScheduledPostWillBeCreated")
+	watchdog := hooks.startWatchdog("ScheduledPostWillBeCreated")
 	_returnsA, _returnsB := hooks.hooksImpl.ScheduledPostWillBeCreated(c, scheduledPost)
-	hooks.recordTime(startTime, "ScheduledPostWillBeCreated", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ScheduledPostWillBeCreated", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) DraftWillBeUpserted(c *Context, draft *model.Draft) (*model.Draft, string) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "DraftWillBeUpserted")
+	watchdog := hooks.startWatchdog("DraftWillBeUpserted")
 	_returnsA, _returnsB := hooks.hooksImpl.DraftWillBeUpserted(c, draft)
-	hooks.recordTime(startTime, "DraftWillBeUpserted", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "DraftWillBeUpserted", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) PropertyValuesHaveBeenUpdated(c *Context, userID, groupID, targetType, targetID string, values, previousValues []*model.PropertyValue) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "PropertyValuesHaveBeenUpdated")
+	watchdog := hooks.startWatchdog("PropertyValuesHaveBeenUpdated")
 	hooks.hooksImpl.PropertyValuesHaveBeenUpdated(c, userID, groupID, targetType, targetID, values, previousValues)
-	hooks.recordTime(startTime, "PropertyValuesHaveBeenUpdated", true)
+	watchdog.Stop(startTime)
+	_success := true
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "PropertyValuesHaveBeenUpdated", _success)
 }
 
 func (hooks *hooksTimerLayer) EntityLookup(c *Context, req *model.EntityLookupRequest) (*model.EntityCard, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "EntityLookup")
+	watchdog := hooks.startWatchdog("EntityLookup")
 	_returnsA, _returnsB := hooks.hooksImpl.EntityLookup(c, req)
-	hooks.recordTime(startTime, "EntityLookup", _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "EntityLookup", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) OnEvent(c *Context, delivery *model.EventDelivery) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "OnEvent")
+	watchdog := hooks.startWatchdog("OnEvent")
 	_returnsA := hooks.hooksImpl.OnEvent(c, delivery)
-	hooks.recordTime(startTime, "OnEvent", _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnEvent", _success)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) OnActionCall(c *Context, call *model.ActionCall) (*model.ActionResult, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "OnActionCall")
+	watchdog := hooks.startWatchdog("OnActionCall")
 	_returnsA, _returnsB := hooks.hooksImpl.OnActionCall(c, call)
-	hooks.recordTime(startTime, "OnActionCall", _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnActionCall", _success)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) OnDeactivateWithRPCErr() (error, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnDeactivateWithRPCErr")
+	watchdog := hooks.startWatchdog("OnDeactivateWithRPCErr")
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnDeactivateWithRPCErr()
-	hooks.recordTime(startTime, "OnDeactivateWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil && _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnDeactivateWithRPCErr", _success)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnConfigurationChangeWithRPCErr() (error, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnConfigurationChangeWithRPCErr")
+	watchdog := hooks.startWatchdog("OnConfigurationChangeWithRPCErr")
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnConfigurationChangeWithRPCErr()
-	hooks.recordTime(startTime, "OnConfigurationChangeWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil && _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnConfigurationChangeWithRPCErr", _success)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ExecuteCommandWithRPCErr(c *Context, args *model.CommandArgs) (*model.CommandResponse, *model.AppError, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ExecuteCommandWithRPCErr")
+	watchdog := hooks.startWatchdog("ExecuteCommandWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ExecuteCommandWithRPCErr(c, args)
-	hooks.recordTime(startTime, "ExecuteCommandWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil && _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ExecuteCommandWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserHasBeenCreatedWithRPCErr(c *Context, user *model.User) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserHasBeenCreatedWithRPCErr")
+	watchdog := hooks.startWatchdog("UserHasBeenCreatedWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.UserHasBeenCreatedWithRPCErr(c, user)
-	hooks.recordTime(startTime, "UserHasBeenCreatedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserHasBeenCreatedWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserWillLogInWithRPCErr(c *Context, user *model.User) (string, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserWillLogInWithRPCErr")
+	watchdog := hooks.startWatchdog("UserWillLogInWithRPCErr")
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.UserWillLogInWithRPCErr(c, user)
-	hooks.recordTime(startTime, "UserWillLogInWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserWillLogInWithRPCErr", _success)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserHasLoggedInWithRPCErr(c *Context, user *model.User) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserHasLoggedInWithRPCErr")
+	watchdog := hooks.startWatchdog("UserHasLoggedInWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.UserHasLoggedInWithRPCErr(c, user)
-	hooks.recordTime(startTime, "UserHasLoggedInWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserHasLoggedInWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) MessageHasBeenPostedWithRPCErr(c *Context, post *model.Post) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "MessageHasBeenPostedWithRPCErr")
+	watchdog := hooks.startWatchdog("MessageHasBeenPostedWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.MessageHasBeenPostedWithRPCErr(c, post)
-	hooks.recordTime(startTime, "MessageHasBeenPostedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "MessageHasBeenPostedWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) MessageHasBeenUpdatedWithRPCErr(c *Context, newPost, oldPost *model.Post) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "MessageHasBeenUpdatedWithRPCErr")
+	watchdog := hooks.startWatchdog("MessageHasBeenUpdatedWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.MessageHasBeenUpdatedWithRPCErr(c, newPost, oldPost)
-	hooks.recordTime(startTime, "MessageHasBeenUpdatedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "MessageHasBeenUpdatedWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) MessageHasBeenDeletedWithRPCErr(c *Context, post *model.Post) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "MessageHasBeenDeletedWithRPCErr")
+	watchdog := hooks.startWatchdog("MessageHasBeenDeletedWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.MessageHasBeenDeletedWithRPCErr(c, post)
-	hooks.recordTime(startTime, "MessageHasBeenDeletedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "MessageHasBeenDeletedWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ChannelHasBeenCreatedWithRPCErr(c *Context, channel *model.Channel) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ChannelHasBeenCreatedWithRPCErr")
+	watchdog := hooks.startWatchdog("ChannelHasBeenCreatedWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.ChannelHasBeenCreatedWithRPCErr(c, channel)
-	hooks.recordTime(startTime, "ChannelHasBeenCreatedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ChannelHasBeenCreatedWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ChannelWillBeArchivedWithRPCErr(c *Context, channel *model.Channel) (string, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ChannelWillBeArchivedWithRPCErr")
+	watchdog := hooks.startWatchdog("ChannelWillBeArchivedWithRPCErr")
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ChannelWillBeArchivedWithRPCErr(c, channel)
-	hooks.recordTime(startTime, "ChannelWillBeArchivedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ChannelWillBeArchivedWithRPCErr", _success)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserHasJoinedChannelWithRPCErr(c *Context, channelMember *model.ChannelMember, actor *model.User) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserHasJoinedChannelWithRPCErr")
+	watchdog := hooks.startWatchdog("UserHasJoinedChannelWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.UserHasJoinedChannelWithRPCErr(c, channelMember, actor)
-	hooks.recordTime(startTime, "UserHasJoinedChannelWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserHasJoinedChannelWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserHasLeftChannelWithRPCErr(c *Context, channelMember *model.ChannelMember, actor *model.User) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserHasLeftChannelWithRPCErr")
+	watchdog := hooks.startWatchdog("UserHasLeftChannelWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.UserHasLeftChannelWithRPCErr(c, channelMember, actor)
-	hooks.recordTime(startTime, "UserHasLeftChannelWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserHasLeftChannelWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserHasJoinedTeamWithRPCErr(c *Context, teamMember *model.TeamMember, actor *model.User) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserHasJoinedTeamWithRPCErr")
+	watchdog := hooks.startWatchdog("UserHasJoinedTeamWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.UserHasJoinedTeamWithRPCErr(c, teamMember, actor)
-	hooks.recordTime(startTime, "UserHasJoinedTeamWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserHasJoinedTeamWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserHasLeftTeamWithRPCErr(c *Context, teamMember *model.TeamMember, actor *model.User) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserHasLeftTeamWithRPCErr")
+	watchdog := hooks.startWatchdog("UserHasLeftTeamWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.UserHasLeftTeamWithRPCErr(c, teamMember, actor)
-	hooks.recordTime(startTime, "UserHasLeftTeamWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserHasLeftTeamWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) FileWillBeDownloadedWithRPCErr(c *Context, fileInfo *model.FileInfo, userID string, downloadType model.FileDownloadType) (string, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "FileWillBeDownloadedWithRPCErr")
+	watchdog := hooks.startWatchdog("FileWillBeDownloadedWithRPCErr")
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.FileWillBeDownloadedWithRPCErr(c, fileInfo, userID, downloadType)
-	hooks.recordTime(startTime, "FileWillBeDownloadedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "FileWillBeDownloadedWithRPCErr", _success)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ReactionHasBeenAddedWithRPCErr(c *Context, reaction *model.Reaction) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ReactionHasBeenAddedWithRPCErr")
+	watchdog := hooks.startWatchdog("ReactionHasBeenAddedWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.ReactionHasBeenAddedWithRPCErr(c, reaction)
-	hooks.recordTime(startTime, "ReactionHasBeenAddedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ReactionHasBeenAddedWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ReactionHasBeenRemovedWithRPCErr(c *Context, reaction *model.Reaction) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ReactionHasBeenRemovedWithRPCErr")
+	watchdog := hooks.startWatchdog("ReactionHasBeenRemovedWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.ReactionHasBeenRemovedWithRPCErr(c, reaction)
-	hooks.recordTime(startTime, "ReactionHasBeenRemovedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ReactionHasBeenRemovedWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnPluginClusterEventWithRPCErr(c *Context, ev model.PluginClusterEvent) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "OnPluginClusterEventWithRPCErr")
+	watchdog := hooks.startWatchdog("OnPluginClusterEventWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.OnPluginClusterEventWithRPCErr(c, ev)
-	hooks.recordTime(startTime, "OnPluginClusterEventWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnPluginClusterEventWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnWebSocketConnectWithRPCErr(webConnID, userID string) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnWebSocketConnectWithRPCErr")
+	watchdog := hooks.startWatchdog("OnWebSocketConnectWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.OnWebSocketConnectWithRPCErr(webConnID, userID)
-	hooks.recordTime(startTime, "OnWebSocketConnectWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnWebSocketConnectWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnWebSocketDisconnectWithRPCErr(webConnID, userID string) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnWebSocketDisconnectWithRPCErr")
+	watchdog := hooks.startWatchdog("OnWebSocketDisconnectWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.OnWebSocketDisconnectWithRPCErr(webConnID, userID)
-	hooks.recordTime(startTime, "OnWebSocketDisconnectWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnWebSocketDisconnectWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) WebSocketMessageHasBeenPostedWithRPCErr(webConnID, userID string, req *model.WebSocketRequest) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "WebSocketMessageHasBeenPostedWithRPCErr")
+	watchdog := hooks.startWatchdog("WebSocketMessageHasBeenPostedWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.WebSocketMessageHasBeenPostedWithRPCErr(webConnID, userID, req)
-	hooks.recordTime(startTime, "WebSocketMessageHasBeenPostedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "WebSocketMessageHasBeenPostedWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) RunDataRetentionWithRPCErr(nowTime, batchSize int64) (int64, error, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "RunDataRetentionWithRPCErr")
+	watchdog := hooks.startWatchdog("RunDataRetentionWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.RunDataRetentionWithRPCErr(nowTime, batchSize)
-	hooks.recordTime(startTime, "RunDataRetentionWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil && _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "RunDataRetentionWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnInstallWithRPCErr(c *Context, event model.OnInstallEvent) (error, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "OnInstallWithRPCErr")
+	watchdog := hooks.startWatchdog("OnInstallWithRPCErr")
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnInstallWithRPCErr(c, event)
-	hooks.recordTime(startTime, "OnInstallWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil && _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnInstallWithRPCErr", _success)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnSendDailyTelemetryWithRPCErr() error {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnSendDailyTelemetryWithRPCErr")
+	watchdog := hooks.startWatchdog("OnSendDailyTelemetryWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.OnSendDailyTelemetryWithRPCErr()
-	hooks.recordTime(startTime, "OnSendDailyTelemetryWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnSendDailyTelemetryWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnCloudLimitsUpdatedWithRPCErr(limits *model.ProductLimits) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnCloudLimitsUpdatedWithRPCErr")
+	watchdog := hooks.startWatchdog("OnCloudLimitsUpdatedWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.OnCloudLimitsUpdatedWithRPCErr(limits)
-	hooks.recordTime(startTime, "OnCloudLimitsUpdatedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnCloudLimitsUpdatedWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnLicenseChangedWithRPCErr(oldLicense, newLicense *model.License) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnLicenseChangedWithRPCErr")
+	watchdog := hooks.startWatchdog("OnLicenseChangedWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.OnLicenseChangedWithRPCErr(oldLicense, newLicense)
-	hooks.recordTime(startTime, "OnLicenseChangedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnLicenseChangedWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ConfigurationWillBeSavedWithRPCErr(newCfg *model.Config) (*model.Config, error, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "ConfigurationWillBeSavedWithRPCErr")
+	watchdog := hooks.startWatchdog("ConfigurationWillBeSavedWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ConfigurationWillBeSavedWithRPCErr(newCfg)
-	hooks.recordTime(startTime, "ConfigurationWillBeSavedWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil && _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ConfigurationWillBeSavedWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) EmailNotificationWillBeSentWithRPCErr(emailNotification *model.EmailNotification) (*model.EmailNotificationContent, string, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "EmailNotificationWillBeSentWithRPCErr")
+	watchdog := hooks.startWatchdog("EmailNotificationWillBeSentWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.EmailNotificationWillBeSentWithRPCErr(emailNotification)
-	hooks.recordTime(startTime, "EmailNotificationWillBeSentWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "EmailNotificationWillBeSentWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) NotificationWillBePushedWithRPCErr(pushNotification *model.PushNotification, userID string) (*model.PushNotification, string, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "NotificationWillBePushedWithRPCErr")
+	watchdog := hooks.startWatchdog("NotificationWillBePushedWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.NotificationWillBePushedWithRPCErr(pushNotification, userID)
-	hooks.recordTime(startTime, "NotificationWillBePushedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "NotificationWillBePushedWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserHasBeenDeactivatedWithRPCErr(c *Context, user *model.User) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "UserHasBeenDeactivatedWithRPCErr")
+	watchdog := hooks.startWatchdog("UserHasBeenDeactivatedWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.UserHasBeenDeactivatedWithRPCErr(c, user)
-	hooks.recordTime(startTime, "UserHasBeenDeactivatedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "UserHasBeenDeactivatedWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsSyncMsgWithRPCErr(msg *model.SyncMsg, rc *model.RemoteCluster) (model.SyncResponse, error, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnSharedChannelsSyncMsgWithRPCErr")
+	watchdog := hooks.startWatchdog("OnSharedChannelsSyncMsgWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnSharedChannelsSyncMsgWithRPCErr(msg, rc)
-	hooks.recordTime(startTime, "OnSharedChannelsSyncMsgWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil && _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnSharedChannelsSyncMsgWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsPingWithRPCErr(rc *model.RemoteCluster) (bool, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnSharedChannelsPingWithRPCErr")
+	watchdog := hooks.startWatchdog("OnSharedChannelsPingWithRPCErr")
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnSharedChannelsPingWithRPCErr(rc)
-	hooks.recordTime(startTime, "OnSharedChannelsPingWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnSharedChannelsPingWithRPCErr", _success)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) PreferencesHaveChangedWithRPCErr(c *Context, preferences []model.Preference) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "PreferencesHaveChangedWithRPCErr")
+	watchdog := hooks.startWatchdog("PreferencesHaveChangedWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.PreferencesHaveChangedWithRPCErr(c, preferences)
-	hooks.recordTime(startTime, "PreferencesHaveChangedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "PreferencesHaveChangedWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsAttachmentSyncMsgWithRPCErr(fi *model.FileInfo, post *model.Post, rc *model.RemoteCluster) (error, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnSharedChannelsAttachmentSyncMsgWithRPCErr")
+	watchdog := hooks.startWatchdog("OnSharedChannelsAttachmentSyncMsgWithRPCErr")
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnSharedChannelsAttachmentSyncMsgWithRPCErr(fi, post, rc)
-	hooks.recordTime(startTime, "OnSharedChannelsAttachmentSyncMsgWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil && _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnSharedChannelsAttachmentSyncMsgWithRPCErr", _success)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsProfileImageSyncMsgWithRPCErr(user *model.User, rc *model.RemoteCluster) (error, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(nil, hooks.pluginID, "OnSharedChannelsProfileImageSyncMsgWithRPCErr")
+	watchdog := hooks.startWatchdog("OnSharedChannelsProfileImageSyncMsgWithRPCErr")
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnSharedChannelsProfileImageSyncMsgWithRPCErr(user, rc)
-	hooks.recordTime(startTime, "OnSharedChannelsProfileImageSyncMsgWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil && _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnSharedChannelsProfileImageSyncMsgWithRPCErr", _success)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) GenerateSupportDataWithRPCErr(c *Context) ([]*model.FileData, error, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "GenerateSupportDataWithRPCErr")
+	watchdog := hooks.startWatchdog("GenerateSupportDataWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.GenerateSupportDataWithRPCErr(c)
-	hooks.recordTime(startTime, "GenerateSupportDataWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil && _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "GenerateSupportDataWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnSAMLLoginWithRPCErr(c *Context, user *model.User, assertion *saml2.AssertionInfo) (error, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "OnSAMLLoginWithRPCErr")
+	watchdog := hooks.startWatchdog("OnSAMLLoginWithRPCErr")
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnSAMLLoginWithRPCErr(c, user, assertion)
-	hooks.recordTime(startTime, "OnSAMLLoginWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil && _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnSAMLLoginWithRPCErr", _success)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ChannelWillBeUpdatedWithRPCErr(c *Context, newChannel, oldChannel *model.Channel) (*model.Channel, string, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ChannelWillBeUpdatedWithRPCErr")
+	watchdog := hooks.startWatchdog("ChannelWillBeUpdatedWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ChannelWillBeUpdatedWithRPCErr(c, newChannel, oldChannel)
-	hooks.recordTime(startTime, "ChannelWillBeUpdatedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ChannelWillBeUpdatedWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ChannelWillBeRestoredWithRPCErr(c *Context, channel *model.Channel) (string, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ChannelWillBeRestoredWithRPCErr")
+	watchdog := hooks.startWatchdog("ChannelWillBeRestoredWithRPCErr")
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ChannelWillBeRestoredWithRPCErr(c, channel)
-	hooks.recordTime(startTime, "ChannelWillBeRestoredWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ChannelWillBeRestoredWithRPCErr", _success)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ScheduledPostWillBeCreatedWithRPCErr(c *Context, scheduledPost *model.ScheduledPost) (*model.ScheduledPost, string, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ScheduledPostWillBeCreatedWithRPCErr")
+	watchdog := hooks.startWatchdog("ScheduledPostWillBeCreatedWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ScheduledPostWillBeCreatedWithRPCErr(c, scheduledPost)
-	hooks.recordTime(startTime, "ScheduledPostWillBeCreatedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ScheduledPostWillBeCreatedWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) DraftWillBeUpsertedWithRPCErr(c *Context, draft *model.Draft) (*model.Draft, string, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "DraftWillBeUpsertedWithRPCErr")
+	watchdog := hooks.startWatchdog("DraftWillBeUpsertedWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.DraftWillBeUpsertedWithRPCErr(c, draft)
-	hooks.recordTime(startTime, "DraftWillBeUpsertedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "DraftWillBeUpsertedWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) PropertyValuesHaveBeenUpdatedWithRPCErr(c *Context, userID, groupID, targetType, targetID string, values, previousValues []*model.PropertyValue) error {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "PropertyValuesHaveBeenUpdatedWithRPCErr")
+	watchdog := hooks.startWatchdog("PropertyValuesHaveBeenUpdatedWithRPCErr")
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.PropertyValuesHaveBeenUpdatedWithRPCErr(c, userID, groupID, targetType, targetID, values, previousValues)
-	hooks.recordTime(startTime, "PropertyValuesHaveBeenUpdatedWithRPCErr", _returnsRPCErr == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "PropertyValuesHaveBeenUpdatedWithRPCErr", _success)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) EntityLookupWithRPCErr(c *Context, req *model.EntityLookupRequest) (*model.EntityCard, error, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "EntityLookupWithRPCErr")
+	watchdog := hooks.startWatchdog("EntityLookupWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.EntityLookupWithRPCErr(c, req)
-	hooks.recordTime(startTime, "EntityLookupWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil && _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "EntityLookupWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnEventWithRPCErr(c *Context, delivery *model.EventDelivery) (error, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "OnEventWithRPCErr")
+	watchdog := hooks.startWatchdog("OnEventWithRPCErr")
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnEventWithRPCErr(c, delivery)
-	hooks.recordTime(startTime, "OnEventWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil && _returnsA == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnEventWithRPCErr", _success)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnActionCallWithRPCErr(c *Context, call *model.ActionCall) (*model.ActionResult, error, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "OnActionCallWithRPCErr")
+	watchdog := hooks.startWatchdog("OnActionCallWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnActionCallWithRPCErr(c, call)
-	hooks.recordTime(startTime, "OnActionCallWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)
+	watchdog.Stop(startTime)
+	_success := _returnsRPCErr == nil && _returnsB == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "OnActionCallWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }

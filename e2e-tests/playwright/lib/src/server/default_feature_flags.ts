@@ -41,6 +41,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     Passkeys: 'false',
     PermissionPolicies: 'true',
     PluginEventBus: 'false',
+    PluginV2Gateway: 'false',
     PolicySimulation: 'true',
     PostAttributes: 'true',
     PostDeliveryTracking: 'false',

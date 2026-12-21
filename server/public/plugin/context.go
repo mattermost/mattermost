@@ -13,4 +13,5 @@ type Context struct {
 	IPAddress      string
 	AcceptLanguage string
 	UserAgent      string
+	TraceContext   map[string]string
 }

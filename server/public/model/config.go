@@ -61,6 +61,9 @@ const (
 	// platform/shared/healthcheck/rules/database/server.go.
 	MinimumPostgresMajorVersion = 15
 
+	// PluginV2MinimumPostgresMajorVersion is the oldest PostgreSQL major version required when Plugin v2 is enabled.
+	PluginV2MinimumPostgresMajorVersion = 16
+
 	SearchengineElasticsearch = "elasticsearch"
 
 	MinioAccessKey = "minioaccesskey"
@@ -281,12 +284,21 @@ const (
 
 	OutgoingIntegrationRequestsDefaultTimeout = 30
 
-	PluginSettingsDefaultDirectory          = "./plugins"
-	PluginSettingsDefaultClientDirectory    = "./client/plugins"
-	PluginSettingsDefaultEnableMarketplace  = true
-	PluginSettingsDefaultMarketplaceURL     = "https://api.integrations.mattermost.com"
-	PluginSettingsOldMarketplaceURL         = "https://marketplace.integrations.mattermost.com"
-	PluginSettingsDefaultHookTimeoutSeconds = 30
+	PluginSettingsDefaultDirectory                  = "./plugins"
+	PluginSettingsDefaultClientDirectory            = "./client/plugins"
+	PluginSettingsDefaultEnableMarketplace          = true
+	PluginSettingsDefaultMarketplaceURL             = "https://api.integrations.mattermost.com"
+	PluginSettingsOldMarketplaceURL                 = "https://marketplace.integrations.mattermost.com"
+	PluginSettingsHookTimeoutModeOff                = "off"
+	PluginSettingsHookTimeoutModeLog                = "log"
+	PluginSettingsDefaultHookTimeoutMode            = PluginSettingsHookTimeoutModeLog
+	PluginSettingsDefaultHookTimeoutSeconds         = 30
+	PluginSettingsDefaultOnDeactivateTimeoutSeconds = 30
+	PluginSettingsDefaultV2GatewayListenAddress     = ":8444"
+
+	TracingSettingsDefaultEnable        = false
+	TracingSettingsDefaultSamplingRatio = 0.01
+	TracingSettingsDefaultServiceName   = "mattermost"
 
 	PluginSettingsDefaultEventBusMaxQueueSize = 1000
 	PluginSettingsDefaultEventBusMaxWorkers   = 8
@@ -3863,6 +3875,28 @@ func (s *CloudSettings) SetDefaults() {
 	}
 }
 
+type TracingSettings struct {
+	Enable        *bool    `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
+	OTLPEndpoint  *string  `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
+	SamplingRatio *float64 `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
+	ServiceName   *string  `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
+}
+
+func (s *TracingSettings) SetDefaults() {
+	if s.Enable == nil {
+		s.Enable = new(TracingSettingsDefaultEnable)
+	}
+	if s.OTLPEndpoint == nil {
+		s.OTLPEndpoint = new("")
+	}
+	if s.SamplingRatio == nil {
+		s.SamplingRatio = new(TracingSettingsDefaultSamplingRatio)
+	}
+	if s.ServiceName == nil || *s.ServiceName == "" {
+		s.ServiceName = new(TracingSettingsDefaultServiceName)
+	}
+}
+
 type PluginState struct {
 	Enable bool
 }
@@ -3885,6 +3919,27 @@ type PluginSettings struct {
 	// RestrictUnauthenticatedWebappPlugins limits the webapp plugins exposed to clients without a
 	// session to those whose manifest sets webapp.pre_auth.
 	RestrictUnauthenticatedWebappPlugins *bool `access:"plugins,write_restrictable,cloud_restrictable"`
+	// HookTimeoutMode controls the plugin hook watchdog ("off" or "log"). It reports slow
+	// hooks and never cancels them.
+	HookTimeoutMode *string `access:"plugins,write_restrictable,cloud_restrictable"`
+	// HookTimeoutSeconds sets the default watchdog threshold in seconds for synchronous hooks.
+	HookTimeoutSeconds *int `access:"plugins,write_restrictable,cloud_restrictable"`
+	// HookTimeouts sets per-plugin or per-"plugin_id:hook_name" watchdog overrides in seconds (<=0 exempts).
+	HookTimeouts map[string]int `access:"plugins,write_restrictable,cloud_restrictable"`
+	// OnDeactivateTimeoutSeconds controls how long Core waits for OnDeactivate before tearing down the plugin.
+	OnDeactivateTimeoutSeconds *int `access:"plugins,write_restrictable,cloud_restrictable"`
+	// EnablePluginV2 is the master switch for Plugin v2 (Modes 2, 3 and 4). When false, Core
+	// delegates exclusively to the v1 plugin environment and the v2 gateway does not listen.
+	EnablePluginV2 *bool `access:"plugins,write_restrictable,cloud_restrictable"`
+	// EnablePluginV2Mode3 enables Mode 3 (local UDS child process) plugin execution when Plugin v2 is on.
+	EnablePluginV2Mode3 *bool `access:"plugins,write_restrictable,cloud_restrictable"`
+	// AllowPrivilegedPlugins allows Critical/privileged Plugin v2 plugins when explicitly approved.
+	AllowPrivilegedPlugins *bool `access:"plugins,write_restrictable,cloud_restrictable"`
+	// AllowedPrivilegedCapabilities restricts which privileged capabilities may be approved.
+	AllowedPrivilegedCapabilities []string `access:"plugins,write_restrictable,cloud_restrictable"` // telemetry: none
+	PluginV2GatewayListenAddress  *string  `access:"plugins,write_restrictable,cloud_restrictable"` // telemetry: none
+	PluginV2GatewayTLSDir         *string  `access:"plugins,write_restrictable,cloud_restrictable"` // telemetry: none
+	PluginV2RegistryPath          *string  `access:"plugins,write_restrictable,cloud_restrictable"` // telemetry: none
 	// EventBusActOnBehalfPluginIds lists the plugins allowed to start event bus chains on behalf of
 	// a user, whose identity the chain's action calls may then use, and to call actions as any
 	// active user. EventBusActOnBehalfAllPlugins grants this to every plugin, including ones
@@ -3988,6 +4043,50 @@ func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
 	// Existing installations are reset to false by an app migration on upgrade.
 	if s.RestrictUnauthenticatedWebappPlugins == nil {
 		s.RestrictUnauthenticatedWebappPlugins = new(true)
+	}
+
+	if s.HookTimeoutMode == nil || *s.HookTimeoutMode == "" {
+		s.HookTimeoutMode = new(PluginSettingsDefaultHookTimeoutMode)
+	}
+
+	if s.HookTimeoutSeconds == nil {
+		s.HookTimeoutSeconds = new(PluginSettingsDefaultHookTimeoutSeconds)
+	}
+
+	if s.HookTimeouts == nil {
+		s.HookTimeouts = make(map[string]int)
+	}
+
+	if s.OnDeactivateTimeoutSeconds == nil || *s.OnDeactivateTimeoutSeconds <= 0 {
+		s.OnDeactivateTimeoutSeconds = new(PluginSettingsDefaultOnDeactivateTimeoutSeconds)
+	}
+
+	if s.EnablePluginV2 == nil {
+		s.EnablePluginV2 = new(false)
+	}
+
+	if s.EnablePluginV2Mode3 == nil {
+		s.EnablePluginV2Mode3 = new(false)
+	}
+
+	if s.AllowPrivilegedPlugins == nil {
+		s.AllowPrivilegedPlugins = new(false)
+	}
+
+	if s.AllowedPrivilegedCapabilities == nil {
+		s.AllowedPrivilegedCapabilities = []string{}
+	}
+
+	if s.PluginV2GatewayListenAddress == nil || *s.PluginV2GatewayListenAddress == "" {
+		s.PluginV2GatewayListenAddress = new(PluginSettingsDefaultV2GatewayListenAddress)
+	}
+
+	if s.PluginV2GatewayTLSDir == nil {
+		s.PluginV2GatewayTLSDir = new("")
+	}
+
+	if s.PluginV2RegistryPath == nil {
+		s.PluginV2RegistryPath = new("")
 	}
 
 	if s.EventBusActOnBehalfPluginIds == nil {
@@ -4541,6 +4640,7 @@ type Config struct {
 	CacheSettings               CacheSettings
 	ClusterSettings             ClusterSettings
 	MetricsSettings             MetricsSettings
+	TracingSettings             TracingSettings
 	ExperimentalSettings        ExperimentalSettings
 	AnalyticsSettings           AnalyticsSettings
 	ElasticsearchSettings       ElasticsearchSettings
@@ -4647,6 +4747,7 @@ func (o *Config) SetDefaults() {
 	o.PasswordSettings.SetDefaults()
 	o.TeamSettings.SetDefaults()
 	o.MetricsSettings.SetDefaults()
+	o.TracingSettings.SetDefaults()
 	o.ExperimentalSettings.SetDefaults()
 	o.SupportSettings.SetDefaults()
 	o.AnnouncementSettings.SetDefaults()

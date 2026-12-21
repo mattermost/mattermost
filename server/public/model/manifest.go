@@ -228,6 +228,60 @@ type Manifest struct {
 
 	// Plugins can store any kind of data in Props to allow other plugins to use it.
 	Props map[string]any `json:"props,omitempty" yaml:"props,omitempty"`
+
+	// ProtocolVersion selects the Plugin v2 protocol when >= 2. Omitted or 1 denotes v1.
+	ProtocolVersion int `json:"protocol_version,omitempty" yaml:"protocol_version,omitempty"`
+
+	// Runtime optionally names the plugin runtime ("go-plugin", "runner", or "native").
+	Runtime string `json:"runtime,omitempty" yaml:"runtime,omitempty"`
+
+	// Permissions declares Plugin v2 Gateway API scopes, filestore prefixes, and quotas.
+	Permissions *ManifestPermissions `json:"permissions,omitempty" yaml:"permissions,omitempty"`
+
+	// Hooks optionally declares the v2 hook methods implemented by this plugin for capability discovery.
+	Hooks []string `json:"hooks,omitempty" yaml:"hooks,omitempty"`
+}
+
+// ManifestPermissions declares the capabilities requested by a Plugin v2 manifest.
+type ManifestPermissions struct {
+	APIScopes                []string `json:"api_scopes,omitempty" yaml:"api_scopes,omitempty"`
+	AllowedFilestorePrefixes []string `json:"allowed_filestore_prefixes,omitempty" yaml:"allowed_filestore_prefixes,omitempty"`
+	DeclaredCommandTriggers  []string `json:"declared_command_triggers,omitempty" yaml:"declared_command_triggers,omitempty"`
+	QPSLimit                 int      `json:"qps_limit,omitempty" yaml:"qps_limit,omitempty"`
+	DatabaseTier             string   `json:"database_tier,omitempty" yaml:"database_tier,omitempty"`
+	Privileged               bool     `json:"privileged,omitempty" yaml:"privileged,omitempty"`
+}
+
+// IsV2 reports whether the manifest declares a native Plugin v2 plugin.
+func (m *Manifest) IsV2() bool {
+	if m == nil {
+		return false
+	}
+	return m.ProtocolVersion >= 2 || strings.EqualFold(strings.TrimSpace(m.Runtime), "native")
+}
+
+// DeclaredSecretKeys returns all settings_schema keys marked secret: true.
+func (m *Manifest) DeclaredSecretKeys() []string {
+	if m == nil || m.SettingsSchema == nil {
+		return nil
+	}
+	var keys []string
+	for _, s := range m.SettingsSchema.Settings {
+		if s != nil && s.Secret && strings.TrimSpace(s.Key) != "" {
+			keys = append(keys, s.Key)
+		}
+	}
+	for _, sec := range m.SettingsSchema.Sections {
+		if sec == nil {
+			continue
+		}
+		for _, s := range sec.Settings {
+			if s != nil && s.Secret && strings.TrimSpace(s.Key) != "" {
+				keys = append(keys, s.Key)
+			}
+		}
+	}
+	return keys
 }
 
 type ManifestServer struct {
@@ -380,6 +434,14 @@ func (m *Manifest) IsValid() error {
 		err := m.SettingsSchema.isValid()
 		if err != nil {
 			return errors.Wrap(err, "invalid settings schema")
+		}
+	}
+
+	if m.Permissions != nil && m.Permissions.DatabaseTier != "" {
+		switch m.Permissions.DatabaseTier {
+		case "none", "durable_kv", "own_tables", "privileged":
+		default:
+			return fmt.Errorf("invalid database_tier %q", m.Permissions.DatabaseTier)
 		}
 	}
 
