@@ -10,7 +10,7 @@ import (
 )
 
 var (
-	ErrConsentRequired         = errors.New("pluginv2/gateway: admin consent required for Mode 2 legacy-full plugin")
+	ErrConsentRequired         = errors.New("pluginv2/gateway: an administrator has not approved the permissions of this plugin")
 	ErrSharedDBConsentRequired = errors.New("pluginv2/gateway: explicit admin consent required for legacySharedDBOptIn")
 )
 

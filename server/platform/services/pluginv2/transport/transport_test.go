@@ -113,12 +113,9 @@ func TestBridgeV1SchemaSkewExcludedHooksAndHeaderRule(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []string{"MessageWillBePosted", "ServeHTTP"}, impl)
 
-	// FileWillBeUploaded is allowed over Bridge; OnSharedChannels* remains excluded.
-	out, err = client.Call(context.Background(), "FileWillBeUploaded", []byte("chunk"))
+	out, err = client.Call(context.Background(), "OnSharedChannelsSyncMsg", []byte("sync"))
 	require.NoError(t, err)
-	require.Equal(t, []byte("ok:FileWillBeUploaded:chunk"), out)
-	_, err = client.Call(context.Background(), "OnSharedChannelsSyncMsg", nil)
-	require.ErrorIs(t, err, ErrMethodExcluded)
+	require.Equal(t, []byte("ok:OnSharedChannelsSyncMsg:sync"), out)
 
 	// Schema version skew is rejected without corrupting the pooled connection.
 	skewClient := NewBridgeClient("com.mattermost.demo", pluginSAN, cliReloader, resolver)

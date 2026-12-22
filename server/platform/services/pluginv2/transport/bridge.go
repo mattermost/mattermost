@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -35,16 +34,7 @@ const (
 	maxBridgeGRPCMsgSize = 64 << 20 // 64 MiB
 )
 
-var (
-	ErrSchemaMismatch = errors.New("pluginv2/bridge: schema version mismatch")
-	ErrMethodExcluded = errors.New("pluginv2/bridge: hook method excluded from Mode 2 remote bridge")
-)
-
-// IsExcludedMethod reports whether a hook method is explicitly excluded from Mode 2
-// remote Bridge execution (OnSharedChannels* stays Mode 1 / excluded).
-func IsExcludedMethod(methodID string) bool {
-	return strings.HasPrefix(methodID, "OnSharedChannels")
-}
+var ErrSchemaMismatch = errors.New("pluginv2/bridge: schema version mismatch")
 
 // BridgeHandler handles an inbound Mode 2 Bridge RPC on the plugin-runner side.
 type BridgeHandler func(ctx context.Context, methodID string, payload []byte) ([]byte, error)
@@ -66,7 +56,7 @@ type bridgeGRPCServer struct {
 	cfg BridgeServerConfig
 }
 
-// NewBridgeGRPCService returns a pb.BridgeServiceServer that rejects excluded methods and
+// NewBridgeGRPCService returns a pb.BridgeServiceServer that rejects
 // mismatched schema versions, defaulting to BridgeSchemaVersion.
 func NewBridgeGRPCService(cfg BridgeServerConfig) pb.BridgeServiceServer {
 	if cfg.SchemaVersion == 0 {
@@ -95,9 +85,6 @@ func (s *bridgeGRPCServer) Call(ctx context.Context, req *pb.BridgeCallRequest) 
 	defer s.leave()
 
 	methodID := req.GetMethodId()
-	if IsExcludedMethod(methodID) {
-		return nil, status.Errorf(codes.PermissionDenied, "%s: %s", ErrMethodExcluded.Error(), methodID)
-	}
 	if req.GetSchemaVersion() != s.cfg.SchemaVersion {
 		return &pb.BridgeCallResponse{
 			Error:          fmt.Sprintf("%s: client=%d server=%d", ErrSchemaMismatch.Error(), req.GetSchemaVersion(), s.cfg.SchemaVersion),
@@ -292,10 +279,6 @@ func (c *BridgeClient) failover(ctx context.Context, rounds int, call func(endpo
 // deadline propagation, and automatic failover across ready replicas if a pod is terminating
 // or unreachable.
 func (c *BridgeClient) Call(ctx context.Context, methodID string, payload []byte) ([]byte, error) {
-	if IsExcludedMethod(methodID) {
-		return nil, fmt.Errorf("%w: %s", ErrMethodExcluded, methodID)
-	}
-
 	carrier := propagation.MapCarrier{}
 	otel.GetTextMapPropagator().Inject(ctx, carrier)
 
@@ -342,8 +325,6 @@ func (c *BridgeClient) callOne(ctx context.Context, endpoint string, req *pb.Bri
 		switch st.Code() {
 		case codes.DeadlineExceeded:
 			return nil, false, fmt.Errorf("%w: %s", context.DeadlineExceeded, st.Message())
-		case codes.PermissionDenied:
-			return nil, false, fmt.Errorf("%w: %s", ErrMethodExcluded, st.Message())
 		case codes.Canceled:
 			// The caller can cancel between the check above and here.
 			if ctx.Err() != nil {
