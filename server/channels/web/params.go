@@ -4,8 +4,8 @@
 package web
 
 import (
+	"math"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 
@@ -22,6 +22,9 @@ const (
 	LogsPerPageMaximum = 10000
 	LimitDefault       = 60
 	LimitMaximum       = 200
+
+	// PageMaximum keeps page*per_page and page*logs_per_page from overflowing an int.
+	PageMaximum = math.MaxInt / max(PerPageMaximum, LogsPerPageMaximum)
 )
 
 type Params struct {
@@ -133,8 +136,6 @@ type Params struct {
 	RequestId string
 }
 
-var getChannelMembersForUserRegex = regexp.MustCompile("/api/v4/users/[A-Za-z0-9]{26}/channel_members")
-
 func ParamsFromRequest(r *http.Request) *Params {
 	params := &Params{}
 
@@ -210,12 +211,10 @@ func ParamsFromRequest(r *http.Request) *Params {
 	params.RequestId = props["request_id"]
 	params.Scope = query.Get("scope")
 
-	if val, ok := AtoiParam(query.Get("page")); !ok || (val < 0 && params.UserId == "" && !getChannelMembersForUserRegex.MatchString(r.URL.Path)) {
-		// We don't want to apply this logic for the getChannelMembersForUser API handler
-		// because that API allows page=-1 to switch to streaming mode.
+	if val, ok := AtoiParam(query.Get("page")); !ok || val < 0 {
 		params.Page = PageDefault
 	} else {
-		params.Page = val
+		params.Page = min(val, PageMaximum)
 	}
 
 	if val, ok := ParseInt64Param(props["timestamp"]); !ok || val < 0 {

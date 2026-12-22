@@ -15,6 +15,7 @@ import (
 	"image/png"
 	"io"
 	"maps"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
@@ -5563,6 +5564,19 @@ func TestGetUserAudits(t *testing.T) {
 	}
 	require.NoError(t, err)
 
+	t.Run("a negative page returns the first page", func(t *testing.T) {
+		require.NotEmpty(t, audits)
+		negative, _, negativeErr := th.Client.GetUserAudits(context.Background(), user.Id, -1, 100, "")
+		require.NoError(t, negativeErr)
+		require.Equal(t, audits, negative)
+	})
+
+	t.Run("a page too large to multiply is empty", func(t *testing.T) {
+		empty, _, emptyErr := th.Client.GetUserAudits(context.Background(), user.Id, math.MaxInt, 100, "")
+		require.NoError(t, emptyErr)
+		require.Empty(t, empty)
+	})
+
 	_, resp, err := th.Client.GetUserAudits(context.Background(), th.BasicUser2.Id, 0, 100, "")
 	require.Error(t, err)
 	CheckForbiddenStatus(t, resp)
@@ -9502,6 +9516,22 @@ func TestGetChannelMembersWithTeamData(t *testing.T) {
 	for _, ch := range channels {
 		assert.Equal(t, th.BasicTeam.DisplayName, ch.TeamDisplayName)
 	}
+
+	t.Run("page=-1 streams for the me alias", func(t *testing.T) {
+		members, resp, err := th.Client.GetChannelMembersWithTeamData(context.Background(), "me", -1, 2)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, "application/x-ndjson", resp.Header.Get("Content-Type"))
+		assert.Len(t, members, 6)
+	})
+
+	t.Run("a page below -1 returns the first page, not the stream", func(t *testing.T) {
+		members, resp, err := th.Client.GetChannelMembersWithTeamData(context.Background(), th.BasicUser.Id, -2, 5)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.NotEqual(t, "application/x-ndjson", resp.Header.Get("Content-Type"))
+		assert.Len(t, members, 5)
+	})
 }
 
 func TestMigrateAuthToLDAP(t *testing.T) {

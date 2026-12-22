@@ -39,7 +39,10 @@ func configureMetrics(th *api4.TestHelper) {
 	th.App.Srv().SetLicense(model.NewTestLicense("metrics"))
 }
 
-func TestMetrics(t *testing.T) {
+// setupMetricsWithStoreMock starts a server with a mocked store and metrics
+// enabled, and returns its metrics implementation.
+func setupMetricsWithStoreMock(t *testing.T) *MetricsInterfaceImpl {
+	t.Helper()
 	th := api4.SetupEnterpriseWithStoreMock(t, app.StartMetrics)
 
 	mockStore := th.App.Srv().Platform().Store.(*mocks.Store)
@@ -58,8 +61,13 @@ func TestMetrics(t *testing.T) {
 	configureMetrics(th)
 	mi := th.App.Metrics()
 
-	_, ok := mi.(*MetricsInterfaceImpl)
+	miImpl, ok := mi.(*MetricsInterfaceImpl)
 	require.True(t, ok, fmt.Sprintf("App.Metrics is not *MetricsInterfaceImpl, but %T", mi))
+	return miImpl
+}
+
+func TestMetrics(t *testing.T) {
+	mi := setupMetricsWithStoreMock(t)
 
 	mi.IncrementHTTPRequest()
 	mi.IncrementHTTPError()
