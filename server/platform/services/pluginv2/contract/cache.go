@@ -4,14 +4,10 @@
 package contract
 
 import (
-	"bufio"
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
-	"net"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 )
@@ -27,7 +23,7 @@ var (
 	ErrCacheQuotaExceeded = errors.New("contract/cache: per-plugin key or byte quota exceeded")
 )
 
-// CacheService backs the cache:own RPCs. IncrWithTTL behaves the same on Redis/Valkey and
+// CacheService backs the cache:own RPCs. IncrWithTTL behaves the same in memory and
 // on the PostgreSQL UNLOGGED counter table.
 type CacheService interface {
 	Get(ctx context.Context, pgSlug, key string) ([]byte, bool, error)
@@ -209,109 +205,4 @@ RETURNING val`, pgSlug, key, delta, ttl.Milliseconds()).Scan(&newVal)
 	next := cur + delta
 	b.items[key] = lruEntry{val: []byte(strconv.FormatInt(next, 10)), expiresAt: exp}
 	return next, nil
-}
-
-// RedisCacheService backs CacheService against Redis/Valkey under <prefix>:plug:<pgslug>:<key>
-// using a lightweight zero-dependency RESP2 client.
-type RedisCacheService struct {
-	addr   string
-	prefix string
-}
-
-func NewRedisCacheService(addr, prefix string) *RedisCacheService {
-	if prefix == "" {
-		prefix = "mm"
-	}
-	return &RedisCacheService{addr: addr, prefix: prefix}
-}
-
-func (r *RedisCacheService) fullKey(pgSlug, key string) string {
-	return fmt.Sprintf("%s:plug:%s:%s", r.prefix, pgSlug, key)
-}
-
-func (r *RedisCacheService) doRESP(ctx context.Context, args ...string) (string, bool, error) {
-	var d net.Dialer
-	conn, err := d.DialContext(ctx, "tcp", r.addr)
-	if err != nil {
-		return "", false, err
-	}
-	defer conn.Close()
-	if dl, ok := ctx.Deadline(); ok {
-		_ = conn.SetDeadline(dl)
-	}
-
-	var sb strings.Builder
-	fmt.Fprintf(&sb, "*%d\r\n", len(args))
-	for _, a := range args {
-		fmt.Fprintf(&sb, "$%d\r\n%s\r\n", len(a), a)
-	}
-	if _, err := conn.Write([]byte(sb.String())); err != nil {
-		return "", false, err
-	}
-	rd := bufio.NewReader(conn)
-	line, err := rd.ReadString('\n')
-	if err != nil {
-		return "", false, err
-	}
-	line = strings.TrimRight(line, "\r\n")
-	if len(line) == 0 {
-		return "", false, errors.New("empty redis reply")
-	}
-	switch line[0] {
-	case '+', ':':
-		return line[1:], true, nil
-	case '-':
-		return "", false, errors.New("redis error: " + line[1:])
-	case '$':
-		n, _ := strconv.Atoi(line[1:])
-		if n < 0 {
-			return "", false, nil
-		}
-		buf := make([]byte, n+2)
-		if _, err := rd.Read(buf); err != nil {
-			return "", false, err
-		}
-		return string(buf[:n]), true, nil
-	default:
-		return line, true, nil
-	}
-}
-
-func (r *RedisCacheService) Get(ctx context.Context, pgSlug, key string) ([]byte, bool, error) {
-	v, ok, err := r.doRESP(ctx, "GET", r.fullKey(pgSlug, key))
-	if err != nil || !ok {
-		return nil, false, err
-	}
-	return []byte(v), true, nil
-}
-
-func (r *RedisCacheService) Set(ctx context.Context, pgSlug, key string, val []byte, ttl time.Duration) error {
-	if ttl > MaxCacheTTL {
-		return ErrCacheTTLExceeded
-	}
-	if ttl > 0 {
-		_, _, err := r.doRESP(ctx, "SET", r.fullKey(pgSlug, key), string(val), "PX", strconv.FormatInt(ttl.Milliseconds(), 10))
-		return err
-	}
-	_, _, err := r.doRESP(ctx, "SET", r.fullKey(pgSlug, key), string(val))
-	return err
-}
-
-func (r *RedisCacheService) Delete(ctx context.Context, pgSlug, key string) error {
-	_, _, err := r.doRESP(ctx, "DEL", r.fullKey(pgSlug, key))
-	return err
-}
-
-// IncrWithTTL uses a Lua script so that only the first increment sets the TTL and later ones
-// keep the window's remaining TTL, matching the PostgreSQL counter table.
-func (r *RedisCacheService) IncrWithTTL(ctx context.Context, pgSlug, key string, delta int64, ttl time.Duration) (int64, error) {
-	if ttl <= 0 || ttl > MaxCacheTTL {
-		return 0, ErrCacheTTLExceeded
-	}
-	const script = `local v = redis.call('INCRBY', KEYS[1], ARGV[1]); if redis.call('PTTL', KEYS[1]) < 0 then redis.call('PEXPIRE', KEYS[1], ARGV[2]); end; return v`
-	out, _, err := r.doRESP(ctx, "EVAL", script, "1", r.fullKey(pgSlug, key), strconv.FormatInt(delta, 10), strconv.FormatInt(ttl.Milliseconds(), 10))
-	if err != nil {
-		return 0, err
-	}
-	return strconv.ParseInt(out, 10, 64)
 }

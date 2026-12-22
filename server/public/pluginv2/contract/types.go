@@ -11,17 +11,19 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
 
-// RiskTier classifies plugin permission risk for install and upgrade consent.
+// RiskTier classifies plugin permission risk for install and upgrade consent. TierPrivileged
+// covers DatabaseAccessAllTables and also some API scopes and hooks.
 type RiskTier string
 
 const (
-	TierStandard RiskTier = "standard"
-	TierElevated RiskTier = "elevated"
-	TierCritical RiskTier = "critical"
+	TierStandard   RiskTier = "standard"
+	TierElevated   RiskTier = "elevated"
+	TierPrivileged RiskTier = "privileged"
 )
 
 // IsolationLevel records the database isolation posture for a plugin.
@@ -33,13 +35,26 @@ const (
 	IsolationShared   IsolationLevel = "shared"
 )
 
-// DatabaseTier constants form the single canonical vocabulary across Core, Operator, and plugins.
+// Values of ManifestPermissions.DatabaseAccess. Empty means no direct database access.
 const (
-	DatabaseTierNone       = "none"
-	DatabaseTierDurableKV  = "durable_kv"
-	DatabaseTierOwnTables  = "own_tables"
-	DatabaseTierPrivileged = "privileged"
+	DatabaseAccessOwnTables = "own_tables" // the plugin's own schema
+	DatabaseAccessAllTables = "all_tables" // the plugin's own schema and Mattermost's tables
 )
+
+// ScopeKVOwn is granted to every plugin. Manifests may still list it, but it is never a request.
+const ScopeKVOwn = "kv:own"
+
+// IsolationForDatabaseAccess returns the database isolation that a database_access value gives.
+func IsolationForDatabaseAccess(access string) IsolationLevel {
+	switch access {
+	case "":
+		return IsolationNone
+	case DatabaseAccessOwnTables:
+		return IsolationIsolated
+	default:
+		return IsolationShared
+	}
+}
 
 // Shared environment variable names injected by Core (Mode 3) and the Operator (Mode 2 / Mode 4).
 const (
@@ -52,7 +67,7 @@ const (
 	EnvTLSDir            = "MM_PLUGIN_TLS_DIR"
 	EnvAuthFD            = "MM_PLUGIN_AUTH_FD"
 	EnvDBDSNFile         = "MM_PLUGIN_DB_DSN_FILE"
-	EnvDBTier            = "MM_PLUGIN_DB_TIER"
+	EnvDBAccess          = "MM_PLUGIN_DB_ACCESS"
 	EnvDBIsolation       = "MM_PLUGIN_DB_ISOLATION"
 )
 
@@ -96,7 +111,7 @@ func DNSSlug(pluginID string) string {
 type ManifestPermissions struct {
 	PluginID                 string         `json:"plugin_id"`
 	Scopes                   []string       `json:"scopes"`
-	DatabaseTier             string         `json:"database_tier"` // none | durable_kv | own_tables | privileged
+	DatabaseAccess           string         `json:"database_access"` // own_tables | all_tables | empty for none
 	IsolationLevel           IsolationLevel `json:"isolation_level"`
 	StaticHooks              []string       `json:"static_hooks,omitempty"`
 	FailClosed               bool           `json:"fail_closed,omitempty"`
@@ -108,15 +123,13 @@ type ManifestPermissions struct {
 // PermissionsSHA256 returns the deterministic canonical SHA-256 hex digest of a manifest's
 // permissions. Ordering of Scopes, StaticHooks, AllowedFilestorePrefixes, and
 // DeclaredCommandTriggers is normalized so equivalent manifests always produce the same hash.
+// ScopeKVOwn is left out because every plugin has it.
 func (m ManifestPermissions) PermissionsSHA256() string {
 	norm := m
-	norm.Scopes = sortedUnique(m.Scopes)
+	norm.Scopes = sortedUnique(slices.DeleteFunc(slices.Clone(m.Scopes), func(s string) bool { return s == ScopeKVOwn }))
 	norm.StaticHooks = sortedUnique(m.StaticHooks)
 	norm.AllowedFilestorePrefixes = sortedUnique(m.AllowedFilestorePrefixes)
 	norm.DeclaredCommandTriggers = sortedUnique(m.DeclaredCommandTriggers)
-	if norm.DatabaseTier == "" {
-		norm.DatabaseTier = DatabaseTierNone
-	}
 	if norm.IsolationLevel == "" {
 		norm.IsolationLevel = IsolationNone
 	}

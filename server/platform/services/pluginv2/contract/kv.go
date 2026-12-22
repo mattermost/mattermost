@@ -8,7 +8,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -27,7 +27,7 @@ var (
 // DurableKVService provides plugin-scoped durable key-value storage with atomic CAS,
 // optional TTL (0 = no expiry), and paginated prefix key listing.
 // Unlike CacheService (24h LRU), DurableKVService is suitable for encrypted OAuth tokens,
-// channel subscriptions, and distributed CAS loops on DatabaseTier == "durable_kv".
+// channel subscriptions, and distributed CAS loops.
 type DurableKVService interface {
 	Get(ctx context.Context, pgSlug, key string) ([]byte, bool, error)
 	Set(ctx context.Context, pgSlug, key string, val []byte, ttl time.Duration) error
@@ -173,15 +173,12 @@ func (m *MemoryDurableKVService) List(_ context.Context, pgSlug, prefix string, 
 			keys = append(keys, k)
 		}
 	}
-	sort.Strings(keys)
+	slices.Sort(keys)
 	start := page * perPage
 	if start >= len(keys) {
 		return []string{}, nil
 	}
-	end := start + perPage
-	if end > len(keys) {
-		end = len(keys)
-	}
+	end := min(start+perPage, len(keys))
 	out := make([]string, end-start)
 	copy(out, keys[start:end])
 	return out, nil
@@ -201,7 +198,7 @@ func normalizeKVPage(page, perPage int) (int, int) {
 }
 
 // PGDurableKVService backs DurableKVService with a logged PostgreSQL table
-// (plugin_durable_kv) on the Core primary DB for plugins selecting DatabaseTier == "durable_kv".
+// (plugin_durable_kv) on the Core primary DB.
 type PGDurableKVService struct {
 	db *sql.DB
 }

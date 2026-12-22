@@ -104,7 +104,7 @@ func (a *ActorTokenAuthority) Verify(token, expectedPluginID string) (*ActorClai
 		return nil, ErrActorTokenMalformed
 	}
 	var claims ActorClaims
-	if err := json.Unmarshal(rawClaims, &claims); err != nil {
+	if err = json.Unmarshal(rawClaims, &claims); err != nil {
 		return nil, ErrActorTokenMalformed
 	}
 	gotSig, err := base64.RawURLEncoding.DecodeString(sigB64)

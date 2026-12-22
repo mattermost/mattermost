@@ -43,13 +43,13 @@ var ScopeRisk = map[string]RiskTier{
 	"posts:write":               TierElevated,
 	"posts:delete":              TierElevated,
 	"users:write":               TierElevated,
-	"files:write_prefix":        TierElevated, // Critical when any prefix is outside plugins/<plugin_id>/
+	"files:write_prefix":        TierElevated, // Privileged when any prefix is outside plugins/<plugin_id>/
 	"hooks:filter":              TierElevated,
 	"commands:register_dynamic": TierElevated,
 
-	"files:read_all_bypass_membership": TierCritical,
-	"db:privileged":                    TierCritical,
-	"db:shared_role":                   TierCritical,
+	"files:read_all_bypass_membership": TierPrivileged,
+	"db:privileged":                    TierPrivileged,
+	"db:shared_role":                   TierPrivileged,
 }
 
 // ScopeTier returns the risk tier for a single scope. Unlisted scopes default to TierElevated.
@@ -67,20 +67,21 @@ func maxTier(a, b RiskTier) RiskTier {
 	return a
 }
 
-// ClassifyRiskTier maps a plugin's permissions to Standard, Elevated, or Critical using ScopeRisk
+// ClassifyRiskTier maps a plugin's permissions to Standard, Elevated, or Privileged using ScopeRisk
 // and the non-scope capability rules.
 func ClassifyRiskTier(m ManifestPermissions) RiskTier {
 	tier := TierStandard
 
-	if m.LegacyFull || m.DatabaseTier == "all_tables" || m.DatabaseTier == "shared_role" ||
-		m.DatabaseTier == DatabaseTierPrivileged || m.IsolationLevel == IsolationShared {
-		return TierCritical
+	// An unknown database_access value counts as all_tables.
+	if m.LegacyFull || m.IsolationLevel == IsolationShared ||
+		(m.DatabaseAccess != "" && m.DatabaseAccess != DatabaseAccessOwnTables) {
+		return TierPrivileged
 	}
 
 	for _, hook := range m.StaticHooks {
 		switch hook {
 		case "UserWillLogIn", "OnSAMLLogin", "ConfigurationWillBeSaved":
-			return TierCritical
+			return TierPrivileged
 		}
 	}
 
@@ -92,13 +93,13 @@ func ClassifyRiskTier(m ManifestPermissions) RiskTier {
 		tier = maxTier(tier, ScopeTier(sc))
 	}
 
-	// Writing outside the plugin's own filestore directory is Critical.
+	// Writing outside the plugin's own filestore directory is Privileged.
 	if slices.Contains(m.Scopes, "files:write_prefix") {
 		ownPrefix := "plugins/" + strings.TrimSpace(m.PluginID) + "/"
 		for _, p := range m.AllowedFilestorePrefixes {
 			clean := strings.TrimPrefix(strings.TrimSpace(p), "/")
 			if m.PluginID == "" || !strings.HasPrefix(clean, ownPrefix) {
-				return TierCritical
+				return TierPrivileged
 			}
 		}
 	}

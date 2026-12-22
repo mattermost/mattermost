@@ -17,5 +17,3 @@ CREATE TABLE IF NOT EXISTS plugin_approvals (
     reason                    text        NOT NULL DEFAULT '',
     PRIMARY KEY (plugin_id, permissions_sha256)
 );
-CREATE INDEX IF NOT EXISTS idx_plugin_approvals_plugin_id ON plugin_approvals (plugin_id);
-CREATE INDEX IF NOT EXISTS idx_plugin_approvals_state ON plugin_approvals (state);

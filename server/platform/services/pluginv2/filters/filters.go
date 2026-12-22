@@ -7,6 +7,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"sync"
 	"time"
 
@@ -20,6 +22,8 @@ const (
 	FailClosed FailPolicy = "fail_closed"
 
 	DefaultMaxEntriesPerPlugin = 1000
+
+	guardHook = "MessageWillBePosted"
 )
 
 var (
@@ -37,38 +41,52 @@ type filterKey struct {
 // HookFilterEntry stores a plugin's static manifest predicate (immutable at runtime for
 // non-privileged plugins) ANDed with its dynamic runtime filter set.
 type HookFilterEntry struct {
-	PluginID   string
-	HookName   string
-	Revision   int64
-	Active     bool
-	Privileged bool
-	Static     registry.StaticFilter
-	UseDynamic bool
-	DynamicIDs map[string]struct{} // e.g. channel_ids guarded dynamically
-	FailPolicy FailPolicy
-	IsAuthHook bool
+	PluginID      string
+	HookName      string
+	Revision      int64
+	Active        bool // false while the plugin is disabled
+	Suspended     bool // break-glass; only an admin enabling the plugin clears it
+	Privileged    bool
+	Static        registry.StaticFilter
+	UseDynamic    bool
+	DynamicIDs    map[string]struct{} // e.g. channel_ids guarded dynamically
+	DynamicFilter registry.StaticFilter
+	FailPolicy    FailPolicy
+	IsAuthHook    bool
+
+	// matchAll is set on a fail-closed entry whose latest replicated update could not be
+	// decoded, so an unknown guard blocks instead of being skipped.
+	matchAll bool
 }
 
 // Matches evaluates whether an event matches this filter entry.
-//   - Inactive entries never match.
-//   - The static predicate is always ANDed with the dynamic set.
-//   - A dynamic hook with an empty dynamic set never matches.
+//   - Inactive and suspended entries never match.
+//   - The static predicate is always ANDed with the dynamic set and predicates.
+//   - A dynamic hook with an empty dynamic set and no dynamic predicates never matches.
 func (e *HookFilterEntry) Matches(in registry.FilterInput) bool {
-	if e == nil || !e.Active {
+	if e == nil || !e.Active || e.Suspended {
 		return false
+	}
+	if e.matchAll {
+		return true
 	}
 	if !e.Static.Matches(in) {
 		return false
 	}
-	if e.UseDynamic {
-		if len(e.DynamicIDs) == 0 {
-			return false
-		}
-		if _, ok := e.DynamicIDs[in.ChannelID]; !ok {
-			return false
-		}
+	if !e.UseDynamic {
+		return true
 	}
-	return true
+	if len(e.DynamicIDs) == 0 {
+		return !e.DynamicFilter.IsEmpty() && e.DynamicFilter.Matches(in)
+	}
+	_, ok := e.DynamicIDs[in.ChannelID]
+	return ok && e.DynamicFilter.Matches(in)
+}
+
+// NeedsChannel reports whether Matches reads the channel's team or type.
+func (e *HookFilterEntry) NeedsChannel() bool {
+	return len(e.Static.TeamIDs) > 0 || len(e.Static.ChannelTypes) > 0 ||
+		len(e.DynamicFilter.TeamIDs) > 0 || len(e.DynamicFilter.ChannelTypes) > 0
 }
 
 // PeerBarrierFunc notifies a peer Core node of a new filter revision and blocks until ACK or ctx cancel.
@@ -100,150 +118,181 @@ func (s *FilterStore) SetPeers(peers ...PeerBarrierFunc) {
 }
 
 // RegisterStatic registers the manifest's baseline static filter for (pluginID, hookName).
+// Filters the plugin set at runtime, its revision and any suspension are kept.
 func (s *FilterStore) RegisterStatic(entry HookFilterEntry) {
 	if entry.FailPolicy == "" {
 		entry.FailPolicy = FailOpen
 	}
-	if entry.DynamicIDs == nil {
-		entry.DynamicIDs = make(map[string]struct{})
-	}
-	entry.Active = true
 	s.mu.Lock()
-	s.entries[filterKey{pluginID: entry.PluginID, hookName: entry.HookName}] = &entry
-	s.mu.Unlock()
+	defer s.mu.Unlock()
+	key := filterKey{pluginID: entry.PluginID, hookName: entry.HookName}
+	cur, ok := s.entries[key]
+	if !ok {
+		entry.Active = true
+		s.entries[key] = cloneEntry(&entry)
+		return
+	}
+	cur.Static = entry.Static
+	cur.Privileged = entry.Privileged
+	cur.IsAuthHook = entry.IsAuthHook
+	cur.UseDynamic = cur.UseDynamic || entry.UseDynamic
+	if cur.Revision == 0 {
+		cur.FailPolicy = entry.FailPolicy
+	}
 }
 
-// RegisterChannelGuard is the ChannelGuards compatibility shim (fail-closed dynamic channel guard).
+// RegisterChannelGuard is the ChannelGuards compatibility shim. It adds channelIDs to the
+// plugin's MessageWillBePosted entry and makes the entry fail closed.
 func (s *FilterStore) RegisterChannelGuard(pluginID string, channelIDs []string) (int64, error) {
-	s.RegisterStatic(HookFilterEntry{
-		PluginID:   pluginID,
-		HookName:   "MessageWillBePosted",
-		UseDynamic: true,
-		FailPolicy: FailClosed,
+	return s.update(context.Background(), pluginID, guardHook, func(cur *HookFilterEntry) error {
+		for _, id := range channelIDs {
+			cur.DynamicIDs[id] = struct{}{}
+		}
+		if len(cur.DynamicIDs) > s.maxEntries {
+			return fmt.Errorf("%w: got %d > max %d", ErrFilterCapExceeded, len(cur.DynamicIDs), s.maxEntries)
+		}
+		cur.FailPolicy = FailClosed
+		return nil
 	})
-	return s.UpdateHookFilter(context.Background(), pluginID, "MessageWillBePosted", 0, channelIDs, FailClosed, nil)
 }
 
 // UnregisterChannelGuard removes channelIDs from a plugin's dynamic fail-closed channel guard.
 // If channelIDs is empty, all guarded channels for the plugin are cleared.
 func (s *FilterStore) UnregisterChannelGuard(pluginID string, channelIDs []string) (int64, error) {
-	s.mu.RLock()
-	key := filterKey{pluginID: pluginID, hookName: "MessageWillBePosted"}
-	cur, ok := s.entries[key]
-	if !ok {
-		s.mu.RUnlock()
+	if _, ok := s.Entry(pluginID, guardHook); !ok {
 		return 0, nil
 	}
-	rev := cur.Revision
-	remove := make(map[string]struct{}, len(channelIDs))
-	for _, id := range channelIDs {
-		remove[id] = struct{}{}
-	}
-	var remaining []string
-	if len(remove) > 0 {
-		for id := range cur.DynamicIDs {
-			if _, drop := remove[id]; !drop {
-				remaining = append(remaining, id)
-			}
+	return s.update(context.Background(), pluginID, guardHook, func(cur *HookFilterEntry) error {
+		if len(channelIDs) == 0 {
+			clear(cur.DynamicIDs)
 		}
-	}
-	s.mu.RUnlock()
-	return s.UpdateHookFilter(context.Background(), pluginID, "MessageWillBePosted", rev, remaining, FailClosed, nil)
+		for _, id := range channelIDs {
+			delete(cur.DynamicIDs, id)
+		}
+		return nil
+	})
 }
 
-// UpdateHookFilter atomically updates a plugin's dynamic filter set using revision CAS,
-// enforces row caps, blocks non-privileged static widening, and awaits the
-// cross-node revision barrier when peers are configured.
+// UpdateHookFilter atomically replaces a plugin's dynamic channel IDs and predicates
+// (team_ids, channel_types, post_types, message_contains) using revision CAS, enforces row
+// caps, blocks non-privileged static widening, and awaits the cross-node revision barrier
+// when peers are configured.
 func (s *FilterStore) UpdateHookFilter(
 	ctx context.Context,
 	pluginID, hookName string,
 	expectedRevision int64,
 	channelIDs []string,
 	failPolicy FailPolicy,
+	predicates *registry.StaticFilter,
 	attemptedStaticOverride *registry.StaticFilter,
 ) (int64, error) {
-	if len(channelIDs) > s.maxEntries {
-		return 0, fmt.Errorf("%w: got %d > max %d", ErrFilterCapExceeded, len(channelIDs), s.maxEntries)
+	rows := len(channelIDs)
+	var dynamic registry.StaticFilter
+	if predicates != nil {
+		dynamic = cloneFilter(*predicates)
+		dynamic.ChannelIDs = nil
+		rows += len(dynamic.TeamIDs) + len(dynamic.ChannelTypes) + len(dynamic.PostTypes) + len(dynamic.MessageContains)
+	}
+	if rows > s.maxEntries {
+		return 0, fmt.Errorf("%w: got %d > max %d", ErrFilterCapExceeded, rows, s.maxEntries)
 	}
 
+	return s.update(ctx, pluginID, hookName, func(cur *HookFilterEntry) error {
+		if cur.Revision != expectedRevision {
+			return fmt.Errorf("%w: expected=%d actual=%d", ErrRevisionMismatch, expectedRevision, cur.Revision)
+		}
+		if attemptedStaticOverride != nil && !cur.Privileged {
+			return ErrStaticWidenDenied
+		}
+		cur.DynamicIDs = make(map[string]struct{}, len(channelIDs))
+		for _, id := range channelIDs {
+			cur.DynamicIDs[id] = struct{}{}
+		}
+		cur.DynamicFilter = dynamic
+		if failPolicy != "" {
+			cur.FailPolicy = failPolicy
+		}
+		return nil
+	})
+}
+
+// update applies fn to a copy of the entry (creating it if needed), stores the copy with the
+// next revision and waits for the peers. An error from fn leaves the stored entry unchanged.
+func (s *FilterStore) update(ctx context.Context, pluginID, hookName string, fn func(*HookFilterEntry) error) (int64, error) {
 	s.mu.Lock()
 	key := filterKey{pluginID: pluginID, hookName: hookName}
-	cur, ok := s.entries[key]
-	if !ok {
-		cur = &HookFilterEntry{
-			PluginID:   pluginID,
-			HookName:   hookName,
-			Active:     true,
-			UseDynamic: true,
-			FailPolicy: FailOpen,
-		}
-		s.entries[key] = cur
+	next := &HookFilterEntry{PluginID: pluginID, HookName: hookName, Active: true, FailPolicy: FailOpen}
+	if cur, ok := s.entries[key]; ok {
+		next = cloneEntry(cur)
 	}
-	if cur.Revision != expectedRevision {
+	if next.DynamicIDs == nil {
+		next.DynamicIDs = make(map[string]struct{})
+	}
+	if err := fn(next); err != nil {
 		s.mu.Unlock()
-		return 0, fmt.Errorf("%w: expected=%d actual=%d", ErrRevisionMismatch, expectedRevision, cur.Revision)
+		return 0, err
 	}
-	// A non-privileged plugin cannot widen its manifest static predicate at runtime.
-	if attemptedStaticOverride != nil && !cur.Privileged {
-		s.mu.Unlock()
-		return 0, ErrStaticWidenDenied
-	}
-
-	set := make(map[string]struct{}, len(channelIDs))
-	for _, id := range channelIDs {
-		set[id] = struct{}{}
-	}
-	cur.UseDynamic = true
-	cur.DynamicIDs = set
-	if failPolicy != "" {
-		cur.FailPolicy = failPolicy
-	}
-	cur.Revision++
-	newRev := cur.Revision
-	peers := append([]PeerBarrierFunc(nil), s.peers...)
+	next.UseDynamic = true
+	next.matchAll = false
+	next.Revision++
+	s.entries[key] = next
 	s.mu.Unlock()
 
-	if len(peers) > 0 {
-		var wg sync.WaitGroup
-		errCh := make(chan error, len(peers))
-		for _, peer := range peers {
-			wg.Add(1)
-			go func(fn PeerBarrierFunc) {
-				defer wg.Done()
-				if err := fn(ctx, pluginID, hookName, newRev); err != nil {
-					errCh <- err
-				}
-			}(peer)
+	if err := s.notifyPeers(ctx, pluginID, hookName, next.Revision); err != nil {
+		return next.Revision, fmt.Errorf("%w: %w", ErrBarrierTimeout, err)
+	}
+	return next.Revision, nil
+}
+
+func (s *FilterStore) notifyPeers(ctx context.Context, pluginID, hookName string, revision int64) error {
+	s.mu.RLock()
+	peers := append([]PeerBarrierFunc(nil), s.peers...)
+	s.mu.RUnlock()
+
+	errs := make([]error, len(peers))
+	var wg sync.WaitGroup
+	for i, peer := range peers {
+		wg.Go(func() { errs[i] = peer(ctx, pluginID, hookName, revision) })
+	}
+	wg.Wait()
+	return errors.Join(errs...)
+}
+
+// setState applies fn to each of the plugin's entries and returns the hook names it changed.
+func (s *FilterStore) setState(pluginID string, fn func(*HookFilterEntry) bool) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var changed []string
+	for k, e := range s.entries {
+		if e.PluginID != pluginID {
+			continue
 		}
-		wg.Wait()
-		close(errCh)
-		if err := <-errCh; err != nil {
-			return newRev, fmt.Errorf("%w: %v", ErrBarrierTimeout, err)
+		next := cloneEntry(e)
+		if fn(next) {
+			s.entries[k] = next
+			changed = append(changed, e.HookName)
 		}
 	}
-	return newRev, nil
+	return changed
 }
 
 // DeactivateForPlugin marks all filter rows for pluginID inactive without the plugin's help (disable).
 func (s *FilterStore) DeactivateForPlugin(pluginID string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for _, e := range s.entries {
-		if e.PluginID == pluginID {
-			e.Active = false
-		}
-	}
+	s.setState(pluginID, func(e *HookFilterEntry) bool {
+		changed := e.Active
+		e.Active = false
+		return changed
+	})
 }
 
-// ReactivateForPlugin restores previously deactivated rows on re-enable (ready for reconcile).
+// ReactivateForPlugin restores rows deactivated by a disable. Suspended rows stay suspended,
+// so a crash-looping plugin cannot undo a break-glass by restarting.
 func (s *FilterStore) ReactivateForPlugin(pluginID string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for _, e := range s.entries {
-		if e.PluginID == pluginID {
-			e.Active = true
-		}
-	}
+	s.setState(pluginID, func(e *HookFilterEntry) bool {
+		changed := !e.Active
+		e.Active = true
+		return changed
+	})
 }
 
 // DeleteForPlugin removes all filter rows for pluginID on uninstall.
@@ -257,29 +306,55 @@ func (s *FilterStore) DeleteForPlugin(pluginID string) {
 	}
 }
 
-// SuspendClosedFiltersLocal is the `mmctl plugin filters suspend --local` break-glass:
-// immediately clears/suspends fail-closed sets for pluginID even while its pods crash-loop.
-func (s *FilterStore) SuspendClosedFiltersLocal(pluginID string) int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	cleared := 0
-	for _, e := range s.entries {
-		if e.PluginID == pluginID && e.FailPolicy == FailClosed && e.Active {
-			e.Active = false
-			cleared++
+// SuspendClosedFilters is the `mmctl plugin filters suspend --local` break-glass: it stops
+// pluginID's fail-closed filters even while its pods crash-loop. The suspension is applied
+// here first; a non-nil error means peers may not have it yet.
+func (s *FilterStore) SuspendClosedFilters(ctx context.Context, pluginID string) (int, error) {
+	hooks := s.setState(pluginID, func(e *HookFilterEntry) bool {
+		if e.FailPolicy != FailClosed || !e.Active || e.Suspended {
+			return false
+		}
+		e.Suspended = true
+		return true
+	})
+	return len(hooks), s.replicateState(ctx, pluginID, hooks)
+}
+
+// ResumeForPlugin clears a break-glass suspension when an admin enables the plugin again.
+func (s *FilterStore) ResumeForPlugin(ctx context.Context, pluginID string) error {
+	hooks := s.setState(pluginID, func(e *HookFilterEntry) bool {
+		changed := e.Suspended
+		e.Suspended = false
+		return changed
+	})
+	return s.replicateState(ctx, pluginID, hooks)
+}
+
+func (s *FilterStore) replicateState(ctx context.Context, pluginID string, hooks []string) error {
+	var errs []error
+	for _, hook := range hooks {
+		if e, ok := s.Entry(pluginID, hook); ok {
+			errs = append(errs, s.notifyPeers(ctx, pluginID, hook, e.Revision))
 		}
 	}
-	return cleared
+	return errors.Join(errs...)
+}
+
+func cloneFilter(f registry.StaticFilter) registry.StaticFilter {
+	return registry.StaticFilter{
+		ChannelIDs:      slices.Clone(f.ChannelIDs),
+		TeamIDs:         slices.Clone(f.TeamIDs),
+		ChannelTypes:    slices.Clone(f.ChannelTypes),
+		PostTypes:       slices.Clone(f.PostTypes),
+		MessageContains: slices.Clone(f.MessageContains),
+	}
 }
 
 func cloneEntry(e *HookFilterEntry) *HookFilterEntry {
 	cp := *e
-	if e.DynamicIDs != nil {
-		cp.DynamicIDs = make(map[string]struct{}, len(e.DynamicIDs))
-		for k := range e.DynamicIDs {
-			cp.DynamicIDs[k] = struct{}{}
-		}
-	}
+	cp.DynamicIDs = maps.Clone(e.DynamicIDs)
+	cp.Static = cloneFilter(e.Static)
+	cp.DynamicFilter = cloneFilter(e.DynamicFilter)
 	return &cp
 }
 
@@ -297,12 +372,42 @@ func (s *FilterStore) ApplyReplicatedEntry(entry HookFilterEntry) bool {
 		if entry.Revision < cur.Revision {
 			return false
 		}
-		if entry.Revision == cur.Revision && entry.Active == cur.Active {
+		sameState := entry.Active == cur.Active && entry.Suspended == cur.Suspended
+		if entry.Revision == cur.Revision && sameState && !cur.matchAll {
 			return false
 		}
 	}
 	s.entries[key] = cloneEntry(&entry)
 	return true
+}
+
+// failClosedOnUnknown makes the plugin's fail-closed entries match everything until the next
+// update that can be decoded. known holds the fields recovered from the bad update; an empty
+// HookName means any hook, an empty FailPolicy means the policy each entry already has.
+func (s *FilterStore) failClosedOnUnknown(known HookFilterEntry) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for k, e := range s.entries {
+		if e.PluginID != known.PluginID || (known.HookName != "" && e.HookName != known.HookName) {
+			continue
+		}
+		next := cloneEntry(e)
+		if known.FailPolicy != "" {
+			next.FailPolicy = known.FailPolicy
+		}
+		next.matchAll = next.FailPolicy == FailClosed
+		s.entries[k] = next
+	}
+	key := filterKey{pluginID: known.PluginID, hookName: known.HookName}
+	if _, ok := s.entries[key]; !ok && known.HookName != "" && known.FailPolicy == FailClosed {
+		s.entries[key] = &HookFilterEntry{
+			PluginID:   known.PluginID,
+			HookName:   known.HookName,
+			Active:     true,
+			FailPolicy: FailClosed,
+			matchAll:   true,
+		}
+	}
 }
 
 // SummaryForPlugin returns the counts of active filters, active fail-closed filters,
@@ -314,7 +419,7 @@ func (s *FilterStore) SummaryForPlugin(pluginID string) (active, closed, suspend
 		if e.PluginID != pluginID {
 			continue
 		}
-		if e.Active {
+		if e.Active && !e.Suspended {
 			active++
 			if e.FailPolicy == FailClosed {
 				closed++
@@ -335,31 +440,6 @@ func (s *FilterStore) Entry(pluginID, hookName string) (*HookFilterEntry, bool) 
 		return nil, false
 	}
 	return cloneEntry(e), true
-}
-
-// MatchingEntries returns all active entries for hookName that match in.
-func (s *FilterStore) MatchingEntries(hookName string, in registry.FilterInput) []*HookFilterEntry {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	var matched []*HookFilterEntry
-	for _, e := range s.entries {
-		if e.HookName == hookName && e.Matches(in) {
-			matched = append(matched, cloneEntry(e))
-		}
-	}
-	return matched
-}
-
-// AnyMatch reports whether any active entry for hookName matches in, without cloning entries.
-func (s *FilterStore) AnyMatch(hookName string, in registry.FilterInput) bool {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	for _, e := range s.entries {
-		if e.HookName == hookName && e.Matches(in) {
-			return true
-		}
-	}
-	return false
 }
 
 // Server-enforced hook timeout caps per hook class, and the total sync chain budget.

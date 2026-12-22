@@ -27,7 +27,7 @@ type PluginV2ApprovalStatus struct {
 	Active                 bool     `json:"active"`
 	RiskTier               string   `json:"risk_tier"`
 	PermissionsSHA256      string   `json:"permissions_sha256"`
-	DatabaseTier           string   `json:"database_tier,omitempty"`
+	DatabaseAccess         string   `json:"database_access,omitempty"`
 	IsolationLevel         string   `json:"isolation_level,omitempty"`
 	Scopes                 []string `json:"scopes"`
 	Privileged             bool     `json:"privileged"`

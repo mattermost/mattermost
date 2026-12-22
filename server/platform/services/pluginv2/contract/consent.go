@@ -4,9 +4,11 @@
 package contract
 
 import (
+	"cmp"
 	"context"
 	"errors"
-	"sort"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -17,9 +19,9 @@ import (
 type RiskTier = sdkcontract.RiskTier
 
 const (
-	TierStandard RiskTier = sdkcontract.TierStandard
-	TierElevated RiskTier = sdkcontract.TierElevated
-	TierCritical RiskTier = sdkcontract.TierCritical
+	TierStandard   RiskTier = sdkcontract.TierStandard
+	TierElevated   RiskTier = sdkcontract.TierElevated
+	TierPrivileged RiskTier = sdkcontract.TierPrivileged
 )
 
 // InstallSurface identifies an install path. Every surface must evaluate consent identically.
@@ -57,11 +59,10 @@ const (
 type ManifestPermissions = sdkcontract.ManifestPermissions
 
 const (
-	DatabaseTierNone       = sdkcontract.DatabaseTierNone
-	DatabaseTierDurableKV  = sdkcontract.DatabaseTierDurableKV
-	DatabaseTierOwnTables  = sdkcontract.DatabaseTierOwnTables
-	DatabaseTierPrivileged = sdkcontract.DatabaseTierPrivileged
-	ScopeDBPrivileged      = "db:privileged"
+	DatabaseAccessOwnTables = sdkcontract.DatabaseAccessOwnTables
+	DatabaseAccessAllTables = sdkcontract.DatabaseAccessAllTables
+	ScopeKVOwn              = sdkcontract.ScopeKVOwn
+	ScopeDBPrivileged       = "db:privileged"
 
 	ApproverAutoStandard = "system:auto_standard"
 
@@ -71,6 +72,13 @@ const (
 
 	PrivilegedConsentWarning = "WARNING: This plugin is privileged and can read and write all Core database tables. Explicit administrator acknowledgement is required before installation."
 )
+
+// ReasonPrivilegedNotAcknowledged is the Reason when a Privileged plugin was approved without the
+// admin's acknowledgement.
+const ReasonPrivilegedNotAcknowledged = "Privileged plugin requires explicit admin acknowledgement"
+
+// ReasonPrivilegedDisabled is the Reason when AllowPrivilegedPlugins is off.
+const ReasonPrivilegedDisabled = "Privileged plugins are turned off (PluginSettings.AllowPrivilegedPlugins)"
 
 // PrivilegedAuditEvent records privileged grant, install, and use actions for compliance auditing.
 type PrivilegedAuditEvent struct {
@@ -83,17 +91,12 @@ type PrivilegedAuditEvent struct {
 	Timestamp         time.Time      `json:"timestamp"`
 }
 
-// IsPrivilegedManifest reports whether a manifest requests the privileged all-table DB tier or grant.
+// IsPrivilegedManifest reports whether a manifest requests direct access to all tables.
 func IsPrivilegedManifest(m ManifestPermissions) bool {
-	if m.DatabaseTier == DatabaseTierPrivileged {
+	if m.DatabaseAccess == DatabaseAccessAllTables {
 		return true
 	}
-	for _, sc := range m.Scopes {
-		if sc == ScopeDBPrivileged {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(m.Scopes, ScopeDBPrivileged)
 }
 
 // ApprovalRecord stores an admin's approval (or pending request) for a specific permissions_sha256.
@@ -149,7 +152,12 @@ type ConsentEvaluator struct {
 	auditLog  []PrivilegedAuditEvent
 	auditSink func(PrivilegedAuditEvent)
 	store     ApprovalStore
+
+	privilegedAllowed func() bool // nil allows
 }
+
+// maxAuditLog bounds auditLog: Evaluate runs on every gateway call.
+const maxAuditLog = 1000
 
 func NewConsentEvaluator() *ConsentEvaluator {
 	return &ConsentEvaluator{
@@ -192,6 +200,14 @@ func (e *ConsentEvaluator) SetClock(fn func() time.Time) {
 	e.mu.Unlock()
 }
 
+// SetPrivilegedAllowed registers the check for PluginSettings.AllowPrivilegedPlugins. While it
+// returns false, Evaluate denies every Privileged plugin, approved or not.
+func (e *ConsentEvaluator) SetPrivilegedAllowed(fn func() bool) {
+	e.mu.Lock()
+	e.privilegedAllowed = fn
+	e.mu.Unlock()
+}
+
 // SetAuditSink registers an optional callback invoked for every privileged grant, install, and use.
 func (e *ConsentEvaluator) SetAuditSink(fn func(PrivilegedAuditEvent)) {
 	e.mu.Lock()
@@ -214,6 +230,9 @@ func (e *ConsentEvaluator) emitPrivilegedAudit(ev PrivilegedAuditEvent) {
 		ev.Timestamp = e.nowFn().UTC()
 	}
 	e.auditLog = append(e.auditLog, ev)
+	if n := len(e.auditLog); n > maxAuditLog {
+		e.auditLog = slices.Delete(e.auditLog, 0, n-maxAuditLog)
+	}
 	sink := e.auditSink
 	e.mu.Unlock()
 	if sink != nil {
@@ -272,7 +291,7 @@ func (e *ConsentEvaluator) RecordApproval(rec ApprovalRecord) error {
 			PluginID:          rec.PluginID,
 			Actor:             rec.ApprovedBy,
 			PermissionsSHA256: rec.PermissionsSHA256,
-			Details:           "admin acknowledged privileged all-table read/write grant",
+			Details:           "admin acknowledged a privileged grant",
 		})
 	}
 	return nil
@@ -364,40 +383,78 @@ func (e *ConsentEvaluator) ListAllApprovals(ctx context.Context) ([]ApprovalReco
 	for _, recs := range e.approvals {
 		out = append(out, recs...)
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].PluginID != out[j].PluginID {
-			return out[i].PluginID < out[j].PluginID
-		}
-		if !out[i].ApprovedAt.Equal(out[j].ApprovedAt) {
-			return out[i].ApprovedAt.Before(out[j].ApprovedAt)
-		}
-		return out[i].PermissionsSHA256 < out[j].PermissionsSHA256
+	slices.SortFunc(out, func(a, b ApprovalRecord) int {
+		return cmp.Or(
+			strings.Compare(a.PluginID, b.PluginID),
+			a.ApprovedAt.Compare(b.ApprovedAt),
+			strings.Compare(a.PermissionsSHA256, b.PermissionsSHA256),
+		)
 	})
 	return out, nil
 }
 
+type consentSnapshot struct {
+	now       time.Time
+	active    ManifestPermissions
+	hasActive bool
+	approvals []ApprovalRecord
+}
+
+// snapshot reads the active manifest and the approvals under one lock, so a decision never
+// pairs a manifest with approvals from a different moment. With a store attached, the
+// approvals come from the store.
+func (e *ConsentEvaluator) snapshot(pluginID string) (consentSnapshot, error) {
+	e.mu.RLock()
+	hasStore := e.store != nil
+	e.mu.RUnlock()
+
+	var snap consentSnapshot
+	if hasStore {
+		recs, err := e.ListApprovals(context.Background(), pluginID)
+		if err != nil {
+			return snap, err
+		}
+		snap.approvals = recs
+	}
+
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	snap.now = e.nowFn()
+	snap.active, snap.hasActive = e.active[pluginID]
+	if !hasStore {
+		snap.approvals = append([]ApprovalRecord(nil), e.approvals[pluginID]...)
+	}
+	return snap, nil
+}
+
 // Evaluate applies the consent and upgrade-diff rules, which are the same on every surface:
 //   - Standard tier is approved automatically.
-//   - Elevated and Critical tiers require an unexpired, unrevoked approval for permissions_sha256.
-//   - A non-privileged strict narrowing of the active manifest that does not raise the tier is
-//     covered by the active manifest's approval; any widening needs a new one.
+//   - Elevated and Privileged tiers require an unexpired, unrevoked approval for permissions_sha256.
+//     For the Privileged tier it must include the admin's acknowledgement.
+//   - A strict narrowing of the active manifest is covered by the active manifest's approval,
+//     unless it is still Privileged. Any widening needs a new approval.
 //   - A permissions_sha256 whose approval is expired or revoked is rejected, so rollback
 //     cannot revive it.
 func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPermissions) ConsentDecision {
-	e.mu.RLock()
-	now := e.nowFn()
-	prev, hasPrev := e.active[candidate.PluginID]
-	e.mu.RUnlock()
-
 	tier := ClassifyRiskTier(candidate)
 	sha := candidate.PermissionsSHA256()
-	privileged := IsPrivilegedManifest(candidate)
 	warning := ""
-	if privileged {
+	if IsPrivilegedManifest(candidate) {
 		warning = PrivilegedConsentWarning
 	}
 
-	recs, err := e.ListApprovals(context.Background(), candidate.PluginID)
+	e.mu.RLock()
+	privilegedAllowed := e.privilegedAllowed
+	e.mu.RUnlock()
+	if tier == TierPrivileged && privilegedAllowed != nil && !privilegedAllowed() {
+		return ConsentDecision{
+			RequiredTier:      tier,
+			Reason:            ReasonPrivilegedDisabled,
+			PrivilegedWarning: warning,
+		}
+	}
+
+	snap, err := e.snapshot(candidate.PluginID)
 	if err != nil {
 		return ConsentDecision{
 			Allowed:            false,
@@ -408,35 +465,22 @@ func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPe
 		}
 	}
 
-	hasValidApproval := false
-	hasPrivilegedAck := false
-	approvedBy := ""
-	for _, r := range recs {
-		if r.PermissionsSHA256 == sha && r.IsValidAt(now) {
-			hasValidApproval = true
-			if r.PrivilegedAcknowledged {
-				hasPrivilegedAck = true
-				approvedBy = r.ApprovedBy
-				break
-			}
-		}
-	}
+	now, recs := snap.now, snap.approvals
 
-	if hasValidApproval {
-		if privileged && !hasPrivilegedAck {
-			return ConsentDecision{
-				Allowed:            false,
-				RequiredTier:       tier,
-				RequiresReapproval: true,
-				Reason:             "privileged plugin requires explicit admin acknowledgement of all-table read/write access",
-				PrivilegedWarning:  warning,
-			}
+	unacknowledged := false
+	for _, r := range recs {
+		if !r.coversTier(sha, tier, now) {
+			continue
 		}
-		if privileged {
+		if tier == TierPrivileged && !r.PrivilegedAcknowledged {
+			unacknowledged = true
+			continue
+		}
+		if tier == TierPrivileged {
 			e.emitPrivilegedAudit(PrivilegedAuditEvent{
 				EventType:         "privileged_install",
 				PluginID:          candidate.PluginID,
-				Actor:             approvedBy,
+				Actor:             r.ApprovedBy,
 				Surface:           surface,
 				PermissionsSHA256: sha,
 				Details:           "privileged plugin install/activation approved",
@@ -447,6 +491,15 @@ func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPe
 			RequiredTier:       tier,
 			Reason:             "approved",
 			ConfirmedIsolation: candidate.IsolationLevel,
+			PrivilegedWarning:  warning,
+		}
+	}
+	if unacknowledged {
+		return ConsentDecision{
+			Allowed:            false,
+			RequiredTier:       tier,
+			RequiresReapproval: true,
+			Reason:             ReasonPrivilegedNotAcknowledged,
 			PrivilegedWarning:  warning,
 		}
 	}
@@ -495,10 +548,10 @@ func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPe
 	}
 
 	// A narrowing of the approved active manifest does not re-prompt.
-	if !privileged && hasPrev && isStrictNarrowing(prev, candidate) {
-		prevSHA := prev.PermissionsSHA256()
+	if tier != TierPrivileged && snap.hasActive && isStrictNarrowing(snap.active, candidate) {
+		prevSHA, prevTier := snap.active.PermissionsSHA256(), ClassifyRiskTier(snap.active)
 		for _, r := range recs {
-			if r.PermissionsSHA256 == prevSHA && r.IsValidAt(now) {
+			if r.coversTier(prevSHA, prevTier, now) && (prevTier != TierPrivileged || r.PrivilegedAcknowledged) {
 				return ConsentDecision{
 					Allowed:            true,
 					RequiredTier:       tier,
@@ -518,49 +571,62 @@ func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPe
 	}
 }
 
+// coversTier reports whether r is a valid approval of sha. An approval given for a lower tier than
+// the hash really has does not count.
+func (a ApprovalRecord) coversTier(sha string, tier RiskTier, now time.Time) bool {
+	return a.PermissionsSHA256 == sha && a.IsValidAt(now) && tierRank(a.Tier) >= tierRank(tier)
+}
+
 func tierRank(t RiskTier) int {
 	switch t {
 	case TierStandard:
 		return 1
 	case TierElevated:
 		return 2
-	case TierCritical:
+	case TierPrivileged:
 		return 3
 	default:
 		return 3
 	}
 }
 
+func databaseAccessRank(access string) int {
+	switch access {
+	case "":
+		return 0
+	case DatabaseAccessOwnTables:
+		return 1
+	case DatabaseAccessAllTables:
+		return 2
+	default:
+		return 3
+	}
+}
+
+func isolationRank(level IsolationLevel) int {
+	switch level {
+	case "", IsolationNone:
+		return 0
+	case IsolationIsolated:
+		return 1
+	default:
+		return 2
+	}
+}
+
+// isSubset reports whether every item of next is also in prev.
+func isSubset(next, prev []string) bool {
+	return !slices.ContainsFunc(next, func(s string) bool { return !slices.Contains(prev, s) })
+}
+
 func isStrictNarrowing(prev, next ManifestPermissions) bool {
-	if tierRank(ClassifyRiskTier(next)) > tierRank(ClassifyRiskTier(prev)) {
-		return false
-	}
-	if next.FailClosed && !prev.FailClosed {
-		return false
-	}
-	if next.DatabaseTier != prev.DatabaseTier && next.DatabaseTier != "none" && !(prev.DatabaseTier == "own_tables" && next.DatabaseTier == DatabaseTierDurableKV) {
-		return false
-	}
-	if next.IsolationLevel != prev.IsolationLevel && next.IsolationLevel != IsolationNone {
-		return false
-	}
-	prevScopes := make(map[string]struct{}, len(prev.Scopes))
-	for _, s := range prev.Scopes {
-		prevScopes[s] = struct{}{}
-	}
-	for _, s := range next.Scopes {
-		if _, ok := prevScopes[s]; !ok {
-			return false
-		}
-	}
-	prevHooks := make(map[string]struct{}, len(prev.StaticHooks))
-	for _, h := range prev.StaticHooks {
-		prevHooks[h] = struct{}{}
-	}
-	for _, h := range next.StaticHooks {
-		if _, ok := prevHooks[h]; !ok {
-			return false
-		}
-	}
-	return true
+	return tierRank(ClassifyRiskTier(next)) <= tierRank(ClassifyRiskTier(prev)) &&
+		databaseAccessRank(next.DatabaseAccess) <= databaseAccessRank(prev.DatabaseAccess) &&
+		isolationRank(next.IsolationLevel) <= isolationRank(prev.IsolationLevel) &&
+		(prev.FailClosed || !next.FailClosed) &&
+		(prev.LegacyFull || !next.LegacyFull) &&
+		isSubset(next.Scopes, append(slices.Clone(prev.Scopes), ScopeKVOwn)) &&
+		isSubset(next.StaticHooks, prev.StaticHooks) &&
+		isSubset(next.AllowedFilestorePrefixes, prev.AllowedFilestorePrefixes) &&
+		isSubset(next.DeclaredCommandTriggers, prev.DeclaredCommandTriggers)
 }
