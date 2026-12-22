@@ -78,6 +78,7 @@ psql_pg postgres supersecret postgres -c "CREATE DATABASE mm_selfhosted OWNER mm
 psql_pg postgres supersecret mm_selfhosted -c "
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 CREATE TABLE public.users (id text PRIMARY KEY, password text);
+ALTER TABLE public.users OWNER TO mmcore;
 INSERT INTO public.users VALUES ('u1', 'hashed_secret');
 " >/dev/null
 
@@ -161,8 +162,8 @@ psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_reconcile_r
 expect_fail "plugin_grant_privileged without mm_provision_privileged_callers rejected" psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_grant_privileged('playbooks_1a2b3c4d');"
 psql_pg postgres supersecret mm_selfhosted -c "GRANT mm_provision_privileged_callers TO mmcore;" >/dev/null
 psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_grant_privileged('playbooks_1a2b3c4d');" >/dev/null
-PRIV_READ="$(psql_pg mm_p_playbooks_1a2b3c4d_a pass_a mm_selfhosted -c "SELECT count(*) FROM public.users;")"
-[[ "${PRIV_READ}" == "1" ]] || fail "privileged grant failed to read public.users: ${PRIV_READ}"
+PRIV_READ="$(psql_pg mm_p_playbooks_1a2b3c4d_a pass_a mm_selfhosted -c "SELECT password FROM public.users;")"
+[[ "${PRIV_READ}" == "hashed_secret" ]] || fail "privileged grant failed to read public.users: ${PRIV_READ}"
 psql_pg mmcore corepass mm_selfhosted -c "SELECT mm_provision.plugin_revoke_privileged('playbooks_1a2b3c4d');" >/dev/null
 expect_fail "plugin a cannot read public.users after revoke_privileged" psql_pg mm_p_playbooks_1a2b3c4d_a pass_a mm_selfhosted -c "SELECT * FROM public.users;"
 pass "reconcile_roles + grant_privileged/revoke_privileged verified"

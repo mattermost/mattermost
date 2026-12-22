@@ -7,116 +7,293 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/lib/pq"
 	"github.com/lib/pq/pqerror"
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestPrivilegedGrantLivePG_OwnerRoleOnlyAndAudited(t *testing.T) {
-	adminDB := openAdminPG(t)
-	t.Cleanup(func() {
-		_, _ = adminDB.ExecContext(context.Background(), `UPDATE mm_provision.settings SET ns_mode = 'fixed', fixed_ns = 'mm', core_role = 'mmuser'`)
+const (
+	allTablesDB   = "mm_all_tables_test"
+	allTablesCore = "mm_all_tables_core"
+)
+
+type allTablesEnv struct {
+	admin *sql.DB // a superuser in the test database
+	core  *sql.DB // Mattermost's own role, which is not a superuser
+}
+
+func dsnFor(user, password, dbName string) string {
+	return fmt.Sprintf("postgres://%s:%s@127.0.0.1:5432/%s?sslmode=disable", user, password, dbName)
+}
+
+func openPG(t *testing.T, dsn string) *sql.DB {
+	t.Helper()
+	db, err := sql.Open("postgres", dsn)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	return db
+}
+
+func mustExec(t *testing.T, db *sql.DB, query string, args ...any) {
+	t.Helper()
+	_, err := db.ExecContext(context.Background(), query, args...)
+	require.NoError(t, err)
+}
+
+func requireDenied(t *testing.T, db *sql.DB, query string) {
+	t.Helper()
+	_, err := db.ExecContext(context.Background(), query)
+	var pqErr *pq.Error
+	require.ErrorAs(t, err, &pqErr)
+	require.Equal(t, pqerror.Code("42501"), pqErr.Code, "%v", err)
+}
+
+func requireString(t *testing.T, db *sql.DB, want, query string) {
+	t.Helper()
+	var got string
+	require.NoError(t, db.QueryRowContext(context.Background(), query).Scan(&got))
+	require.Equal(t, want, got)
+}
+
+// newAllTablesEnv makes a database that belongs to a normal Mattermost role and has the gatekeeper.
+func newAllTablesEnv(t *testing.T) *allTablesEnv {
+	server := openAdminPG(t)
+	drop := func() {
+		_, _ = server.Exec(`DROP DATABASE IF EXISTS ` + allTablesDB + ` WITH (FORCE)`)
+		for _, slug := range []string{"at_v1", "at_v2", "at_other"} {
+			for _, suffix := range []string{"_a", "_b", "_o"} {
+				_, _ = server.Exec(`DROP ROLE IF EXISTS mm_p_` + slug + suffix)
+			}
+		}
+		_, _ = server.Exec(`DROP ROLE IF EXISTS ` + allTablesCore)
+	}
+	drop()
+	t.Cleanup(drop)
+	mustExec(t, server, `CREATE ROLE `+allTablesCore+` LOGIN PASSWORD 'core_pass' NOSUPERUSER`)
+	mustExec(t, server, `CREATE DATABASE `+allTablesDB+` OWNER `+allTablesCore)
+
+	env := &allTablesEnv{
+		admin: openPG(t, dsnFor("mmuser", "mostest_password", allTablesDB)),
+		core:  openPG(t, dsnFor(allTablesCore, "core_pass", allTablesDB)),
+	}
+	mustExec(t, env.core, `
+		CREATE TABLE public.users (id text PRIMARY KEY, username text, password text, authdata text, mfasecret text);
+		CREATE TABLE public.sessions (id text PRIMARY KEY, token text);
+		INSERT INTO public.users VALUES ('u1', 'alice', 'hash', 'saml', 'totp');
+		INSERT INTO public.sessions VALUES ('s1', 'session-token');
+		CREATE TABLE public.plug_legacy (id text PRIMARY KEY);
+		INSERT INTO public.plug_legacy VALUES ('from-the-server');`)
+	mustExec(t, env.admin, strings.Replace(ProductionMMProvisionSQL, `VALUES ('fixed', 'mm', 'mmuser')`, `VALUES ('fixed', 'mm', '`+allTablesCore+`')`, 1))
+	mustExec(t, env.admin, `GRANT mm_provision_callers, mm_provision_privileged_callers TO mmuser`)
+	return env
+}
+
+// addPlugin provisions slug and returns the name of its owner role.
+func (e *allTablesEnv) addPlugin(t *testing.T, slug string, ownSchema bool) (owner string) {
+	t.Helper()
+	require.NoError(t, e.admin.QueryRow(`SELECT mm_provision.plugin_ensure($1, 8, $2)`, slug, ownSchema).Scan(&owner))
+	e.setLogin(t, slug, "a", owner)
+	return owner
+}
+
+func (e *allTablesEnv) setLogin(t *testing.T, slug, slot, role string) {
+	t.Helper()
+	verifier, err := SCRAMSHA256Verifier("plugin_pass")
+	require.NoError(t, err)
+	mustExec(t, e.admin, `SELECT mm_provision.plugin_set_login($1, $2, $3)`, slug, slot, verifier)
+	require.NoError(t, AdoptLoginRole(context.Background(), dsnFor("mm_p_"+slug+"_"+slot, "plugin_pass", allTablesDB), role))
+}
+
+// grant gives slug all_tables and returns the role its logins must adopt.
+func (e *allTablesEnv) grant(t *testing.T, slug string) (role string) {
+	t.Helper()
+	require.NoError(t, e.admin.QueryRow(`SELECT mm_provision.plugin_grant_privileged($1)`, slug).Scan(&role))
+	return role
+}
+
+func (e *allTablesEnv) connect(t *testing.T, slug, slot string) *sql.DB {
+	t.Helper()
+	return openPG(t, dsnFor("mm_p_"+slug+"_"+slot, "plugin_pass", allTablesDB))
+}
+
+func TestAllTables_V1Plugin(t *testing.T) {
+	env := newAllTablesEnv(t)
+	owner := env.addPlugin(t, "at_v1", false)
+	connect := func() *sql.DB { return env.connect(t, "at_v1", "a") }
+	requireDenied(t, connect(), `SELECT 1 FROM public.users`)
+
+	role := env.grant(t, "at_v1")
+	require.Equal(t, allTablesCore, role)
+	requireString(t, connect(), "session-token", `SELECT token FROM sessions`) // before the login adopts it
+	env.setLogin(t, "at_v1", "a", role)
+	pluginDB := connect()
+
+	requireString(t, pluginDB, "mm_p_at_v1_a", `SELECT session_user`)
+	requireString(t, pluginDB, "public", `SHOW search_path`)
+	requireString(t, pluginDB, "public", `SELECT current_schema()`)
+
+	t.Run("every table and column can be read and written", func(t *testing.T) {
+		requireString(t, pluginDB, "hash/saml/totp", `SELECT concat_ws('/', password, authdata, mfasecret) FROM users WHERE id = 'u1'`)
+		requireString(t, pluginDB, "session-token", `SELECT token FROM sessions`)
+		mustExec(t, pluginDB, `UPDATE users SET authdata = 'changed' WHERE id = 'u1'`)
 	})
 
+	t.Run("its migrations can change tables made while it ran on the server, and back", func(t *testing.T) {
+		mustExec(t, pluginDB, `
+			ALTER TABLE plug_legacy ADD COLUMN note text;
+			CREATE INDEX plug_legacy_note ON plug_legacy (note);
+			CREATE TABLE plug_new (id serial PRIMARY KEY, legacy_id text REFERENCES plug_legacy (id));
+			INSERT INTO plug_new (legacy_id) VALUES ('from-the-server');`)
+		requireString(t, pluginDB, allTablesCore, `SELECT tableowner FROM pg_tables WHERE tablename = 'plug_new'`)
+		mustExec(t, env.core, `ALTER TABLE plug_new ADD COLUMN note text; DROP INDEX plug_legacy_note`)
+	})
+
+	t.Run("a new plugin_ensure and a password rotation keep the access", func(t *testing.T) {
+		mustExec(t, env.admin, `SELECT mm_provision.plugin_ensure('at_v1', 8, false)`)
+		env.setLogin(t, "at_v1", "b", role)
+		rotated := env.connect(t, "at_v1", "b")
+		requireString(t, rotated, "public", `SHOW search_path`)
+		requireString(t, rotated, allTablesCore, `SELECT current_user`)
+		mustExec(t, rotated, `DISCARD ALL`)
+		mustExec(t, rotated, `ALTER TABLE plug_legacy ADD COLUMN rotated text`)
+	})
+
+	t.Run("it cannot manage plugin roles, even if Mattermost can", func(t *testing.T) {
+		mustExec(t, env.admin, `GRANT mm_provision_callers, mm_provision_privileged_callers TO `+allTablesCore)
+		mustExec(t, env.core, `SELECT mm_provision.plugin_ensure('at_other', 4)`)
+		requireDenied(t, pluginDB, `SELECT mm_provision.plugin_ensure('at_other', 4)`)
+		requireDenied(t, pluginDB, `SELECT mm_provision.plugin_grant_privileged('at_other')`)
+	})
+
+	t.Run("revoking ends open sessions and leaves no access", func(t *testing.T) {
+		conn, err := pluginDB.Conn(context.Background())
+		require.NoError(t, err)
+		defer conn.Close()
+		_, err = conn.ExecContext(context.Background(), `SELECT 1`)
+		require.NoError(t, err)
+
+		mustExec(t, env.admin, `SELECT mm_provision.plugin_revoke_privileged('at_v1')`)
+		_, err = conn.ExecContext(context.Background(), `SELECT 1 FROM public.users`)
+		require.Error(t, err, "the open session must be gone")
+		requireDenied(t, connect(), `SELECT 1 FROM public.users`)
+		requireDenied(t, connect(), `SET ROLE `+allTablesCore)
+		requireString(t, env.core, "1", `SELECT count(*) FROM plug_new`)
+		env.setLogin(t, "at_v1", "a", owner)
+		requireDenied(t, connect(), `SELECT 1 FROM public.users`)
+
+		var actions string
+		require.NoError(t, env.admin.QueryRow(`
+			SELECT string_agg(action, ',' ORDER BY at) FROM mm_provision.audit_log
+			WHERE target = 'mm_p_at_v1' AND action LIKE '%privileged'`).Scan(&actions))
+		require.Equal(t, "grant_privileged,revoke_privileged", actions)
+	})
+}
+
+// A v2 plugin has its own schema as well and keeps creating its tables there.
+func TestAllTables_PluginWithOwnSchema(t *testing.T) {
+	env := newAllTablesEnv(t)
+	owner := env.addPlugin(t, "at_v2", true)
+	connect := func() *sql.DB { return env.connect(t, "at_v2", "a") }
+	require.Equal(t, owner, env.grant(t, "at_v2"))
+
+	pluginDB := connect()
+	mustExec(t, pluginDB, `CREATE TABLE own_data (id int); ALTER TABLE plug_legacy ADD COLUMN v2 text`)
+	requireString(t, pluginDB, "mm_p_at_v2/"+owner, `SELECT schemaname || '/' || tableowner FROM pg_tables WHERE tablename = 'own_data'`)
+	requireString(t, pluginDB, "session-token", `SELECT token FROM sessions`)
+
+	mustExec(t, env.admin, `SELECT mm_provision.plugin_revoke_privileged('at_v2')`)
+	requireDenied(t, connect(), `SELECT 1 FROM public.sessions`)
+	mustExec(t, connect(), `INSERT INTO own_data VALUES (1)`)
+}
+
+func TestDoctorAllTables(t *testing.T) {
+	env := newAllTablesEnv(t)
 	ctx := context.Background()
-	_, err := adminDB.ExecContext(ctx, ProductionMMProvisionSQL)
-	require.NoError(t, err)
-	_, err = adminDB.ExecContext(ctx, `GRANT mm_provision_callers, mm_provision_privileged_callers TO mmuser`)
-	require.NoError(t, err)
+	check := func(want string, wantPrivileges []string) {
+		t.Helper()
+		problem, err := DoctorCheckAllTables(ctx, env.core, "mm_p_at_v1_o")
+		require.NoError(t, err)
+		if want == "" {
+			require.Empty(t, problem)
+		} else {
+			require.Contains(t, problem, want)
+		}
+		privileges, err := DoctorCheckCorePrivileges(ctx, env.core, "mm_p_at_v1_o")
+		require.NoError(t, err)
+		require.Equal(t, wantPrivileges, privileges)
+	}
 
-	_, err = adminDB.ExecContext(ctx, `
-		CREATE TABLE IF NOT EXISTS public.lh_priv_test (id text PRIMARY KEY, note text);
-		REVOKE ALL ON TABLE public.lh_priv_test FROM PUBLIC;
-		TRUNCATE public.lh_priv_test;
-		INSERT INTO public.lh_priv_test VALUES ('r1', 'core-row');
-	`)
-	require.NoError(t, err)
+	check("does not exist", nil)
+	env.addPlugin(t, "at_v1", false)
+	check("is not a member of "+allTablesCore, nil)
+	env.grant(t, "at_v1")
+	check("", []string{"member of " + allTablesCore})
 
-	// No view-grant function is installed.
-	var viewFnCount int
-	require.NoError(t, adminDB.QueryRowContext(ctx, `
-		SELECT count(*) FROM pg_proc
-		WHERE pronamespace = 'mm_provision'::regnamespace AND proname = 'plugin_grant_views'`).Scan(&viewFnCount))
-	require.Equal(t, 0, viewFnCount)
+	mustExec(t, env.admin, `ALTER ROLE `+allTablesCore+` SUPERUSER`)
+	problem, err := DoctorCheckAllTables(ctx, env.core, "mm_p_at_v1_o")
+	require.NoError(t, err)
+	require.Contains(t, problem, "superuser")
+}
 
-	var pqErr *pq.Error
-	var privOwner, privLogin, otherOwner, otherLogin string
-	privVerifier, err := SCRAMSHA256Verifier("lh_priv_pass")
-	require.NoError(t, err)
-	otherVerifier, err := SCRAMSHA256Verifier("lh_other_pass")
-	require.NoError(t, err)
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('lh_priv', 8, true, 30000, false)`).Scan(&privOwner))
-	require.Equal(t, "mm_p_lh_priv_o", privOwner)
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('lh_priv', 'a', $1, 8)`, privVerifier).Scan(&privLogin))
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('lh_other', 8, true, 30000, false)`).Scan(&otherOwner))
-	require.Equal(t, "mm_p_lh_other_o", otherOwner)
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('lh_other', 'a', $1, 8)`, otherVerifier).Scan(&otherLogin))
+func TestAllTables_DropEndsTheGrant(t *testing.T) {
+	env := newAllTablesEnv(t)
+	env.addPlugin(t, "at_v1", false)
+	env.setLogin(t, "at_v1", "a", env.grant(t, "at_v1"))
+	mustExec(t, env.connect(t, "at_v1", "a"), `CREATE TABLE plug_new (id int)`)
 
-	privDSN := fmt.Sprintf("postgres://%s:lh_priv_pass@127.0.0.1:5432/mattermost_test?sslmode=disable", privLogin)
-	otherDSN := fmt.Sprintf("postgres://%s:lh_other_pass@127.0.0.1:5432/mattermost_test?sslmode=disable", otherLogin)
-	require.NoError(t, AdoptLoginRole(ctx, privDSN, privOwner))
-	require.NoError(t, AdoptLoginRole(ctx, otherDSN, otherOwner))
+	mustExec(t, env.admin, `SELECT mm_provision.plugin_drop('at_v1', false)`)
+	env.addPlugin(t, "at_v1", false)
+	requireDenied(t, env.connect(t, "at_v1", "a"), `SELECT 1 FROM public.users`)
 
-	// A non-superuser caller in mm_provision_callers without mm_provision_privileged_callers cannot grant privileged access.
-	_, err = adminDB.ExecContext(ctx, `
-		DO $$ BEGIN
-			IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mm_caller_no_priv') THEN
-				CREATE ROLE mm_caller_no_priv LOGIN PASSWORD 'noprivpass';
-			END IF;
-		END $$;
-		GRANT mm_provision_callers TO mm_caller_no_priv;
-		REVOKE mm_provision_privileged_callers FROM mm_caller_no_priv;
-	`)
-	require.NoError(t, err)
-	noPrivDB, err := sql.Open("postgres", "postgres://mm_caller_no_priv:noprivpass@127.0.0.1:5432/mattermost_test?sslmode=disable")
-	require.NoError(t, err)
-	defer noPrivDB.Close()
-	_, err = noPrivDB.ExecContext(ctx, `SELECT mm_provision.plugin_grant_privileged('lh_priv')`)
-	require.Error(t, err)
-	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pqerror.Code("42501"), pqErr.Code)
+	env.setLogin(t, "at_v1", "a", env.grant(t, "at_v1"))
+	mustExec(t, env.admin, `GRANT mm_provision_purge_callers TO mmuser`)
+	mustExec(t, env.admin, `SELECT mm_provision.plugin_drop('at_v1', true)`)
+	requireString(t, env.core, "0", `SELECT count(*) FROM plug_new`)
+	requireString(t, env.core, "1", `SELECT count(*) FROM users`)
+}
 
-	// The privileged grant is rejected in session_user mode even for privileged callers.
-	_, err = adminDB.ExecContext(ctx, `UPDATE mm_provision.settings SET ns_mode = 'session_user'`)
-	require.NoError(t, err)
-	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_grant_privileged('lh_priv')`)
-	require.Error(t, err)
-	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pqerror.Code("42501"), pqErr.Code)
-	_, err = adminDB.ExecContext(ctx, `UPDATE mm_provision.settings SET ns_mode = 'fixed', fixed_ns = 'mm', core_role = 'mmuser'`)
-	require.NoError(t, err)
+// Managed PostgreSQL gives no superuser: the admin that made Mattermost's role runs the bootstrap.
+func TestAllTables_BootstrapWithoutSuperuser(t *testing.T) {
+	env := newAllTablesEnv(t)
+	_, _ = env.admin.Exec(`DROP ROLE IF EXISTS mm_all_tables_admin`)
+	mustExec(t, env.admin, `CREATE ROLE mm_all_tables_admin LOGIN PASSWORD 'admin_pass' CREATEROLE`)
+	t.Cleanup(func() {
+		_, _ = env.admin.Exec(`DROP OWNED BY mm_all_tables_admin CASCADE; DROP ROLE mm_all_tables_admin`)
+	})
+	mustExec(t, env.admin, `
+		REVOKE `+allTablesCore+` FROM mm_plugin_admin;
+		GRANT `+allTablesCore+` TO mm_all_tables_admin WITH ADMIN TRUE`)
+	adminDB := openPG(t, dsnFor("mm_all_tables_admin", "admin_pass", allTablesDB))
+	coreGrant := ProductionMMProvisionSQL[strings.LastIndex(ProductionMMProvisionSQL, "DO $$"):]
+	mustExec(t, adminDB, `BEGIN; SET LOCAL mm_provision.core_role = '`+allTablesCore+`';`+coreGrant)
+	mustExec(t, env.admin, `SELECT mm_provision.plugin_ensure('at_v1', 8, false)`)
+	env.grant(t, "at_v1")
+}
 
-	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_grant_privileged('lh_priv')`)
-	require.NoError(t, err)
+func TestAllTables_GrantRefused(t *testing.T) {
+	env := newAllTablesEnv(t)
+	env.addPlugin(t, "at_v1", false)
+	const grant = `SELECT mm_provision.plugin_grant_privileged('at_v1')`
 
-	var auditCount int
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT count(*) FROM mm_provision.audit_log WHERE action = 'grant_privileged' AND target = 'mm_p_lh_priv'`).Scan(&auditCount))
-	assert.GreaterOrEqual(t, auditCount, 1)
-
-	privDB, err := sql.Open("postgres", privDSN)
-	require.NoError(t, err)
-	defer privDB.Close()
-	var note string
-	require.NoError(t, privDB.QueryRowContext(ctx, `SELECT note FROM public.lh_priv_test WHERE id = 'r1'`).Scan(&note))
-	assert.Equal(t, "core-row", note)
-	_, err = privDB.ExecContext(ctx, `INSERT INTO public.lh_priv_test VALUES ('r2', 'written-by-priv')`)
-	require.NoError(t, err)
-
-	otherDB, err := sql.Open("postgres", otherDSN)
-	require.NoError(t, err)
-	defer otherDB.Close()
-	var dummy string
-	err = otherDB.QueryRowContext(ctx, `SELECT note FROM public.lh_priv_test WHERE id = 'r1'`).Scan(&dummy)
-	require.Error(t, err, "non-privileged plugin must remain isolated from Core public tables")
-
-	// plugin_revoke_privileged revokes public access and audits the revocation.
-	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_revoke_privileged('lh_priv')`)
-	require.NoError(t, err)
-	err = privDB.QueryRowContext(ctx, `SELECT note FROM public.lh_priv_test WHERE id = 'r1'`).Scan(&dummy)
-	require.Error(t, err, "revoked plugin must no longer read public tables")
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT count(*) FROM mm_provision.audit_log WHERE action = 'revoke_privileged' AND target = 'mm_p_lh_priv'`).Scan(&auditCount))
-	assert.GreaterOrEqual(t, auditCount, 1)
+	t.Run("caller without the privileged role", func(t *testing.T) {
+		mustExec(t, env.admin, `GRANT mm_provision_callers TO `+allTablesCore)
+		requireDenied(t, env.core, grant)
+	})
+	t.Run("multi-tenant database", func(t *testing.T) {
+		mustExec(t, env.admin, `UPDATE mm_provision.settings SET ns_mode = 'session_user'`)
+		requireDenied(t, env.admin, grant)
+		mustExec(t, env.admin, `UPDATE mm_provision.settings SET ns_mode = 'fixed'`)
+	})
+	t.Run("Mattermost's role is a superuser", func(t *testing.T) {
+		mustExec(t, env.admin, `ALTER ROLE `+allTablesCore+` SUPERUSER`)
+		requireDenied(t, env.admin, grant)
+		mustExec(t, env.admin, `ALTER ROLE `+allTablesCore+` NOSUPERUSER`)
+	})
+	t.Run("the gatekeeper has no ADMIN on Mattermost's role", func(t *testing.T) {
+		mustExec(t, env.admin, `REVOKE `+allTablesCore+` FROM mm_plugin_admin`)
+		requireDenied(t, env.admin, grant)
+	})
 }
