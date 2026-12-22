@@ -140,8 +140,8 @@ func TestScopedSessionsRevokedOnPluginDisable(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, sessionID)
 
-	session, appErr := th.App.GetSessionById(th.Context, string(sessionID))
-	require.Nil(t, appErr)
+	session, err := th.App.GetSessionById(th.Context, string(sessionID))
+	require.NoError(t, err)
 	scope, scoped := session.Scope()
 	require.True(t, scoped)
 	assert.Equal(t, pluginID, scope.CreatedByPluginID)

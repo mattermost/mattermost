@@ -158,4 +158,53 @@ describe('EntityCardView', () => {
         );
         expect(getByTestId('entity-severity')).toHaveStyle({background: '#cc0500'});
     });
+
+    it('renders a time range when instant_end is present', () => {
+        const card: EntityCard = {
+            type_id: 'mm:time',
+            value: '8:00-8:30 pm IST',
+            title: 'Timestamp',
+            instant: Date.parse('2025-01-15T14:30:00Z'),
+            instant_end: Date.parse('2025-01-15T15:00:00Z'),
+            blocks: [{type: 'text', text: '**UTC:** 14:30–15:00 UTC'}],
+        };
+        const {getByRole, getByText} = renderWithContext(
+            <EntityCardView card={card}/>,
+        );
+        const heading = getByRole('heading', {level: 3});
+        expect(heading.textContent).toContain('–');
+        expect(getByText('8:00-8:30 pm IST')).toBeInTheDocument();
+    });
+
+    it('renders both dates for a cross-day time range', () => {
+        const card: EntityCard = {
+            type_id: 'mm:time',
+            value: '23:30-00:30 UTC',
+            title: 'Timestamp',
+            instant: Date.parse('2025-01-15T23:30:00Z'),
+            instant_end: Date.parse('2025-01-16T00:30:00Z'),
+            blocks: [{type: 'text', text: '**UTC:** 23:30–00:30 UTC'}],
+        };
+        const {getByRole} = renderWithContext(
+            <EntityCardView card={card}/>,
+            {
+                entities: {
+                    general: {config: {}},
+                    users: {
+                        currentUserId: 'user1',
+                        profiles: {
+                            user1: {
+                                id: 'user1',
+                                timezone: {useAutomaticTimezone: false, manualTimezone: 'UTC', automaticTimezone: ''},
+                            },
+                        },
+                    },
+                },
+            } as any,
+        );
+        const heading = getByRole('heading', {level: 3}).textContent || '';
+        expect(heading).toContain('Jan 15');
+        expect(heading).toContain('Jan 16');
+        expect(heading).toContain('–');
+    });
 });

@@ -28,10 +28,11 @@ type EntityCard struct {
 	// Blocks is an optional Mattermost Blocks body (render-only). When set, the
 	// client prefers it over Summary, Rows, Vector, and Sections. Title, value,
 	// severity, Related, Map, and Instant stay outside the block tree.
-	Blocks  json.RawMessage `json:"blocks,omitempty"`
-	URL     string          `json:"url,omitempty"`
-	Map     *EntityCardMap  `json:"map,omitempty"`
-	Instant int64           `json:"instant,omitempty"`
+	Blocks     json.RawMessage `json:"blocks,omitempty"`
+	URL        string          `json:"url,omitempty"`
+	Map        *EntityCardMap  `json:"map,omitempty"`
+	Instant    int64           `json:"instant,omitempty"`
+	InstantEnd int64           `json:"instant_end,omitempty"`
 }
 
 // EntityCardFallbackSummary is the legacy English placeholder some clients may

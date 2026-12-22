@@ -1796,6 +1796,11 @@
     "description": "Autocomplete argument hint for the /me slash command; [message] is a placeholder for the text to post; keep the brackets."
   },
   {
+    "id": "api.command_me.message.app_error",
+    "translation": "A message must be provided with the /me command.",
+    "description": "Error shown when /me is run without any text argument; '/me' is the literal command and should stay untranslated."
+  },
+  {
     "id": "api.command_me.name",
     "translation": "me",
     "description": "Display name of the /me slash command in the slash command autocomplete list; 'me' is the literal command name."
@@ -15878,19 +15883,39 @@
     "description": "Health dashboard finding title when developer mode is on; 'ServiceSettings.EnableDeveloper' is a config setting path and should not be translated."
   },
   {
+    "id": "health.rule.env_os_support_ending.message",
+    "translation": "The server runs on `{{.distro}}`, which Mattermost {{.version}} and later do not support.",
+    "description": "Health dashboard finding detail when the server's Linux distribution version is supported by the Mattermost release it runs but not by a later release; {{.distro}} is the distribution's name from /etc/os-release, such as Rocky Linux 8.10 (Green Obsidian), and {{.version}} is the first Mattermost release line that drops it, such as 12.0. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
+    "id": "health.rule.env_os_support_ending.remediation",
+    "translation": "Move the server to a supported Linux version before you upgrade Mattermost.",
+    "description": "Health dashboard fix-it step for a server whose Linux distribution version a later Mattermost release no longer supports."
+  },
+  {
+    "id": "health.rule.env_os_support_ending.title",
+    "translation": "Server operating system loses support in a later Mattermost release",
+    "description": "Health dashboard finding title when the Mattermost release the server runs supports its Linux distribution version, but a later release does not."
+  },
+  {
     "id": "health.rule.env_unsupported_os.message",
     "translation": "The server runs on `{{.os}}`. Mattermost supports Linux for production; other operating systems are suitable for development only.",
     "description": "Health dashboard finding detail when the server does not run on Linux; {{.os}} is the operating system name reported by Go, such as windows or darwin. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
+    "id": "health.rule.env_unsupported_os.message.below_minimum",
+    "translation": "The server runs on `{{.distro}}`, which is older than the oldest supported version, {{.minimum}}.",
+    "description": "Health dashboard finding detail when the server runs on a version of a Linux distribution that is older than the oldest version its running Mattermost release supports; {{.distro}} is the distribution's name from /etc/os-release, such as Rocky Linux 8.10 (Green Obsidian), and {{.minimum}} is the oldest supported version of it, such as 9. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
     "id": "health.rule.env_unsupported_os.remediation",
-    "translation": "Move the server to a supported Linux distribution.",
-    "description": "Health dashboard fix-it step for a server running on an operating system other than Linux."
+    "translation": "Move the server to a supported Linux distribution and version.",
+    "description": "Health dashboard fix-it step for a server running on an operating system other than Linux, or on a Linux distribution version that the Mattermost release it runs does not support."
   },
   {
     "id": "health.rule.env_unsupported_os.title",
-    "translation": "Server is not running on Linux",
-    "description": "Health dashboard finding title when the Mattermost server runs on an operating system other than Linux."
+    "translation": "Server runs on an unsupported operating system",
+    "description": "Health dashboard finding title when the Mattermost server runs on an operating system other than Linux, or on a Linux distribution version that the Mattermost release it runs does not support."
   },
   {
     "id": "health.rule.es_cjk_plugins_missing.message",
@@ -19059,6 +19084,26 @@
     "id": "model.config.is_valid.persistent_notifications_recipients.app_error",
     "translation": "Invalid maximum number of recipients for persistent notifications. Must be a positive number.",
     "description": "Config validation error shown to system admins for the setting limiting how many recipients a persistent notification post can have."
+  },
+  {
+    "id": "model.config.is_valid.plugin_event_bus_max_queue_size.app_error",
+    "translation": "Invalid maximum event queue size for plugins. Must be between 1 and {{.Max}}.",
+    "description": "Config validation error shown to system admins for the setting capping how many plugin event bus deliveries a plugin may have pending. {{.Max}} is a number."
+  },
+  {
+    "id": "model.config.is_valid.plugin_event_bus_max_workers.app_error",
+    "translation": "Invalid maximum number of event workers for plugins. Must be between 1 and {{.Max}}.",
+    "description": "Config validation error shown to system admins for the setting capping how many plugin event bus deliveries a plugin may handle at once. {{.Max}} is a number."
+  },
+  {
+    "id": "model.config.is_valid.plugin_event_bus_root_burst.app_error",
+    "translation": "Invalid burst of new event chains for plugins. Must be a positive number.",
+    "description": "Config validation error shown to system admins for the setting limiting how many plugin event bus chains a plugin may start at once."
+  },
+  {
+    "id": "model.config.is_valid.plugin_event_bus_root_rate.app_error",
+    "translation": "Invalid rate of new event chains for plugins. Must be a positive number.",
+    "description": "Config validation error shown to system admins for the setting limiting how many plugin event bus chains a plugin may start per second."
   },
   {
     "id": "model.config.is_valid.port.app_error",

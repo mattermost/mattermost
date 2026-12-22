@@ -50,7 +50,9 @@ import type {GlobalState} from 'types/store';
 
 import ChannelHeader from './channel_header';
 
-function makeMapStateToProps() {
+const emptyRemoteNames: string[] = [];
+
+export function makeMapStateToProps() {
     const doGetProfilesInChannel = makeGetProfilesInChannel();
     const getCustomStatus = makeGetCustomStatus();
     let timestampUnits: string[] = [];
@@ -63,7 +65,7 @@ function makeMapStateToProps() {
         let gmMembers;
         let customStatus;
         let lastActivityTimestamp;
-        let remoteNames: string[] = [];
+        let remoteNames = emptyRemoteNames;
 
         if (channel && channel.type === General.DM_CHANNEL) {
             const dmUserId = getUserIdFromChannelName(user.id, channel.name);

@@ -144,6 +144,18 @@ func (o *IncomingWebhook) PreUpdate() {
 	o.UpdateAt = GetMillis()
 }
 
+// we'll search for `"text": "..."` or `"fallback": "..."`, ...
+const payloadControlCharKeys = "text|fallback|pretext|author_name|title|value"
+
+// the regexp reads like this:
+// (?s): this flag let . match \n (default is false)
+// "(keys)": we search for the keys defined above
+// \s*:\s*: followed by 0..n spaces/tabs, a colon then 0..n spaces/tabs
+// ": a double-quote
+// (\\"|[^"])*: any number of times the `\"` string or any char but a double-quote
+// ": a double-quote
+var payloadControlCharsRegex = regexp.MustCompile(`(?s)"(` + payloadControlCharKeys + `)"\s*:\s*"(\\"|[^"])*"`)
+
 // escapeControlCharsFromPayload escapes control chars (\n, \t) from a byte slice.
 // Context:
 // JSON strings are not supposed to contain control characters such as \n, \t,
@@ -172,19 +184,6 @@ func (o *IncomingWebhook) PreUpdate() {
 // This function will search for `"key": "value"` pairs, and escape \n, \t
 // from the value.
 func escapeControlCharsFromPayload(by []byte) []byte {
-	// we'll search for `"text": "..."` or `"fallback": "..."`, ...
-	keys := "text|fallback|pretext|author_name|title|value"
-
-	// the regexp reads like this:
-	// (?s): this flag let . match \n (default is false)
-	// "(keys)": we search for the keys defined above
-	// \s*:\s*: followed by 0..n spaces/tabs, a colon then 0..n spaces/tabs
-	// ": a double-quote
-	// (\\"|[^"])*: any number of times the `\"` string or any char but a double-quote
-	// ": a double-quote
-	r := `(?s)"(` + keys + `)"\s*:\s*"(\\"|[^"])*"`
-	re := regexp.MustCompile(r)
-
 	// the function that will escape \n and \t on the regexp matches
 	repl := func(b []byte) []byte {
 		if bytes.Contains(b, []byte("\n")) {
@@ -197,7 +196,23 @@ func escapeControlCharsFromPayload(by []byte) []byte {
 		return b
 	}
 
-	return re.ReplaceAllFunc(by, repl)
+	return payloadControlCharsRegex.ReplaceAllFunc(by, repl)
+}
+
+var escapedNullCharacterRegexp = regexp.MustCompile(`\\+u0000`)
+
+// removeEscapedNullCharacters removes escaped NULL characters (\u0000) from a JSON
+// payload. A run of backslashes followed by u0000 is a NULL character only when the
+// number of backslashes is odd; otherwise the last backslash is itself escaped and
+// u0000 is plain text, which is kept.
+func removeEscapedNullCharacters(by []byte) []byte {
+	return escapedNullCharacterRegexp.ReplaceAllFunc(by, func(match []byte) []byte {
+		backslashes := len(match) - len("u0000")
+		if backslashes%2 == 0 {
+			return match
+		}
+		return match[:backslashes-1]
+	})
 }
 
 func decodeIncomingWebhookRequest(by []byte) (*IncomingWebhookRequest, error) {
@@ -214,6 +229,20 @@ func IncomingWebhookRequestFromJSON(data io.Reader) (*IncomingWebhookRequest, *A
 	buf := new(bytes.Buffer)
 	buf.ReadFrom(data)
 	by := buf.Bytes()
+
+	// The database cannot store NULL characters, so a payload containing an
+	// escaped NULL character (\u0000) would otherwise fail with an internal
+	// server error when the post is saved. A raw NULL byte is already rejected
+	// by the JSON decoder, so only the escaped form needs to be handled here.
+	if bytes.Contains(by, []byte(`\u0000`)) {
+		by = removeEscapedNullCharacters(by)
+
+		// In valid JSON every escape is complete, so removing NULL characters cannot
+		// create a new one. If it did, as in "\u00\u000000", the payload is malformed.
+		if !bytes.Equal(removeEscapedNullCharacters(by), by) {
+			return nil, NewAppError("IncomingWebhookRequestFromJSON", "model.incoming_hook.parse_data.app_error", nil, "malformed unicode escape", http.StatusBadRequest)
+		}
+	}
 
 	// Try to decode the JSON data. Only if it fails, try to escape control
 	// characters from the strings contained in the JSON data.
