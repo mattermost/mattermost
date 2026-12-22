@@ -371,10 +371,20 @@ export function getAdminSidebarColors(theme: Theme): {bg: string; text: string; 
     const dark = isDarkTheme(theme);
 
     return {
-        bg: dark ? blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.04, true) : blendColors(theme.centerChannelColor, '#000000', 0.5, true),
+        bg: dark ? blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.02, true) : blendColors(theme.centerChannelColor, '#000000', 0.5, true),
         text: dark ? theme.centerChannelColor : '#ffffff',
         activeBorder: blendColors(theme.buttonBg, '#ffffff', 0.3, true),
     };
+}
+
+// getAdminConsoleBg is the canvas behind System Console panels. It sits just off the background in light themes and
+// below the panels in dark ones, so the panels look raised rather than sunken.
+export function getAdminConsoleBg(theme: Theme): string {
+    if (isDarkTheme(theme)) {
+        return blendColors(theme.centerChannelBg, '#000000', 0.15, true);
+    }
+
+    return blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.06, true);
 }
 
 // A local preview must not change the Desktop app's native appearance.
@@ -521,6 +531,10 @@ export function applyThemeStyles(theme: Theme) {
             'admin-sidebar-text-rgb': toRgbValues(adminSidebar.text),
             'admin-sidebar-text-active-border': adminSidebar.activeBorder,
             'admin-sidebar-text-active-border-rgb': toRgbValues(adminSidebar.activeBorder),
+            'admin-console-bg': getAdminConsoleBg(theme),
+
+            // Lets the System Console draw native controls (checkboxes, radios, scrollbars) to match the theme
+            'admin-color-scheme': isDarkTheme(theme) ? 'dark' : 'light',
 
             // Legacy variables with baked in opacity, do not use!
             'sidebar-text-08': changeOpacity(theme.sidebarText, 0.08),
@@ -1628,12 +1642,17 @@ export function numberToFixedDynamic(num: number, places: number): string {
 
 export function getDatePickerLocalesForDateFns(locale: string, loadedLocales: Record<string, Locale>) {
     if (locale && locale !== 'en' && !loadedLocales[locale]) {
-        try {
-            /* eslint-disable global-require, @typescript-eslint/no-require-imports */
-            loadedLocales[locale] = require(`date-fns/locale/${locale}/index.js`);
-            /* eslint-enable global-require, @typescript-eslint/no-require-imports */
-        } catch (e) {
-            console.log(e); // eslint-disable-line no-console
+        // date-fns names some locales by their language alone, such as pt for
+        // pt-PT and nb for nb-NO, so fall back from the tag to its language.
+        for (const tag of new Set([locale, locale.split('-')[0]])) {
+            try {
+                /* eslint-disable global-require, @typescript-eslint/no-require-imports */
+                loadedLocales[locale] = require(`date-fns/locale/${tag}/index.js`);
+                /* eslint-enable global-require, @typescript-eslint/no-require-imports */
+                break;
+            } catch {
+                // Try the next tag.
+            }
         }
     }
 

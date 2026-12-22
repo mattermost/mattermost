@@ -6,7 +6,8 @@ import {batchActions} from 'redux-batched-actions';
 import type {Channel} from '@mattermost/types/channels';
 
 import {ChannelTypes} from 'mattermost-redux/action_types';
-import {fetchAllMyTeamsChannels} from 'mattermost-redux/actions/channels';
+import {fetchMyCategories} from 'mattermost-redux/actions/channel_categories';
+import {fetchAllMyTeamsChannels, fetchChannelsAndMembers} from 'mattermost-redux/actions/channels';
 import {General} from 'mattermost-redux/constants';
 import {getCurrentChannelId, getMyChannelMemberships} from 'mattermost-redux/selectors/entities/channels';
 import {isPermissionPoliciesEnabled} from 'mattermost-redux/selectors/entities/general';
@@ -75,10 +76,41 @@ export function dropChannelsLocally(channelIds: string[], {conversation = false}
     };
 }
 
+async function restoreRegainedChannels(doDispatch: DispatchFunc, doGetState: GetStateFunc, channels: Channel[]): Promise<string[]> {
+    const myMembers = getMyChannelMemberships(doGetState());
+    const regained = channels.filter((channel) => isGoverned(channel) && !myMembers[channel.id]);
+    if (regained.length === 0) {
+        return [];
+    }
+
+    // The server filters both by read access, so neither brings back a channel still denied.
+    const teamIds = new Set(regained.map((channel) => channel.team_id));
+    const failedTeamIds = new Set<string>();
+    await Promise.all([...teamIds].map(async (teamId) => {
+        const results = await Promise.all([
+            doDispatch(fetchChannelsAndMembers(teamId)),
+            doDispatch(fetchMyCategories(teamId)),
+        ]);
+        if (results.some((result) => (result as {error?: unknown} | undefined)?.error)) {
+            failedTeamIds.add(teamId);
+        }
+    }));
+
+    // The channels that did not come back. The caller drops them again, so the next run
+    // finds them without a membership and fetches both anew.
+    const myMembersAfter = getMyChannelMemberships(doGetState());
+    return regained.
+        filter((channel) => failedTeamIds.has(channel.team_id) || !myMembersAfter[channel.id]).
+        map((channel) => channel.id);
+}
+
 /**
  * Reconciles local channel state against the channels the server is still willing to
  * return. The server suppresses a denied channel rather than removing the user from
  * it, so dropping the local copy is what makes the channel disappear.
+ *
+ * Once the server returns a channel again, a later run reloads the membership and the
+ * sidebar categories.
  */
 async function reconcile(doDispatch: DispatchFunc, doGetState: GetStateFunc) {
     const knownChannelIds = Object.keys(getMyChannelMemberships(doGetState()));
@@ -92,9 +124,14 @@ async function reconcile(doDispatch: DispatchFunc, doGetState: GetStateFunc) {
 
     const stillAccessible = new Set((channels as Channel[]).map((channel) => channel.id));
 
+    const notRestored = await restoreRegainedChannels(doDispatch, doGetState, channels as Channel[]);
+
     const after = doGetState();
     const missing = knownChannelIds.filter((channelId) => !stillAccessible.has(channelId) && after.entities.channels.channels[channelId]);
-    const dropped = missing.filter((channelId) => isGoverned(after.entities.channels.channels[channelId]));
+    const dropped = [
+        ...missing.filter((channelId) => isGoverned(after.entities.channels.channels[channelId])),
+        ...notRestored.filter((channelId) => Boolean(after.entities.channels.channels[channelId])),
+    ];
 
     doDispatch(dropChannelsLocally(dropped));
 

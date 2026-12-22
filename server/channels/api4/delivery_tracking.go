@@ -80,10 +80,10 @@ func updateDeliveryTrackingConfig(c *Context, w http.ResponseWriter, r *http.Req
 
 	// Recorded before validation so rejected attempts are auditable too. SetDefaults
 	// guarantees both pointers are set.
-	model.AddEventParameterToAuditRec(auditRec, "enable", *config.Enable)
-	model.AddEventParameterToAuditRec(auditRec, "enable_for_all_channels", *config.EnableForAllChannels)
+	auditRec.AddEventParameter("enable", *config.Enable)
+	auditRec.AddEventParameter("enable_for_all_channels", *config.EnableForAllChannels)
 	// Record the count rather than the ids so the audit record stays bounded.
-	model.AddEventParameterToAuditRec(auditRec, "channel_id_count", len(config.ChannelIds))
+	auditRec.AddEventParameter("channel_id_count", len(config.ChannelIds))
 
 	if appErr := config.IsValid(); appErr != nil {
 		c.Err = appErr

@@ -626,11 +626,11 @@ func (a *App) sendToPushProxy(rctx request.CTX, msg *model.PushNotification, ses
 			removedProp = model.SessionPropLastRemovedVoIPDeviceId
 			removedValue = session.VoIPDeviceId
 		}
-		appErr := a.SetExtraSessionProps(session, map[string]string{
+		err = a.SetExtraSessionProps(session, map[string]string{
 			removedProp: removedValue,
 		})
-		if appErr != nil {
-			return fmt.Errorf("Failed to set extra session properties: %w", appErr)
+		if err != nil {
+			return fmt.Errorf("Failed to set extra session properties: %w", err)
 		}
 		a.ClearSessionCacheForUser(session.UserId)
 		return errors.New(notificationErrorRemoveDevice)

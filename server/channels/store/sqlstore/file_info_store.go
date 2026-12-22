@@ -598,6 +598,8 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 	}
 
 	for _, params := range paramsList {
+		params.Terms = trimMentionPrefixes(params.Terms)
+		params.ExcludedTerms = trimMentionPrefixes(params.ExcludedTerms)
 		params.Terms = removeNonAlphaNumericUnquotedTerms(params.Terms, " ")
 
 		if !params.IncludeDeletedChannels {

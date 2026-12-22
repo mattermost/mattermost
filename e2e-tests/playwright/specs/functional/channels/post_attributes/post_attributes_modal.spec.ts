@@ -13,15 +13,18 @@ import {
     activeSystemFields,
     countLoads,
     createField,
+    createOverflowFields,
     deleteFields,
     dropFieldUpdates,
     fieldName,
+    hoverForTooltip,
     modalClear,
     modalInput,
     modalRow,
     modalTrigger,
     openModalFromPostMenu,
     optionId,
+    overflowValues,
     pickerItem,
     purgeFields,
     setPostValues,
@@ -81,7 +84,8 @@ test('opens from the post menu and from the hover card', {tag: '@post_attributes
     await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
-    // # Provision a select field and set it on a post
+    // # Provision a select field and set it on a post, with three more attributes behind it:
+    // the card opens only while the row has a badge for something it could not draw
     const {adminClient, user, userClient, team} = await pw.initSetup();
     const suffix = pw.random.id();
     const created: PropertyField[] = [];
@@ -90,11 +94,15 @@ test('opens from the post menu and from the hover card', {tag: '@post_attributes
         await purgeFields(adminClient);
 
         const level = await createField(adminClient, fieldName('level', suffix), {options: ['Low', 'High']});
-        created.push(level);
+        const fillers = await createOverflowFields(adminClient, suffix, 3);
+        created.push(level, ...fillers);
 
         const channel = await adminClient.getChannelByName(team.id, 'town-square');
         const post = await userClient.createTestPost({channel_id: channel.id, message: `two ways in ${suffix}`});
-        await setPostValues(adminClient, post.id, [{field_id: level.id, value: optionId(level, 'High')}]);
+        await setPostValues(adminClient, post.id, [
+            {field_id: level.id, value: optionId(level, 'High')},
+            ...overflowValues(fillers),
+        ]);
 
         const {page, channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, channel.name);
@@ -436,18 +444,24 @@ test(
             await page.getByRole('option', {name: new RegExp(bob.username)}).click();
             expect((await write).status()).toBe(200);
 
-            // * Verify the post carries a chip for the owner and one per reviewer. The row
-            // draws only two chips, so the card, which lists every value, is read for the rest.
+            // * Verify the post carries a chip for the owner and one for both reviewers. Both
+            // attributes fit the line, so there is no card: the owner's chip names alice, and the
+            // reviewers' chip leads with her and carries both names in its tooltip.
             await page.keyboard.press('Escape');
             await expect(page.locator(MODAL)).toBeHidden();
-            await postOnScreen.container.getByTestId(CHIPS).hover();
 
-            const card = page.getByTestId(CARD);
-            await expect(card).toBeVisible();
-            await expect(card.getByRole('listitem')).toHaveCount(2);
-            await expect(card.getByRole('listitem').nth(0)).toContainText(alice.username);
-            await expect(card.getByRole('listitem').nth(1)).toContainText(alice.username);
-            await expect(card.getByRole('listitem').nth(1)).toContainText(bob.username);
+            const chips = postOnScreen.container.getByTestId(CHIPS);
+            await expect(chips.getByTestId(USER_CHIP)).toContainText(alice.username);
+
+            const reviewerChip = chips.getByTestId('multiuser-property');
+            await expect(reviewerChip).toContainText(alice.username);
+            await expect(reviewerChip).toContainText('+ 1 more');
+
+            const everyone = await hoverForTooltip(page, reviewerChip);
+            await expect(everyone).toContainText(`${reviewers.name}: `);
+            await expect(everyone).toContainText(alice.username);
+            await expect(everyone).toContainText(bob.username);
+            await expect(page.getByTestId(CARD)).toHaveCount(0);
 
             // * Verify nothing reloaded the page
             expect(loads()).toBe(0);
@@ -668,7 +682,8 @@ test(
         await pw.ensureFeatureFlag('PostAttributes', true);
 
         // # Provision three fields and set all three on one post: an `always` one and a
-        // `when_set` one to clear, and a second `when_set` one to keep the card on screen
+        // `when_set` one to clear, and a second `when_set` one to keep, with three more behind
+        // it so the card, which opens only while the row has a badge, still has something to say
         const {adminClient, user, userClient, team} = await pw.initSetup();
         const suffix = pw.random.id();
         const created: PropertyField[] = [];
@@ -691,7 +706,8 @@ test(
                 visibility: 'when_set',
                 sortOrder: 3,
             });
-            created.push(always, whenSet, kept);
+            const fillers = await createOverflowFields(adminClient, suffix, 3);
+            created.push(always, whenSet, kept, ...fillers);
 
             const channel = await adminClient.getChannelByName(team.id, 'town-square');
             const post = await userClient.createTestPost({channel_id: channel.id, message: `removing ${suffix}`});
@@ -699,6 +715,7 @@ test(
                 {field_id: always.id, value: optionId(always, 'SECRET')},
                 {field_id: whenSet.id, value: optionId(whenSet, 'NOFORN')},
                 {field_id: kept.id, value: optionId(kept, 'ORCON')},
+                ...overflowValues(fillers),
             ]);
 
             const {page, channelsPage} = await pw.testBrowser.login(user);
@@ -731,10 +748,10 @@ test(
             await expect(modal).toBeHidden();
             await chips.hover();
 
-            // * Verify the card lists only the attribute that kept its value
+            // * Verify the card lists only the attributes that kept their value
             const card = page.getByTestId(CARD);
             await expect(card).toBeVisible();
-            await expect(card.getByRole('listitem')).toHaveCount(1);
+            await expect(card.getByRole('listitem')).toHaveCount(4);
             await expect(card).toContainText('ORCON');
             await expect(card.getByText(always.name, {exact: true})).toHaveCount(0);
             await expect(card.getByText(whenSet.name, {exact: true})).toHaveCount(0);

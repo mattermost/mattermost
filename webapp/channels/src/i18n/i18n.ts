@@ -182,11 +182,11 @@ export const languages = {
         order: 26,
         url: langFiles['nb-NO'],
     },
-    pt: {
-        value: 'pt',
+    'pt-PT': {
+        value: 'pt-PT',
         name: 'Português (Portugal) (Experimental)',
         order: 27,
-        url: langFiles.pt,
+        url: langFiles['pt-PT'],
     },
     fi: {
         value: 'fi',

@@ -109,6 +109,7 @@ import type {
     MarketplacePlugin,
 } from '@mattermost/types/marketplace';
 import type {MfaSecret} from '@mattermost/types/mfa';
+import type {Passkey, PasskeyAssertionCredential, PasskeyCoverage, PasskeyLoginOptions, PasskeyRegistrationCredential, PasskeyRegistrationOptions} from '@mattermost/types/passkeys';
 import type {
     ClientPluginManifest,
     PluginManifest,
@@ -1125,6 +1126,14 @@ export default class Client4 {
         );
     };
 
+    // Also returns the response headers so a caller can read the server's Date.
+    getSessionsWithResponse = (userId: string) => {
+        return this.doFetchWithResponse<Session[]>(
+            `${this.getUserRoute(userId)}/sessions`,
+            {method: 'get'},
+        );
+    };
+
     revokeSession = (userId: string, sessionId: string) => {
         return this.doFetch<StatusOK>(
             `${this.getUserRoute(userId)}/sessions/revoke`,
@@ -1325,6 +1334,104 @@ export default class Client4 {
             `${this.getUserRoute(userId)}/tokens`,
             {method: 'post', body: JSON.stringify(body)},
         );
+    };
+
+    getPasskeys = (userId: string) => {
+        return this.doFetch<Passkey[]>(
+            `${this.getUserRoute(userId)}/passkeys`,
+            {method: 'get'},
+        );
+    };
+
+    deletePasskey = (userId: string, passkeyId: string) => {
+        return this.doFetch<StatusOK>(
+            `${this.getUserRoute(userId)}/passkeys/${passkeyId}`,
+            {method: 'delete'},
+        );
+    };
+
+    renamePasskey = (userId: string, passkeyId: string, name: string) => {
+        return this.doFetch<Passkey>(
+            `${this.getUserRoute(userId)}/passkeys/${passkeyId}`,
+            {method: 'PATCH', body: JSON.stringify({name})},
+        );
+    };
+
+    revokePasskeySessions = () => {
+        return this.doFetch<StatusOK>(
+            `${this.getUsersRoute()}/sessions/revoke/passkey`,
+            {method: 'post'},
+        );
+    };
+
+    /**
+     * @deprecated To be replaced by a passkey column and filter in the System Console
+     * Users list and its CSV export, then removed.
+     */
+    getPasskeyCoverage = () => {
+        return this.doFetch<PasskeyCoverage>(
+            `${this.getUsersRoute()}/passkeys/coverage`,
+            {method: 'get'},
+        );
+    };
+
+    /**
+     * @deprecated To be replaced by a passkey column and filter in the System Console
+     * Users list and its CSV export, then removed.
+     */
+    startPasskeyCoverageExport = () => {
+        return this.doFetch<StatusOK>(
+            `${this.getUsersRoute()}/passkeys/coverage/export`,
+            {method: 'post'},
+        );
+    };
+
+    beginPasskeyRegistration = (userId: string) => {
+        return this.doFetch<PasskeyRegistrationOptions>(
+            `${this.getUserRoute(userId)}/passkeys/registration/begin`,
+            {method: 'post'},
+        );
+    };
+
+    finishPasskeyRegistration = (userId: string, ceremonyId: string, credential: PasskeyRegistrationCredential) => {
+        return this.doFetch<Passkey>(
+            `${this.getUserRoute(userId)}/passkeys/registration/finish`,
+            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, credential})},
+        );
+    };
+
+    beginPasskeyVerification = (userId: string) => {
+        return this.doFetch<PasskeyLoginOptions>(
+            `${this.getUserRoute(userId)}/passkeys/verification/begin`,
+            {method: 'post'},
+        );
+    };
+
+    finishPasskeyVerification = (userId: string, ceremonyId: string, credential: PasskeyAssertionCredential) => {
+        return this.doFetch<StatusOK>(
+            `${this.getUserRoute(userId)}/passkeys/verification/finish`,
+            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, credential})},
+        );
+    };
+
+    beginPasskeyLogin = () => {
+        return this.doFetch<PasskeyLoginOptions>(
+            `${this.getUsersRoute()}/login/passkey/begin`,
+            {method: 'post'},
+        );
+    };
+
+    finishPasskeyLogin = async (ceremonyId: string, credential: PasskeyAssertionCredential) => {
+        const {data: profile, headers} = await this.doFetchWithResponse<UserProfile>(
+            `${this.getUsersRoute()}/login/passkey/finish`,
+            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, credential})},
+        );
+
+        if (headers.has('Token')) {
+            this.setToken(headers.get('Token')!);
+        }
+
+        return profile;
     };
 
     getUserAccessToken = (tokenId: string) => {
@@ -3428,9 +3535,10 @@ export default class Client4 {
         );
     };
 
-    getOutgoingOAuthConnections = (teamId: string, page = 0, perPage = PER_PAGE_DEFAULT) => {
+    // The server pages connections by ID: it returns up to limit (at most 100) connections with IDs after fromId.
+    getOutgoingOAuthConnections = (teamId: string, fromId = '', limit = PER_PAGE_DEFAULT) => {
         return this.doFetch<OutgoingOAuthConnection[]>(
-            `${this.getOutgoingOAuthConnectionsRoute()}${buildQueryString({team_id: teamId, page, per_page: perPage})}`,
+            `${this.getOutgoingOAuthConnectionsRoute()}${buildQueryString({team_id: teamId, from_id: fromId, limit})}`,
             {method: 'get'},
         );
     };

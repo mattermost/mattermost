@@ -4,6 +4,8 @@
 package searchtest
 
 import (
+	"maps"
+	"slices"
 	"testing"
 	"time"
 
@@ -218,7 +220,12 @@ var searchPostStoreTests = []searchTest{
 	{
 		Name: "Should be able to search matching by mentions",
 		Fn:   testSearchShouldBeAbleToMatchByMentions,
-		Tags: []string{EngineAll},
+		Tags: []string{EnginePostgres},
+	},
+	{
+		Name: "Should only match posts that @-mention a name when searching for it",
+		Fn:   testSearchMentionTermsMatchOnlyMentions,
+		Tags: []string{EngineElasticSearch},
 	},
 	{
 		Name: "Should be able to search in deleted/archived channels",
@@ -1917,6 +1924,61 @@ func testSearchShouldBeAbleToMatchByMentions(t *testing.T, th *SearchTestHelper)
 	th.checkPostInSearchResults(t, p1.Id, results.Posts)
 	th.checkPostInSearchResults(t, p2.Id, results.Posts)
 	th.checkPostInSearchResults(t, p3.Id, results.Posts)
+}
+
+func testSearchMentionTermsMatchOnlyMentions(t *testing.T, th *SearchTestHelper) {
+	mention, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "@testjob can you review this?", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	mentionWithPunctuation, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "Thanks @TESTJOB.", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	mentionWithDeploy, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "@testjob deploy now", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	longerName, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "ask @testjob-bot to deploy", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	plainWord, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "the testjob has completed", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	stem, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "two testjobs failed", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	_, err = th.createPost(th.User.Id, th.ChannelBasic.Id, "mail foo@testjob.com", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	defer th.deleteUserPosts(th.User.Id)
+
+	for _, tc := range []struct {
+		name          string
+		terms         string
+		excludedTerms string
+		orTerms       bool
+		expected      []string
+	}{
+		{name: "mention", terms: "@testjob", expected: []string{mention.Id, mentionWithPunctuation.Id, mentionWithDeploy.Id}},
+		{name: "mention in another case", terms: "@TestJob", expected: []string{mention.Id, mentionWithPunctuation.Id, mentionWithDeploy.Id}},
+		{name: "quoted mention", terms: `"@testjob"`, expected: []string{mention.Id, mentionWithPunctuation.Id, mentionWithDeploy.Id}},
+		{name: "mention prefix", terms: "@testjob*", expected: []string{mention.Id, mentionWithPunctuation.Id, mentionWithDeploy.Id, longerName.Id}},
+		{name: "longer name", terms: "@testjob-bot", expected: []string{longerName.Id}},
+		{name: "mention and a word", terms: "@testjob deploy", expected: []string{mentionWithDeploy.Id}},
+		{name: "mention or a word", terms: "@testjob deploy", orTerms: true, expected: []string{mention.Id, mentionWithPunctuation.Id, mentionWithDeploy.Id, longerName.Id}},
+		{name: "mentions or'd together", terms: "@testjob @testjob-bot", orTerms: true, expected: []string{mention.Id, mentionWithPunctuation.Id, mentionWithDeploy.Id, longerName.Id}},
+		{name: "mention excluding a word", terms: "@testjob", excludedTerms: "deploy", expected: []string{mention.Id, mentionWithPunctuation.Id}},
+		{name: "word excluding a mention", terms: "deploy", excludedTerms: "@testjob", expected: []string{longerName.Id}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			params := &model.SearchParams{Terms: tc.terms, ExcludedTerms: tc.excludedTerms, OrTerms: tc.orTerms}
+			results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+			require.NoError(t, err)
+
+			require.ElementsMatch(t, tc.expected, slices.Collect(maps.Keys(results.Posts)))
+		})
+	}
+
+	t.Run("plain words still match without the @", func(t *testing.T) {
+		params := &model.SearchParams{Terms: "testjob"}
+		results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		require.NoError(t, err)
+
+		th.checkPostInSearchResults(t, mention.Id, results.Posts)
+		th.checkPostInSearchResults(t, plainWord.Id, results.Posts)
+		th.checkPostInSearchResults(t, stem.Id, results.Posts)
+	})
 }
 
 func testSearchInDeletedOrArchivedChannels(t *testing.T, th *SearchTestHelper) {

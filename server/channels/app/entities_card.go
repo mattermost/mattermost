@@ -195,11 +195,11 @@ func localizeEntityCard(rctx request.CTX, card *model.EntityCard) {
 	if card.Instant == 0 {
 		return
 	}
-	utc := time.UnixMilli(card.Instant).UTC()
+	utcText := entities.FormatCoreTimeUTC(card.Instant, card.InstantEnd)
 	blocks, err := json.Marshal([]map[string]any{
 		{
 			"type": "text",
-			"text": rctx.T("app.entities.core.timestamp_utc", map[string]any{"Time": utc.Format("15:04 MST")}),
+			"text": rctx.T("app.entities.core.timestamp_utc", map[string]any{"Time": utcText}),
 		},
 		{
 			"type":      "text",

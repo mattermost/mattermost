@@ -35,13 +35,13 @@ const ProfilePictures = styled.div`
 `;
 
 interface ProfilePictureContainerProps {
-    position: number;
+    $position: number;
 }
 
 const ProfilePictureContainer = styled.div<ProfilePictureContainerProps>`
     display: inline-block;
     position: relative;
-    left: ${(props) => props.position * -15}px;
+    left: ${(props) => props.$position * -15}px;
 
     & img {
         border: 2px solid white;
@@ -86,7 +86,7 @@ const AboutAreaGM = ({channel, gmUsers, actions}: Props) => {
                     {gmUsers.map((user, idx) => (
                         <ProfilePictureContainer
                             key={user.id}
-                            position={idx}
+                            $position={idx}
                         >
                             <ProfilePicture
                                 src={Client4.getProfilePictureUrl(user.id, user.last_picture_update)}

@@ -227,6 +227,23 @@ describe('a project other than the monorepo', () => {
             assert.match(r.stderr, /i18n\/baseline\.json: missing\. A project's first run writes it/);
         });
 
+        test('fails a first run that syncs', () => {
+            first.write('i18n/sync.json', json({from: 'main', commit: start}));
+            try {
+                const r = first.run('check_changes.mjs', '--base', start);
+                assert.equal(r.status, 1, r.stdout + r.stderr);
+                assert.match(r.stderr, /i18n\/sync\.json: a project's first run cannot sync/);
+
+                const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-run-'));
+                const plan = first.run('plan_translations.mjs', scratch, '--base', start, '--sync-from', start);
+                fs.rmSync(scratch, {recursive: true, force: true});
+                assert.equal(plan.status, 2, plan.stdout + plan.stderr);
+                assert.match(plan.stderr, /a project's first run, which cannot sync/);
+            } finally {
+                fs.rmSync(path.join(first.root, 'i18n/sync.json'), {force: true});
+            }
+        });
+
         test('fails a first baseline anywhere but the base', () => {
             const elsewhere = first.git('commit-tree', '-m', 'elsewhere', `${start}^{tree}`);
             first.write('i18n/baseline.json', json({app: {de: elsewhere}}));

@@ -40,6 +40,7 @@ import {fileURLToPath} from 'url';
 export const CONFIG = 'i18n/config.json';
 export const SOURCE = 'en.json';
 export const BASELINE = 'i18n/baseline.json';
+export const SYNC = 'i18n/sync.json';
 export const GLOSSARY_DIR = 'i18n/glossary';
 export const STYLE = 'i18n/style.json';
 const FORMATS = new Set(['icu', 'go']);
@@ -114,7 +115,7 @@ export const formatOf = (surface) => SURFACES[surface]?.format;
 
 // Files beside the catalogs that are not catalogs, for a project whose catalogs
 // live in i18n/ itself.
-export const NOT_CATALOGS = new Set([SOURCE, 'config.json', 'baseline.json', 'style.json']);
+export const NOT_CATALOGS = new Set([SOURCE, 'config.json', 'baseline.json', 'style.json', 'sync.json']);
 
 const localeOf = (surface, file) => {
     const name = file.slice(0, -'.json'.length);
@@ -237,6 +238,25 @@ export function serializeBaseline(baseline) {
     const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
     return JSON.stringify(sorted(Object.fromEntries(Object.entries(baseline).map(([surface, locales]) => [surface, sorted(locales)]))), null, 2) + '\n';
 }
+
+/**
+ * i18n/sync.json, on a branch whose catalogs follow another's, such as a release
+ * branch following master: {"from": "<branch>", "commit": "<sha>"}, the commit
+ * of that branch whose translations the catalogs last took. null if it has none.
+ */
+export function readSync(tree) {
+    const text = tree.read(SYNC);
+    if (text === null) {
+        return null;
+    }
+    const raw = JSON.parse(text);
+    if (typeof raw?.from !== 'string' || typeof raw?.commit !== 'string') {
+        throw new Error(`${SYNC}: expected {"from": "<branch>", "commit": "<sha>"}`);
+    }
+    return {from: raw.from, commit: raw.commit};
+}
+
+export const serializeSync = ({from, commit}) => JSON.stringify({from, commit}, null, 2) + '\n';
 
 /** {surface: {}} for every surface, for output keyed by surface. */
 export const bySurface = () => Object.fromEntries(Object.keys(SURFACES).map((surface) => [surface, {}]));

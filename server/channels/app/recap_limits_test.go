@@ -16,8 +16,8 @@ func TestGetEffectiveLimitsDefaults(t *testing.T) {
 	th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.EnableAIRecaps = true })
 
 	// Ensure defaults are set (they should be by default)
-	limits, appErr := th.App.GetEffectiveLimits()
-	require.Nil(t, appErr)
+	limits, err := th.App.GetEffectiveLimits()
+	require.NoError(t, err)
 	require.NotNil(t, limits)
 
 	// Verify system defaults
@@ -44,8 +44,8 @@ func TestGetEffectiveLimitsWithDisabledToggle(t *testing.T) {
 		cfg.AIRecapSettings.EnforceRecapsPerDay = model.NewPointer(false)
 	})
 
-	limits, appErr := th.App.GetEffectiveLimits()
-	require.Nil(t, appErr)
+	limits, err := th.App.GetEffectiveLimits()
+	require.NoError(t, err)
 	require.NotNil(t, limits)
 
 	// MaxRecapsPerDay should be -1 (unlimited) because toggle is disabled
@@ -72,8 +72,8 @@ func TestGetEffectiveLimitsWithCustomDefaults(t *testing.T) {
 		cfg.AIRecapSettings.DefaultLimits.MaxPostsPerRecap = model.NewPointer(1000)
 	})
 
-	limits, appErr := th.App.GetEffectiveLimits()
-	require.Nil(t, appErr)
+	limits, err := th.App.GetEffectiveLimits()
+	require.NoError(t, err)
 	require.NotNil(t, limits)
 
 	// Verify custom values are honored
@@ -104,8 +104,8 @@ func TestGetEffectiveLimitsAllTogglesDisabled(t *testing.T) {
 		cfg.AIRecapSettings.EnforceCooldown = model.NewPointer(false)
 	})
 
-	limits, appErr := th.App.GetEffectiveLimits()
-	require.Nil(t, appErr)
+	limits, err := th.App.GetEffectiveLimits()
+	require.NoError(t, err)
 	require.NotNil(t, limits)
 
 	// All limits should be -1 (unlimited)
@@ -134,9 +134,11 @@ func TestGetEffectiveLimitsMasterToggleDisabled(t *testing.T) {
 		cfg.AIRecapSettings.EnforceCooldown = model.NewPointer(true)
 	})
 
-	limits, appErr := th.App.GetEffectiveLimits()
-	require.NotNil(t, appErr)
+	limits, err := th.App.GetEffectiveLimits()
+	require.Error(t, err)
 	require.Nil(t, limits)
+	var appErr *model.AppError
+	require.ErrorAs(t, err, &appErr)
 	require.Equal(t, "api.recap.disabled.app_error", appErr.Id)
 }
 
@@ -149,9 +151,11 @@ func TestGetEffectiveLimitsFeatureFlagDisabled(t *testing.T) {
 		cfg.AIRecapSettings.Enable = model.NewPointer(true)
 	})
 
-	limits, appErr := th.App.GetEffectiveLimits()
-	require.NotNil(t, appErr)
+	limits, err := th.App.GetEffectiveLimits()
+	require.Error(t, err)
 	require.Nil(t, limits)
+	var appErr *model.AppError
+	require.ErrorAs(t, err, &appErr)
 	require.Equal(t, "api.recap.disabled.app_error", appErr.Id)
 }
 
@@ -165,8 +169,8 @@ func TestGetEffectiveLimitsUnlimitedConfigValue(t *testing.T) {
 		cfg.AIRecapSettings.DefaultLimits.MaxRecapsPerDay = model.NewPointer(-1)
 	})
 
-	limits, appErr := th.App.GetEffectiveLimits()
-	require.Nil(t, appErr)
+	limits, err := th.App.GetEffectiveLimits()
+	require.NoError(t, err)
 	require.NotNil(t, limits)
 
 	// Should return -1 from config (unlimited)

@@ -92,10 +92,6 @@
     "translation": "Du kan ikke slette en anerkjennelse etter at det har gått 5 minutter."
   },
   {
-    "id": "api.acknowledgement.save.archived_channel.app_error",
-    "translation": "Du kan ikke gi en anerkjennelse i en arkivert kanal."
-  },
-  {
     "id": "api.admin.add_certificate.open.app_error",
     "translation": "Kunne ikke åpne sertifikat fil."
   },
@@ -174,10 +170,6 @@
   {
     "id": "api.channel.add_user.to.channel.failed.deleted.app_error",
     "translation": "Kunne ikke legge til brukeren i kanalen fordi vedkommende er fjernet fra teamet."
-  },
-  {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Kan ikke legge til bruker til denne kanaltypen."
   },
   {
     "id": "api.templates.welcome_body.app_download_button",
@@ -581,10 +573,6 @@
     "translation": "Innlogging mislyktes da e-postadressen ikke har blitt bekreftet."
   },
   {
-    "id": "api.user.login.remote_users.login.error",
-    "translation": "Innlogging mislyktes fordi eksterne brukere ikke har tillatelse til å logge inn."
-  },
-  {
     "id": "api.user.login.use_auth_service.app_error",
     "translation": "Vennligst logg inn med {{.AuthService}}."
   },
@@ -969,10 +957,6 @@
     "translation": "Fjerning av kanalmedlemskap ble avvist for følgende brukere på grunn av gruppebegrensninger: {{ .UserIDs }}"
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Kan ikke fjerne brukeren fra denne kanaltypen."
-  },
-  {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
     "translation": "Du kan ikke gi en direktemeldingskanal nytt navn."
   },
@@ -1105,10 +1089,6 @@
     "translation": "Kommandoen «{{.Trigger}}» kunne ikke poste svaret. Kontakt systemadministratoren din."
   },
   {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Kan ikke kjøre kommandoer i en slettet kanal."
-  },
-  {
     "id": "api.command.execute_command.failed.app_error",
     "translation": "Kommandoen med triggerordet «{{.Trigger}}» mislyktes."
   },
@@ -1189,10 +1169,6 @@
     "translation": "Teksten du skrev inn overskrider tegngrensen. Kanaloverskriften er begrenset til {{.MaxLength}} tegn."
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Feil under henting av gjeldende kanal."
-  },
-  {
     "id": "api.command_channel_purpose.direct_group.app_error",
     "translation": "Kan ikke angi formål for direktemeldingskanaler. Bruk /header for å angi overskriften i stedet."
   },
@@ -1218,10 +1194,6 @@
   },
   {
     "id": "api.command_channel_remove.channel.app_error",
-    "translation": "Feil under henting av gjeldende kanal."
-  },
-  {
-    "id": "api.command_channel_rename.channel.app_error",
     "translation": "Feil under henting av gjeldende kanal."
   },
   {
@@ -1251,10 +1223,6 @@
   {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Kanalnavnet må være på {{.Length}} tegn eller flere."
-  },
-  {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Feil under oppdatering av gjeldende kanal."
   },
   {
     "id": "api.command_code.desc",
@@ -1365,10 +1333,6 @@
     "translation": "Det oppstod en feil under utviding av forhåndsvisninger."
   },
   {
-    "id": "api.command_exportlink.desc",
-    "translation": "Generer en lenke for å laste ned en eksport."
-  },
-  {
     "id": "api.command_exportlink.driver.app_error",
     "translation": "Fillagringsdriveren støtter ikke generering av lenker."
   },
@@ -1449,16 +1413,8 @@
     "translation": "Mattermost er en plattform med åpen kildekode for sikker kommunikasjon, samarbeid og koordinering av arbeid på tvers av verktøy og team.\r\nMattermost inneholder to sentrale verktøy:\r\n\r\n**Channels** – Hold kontakten med teamet ditt via 1:1- og gruppemeldinger.\r\n**[Playbooks](/playbooks)** – Bygg og konfigurer repeterbare prosesser for å oppnå konkrete og forutsigbare resultater.\r\n\r\n[Se dokumentasjon og veiledninger]({{.HelpLink}})"
   },
   {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Feil under henting av gjeldende kanal."
-  },
-  {
     "id": "api.command_invite.channel.error",
     "translation": "Fant ikke kanalen {{.Channel}}. Bruk [kanalnavnet (handle)](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel) for å identifisere kanaler."
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Denne kanalen administreres av grupper. Denne brukeren er ikke med i en gruppe som er synkronisert til denne kanalen."
   },
   {
     "id": "api.command_invite.desc",
@@ -1993,10 +1949,6 @@
     "translation": "Kanalen deles i skrivebeskyttet modus"
   },
   {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] - 'Y' eller 'N'.  Standard er 'N'"
-  },
-  {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "Denne kanalen er ikke lenger delt."
   },
@@ -2339,10 +2291,6 @@
   {
     "id": "api.delivery_tracking.error.license",
     "translation": "Lisensen din støtter ikke revisjonslogging av meldingslevering."
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Kan ikke lagre utkast i en slettet kanal"
   },
   {
     "id": "api.draft.create_draft.can_not_draft_to_restricted_dm.error",
@@ -2737,10 +2685,6 @@
     "translation": "inn-/utdatafeil"
   },
   {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Jobbtypen til jobben du prøver å hente, inneholder ingen tillatelser"
-  },
-  {
     "id": "api.job.status.invalid",
     "translation": "Ugyldig status angitt"
   },
@@ -2867,10 +2811,6 @@
   {
     "id": "api.license.request-trial.can-start-trial.not-allowed",
     "translation": "Kunne ikke ta i bruk ny prøvelisens, fordi arbeidsområdet ditt allerede har brukt en prøvelisens. Hvis du vil forlenge prøveperioden, [kontakt salgsteamet vårt](https://mattermost.com/contact-us/)."
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Kan ikke hente en prøvelisens. Prøv på nytt eller kontakt support@mattermost.com."
   },
   {
     "id": "api.license.request_trial_license.embargoed",
@@ -3073,10 +3013,6 @@
     "translation": "Kan ikke åpne filen i multipart/form-forespørselen."
   },
   {
-    "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Den opplastede pluginen er for stor. Opplasting av plugins er begrenset til 1 GB, eller til «Maksimum filstørrelse» når den er satt høyere."
-  },
-  {
     "id": "api.plugin.upload.no_file.app_error",
     "translation": "Fil mangler i multipart/form-forespørselen."
   },
@@ -3129,10 +3065,6 @@
     "translation": "Kan ikke poste i en begrenset direktemeldingskanal."
   },
   {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Kan ikke poste i en slettet kanal."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Ugyldig ChannelId for parameteren RootId."
   },
@@ -3167,10 +3099,6 @@
   {
     "id": "api.post.delete_post.can_not_delete_from_restricted_dm.error",
     "translation": "Kan ikke slette et innlegg i en begrenset direktemeldingskanal."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Kan ikke slette et innlegg i en slettet kanal."
   },
   {
     "id": "api.post.delete_post.not_enabled.app_error",
@@ -3247,10 +3175,6 @@
   {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
     "translation": "Burn-on-Read-innlegg kan ikke oppdateres."
-  },
-  {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Kan ikke oppdatere et innlegg i en slettet kanal."
   },
   {
     "id": "api.post.patch_post.can_not_update_post_in_restricted_dm.error",
@@ -3347,10 +3271,6 @@
   {
     "id": "api.post.update_post.burn_on_read.app_error",
     "translation": "Burn-on-Read-innlegg kan ikke redigeres."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Kan ikke oppdatere et innlegg i en slettet kanal."
   },
   {
     "id": "api.post.update_post.can_not_update_post_in_restricted_dm.error",
@@ -3717,20 +3637,12 @@
     "translation": "Lisensen din støtter ikke oppretting av tillatelsesskjemaer."
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Lisensen din støtter ikke sletting av tillatelsesskjemaer"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Kan ikke hente kanalene for skjemaet fordi det angitte skjemaet ikke er et kanalskjema."
   },
   {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Kan ikke hente teamene for skjemaet fordi det angitte skjemaet ikke er et teamskjema."
-  },
-  {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Lisensen din støtter ikke oppdatering av tillatelsesskjemaer"
   },
   {
     "id": "api.server.cws.disabled",
@@ -3789,10 +3701,6 @@
     "translation": "Kunne ikke avgjøre om kanalen er delt med den eksterne serveren"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Kunne ikke invitere den eksterne serveren til kanalen"
-  },
-  {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
     "translation": "Kunne ikke fjerne den eksterne serveren fra kanalen."
   },
@@ -3845,10 +3753,6 @@
     "translation": "Feil ved tillegging av teammedlem(mer)."
   },
   {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Dette teamet administreres av grupper.  Denne brukeren er ikke med i en gruppe som er synkronisert med dette teamet."
-  },
-  {
     "id": "api.team.add_team_member.invalid_body.app_error",
     "translation": "Kan ikke tolke forespørselsteksten."
   },
@@ -3889,10 +3793,6 @@
     "translation": "Team-ID-en samsvarer ikke med team-ID-en til det flaggede innlegget."
   },
   {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Ugyldig drivernavn for filinnstillinger.  Må være 'local' eller 'amazons3'."
-  },
-  {
     "id": "api.team.get_team_icon.read_file.app_error",
     "translation": "Kan ikke lese teamikonfilen."
   },
@@ -3903,10 +3803,6 @@
   {
     "id": "api.team.invite_guests.channel_in_invalid_team.app_error",
     "translation": "Kanalene i invitasjonen må tilhøre teamet i invitasjonen."
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Kan ikke invitere gjester til denne kanalen fordi den har tilgangsbegrensninger basert på brukerattributter."
   },
   {
     "id": "api.team.invite_guests_to_channels.disabled.error",
@@ -4079,10 +3975,6 @@
   {
     "id": "api.team.update_restricted_domains.mismatch.app_error",
     "translation": "Systemkonfigurasjonen tillater ikke å begrense teamet til {{ .Domain }}. Kontakt systemadministratoren din."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Ugyldig oppdatering av teammedlem: En gjest kan ikke gjøres til teammedlem eller teamadministrator. Oppgrader vedkommende til bruker først."
   },
   {
     "id": "api.team.update_team_member_roles.guest_and_admin.app_error",
@@ -4777,10 +4669,6 @@
     "translation": "Kan ikke opprette bruker. Serveren overskrider maksimalt antall lisensierte brukere. Kontakt administratoren din med: ERROR_LICENSED_USERS_LIMIT_EXCEEDED."
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Denne serveren tillater ikke åpen registrering.  Snakk med administratoren din for å få en invitasjon."
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Brukerregistrering med e-post er deaktivert."
   },
@@ -4819,10 +4707,6 @@
   {
     "id": "api.user.delete_user.not_enabled.for_admin.app_error",
     "translation": "Funksjonen for permanent sletting av brukere er ikke aktivert. ServiceSettings.EnableAPIUserDeletion må settes til true for å bruke denne kommandoen. Se https://mattermost.com/pl/environment-configuration-settings for mer informasjon."
-  },
-  {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Kan ikke konvertere brukeren til gjest fordi vedkommende allerede er gjest."
   },
   {
     "id": "api.user.demote_user_to_guest.bot_not_allowed.app_error",
@@ -4933,10 +4817,6 @@
     "translation": "Innlogging med Magic Link er deaktivert."
   },
   {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Innloggingen mislyktes fordi kontoen din er deaktivert.  Kontakt en administrator."
-  },
-  {
     "id": "api.user.login.invalid_credentials_email",
     "translation": "Skriv inn en gyldig e-postadresse og/eller et gyldig passord"
   },
@@ -5015,10 +4895,6 @@
   {
     "id": "api.user.promote_guest_to_user.magic_link_enabled.app_error",
     "translation": "Kan ikke konvertere gjesten til vanlig bruker fordi gjesten bruker Magic Link-autentisering."
-  },
-  {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Kan ikke konvertere gjesten til vanlig bruker fordi vedkommende ikke er gjest."
   },
   {
     "id": "api.user.reset_password.broken_token.app_error",
@@ -5697,10 +5573,6 @@
     "translation": "Kan ikke sjekke uleste meldinger og omtaler"
   },
   {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Feil ved henting av felles team for kanalen"
-  },
-  {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
     "translation": "Kanalen er ikke en gruppemelding."
   },
@@ -6083,10 +5955,6 @@
   {
     "id": "app.create_basic_user.save_member.app_error",
     "translation": "Kan ikke opprette standard teammedlemskap"
-  },
-  {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Kan ikke opprette standard teammedlemskap fordi det allerede finnes"
   },
   {
     "id": "app.create_basic_user.save_member.max_accounts.app_error",
@@ -6553,18 +6421,6 @@
   {
     "id": "app.data_spillage.search_status_property.app_error",
     "translation": "Kunne ikke søke etter egenskapsverdier for det flaggede innlegget."
-  },
-  {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Kunne ikke søke etter søketermen blant systemadministrator-granskere."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Kunne ikke søke etter søketermen blant teamadministrator-granskere."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Kunne ikke søke etter søketermen blant teamets granskere."
   },
   {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
@@ -7611,10 +7467,6 @@
     "translation": "Kan ikke hente jobbene."
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Kan ikke hente alle jobber etter type og status."
-  },
-  {
     "id": "app.job.get_count_by_status_and_type.app_error",
     "translation": "Kan ikke hente antall jobber etter status og type."
   },
@@ -7907,10 +7759,6 @@
     "translation": "Du kan ikke slette denne policyen fordi den inneholder attributtverdier du ikke har tillatelse til å se."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Kunne ikke generere visuell AST fra uttrykket."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Kunne ikke hente autofullføring for tilgangskontroll."
   },
@@ -8027,10 +7875,6 @@
     "translation": "Denne tilgangsregelen bruker kanalattributter, som team ikke har. Fjern teamene som er tilordnet denne policyen, før du lagrer."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Kunne ikke initialisere attributtoppløseren for lagring av policyen."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Tilgangsregler kan ikke bruke kanalattributter på denne serveren. Denne funksjonen er ikke aktivert."
   },
@@ -8087,10 +7931,6 @@
     "translation": "Minst én bruker kreves for simulering."
   },
   {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Kunne ikke initialisere attributtoppløseren for simulering av policyen."
-  },
-  {
     "id": "app.pap.simulate.too_many_users",
     "translation": "For mange brukere forespurt. Maksimalt tillatt er {{.Max}}."
   },
@@ -8113,10 +7953,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "Kunne ikke oppdatere aktiv-statusen for policyene for tilgangskontroll."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Kunne ikke evaluere policyen for tilgangskontroll."
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -8343,10 +8179,6 @@
     "translation": "Kan ikke hente antall brukere med innlegg."
   },
   {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Kan ikke hente innlegget fordi det er utenfor grensen i Cloud-abonnementet."
-  },
-  {
     "id": "app.post.create_post.shared_dm_or_gm.app_error",
     "translation": "Kan ikke opprette innlegget i en direktemelding eller gruppemelding med eksterne brukere"
   },
@@ -8545,10 +8377,6 @@
   {
     "id": "app.preference.save.updating.app_error",
     "translation": "Det oppstod en feil under oppdatering av innstillinger."
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Versjonen til den forhåndspakkede pluginen kunne ikke tolkes."
   },
   {
     "id": "app.property.access_denied.app_error",
@@ -9487,10 +9315,6 @@
     "translation": "Fant ikke det eksisterende teamet."
   },
   {
-    "id": "app.team.get_by_scheme.app_error",
-    "translation": "Kan ikke hente teamene for det oppgitte skjemaet."
-  },
-  {
     "id": "app.team.get_common_team_ids_for_users.app_error",
     "translation": "Kan ikke hente de felles team-ID-ene."
   },
@@ -10163,10 +9987,6 @@
     "translation": "Kan ikke skrive bildefilen til fillageret ditt. Kontroller tilkoblingen og prøv igjen."
   },
   {
-    "id": "common.parse_error_int64",
-    "translation": "Kunne ikke tolke verdien:{{.Value}} som int64"
-  },
-  {
     "id": "ent.access_control.job_data_conversion.app_error",
     "translation": "Kunne ikke hente ut data fra den forrige jobben."
   },
@@ -10363,10 +10183,6 @@
     "translation": "Kunne ikke åpne klientnøkkelfilen for {{.Backend}}"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Oppsett av {{.Backend}}-klienten mislyktes"
-  },
-  {
     "id": "ent.elasticsearch.create_processor.bulk_processor_create_failed",
     "translation": "Kunne ikke opprette bulk processor for Elasticsearch"
   },
@@ -10479,14 +10295,6 @@
     "translation": "Indekseringsjobben ble fullført, men {{.NumFailed}} dokument(er) ble avvist av søkemotoren og ikke indeksert"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Indekseringsarbeideren kunne ikke initialisere bulk processor"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Den eldste entiteten (bruker, kanal eller innlegg) kunne ikke hentes fra databasen"
-  },
-  {
     "id": "ent.elasticsearch.indexer.do_job.parse_end_time.error",
     "translation": "Indekseringsarbeideren for {{.Backend}} kunne ikke tolke sluttidspunktet"
   },
@@ -10497,10 +10305,6 @@
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
     "translation": "Forsøker å indeksere en ny gruppe når alle entitetene er fullført"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} er ikke startet"
   },
   {
     "id": "ent.elasticsearch.post.get_files_batch_for_indexing.error",
@@ -10641,10 +10445,6 @@
   {
     "id": "ent.ldap.create_fail",
     "translation": "Kan ikke opprette LDAP-brukeren."
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP er deaktivert, eller lisensen støtter ikke AD/LDAP."
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -11019,10 +10819,6 @@
     "translation": "{{.OtherItems}} og {{.LastItem}}"
   },
   {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Kan ikke behandle importen: filen finnes ikke."
-  },
-  {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "Kan ikke behandle importen: parameteren import_file mangler."
   },
@@ -11053,10 +10849,6 @@
   {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Kunne ikke dekode base64-signaturen til trigger-ID-en for den interaktive dialogen."
-  },
-  {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Signaturverifiseringen av trigger-ID-en for den interaktive dialogen mislyktes."
   },
   {
     "id": "interactive_message.generate_trigger_id.signing_failed",
@@ -11867,10 +11659,6 @@
     "translation": "ClusterSettings.GossipPort må være et gyldig portnummer."
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "Innstillingen CollapsedThreads må være enten disabled, default_on eller default_off"
-  },
-  {
     "id": "model.config.is_valid.collapsed_threads.autofollow.app_error",
     "translation": "ThreadAutoFollow må være true for å kunne aktivere CollapsedThreads"
   },
@@ -12183,10 +11971,6 @@
     "translation": "Ugyldig verdi for tidsavbrudd for lenkemetadata. Må være et positivt tall."
   },
   {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Ugyldig lytteadresse i tjenesteinnstillingene. Må være satt."
-  },
-  {
     "id": "model.config.is_valid.local_mode_socket.app_error",
     "translation": "Finner ikke katalogen for den lokale socket-filen."
   },
@@ -12365,10 +12149,6 @@
   {
     "id": "model.config.is_valid.password_length.app_error",
     "translation": "Minste passordlengde må være et helt tall større enn eller lik {{.MinLength}} og mindre enn eller lik {{.MaxLength}}."
-  },
-  {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Ugyldig totalt antall vedvarende varsler per innlegg. Må være et positivt tall."
   },
   {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
@@ -13121,14 +12901,6 @@
   {
     "id": "model.plugin_command_error.error.app_error",
     "translation": "Pluginen for /{{.Command}} fungerer ikke. Kontakt systemadministratoren din"
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Ugyldig nøkkel, må være lengre enn {{.Min}} og høyst {{.Max}} tegn lang."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Ugyldig plugin-ID, må være lengre enn {{.Min}} og høyst {{.Max}} tegn lang."
   },
   {
     "id": "model.plugin_kvset_options.is_valid.old_value.app_error",
@@ -14077,10 +13849,6 @@
   {
     "id": "web.incoming_webhook.invalid.app_error",
     "translation": "Ugyldig webhook."
-  },
-  {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Kunne ikke tolke medietypen for innkommende webhook {{.hook_id}}."
   },
   {
     "id": "web.incoming_webhook.parse.app_error",
@@ -16617,10 +16385,6 @@
   {
     "id": "api.data_spillage.report.hash.app_error",
     "translation": "Kunne ikke beregne kontrollsummen for rapportfilen for flaggede innlegg."
-  },
-  {
-    "id": "api.plugin.install.file_too_large.app_error",
-    "translation": "Plugin-pakken er for stor. Plugins som installeres fra en URL, er begrenset til 1 GB, eller til «Maksimum filstørrelse» når den er satt høyere."
   },
   {
     "id": "api.property.bounds_breaches.contained_values_hidden.app_error",

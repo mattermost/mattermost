@@ -1905,36 +1905,43 @@ type API interface {
 	// Minimum server version: 11.10
 	EvaluateAccessControl(userID, resourceType, resourceID, action string) (*model.AccessDecision, *model.AppError)
 
-	// EvaluateAccessControlBatch evaluates whether userID may perform action on
-	// each of the plugin-owned resources (resourceType, resourceIDs[i]) and
-	// returns one decision per resource ID, keyed by ID. The user's subject is
-	// built once for the whole batch, so this is the method to use when
-	// filtering a list of resources for a single user. It is the plugin form of
-	// the access control engine's "evaluate candidates" step: any future
-	// plugin-facing resource or subject search must verify candidates with these
-	// same semantics (an omitted ID is a deny, IsNoPolicy() is a vacuous allow)
-	// rather than introduce a second set.
+	// EvaluateAccessControlEvaluations answers an OpenID AuthZEN Access
+	// Evaluations request: which actions req.Subject may take on which
+	// plugin-owned resources. Use it to filter a list of resources for one
+	// user, or to check several actions on one resource. req.Subject.Type must
+	// be model.AccessSubjectTypeUser. Each item in req.Evaluations
+	// names a resource and an action, or takes req.Resource and req.Action when
+	// it names none, and every resource's Type must be
+	// "<callingPluginID>:<type>". It is the plugin form of the access control
+	// engine's "evaluate candidates" step: any future plugin-facing resource or
+	// subject search must verify candidates with these same semantics rather
+	// than introduce a second set.
 	//
-	// Evaluation per resource is a cheap lookup once its policy is compiled; the
-	// first call for a cold policy is slower. The subject is built once but each
-	// resource is evaluated on its own, so a policy or attribute change during a
-	// call can give a mixed view across the resources.
+	// The response has one decision per item, in request order, and every item
+	// gets one. Each decision has the same semantics as EvaluateAccessControl,
+	// including IsNoPolicy(). An item that could not be evaluated, because the
+	// resource has a policy that could not be evaluated or its existence could
+	// not be determined, is a deny for which IsError() reports true, with the
+	// error message under model.AccessDecisionContextKeyError in its Context.
+	// The user's subject is built once, but each item is evaluated on its own,
+	// so a policy or attribute change during a call can give a mixed view
+	// across the items. Evaluation is a
+	// cheap lookup once a policy is compiled; the first call for a cold policy
+	// is slower.
 	//
-	// Each decision has the same semantics as EvaluateAccessControl, including
-	// IsNoPolicy(), and failures resolve the same way: when a resource could not
-	// be evaluated, the server checks whether a policy of resourceType exists
-	// for it and reports IsNoPolicy() only if none does. A resource ID that is
-	// missing from the returned map has a policy that could not be evaluated, or
-	// its existence could not be determined, and the plugin MUST treat it as a
-	// deny. The returned
-	// error covers failures that affect the whole batch (invalid arguments,
-	// more than 500 distinct resource IDs, or the store being unreachable while
-	// the access control engine is unavailable); the plugin MUST treat it as a
-	// deny for every resource.
+	// The returned error covers invalid requests (including an empty
+	// req.Evaluations or more than 500 items), and the store being unreachable
+	// when no item could be evaluated, because the access control engine is
+	// unavailable or the user could not be loaded or their subject built; the
+	// plugin MUST treat it as a deny for every item. When the engine fails on
+	// individual items, even on every item, an unreachable store gives those
+	// items an error deny instead. A nil response with a nil error means the
+	// server predates this method or the RPC call failed; treat it as a deny
+	// for every item.
 	//
 	// @tag AccessControl
 	// Minimum server version: 12.3
-	EvaluateAccessControlBatch(userID, resourceType, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError)
+	EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError)
 
 	// SaveAccessControlPolicy creates or updates a policy whose Type is
 	// "<callingPluginID>:<type>". Version is forced to v0.5 and Active to
@@ -2074,6 +2081,85 @@ type API interface {
 	//
 	// Minimum server version: 12.2
 	RegisterEntityTerms(typeName string, terms []model.EntityTerm) *model.AppError
+
+	// RegisterEventGroup registers a palette group for the calling plugin's events and actions.
+	// Registering a group with the same name again replaces it.
+	//
+	// Registering returns model.ErrEventBusDisabled while the event bus is off. The server calls
+	// OnConfigurationChange when it is turned on, so register from there as well as from
+	// OnActivate to pick it up without a restart. The same applies to RegisterEvent,
+	// RegisterAction and SetSubscriptions.
+	//
+	// Experimental: may change before GA.
+	//
+	// @tag EventBus
+	// Minimum server version: 12.3
+	RegisterEventGroup(group model.EventGroup) error
+
+	// RegisterEvent registers an event the calling plugin can emit. If the event names a group,
+	// the plugin must register that group first. Registering an event with the same name again
+	// replaces it.
+	//
+	// Experimental: may change before GA.
+	//
+	// @tag EventBus
+	// Minimum server version: 12.3
+	RegisterEvent(event model.EventDescriptor) error
+
+	// RegisterAction registers an action other plugins can call. The calling plugin must
+	// implement the OnActionCall hook. Registering an action with the same type again replaces it.
+	//
+	// Experimental: may change before GA.
+	//
+	// @tag EventBus
+	// Minimum server version: 12.3
+	RegisterAction(action model.ActionDescriptor) error
+
+	// SetSubscriptions replaces the calling plugin's event subscriptions. The plugin must
+	// implement the OnEvent hook. Deliveries already queued for removed subscriptions are dropped.
+	//
+	// Experimental: may change before GA.
+	//
+	// @tag EventBus
+	// Minimum server version: 12.3
+	SetSubscriptions(subs []model.EventSubscription, opts model.SubscriptionOptions) error
+
+	// EmitEvent emits an event the calling plugin registered. It returns once the event is
+	// queued for subscribers, without waiting for them. Pass the cause from the delivery or
+	// action call that led to this emit, or an empty cause to start a new chain. A new chain may
+	// name an active origin user in opts; each such chain is audited. The server issues causes
+	// and binds each to one plugin; an invalid cause is refused. Plugins should normally use the
+	// pluginapi event helpers, which forward the cause automatically.
+	//
+	// Experimental: may change before GA.
+	//
+	// @tag EventBus
+	// Minimum server version: 12.3
+	EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) (*model.EmitResult, error)
+
+	// ExecuteAction calls an action another plugin registered and returns its declared results.
+	// Pass the cause from the delivery that led to this call, or an empty cause for a call that
+	// starts a new chain; the cause of an action call is refused. Each delivery cause allows a
+	// limited number of calls, and new chains share the EmitEvent root rate limit. The acting
+	// user the target sees is the caller's bot, unless ActingUserID names the chain's origin
+	// user, or any active user if an admin granted the caller the right to act on behalf of users.
+	// A call that runs past its timeout returns model.ErrActionTimeout.
+	//
+	// Experimental: may change before GA.
+	//
+	// @tag EventBus
+	// Minimum server version: 12.3
+	ExecuteAction(req *model.ActionRequest, cause model.EventCause) (*model.ActionResponse, error)
+
+	// ListEventContributions returns the groups registered on this node, with the events the
+	// calling plugin may subscribe to and the actions it may call. A plugin always sees its own.
+	// Pass nil options.
+	//
+	// Experimental: may change before GA.
+	//
+	// @tag EventBus
+	// Minimum server version: 12.3
+	ListEventContributions(opts *model.EventCatalogOptions) (*model.EventCatalog, error)
 }
 
 var handshake = plugin.HandshakeConfig{

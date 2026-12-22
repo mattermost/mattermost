@@ -54,6 +54,7 @@ const MobileViewWatcher = makeAsyncComponent('MobileViewWatcher', () => import('
 const WindowSizeObserver = makeAsyncComponent('WindowSizeObserver', () => import('components/window_size_observer/WindowSizeObserver'));
 const ErrorPage = makeAsyncComponent('ErrorPage', () => import('components/error_page'));
 const Login = makeAsyncComponent('LoginController', () => import('components/login/login'));
+const PasskeyEnrollmentPage = makeAsyncComponent('PasskeyEnrollmentPage', () => import('components/passkey_enrollment/passkey_enrollment_page'));
 const PasswordResetSendLink = makeAsyncComponent('PasswordResedSendLink', () => import('components/password_reset_send_link'));
 const PasswordResetForm = makeAsyncComponent('PasswordResetForm', () => import('components/password_reset_form'));
 const Signup = makeAsyncComponent('SignupController', () => import('components/signup/signup'));
@@ -76,6 +77,7 @@ const TeamSidebar = makeAsyncComponent('TeamSidebar', () => import('components/t
 const ProductRail = makeAsyncComponent('ProductRail', () => import('components/product_rail/product_rail'));
 const SidebarRight = makeAsyncComponent('SidebarRight', () => import('components/sidebar_right'));
 const ModalController = makeAsyncComponent('ModalController', () => import('components/modal_controller'));
+const QueryParamActionController = makeAsyncComponent('QueryParamActionController', () => import('components/query_param_actions/query_param_action_controller'));
 const AppBar = makeAsyncComponent('AppBar', () => import('components/app_bar/app_bar'));
 const ComponentLibrary = makeAsyncComponent('ComponentLibrary', () => import('components/component_library'));
 const PopoutController = makeAsyncComponent('PopoutController', () => import('components/popout_controller'));
@@ -159,6 +161,11 @@ export default class Root extends React.PureComponent<Props, State> {
 
         // We don't want to show when we're doing Desktop App external login
         if (this.props.location.pathname === '/login/desktop') {
+            return;
+        }
+
+        // LoggedIn sends a user here straight after login; the landing page must not take them away from it
+        if (this.props.location.pathname === '/login/passkey/enroll') {
             return;
         }
 
@@ -321,6 +328,10 @@ export default class Root extends React.PureComponent<Props, State> {
                             component={ErrorPage}
                         />
                         <HFRoute
+                            path={'/login/passkey/enroll'}
+                            component={PasskeyEnrollmentPage}
+                        />
+                        <HFRoute
                             path={'/login'}
                             component={Login}
                         />
@@ -421,6 +432,8 @@ export default class Root extends React.PureComponent<Props, State> {
 
                             <WindowSizeObserver/>
                             <ModalController/>
+                            {/* Logged out, LoggedIn builds redirect_to from this URL, so the action must survive until after sign-in */}
+                            {this.props.isLoggedIn && <QueryParamActionController/>}
                             <GlobalClassificationBanner position='top'/>
                             <AnnouncementBarController/>
                             <SystemNotice/>
