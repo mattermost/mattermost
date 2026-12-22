@@ -527,5 +527,13 @@
   "server level": {
     "target": "уровень сервера",
     "note": "No catalog translates the strings that use the term yet (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title` and the other value_rules strings). The short form of «уровень классификации сервера»: \"уровень\" as in `channel_settings.classification.level_label`, \"сервера\" as in `about.serverVersion` and `admin.logs.title`. Decline \"уровень\" only: \"выше уровня сервера\"."
+  },
+  "exposure report": {
+    "target": "отчёт о раскрытии",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "поставщик удостоверений",
+    "note": "As in `admin.saml.verifyAudienceDescription`, `api.admin.saml.failure_get_metadata_from_idp.app_error` and 8 more. Departs from 'поставщик учетных записей' in `admin.saml.idpDescriptorUrlDesc`, `admin.saml.idpDescriptorUrlTitle` and 5 more: an identity provider vouches for identities, it does not supply accounts. Departs from 'провайдер идентификации' in `admin.saml.idpMetadataUrlTitle`, `admin.saml.privateKeyFileFileDesc` and 4 more. Departs from 'Удостоверяющий центр', a certificate authority, in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 1 more. Departs from the English left in `api.admin.saml.invalid_xml_missing_idpssodescriptors.app_error`, `api.admin.saml.invalid_xml_missing_ssoservices.app_error` and 1 more. Departs from the other one-off renderings in `ent.saml.do_login.invalid_signature.app_error`, `ent.saml.do_login.invalid_time.app_error` and 2 more."
   }
 }

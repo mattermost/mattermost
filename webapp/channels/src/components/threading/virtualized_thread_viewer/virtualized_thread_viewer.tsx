@@ -1,8 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import memoizeOne from 'memoize-one';
 import React, {PureComponent} from 'react';
 import type {RefObject} from 'react';
+import {shallowEqual} from 'react-redux';
 import AutoSizer from 'react-virtualized-auto-sizer';
 
 import type {Post} from '@mattermost/types/posts';
@@ -19,7 +21,7 @@ import {THREADING_TIME as BASE_THREADING_TIME} from 'components/threading/common
 
 import Constants from 'utils/constants';
 import DelayedAction from 'utils/delayed_action';
-import {getPreviousPostId, getLatestPostId} from 'utils/post_utils';
+import {getLatestPostId} from 'utils/post_utils';
 import * as Utils from 'utils/utils';
 
 import type {NewMessagesSeparatorActionComponent} from 'types/store/plugins';
@@ -54,6 +56,10 @@ type Props = {
 
     /** Text shown in place of the composer when canReply is false. */
     replyDisabledPlaceholder?: string;
+};
+
+type RowProps = Pick<Props, 'selected' | 'useRelativeTimestamp' | 'onCardClick' | 'newMessagesSeparatorActions' | 'isChannelAutotranslated'> & {
+    lastPostId: string | undefined;
 };
 
 type State = {
@@ -338,13 +344,26 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
         }
     };
 
-    renderRow = ({data, itemId}: DynamicVirtualizedChildProps) => {
-        const index = data.indexOf(itemId);
+    // Rows only re-render when the row renderer changes, so it's made from everything renderRow uses besides the child props.
+    makeRowRenderer = memoizeOne(
+        (rowProps: RowProps) => (childProps: DynamicVirtualizedChildProps) => this.renderRow(childProps, rowProps),
+        ([rowProps], [lastRowProps]) => shallowEqual(rowProps, lastRowProps),
+    );
+
+    getRowRenderer = () => this.makeRowRenderer({
+        selected: this.props.selected,
+        lastPostId: this.props.lastPost?.id,
+        useRelativeTimestamp: this.props.useRelativeTimestamp,
+        onCardClick: this.props.onCardClick,
+        newMessagesSeparatorActions: this.props.newMessagesSeparatorActions,
+        isChannelAutotranslated: this.props.isChannelAutotranslated,
+    });
+
+    renderRow = ({itemId, previousItemId, nextItemId, previousPostId}: DynamicVirtualizedChildProps, rowProps: RowProps) => {
+        const {selected} = rowProps;
         let className = '';
         let a11yIndex = 0;
         const basePaddingClass = 'post-row__padding';
-        const previousItemId = (index !== -1 && index < data.length - 1) ? data[index + 1] : '';
-        const nextItemId = (index > 0 && index < data.length) ? data[index - 1] : '';
 
         if (isDateLine(nextItemId) || isStartOfNewMessages(nextItemId)) {
             className += basePaddingClass + ' bottom';
@@ -358,10 +377,10 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
             }
         }
 
-        const isLastPost = itemId === this.props.lastPost?.id;
-        const isRootPost = itemId === this.props.selected.id;
-        const isDeletedPost = ('delete_at' in this.props.selected && this.props.selected.delete_at !== 0) ||
-            ('state' in this.props.selected && this.props.selected.state === Posts.POST_DELETED);
+        const isLastPost = itemId === rowProps.lastPostId;
+        const isRootPost = itemId === selected.id;
+        const isDeletedPost = ('delete_at' in selected && selected.delete_at !== 0) ||
+            ('state' in selected && selected.state === Posts.POST_DELETED);
 
         if (!isDateLine(itemId) && !isStartOfNewMessages(itemId) && !isCreateComment(itemId) && !isRootPost) {
             a11yIndex++;
@@ -375,12 +394,12 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
                     isLastPost={isLastPost}
                     isDeletedPost={isDeletedPost}
                     listId={itemId}
-                    onCardClick={this.props.onCardClick}
-                    previousPostId={getPreviousPostId(data, index)}
-                    timestampProps={this.props.useRelativeTimestamp ? THREADING_TIME : undefined}
-                    threadId={this.props.selected.id}
-                    newMessagesSeparatorActions={this.props.newMessagesSeparatorActions}
-                    isChannelAutotranslated={this.props.isChannelAutotranslated}
+                    onCardClick={rowProps.onCardClick}
+                    previousPostId={previousPostId}
+                    timestampProps={rowProps.useRelativeTimestamp ? THREADING_TIME : undefined}
+                    threadId={selected.id}
+                    newMessagesSeparatorActions={rowProps.newMessagesSeparatorActions}
+                    isChannelAutotranslated={rowProps.isChannelAutotranslated}
                 />
             </div>
         );
@@ -466,7 +485,7 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
                                     className={'post-list__dynamic--RHS'}
                                     correctScrollToBottom={true}
                                 >
-                                    {this.renderRow}
+                                    {this.getRowRenderer()}
                                 </DynamicVirtualizedList>
                                 {this.renderToast(width)}
                             </>
