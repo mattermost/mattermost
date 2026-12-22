@@ -2779,6 +2779,11 @@ func (a *App) searchPostsForUserPage(rctx request.CTX, finalParamsList []*model.
 	if filterErr := a.filterInaccessiblePosts(postSearchResults.PostList, filterPostOptions{assumeSortedCreatedAt: true}); filterErr != nil {
 		return nil, 0, false, filterErr
 	}
+	if postSearchResults.FirstInaccessiblePostTime > 0 {
+		// Results run newest first, so once the post history limit cuts into a page,
+		// every later page is past it too.
+		postSearchResults.HasNext = model.NewPointer(false)
+	}
 
 	allPostHaveMembership, appErr := a.FilterPostsByChannelPermissions(rctx, postSearchResults.PostList, userID)
 	if appErr != nil {

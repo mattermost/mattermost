@@ -5,6 +5,7 @@ package common
 
 import (
 	"encoding/json"
+	"math"
 	"testing"
 	"time"
 
@@ -749,29 +750,46 @@ func TestBulkRequestTimeout(t *testing.T) {
 }
 
 func TestSearchPageWindow(t *testing.T) {
-	from, size := SearchPageWindow(0, 20)
-	assert.Equal(t, 0, from)
-	assert.Equal(t, 21, size)
-
-	from, size = SearchPageWindow(3, 20)
-	assert.Equal(t, 60, from, "the offset must not move: only the size grows by one")
-	assert.Equal(t, 21, size)
+	for _, tc := range []struct {
+		name               string
+		page, perPage      int
+		wantFrom, wantSize int
+	}{
+		{"first page", 0, 20, 0, 21},
+		{"later page keeps the offset, one extra hit", 3, 20, 60, 21},
+		{"last page that fits the extra hit", 498, 20, 9960, 21},
+		{"extra hit would pass the window", 499, 20, 9980, 20},
+		{"page partly past the window", 166, 60, 9960, 40},
+		{"page starting at the window", 500, 20, 10000, 20},
+		{"page far past the window does not overflow", math.MaxInt / 2, 20, MaxResultWindow, 20},
+		{"negative page is the first page", -1, 20, 0, 21},
+		{"zero perPage asks for nothing", 3, 0, 0, 0},
+		{"negative perPage asks for nothing", 3, -1, 0, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			from, size := SearchPageWindow(tc.page, tc.perPage)
+			assert.Equal(t, tc.wantFrom, from)
+			assert.Equal(t, tc.wantSize, size)
+		})
+	}
 }
 
 func TestSearchPageHits(t *testing.T) {
 	for _, tc := range []struct {
-		name        string
-		hits        int
-		wantKeep    int
-		wantHasNext bool
+		name          string
+		hits, perPage int
+		wantKeep      int
+		wantHasNext   bool
 	}{
-		{"no hits", 0, 0, false},
-		{"short page", 5, 5, false},
-		{"exactly a page", 20, 20, false},
-		{"one past the page", 21, 20, true},
+		{"no hits", 0, 20, 0, false},
+		{"short page", 5, 20, 5, false},
+		{"exactly a page", 20, 20, 20, false},
+		{"one past the page", 21, 20, 20, true},
+		{"zero perPage", 1, 0, 0, false},
+		{"negative perPage", 0, -1, 0, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			keep, hasNext := SearchPageHits(tc.hits, 20)
+			keep, hasNext := SearchPageHits(tc.hits, tc.perPage)
 			assert.Equal(t, tc.wantKeep, keep)
 			assert.Equal(t, tc.wantHasNext, hasNext)
 		})

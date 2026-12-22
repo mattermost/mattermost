@@ -402,23 +402,25 @@ func testSearchPostsTruncatedAtDatabaseLimit(t *testing.T, th *SearchTestHelper)
 		return results
 	}
 
-	for i := range databaseSearchLimit - 1 {
-		_, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "overflow", "", model.PostTypeDefault, int64(1000000+i), false)
+	var newest *model.Post
+	for i := range databaseSearchLimit {
+		post, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "overflow", "", model.PostTypeDefault, int64(1000000+i), false)
 		require.NoError(t, err)
+		newest = post
 	}
 
 	results := search(t)
-	require.Len(t, results.Posts, databaseSearchLimit-1)
-	require.False(t, results.Truncated, "one row short of the limit is a complete result")
+	require.Len(t, results.Posts, databaseSearchLimit)
+	require.False(t, results.Truncated, "exactly the limit is a complete result")
 
-	for i := range 2 {
-		_, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "overflow", "", model.PostTypeDefault, int64(999990+i), false)
-		require.NoError(t, err)
-	}
+	oldest, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "overflow", "", model.PostTypeDefault, 999990, false)
+	require.NoError(t, err)
 
 	results = search(t)
 	require.Len(t, results.Posts, databaseSearchLimit)
-	require.True(t, results.Truncated, "matches past the limit were left out")
+	require.True(t, results.Truncated, "a match past the limit was left out")
+	require.Contains(t, results.Posts, newest.Id)
+	require.NotContains(t, results.Posts, oldest.Id, "the oldest match is the one left out")
 }
 
 func testSearchReturnPinnedAndUnpinned(t *testing.T, th *SearchTestHelper) {

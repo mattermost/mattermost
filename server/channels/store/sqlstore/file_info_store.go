@@ -596,7 +596,8 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 		}).
 		Where(sq.Expr("NOT EXISTS (SELECT 1 FROM TemporaryPosts WHERE TemporaryPosts.PostId = FileInfo.PostId)")).
 		OrderBy("FileInfo.CreateAt DESC").
-		Limit(searchFilesLimit)
+		// One row past the limit tells a truncated result from one of exactly the limit.
+		Limit(searchFilesLimit + 1)
 
 	if teamId != "" {
 		query = query.Where(sq.Or{sq.Eq{"C.TeamId": teamId}, sq.Eq{"C.TeamId": ""}})
@@ -731,7 +732,11 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 		rctx.Logger().Warn("Query error searching files.", mlog.String("error", trimInput(err.Error())))
 		// Don't return the error to the caller as it is of no use to the user. Instead return an empty set of search results.
 	} else {
-		list.Truncated = len(items) >= searchFilesLimit
+		if len(items) > searchFilesLimit {
+			// Rows come newest first, so dropping the extra row keeps the newest ones.
+			list.Truncated = true
+			items = items[:searchFilesLimit]
+		}
 		for _, item := range items {
 			info := item.ToModel()
 			list.AddFileInfo(info)

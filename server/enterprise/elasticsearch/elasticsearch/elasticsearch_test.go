@@ -481,6 +481,38 @@ func TestSearchPagesReportHasNext(t *testing.T) {
 		assert.Equal(t, ids[:1], fileIDs)
 		assert.False(t, hasNext)
 	})
+
+	// A cluster that answers with hits anyway must not make a non-positive perPage
+	// panic or report a next page.
+	for _, perPage := range []int{0, -1} {
+		t.Run(fmt.Sprintf("perPage %d returns nothing", perPage), func(t *testing.T) {
+			hitCount.Store(3)
+			postIDs, matches, hasNext, appErr := impl.SearchPosts(channels, model.ParseSearchParams("deployment", 0), 1, perPage)
+			require.Nil(t, appErr)
+			assert.Empty(t, postIDs)
+			assert.Empty(t, matches)
+			assert.False(t, hasNext)
+
+			fileIDs, hasNext, appErr := impl.SearchFiles(channels, model.ParseSearchParams("deployment", 0), 1, perPage)
+			require.Nil(t, appErr)
+			assert.Empty(t, fileIDs)
+			assert.False(t, hasNext)
+		})
+	}
+
+	t.Run("the extra hit is not requested past the result window", func(t *testing.T) {
+		hitCount.Store(2)
+		postIDs, _, hasNext, appErr := impl.SearchPosts(channels, model.ParseSearchParams("deployment", 0), 499, 20)
+		require.Nil(t, appErr)
+		assert.Equal(t, "9980/20", lastWindow.Load())
+		assert.Equal(t, ids[:2], postIDs)
+		assert.False(t, hasNext)
+
+		_, hasNext, appErr = impl.SearchFiles(channels, model.ParseSearchParams("deployment", 0), 499, 20)
+		require.Nil(t, appErr)
+		assert.Equal(t, "9980/20", lastWindow.Load())
+		assert.False(t, hasNext)
+	})
 }
 
 // pluginsHandler serves the endpoints Start and SearchPosts need, reporting one node per given list

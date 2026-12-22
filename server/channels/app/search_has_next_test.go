@@ -4,6 +4,7 @@
 package app
 
 import (
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -228,4 +229,29 @@ func TestSearchTopUpReportsHasNextAndTruncated(t *testing.T) {
 			})
 		})
 	}
+}
+
+// Search runs newest first, so once the post history limit cuts into a page every
+// later page is past it, and HasNext must say so even when the store has more.
+func TestSearchPostsHasNoNextPagePastPostHistoryLimit(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	f := setupScriptedSearch(t, th, th.BasicChannel)
+
+	license := model.NewTestLicenseSKU(model.LicenseShortSkuMattermostEntry)
+	license.Limits = &model.LicenseLimits{PostHistory: 1000}
+	th.App.Srv().SetLicense(license)
+	lastAccessible := f.store.posts.byID[f.allowed1].CreateAt
+	require.NoError(t, th.App.Srv().Store().System().SaveOrUpdate(&model.System{
+		Name:  model.SystemLastAccessiblePostTime,
+		Value: strconv.FormatInt(lastAccessible, 10),
+	}))
+
+	f.script(searchPage{ids: []string{f.allowed1, f.allowed2}, hasNext: model.NewPointer(true)})
+
+	results, _, appErr := th.App.SearchPostsForUser(th.Context, "needle", th.BasicUser.Id, th.BasicTeam.Id, false, false, 0, 0, 2)
+	require.Nil(t, appErr)
+	require.Equal(t, []string{f.allowed1}, results.Order, "the post past the history limit is left out")
+	require.NotZero(t, results.FirstInaccessiblePostTime)
+	require.NotNil(t, results.HasNext)
+	require.False(t, *results.HasNext, "every later page is past the history limit")
 }

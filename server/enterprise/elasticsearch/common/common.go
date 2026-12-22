@@ -321,21 +321,42 @@ func ESUserFromUserForIndexing(userForIndexing *model.UserForIndexing) *ESUser {
 }
 
 // SearchIndexName returns the index pattern to search for a given index name.
+// MaxResultWindow is the default index.max_result_window of Elasticsearch and
+// OpenSearch: a search may not read past from+size = 10000 hits. Mattermost does
+// not change the setting on the indexes it creates.
+const MaxResultWindow = 10000
+
 // SearchPageWindow returns the offset and size of a search request for the
 // given page. It asks for one hit more than perPage so that SearchPageHits can
-// tell whether a later page has results without a second request.
+// tell whether a later page has results without a second request. Near the end
+// of MaxResultWindow the size shrinks to what the window allows, which leaves no
+// room for the extra hit, so the page reports no next page. A page that starts
+// past the window gets a request the engine rejects, as it always has. A
+// non-positive perPage asks for no hits.
 func SearchPageWindow(page, perPage int) (from, size int) {
-	return page * perPage, perPage + 1
+	if perPage <= 0 {
+		return 0, 0
+	}
+	page = max(page, 0)
+	if page >= MaxResultWindow/perPage+1 {
+		// Past the window; also keeps page*perPage from overflowing.
+		return MaxResultWindow, perPage
+	}
+	from = page * perPage
+	if from >= MaxResultWindow {
+		return from, perPage
+	}
+	return from, min(perPage+1, MaxResultWindow-from)
 }
 
 // SearchPageHits takes the number of hits a SearchPageWindow request returned
 // and says how many of them belong to the page, and whether a later page has
 // more.
 func SearchPageHits(hits, perPage int) (keep int, hasNext bool) {
-	if hits > perPage {
-		return perPage, true
+	if perPage <= 0 || hits <= 0 {
+		return 0, false
 	}
-	return hits, false
+	return min(hits, perPage), hits > perPage
 }
 
 func SearchIndexName(settings model.ElasticsearchSettings, name string) string {

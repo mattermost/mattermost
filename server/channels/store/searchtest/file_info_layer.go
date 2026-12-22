@@ -1833,21 +1833,22 @@ func testFileInfoSearchTruncatedAtDatabaseLimit(t *testing.T, th *SearchTestHelp
 		return results
 	}
 
-	for i := range databaseSearchLimit - 1 {
-		_, err = th.createFileInfo(th.User.Id, post.Id, post.ChannelId, "overflow", "", "txt", "text/plain", int64(1000000+i), 0)
+	var newest *model.FileInfo
+	for i := range databaseSearchLimit {
+		newest, err = th.createFileInfo(th.User.Id, post.Id, post.ChannelId, "overflow", "", "txt", "text/plain", int64(1000000+i), 0)
 		require.NoError(t, err)
 	}
 
 	results := search(t)
-	require.Len(t, results.FileInfos, databaseSearchLimit-1)
-	require.False(t, results.Truncated, "one row short of the limit is a complete result")
+	require.Len(t, results.FileInfos, databaseSearchLimit)
+	require.False(t, results.Truncated, "exactly the limit is a complete result")
 
-	for i := range 2 {
-		_, err = th.createFileInfo(th.User.Id, post.Id, post.ChannelId, "overflow", "", "txt", "text/plain", int64(999990+i), 0)
-		require.NoError(t, err)
-	}
+	oldest, err := th.createFileInfo(th.User.Id, post.Id, post.ChannelId, "overflow", "", "txt", "text/plain", 999990, 0)
+	require.NoError(t, err)
 
 	results = search(t)
 	require.Len(t, results.FileInfos, databaseSearchLimit)
-	require.True(t, results.Truncated, "matches past the limit were left out")
+	require.True(t, results.Truncated, "a match past the limit was left out")
+	require.Contains(t, results.FileInfos, newest.Id)
+	require.NotContains(t, results.FileInfos, oldest.Id, "the oldest match is the one left out")
 }

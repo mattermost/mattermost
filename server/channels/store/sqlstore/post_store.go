@@ -2347,9 +2347,9 @@ func (s *SqlPostStore) buildCJKSearchClause(baseQuery sq.SelectBuilder, searchTy
 // searchPostsLimit caps the rows one database post search query returns.
 const searchPostsLimit = 100
 
-// search runs one database post search. truncated reports that the query
-// returned searchPostsLimit rows, counted before any post-filtering, so older
-// matches may have been left out.
+// search runs one database post search. truncated reports that more than
+// searchPostsLimit rows matched, counted before any post-filtering, so older
+// matches were left out.
 func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId string, params *model.SearchParams, channelsByName bool, userByUsername bool) (list *model.PostList, truncated bool, err error) {
 	list = model.NewPostList()
 	if params.Terms == "" && params.ExcludedTerms == "" &&
@@ -2367,7 +2367,8 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		Where("q2.DeleteAt = 0").
 		Where(fmt.Sprintf("q2.Type NOT LIKE '%s%%'", model.PostSystemMessagePrefix)).
 		OrderByClause("q2.CreateAt DESC").
-		Limit(searchPostsLimit)
+		// One row past the limit tells a truncated result from one of exactly the limit.
+		Limit(searchPostsLimit + 1)
 
 	baseQuery, err = s.buildSearchPostFilterClause(teamId, params.FromUsers, params.ExcludedUsers, userByUsername, baseQuery)
 	if err != nil {
@@ -2501,7 +2502,11 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		logger.Warn("Query error searching posts.", mlog.String("error", trimInput(err.Error())))
 		// Don't return the error to the caller as it is of no use to the user. Instead return an empty set of search results.
 	} else {
-		truncated = len(posts) >= searchPostsLimit
+		if len(posts) > searchPostsLimit {
+			// Rows come newest first, so dropping the extra row keeps the newest ones.
+			truncated = true
+			posts = posts[:searchPostsLimit]
+		}
 		for _, p := range posts {
 			// exclude burn on read posts from search results
 			if p.Type == model.PostTypeBurnOnRead {

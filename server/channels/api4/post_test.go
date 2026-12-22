@@ -5647,6 +5647,47 @@ func TestSearchPosts(t *testing.T) {
 	CheckUnauthorizedStatus(t, resp)
 }
 
+func TestSearchPaging(t *testing.T) {
+	for _, tc := range []struct {
+		name              string
+		page, perPage     *int
+		wantPage, wantPer int
+	}{
+		{"missing", nil, nil, 0, web.PerPageDefault},
+		{"given", model.NewPointer(2), model.NewPointer(30), 2, 30},
+		{"zero per_page is the default", nil, model.NewPointer(0), 0, web.PerPageDefault},
+		{"negative per_page is the default", nil, model.NewPointer(-1), 0, web.PerPageDefault},
+		{"per_page is capped", nil, model.NewPointer(web.PerPageMaximum + 1), 0, web.PerPageMaximum},
+		{"negative page is the first page", model.NewPointer(-3), nil, 0, web.PerPageDefault},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			page, perPage := searchPaging(model.SearchParameter{Page: tc.page, PerPage: tc.perPage})
+			require.Equal(t, tc.wantPage, page)
+			require.Equal(t, tc.wantPer, perPage)
+		})
+	}
+}
+
+// A non-positive per_page used to reach the search engines as is, where it could
+// panic or page forever.
+func TestSearchWithNonPositivePerPage(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := Setup(t).InitBasic(t)
+	th.LoginBasic(t)
+	th.CreateMessagePost(t, "nonpositive")
+
+	for _, perPage := range []int{0, -1} {
+		params := model.SearchParameter{Terms: model.NewPointer("nonpositive"), PerPage: model.NewPointer(perPage)}
+		posts, _, err := th.Client.SearchPostsWithParams(context.Background(), th.BasicTeam.Id, &params)
+		require.NoError(t, err)
+		require.Len(t, posts.Order, 1)
+
+		_, _, err = th.Client.SearchFilesWithParams(context.Background(), th.BasicTeam.Id, &params)
+		require.NoError(t, err)
+	}
+}
+
 // Database search stops at 100 rows per query, and the response must say so.
 func TestSearchPostsReportsTruncated(t *testing.T) {
 	mainHelper.Parallel(t)
