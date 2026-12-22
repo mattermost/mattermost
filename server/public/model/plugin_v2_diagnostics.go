@@ -30,11 +30,14 @@ type PluginV2Diagnostic struct {
 	PrivilegedApproved bool     `json:"privileged_approved"`
 	ManagedBy          string   `json:"managed_by,omitempty"`
 	Endpoints          []string `json:"endpoints"`
-	Health             string   `json:"health"`
-	HealthError        string   `json:"health_error,omitempty"`
-	ActiveFilters      int      `json:"active_filters"`
-	ClosedFilters      int      `json:"closed_filters"`
-	SuspendedFilters   int      `json:"suspended_filters"`
+
+	// CertificateName is the DNS name that the certificate of a remote plugin must have.
+	CertificateName  string `json:"certificate_name,omitempty"`
+	Health           string `json:"health"`
+	HealthError      string `json:"health_error,omitempty"`
+	ActiveFilters    int    `json:"active_filters"`
+	ClosedFilters    int    `json:"closed_filters"`
+	SuspendedFilters int    `json:"suspended_filters"`
 }
 
 // PluginV2DBStatus describes the database access and provisioning diagnostics for a plugin.

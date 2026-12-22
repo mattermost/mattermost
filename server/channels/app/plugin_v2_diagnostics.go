@@ -64,8 +64,9 @@ func pluginDatabaseAccess(manifest *model.Manifest, regEntry *registry.PluginEnt
 // shows it, or nil if the plugin needs none.
 func (a *App) pluginV2Approval(ctx context.Context, e *pluginCatalogEntry) (*model.PluginV2ApprovalStatus, error) {
 	var mp contract.ManifestPermissions
+	mode2 := ResolvePluginPlacement(e.manifest, e.regEntry) == PluginMode2RemoteRunner
 	switch {
-	case usesPluginV2Permissions(e.manifest):
+	case usesPluginV2Permissions(e.manifest) && !mode2:
 		mp = ManifestPermissionsFromModel(e.manifest)
 	case e.regEntry != nil:
 		mp = manifestPermissionsFromRegistryEntry(e.regEntry)
@@ -201,6 +202,9 @@ func (r *V2PluginRuntime) snapshotDiagnostics() map[string]*v2PluginSnapshot {
 			state:     mp.state,
 			lastError: mp.lastError,
 		}
+		if mp.bundle != nil && strings.HasPrefix(mp.bundle.Path, remoteBundlePrefix) {
+			snap.manifest = nil // a stand-in without the plugin's permissions
+		}
 		switch {
 		case mp.resolver != nil:
 			snap.endpoints = mp.resolver.Endpoints()
@@ -316,6 +320,7 @@ func (a *App) GetPluginV2Diagnostics(pluginID string) ([]*model.PluginV2Diagnost
 		}
 		placement := registry.PlacementInProcess
 		managedBy := ""
+		certificateName := ""
 		var endpoints []string
 		if e.regEntry != nil {
 			if e.regEntry.Placement != "" {
@@ -328,6 +333,7 @@ func (a *App) GetPluginV2Diagnostics(pluginID string) ([]*model.PluginV2Diagnost
 				protoVer = e.regEntry.ProtocolVersion
 			}
 			managedBy = e.regEntry.ManagedBy
+			certificateName = e.regEntry.SAN
 			if len(e.regEntry.Endpoints) > 0 {
 				endpoints = append([]string(nil), e.regEntry.Endpoints...)
 			}
@@ -412,6 +418,7 @@ func (a *App) GetPluginV2Diagnostics(pluginID string) ([]*model.PluginV2Diagnost
 			Privileged:         privileged,
 			PrivilegedApproved: privilegedApproved,
 			ManagedBy:          managedBy,
+			CertificateName:    certificateName,
 			Endpoints:          endpoints,
 			Health:             health,
 			HealthError:        healthErr,
