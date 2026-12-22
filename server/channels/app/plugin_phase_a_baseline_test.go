@@ -237,3 +237,25 @@ func BenchmarkPhaseAMode1HookBaseline(b *testing.B) {
 		runBench(b, env3)
 	})
 }
+
+func TestServerTracingSettings(t *testing.T) {
+	prevTP := otel.GetTracerProvider()
+	prevProp := otel.GetTextMapPropagator()
+	t.Cleanup(func() {
+		otel.SetTracerProvider(prevTP)
+		otel.SetTextMapPropagator(prevProp)
+	})
+
+	disabled := SetupConfig(t, func(*model.Config) {})
+	require.Nil(t, disabled.Server.shutdownTracing)
+	require.Same(t, prevTP, otel.GetTracerProvider())
+
+	enabled := SetupConfig(t, func(cfg *model.Config) {
+		cfg.TracingSettings.Enable = model.NewPointer(true)
+		cfg.TracingSettings.SamplingRatio = model.NewPointer(1.0)
+	})
+	require.NotNil(t, enabled.Server.shutdownTracing)
+	_, span := otel.GetTracerProvider().Tracer("test").Start(context.Background(), "op")
+	defer span.End()
+	require.True(t, span.SpanContext().IsValid())
+}
