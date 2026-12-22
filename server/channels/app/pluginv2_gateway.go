@@ -195,24 +195,23 @@ func (s *registryConsentStore) Check(pluginID string, needsSharedDB bool) error 
 
 func (s *registryConsentStore) checkUncached(pluginID string, needsSharedDB bool) error {
 	entry, ok := s.reg.Get(pluginID)
-	if !ok || !entry.ConsentApproved {
+	if !ok || s.consent == nil {
 		return gateway.ErrConsentRequired
 	}
 	if needsSharedDB && !entry.LegacySharedDBOptIn {
 		return gateway.ErrSharedDBConsentRequired
 	}
-	if s.consent != nil {
-		mp := manifestPermissionsFromRegistryEntry(entry)
+	// An approval in the registry entry is stored too, so the stored approvals decide alone.
+	mp := manifestPermissionsFromRegistryEntry(entry)
+	if needsSharedDB {
+		mp.DatabaseAccess = contract.DatabaseAccessAllTables
+		mp.IsolationLevel = contract.IsolationShared
+	}
+	if dec := s.consent.Evaluate(contract.SurfaceReplicaReg, mp); !dec.Allowed {
 		if needsSharedDB {
-			mp.DatabaseAccess = contract.DatabaseAccessAllTables
-			mp.IsolationLevel = contract.IsolationShared
+			return gateway.ErrSharedDBConsentRequired
 		}
-		if dec := s.consent.Evaluate(contract.SurfaceReplicaReg, mp); !dec.Allowed {
-			if needsSharedDB {
-				return gateway.ErrSharedDBConsentRequired
-			}
-			return gateway.ErrConsentRequired
-		}
+		return gateway.ErrConsentRequired
 	}
 	return nil
 }

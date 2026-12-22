@@ -1,7 +1,5 @@
 # Plugin v2 code that scripts/plugin-v2-deadcode.sh accepts as unreachable.
 # One "<file> <function>  # reason" or "package <path>  # reason" per line.
-channels/app/pluginv2_gateway_security.go parseSemverParts  # activation and RegisterReplica call it in Round 2 (P2-16)
-channels/app/pluginv2_gateway_security.go ValidateCoreVersionSkew  # activation and RegisterReplica call it in Round 2 (P2-16)
 package platform/services/pluginv2/transport  # the runtime manager (branch 12) imports it
 platform/services/pluginv2/gateway/consent.go MemoryConsentStore.Approve  # consent store for the gateway and runner tests
 platform/services/pluginv2/gateway/consent.go MemoryConsentStore.Check  # consent store for the gateway and runner tests

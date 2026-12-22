@@ -65,15 +65,6 @@ func TestParseAndValidatePluginV2PostgresVersion(t *testing.T) {
 	}
 }
 
-func TestValidateCoreVersionSkew(t *testing.T) {
-	require.NoError(t, ValidateCoreVersionSkew("10.5.0", ""))
-	require.NoError(t, ValidateCoreVersionSkew("10.5.0", "10.5.0"))
-	require.NoError(t, ValidateCoreVersionSkew("10.6.0", "10.5.2"))
-	require.NoError(t, ValidateCoreVersionSkew("11.0.0", "10.99.0"))
-	require.Error(t, ValidateCoreVersionSkew("10.4.9", "10.5.0"))
-	require.Error(t, ValidateCoreVersionSkew("9.11.0", "10.0.0"))
-}
-
 func TestSanitizeLegacyBridgeConfigStripsCredentials(t *testing.T) {
 	cfg := &model.Config{}
 	cfg.SetDefaults()
