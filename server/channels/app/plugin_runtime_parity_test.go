@@ -332,7 +332,8 @@ func main() {
 	v2Manifest := &model.Manifest{
 		Id:              v2ID,
 		Name:            "Parity V2",
-		Permissions:     &model.ManifestPermissions{APIScopes: []string{"posts:read"}},
+		Permissions:     &model.ManifestPermissions{APIScopes: []string{"posts:read", "posts:write"}},
+		Hooks:           []string{"OnConfigurationChange", "MessageWillBePosted", "MessageWillBeUpdated", "MessageHasBeenPosted", "ExecuteCommand", "ServeHTTP"},
 		Version:         "1.0.0",
 		ProtocolVersion: 2,
 		Runtime:         "native",
@@ -563,7 +564,7 @@ func TestPluginRuntime_V2FilterStoreAndFailPolicies(t *testing.T) {
 	require.NoError(t, srv.Activate(context.Background()))
 	t.Cleanup(func() { _ = srv.Drain(context.Background()) })
 
-	manifest := &model.Manifest{Id: pluginID, Name: "Filtered V2", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native", Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}}}
+	manifest := &model.Manifest{Id: pluginID, Name: "Filtered V2", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native", Hooks: []string{"MessageWillBePosted"}, Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read", "posts:write"}}}
 	require.NoError(t, rt.V2().AttachExternalUDSPlugin(manifest, sock))
 
 	fs := th.Server.PluginV2FilterStore()
@@ -696,6 +697,7 @@ func main() {
 	manifest := &model.Manifest{
 		Id:              pluginID,
 		Name:            "Mode 3 Real Child",
+		Hooks:           []string{"MessageWillBePosted", "ExecuteCommand", "ServeHTTP", "OnDeactivate"},
 		Version:         "2.0.0",
 		ProtocolVersion: 2,
 		Runtime:         "native",
@@ -874,7 +876,7 @@ func TestPluginRuntime_V2HotPathFilterMatrix(t *testing.T) {
 	require.NoError(t, srv.Activate(context.Background()))
 	t.Cleanup(func() { _ = srv.Drain(context.Background()) })
 
-	manifest := &model.Manifest{Id: pluginID, Name: "Filter Matrix", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native", Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}}}
+	manifest := &model.Manifest{Id: pluginID, Name: "Filter Matrix", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native", Hooks: []string{"MessageWillBePosted", "MessageWillBeUpdated", "MessageHasBeenPosted"}, Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}}}
 	require.NoError(t, rt.V2().AttachExternalUDSPlugin(manifest, sock))
 
 	fs := th.Server.PluginV2FilterStore()
@@ -1181,7 +1183,7 @@ func TestPluginRuntime_Mode3RelativeBundleExecPath(t *testing.T) {
 			},
 		}
 
-		_, err = rt.activateMode3LocalUDS(bundle)
+		_, err = rt.activateMode3LocalUDS(context.Background(), bundle)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "exited before ready")
 		require.Contains(t, err.Error(), "started-from:"+absBundle)

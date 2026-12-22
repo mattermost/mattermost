@@ -34,6 +34,7 @@ import (
 	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 	sdkcontract "github.com/mattermost/mattermost/server/public/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
@@ -68,6 +69,29 @@ func hookPolicyFor(hookName string) HookPolicy {
 		return p
 	}
 	return HookPolicy{Timeout: 5 * time.Second, FailPolicy: filters.FailOpen}
+}
+
+// mode2HookTimeout bounds one call to a v1 plugin that runs remotely. Such plugins were written
+// without deadlines, so only the hooks that hold up a message get the short v2 limit.
+func mode2HookTimeout(hookName string) time.Duration {
+	switch hookName {
+	case sdk.HookMessageWillBePosted, sdk.HookMessageWillBeUpdated:
+		return hookPolicyFor(hookName).Timeout
+	case "OnActivate", sdk.HookOnInstall, sdk.HookOnConfigurationChange, sdk.HookGenerateSupportData,
+		"RunDataRetention", "OnSendDailyTelemetry",
+		"OnSharedChannelsSyncMsg", "OnSharedChannelsAttachmentSyncMsg", "OnSharedChannelsProfileImageSyncMsg":
+		return 5 * time.Minute
+	case sdk.HookExecuteCommand,
+		sdk.HookMessageHasBeenPosted, sdk.HookMessageHasBeenUpdated, "MessageHasBeenDeleted",
+		"ReactionHasBeenAdded", "ReactionHasBeenRemoved", "PreferencesHaveChanged", sdk.HookPropertyValuesHaveBeenUpdated,
+		"UserHasJoinedChannel", "UserHasLeftChannel", "UserHasJoinedTeam", "UserHasLeftTeam", "ChannelHasBeenCreated",
+		"UserHasBeenCreated", "UserHasBeenDeactivated", "UserHasLoggedIn",
+		"OnPluginClusterEvent", "OnWebSocketConnect", "OnWebSocketDisconnect", "WebSocketMessageHasBeenPosted",
+		"OnLicenseChanged", "OnCloudLimitsUpdated":
+		return time.Minute
+	default:
+		return 30 * time.Second
+	}
 }
 
 // mode4ClientPool caches one mTLS gRPC PluginHooksService client per Mode 4 replica endpoint
@@ -237,13 +261,14 @@ type V2PluginRuntime struct {
 	ch  *Channels
 	env *plugin.Environment
 
-	locks           sync.Map // pluginID -> *sync.Mutex; see lockPlugin
+	locks           sync.Map // pluginID -> *pluginLock
 	mu              sync.RWMutex
 	plugins         map[string]*managedV2Plugin
 	runDir          string
 	informerFactory EndpointSliceInformerFactory
 	syncChainBudget time.Duration
 	fallbackLog     *mlog.Logger
+	metrics         func() einterfaces.MetricsInterface
 }
 
 // SetEndpointSliceInformerFactory overrides the Kubernetes EndpointSlice informer
@@ -277,6 +302,12 @@ func NewV2PluginRuntime(ch *Channels, env *plugin.Environment) *V2PluginRuntime 
 		ch:      ch,
 		env:     env,
 		plugins: make(map[string]*managedV2Plugin),
+		metrics: func() einterfaces.MetricsInterface {
+			if ch == nil || ch.srv == nil {
+				return nil
+			}
+			return ch.srv.GetMetrics()
+		},
 	}
 }
 
@@ -357,7 +388,21 @@ func (r *V2PluginRuntime) ActivateWithBundle(bundle *model.BundleInfo, mode Plug
 		return nil, false, errors.New("pluginv2 runtime: nil bundle or manifest")
 	}
 	pluginID := bundle.Manifest.Id
-	defer r.lockPlugin(pluginID)()
+	lock := r.pluginLock(pluginID)
+	if start := lock.start.Load(); start != nil {
+		// A plugin that saves its settings while it starts makes Core start it again. That call must
+		// not wait, because the plugin waits for it.
+		if start.sameAs(bundle, mode) {
+			return bundle.Manifest, false, nil
+		}
+		start.cancel()
+	}
+	lock.Lock()
+	defer lock.Unlock()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	lock.start.Store(&pluginStart{bundlePath: bundle.Path, version: bundle.Manifest.Version, mode: mode, cancel: cancel})
+	defer lock.start.Store(nil)
 
 	if existing, err := r.activePlugin(pluginID); err == nil && existing.mode == mode {
 		return existing.manifest, false, nil
@@ -375,6 +420,14 @@ func (r *V2PluginRuntime) ActivateWithBundle(bundle *model.BundleInfo, mode Plug
 		r.setFailed(bundle, mode, err)
 		return nil, false, fmt.Errorf("pluginv2 runtime: %q: %w", pluginID, err)
 	}
+	if err := r.unpackWebapp(bundle.Manifest); err != nil {
+		if mode == PluginMode3LocalUDS {
+			r.setFailed(bundle, mode, err)
+			return nil, false, fmt.Errorf("pluginv2 runtime: %q: %w", pluginID, err)
+		}
+		// A remote plugin can run without its files on this server.
+		r.log().Warn("The webapp part of a plugin is not available on this server", mlog.String("plugin_id", pluginID), mlog.Err(err))
+	}
 	if fs := r.filterStore(); fs != nil {
 		fs.ReactivateForPlugin(pluginID)
 	}
@@ -385,11 +438,11 @@ func (r *V2PluginRuntime) ActivateWithBundle(bundle *model.BundleInfo, mode Plug
 	)
 	switch mode {
 	case PluginMode3LocalUDS:
-		mp, err = r.activateMode3LocalUDS(bundle)
+		mp, err = r.activateMode3LocalUDS(ctx, bundle)
 	case PluginMode2RemoteRunner:
-		mp, err = r.activateMode2RemoteRunner(bundle)
+		mp, err = r.activateMode2RemoteRunner(ctx, bundle)
 	case PluginMode4RemoteV2:
-		mp, err = r.activateMode4RemoteV2(bundle)
+		mp, err = r.activateMode4RemoteV2(ctx, bundle)
 	default:
 		return nil, false, fmt.Errorf("pluginv2 runtime: unsupported mode %s for %q", mode, pluginID)
 	}
@@ -401,6 +454,17 @@ func (r *V2PluginRuntime) ActivateWithBundle(bundle *model.BundleInfo, mode Plug
 	r.mu.Lock()
 	r.plugins[pluginID] = mp
 	r.mu.Unlock()
+
+	// The settings or the approval may have changed meanwhile.
+	err = r.checkAllowed(mp.manifest, mode)
+	if ctx.Err() != nil {
+		err = errPluginStartEnded
+	}
+	if err != nil {
+		r.deactivateLocked(pluginID)
+		r.setFailed(bundle, mode, err)
+		return nil, false, fmt.Errorf("pluginv2 runtime: %q: %w", pluginID, err)
+	}
 
 	r.log().Info("Activated plugin via PluginRuntime v2 (gRPC)",
 		mlog.String("plugin_id", pluginID),
@@ -471,7 +535,25 @@ func resolveMode3ExecPaths(bundlePath, execRel string) (string, string, error) {
 	return bundleDir, execPath, nil
 }
 
-func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*managedV2Plugin, error) {
+// unpackWebapp publishes the plugin's webapp bundle under a name that contains its hash, and
+// records the hash, because clients build the URL from it.
+func (r *V2PluginRuntime) unpackWebapp(manifest *model.Manifest) error {
+	if !manifest.HasWebapp() || r.ch == nil {
+		return nil
+	}
+	env := r.ch.GetPluginsEnvironment()
+	if env == nil {
+		return errPluginsOff
+	}
+	unpacked, err := env.UnpackWebappBundle(manifest.Id)
+	if err != nil {
+		return fmt.Errorf("unpack the webapp bundle: %w", err)
+	}
+	manifest.Webapp.BundleHash = unpacked.Webapp.BundleHash
+	return nil
+}
+
+func (r *V2PluginRuntime) activateMode3LocalUDS(ctx context.Context, bundle *model.BundleInfo) (*managedV2Plugin, error) {
 	pluginID := bundle.Manifest.Id
 	execRel := bundle.Manifest.GetExecutableForRuntime(runtime.GOOS, runtime.GOARCH)
 	if execRel == "" {
@@ -617,7 +699,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 	timeout := hookPolicyFor("OnActivate").Timeout
 	deadline := time.Now().Add(timeout)
 	ready := false
-	for time.Now().Before(deadline) {
+	for ctx.Err() == nil && time.Now().Before(deadline) {
 		select {
 		case <-procDone:
 			_ = pluginClient.Close()
@@ -625,7 +707,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 			return nil, fmt.Errorf("pluginv2 mode3: plugin %q exited before ready: %s", pluginID, strings.TrimSpace(stderrBuf.String()))
 		default:
 		}
-		reqCtx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+		reqCtx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
 		isReady, readyErr := pluginClient.CheckReady(reqCtx)
 		cancel()
 		if readyErr == nil && isReady {
@@ -643,6 +725,9 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 			_ = cmd.Process.Kill()
 		}
 		removeSpawn()
+		if ctx.Err() != nil {
+			return nil, errPluginStartEnded
+		}
 		return nil, fmt.Errorf("pluginv2 mode3: plugin %q timed out waiting for gRPC health SERVING (%v): %s", pluginID, timeout, strings.TrimSpace(stderrBuf.String()))
 	}
 
@@ -669,16 +754,16 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 	return mp, nil
 }
 
-func (r *V2PluginRuntime) activateMode2RemoteRunner(bundle *model.BundleInfo) (*managedV2Plugin, error) {
+func (r *V2PluginRuntime) activateMode2RemoteRunner(ctx context.Context, bundle *model.BundleInfo) (*managedV2Plugin, error) {
 	pluginID := bundle.Manifest.Id
-	entry, reloader, resolver, informer, err := r.remoteTransportPrereqs(pluginID)
+	entry, reloader, resolver, informer, err := r.remoteTransportPrereqs(ctx, pluginID)
 	if err != nil {
 		return nil, err
 	}
 
 	bridgeClient := transport.NewBridgeClient(pluginID, entry.SAN, reloader, resolver)
 
-	ctx, cancel := context.WithTimeout(context.Background(), hookPolicyFor("OnActivate").Timeout)
+	ctx, cancel := context.WithTimeout(ctx, hookPolicyFor("OnActivate").Timeout)
 	defer cancel()
 	implList, err := bridgeClient.Implemented(ctx)
 	if err != nil {
@@ -687,34 +772,34 @@ func (r *V2PluginRuntime) activateMode2RemoteRunner(bundle *model.BundleInfo) (*
 		return nil, fmt.Errorf("pluginv2 mode2: query Implemented for %q: %w", pluginID, err)
 	}
 
-	rpcHooks, rpcHooksErr, closer := plugin.NewRPCClientHooks(bridgeClient.Call, r.serverLogger(), implList)
 	implMap := make(map[string]bool, len(implList))
 	for _, h := range implList {
 		implMap[h] = true
 	}
 
 	mp := &managedV2Plugin{
-		pluginID:      pluginID,
-		mode:          PluginMode2RemoteRunner,
-		bundle:        bundle,
-		manifest:      bundle.Manifest,
-		state:         model.PluginStateRunning,
-		implemented:   implMap,
-		resolver:      resolver,
-		informer:      informer,
-		bridgeClient:  bridgeClient,
-		mode2Hooks:    rpcHooks,
-		mode2HooksErr: rpcHooksErr,
-		mode2Closer:   closer,
-		httpProxy:     r.buildMode2StreamingProxy(bridgeClient),
+		pluginID:     pluginID,
+		mode:         PluginMode2RemoteRunner,
+		bundle:       bundle,
+		manifest:     bundle.Manifest,
+		state:        model.PluginStateRunning,
+		implemented:  implMap,
+		resolver:     resolver,
+		informer:     informer,
+		bridgeClient: bridgeClient,
+		httpProxy:    r.buildMode2StreamingProxy(bridgeClient),
 	}
+	call := func(ctx context.Context, method string, payload []byte) ([]byte, error) {
+		return r.callMode2(ctx, mp, method, payload)
+	}
+	mp.mode2Hooks, mp.mode2HooksErr, mp.mode2Closer = plugin.NewRPCClientHooks(call, r.serverLogger(), implList)
 	mp.hooks = r.newV2PluginHooks(mp)
 	return mp, nil
 }
 
-func (r *V2PluginRuntime) activateMode4RemoteV2(bundle *model.BundleInfo) (*managedV2Plugin, error) {
+func (r *V2PluginRuntime) activateMode4RemoteV2(ctx context.Context, bundle *model.BundleInfo) (*managedV2Plugin, error) {
 	pluginID := bundle.Manifest.Id
-	entry, reloader, resolver, informer, err := r.remoteTransportPrereqs(pluginID)
+	entry, reloader, resolver, informer, err := r.remoteTransportPrereqs(ctx, pluginID)
 	if err != nil {
 		return nil, err
 	}
@@ -722,7 +807,7 @@ func (r *V2PluginRuntime) activateMode4RemoteV2(bundle *model.BundleInfo) (*mana
 	pool := newMode4ClientPool(entry.SAN, reloader, resolver)
 
 	// Only mark the plugin Running once a remote replica answers SERVING.
-	readyCtx, readyCancel := context.WithTimeout(context.Background(), hookPolicyFor("OnActivate").Timeout)
+	readyCtx, readyCancel := context.WithTimeout(ctx, hookPolicyFor("OnActivate").Timeout)
 	defer readyCancel()
 	if readyErr := pool.call(readyCtx, func(cli *sdk.UDSClient) error {
 		ok, checkErr := cli.CheckReady(readyCtx)
@@ -758,7 +843,7 @@ func (r *V2PluginRuntime) activateMode4RemoteV2(bundle *model.BundleInfo) (*mana
 	return mp, nil
 }
 
-func (r *V2PluginRuntime) remoteTransportPrereqs(pluginID string) (registry.PluginEntry, *mtls.CertReloader, *transport.EndpointResolver, *transport.EndpointSliceInformer, error) {
+func (r *V2PluginRuntime) remoteTransportPrereqs(ctx context.Context, pluginID string) (registry.PluginEntry, *mtls.CertReloader, *transport.EndpointResolver, *transport.EndpointSliceInformer, error) {
 	if r.ch == nil || r.ch.srv == nil {
 		return registry.PluginEntry{}, nil, nil, nil, errors.New("pluginv2 runtime: server unavailable")
 	}
@@ -799,6 +884,7 @@ func (r *V2PluginRuntime) remoteTransportPrereqs(pluginID string) (registry.Plug
 		syncTimeout := hookPolicyFor("OnActivate").Timeout
 		select {
 		case <-informer.Synced():
+		case <-ctx.Done():
 		case <-time.After(syncTimeout):
 		}
 	}
@@ -876,27 +962,26 @@ func (r *V2PluginRuntime) SyncRemoteRegistryPlugins() {
 	}
 }
 
-func (r *V2PluginRuntime) withV2Client(ctx context.Context, mp *managedV2Plugin, fn func(cli *sdk.UDSClient) error) error {
-	switch mp.mode {
-	case PluginMode3LocalUDS:
-		if mp.pluginClient == nil {
-			return errors.New("pluginv2 mode3: UDS client not initialized")
-		}
-		return fn(mp.pluginClient)
-	case PluginMode4RemoteV2:
-		if mp.mode4Pool == nil {
-			return errors.New("pluginv2 mode4: mTLS client pool not initialized")
-		}
-		return mp.mode4Pool.call(ctx, fn)
+// withV2Client calls hookName on a v2 plugin and records how long it took.
+func (r *V2PluginRuntime) withV2Client(ctx context.Context, mp *managedV2Plugin, hookName string, fn func(cli *sdk.UDSClient) error) error {
+	start := time.Now()
+	var err error
+	switch {
+	case mp.mode == PluginMode3LocalUDS && mp.pluginClient != nil:
+		err = fn(mp.pluginClient)
+	case mp.mode == PluginMode4RemoteV2 && mp.mode4Pool != nil:
+		err = mp.mode4Pool.call(ctx, fn)
 	default:
-		return fmt.Errorf("pluginv2 runtime: mode %s does not use native v2 gRPC client", mp.mode)
+		return fmt.Errorf("pluginv2 runtime: plugin %q has no v2 client (mode %s)", mp.pluginID, mp.mode)
 	}
+	r.observeHook(ctx, mp.pluginID, hookName, start, err)
+	return err
 }
 
 // callV2 is withV2Client for calls that return a response.
-func callV2[T any](ctx context.Context, r *V2PluginRuntime, mp *managedV2Plugin, fn func(cli *sdk.UDSClient) (T, error)) (T, error) {
+func callV2[T any](ctx context.Context, r *V2PluginRuntime, mp *managedV2Plugin, hookName string, fn func(cli *sdk.UDSClient) (T, error)) (T, error) {
 	var resp T
-	err := r.withV2Client(ctx, mp, func(cli *sdk.UDSClient) error {
+	err := r.withV2Client(ctx, mp, hookName, func(cli *sdk.UDSClient) error {
 		var callErr error
 		resp, callErr = fn(cli)
 		return callErr
@@ -904,28 +989,58 @@ func callV2[T any](ctx context.Context, r *V2PluginRuntime, mp *managedV2Plugin,
 	return resp, err
 }
 
+// callMode2 sends one hook call to the runner of a v1 plugin.
+func (r *V2PluginRuntime) callMode2(ctx context.Context, mp *managedV2Plugin, method string, payload []byte) ([]byte, error) {
+	hookName := strings.TrimPrefix(method, "Plugin.")
+	ctx, cancel := context.WithTimeout(ctx, r.effectiveTimeout(mp, mode2HookTimeout(hookName)))
+	defer cancel()
+	start := time.Now()
+	resp, err := mp.bridgeClient.Call(ctx, method, payload)
+	r.observeHook(ctx, mp.pluginID, hookName, start, err)
+	return resp, err
+}
+
+func (r *V2PluginRuntime) observeHook(ctx context.Context, pluginID, hookName string, start time.Time, err error) {
+	metrics := r.metrics()
+	// A canceled call says nothing about the plugin.
+	if metrics == nil || (err != nil && errors.Is(ctx.Err(), context.Canceled)) {
+		return
+	}
+	metrics.ObservePluginHookDuration(pluginID, hookName, err == nil, time.Since(start).Seconds())
+	if err != nil && isDeadlineExceeded(err) {
+		metrics.IncrementPluginHookTimeoutCounter(pluginID, hookName)
+	}
+}
+
+// isDeadlineExceeded also reads the text, because net/rpc keeps only that from an error.
+func isDeadlineExceeded(err error) bool {
+	return errors.Is(err, context.DeadlineExceeded) || status.Code(err) == codes.DeadlineExceeded ||
+		strings.Contains(err.Error(), context.DeadlineExceeded.Error())
+}
+
+// discoverV2Implemented lists the hooks Core calls: those the manifest declares, because the
+// administrator approved only them.
 func (r *V2PluginRuntime) discoverV2Implemented(mp *managedV2Plugin) {
 	for _, h := range mp.manifest.Hooks {
 		mp.implemented[h] = true
 	}
 	reqCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	hooks, err := callV2(reqCtx, r, mp, func(cli *sdk.UDSClient) ([]string, error) {
+	registered, err := callV2(reqCtx, r, mp, "Implemented", func(cli *sdk.UDSClient) ([]string, error) {
 		return cli.GetImplemented(reqCtx)
 	})
 	if err != nil {
 		return
 	}
-	for _, h := range hooks {
-		mp.implemented[h] = true
-		if !r.mayCall(mp, h) {
-			r.log().Warn("A plugin registered a hook without the scope it needs; it will not be called",
-				mlog.String("plugin_id", mp.pluginID), mlog.String("hook", h), mlog.String("scope", contract.HookScope(h)))
-		}
+	// The plugin's own SDK runs OnActivate.
+	undeclared := slices.DeleteFunc(registered, func(h string) bool { return mp.implemented[h] || h == "OnActivate" })
+	if len(undeclared) > 0 {
+		r.log().Warn("A plugin has hooks that its manifest does not declare; they will not be called",
+			mlog.String("plugin_id", mp.pluginID), mlog.Array("hooks", undeclared))
 	}
 }
 
-// Deactivate stops pluginID. It waits for a start of the same plugin that is in progress.
+// Deactivate stops pluginID, also when it is still starting.
 func (r *V2PluginRuntime) Deactivate(pluginID string) bool {
 	defer r.lockPlugin(pluginID)()
 	return r.deactivateLocked(pluginID)
@@ -965,7 +1080,10 @@ func (r *V2PluginRuntime) deactivateLocked(pluginID string) bool {
 				_, _ = mp.bridgeClient.Call(ctx, transport.MethodDeactivateCluster, nil)
 			}
 		case PluginMode3LocalUDS, PluginMode4RemoteV2:
-			_ = r.withV2Client(ctx, mp, func(cli *sdk.UDSClient) error {
+			if !mp.implemented[sdk.HookOnDeactivate] {
+				break
+			}
+			_ = r.withV2Client(ctx, mp, sdk.HookOnDeactivate, func(cli *sdk.UDSClient) error {
 				return cli.OnDeactivate(ctx)
 			})
 		}
@@ -1147,7 +1265,7 @@ func (r *V2PluginRuntime) OnConfigurationChange(ctx context.Context) {
 		if mp.mode2Hooks != nil {
 			err = mp.mode2Hooks.OnConfigurationChange()
 		} else {
-			err = r.withV2Client(callCtx, mp, func(cli *sdk.UDSClient) error {
+			err = r.withV2Client(callCtx, mp, sdk.HookOnConfigurationChange, func(cli *sdk.UDSClient) error {
 				return cli.OnConfigurationChange(callCtx, &sdk.ConfigurationChangeRequest{PluginID: mp.pluginID})
 			})
 		}
@@ -1174,6 +1292,12 @@ func (r *V2PluginRuntime) ServeHTTP(pluginID string, pctx *plugin.Context, w htt
 	if err != nil {
 		return err
 	}
+	if !mp.implemented[sdk.ServeHTTPHookMethod] {
+		http.NotFound(w, req)
+		return nil
+	}
+	start := time.Now()
+	defer func() { r.observeHook(req.Context(), pluginID, sdk.ServeHTTPHookMethod, start, nil) }()
 	cloned := req.Clone(req.Context())
 	// Strip any client-supplied actor token before Core mints a signed one.
 	cloned.Header.Del(gateway.ActorTokenHeader)
@@ -1214,8 +1338,15 @@ func (r *V2PluginRuntime) ExecuteCommand(ctx context.Context, pluginID string, p
 	if err != nil {
 		return nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command.error.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	if mp.mode2Hooks != nil {
-		return commandResult(mp.mode2Hooks.ExecuteCommand(pctx, args))
+	if mp.mode2HooksErr != nil {
+		resp, appErr, rpcErr := mp.mode2HooksErr.ExecuteCommandWithRPCErr(pctx, args)
+		if rpcErr != nil {
+			return nil, commandCallFailed(rpcErr)
+		}
+		return commandResult(resp, appErr)
+	}
+	if !mp.implemented[sdk.HookExecuteCommand] {
+		return nil, commandCallFailed(fmt.Errorf("the manifest of %q does not declare the hook %s", pluginID, sdk.HookExecuteCommand))
 	}
 
 	policy := hookPolicyFor(sdk.HookExecuteCommand)
@@ -1238,11 +1369,11 @@ func (r *V2PluginRuntime) ExecuteCommand(ctx context.Context, pluginID string, p
 		ActorToken: r.mintActorToken(pluginID, args.UserId, sessionID, requestID),
 	}
 
-	wireResp, err := callV2(callCtx, r, mp, func(cli *sdk.UDSClient) (*sdk.ExecuteCommandResponse, error) {
+	wireResp, err := callV2(callCtx, r, mp, sdk.HookExecuteCommand, func(cli *sdk.UDSClient) (*sdk.ExecuteCommandResponse, error) {
 		return cli.ExecuteCommand(callCtx, &wireReq)
 	})
 	if err != nil {
-		return nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command.error.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		return nil, commandCallFailed(err)
 	}
 	if wireResp == nil {
 		return &model.CommandResponse{}, nil
@@ -1256,6 +1387,16 @@ func (r *V2PluginRuntime) ExecuteCommand(ctx context.Context, pluginID string, p
 		Props:        wireResp.Props,
 		GotoLocation: wireResp.GotoLocation,
 	}, nil
+}
+
+// commandCallFailed is what the user gets when the plugin did not answer. Returning no error would
+// make Core look for another command with the same trigger.
+func commandCallFailed(err error) error {
+	code := http.StatusInternalServerError
+	if isDeadlineExceeded(err) {
+		code = http.StatusGatewayTimeout
+	}
+	return model.NewAppError("ExecutePluginCommand", "model.plugin_command.error.app_error", nil, "", code).Wrap(err)
 }
 
 // DispatchMessageWillBePosted runs Phase 1 sequential transformers (MessageWillBePosted)
@@ -1320,13 +1461,7 @@ func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx 
 			continue
 		}
 
-		callCtx, cancel := context.WithTimeout(chainCtx, r.effectiveTimeout(mp, policy.Timeout))
-		wireReq := buildMessageHookRequest(cur, nil, pctx, r.mintActorTokenForPost(mp.pluginID, cur, pctx))
-		wireResp, err := callV2(callCtx, r, mp, func(cli *sdk.UDSClient) (*sdk.MessageHookResponse, error) {
-			return cli.MessageWillBePosted(callCtx, &wireReq)
-		})
-		cancel()
-
+		nextPost, reason, err := r.callMessageHook(chainCtx, mp, sdk.HookMessageWillBePosted, pctx, cur, nil)
 		if err != nil {
 			r.log().Warn("Plugin v2 MessageWillBePosted failed",
 				mlog.String("plugin_id", mp.pluginID),
@@ -1339,7 +1474,6 @@ func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx 
 			continue
 		}
 
-		nextPost, reason := applyV2MessageHookResponse(cur, wireResp)
 		if reason != "" {
 			return nil, reason, delivered, buildRejectAppError("createPost", reason)
 		}
@@ -1407,21 +1541,19 @@ func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx
 			continue
 		}
 
-		callCtx, cancel := context.WithTimeout(chainCtx, r.effectiveTimeout(mp, policy.Timeout))
-		wireReq := buildMessageHookRequest(cur, oldPost, pctx, r.mintActorTokenForPost(mp.pluginID, cur, pctx))
-		wireResp, err := callV2(callCtx, r, mp, func(cli *sdk.UDSClient) (*sdk.MessageHookResponse, error) {
-			return cli.MessageWillBeUpdated(callCtx, &wireReq)
-		})
-		cancel()
-
+		nextPost, reason, err := r.callMessageHook(chainCtx, mp, sdk.HookMessageWillBeUpdated, pctx, cur, oldPost)
 		if err != nil {
+			r.log().Warn("Plugin v2 MessageWillBeUpdated failed",
+				mlog.String("plugin_id", mp.pluginID),
+				mlog.String("fail_policy", string(failPolicy)),
+				mlog.Err(err),
+			)
 			if failPolicy == filters.FailClosed {
 				return nil, "", delivered, appErrHookFailed(mp.pluginID, "UpdatePost", err)
 			}
 			continue
 		}
 
-		nextPost, reason := applyV2MessageHookResponse(cur, wireResp)
 		if reason != "" {
 			return nil, reason, delivered, buildRejectAppError("UpdatePost", reason)
 		}
@@ -1493,7 +1625,7 @@ func (r *V2PluginRuntime) dispatchParallelValidators(
 			out.delivered = true
 			callCtx, cancel := context.WithTimeout(valCtx, r.effectiveTimeout(tgt.mp, valPolicy.Timeout))
 			wireReq := buildMessageHookRequest(post, oldPost, pctx, r.mintActorTokenForPost(tgt.mp.pluginID, post, pctx))
-			wireResp, err := callV2(callCtx, r, tgt.mp, func(cli *sdk.UDSClient) (*sdk.ValidationResponse, error) {
+			wireResp, err := callV2(callCtx, r, tgt.mp, sdk.HookValidateMessage, func(cli *sdk.UDSClient) (*sdk.ValidationResponse, error) {
 				return cli.ValidateMessage(callCtx, &wireReq)
 			})
 			cancel()
@@ -1560,18 +1692,17 @@ func (r *V2PluginRuntime) DispatchMessageHasBeenPosted(ctx context.Context, pctx
 			continue
 		}
 
-		if mp.mode2Hooks != nil {
-			mp.mode2Hooks.MessageHasBeenPosted(pctx, post)
-			delivered = append(delivered, mp.pluginID)
-			continue
+		var err error
+		if mp.mode2HooksErr != nil {
+			err = mp.mode2HooksErr.MessageHasBeenPostedWithRPCErr(pctx, post)
+		} else {
+			callCtx, cancel := context.WithTimeout(ctx, r.effectiveTimeout(mp, policy.Timeout))
+			wireReq := buildMessageHookRequest(post, nil, pctx, r.mintActorTokenForPost(mp.pluginID, post, pctx))
+			err = r.withV2Client(callCtx, mp, sdk.HookMessageHasBeenPosted, func(cli *sdk.UDSClient) error {
+				return cli.MessageHasBeenPosted(callCtx, &wireReq)
+			})
+			cancel()
 		}
-
-		callCtx, cancel := context.WithTimeout(ctx, r.effectiveTimeout(mp, policy.Timeout))
-		wireReq := buildMessageHookRequest(post, nil, pctx, r.mintActorTokenForPost(mp.pluginID, post, pctx))
-		err := r.withV2Client(callCtx, mp, func(cli *sdk.UDSClient) error {
-			return cli.MessageHasBeenPosted(callCtx, &wireReq)
-		})
-		cancel()
 		if err != nil {
 			r.log().Debug("Plugin v2 MessageHasBeenPosted best-effort dispatch failed",
 				mlog.String("plugin_id", mp.pluginID),
@@ -1888,6 +2019,28 @@ func buildMessageHookRequest(post, oldPost *model.Post, pctx *plugin.Context, ac
 	return req
 }
 
+// callMessageHook asks a v2 plugin about a post and returns the post with the plugin's changes, or
+// the reason why the plugin rejects it.
+func (r *V2PluginRuntime) callMessageHook(ctx context.Context, mp *managedV2Plugin, hookName string, pctx *plugin.Context, post, oldPost *model.Post) (*model.Post, string, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.effectiveTimeout(mp, hookPolicyFor(hookName).Timeout))
+	defer cancel()
+	req := buildMessageHookRequest(post, oldPost, pctx, r.mintActorTokenForPost(mp.pluginID, post, pctx))
+	resp, err := callV2(ctx, r, mp, hookName, func(cli *sdk.UDSClient) (*sdk.MessageHookResponse, error) {
+		if hookName == sdk.HookMessageWillBeUpdated {
+			return cli.MessageWillBeUpdated(ctx, &req)
+		}
+		return cli.MessageWillBePosted(ctx, &req)
+	})
+	if err != nil {
+		return nil, "", err
+	}
+	replacement, reason := applyV2MessageHookResponse(post, resp)
+	if reason == "" && replacement != post && !slices.Contains(r.enforcedPermissions(mp.manifest, mp.mode).Scopes, "posts:write") {
+		return nil, "", fmt.Errorf("plugin %q changed a message in %s without the scope posts:write", mp.pluginID, hookName)
+	}
+	return replacement, reason, nil
+}
+
 // applyV2MessageHookResponse maps a v2 MessageHookResponse onto orig with the same
 // pass, modify, and reject semantics as Mode 1 MessageWillBePosted / MessageWillBeUpdated.
 func applyV2MessageHookResponse(orig *model.Post, resp *sdk.MessageHookResponse) (*model.Post, string) {
@@ -1987,7 +2140,7 @@ func (h *v2PluginHooks) OnConfigurationChange() error {
 	}
 	ctx, cancel := h.hookContext(sdk.HookOnConfigurationChange)
 	defer cancel()
-	return h.rt.withV2Client(ctx, h.mp, func(cli *sdk.UDSClient) error {
+	return h.rt.withV2Client(ctx, h.mp, sdk.HookOnConfigurationChange, func(cli *sdk.UDSClient) error {
 		return cli.OnConfigurationChange(ctx, &sdk.ConfigurationChangeRequest{PluginID: h.mp.pluginID})
 	})
 }
@@ -2008,35 +2161,31 @@ func (h *v2PluginHooks) MessageWillBePosted(c *plugin.Context, post *model.Post)
 	if h.mp.mode2Hooks != nil {
 		return h.mp.mode2Hooks.MessageWillBePosted(c, post)
 	}
-	ctx, cancel := h.hookContext(sdk.HookMessageWillBePosted)
-	defer cancel()
-	wireReq := buildMessageHookRequest(post, nil, c, h.rt.mintActorTokenForPost(h.mp.pluginID, post, c))
-	wireResp, err := callV2(ctx, h.rt, h.mp, func(cli *sdk.UDSClient) (*sdk.MessageHookResponse, error) {
-		return cli.MessageWillBePosted(ctx, &wireReq)
-	})
+	replacement, reason, err := h.rt.callMessageHook(context.Background(), h.mp, sdk.HookMessageWillBePosted, c, post, nil)
 	if err != nil {
 		return post, ""
 	}
-	return applyV2MessageHookResponse(post, wireResp)
+	return replacement, reason
 }
 
 func (h *v2PluginHooks) MessageWillBeUpdated(c *plugin.Context, newPost, oldPost *model.Post) (*model.Post, string) {
 	if !h.rt.mayCall(h.mp, sdk.HookMessageWillBeUpdated) {
 		return newPost, ""
 	}
-	if h.mp.mode2Hooks != nil {
-		return h.mp.mode2Hooks.MessageWillBeUpdated(c, newPost, oldPost)
+	var (
+		replacement *model.Post
+		reason      string
+		err         error
+	)
+	if h.mp.mode2HooksErr != nil {
+		replacement, reason, err = h.mp.mode2HooksErr.MessageWillBeUpdatedWithRPCErr(c, newPost, oldPost)
+	} else {
+		replacement, reason, err = h.rt.callMessageHook(context.Background(), h.mp, sdk.HookMessageWillBeUpdated, c, newPost, oldPost)
 	}
-	ctx, cancel := h.hookContext(sdk.HookMessageWillBeUpdated)
-	defer cancel()
-	wireReq := buildMessageHookRequest(newPost, oldPost, c, h.rt.mintActorTokenForPost(h.mp.pluginID, newPost, c))
-	wireResp, err := callV2(ctx, h.rt, h.mp, func(cli *sdk.UDSClient) (*sdk.MessageHookResponse, error) {
-		return cli.MessageWillBeUpdated(ctx, &wireReq)
-	})
 	if err != nil {
 		return newPost, ""
 	}
-	return applyV2MessageHookResponse(newPost, wireResp)
+	return replacement, reason
 }
 
 func (h *v2PluginHooks) MessageHasBeenPosted(c *plugin.Context, post *model.Post) {
@@ -2050,7 +2199,7 @@ func (h *v2PluginHooks) MessageHasBeenPosted(c *plugin.Context, post *model.Post
 	ctx, cancel := h.hookContext(sdk.HookMessageHasBeenPosted)
 	defer cancel()
 	wireReq := buildMessageHookRequest(post, nil, c, h.rt.mintActorTokenForPost(h.mp.pluginID, post, c))
-	_ = h.rt.withV2Client(ctx, h.mp, func(cli *sdk.UDSClient) error {
+	_ = h.rt.withV2Client(ctx, h.mp, sdk.HookMessageHasBeenPosted, func(cli *sdk.UDSClient) error {
 		return cli.MessageHasBeenPosted(ctx, &wireReq)
 	})
 }
@@ -2101,39 +2250,26 @@ func (h *v2HooksWithRPCErr) MessageWillBeUpdatedWithRPCErr(c *plugin.Context, ne
 // plugin has either.
 func (h *v2HooksWithRPCErr) guardMessage(hookName string, c *plugin.Context, post, oldPost *model.Post) (*model.Post, string, error) {
 	var replacement *model.Post
-	token := h.rt.mintActorTokenForPost(h.mp.pluginID, post, c)
-
 	if h.mp.implemented[hookName] {
-		if !h.rt.mayCall(h.mp, hookName) {
-			return nil, "", fmt.Errorf("plugin %q needs the scope %s for %s", h.mp.pluginID, contract.HookScope(hookName), hookName)
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), h.rt.effectiveTimeout(h.mp, hookPolicyFor(hookName).Timeout))
-		defer cancel()
-		req := buildMessageHookRequest(post, oldPost, c, token)
-		resp, err := callV2(ctx, h.rt, h.mp, func(cli *sdk.UDSClient) (*sdk.MessageHookResponse, error) {
-			if hookName == sdk.HookMessageWillBeUpdated {
-				return cli.MessageWillBeUpdated(ctx, &req)
-			}
-			return cli.MessageWillBePosted(ctx, &req)
-		})
-		if err != nil {
+		if err := h.rt.checkHookScope(h.mp, hookName); err != nil {
 			return nil, "", err
 		}
 		var reason string
-		if replacement, reason = applyV2MessageHookResponse(post, resp); reason != "" {
-			return nil, reason, nil
+		var err error
+		if replacement, reason, err = h.rt.callMessageHook(context.Background(), h.mp, hookName, c, post, oldPost); err != nil || reason != "" {
+			return nil, reason, err
 		}
 		post = replacement
 	}
 
 	if h.mp.implemented[sdk.HookValidateMessage] {
-		if !h.rt.mayCall(h.mp, sdk.HookValidateMessage) {
-			return nil, "", fmt.Errorf("plugin %q needs the scope %s for %s", h.mp.pluginID, contract.HookScope(sdk.HookValidateMessage), sdk.HookValidateMessage)
+		if err := h.rt.checkHookScope(h.mp, sdk.HookValidateMessage); err != nil {
+			return nil, "", err
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), h.rt.effectiveTimeout(h.mp, hookPolicyFor(sdk.HookValidateMessage).Timeout))
 		defer cancel()
-		req := buildMessageHookRequest(post, oldPost, c, token)
-		resp, err := callV2(ctx, h.rt, h.mp, func(cli *sdk.UDSClient) (*sdk.ValidationResponse, error) {
+		req := buildMessageHookRequest(post, oldPost, c, h.rt.mintActorTokenForPost(h.mp.pluginID, post, c))
+		resp, err := callV2(ctx, h.rt, h.mp, sdk.HookValidateMessage, func(cli *sdk.UDSClient) (*sdk.ValidationResponse, error) {
 			return cli.ValidateMessage(ctx, &req)
 		})
 		if err != nil {

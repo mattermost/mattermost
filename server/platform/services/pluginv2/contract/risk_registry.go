@@ -58,20 +58,41 @@ func ScopeTier(scope string) RiskTier {
 	return TierElevated
 }
 
-// messageHooks receive the content of messages.
-var messageHooks = []string{
-	"MessageWillBePosted", "MessageWillBeUpdated", "MessageHasBeenPosted", "MessageHasBeenUpdated", "MessageHasBeenDeleted",
-	"MessagesWillBeConsumed", "MessagesWillBeConsumedWithContext", "ValidateMessage",
-	"ScheduledPostWillBeCreated", "DraftWillBeUpserted", "NotificationWillBePushed", "EmailNotificationWillBeSent",
-	"OnSharedChannelsSyncMsg", "OnSharedChannelsAttachmentSyncMsg",
+// hookScopes maps each hook to the scope that covers what Core passes to it.
+var hookScopes = hooksByScope(map[string][]string{
+	"posts:read": {
+		"MessageWillBePosted", "MessageWillBeUpdated", "MessageHasBeenPosted", "MessageHasBeenUpdated", "MessageHasBeenDeleted",
+		"MessagesWillBeConsumed", "MessagesWillBeConsumedWithContext", "ValidateMessage",
+		"ScheduledPostWillBeCreated", "DraftWillBeUpserted", "NotificationWillBePushed", "EmailNotificationWillBeSent",
+		"OnSharedChannelsSyncMsg", "OnSharedChannelsAttachmentSyncMsg",
+	},
+	"files:read": {"FileWillBeUploaded", "FileWillBeDownloaded"},
+	"users:read": {
+		"UserHasBeenCreated", "UserWillLogIn", "UserHasLoggedIn", "UserHasBeenDeactivated", "OnSAMLLogin",
+		"PreferencesHaveChanged", "OnSharedChannelsProfileImageSyncMsg",
+	},
+	"channels:read": {
+		"ChannelHasBeenCreated", "ChannelWillBeArchived", "ChannelWillBeRestored", "ChannelWillBeUpdated",
+		"ChannelMemberWillBeAdded", "UserHasJoinedChannel", "UserHasLeftChannel",
+	},
+	"teams:read":      {"TeamMemberWillBeAdded", "UserHasJoinedTeam", "UserHasLeftTeam"},
+	"reactions:read":  {"ReactionHasBeenAdded", "ReactionHasBeenRemoved"},
+	"properties:read": {"PropertyValuesHaveBeenUpdated"},
+})
+
+func hooksByScope(scopes map[string][]string) map[string]string {
+	byHook := make(map[string]string)
+	for scope, hooks := range scopes {
+		for _, hook := range hooks {
+			byHook[hook] = scope
+		}
+	}
+	return byHook
 }
 
 // HookScope returns the scope a v2 plugin needs before Core calls hook, or "" if it needs none.
 func HookScope(hook string) string {
-	if slices.Contains(messageHooks, hook) {
-		return "posts:read"
-	}
-	return ""
+	return hookScopes[hook]
 }
 
 func maxTier(a, b RiskTier) RiskTier {

@@ -618,24 +618,27 @@ func (ch *Channels) checkPluginV2Consent(manifest *model.Manifest, where string)
 	if !usesPluginV2Permissions(manifest) {
 		return nil
 	}
-	dec := ch.srv.EvaluatePluginV2Consent(contract.SurfaceSystemConsole, manifest)
+	return ch.checkPluginV2Permissions(ManifestPermissionsFromModel(manifest), where)
+}
+
+func (ch *Channels) checkPluginV2Permissions(mp contract.ManifestPermissions, where string) error {
+	dec := ch.srv.evaluatePluginV2Permissions(contract.SurfaceSystemConsole, mp)
 	if dec.Allowed {
 		return nil
 	}
-	mp := ManifestPermissionsFromModel(manifest)
 	tier := contract.ClassifyRiskTier(mp)
 	if dec.Reason == contract.ReasonPrivilegedDisabled {
 		return model.NewAppError(where, "api.plugin.approval.privileged_disabled.app_error",
-			map[string]any{"Id": manifest.Id}, "", http.StatusForbidden)
+			map[string]any{"Id": mp.PluginID}, "", http.StatusForbidden)
 	}
 	sha := mp.PermissionsSHA256()
 	details := fmt.Sprintf("plugin %q requires %s tier consent approval (permissions_sha256=%s): %s",
-		manifest.Id, tier, sha, dec.Reason)
+		mp.PluginID, tier, sha, dec.Reason)
 	if dec.PrivilegedWarning != "" {
 		details += "; " + dec.PrivilegedWarning
 	}
 	return model.NewAppError(where, "app.plugin.consent_required.app_error", map[string]any{
-		"Id":                manifest.Id,
+		"Id":                mp.PluginID,
 		"RiskTier":          string(tier),
 		"PermissionsSHA256": sha,
 		"PrivilegedWarning": dec.PrivilegedWarning,

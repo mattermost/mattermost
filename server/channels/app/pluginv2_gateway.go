@@ -240,7 +240,10 @@ func (s *Server) PluginV2ConsentEvaluator() *contract.ConsentEvaluator {
 
 // EvaluatePluginV2Consent evaluates consent for a manifest on the given surface.
 func (s *Server) EvaluatePluginV2Consent(surface contract.InstallSurface, manifest *model.Manifest) contract.ConsentDecision {
-	mp := ManifestPermissionsFromModel(manifest)
+	return s.evaluatePluginV2Permissions(surface, ManifestPermissionsFromModel(manifest))
+}
+
+func (s *Server) evaluatePluginV2Permissions(surface contract.InstallSurface, mp contract.ManifestPermissions) contract.ConsentDecision {
 	if err := s.ensurePluginV2Services(); err != nil {
 		return contract.ConsentDecision{
 			Allowed:            false,
