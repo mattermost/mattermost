@@ -1664,6 +1664,8 @@ func (s *IntuneSettings) SetDefaults() {
 	}
 }
 
+var intuneUUIDRegex = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
 func (s *IntuneSettings) IsValid() *AppError {
 	if s.Enable == nil || !*s.Enable {
 		return nil // Disabled, no validation needed
@@ -1675,8 +1677,7 @@ func (s *IntuneSettings) IsValid() *AppError {
 	}
 
 	// Validate TenantId format (UUID)
-	uuidRegex := regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
-	if !uuidRegex.MatchString(*s.TenantId) {
+	if !intuneUUIDRegex.MatchString(*s.TenantId) {
 		return NewAppError("Config.IsValid", "model.config.is_valid.intune_tenant_id_format.app_error", nil, "", http.StatusBadRequest)
 	}
 
@@ -1686,7 +1687,7 @@ func (s *IntuneSettings) IsValid() *AppError {
 	}
 
 	// Validate ClientId format (UUID)
-	if !uuidRegex.MatchString(*s.ClientId) {
+	if !intuneUUIDRegex.MatchString(*s.ClientId) {
 		return NewAppError("Config.IsValid", "model.config.is_valid.intune_client_id_format.app_error", nil, "", http.StatusBadRequest)
 	}
 
@@ -5860,12 +5861,12 @@ func (s *MessageExportSettings) isValid() *AppError {
 	return nil
 }
 
+var validCustomURLSchemeRegex = regexp.MustCompile(`(?i)^\s*[A-Za-z][A-Za-z0-9.+-]*\s*$`)
+
 func (s *DisplaySettings) isValid() *AppError {
 	if len(s.CustomURLSchemes) != 0 {
-		validProtocolPattern := regexp.MustCompile(`(?i)^\s*[A-Za-z][A-Za-z0-9.+-]*\s*$`)
-
 		for _, scheme := range s.CustomURLSchemes {
-			if !validProtocolPattern.MatchString(scheme) {
+			if !validCustomURLSchemeRegex.MatchString(scheme) {
 				return NewAppError(
 					"Config.IsValid",
 					"model.config.is_valid.display.custom_url_schemes.app_error",
