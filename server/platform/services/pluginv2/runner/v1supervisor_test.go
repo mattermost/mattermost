@@ -32,6 +32,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
@@ -830,6 +831,9 @@ func (p *synthPlugin) OnDeactivate() error {
 }
 
 func (p *synthPlugin) ExecuteCommand(_ *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, *model.AppError) {
+	if args.Command == "/crash" {
+		os.Exit(1)
+	}
 	p.mu.RLock()
 	g := p.cfg.Greeting
 	evs := strings.Join(p.events, ",")
@@ -1112,4 +1116,22 @@ func reserveFreeAddr(t *testing.T) string {
 	addr := ln.Addr().String()
 	require.NoError(t, ln.Close())
 	return addr
+}
+
+func TestV1Supervisor_ReportsThatThePluginDied(t *testing.T) {
+	const pluginID = "com.mattermost.synthv1"
+	h := newV1TestHarness(t, pluginID, newFakeCoreAPI("https://mm.example.test", nil))
+	sup, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{BundleDir: buildSyntheticV1Bundle(t, pluginID, true), GatewayClient: h.gwClient})
+	require.NoError(t, err)
+	require.NoError(t, sup.OnActivate(t.Context()))
+	t.Cleanup(func() { _ = sup.Stop() })
+
+	hooks, hooksErr, closer := plugin.NewRPCClientHooks(sup.HandleBridgeCall, mlog.CreateConsoleTestLogger(t), sup.ImplementedHooks())
+	t.Cleanup(func() { _ = closer.Close() })
+	require.NoError(t, hooks.OnConfigurationChange())
+
+	for _, command := range []string{"/crash", "/synth"} {
+		_, _, rpcErr := hooksErr.ExecuteCommandWithRPCErr(&plugin.Context{}, &model.CommandArgs{Command: command})
+		require.Error(t, rpcErr, command)
+	}
 }
