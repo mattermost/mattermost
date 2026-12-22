@@ -47,10 +47,6 @@ GRANT mm_plugin_admin TO CURRENT_USER WITH SET TRUE, INHERIT FALSE;
 CREATE SCHEMA IF NOT EXISTS mm_provision AUTHORIZATION mm_plugin_admin;
 
 GRANT USAGE ON SCHEMA public TO mm_plugin_admin WITH GRANT OPTION;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO mm_plugin_admin WITH GRANT OPTION;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO mm_plugin_admin WITH GRANT OPTION;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO mm_plugin_admin WITH GRANT OPTION;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO mm_plugin_admin WITH GRANT OPTION;
 
 SET LOCAL ROLE mm_plugin_admin;
 
@@ -87,14 +83,18 @@ CREATE TABLE IF NOT EXISTS mm_provision.plugin_configs (
     base                 text PRIMARY KEY,
     search_path_schemas  text[] NOT NULL,
     statement_timeout_ms int NOT NULL,
-    read_only            boolean NOT NULL DEFAULT false
+    read_only            boolean NOT NULL DEFAULT false,
+    all_tables           boolean NOT NULL DEFAULT false
 );
+ALTER TABLE mm_provision.plugin_configs
+    ADD COLUMN IF NOT EXISTS all_tables boolean NOT NULL DEFAULT false;
 
 -- Drop legacy overloads and removed view-grant functions on upgrade.
 DROP FUNCTION IF EXISTS mm_provision.plugin_ensure(text, int);
 DROP FUNCTION IF EXISTS mm_provision.plugin_ensure(text, int, boolean, text, int, boolean, text[]);
 DROP FUNCTION IF EXISTS mm_provision.plugin_set_login(text, text, text);
 DROP FUNCTION IF EXISTS mm_provision.plugin_grant_views(text, text, text[]);
+DROP FUNCTION IF EXISTS mm_provision.plugin_grant_privileged(text);
 
 CREATE OR REPLACE FUNCTION mm_provision._ctx(p_slug text, OUT ns text, OUT base text, OUT core name)
 LANGUAGE plpgsql STABLE
@@ -103,6 +103,14 @@ AS $$
 DECLARE
     s record;
 BEGIN
+    -- An all_tables plugin inherits what Mattermost's role may do, except this.
+    IF EXISTS (
+        SELECT 1 FROM pg_auth_members m
+        JOIN pg_roles g ON g.oid = m.roleid AND g.rolname = 'mm_plugins'
+        JOIN pg_roles l ON l.oid = m.member AND l.rolname = session_user
+    ) THEN
+        RAISE EXCEPTION 'mm_provision: plugins may not manage plugin roles' USING ERRCODE = 'insufficient_privilege';
+    END IF;
     SELECT ns_mode, tenant_regex, fixed_ns, core_role INTO STRICT s FROM mm_provision.settings;
     IF s.ns_mode = 'session_user' THEN
         IF session_user !~ s.tenant_regex THEN
@@ -205,6 +213,43 @@ BEGIN
     END IF;
 END $$;
 
+-- Applies a stored configuration to all roles of a plugin, from their next connection on.
+CREATE OR REPLACE FUNCTION mm_provision._apply_plugin_config(p_cfg mm_provision.plugin_configs) RETURNS void
+LANGUAGE plpgsql
+SET search_path = pg_catalog, pg_temp
+AS $$
+DECLARE
+    v_role    text;
+    v_schemas text[] := p_cfg.search_path_schemas;
+BEGIN
+    -- Tables are created in the first schema: the plugin's own one, or else public.
+    IF p_cfg.all_tables THEN
+        v_schemas := 'public'::text || array_remove(v_schemas, p_cfg.base);
+        IF p_cfg.base = ANY (p_cfg.search_path_schemas) THEN
+            v_schemas := p_cfg.base || v_schemas;
+        END IF;
+    END IF;
+    FOREACH v_role IN ARRAY ARRAY[p_cfg.base || '_o', p_cfg.base || '_a', p_cfg.base || '_b'] LOOP
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = v_role) THEN
+            PERFORM mm_provision._apply_role_config(v_role, v_schemas, p_cfg.statement_timeout_ms, p_cfg.read_only);
+        END IF;
+    END LOOP;
+END $$;
+
+CREATE OR REPLACE FUNCTION mm_provision._leave_core_role(p_core name, p_owner text) RETURNS void
+LANGUAGE plpgsql
+SET search_path = pg_catalog, pg_temp
+AS $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_auth_members m
+        JOIN pg_roles core ON core.oid = m.roleid AND core.rolname = p_core
+        JOIN pg_roles owner ON owner.oid = m.member AND owner.rolname = p_owner
+    ) THEN
+        EXECUTE format('REVOKE %I FROM %I', p_core, p_owner);
+    END IF;
+END $$;
+
 CREATE OR REPLACE FUNCTION mm_provision._sync_pgbouncer_user(p_login text, p_scram_verifier text) RETURNS void
 LANGUAGE plpgsql
 SET search_path = pg_catalog, pg_temp
@@ -256,6 +301,7 @@ DECLARE
     v_ext         text;
     ext_schema    text;
     added_schemas text[] := ARRAY[]::text[];
+    cfg           mm_provision.plugin_configs;
 BEGIN
     IF NOT pg_has_role(session_user, 'mm_provision_callers', 'MEMBER') THEN
         RAISE EXCEPTION 'permission denied: caller % is not in mm_provision_callers', session_user
@@ -365,9 +411,8 @@ BEGIN
     ON CONFLICT (base) DO UPDATE
         SET search_path_schemas = EXCLUDED.search_path_schemas,
             statement_timeout_ms = EXCLUDED.statement_timeout_ms,
-            read_only = EXCLUDED.read_only;
-
-    PERFORM mm_provision._apply_role_config(owner, added_schemas, p_statement_timeout_ms, p_read_only);
+            read_only = EXCLUDED.read_only
+    RETURNING * INTO STRICT cfg;
 
     FOREACH slot IN ARRAY ARRAY['a', 'b'] LOOP
         login := c.base || '_' || slot;
@@ -380,8 +425,8 @@ BEGIN
             EXECUTE format('COMMENT ON ROLE %I IS %L', login, marker);
         END IF;
         EXECUTE format('ALTER ROLE %I CONNECTION LIMIT %s', login, p_conn_limit);
-        PERFORM mm_provision._apply_role_config(login, added_schemas, p_statement_timeout_ms, p_read_only);
     END LOOP;
+    PERFORM mm_provision._apply_plugin_config(cfg);
 
     PERFORM mm_provision._audit('ensure', c.base);
     RETURN owner;
@@ -401,7 +446,7 @@ AS $$
 DECLARE
     c      record;
     s      record;
-    cfg    record;
+    cfg    mm_provision.plugin_configs;
     marker text;
     owner  text;
     login  text;
@@ -434,9 +479,10 @@ BEGIN
         EXECUTE format('ALTER ROLE %I LOGIN PASSWORD %L', login, p_scram_verifier);
     END IF;
 
-    SELECT search_path_schemas, statement_timeout_ms, read_only INTO cfg FROM mm_provision.plugin_configs WHERE base = c.base;
+    SELECT p.base, p.search_path_schemas, p.statement_timeout_ms, p.read_only, p.all_tables
+      INTO cfg FROM mm_provision.plugin_configs p WHERE p.base = c.base;
     IF FOUND THEN
-        PERFORM mm_provision._apply_role_config(login, cfg.search_path_schemas, cfg.statement_timeout_ms, cfg.read_only);
+        PERFORM mm_provision._apply_plugin_config(cfg);
     END IF;
 
     PERFORM mm_provision._sync_pgbouncer_user(login, p_scram_verifier);
@@ -504,6 +550,9 @@ BEGIN
     marker := mm_provision._marker(c.ns, p_slug);
     owner := c.base || '_o';
     PERFORM mm_provision._assert_managed(owner, marker);
+    -- A plugin that comes back needs a new all_tables grant.
+    PERFORM mm_provision._leave_core_role(c.core, owner);
+    UPDATE mm_provision.plugin_configs SET all_tables = false WHERE base = c.base;
     EXECUTE format('GRANT %I TO CURRENT_USER WITH INHERIT TRUE, SET TRUE', owner);
     FOREACH slot IN ARRAY ARRAY['a', 'b'] LOOP
         login := c.base || '_' || slot;
@@ -609,85 +658,69 @@ BEGIN
     PERFORM mm_provision._audit('reconcile_roles', c.base);
 END $$;
 
+CREATE OR REPLACE FUNCTION mm_provision._assert_fixed_mode() RETURNS void
+LANGUAGE plpgsql STABLE
+SET search_path = pg_catalog, pg_temp
+AS $$
+DECLARE
+    v_mode text;
+BEGIN
+    SELECT ns_mode INTO STRICT v_mode FROM mm_provision.settings;
+    IF v_mode <> 'fixed' THEN
+        RAISE EXCEPTION 'mm_provision: privileged grants are forbidden in % mode', v_mode
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+END $$;
+
+-- all_tables: the plugin becomes a member of Mattermost's own role and can do what that role can,
+-- under its own login. Returns the role its logins must adopt. A plugin without its own schema
+-- acts as Mattermost's role, so the tables it creates in public belong to Mattermost, as they do
+-- when the plugin runs on the server.
 CREATE OR REPLACE FUNCTION mm_provision.plugin_grant_privileged(
     p_slug text
-) RETURNS void
+) RETURNS text
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 SET createrole_self_grant = ''
 AS $$
 DECLARE
-    c      record;
-    s      record;
-    marker text;
-    owner  text;
-    v_tbl  record;
-    v_cols text;
+    c     record;
+    cfg   mm_provision.plugin_configs;
+    owner text;
 BEGIN
     IF NOT pg_has_role(session_user, 'mm_provision_privileged_callers', 'MEMBER') THEN
         RAISE EXCEPTION 'mm_provision: privileged grant requires mm_provision_privileged_callers'
             USING ERRCODE = 'insufficient_privilege';
     END IF;
+    PERFORM mm_provision._assert_fixed_mode();
 
-    SELECT ns_mode INTO STRICT s FROM mm_provision.settings;
-    IF s.ns_mode <> 'fixed' THEN
-        RAISE EXCEPTION 'mm_provision: privileged grants are forbidden in % mode', s.ns_mode
+    c := mm_provision._ctx(p_slug);
+    owner := c.base || '_o';
+    PERFORM mm_provision._assert_managed(owner, mm_provision._marker(c.ns, p_slug));
+
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = c.core) THEN
+        RAISE EXCEPTION 'mm_provision: the Mattermost role % does not exist', c.core
+            USING ERRCODE = 'undefined_object';
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = c.core AND rolsuper) THEN
+        RAISE EXCEPTION 'mm_provision: all_tables is not available while the Mattermost role % is a superuser', c.core
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF NOT pg_has_role(current_user, c.core, 'MEMBER WITH ADMIN OPTION') THEN
+        RAISE EXCEPTION 'mm_provision: % may not grant %; run the bootstrap again as a role with ADMIN on it', current_user, c.core
             USING ERRCODE = 'insufficient_privilege';
     END IF;
 
-    c := mm_provision._ctx(p_slug);
-    marker := mm_provision._marker(c.ns, p_slug);
-    owner := c.base || '_o';
-    PERFORM mm_provision._assert_managed(owner, marker);
-
-    EXECUTE format('GRANT USAGE ON SCHEMA public TO %I', owner);
-    EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', owner);
-
-    FOR v_tbl IN
-        SELECT cls.relname, cls.relkind
-        FROM pg_catalog.pg_class cls
-        JOIN pg_catalog.pg_namespace n ON n.oid = cls.relnamespace
-        WHERE n.nspname = 'public'
-          AND cls.relkind IN ('r', 'p', 'v', 'm', 'f')
-          AND lower(cls.relname) NOT IN ('sessions', 'tokens', 'users')
-    LOOP
-        IF v_tbl.relkind = 'm' THEN
-            EXECUTE format('GRANT SELECT ON TABLE public.%I TO %I', v_tbl.relname, owner);
-        ELSE
-            EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO %I', v_tbl.relname, owner);
-        END IF;
-    END LOOP;
-
-    IF EXISTS (
-        SELECT 1
-        FROM pg_catalog.pg_class cls
-        JOIN pg_catalog.pg_namespace n ON n.oid = cls.relnamespace
-        WHERE n.nspname = 'public'
-          AND cls.relkind IN ('r', 'p')
-          AND cls.relname = 'users'
-    ) THEN
-        SELECT string_agg(quote_ident(a.attname), ', ' ORDER BY a.attnum)
-        INTO v_cols
-        FROM pg_catalog.pg_attribute a
-        JOIN pg_catalog.pg_class cls ON cls.oid = a.attrelid
-        JOIN pg_catalog.pg_namespace n ON n.oid = cls.relnamespace
-        WHERE n.nspname = 'public'
-          AND cls.relname = 'users'
-          AND a.attnum > 0
-          AND NOT a.attisdropped
-          AND lower(a.attname) NOT IN ('password', 'authdata', 'mfasecret');
-
-        IF v_cols IS NOT NULL AND v_cols <> '' THEN
-            EXECUTE format('GRANT SELECT (%s), INSERT (%s), UPDATE (%s) ON TABLE public.users TO %I', v_cols, v_cols, v_cols, owner);
-        END IF;
-    END IF;
-
-    EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO %I', owner);
-
+    UPDATE mm_provision.plugin_configs SET all_tables = true WHERE base = c.base RETURNING * INTO STRICT cfg;
+    EXECUTE format('GRANT %I TO %I WITH ADMIN FALSE, INHERIT TRUE, SET TRUE', c.core, owner);
+    PERFORM mm_provision._apply_plugin_config(cfg);
     PERFORM mm_provision._audit('grant_privileged', c.base);
+    RETURN CASE WHEN c.base = ANY (cfg.search_path_schemas) THEN owner ELSE c.core::text END;
 END $$;
 
+-- Also ends the plugin's open sessions, which would keep the access. A login that adopted
+-- Mattermost's role must adopt the owner role again; until then it runs as itself.
 CREATE OR REPLACE FUNCTION mm_provision.plugin_revoke_privileged(
     p_slug text
 ) RETURNS void
@@ -697,31 +730,32 @@ SET search_path = pg_catalog, pg_temp
 SET createrole_self_grant = ''
 AS $$
 DECLARE
-    c      record;
-    s      record;
-    marker text;
-    owner  text;
+    c     record;
+    cfg   mm_provision.plugin_configs;
+    owner text;
+    login text;
 BEGIN
     IF NOT pg_has_role(session_user, 'mm_provision_privileged_callers', 'MEMBER') THEN
         RAISE EXCEPTION 'mm_provision: privileged revoke requires mm_provision_privileged_callers'
             USING ERRCODE = 'insufficient_privilege';
     END IF;
-
-    SELECT ns_mode INTO STRICT s FROM mm_provision.settings;
-    IF s.ns_mode <> 'fixed' THEN
-        RAISE EXCEPTION 'mm_provision: privileged grants are forbidden in % mode', s.ns_mode
-            USING ERRCODE = 'insufficient_privilege';
-    END IF;
+    PERFORM mm_provision._assert_fixed_mode();
 
     c := mm_provision._ctx(p_slug);
-    marker := mm_provision._marker(c.ns, p_slug);
     owner := c.base || '_o';
-    PERFORM mm_provision._assert_managed(owner, marker);
+    PERFORM mm_provision._assert_managed(owner, mm_provision._marker(c.ns, p_slug));
 
-    EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', owner);
-    EXECUTE format('REVOKE USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public FROM %I', owner);
-    EXECUTE format('REVOKE USAGE ON SCHEMA public FROM %I', owner);
+    UPDATE mm_provision.plugin_configs SET all_tables = false WHERE base = c.base RETURNING * INTO STRICT cfg;
+    PERFORM mm_provision._leave_core_role(c.core, owner);
 
+    FOREACH login IN ARRAY ARRAY[c.base || '_a', c.base || '_b'] LOOP
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = login) THEN
+            EXECUTE format('GRANT %I TO CURRENT_USER WITH INHERIT TRUE, SET FALSE', login);
+            PERFORM pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = login;
+            EXECUTE format('REVOKE INHERIT OPTION FOR %I FROM CURRENT_USER', login);
+        END IF;
+    END LOOP;
+    PERFORM mm_provision._apply_plugin_config(cfg);
     PERFORM mm_provision._audit('revoke_privileged', c.base);
 END $$;
 
@@ -740,5 +774,24 @@ GRANT EXECUTE ON FUNCTION
     mm_provision.plugin_revoke_privileged(text)
 TO mm_provision_privileged_callers;
 
+DO $$
+BEGIN
+    PERFORM set_config('mm_provision.core_role', coalesce((SELECT core_role::text FROM mm_provision.settings), ''), true);
+END $$;
 RESET ROLE;
+
+-- plugin_grant_privileged makes a plugin a member of Mattermost's own role, which needs ADMIN on it.
+DO $$
+DECLARE
+    v_core name := current_setting('mm_provision.core_role');
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = v_core AND NOT rolsuper) THEN
+        RAISE NOTICE 'mm_provision: % is missing or a superuser; no plugin can get all_tables', v_core;
+        RETURN;
+    END IF;
+    EXECUTE format('GRANT %I TO mm_plugin_admin WITH ADMIN TRUE, INHERIT FALSE, SET FALSE', v_core);
+EXCEPTION WHEN insufficient_privilege THEN
+    RAISE WARNING 'mm_provision: % may not grant %; no plugin can get all_tables until a superuser runs: GRANT % TO mm_plugin_admin WITH ADMIN TRUE, INHERIT FALSE, SET FALSE',
+        current_user, v_core, quote_ident(v_core);
+END $$;
 COMMIT;
