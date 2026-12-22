@@ -326,7 +326,7 @@ func ESUserFromUserForIndexing(userForIndexing *model.UserForIndexing) *ESUser {
 const MaxResultWindow = 10000
 
 // SearchPageWindow returns the offset and size of a search request for the
-// given page. It asks for one hit more than perPage so that SearchPageHits can
+// given page. It asks for one hit more than perPage so that SearchPageResult can
 // tell whether a later page has results without a second request. Near the end
 // of MaxResultWindow the size shrinks to what the window allows, which leaves no
 // room for the extra hit, so the page reports no next page. A page that starts
@@ -344,35 +344,21 @@ func SearchPageWindow(page, perPage int) (from, size int) {
 	return from, min(perPage+1, MaxResultWindow-from)
 }
 
-// SearchPageHits takes the number of hits a SearchPageWindow request returned
-// and says how many of them belong to the page, and whether a later page has
-// more.
-func SearchPageHits(hits, perPage int) (keep int, hasNext bool) {
-	if perPage <= 0 || hits <= 0 {
-		return 0, false
+// SearchPageResult takes the number of hits a SearchPageWindow request at offset
+// from returned, and the response's hits.total relation. It says how many hits
+// belong to the page and what lies past it: HasNext when the extra hit came back,
+// Truncated when the page reaches MaxResultWindow, so no later page can be
+// requested, and more matches exist.
+func SearchPageResult(from, perPage, hits int, relation string) (keep int, pageInfo searchengine.SearchPageInfo) {
+	if perPage <= 0 {
+		return 0, pageInfo
 	}
-	return min(hits, perPage), hits > perPage
-}
-
-// SearchPageTruncated reports whether a page fetched with SearchPageWindow at
-// offset from leaves matches that no page can reach. That is the case when the
-// page reaches MaxResultWindow, so no later page can be requested, and the
-// response's hits.total (total, relation) says more matches exist than the
-// from+hits read so far. Without track_total_hits the engines count exactly up to
-// MaxResultWindow and report relation "gte" past it, so no extra request is needed.
-func SearchPageTruncated(from, perPage, hits int, total int64, relation string) bool {
-	if perPage <= 0 || from < MaxResultWindow-perPage {
-		return false
+	if hits > 0 {
+		keep, pageInfo.HasNext = min(hits, perPage), hits > perPage
 	}
-	return relation == "gte" || int64(from+hits) < total
-}
-
-// SearchPageResult describes the page a SearchPageWindow request at offset from
-// returned: how many of its hits belong to the page, per SearchPageHits, and what
-// lies past it, per SearchPageHits and SearchPageTruncated.
-func SearchPageResult(from, perPage, hits int, total int64, relation string) (keep int, pageInfo searchengine.SearchPageInfo) {
-	keep, pageInfo.HasNext = SearchPageHits(hits, perPage)
-	pageInfo.Truncated = SearchPageTruncated(from, perPage, hits, total, relation)
+	// No search sets track_total_hits, so hits.total counts exactly up to
+	// MaxResultWindow and its relation is "gte" only when more matches exist.
+	pageInfo.Truncated = from >= MaxResultWindow-perPage && relation == "gte"
 	return keep, pageInfo
 }
 

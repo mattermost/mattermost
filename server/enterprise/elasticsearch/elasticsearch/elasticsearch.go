@@ -459,13 +459,13 @@ func (es *ElasticsearchInterfaceImpl) getFieldVariants(fieldName string, query s
 	return append(variants, common.CJKFieldVariants(fieldName, query, es.plugins)...)
 }
 
-// totalHits returns a search response's hits.total as a count and relation,
-// zero and empty when the response has none.
-func totalHits(total *types.TotalHits) (int64, string) {
+// totalHitsRelation returns a search response's hits.total relation, empty
+// when the response has none.
+func totalHitsRelation(total *types.TotalHits) string {
 	if total == nil {
-		return 0, ""
+		return ""
 	}
-	return total.Value, total.Relation.String()
+	return total.Relation.String()
 }
 
 func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) ([]string, model.PostSearchMatches, searchengine.SearchPageInfo, *model.AppError) {
@@ -815,8 +815,7 @@ func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, se
 		return []string{}, nil, searchengine.SearchPageInfo{}, model.NewAppError("Elasticsearch.SearchPosts", "ent.elasticsearch.search_posts.search_failed", nil, errorStr, http.StatusInternalServerError)
 	}
 
-	total, relation := totalHits(searchResult.Hits.Total)
-	keep, pageInfo := common.SearchPageResult(from, perPage, len(searchResult.Hits.Hits), total, relation)
+	keep, pageInfo := common.SearchPageResult(from, perPage, len(searchResult.Hits.Hits), totalHitsRelation(searchResult.Hits.Total))
 	postIds := make([]string, keep)
 	matches := make(model.PostSearchMatches, keep)
 
@@ -2098,8 +2097,7 @@ func (es *ElasticsearchInterfaceImpl) SearchFiles(channels model.ChannelList, se
 		return []string{}, searchengine.SearchPageInfo{}, model.NewAppError("Elasticsearch.SearchFiles", "ent.elasticsearch.search_files.search_failed", nil, errorStr, http.StatusInternalServerError)
 	}
 
-	total, relation := totalHits(searchResult.Hits.Total)
-	keep, pageInfo := common.SearchPageResult(from, perPage, len(searchResult.Hits.Hits), total, relation)
+	keep, pageInfo := common.SearchPageResult(from, perPage, len(searchResult.Hits.Hits), totalHitsRelation(searchResult.Hits.Total))
 	fileIds := make([]string, keep)
 
 	for i, hit := range searchResult.Hits.Hits[:keep] {

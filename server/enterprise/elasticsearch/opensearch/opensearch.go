@@ -807,7 +807,7 @@ func (os *OpensearchInterfaceImpl) SearchPosts(channels model.ChannelList, searc
 		return []string{}, nil, searchengine.SearchPageInfo{}, model.NewAppError("Opensearch.SearchPosts", "ent.elasticsearch.search_posts.search_failed", nil, errorStr, http.StatusInternalServerError)
 	}
 
-	keep, pageInfo := common.SearchPageResult(from, perPage, len(searchResult.Hits.Hits), int64(searchResult.Hits.Total.Value), searchResult.Hits.Total.Relation)
+	keep, pageInfo := common.SearchPageResult(from, perPage, len(searchResult.Hits.Hits), searchResult.Hits.Total.Relation)
 	postIds := make([]string, keep)
 	matches := make(model.PostSearchMatches, keep)
 
@@ -2182,7 +2182,7 @@ func (os *OpensearchInterfaceImpl) SearchFiles(channels model.ChannelList, searc
 		return []string{}, searchengine.SearchPageInfo{}, model.NewAppError("Opensearch.SearchFiles", "ent.elasticsearch.search_files.search_failed", nil, errorStr, http.StatusInternalServerError)
 	}
 
-	keep, pageInfo := common.SearchPageResult(from, perPage, len(searchResult.Hits.Hits), int64(searchResult.Hits.Total.Value), searchResult.Hits.Total.Relation)
+	keep, pageInfo := common.SearchPageResult(from, perPage, len(searchResult.Hits.Hits), searchResult.Hits.Total.Relation)
 	fileIds := make([]string, keep)
 
 	for i, hit := range searchResult.Hits.Hits[:keep] {

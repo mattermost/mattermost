@@ -181,7 +181,7 @@ func TestSearchPagesReportHasNext(t *testing.T) {
 	_, impl := setupCJKCluster(t, recorder)
 	require.Nil(t, impl.Start(context.Background()))
 
-	common.CheckSearchPagesReportHasNext(t, impl, recorder)
+	common.CheckSearchPagesReportPageInfo(t, impl, recorder)
 }
 
 // pluginsHandler serves the endpoints Start and SearchPosts need, reporting one node per given list

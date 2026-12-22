@@ -775,60 +775,33 @@ func TestSearchPageWindow(t *testing.T) {
 	}
 }
 
-func TestSearchPageHits(t *testing.T) {
-	for _, tc := range []struct {
-		name          string
-		hits, perPage int
-		wantKeep      int
-		wantHasNext   bool
-	}{
-		{"no hits", 0, 20, 0, false},
-		{"short page", 5, 20, 5, false},
-		{"exactly a page", 20, 20, 20, false},
-		{"one past the page", 21, 20, 20, true},
-		{"zero perPage", 1, 0, 0, false},
-		{"negative perPage", 0, -1, 0, false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			keep, hasNext := SearchPageHits(tc.hits, tc.perPage)
-			assert.Equal(t, tc.wantKeep, keep)
-			assert.Equal(t, tc.wantHasNext, hasNext)
-		})
-	}
-}
-
-func TestSearchPageTruncated(t *testing.T) {
+func TestSearchPageResult(t *testing.T) {
 	for _, tc := range []struct {
 		name          string
 		from, perPage int
 		hits          int
-		total         int64
 		relation      string
-		wantTruncated bool
+		wantKeep      int
+		wantPageInfo  searchengine.SearchPageInfo
 	}{
-		{"before the window, many matches", 60, 20, 21, MaxResultWindow, "gte", false},
-		{"last page that fits the extra hit", 9960, 20, 21, MaxResultWindow, "gte", false},
-		{"window edge, total is a lower bound", 9980, 20, 20, MaxResultWindow, "gte", true},
-		{"window edge, exact total past the page", 9980, 20, 20, 10050, "eq", true},
-		{"window edge, exact total reached", 9980, 20, 20, MaxResultWindow, "eq", false},
-		{"window edge, short last page", 9980, 20, 7, 9987, "eq", false},
-		{"page partly past the window, more matches", 9960, 60, 40, MaxResultWindow, "gte", true},
-		{"page partly past the window, all read", 9960, 60, 30, 9990, "eq", false},
-		{"no total in the response", 9980, 20, 20, 0, "", false},
-		{"zero perPage", 9980, 0, 0, MaxResultWindow, "gte", false},
+		{"no hits", 0, 20, 0, "eq", 0, searchengine.SearchPageInfo{}},
+		{"short page", 0, 20, 5, "eq", 5, searchengine.SearchPageInfo{}},
+		{"exactly a page", 0, 20, 20, "eq", 20, searchengine.SearchPageInfo{}},
+		{"one past the page", 0, 20, 21, "eq", 20, searchengine.SearchPageInfo{HasNext: true}},
+		{"before the window, many matches", 60, 20, 21, "gte", 20, searchengine.SearchPageInfo{HasNext: true}},
+		{"last page that fits the extra hit", 9960, 20, 21, "gte", 20, searchengine.SearchPageInfo{HasNext: true}},
+		{"window edge, more matches", 9980, 20, 20, "gte", 20, searchengine.SearchPageInfo{Truncated: true}},
+		{"window edge, all matches read", 9980, 20, 20, "eq", 20, searchengine.SearchPageInfo{}},
+		{"page partly past the window, more matches", 9960, 60, 40, "gte", 40, searchengine.SearchPageInfo{Truncated: true}},
+		{"page partly past the window, all matches read", 9960, 60, 30, "eq", 30, searchengine.SearchPageInfo{}},
+		{"no total in the response", 9980, 20, 20, "", 20, searchengine.SearchPageInfo{}},
+		{"zero perPage", 9980, 0, 1, "gte", 0, searchengine.SearchPageInfo{}},
+		{"negative perPage", 0, -1, 0, "eq", 0, searchengine.SearchPageInfo{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.wantTruncated, SearchPageTruncated(tc.from, tc.perPage, tc.hits, tc.total, tc.relation))
+			keep, pageInfo := SearchPageResult(tc.from, tc.perPage, tc.hits, tc.relation)
+			assert.Equal(t, tc.wantKeep, keep)
+			assert.Equal(t, tc.wantPageInfo, pageInfo)
 		})
 	}
-}
-
-func TestSearchPageResult(t *testing.T) {
-	keep, pageInfo := SearchPageResult(0, 20, 21, 21, "eq")
-	assert.Equal(t, 20, keep)
-	assert.Equal(t, searchengine.SearchPageInfo{HasNext: true}, pageInfo)
-
-	keep, pageInfo = SearchPageResult(9980, 20, 20, MaxResultWindow, "gte")
-	assert.Equal(t, 20, keep)
-	assert.Equal(t, searchengine.SearchPageInfo{Truncated: true}, pageInfo)
 }
