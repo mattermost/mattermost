@@ -3603,6 +3603,10 @@
     "translation": "Updating viewed notices failed"
   },
   {
+    "id": "api.system.update_viewed_notices.too_many_ids.app_error",
+    "translation": "The number of notice IDs received has exceeded the maximum size of {{.MaxLength}}."
+  },
+  {
     "id": "api.team.add_members.error",
     "translation": "Error adding team member(s)."
   },
