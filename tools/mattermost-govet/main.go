@@ -8,6 +8,7 @@ import (
 	"github.com/mattermost/mattermost/tools/mattermost-govet/appErrorReturn"
 	"github.com/mattermost/mattermost/tools/mattermost-govet/concurrentIndex"
 	"github.com/mattermost/mattermost/tools/mattermost-govet/configtelemetry"
+	"github.com/mattermost/mattermost/tools/mattermost-govet/contextErrReturn"
 	"github.com/mattermost/mattermost/tools/mattermost-govet/emptyInterface"
 	"github.com/mattermost/mattermost/tools/mattermost-govet/emptyStrCmp"
 	"github.com/mattermost/mattermost/tools/mattermost-govet/equalLenAsserts"
@@ -59,5 +60,6 @@ func main() {
 		concurrentIndex.Analyzer,
 		sortSlices.Analyzer,
 		appErrorReturn.Analyzer,
+		contextErrReturn.Analyzer,
 	)
 }

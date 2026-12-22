@@ -13,6 +13,7 @@ import (
 const (
 	ServerModulePath = "github.com/mattermost/mattermost/server/v8"
 	API4PkgPath      = ServerModulePath + "/channels/api4"
+	WebPkgPath       = ServerModulePath + "/channels/web"
 
 	PublicModulePath = "github.com/mattermost/mattermost/server/public"
 	ModelPkgPath     = PublicModulePath + "/model"
