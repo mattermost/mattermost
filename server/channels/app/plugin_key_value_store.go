@@ -119,6 +119,11 @@ func (a *App) DeleteAllExpiredPluginKeys() error {
 		return model.NewAppError("DeleteAllExpiredPluginKeys", "app.plugin_store.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	if err := a.Srv().deleteExpiredPluginV2Rows(); err != nil {
+		mlog.Error("Failed to delete expired Plugin v2 rows", mlog.Err(err))
+		return model.NewAppError("DeleteAllExpiredPluginKeys", "app.plugin_store.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
 	return nil
 }
 

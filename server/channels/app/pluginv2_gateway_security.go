@@ -4,6 +4,9 @@
 package app
 
 import (
+	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -11,6 +14,7 @@ import (
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 )
 
 const (
@@ -28,6 +32,27 @@ func pluginV2Enabled(cfg *model.Config) bool {
 		return true
 	}
 	return model.SafeDereference(cfg.PluginSettings.EnablePluginV2)
+}
+
+// deleteExpiredPluginV2Rows removes the expired KV, lease and counter rows of v2 plugins.
+func (s *Server) deleteExpiredPluginV2Rows() error {
+	if !pluginV2Enabled(s.platform.Config()) {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+
+	db := s.Store().GetInternalMasterDB()
+	var errs []error
+	for _, sweep := range []func(context.Context, *sql.DB) (int64, error){
+		contract.SweepExpiredPGDurableKV,
+		contract.SweepExpiredPGLeases,
+		contract.SweepExpiredPGCounters,
+	} {
+		_, err := sweep(ctx, db)
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
 }
 
 // ParsePostgresMajorVersion parses a PostgreSQL server_version string (for example
@@ -180,17 +205,17 @@ func consentCacheKey(pluginID string, needsSharedDB bool) string {
 	return pluginID + "|iso"
 }
 
-func (c *ConsentDecisionCache) Get(pluginID string, needsSharedDB bool) (error, bool) {
+func (c *ConsentDecisionCache) Get(pluginID string, needsSharedDB bool) (hit bool, err error) {
 	if c == nil {
-		return nil, false
+		return false, nil
 	}
 	c.mu.RLock()
 	e, ok := c.entries[consentCacheKey(pluginID, needsSharedDB)]
 	c.mu.RUnlock()
 	if !ok || time.Now().After(e.expiresAt) {
-		return nil, false
+		return false, nil
 	}
-	return e.err, true
+	return true, e.err
 }
 
 func (c *ConsentDecisionCache) Set(pluginID string, needsSharedDB bool, err error) {
