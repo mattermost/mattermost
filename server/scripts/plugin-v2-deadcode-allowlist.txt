@@ -4,21 +4,9 @@ platform/services/pluginv2/gateway/consent.go MemoryConsentStore.Approve  # cons
 platform/services/pluginv2/gateway/consent.go MemoryConsentStore.Check  # consent store for the gateway and runner tests
 platform/services/pluginv2/gateway/consent.go MemoryConsentStore.Revoke  # consent store for the gateway and runner tests
 platform/services/pluginv2/gateway/consent.go NewMemoryConsentStore  # consent store for the gateway and runner tests
-platform/services/pluginv2/gateway/gateway.go Client.CallLegacyAPI  # the plugin runner (branch 13) uses the client
-platform/services/pluginv2/gateway/gateway.go Client.Close  # the plugin runner (branch 13) uses the client
-platform/services/pluginv2/gateway/gateway.go Client.RelayPluginHTTP  # the plugin runner (branch 13) uses the client
-platform/services/pluginv2/gateway/gateway.go NewClient  # the plugin runner (branch 13) uses the client
 platform/services/pluginv2/gateway/gateway.go NewMode3V2GatewayGRPCServer  # gateway without a spawn token, for tests in several packages
-platform/services/pluginv2/gateway/gateway.go normalizeTarget  # the plugin runner (branch 13) uses the client
 platform/services/pluginv2/mtls/mtls.go GenerateInternalCA  # test CA for packages that need mTLS
 platform/services/pluginv2/mtls/mtls.go InternalCA.IssueLeafCert  # test CA for packages that need mTLS
 platform/services/pluginv2/mtls/mtls.go WriteCertDir  # test CA for packages that need mTLS
-platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.Call  # the plugin runner (branch 13) serves the bridge
-platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.enter  # the plugin runner (branch 13) serves the bridge
-platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.Implemented  # the plugin runner (branch 13) serves the bridge
-platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.leave  # the plugin runner (branch 13) serves the bridge
-platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.ServeHTTP  # the plugin runner (branch 13) serves the bridge
-platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.ServeMetrics  # the plugin runner (branch 13) serves the bridge
-platform/services/pluginv2/transport/bridge.go NewBridgeGRPCService  # the plugin runner (branch 13) serves the bridge
-platform/services/pluginv2/transport/upload.go bridgeGRPCServer.FileWillBeUploaded  # the plugin runner (branch 13) serves the bridge
-platform/services/pluginv2/transport/upload.go uploadReader.Read  # the plugin runner (branch 13) serves the bridge
+platform/services/pluginv2/runner/runner.go Runner.ProbeAddr  # tests listen on port 0 and read the address back
+platform/services/pluginv2/runner/runner.go Runner.TLSAddr  # tests listen on port 0 and read the address back

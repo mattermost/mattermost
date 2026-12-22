@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -19,6 +20,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -85,9 +87,7 @@ func (f *fakeCoreAPI) GetPluginConfig() map[string]any {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	out := make(map[string]any, len(f.pluginConfig))
-	for k, v := range f.pluginConfig {
-		out[k] = v
-	}
+	maps.Copy(out, f.pluginConfig)
 	return out
 }
 
@@ -393,12 +393,12 @@ func (h *v1TestHarness) newCoreClients(t *testing.T, r *runner.Runner) (plugin.H
 	hooks, _, closer := plugin.NewRPCClientHooks(bridgeClient.Call, nil, nil)
 	t.Cleanup(func() { _ = closer.Close() })
 
-	proxy := transport.NewPluginReverseProxy(
-		h.pluginSAN,
-		h.coreRel,
-		res,
+	proxy := transport.NewGRPCBridgeHTTPProxy(
+		bridgeClient,
 		func(auth string) bool { return strings.HasPrefix(auth, "Bearer session-") },
-		func(req *http.Request) string { return req.Header.Get("X-Test-Auth-User") },
+		func(req *http.Request) transport.AuditContext {
+			return transport.AuditContext{UserID: req.Header.Get("X-Test-Auth-User")}
+		},
 	)
 	return hooks, proxy
 }
@@ -418,7 +418,7 @@ func copyTree(t *testing.T, srcDir, dstDir string) {
 		if rel == "." {
 			return os.MkdirAll(dstDir, 0755)
 		}
-		top := strings.Split(rel, string(os.PathSeparator))[0]
+		top, _, _ := strings.Cut(rel, string(os.PathSeparator))
 		if top == ".git" || top == "webapp" || top == "dist" {
 			if info.IsDir() {
 				return filepath.SkipDir
@@ -430,9 +430,9 @@ func copyTree(t *testing.T, srcDir, dstDir string) {
 			return os.MkdirAll(target, info.Mode()|0700)
 		}
 		if info.Mode()&os.ModeSymlink != 0 {
-			linkTarget, err := os.Readlink(path)
-			if err != nil {
-				return err
+			linkTarget, linkErr := os.Readlink(path)
+			if linkErr != nil {
+				return linkErr
 			}
 			return os.Symlink(linkTarget, target)
 		}
@@ -445,15 +445,21 @@ func copyTree(t *testing.T, srcDir, dstDir string) {
 	require.NoError(t, err)
 }
 
+// v1PluginRepo returns a checkout of a real v1 plugin under MM_PLUGIN_V2_TEST_REPOS_DIR.
+func v1PluginRepo(t *testing.T, name string) string {
+	t.Helper()
+	dir := os.Getenv("MM_PLUGIN_V2_TEST_REPOS_DIR")
+	if dir == "" {
+		t.Skip("set MM_PLUGIN_V2_TEST_REPOS_DIR to a directory with checkouts of the v1 plugins")
+	}
+	return filepath.Join(dir, name)
+}
+
 // buildUnmodifiedV1PluginBundle builds an unmodified Mattermost v1 plugin repo inside a
 // temporary workspace and outputs a read-only PLUGIN_BUNDLE_DIR containing plugin.json,
 // assets/, and server/dist/plugin-<goos>-<goarch>.
 func buildUnmodifiedV1PluginBundle(t *testing.T, repoPath, pluginID string, nestedLayout bool) string {
 	t.Helper()
-	if _, err := os.Stat(filepath.Join(repoPath, "plugin.json")); err != nil {
-		t.Skipf("unmodified plugin repo %s not present: %v", repoPath, err)
-	}
-
 	buildWork := t.TempDir()
 	copyTree(t, repoPath, buildWork)
 	require.NoError(t, os.MkdirAll(filepath.Join(buildWork, "webapp", "src"), 0755))
@@ -512,8 +518,8 @@ func makeReadOnlyTree(t *testing.T, root string) {
 			_ = os.Chmod(d, 0755)
 		}
 	})
-	for i := len(dirs) - 1; i >= 0; i-- {
-		require.NoError(t, os.Chmod(dirs[i], 0555))
+	for _, dir := range slices.Backward(dirs) {
+		require.NoError(t, os.Chmod(dir, 0555))
 	}
 }
 
@@ -535,7 +541,7 @@ func httpGetStatus(t *testing.T, url string) int {
 }
 
 func TestV1Supervisor_UnmodifiedWranglerEndToEnd(t *testing.T) {
-	const repoPath = "/agent/repos/mattermost-plugin-wrangler"
+	repoPath := v1PluginRepo(t, "mattermost-plugin-wrangler")
 	bundleDir := buildUnmodifiedV1PluginBundle(t, repoPath, "com.mattermost.wrangler", false)
 
 	coreAPI := newFakeCoreAPI("https://mm.example.test", map[string]any{
@@ -632,7 +638,7 @@ func TestV1Supervisor_UnmodifiedWranglerEndToEnd(t *testing.T) {
 }
 
 func TestV1Supervisor_UnmodifiedZoomEndToEnd(t *testing.T) {
-	const repoPath = "/agent/repos/mattermost-plugin-zoom"
+	repoPath := v1PluginRepo(t, "mattermost-plugin-zoom")
 	// Use standard Mattermost nested tarball layout (<PLUGIN_BUNDLE_DIR>/zoom/plugin.json).
 	bundleDir := buildUnmodifiedV1PluginBundle(t, repoPath, "zoom", true)
 

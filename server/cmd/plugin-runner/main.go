@@ -15,6 +15,7 @@ import (
 
 	_ "github.com/lib/pq"
 
+	sdkcontract "github.com/mattermost/mattermost/server/public/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/loader"
@@ -58,7 +59,7 @@ func main() {
 
 	legacySharedOptIn := strings.EqualFold(strings.TrimSpace(os.Getenv("MM_PLUGIN_LEGACY_SHARED_DB_OPT_IN")), "true")
 	dsnFile := strings.TrimSpace(os.Getenv("MM_PLUGIN_DB_DSN_FILE"))
-	dbTier := strings.TrimSpace(os.Getenv("MM_PLUGIN_DB_TIER"))
+	databaseAccess := strings.TrimSpace(os.Getenv(sdkcontract.EnvDBAccess))
 
 	reloader, err := mtls.NewCertReloader(tlsDir)
 	if err != nil {
@@ -81,7 +82,7 @@ func main() {
 		GatewayClient:     gwClient,
 		LegacySharedOptIn: legacySharedOptIn,
 		DSNFile:           dsnFile,
-		DBTier:            dbTier,
+		DatabaseAccess:    databaseAccess,
 		Logger:            logger,
 	})
 	if err != nil {

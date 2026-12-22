@@ -42,9 +42,9 @@ type V1SupervisorConfig struct {
 	// opened via sdk.OpenStableDB inside plugin-runner and never exposed to the v1 child.
 	DSNFile string
 
-	// DBTier selects the Mode 2 DB tier ("own_tables", "dedicated", or "privileged"), driven strictly from CR/env (MM_PLUGIN_DB_TIER).
-	// When empty, defaults to DBTierNone (fail closed if a DSN file is present).
-	DBTier string
+	// DatabaseAccess (MM_PLUGIN_DB_ACCESS) is empty for no database access, or all_tables.
+	// It must match whether DSNFile is set.
+	DatabaseAccess string
 
 	// SQLDriverName overrides the database/sql driver name (defaults to "postgres").
 	SQLDriverName string
@@ -103,15 +103,12 @@ func NewV1Supervisor(cfg V1SupervisorConfig) (*V1Supervisor, error) {
 	}
 
 	var dbDriver *StableDBDriver
-	if strings.TrimSpace(cfg.DSNFile) != "" {
-		tier := strings.TrimSpace(cfg.DBTier)
-		if tier == "" {
-			tier = DBTierNone
-		}
-		if strings.EqualFold(tier, DBTierNone) {
-			return nil, fmt.Errorf("v1supervisor: plugin %q has DB tier %q but received a DSN file", bundleInfo.Manifest.Id, DBTierNone)
-		}
-		dbDriver, err = NewStableDBDriverFromFile(cfg.SQLDriverName, cfg.DSNFile, tier)
+	dsnFile := strings.TrimSpace(cfg.DSNFile)
+	if err = checkDatabaseAccess(strings.TrimSpace(cfg.DatabaseAccess), dsnFile); err != nil {
+		return nil, fmt.Errorf("v1supervisor: plugin %q: %w", bundleInfo.Manifest.Id, err)
+	}
+	if dsnFile != "" {
+		dbDriver, err = NewStableDBDriverFromFile(cfg.SQLDriverName, dsnFile)
 		if err != nil {
 			return nil, fmt.Errorf("v1supervisor: init DB driver for %q: %w", bundleInfo.Manifest.Id, err)
 		}

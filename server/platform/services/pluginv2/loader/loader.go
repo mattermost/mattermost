@@ -18,6 +18,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -235,7 +236,7 @@ func SafeExtractTarGz(r io.Reader, destDir string, maxUncompressedBytes int64, m
 	if err != nil {
 		return fmt.Errorf("resolve dest dir: %w", err)
 	}
-	if err := os.MkdirAll(absDest, 0750); err != nil {
+	if err = os.MkdirAll(absDest, 0750); err != nil {
 		return fmt.Errorf("create dest dir: %w", err)
 	}
 
@@ -365,7 +366,7 @@ func ResolveEntrypoint(bundleDir, entrypoint string) (string, error) {
 	if err != nil || skip {
 		return "", fmt.Errorf("%w: invalid entrypoint %q", ErrPathTraversal, entrypoint)
 	}
-	if err := ensureNoSymlinkParents(absDest, filepath.Dir(target)); err != nil {
+	if err = ensureNoSymlinkParents(absDest, filepath.Dir(target)); err != nil {
 		return "", err
 	}
 	info, err := os.Lstat(target)
@@ -393,10 +394,8 @@ func safeJoin(absDest, name string) (string, bool, error) {
 		return "", false, fmt.Errorf("%w: invalid path %q", ErrPathTraversal, name)
 	}
 	normalized := strings.ReplaceAll(name, "\\", "/")
-	for _, seg := range strings.Split(normalized, "/") {
-		if seg == ".." {
-			return "", false, fmt.Errorf("%w: path traversal segment in %q", ErrPathTraversal, name)
-		}
+	if slices.Contains(strings.Split(normalized, "/"), "..") {
+		return "", false, fmt.Errorf("%w: path traversal segment in %q", ErrPathTraversal, name)
 	}
 	cleaned := filepath.Clean(normalized)
 	if cleaned == "." {
@@ -429,7 +428,7 @@ func ensureNoSymlinkParents(absDest, dir string) error {
 		return nil
 	}
 	cur := absDest
-	for _, part := range strings.Split(rel, string(os.PathSeparator)) {
+	for part := range strings.SplitSeq(rel, string(os.PathSeparator)) {
 		if part == "" || part == "." {
 			continue
 		}

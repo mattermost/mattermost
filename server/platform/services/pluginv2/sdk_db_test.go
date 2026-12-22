@@ -19,20 +19,36 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/dbprov"
 )
 
+const adminPGDSN = "postgres://mmuser:mostest_password@127.0.0.1:5432/mattermost_test?sslmode=disable"
+
+// openAdminPG holds the lock that dbprov's tests also take, because the gatekeeper creates roles
+// that all databases on the server share.
+func openAdminPG(t *testing.T) *sql.DB {
+	t.Helper()
+	db, err := sql.Open("postgres", adminPGDSN)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	if err = db.Ping(); err != nil {
+		t.Skipf("local Docker PG 16 not reachable: %v", err)
+	}
+	lock, err := db.Conn(context.Background())
+	require.NoError(t, err)
+	_, err = lock.ExecContext(context.Background(), `SELECT pg_advisory_lock(hashtext('mm_provision_tests'))`)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = lock.ExecContext(context.Background(), `SELECT pg_advisory_unlock_all()`)
+		_ = lock.Close()
+	})
+	return db
+}
+
 // TestStableDBDedupeAndPoolDrainUnderTightConnLimit verifies that rapid repeated fsnotify
 // events with unchanged DSN content do not open new pools, and rapid paired-role rotations
 // drain/close previous pools so tight role conn_limit never hits SQLSTATE 53300.
 func TestStableDBDedupeAndPoolDrainUnderTightConnLimit(t *testing.T) {
-	adminDSN := "postgres://mmuser:mostest_password@127.0.0.1:5432/mattermost_test?sslmode=disable"
-	adminDB, err := sql.Open("postgres", adminDSN)
-	require.NoError(t, err)
-	defer adminDB.Close()
-	if err := adminDB.Ping(); err != nil {
-		t.Skipf("local Docker PG 16 not reachable: %v", err)
-	}
-
+	adminDB := openAdminPG(t)
 	ctx := context.Background()
-	_, err = adminDB.ExecContext(ctx, dbprov.ProductionMMProvisionSQL)
+	_, err := adminDB.ExecContext(ctx, dbprov.ProductionMMProvisionSQL)
 	require.NoError(t, err)
 	_, err = adminDB.ExecContext(ctx, `GRANT mm_provision_callers TO mmuser`)
 	require.NoError(t, err)
@@ -64,7 +80,7 @@ func TestStableDBDedupeAndPoolDrainUnderTightConnLimit(t *testing.T) {
 	require.Equal(t, 4, sdb.Primary().Stats().MaxOpenConnections)
 
 	// 1. Fire 25 rapid fsnotify events (identical rewrites, chmods, sibling temp files) -> 0 new reloads.
-	for i := 0; i < 25; i++ {
+	for i := range 25 {
 		require.NoError(t, sdk.WriteDSNFile0600(dsnFile, dsnA))
 		require.NoError(t, os.Chmod(dsnFile, 0600))
 		noise := filepath.Join(dir, fmt.Sprintf("noise-%d.tmp", i))
@@ -76,7 +92,7 @@ func TestStableDBDedupeAndPoolDrainUnderTightConnLimit(t *testing.T) {
 	require.Equal(t, int64(1), sdb.ReloadCount(), "identical DSN fsnotify events must be deduplicated")
 
 	// 2. Perform 16 rapid consecutive rotations (4x tightConnLimit) and verify zero 53300 errors.
-	for i := 0; i < 16; i++ {
+	for i := range 16 {
 		targetDSN, expectedUser := dsnB, loginB
 		if i%2 == 1 {
 			targetDSN, expectedUser = dsnA, loginA
@@ -98,13 +114,13 @@ func TestStableDBDedupeAndPoolDrainUnderTightConnLimit(t *testing.T) {
 		default:
 		}
 	})
-	badDSN := "postgres://" + loginA + ":wrong_password@127.0.0.1:5432/mattermost_test?sslmode=disable"
+	badDSN := "postgres://mm_no_such_role:x@127.0.0.1:5432/mattermost_test?sslmode=disable"
 	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, badDSN))
 	select {
 	case gotErr := <-errCh:
 		require.Error(t, gotErr)
 	case <-time.After(2 * time.Second):
-		t.Fatal("expected reload error callback on invalid DSN")
+		require.Fail(t, "expected reload error callback on invalid DSN")
 	}
 	require.Error(t, sdb.LastReloadError())
 

@@ -9,7 +9,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -127,14 +127,7 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 	require.Equal(t, int64(1), onInstallRuns.Load(), "OnInstall must run exactly once across 3 HA nodes")
 
 	// Mode 3 DSN hot reload works without restart.
-	adminDSN := "postgres://mmuser:mostest_password@127.0.0.1:5432/mattermost_test?sslmode=disable"
-	adminDB, err := sql.Open("postgres", adminDSN)
-	require.NoError(t, err)
-	defer adminDB.Close()
-	if err := adminDB.Ping(); err != nil {
-		t.Skipf("local Docker PG 16 not reachable: %v", err)
-	}
-
+	adminDB := openAdminPG(t)
 	ctx := context.Background()
 	_, err = adminDB.ExecContext(ctx, dbprov.ProductionMMProvisionSQL)
 	require.NoError(t, err)
@@ -165,11 +158,11 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 	// Pre-DDL owner assertion passes, schema-salted Lock + SET LOCAL inside Session pass.
 	require.NoError(t, sdb.AssertOwnerBeforeDDL(ctx, owner))
 	require.NoError(t, sdb.Session(ctx, func(tx *sql.Tx) error {
-		if err := sdb.Lock(ctx, tx, "migration_lock"); err != nil {
-			return err
+		if lockErr := sdb.Lock(ctx, tx, "migration_lock"); lockErr != nil {
+			return lockErr
 		}
-		_, err := tx.ExecContext(ctx, `SET LOCAL statement_timeout = 0`)
-		return err
+		_, execErr := tx.ExecContext(ctx, `SET LOCAL statement_timeout = 0`)
+		return execErr
 	}))
 
 	// Verify session_user is loginA, then hot-reload DSN file to loginB WITHOUT restarting!
@@ -184,7 +177,7 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 
 	// A shared-role plugin boots cleanly.
 	sharedDSNFile := filepath.Join(t.TempDir(), "shared.dsn")
-	require.NoError(t, sdk.WriteDSNFile0600(sharedDSNFile, adminDSN))
+	require.NoError(t, sdk.WriteDSNFile0600(sharedDSNFile, adminPGDSN))
 	sharedDB, err := sdk.OpenStableDB("postgres", sharedDSNFile, "shared")
 	require.NoError(t, err)
 	defer func() { _ = sharedDB.Close() }()
@@ -207,7 +200,7 @@ func BenchmarkGC5_Mode3UDSHookLatency(b *testing.B) {
 
 	durs := make([]time.Duration, 0, b.N)
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		t0 := time.Now()
 		if _, callErr := cli.Call(context.Background(), "MessageWillBePosted", payload); callErr != nil {
 			b.Fatal(callErr)
@@ -215,7 +208,7 @@ func BenchmarkGC5_Mode3UDSHookLatency(b *testing.B) {
 		durs = append(durs, time.Since(t0))
 	}
 	b.StopTimer()
-	sort.Slice(durs, func(i, j int) bool { return durs[i] < durs[j] })
+	slices.Sort(durs)
 	b.ReportMetric(float64(durs[len(durs)/2].Nanoseconds())/1000.0, "p50_us")
 	b.ReportMetric(float64(durs[int(float64(len(durs)-1)*0.95)].Nanoseconds())/1000.0, "p95_us")
 	b.ReportMetric(float64(durs[int(float64(len(durs)-1)*0.99)].Nanoseconds())/1000.0, "p99_us")
@@ -224,10 +217,10 @@ func BenchmarkGC5_Mode3UDSHookLatency(b *testing.B) {
 // BenchmarkGC5_IncrWithTTLPostgresFallback records IncrWithTTL throughput and hot-key contention
 // on the live Docker PG 16 UNLOGGED counter table.
 func BenchmarkGC5_IncrWithTTLPostgresFallback(b *testing.B) {
-	db, err := sql.Open("postgres", "postgres://mmuser:mostest_password@127.0.0.1:5432/mattermost_test?sslmode=disable")
+	db, err := sql.Open("postgres", adminPGDSN)
 	require.NoError(b, err)
 	defer db.Close()
-	if err := db.Ping(); err != nil {
+	if err = db.Ping(); err != nil {
 		b.Skipf("local Docker PG 16 not reachable: %v", err)
 	}
 	migSQL, err := os.ReadFile(filepath.Join("..", "..", "..", "channels", "db", "migrations", "postgres", "000253_create_plugin_cache_counters.up.sql"))

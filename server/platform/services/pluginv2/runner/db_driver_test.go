@@ -109,10 +109,9 @@ func TestStableDBDriver_LifecycleAndHotReload(t *testing.T) {
 	dsnFile := filepath.Join(t.TempDir(), "primary.dsn")
 	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, "dsn-slot-a"))
 
-	drv, err := runner.NewStableDBDriverFromFile(stubSQLDriver, dsnFile, runner.DBTierDedicated)
+	drv, err := runner.NewStableDBDriverFromFile(stubSQLDriver, dsnFile)
 	require.NoError(t, err)
 	defer func() { _ = drv.Close() }()
-	require.Equal(t, runner.DBTierDedicated, drv.Tier())
 
 	connID, err := drv.ConnWithPluginID(true, "com.mattermost.weave")
 	require.NoError(t, err)
@@ -301,11 +300,11 @@ func TestV1Supervisor_DBDriverAndNilGuardEndToEnd(t *testing.T) {
 
 		h := newV1TestHarness(t, pluginID, newFakeCoreAPI("https://mm.example.test", map[string]any{}))
 		sup, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{
-			BundleDir:     bundleDir,
-			GatewayClient: h.gwClient,
-			DSNFile:       dsnFile,
-			DBTier:        runner.DBTierOwnTables,
-			SQLDriverName: stubSQLDriver,
+			BundleDir:      bundleDir,
+			GatewayClient:  h.gwClient,
+			DSNFile:        dsnFile,
+			DatabaseAccess: "all_tables",
+			SQLDriverName:  stubSQLDriver,
 		})
 		require.NoError(t, err)
 		require.NoError(t, sup.OnActivate(context.Background()))
@@ -329,26 +328,6 @@ func TestFindServerModuleDir(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestNewStableDBDriverFromFile_DBTiers(t *testing.T) {
-	registerStubSQLDriver()
-
-	dsnFile := filepath.Join(t.TempDir(), "primary.dsn")
-	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, "dsn-own-tables"))
-
-	t.Run("AcceptsOwnTablesTier", func(t *testing.T) {
-		drv, err := runner.NewStableDBDriverFromFile(stubSQLDriver, dsnFile, runner.DBTierOwnTables)
-		require.NoError(t, err)
-		defer func() { _ = drv.Close() }()
-		require.Equal(t, runner.DBTierOwnTables, drv.Tier())
-	})
-
-	t.Run("RejectsNoneTier", func(t *testing.T) {
-		_, err := runner.NewStableDBDriverFromFile(stubSQLDriver, dsnFile, runner.DBTierNone)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "unsupported DB tier")
-	})
-}
-
 func writeDummyV1Bundle(t *testing.T, pluginID string) string {
 	t.Helper()
 	bundleDir := t.TempDir()
@@ -361,58 +340,43 @@ func writeDummyV1Bundle(t *testing.T, pluginID string) string {
 	return bundleDir
 }
 
-func TestV1Supervisor_DBTierHandlingWithDSNFile(t *testing.T) {
+func TestV1SupervisorDatabaseAccess(t *testing.T) {
 	registerStubSQLDriver()
-
 	dsnFile := filepath.Join(t.TempDir(), "primary.dsn")
 	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, "postgres://owner:secret@db:5432/mm"))
+	const pluginID = "com.example.v1"
+	bundleDir := writeDummyV1Bundle(t, pluginID)
+	h := newV1TestHarness(t, pluginID, newFakeCoreAPI("https://mm.example.test", map[string]any{}))
 
-	t.Run("ExplicitDBTierNoneFailsClosed", func(t *testing.T) {
-		pluginID := "com.mattermost.weave"
-		bundleDir := writeDummyV1Bundle(t, pluginID)
-		h := newV1TestHarness(t, pluginID, newFakeCoreAPI("https://mm.example.test", map[string]any{}))
-
-		_, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{
-			BundleDir:     bundleDir,
-			GatewayClient: h.gwClient,
-			DSNFile:       dsnFile,
-			DBTier:        runner.DBTierNone,
-			SQLDriverName: stubSQLDriver,
+	for name, tc := range map[string]struct {
+		access, dsnFile, wantErr string
+	}{
+		"no database":              {},
+		"all_tables":               {access: "all_tables", dsnFile: dsnFile},
+		"DSN file without access":  {dsnFile: dsnFile, wantErr: "MM_PLUGIN_DB_ACCESS is not"},
+		"all_tables without DSN":   {access: "all_tables", wantErr: "no DSN file is set"},
+		"own_tables":               {access: "own_tables", dsnFile: dsnFile, wantErr: "a v1 plugin cannot use own_tables"},
+		"own_tables without DSN":   {access: "own_tables", wantErr: "a v1 plugin cannot use own_tables"},
+		"removed value none":       {access: "none", wantErr: `unknown MM_PLUGIN_DB_ACCESS value "none"`},
+		"removed value dedicated":  {access: "dedicated", dsnFile: dsnFile, wantErr: "unknown MM_PLUGIN_DB_ACCESS value"},
+		"removed value privileged": {access: "privileged", dsnFile: dsnFile, wantErr: "unknown MM_PLUGIN_DB_ACCESS value"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			sup, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{
+				BundleDir:      bundleDir,
+				GatewayClient:  h.gwClient,
+				DSNFile:        tc.dsnFile,
+				DatabaseAccess: tc.access,
+				SQLDriverName:  stubSQLDriver,
+			})
+			if tc.wantErr != "" {
+				require.ErrorContains(t, err, tc.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			require.NoError(t, sup.Stop())
 		})
-		require.Error(t, err)
-		require.Contains(t, err.Error(), `DB tier "none"`)
-	})
-
-	t.Run("ImplicitDBTierNoneFailsClosed", func(t *testing.T) {
-		pluginID := "com.example.stateless"
-		bundleDir := writeDummyV1Bundle(t, pluginID)
-		h := newV1TestHarness(t, pluginID, newFakeCoreAPI("https://mm.example.test", map[string]any{}))
-
-		_, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{
-			BundleDir:     bundleDir,
-			GatewayClient: h.gwClient,
-			DSNFile:       dsnFile,
-			SQLDriverName: stubSQLDriver,
-		})
-		require.Error(t, err)
-		require.Contains(t, err.Error(), `DB tier "none"`)
-	})
-
-	t.Run("OwnTablesTierAccepted", func(t *testing.T) {
-		pluginID := "com.example.stateless"
-		bundleDir := writeDummyV1Bundle(t, pluginID)
-		h := newV1TestHarness(t, pluginID, newFakeCoreAPI("https://mm.example.test", map[string]any{}))
-
-		sup, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{
-			BundleDir:     bundleDir,
-			GatewayClient: h.gwClient,
-			DSNFile:       dsnFile,
-			DBTier:        runner.DBTierOwnTables,
-			SQLDriverName: stubSQLDriver,
-		})
-		require.NoError(t, err)
-		require.NoError(t, sup.Stop())
-	})
+	}
 }
 
 func TestStableDBDriver_PinnedConnSurvivesRotation(t *testing.T) {
@@ -421,7 +385,7 @@ func TestStableDBDriver_PinnedConnSurvivesRotation(t *testing.T) {
 	dsnFile := filepath.Join(t.TempDir(), "primary.dsn")
 	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, "dsn-slot-a"))
 
-	drv, err := runner.NewStableDBDriverFromFile(stubSQLDriver, dsnFile, runner.DBTierOwnTables)
+	drv, err := runner.NewStableDBDriverFromFile(stubSQLDriver, dsnFile)
 	require.NoError(t, err)
 	defer func() { _ = drv.Close() }()
 
@@ -488,7 +452,7 @@ func TestStableDBDriver_LivePG16RotationWithPinnedConnIDs(t *testing.T) {
 	dsnFile := filepath.Join(t.TempDir(), "primary.dsn")
 	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, dsnA))
 
-	drv, err := runner.NewStableDBDriverFromFile(model.DatabaseDriverPostgres, dsnFile, runner.DBTierOwnTables)
+	drv, err := runner.NewStableDBDriverFromFile(model.DatabaseDriverPostgres, dsnFile)
 	require.NoError(t, err)
 	defer func() { _ = drv.Close() }()
 
