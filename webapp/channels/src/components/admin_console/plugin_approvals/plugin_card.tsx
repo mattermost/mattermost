@@ -155,7 +155,7 @@ function StatusLine({plugin, installed}: {plugin: PluginV2ApprovalStatus; instal
                     {isNewerVersion(plugin.version, installed?.version) ? (
                         <FormattedMessage
                             id='admin.plugin_approvals.approved_not_installed.upgrade'
-                            defaultMessage='Install version {version} again to finish the upgrade.'
+                            defaultMessage='Install version {version} again to upgrade. It needs no new approval.'
                             values={{version: plugin.version}}
                         />
                     ) : (

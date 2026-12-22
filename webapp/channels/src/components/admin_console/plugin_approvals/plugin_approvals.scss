@@ -83,8 +83,13 @@
         gap: var(--spacing-m);
     }
 
+    &__version + &__version {
+        margin-top: var(--spacing-xs);
+    }
+
     &__versionHeader {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: var(--spacing-m);
@@ -169,6 +174,15 @@
         margin: 0;
         list-style: none;
     }
+}
+
+// Stays outside the scrolling list, so the admin always sees what the button waits for.
+.PluginApprovals__dialogConfirm {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: var(--spacing-l);
+    text-align: start;
 }
 
 .PluginApprovals__dialogFooter {

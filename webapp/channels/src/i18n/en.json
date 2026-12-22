@@ -13392,8 +13392,8 @@
     "description": "Shown for an approved plugin version that is older than the installed one. \"It\" is that version."
   },
   "admin.plugin_approvals.approved_not_installed.upgrade": {
-    "defaultMessage": "Install version {version} again to finish the upgrade.",
-    "description": "Shown for an approved upgrade that is not installed yet. {version} is the version number."
+    "defaultMessage": "Install version {version} again to upgrade. It needs no new approval.",
+    "description": "Shown for an approved plugin version that is not installed yet. {version} is the version number, for example 2.0.0."
   },
   "admin.plugin_approvals.approved_version": {
     "defaultMessage": "The approval was given for version {version}, which asked for the same permissions.",
