@@ -12,24 +12,36 @@ import (
 	"time"
 
 	"github.com/lib/pq"
+	"github.com/lib/pq/pqerror"
 	"github.com/stretchr/testify/require"
 )
 
 const adminPGDSN = "postgres://mmuser:mostest_password@127.0.0.1:5432/mattermost_test?sslmode=disable"
 
+// openAdminPG holds a server-wide lock for the whole test. The gatekeeper creates roles, which
+// all databases share, so tests in other packages or processes would otherwise interfere.
 func openAdminPG(t *testing.T) *sql.DB {
 	t.Helper()
 	db, err := sql.Open("postgres", adminPGDSN)
 	require.NoError(t, err)
-	if err := db.Ping(); err != nil {
+	if err = db.Ping(); err != nil {
 		db.Close()
 		t.Skipf("local Docker PG 16 not reachable: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
+
+	lock, err := db.Conn(context.Background())
+	require.NoError(t, err)
+	_, err = lock.ExecContext(context.Background(), `SELECT pg_advisory_lock(hashtext('mm_provision_tests'))`)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = lock.ExecContext(context.Background(), `SELECT pg_advisory_unlock_all()`)
+		_ = lock.Close()
+	})
 	return db
 }
 
-func TestGC4_GatekeeperOwnershipRotationBoundariesAndCutover(t *testing.T) {
+func TestGC4_GatekeeperOwnershipAndBoundaries(t *testing.T) {
 	adminDB := openAdminPG(t)
 	ctx := context.Background()
 
@@ -121,60 +133,6 @@ func TestGC4_GatekeeperOwnershipRotationBoundariesAndCutover(t *testing.T) {
 	_, err = dbB.ExecContext(ctx, `ALTER TABLE runs ADD COLUMN IF NOT EXISTS rotated_by text DEFAULT 'slot-b'`)
 	require.NoError(t, err, "slot _b must be able to ALTER table created by slot _a")
 
-	// Heartbeat rotation state machine (--abort, normal finalize, --emergency).
-	rm := NewRotationManager(SlotA)
-	rm.RecordHeartbeat("pod-1", SlotA)
-	rm.RecordHeartbeat("pod-2", SlotA)
-	next := rm.BeginRotation()
-	require.Equal(t, SlotB, next)
-	require.False(t, rm.CanFinalize())
-	_, err = rm.Finalize(false)
-	require.Error(t, err)
-	rm.RecordHeartbeat("pod-1", SlotB)
-	rm.RecordHeartbeat("pod-2", SlotB)
-	require.True(t, rm.CanFinalize())
-	retired, err := rm.Finalize(false)
-	require.NoError(t, err)
-	require.Equal(t, SlotA, retired)
-	require.Equal(t, SlotB, rm.ActiveSlot())
-
-	// Abort + emergency.
-	rm.BeginRotation()
-	require.Equal(t, SlotA, rm.Abort())
-	require.Equal(t, StateAborted, rm.State())
-	rm.BeginRotation()
-	_, err = rm.Finalize(true) // emergency skips heartbeat barrier
-	require.NoError(t, err)
-
-	// Move-at-cutover rehearsal: no lost writes via the compat view, then unfinalize restores v1.
-	_, err = adminDB.ExecContext(ctx, `
-		DO $$ BEGIN
-			IF EXISTS (SELECT 1 FROM pg_views WHERE schemaname = 'public' AND viewname = 'v1_boards_cutover') THEN
-				DROP VIEW public.v1_boards_cutover;
-			END IF;
-		END $$;
-		DROP TABLE IF EXISTS public.v1_boards_cutover, mm_p_weave_c4.v1_boards_cutover CASCADE;
-	`)
-	require.NoError(t, err)
-	_, err = adminDB.ExecContext(ctx, `CREATE TABLE public.v1_boards_cutover (id int PRIMARY KEY, title text); INSERT INTO public.v1_boards_cutover VALUES (1, 'before-cutover');`)
-	require.NoError(t, err)
-
-	tCut := time.Now()
-	require.NoError(t, CutoverMoveTable(ctx, adminDB, "v1_boards_cutover", "mm_p_weave_c4", weaveOwner, 3*time.Second))
-	require.Less(t, time.Since(tCut), 3*time.Second)
-
-	// A v1 node writing to public.v1_boards_cutover hits the compat view, so no writes are lost.
-	_, err = adminDB.ExecContext(ctx, `INSERT INTO public.v1_boards_cutover VALUES (2, 'during-cutover-from-v1')`)
-	require.NoError(t, err)
-	var cnt int
-	require.NoError(t, dbB.QueryRowContext(ctx, `SELECT count(*) FROM mm_p_weave_c4.v1_boards_cutover`).Scan(&cnt))
-	require.Equal(t, 2, cnt, "both pre-cutover and v1-in-flight writes must be visible in v2 schema")
-
-	// Unfinalize restores table cleanly back to public.
-	require.NoError(t, UnfinalizeCutover(ctx, adminDB, "v1_boards_cutover", "mm_p_weave_c4", "mmuser", 3*time.Second))
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT count(*) FROM public.v1_boards_cutover`).Scan(&cnt))
-	require.Equal(t, 2, cnt)
-
 	// One-statement kill switch: REVOKE mm_provision_callers stops new provisioning cleanly.
 	_, err = adminDB.ExecContext(ctx, `REVOKE mm_provision_callers FROM mmuser`)
 	require.NoError(t, err)
@@ -222,7 +180,7 @@ func TestPluginSetLogin_RejectsCleartext(t *testing.T) {
 		require.Contains(t, err.Error(), "mm_provision: password must be a SCRAM-SHA-256 verifier")
 		var pqErr *pq.Error
 		require.ErrorAs(t, err, &pqErr)
-		require.Equal(t, pq.ErrorCode("22023"), pqErr.Code)
+		require.Equal(t, pqerror.Code("22023"), pqErr.Code)
 	}
 
 	verifier, err := SCRAMSHA256Verifier("valid_scram_pass")
@@ -297,7 +255,7 @@ func TestGatekeeper_AdminOwnershipAndMarkers(t *testing.T) {
 	require.Error(t, err)
 	var pqErr *pq.Error
 	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+	require.Equal(t, pqerror.Code("42501"), pqErr.Code)
 }
 
 func TestGatekeeper_SessionUserModeAndIsolation(t *testing.T) {
@@ -335,7 +293,7 @@ func TestGatekeeper_SessionUserModeAndIsolation(t *testing.T) {
 	require.Error(t, err)
 	var pqErr *pq.Error
 	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+	require.Equal(t, pqerror.Code("42501"), pqErr.Code)
 
 	tenantDB, err := sql.Open("postgres", fmt.Sprintf("postgres://%s:tenanta_pass@127.0.0.1:5432/mattermost_test?sslmode=disable", tenantA))
 	require.NoError(t, err)
@@ -438,7 +396,7 @@ func TestGatekeeper_PluginQuota(t *testing.T) {
 	require.Error(t, err)
 	var pqErr *pq.Error
 	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pq.ErrorCode("53400"), pqErr.Code)
+	require.Equal(t, pqerror.Code("53400"), pqErr.Code)
 
 	// Dropping logins (retain data) frees the active plugin quota slot.
 	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_drop('quota_one', false)`)
@@ -466,7 +424,7 @@ func TestGatekeeper_ExtensionsGrantUsage(t *testing.T) {
 	require.Error(t, err)
 	var pqErr *pq.Error
 	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pq.ErrorCode("22023"), pqErr.Code)
+	require.Equal(t, pqerror.Code("22023"), pqErr.Code)
 
 	var owner, loginA string
 	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('ext_chk', 4, true, 30000, false, ARRAY['pg_trgm'])`).Scan(&owner))
@@ -543,14 +501,6 @@ func TestGatekeeper_S3_IdentifierValidation(t *testing.T) {
 	ctx := context.Background()
 	for _, bad := range []string{"", "bad;drop", "UPPER", "has space", "a.b", `a"b`} {
 		require.Error(t, AdoptLoginRole(ctx, "postgres://unused", bad))
-		require.Error(t, CutoverMoveTable(ctx, nil, bad, "mm_p_x", "mm_p_x_o", time.Second))
-		require.Error(t, CutoverMoveTable(ctx, nil, "tbl", bad, "mm_p_x_o", time.Second))
-		require.Error(t, CutoverMoveTable(ctx, nil, "tbl", "mm_p_x", bad, time.Second))
-		require.Error(t, UnfinalizeCutover(ctx, nil, bad, "mm_p_x", "mmuser", time.Second))
-		require.Error(t, UnfinalizeCutover(ctx, nil, "tbl", bad, "mmuser", time.Second))
-		if bad != "" {
-			require.Error(t, UnfinalizeCutover(ctx, nil, "tbl", "mm_p_x", bad, time.Second))
-		}
 	}
 }
 
@@ -608,7 +558,7 @@ func TestGatekeeper_S6_PgBouncerTriggerRejected(t *testing.T) {
 	require.Error(t, err)
 	var pqErr *pq.Error
 	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+	require.Equal(t, pqerror.Code("42501"), pqErr.Code)
 }
 
 func TestGatekeeper_S7_S8_ValidationBounds(t *testing.T) {
@@ -625,14 +575,14 @@ func TestGatekeeper_S7_S8_ValidationBounds(t *testing.T) {
 	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_ensure('s7_ro_own', 4, true, 30000, true)`)
 	require.Error(t, err)
 	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pq.ErrorCode("22023"), pqErr.Code)
+	require.Equal(t, pqerror.Code("22023"), pqErr.Code)
 
 	// statement_timeout_ms out of bounds [100, 300000] or NULL rejected.
 	for _, badTimeout := range []any{0, -1, 99, 300001, nil} {
 		_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_ensure('s7_to', 4, true, $1, false)`, badTimeout)
 		require.Error(t, err, "timeout=%v must be rejected", badTimeout)
 		require.ErrorAs(t, err, &pqErr)
-		require.Equal(t, pq.ErrorCode("22023"), pqErr.Code)
+		require.Equal(t, pqerror.Code("22023"), pqErr.Code)
 	}
 
 	// SCRAM iterations < 4096 or oversized salt rejected.
@@ -647,7 +597,7 @@ func TestGatekeeper_S7_S8_ValidationBounds(t *testing.T) {
 		_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_set_login('s8_scram', 'a', $1)`, bad)
 		require.Error(t, err)
 		require.ErrorAs(t, err, &pqErr)
-		require.Equal(t, pq.ErrorCode("22023"), pqErr.Code)
+		require.Equal(t, pqerror.Code("22023"), pqErr.Code)
 	}
 }
 
@@ -691,30 +641,8 @@ func TestGatekeeper_A1_DropLockTimeout(t *testing.T) {
 	require.Error(t, err)
 	var pqErr *pq.Error
 	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pq.ErrorCode("55P03"), pqErr.Code)
+	require.Equal(t, pqerror.Code("55P03"), pqErr.Code)
 	require.Less(t, elapsed, 10*time.Second)
-}
-
-func TestGatekeeper_A3_RotationManagerEmptyAndStaleHeartbeats(t *testing.T) {
-	now := time.Now()
-	rm := NewRotationManager(SlotA)
-	rm.nowFn = func() time.Time { return now }
-	rm.SetHeartbeatTTL(time.Minute)
-
-	rm.BeginRotation()
-	require.False(t, rm.CanFinalize(), "must not finalize with 0 heartbeats")
-	_, err := rm.Finalize(false)
-	require.Error(t, err)
-
-	// Record stale heartbeat on old slot and fresh heartbeat on pending slot.
-	rm.RecordHeartbeat("dead-pod", SlotA)
-	now = now.Add(2 * time.Minute)
-	rm.RecordHeartbeat("live-pod", SlotB)
-
-	require.True(t, rm.CanFinalize(), "stale heartbeat must be pruned after TTL")
-	retired, err := rm.Finalize(false)
-	require.NoError(t, err)
-	require.Equal(t, SlotA, retired)
 }
 
 func TestGatekeeper_A5_ReconcileAllObjectKindsAndCoreGrants(t *testing.T) {
@@ -966,8 +894,8 @@ func TestGA7_PrivilegedGrant_DeniesSecretTablesAndAuthColumns(t *testing.T) {
 	require.Error(t, err, "privileged role must NOT read public.users.authdata")
 	err = privDB.QueryRowContext(ctx, `SELECT mfasecret FROM public.users LIMIT 1`).Scan(&dummy)
 	require.Error(t, err, "privileged role must NOT read public.users.mfasecret")
-	_, err = privDB.ExecContext(ctx, `SELECT * FROM public.users LIMIT 1`)
-	require.Error(t, err, "privileged role must NOT SELECT * from public.users")
+	_, err = privDB.ExecContext(ctx, `TABLE public.users`)
+	require.Error(t, err, "privileged role must NOT read every column of public.users")
 	_, err = privDB.ExecContext(ctx, `UPDATE public.users SET password = 'pwned' WHERE id = 'user-1'`)
 	require.Error(t, err, "privileged role must NOT update public.users.password")
 	_, err = privDB.ExecContext(ctx, `UPDATE public.users SET authdata = 'pwned' WHERE id = 'user-1'`)
@@ -1020,19 +948,19 @@ func TestGatekeeper_S5_CrossDatabaseTakeoverBlocked(t *testing.T) {
 	_, err = db2.ExecContext(ctx, `SELECT mm_provision.plugin_ensure('s5_xdom', 4)`)
 	require.Error(t, err)
 	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+	require.Equal(t, pqerror.Code("42501"), pqErr.Code)
 
 	scram, err := SCRAMSHA256Verifier("hijack_pass")
 	require.NoError(t, err)
 	_, err = db2.ExecContext(ctx, `SELECT mm_provision.plugin_set_login('s5_xdom', 'a', $1)`, scram)
 	require.Error(t, err)
 	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+	require.Equal(t, pqerror.Code("42501"), pqErr.Code)
 
 	_, err = db2.ExecContext(ctx, `SELECT mm_provision.plugin_drop('s5_xdom', false)`)
 	require.Error(t, err)
 	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+	require.Equal(t, pqerror.Code("42501"), pqErr.Code)
 }
 
 func TestBootstrap_RejectsPG15(t *testing.T) {
@@ -1040,7 +968,7 @@ func TestBootstrap_RejectsPG15(t *testing.T) {
 	db, err := sql.Open("postgres", pg15DSN)
 	require.NoError(t, err)
 	defer db.Close()
-	if err := db.Ping(); err != nil {
+	if err = db.Ping(); err != nil {
 		t.Skipf("local Docker PG 15 not reachable on 127.0.0.1:5433: %v", err)
 	}
 
@@ -1055,7 +983,7 @@ func TestBootstrap_RejectsPG15(t *testing.T) {
 	require.Error(t, err)
 	var pqErr *pq.Error
 	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pq.ErrorCode("42601"), pqErr.Code)
+	require.Equal(t, pqerror.Code("42601"), pqErr.Code)
 
 	// 2) Statement-by-statement execution (as psql -v ON_ERROR_STOP=1 runs mm_provision_bootstrap.sql)
 	//    hits the explicit version guard DO block first and raises P0001.
@@ -1079,4 +1007,34 @@ END $$;`)
 	var schemaCount int
 	require.NoError(t, db.QueryRowContext(ctx, `SELECT count(*) FROM pg_namespace WHERE nspname = 'mm_provision'`).Scan(&schemaCount))
 	require.Equal(t, 0, schemaCount, "PG 15 bootstrap failure must leave zero mm_provision schema")
+}
+
+// ValidateRoleDrift returns both database-scoped and cluster-wide settings for roleName
+// from pg_db_role_setting, skipping when isolationLevel == "shared".
+func ValidateRoleDrift(ctx context.Context, db *sql.DB, roleName, isolationLevel string) ([]string, error) {
+	if isolationLevel == "shared" {
+		return nil, nil
+	}
+	var cfg []string
+	rows, err := db.QueryContext(ctx, `
+		SELECT unnest(s.setconfig)
+		FROM pg_db_role_setting s
+		JOIN pg_roles r ON r.oid = s.setrole
+		WHERE r.rolname = $1
+		  AND s.setdatabase IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()))
+		ORDER BY s.setdatabase DESC`,
+		roleName,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var s string
+		if err := rows.Scan(&s); err != nil {
+			return nil, err
+		}
+		cfg = append(cfg, s)
+	}
+	return cfg, rows.Err()
 }

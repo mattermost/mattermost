@@ -103,9 +103,9 @@ LANGUAGE plpgsql STABLE
 SET search_path = pg_catalog, pg_temp
 AS $$
 DECLARE
-    s mm_provision.settings;
+    s record;
 BEGIN
-    SELECT * INTO STRICT s FROM mm_provision.settings;
+    SELECT ns_mode, tenant_regex, fixed_ns, core_role INTO STRICT s FROM mm_provision.settings;
     IF s.ns_mode = 'session_user' THEN
         IF session_user !~ s.tenant_regex THEN
             RAISE EXCEPTION 'mm_provision: % is not a tenant role', session_user
@@ -246,7 +246,7 @@ SET createrole_self_grant = ''
 AS $$
 DECLARE
     c             record;
-    s             mm_provision.settings;
+    s             record;
     marker        text;
     marker_prefix text;
     owner         text;
@@ -266,7 +266,7 @@ BEGIN
 
     c := mm_provision._ctx(p_slug);
     PERFORM pg_advisory_xact_lock(hashtextextended('mm_provision:' || current_database() || ':' || c.ns, 0));
-    SELECT * INTO STRICT s FROM mm_provision.settings;
+    SELECT max_plugins, max_conn_limit, max_statement_timeout_ms INTO STRICT s FROM mm_provision.settings;
     marker := mm_provision._marker(c.ns, p_slug);
     marker_prefix := 'mattermost-plugin:v1:' || current_database() || ':' || c.ns || ':%';
     owner := c.base || '_o';
@@ -402,8 +402,8 @@ SET createrole_self_grant = ''
 AS $$
 DECLARE
     c      record;
-    s      mm_provision.settings;
-    cfg    mm_provision.plugin_configs;
+    s      record;
+    cfg    record;
     marker text;
     owner  text;
     login  text;
@@ -414,7 +414,7 @@ BEGIN
     END IF;
 
     c := mm_provision._ctx(p_slug);
-    SELECT * INTO STRICT s FROM mm_provision.settings;
+    SELECT max_conn_limit INTO STRICT s FROM mm_provision.settings;
     IF p_slot IS NULL OR p_slot NOT IN ('a', 'b') THEN
         RAISE EXCEPTION 'mm_provision: invalid slot' USING ERRCODE = 'invalid_parameter_value';
     END IF;
@@ -436,7 +436,7 @@ BEGIN
         EXECUTE format('ALTER ROLE %I LOGIN PASSWORD %L', login, p_scram_verifier);
     END IF;
 
-    SELECT * INTO cfg FROM mm_provision.plugin_configs WHERE base = c.base;
+    SELECT search_path_schemas, statement_timeout_ms, read_only INTO cfg FROM mm_provision.plugin_configs WHERE base = c.base;
     IF FOUND THEN
         PERFORM mm_provision._apply_role_config(login, cfg.search_path_schemas, cfg.statement_timeout_ms, cfg.read_only);
     END IF;
@@ -621,7 +621,7 @@ SET createrole_self_grant = ''
 AS $$
 DECLARE
     c      record;
-    s      mm_provision.settings;
+    s      record;
     marker text;
     owner  text;
     v_tbl  record;
@@ -632,7 +632,7 @@ BEGIN
             USING ERRCODE = 'insufficient_privilege';
     END IF;
 
-    SELECT * INTO STRICT s FROM mm_provision.settings;
+    SELECT ns_mode INTO STRICT s FROM mm_provision.settings;
     IF s.ns_mode <> 'fixed' THEN
         RAISE EXCEPTION 'mm_provision: privileged grants are forbidden in % mode', s.ns_mode
             USING ERRCODE = 'insufficient_privilege';
@@ -700,7 +700,7 @@ SET createrole_self_grant = ''
 AS $$
 DECLARE
     c      record;
-    s      mm_provision.settings;
+    s      record;
     marker text;
     owner  text;
 BEGIN
@@ -709,7 +709,7 @@ BEGIN
             USING ERRCODE = 'insufficient_privilege';
     END IF;
 
-    SELECT * INTO STRICT s FROM mm_provision.settings;
+    SELECT ns_mode INTO STRICT s FROM mm_provision.settings;
     IF s.ns_mode <> 'fixed' THEN
         RAISE EXCEPTION 'mm_provision: privileged grants are forbidden in % mode', s.ns_mode
             USING ERRCODE = 'insufficient_privilege';
