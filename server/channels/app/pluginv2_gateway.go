@@ -240,7 +240,11 @@ func (s *Server) PluginV2ConsentEvaluator() *contract.ConsentEvaluator {
 
 // EvaluatePluginV2Consent evaluates consent for a manifest on the given surface.
 func (s *Server) EvaluatePluginV2Consent(surface contract.InstallSurface, manifest *model.Manifest) contract.ConsentDecision {
-	mp := ManifestPermissionsFromModel(manifest)
+	return s.evaluatePluginV2Permissions(surface, pluginV2SnapshotFromManifest(manifest))
+}
+
+func (s *Server) evaluatePluginV2Permissions(surface contract.InstallSurface, snapshot contract.PermissionSnapshot) contract.ConsentDecision {
+	mp := snapshot.Permissions
 	if err := s.ensurePluginV2Services(); err != nil {
 		return contract.ConsentDecision{
 			Allowed:            false,
@@ -258,7 +262,7 @@ func (s *Server) EvaluatePluginV2Consent(surface contract.InstallSurface, manife
 			Reason:             "consent evaluator not initialized",
 		}
 	}
-	return eval.Evaluate(surface, mp)
+	return eval.EvaluateSnapshot(surface, snapshot)
 }
 
 // ApprovePluginV2Permissions records and persists an admin approval for a plugin's permissions_sha256.
@@ -288,16 +292,6 @@ func (s *Server) RevokePluginV2Permissions(pluginID, permissionsSHA256 string) e
 // EvaluatePluginV2Consent evaluates consent for a manifest on the given surface.
 func (a *App) EvaluatePluginV2Consent(surface contract.InstallSurface, manifest *model.Manifest) contract.ConsentDecision {
 	return a.Srv().EvaluatePluginV2Consent(surface, manifest)
-}
-
-// ApprovePluginV2Permissions records and persists an admin approval for a plugin's permissions_sha256.
-func (a *App) ApprovePluginV2Permissions(rec contract.ApprovalRecord) error {
-	return a.Srv().ApprovePluginV2Permissions(rec)
-}
-
-// RevokePluginV2Permissions revokes a persisted approval for pluginID (and optional permissions_sha256).
-func (a *App) RevokePluginV2Permissions(pluginID, permissionsSHA256 string) error {
-	return a.Srv().RevokePluginV2Permissions(pluginID, permissionsSHA256)
 }
 
 func (s *Server) PluginV2Registry() registry.PluginRegistry {
