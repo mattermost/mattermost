@@ -9,7 +9,7 @@ Synopsis
 ~~~~~~~~
 
 
-List the permissions each plugin asks for, their risk tier and whether an admin approved them.
+List the permissions each plugin asks for, the plugin author's reasons, the risk tier and whether an admin approved them.
 
 ::
 

@@ -16,9 +16,8 @@ import (
 
 func (s *MmctlUnitTestSuite) TestPluginApprovalsListCmd() {
 	approvals := []*model.PluginV2ApprovalStatus{
-		{PluginID: "com.example.a", ApprovalState: "auto_allowed", Allowed: true, RiskTier: "standard", PermissionsSHA256: "aa", Scopes: []string{"config:site"}},
-		{PluginID: "com.example.b", ApprovalState: "pending", RiskTier: "privileged", DatabaseAccess: "all_tables", PermissionsSHA256: "bb", Reason: "needs approval",
-			HookFailPolicies: map[string]string{"OnSAMLLogin": "fail_open", "ConfigurationWillBeSaved": "fail_closed"}},
+		{PluginID: "com.example.a", Version: "1.0.0", State: model.PluginV2ApprovalStateApproved, Allowed: true, RiskTier: "standard", PermissionsSHA256: "aa", ReviewDigest: "a1", Permissions: []*model.PluginV2Permission{{Key: "config:site", Tier: "standard"}}},
+		{PluginID: "com.example.b", Version: "2.0.0", State: model.PluginV2ApprovalStatePending, RiskTier: "privileged", PermissionsSHA256: "bb", ReviewDigest: "b1", BlockedReason: model.PluginV2BlockedPrivilegedDisabled, Permissions: []*model.PluginV2Permission{{Key: "database_access", Tier: "privileged", Values: []string{"all_tables"}, Justification: "Builds reports."}}},
 	}
 
 	s.Run("plain", func() {
@@ -26,8 +25,8 @@ func (s *MmctlUnitTestSuite) TestPluginApprovalsListCmd() {
 		s.client.EXPECT().GetPluginV2Approvals(context.TODO()).Return(approvals, &model.Response{}, nil).Times(1)
 		s.Require().NoError(pluginApprovalsListCmdF(s.client, newTestCmd(s.T(), PluginApprovalsListCmd), nil))
 		s.Require().Equal([]any{
-			"com.example.a: state=auto_allowed allowed=true tier=standard database_access=none hash=aa scopes=[config:site]",
-			`com.example.b: state=pending allowed=false tier=privileged database_access=all_tables hash=bb scopes=[] hook_fail_policies=[ConfigurationWillBeSaved=fail_closed,OnSAMLLogin=fail_open] reason="needs approval"`,
+			"com.example.a: version=1.0.0 state=approved allowed=true tier=standard hash=aa review_digest=a1\n  config:site: tier=standard",
+			"com.example.b: version=2.0.0 state=pending allowed=false tier=privileged hash=bb review_digest=b1 blocked_reason=privileged_disabled\n  database_access: tier=privileged values=[all_tables] reason=\"Builds reports.\"",
 		}, printer.GetLines())
 	})
 
@@ -40,22 +39,26 @@ func (s *MmctlUnitTestSuite) TestPluginApprovalsListCmd() {
 }
 
 func (s *MmctlUnitTestSuite) TestPluginApprovalsApproveCmd() {
-	s.Run("sends the reviewed hash and the acknowledgement", func() {
+	s.Run("sends what was reviewed and the confirmation", func() {
 		printer.Clean()
 		s.client.EXPECT().ApprovePluginV2Permissions(context.TODO(), "com.example.a", &model.PluginV2ApproveRequest{
-			PermissionsSHA256:      "aa",
-			PrivilegedAcknowledged: true,
+			PermissionsSHA256: "aa",
+			ReviewDigest:      "a1",
+			ConfirmPluginID:   "com.example.a",
 		}).Return(&model.PluginV2ApprovalStatus{PluginID: "com.example.a", PermissionsSHA256: "aa"}, &model.Response{}, nil).Times(1)
 
 		cmd := newTestCmd(s.T(), PluginApprovalsApproveCmd)
 		s.Require().NoError(cmd.Flags().Set("hash", "aa"))
-		s.Require().NoError(cmd.Flags().Set("acknowledge-privileged", "true"))
+		s.Require().NoError(cmd.Flags().Set("review-digest", "a1"))
+		s.Require().NoError(cmd.Flags().Set("confirm-plugin-id", "com.example.a"))
 		s.Require().NoError(pluginApprovalsApproveCmdF(s.client, cmd, []string{"com.example.a"}))
 		s.Require().Equal([]any{"Approved permissions aa for plugin: com.example.a"}, printer.GetLines())
 	})
 
-	s.Run("refuses an empty hash", func() {
+	s.Run("refuses an empty hash or digest", func() {
 		cmd := newTestCmd(s.T(), PluginApprovalsApproveCmd)
+		s.Require().Error(pluginApprovalsApproveCmdF(s.client, cmd, []string{"com.example.a"}))
+		s.Require().NoError(cmd.Flags().Set("hash", "aa"))
 		s.Require().Error(pluginApprovalsApproveCmdF(s.client, cmd, []string{"com.example.a"}))
 	})
 }
