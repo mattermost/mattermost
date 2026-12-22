@@ -5,6 +5,7 @@ package authprovider
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -27,10 +28,13 @@ func TestValidID(t *testing.T) {
 		"7xk3m9q2c1f8hdpw4z6tyrb5ne": true,
 		"":                           false,
 		"_saml":                      false,
+		"contract_a":                 false,
+		"intune":                     false,
 		"SAML":                       false,
 		"saml provider":              false,
 		"saml-2":                     false,
-		string(make([]byte, 65)):     false,
+		strings.Repeat("a", 32):      true,
+		strings.Repeat("a", 33):      false,
 	} {
 		assert.Equal(t, want, ValidID(id), id)
 	}

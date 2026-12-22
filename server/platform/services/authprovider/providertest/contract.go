@@ -55,8 +55,8 @@ func RunContractSuite(t *testing.T, h Harness) {
 	}
 
 	t.Run("ID hygiene", func(t *testing.T) {
-		p := newProvider(t, "contract_a", clockwork.NewFakeClockAt(Epoch))
-		assert.Equal(t, "contract_a", p.ID())
+		p := newProvider(t, "contracta", clockwork.NewFakeClockAt(Epoch))
+		assert.Equal(t, "contracta", p.ID())
 		assert.True(t, authprovider.ValidID(p.ID()))
 		assert.NotEmpty(t, p.Type())
 		assert.NoError(t, p.Validate())
@@ -70,7 +70,7 @@ func RunContractSuite(t *testing.T, h Harness) {
 
 	t.Run("normalized result", func(t *testing.T) {
 		clock := clockwork.NewFakeClockAt(Epoch)
-		p := newProvider(t, "contract_a", clock)
+		p := newProvider(t, "contracta", clock)
 		clock.Advance(time.Minute)
 		res, err := h.SignIn(context.Background(), p, h.ValidInput(p))
 		require.NoError(t, err)
@@ -80,7 +80,7 @@ func RunContractSuite(t *testing.T, h Harness) {
 	})
 
 	t.Run("fails closed", func(t *testing.T) {
-		p := newProvider(t, "contract_a", clockwork.NewFakeClockAt(Epoch))
+		p := newProvider(t, "contracta", clockwork.NewFakeClockAt(Epoch))
 		for name, input := range h.InvalidInputs(p) {
 			t.Run(name, func(t *testing.T) {
 				res, err := h.SignIn(context.Background(), p, input)
@@ -99,11 +99,11 @@ func RunContractSuite(t *testing.T, h Harness) {
 	})
 
 	t.Run("settings are not shared after building", func(t *testing.T) {
-		settings := h.Settings("contract_a")
+		settings := h.Settings("contracta")
 		p, err := h.New(settings, clockwork.NewFakeClockAt(Epoch))
 		require.NoError(t, err)
 		h.Mutate(settings)
-		assert.Equal(t, "contract_a", p.ID())
+		assert.Equal(t, "contracta", p.ID())
 		res, err := h.SignIn(context.Background(), p, h.ValidInput(p))
 		require.NoError(t, err)
 		assert.NoError(t, res.Check(p))
@@ -111,8 +111,8 @@ func RunContractSuite(t *testing.T, h Harness) {
 
 	t.Run("instances of one type share no state", func(t *testing.T) {
 		clock := clockwork.NewFakeClockAt(Epoch)
-		a := newProvider(t, "contract_a", clock)
-		b := newProvider(t, "contract_b", clock)
+		a := newProvider(t, "contracta", clock)
+		b := newProvider(t, "contractb", clock)
 
 		res, err := h.SignIn(context.Background(), b, h.ValidInput(a))
 		assert.Error(t, err, "an answer for one instance is refused by another")
@@ -133,7 +133,7 @@ func RunContractSuite(t *testing.T, h Harness) {
 	})
 
 	t.Run("connection test and certificates", func(t *testing.T) {
-		p := newProvider(t, "contract_a", clockwork.NewFakeClockAt(Epoch))
+		p := newProvider(t, "contracta", clockwork.NewFakeClockAt(Epoch))
 		assert.NoError(t, p.TestConnection(context.Background()))
 
 		ctx, cancel := context.WithCancel(context.Background())

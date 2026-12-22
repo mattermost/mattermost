@@ -17963,6 +17963,46 @@
     "description": "Generic fallback returned to API clients when an unexpected internal error (one without a more specific error) reaches the API; shown as the error message, so keep it short and user-facing."
   },
   {
+    "id": "model.auth_provider.is_valid.built_in.app_error",
+    "translation": "Only a built-in provider can have a built-in provider ID, and it must have the matching type.",
+    "description": "Validation error for a sign-in provider whose built-in flag, ID and type do not belong together."
+  },
+  {
+    "id": "model.auth_provider.is_valid.email_domains.app_error",
+    "translation": "Each email domain must be a valid lowercase domain name, listed once.",
+    "description": "Validation error for the email domains of a sign-in provider, such as example.com."
+  },
+  {
+    "id": "model.auth_provider.is_valid.id.app_error",
+    "translation": "Invalid sign-in provider ID.",
+    "description": "Validation error for the ID of a sign-in provider, such as SAML or OpenID Connect."
+  },
+  {
+    "id": "model.auth_provider.is_valid.protected_secrets.app_error",
+    "translation": "The secrets of a sign-in provider must be encrypted and kept apart from its other settings.",
+    "description": "Validation error for a sign-in provider whose secrets, such as a client secret, are not encrypted or are also among its plain settings."
+  },
+  {
+    "id": "model.auth_provider.is_valid.session_policy_id.app_error",
+    "translation": "Invalid session policy ID.",
+    "description": "Validation error for the session policy attached to a sign-in provider."
+  },
+  {
+    "id": "model.auth_provider.is_valid.settings.app_error",
+    "translation": "The settings of a sign-in provider must be a JSON object.",
+    "description": "Validation error for the settings of a sign-in provider. JSON object is a technical term."
+  },
+  {
+    "id": "model.auth_provider.is_valid.type.app_error",
+    "translation": "Unknown sign-in provider type.",
+    "description": "Validation error for the type of a sign-in provider, such as SAML or OpenID Connect."
+  },
+  {
+    "id": "model.auth_provider.is_valid.used_by.app_error",
+    "translation": "A sign-in provider must be used by users or guests.",
+    "description": "Validation error for who may sign in with a sign-in provider: users or guests."
+  },
+  {
     "id": "model.authentication_policy.is_valid.allowed_provider_ids.app_error",
     "translation": "Choose at least one allowed sign-in provider, each once.",
     "description": "Validation error for the allowed sign-in providers of an authentication policy: none, an unknown provider, or a repeated one."
