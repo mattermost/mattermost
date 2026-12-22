@@ -173,6 +173,11 @@ func TestD1RiskTierClassification(t *testing.T) {
 			want: TierPrivileged,
 		},
 		{
+			name: "FileWillBeUploaded hook is Elevated",
+			m:    ManifestPermissions{PluginID: "p1", Scopes: []string{"files:read"}, StaticHooks: []string{"FileWillBeUploaded"}},
+			want: TierElevated,
+		},
+		{
 			name: "all_tables is Privileged",
 			m:    ManifestPermissions{PluginID: "p1", DatabaseAccess: DatabaseAccessAllTables},
 			want: TierPrivileged,
