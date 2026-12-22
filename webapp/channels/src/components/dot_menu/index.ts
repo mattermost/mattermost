@@ -10,7 +10,6 @@ import type {Post} from '@mattermost/types/posts';
 
 import {savePreferences} from 'mattermost-redux/actions/preferences';
 import {setThreadFollow} from 'mattermost-redux/actions/threads';
-import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getLicense, getConfig, isPostAttributesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getPost} from 'mattermost-redux/selectors/entities/posts';
@@ -42,6 +41,7 @@ import {quoteTextFromPost} from 'actions/views/drafts';
 import {openModal, closeModal} from 'actions/views/modals';
 import {isBurnOnReadPost, isThisPostBurnOnReadPost, shouldDisplayConcealedPlaceholder} from 'selectors/burn_on_read_posts';
 import {canQuoteFromPost} from 'selectors/drafts';
+import {makeGetAbsoluteTeamURL} from 'selectors/urls';
 import {getIsMobileView} from 'selectors/views/browser';
 
 import {canEditPostAttributeValue, getCurrentUserSystemRoles, isChannelPropertyAdmin} from 'components/post_attributes/permissions';
@@ -53,7 +53,6 @@ import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 import * as PostUtils from 'utils/post_utils';
 import {matchUserMentionTriggersWithMessageMentions} from 'utils/post_utils';
 import {allAtMentions} from 'utils/text_formatting';
-import {getSiteURL} from 'utils/url';
 
 import type {GlobalState} from 'types/store';
 
@@ -67,11 +66,7 @@ type Props = {
 export function makeMapStateToProps() {
     const getThreadOrSynthetic = makeGetThreadOrSynthetic();
     const getPostAttributeFields = makeGetPostAttributeFields();
-    const getTeamUrl = createSelector(
-        'getTeamUrl',
-        (state: GlobalState, teamName: string | undefined) => teamName,
-        (teamName) => `${getSiteURL()}/${teamName}`,
-    );
+    const getTeamUrl = makeGetAbsoluteTeamURL();
 
     return function mapStateToProps(state: GlobalState, ownProps: Props) {
         const {post} = ownProps;

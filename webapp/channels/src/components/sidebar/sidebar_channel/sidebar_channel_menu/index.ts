@@ -8,7 +8,6 @@ import type {Channel} from '@mattermost/types/channels';
 
 import {favoriteChannel, unfavoriteChannel, readMultipleChannels} from 'mattermost-redux/actions/channels';
 import Permissions from 'mattermost-redux/constants/permissions';
-import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {isFavoriteChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getMyChannelMemberships, getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
@@ -18,8 +17,7 @@ import {isChannelMuted} from 'mattermost-redux/utils/channel_utils';
 import {unmuteChannel, muteChannel} from 'actions/channel_actions';
 import {markMostRecentPostInChannelAsUnread} from 'actions/post_actions';
 import {openModal} from 'actions/views/modals';
-
-import {getSiteURL} from 'utils/url';
+import {makeGetAbsoluteChannelURL} from 'selectors/urls';
 
 import type {GlobalState} from 'types/store';
 
@@ -34,11 +32,7 @@ export type OwnProps = {
 };
 
 export function makeMapStateToProps() {
-    const getChannelLink = createSelector(
-        'getChannelLink',
-        (state: GlobalState, channelLink: string) => channelLink,
-        (channelLink) => `${getSiteURL()}${channelLink}`,
-    );
+    const getChannelLink = makeGetAbsoluteChannelURL();
 
     return function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
         const member = getMyChannelMemberships(state)[ownProps.channel.id];
