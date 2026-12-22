@@ -391,6 +391,15 @@ func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPe
 // EvaluateSnapshot is Evaluate for a known plugin version. An approval that the system gives
 // itself then has the name, version and justifications in the history.
 func (e *ConsentEvaluator) EvaluateSnapshot(surface InstallSurface, snapshot PermissionSnapshot) ConsentDecision {
+	return e.evaluate(surface, snapshot, true)
+}
+
+// Preview returns the decision that Evaluate would give, without storing an approval or an audit event.
+func (e *ConsentEvaluator) Preview(candidate ManifestPermissions) ConsentDecision {
+	return e.evaluate("", PermissionSnapshot{Permissions: candidate}, false)
+}
+
+func (e *ConsentEvaluator) evaluate(surface InstallSurface, snapshot PermissionSnapshot, record bool) ConsentDecision {
 	candidate := snapshot.Permissions
 	tier := ClassifyRiskTier(candidate)
 	sha := candidate.PermissionsSHA256()
@@ -435,7 +444,7 @@ func (e *ConsentEvaluator) EvaluateSnapshot(surface InstallSurface, snapshot Per
 			unacknowledged = true
 			continue
 		}
-		if tier == TierPrivileged {
+		if tier == TierPrivileged && record {
 			e.emitPrivilegedAudit(PrivilegedAuditEvent{
 				EventType:         "privileged_install",
 				PluginID:          candidate.PluginID,
@@ -481,6 +490,9 @@ func (e *ConsentEvaluator) EvaluateSnapshot(surface InstallSurface, snapshot Per
 	// Standard tier is approved by the system and persisted, so every later evaluation
 	// (enable, RegisterReplica, AuthorizeRPC) takes the same-hash path above.
 	if tier == TierStandard {
+		if !record {
+			return ConsentDecision{Allowed: true, RequiredTier: tier, Reason: "standard_tier_auto_approved", ConfirmedIsolation: candidate.IsolationLevel}
+		}
 		if err := e.recordSystemApproval(snapshot, tier, ApprovalSourceAutomatic, ApproverAutoStandard, time.Time{}); err != nil {
 			return ConsentDecision{
 				Allowed:            false,
@@ -502,6 +514,9 @@ func (e *ConsentEvaluator) EvaluateSnapshot(surface InstallSurface, snapshot Per
 		prevSHA, prevTier := snap.active.PermissionsSHA256(), ClassifyRiskTier(snap.active)
 		for _, r := range recs {
 			if r.coversTier(prevSHA, prevTier, now) && (prevTier != TierPrivileged || r.PrivilegedAcknowledged) {
+				if !record {
+					return ConsentDecision{Allowed: true, RequiredTier: tier, Reason: "narrowed_within_active_approval", ConfirmedIsolation: candidate.IsolationLevel}
+				}
 				if err := e.recordSystemApproval(snapshot, tier, ApprovalSourceCovered, r.ApprovedBy, r.ExpiresAt); err != nil {
 					return ConsentDecision{
 						Allowed:            false,

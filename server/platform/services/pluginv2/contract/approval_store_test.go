@@ -235,3 +235,16 @@ func TestEvaluateNeverRevivesRevokedStandardApproval(t *testing.T) {
 		require.False(t, eval.EvaluateSnapshot(SurfaceSystemConsole, rec.Snapshot()).Allowed)
 	})
 }
+
+func TestPreviewStoresNothing(t *testing.T) {
+	forEachApprovalStore(t, func(t *testing.T, store ApprovalStore) {
+		ctx := context.Background()
+		eval := NewConsentEvaluator()
+		require.NoError(t, eval.SetStore(ctx, store))
+		require.True(t, eval.Preview(testApproval("1.0.0", "users:read").Permissions).Allowed)
+		require.False(t, eval.Preview(testApproval("1.0.0", "posts:read").Permissions).Allowed)
+		records, err := store.ListAllApprovals(ctx)
+		require.NoError(t, err)
+		require.Empty(t, records)
+	})
+}
