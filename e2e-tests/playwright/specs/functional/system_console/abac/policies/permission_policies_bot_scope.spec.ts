@@ -338,9 +338,19 @@ test.describe('Permission Policies - Bot accounts scope', () => {
             await expect(table).toBeVisible({timeout: 15_000});
             await expect(table.locator('.table-editor__row')).toHaveCount(1);
             await expect(page.locator('#attribute-selector-button-0')).toContainText(fieldName);
-            await expect(
-                table.locator('.table-editor__row').first().locator('.values-editor__simple-input'),
-            ).toHaveValue('Secret');
+            // The value cell is an inline input, or a dropdown when the row also offers the
+            // recipient's attributes to compare against, as it does in a permission policy.
+            const valueCell = table
+                .locator('.table-editor__row')
+                .first()
+                .locator('.values-editor__simple-input, [data-testid="valueSelectorMenuButton"]')
+                .first();
+            await expect(valueCell).toBeVisible();
+            if (await valueCell.evaluate((el) => el.tagName === 'INPUT')) {
+                await expect(valueCell).toHaveValue('Secret');
+            } else {
+                await expect(valueCell).toContainText('Secret');
+            }
 
             // * Verify simulation is available for a Bot accounts policy
             await expect(page.getByRole('button', {name: 'Simulate rules'})).toBeEnabled();
