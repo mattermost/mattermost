@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -561,14 +562,14 @@ func (fs SqlFileInfoStore) PermanentDeleteByUser(rctx request.CTX, userId string
 	return rowsAffected, nil
 }
 
-// searchFilesLimit caps the rows a database file search returns.
+// searchFilesLimit caps the rows a database file search returns. Like
+// searchPostsLimit, it stays fixed whatever perPage is, and pages are sliced from
+// the result (MM-53907).
 const searchFilesLimit = 100
 
+// Search runs the file search query for the newest searchFilesLimit matches and
+// returns the requested page of those; later pages repeat the same query.
 func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchParams, userId, teamId string, page, perPage int) (*model.FileInfoList, error) {
-	// Since we don't support paging for DB search, we just return nothing for later pages
-	if page > 0 {
-		return model.NewFileInfoList(), nil
-	}
 	if err := model.IsSearchParamsListValid(paramsList); err != nil {
 		return nil, err
 	}
@@ -733,11 +734,23 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 			list.Truncated = true
 			items = items[:searchFilesLimit]
 		}
-		for _, item := range items {
+		// Break CreateAt ties by Id so every request orders the same rows the same way
+		// and no file moves between pages. A search without a user can match a file
+		// once per channel member, so drop repeats too.
+		slices.SortStableFunc(items, func(a, b fileInfoWithChannelID) int {
+			return cmp.Or(cmp.Compare(b.CreateAt, a.CreateAt), strings.Compare(b.Id, a.Id))
+		})
+		items = slices.CompactFunc(items, func(a, b fileInfoWithChannelID) bool { return a.Id == b.Id })
+		start, end, hasNext := searchPageBounds(len(items), page, perPage)
+		list.HasNext = model.NewPointer(hasNext)
+		for _, item := range items[start:end] {
 			info := item.ToModel()
 			list.AddFileInfo(info)
 			list.AddOrder(info.Id)
 		}
+	}
+	if list.HasNext == nil {
+		list.HasNext = model.NewPointer(false)
 	}
 	list.MakeNonNil()
 	return list, nil

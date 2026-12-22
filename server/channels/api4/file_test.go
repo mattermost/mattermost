@@ -2611,35 +2611,26 @@ func TestSearchFilesInTeam(t *testing.T) {
 	require.False(t, *fileInfos.HasNext, "database search has no next page")
 	require.False(t, fileInfos.Truncated)
 
-	terms = "search"
-	page := 0
+	// Database search pages through the same results.
 	perPage := 2
-	searchParams = model.SearchParameter{
-		Terms:          &terms,
-		IsOrSearch:     &isOrSearch,
-		TimeZoneOffset: &timezoneOffset,
-		Page:           &page,
-		PerPage:        &perPage,
+	var paged []string
+	for page, wantHasNext := range []bool{true, false, false} {
+		searchParams = model.SearchParameter{
+			Terms:          &terms,
+			IsOrSearch:     &isOrSearch,
+			TimeZoneOffset: &timezoneOffset,
+			Page:           &page,
+			PerPage:        &perPage,
+		}
+		fileInfos2, _, searchErr := client.SearchFilesWithParams(context.Background(), th.BasicTeam.Id, &searchParams)
+		require.NoError(t, searchErr)
+		require.LessOrEqual(t, len(fileInfos2.Order), perPage, "page %d", page)
+		require.Len(t, fileInfos2.FileInfos, len(fileInfos2.Order), "page %d", page)
+		require.NotNil(t, fileInfos2.HasNext, "page %d", page)
+		require.Equal(t, wantHasNext, *fileInfos2.HasNext, "page %d", page)
+		paged = append(paged, fileInfos2.Order...)
 	}
-	fileInfos2, _, err := client.SearchFilesWithParams(context.Background(), th.BasicTeam.Id, &searchParams)
-	require.NoError(t, err)
-	// We don't support paging for DB search yet, modify this when we do.
-	require.Len(t, fileInfos2.Order, 3, "Wrong number of fileInfos")
-	assert.Equal(t, fileInfos.Order[0], fileInfos2.Order[0])
-	assert.Equal(t, fileInfos.Order[1], fileInfos2.Order[1])
-
-	page = 1
-	searchParams = model.SearchParameter{
-		Terms:          &terms,
-		IsOrSearch:     &isOrSearch,
-		TimeZoneOffset: &timezoneOffset,
-		Page:           &page,
-		PerPage:        &perPage,
-	}
-	fileInfos2, _, err = client.SearchFilesWithParams(context.Background(), th.BasicTeam.Id, &searchParams)
-	require.NoError(t, err)
-	// We don't support paging for DB search yet, modify this when we do.
-	require.Empty(t, fileInfos2.Order, "Wrong number of fileInfos")
+	require.Equal(t, fileInfos.Order, paged, "the pages hold every result once, in order")
 
 	fileInfos, _, err = client.SearchFiles(context.Background(), th.BasicTeam.Id, "search", false)
 	require.NoError(t, err)

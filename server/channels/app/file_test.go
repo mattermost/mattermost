@@ -574,7 +574,7 @@ func TestSearchFilesInTeamForUser(t *testing.T) {
 		return th, fileInfos
 	}
 
-	t.Run("should return everything as first page of fileInfos from database", func(t *testing.T) {
+	t.Run("should return the first page of fileInfos from database", func(t *testing.T) {
 		th, fileInfos := setup(t, false)
 
 		page := 0
@@ -589,14 +589,14 @@ func TestSearchFilesInTeamForUser(t *testing.T) {
 			fileInfos[4].Id,
 			fileInfos[3].Id,
 			fileInfos[2].Id,
-			fileInfos[1].Id,
-			fileInfos[0].Id,
 		}, results.Order)
+		require.NotNil(t, results.HasNext)
+		assert.True(t, *results.HasNext)
 		require.True(t, allFilesHaveMembership)
 	})
 
-	t.Run("should not return later pages of fileInfos from database", func(t *testing.T) {
-		th, _ := setup(t, false)
+	t.Run("should return later pages of fileInfos from database", func(t *testing.T) {
+		th, fileInfos := setup(t, false)
 
 		page := 1
 
@@ -604,7 +604,9 @@ func TestSearchFilesInTeamForUser(t *testing.T) {
 
 		require.Nil(t, err)
 		require.NotNil(t, results)
-		assert.Equal(t, []string{}, results.Order)
+		assert.Equal(t, []string{fileInfos[1].Id, fileInfos[0].Id}, results.Order)
+		require.NotNil(t, results.HasNext)
+		assert.False(t, *results.HasNext)
 		require.True(t, allFilesHaveMembership)
 	})
 
@@ -697,15 +699,15 @@ func TestSearchFilesInTeamForUser(t *testing.T) {
 			fileInfos[4].Id,
 			fileInfos[3].Id,
 			fileInfos[2].Id,
-			fileInfos[1].Id,
-			fileInfos[0].Id,
 		}, results.Order)
+		require.NotNil(t, results.HasNext)
+		assert.True(t, *results.HasNext)
 		require.True(t, allFilesHaveMembership)
 		es.AssertExpectations(t)
 	})
 
-	t.Run("should return nothing if ElasticSearch fails on later pages", func(t *testing.T) {
-		th, _ := setup(t, true)
+	t.Run("should fall back to database paging if ElasticSearch fails on later pages", func(t *testing.T) {
+		th, fileInfos := setup(t, true)
 
 		page := 1
 
@@ -724,7 +726,7 @@ func TestSearchFilesInTeamForUser(t *testing.T) {
 		results, allFilesHaveMembership, err := th.App.SearchFilesInTeamForUser(th.Context, searchTerm, th.BasicUser.Id, th.BasicTeam.Id, false, false, 0, page, perPage)
 
 		require.Nil(t, err)
-		assert.Equal(t, []string{}, results.Order)
+		assert.Equal(t, []string{fileInfos[1].Id, fileInfos[0].Id}, results.Order)
 		require.True(t, allFilesHaveMembership)
 		es.AssertExpectations(t)
 	})

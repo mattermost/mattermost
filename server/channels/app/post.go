@@ -2710,9 +2710,8 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 	}
 
 	// Top up the page that channel_read_access just shortened, while the store says it
-	// has more. Deliberately additive rather than a putils.FetchUntil over perPage: the
-	// database search path ignores perPage and can hand back more rows than were asked
-	// for, and trimming to perPage would silently drop the remainder.
+	// has more. Every store pages by perPage and sets HasNext (the database path up to
+	// its 100-result cap), so each round fetches the next page after the last one.
 	topUp := a.ChannelAccessEnforcementActive()
 	for round := 0; topUp && len(postSearchResults.Order) < perPage && model.SafeDereference(postSearchResults.HasNext); round++ {
 		if round == putils.FetchUntilMaxRounds {
@@ -2744,7 +2743,7 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 		allPostHaveMembership = allPostHaveMembership && nextAllHaveMembership
 	}
 
-	// Only the search engines page; a store that did not say otherwise has no next page.
+	// A store that did not say otherwise has no next page.
 	if postSearchResults.HasNext == nil {
 		postSearchResults.HasNext = model.NewPointer(false)
 	}

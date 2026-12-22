@@ -4,6 +4,7 @@
 package searchtest
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -28,11 +29,16 @@ var searchFileInfoStoreTests = []searchTest{
 	{
 		Name: "Should be able to search posts using pagination",
 		Fn:   testFileInfoSearchFileInfosWithPagination,
-		Tags: []string{EngineElasticSearch},
+		Tags: []string{EnginePostgres, EngineElasticSearch},
 	},
 	{
 		Name: "Should report truncated results when database search hits its row limit",
 		Fn:   testFileInfoSearchTruncatedAtDatabaseLimit,
+		Tags: []string{EnginePostgres},
+	},
+	{
+		Name: "Should page database file search results",
+		Fn:   testFileInfoSearchDatabasePages,
 		Tags: []string{EnginePostgres},
 	},
 	{
@@ -1826,7 +1832,7 @@ func testFileInfoSearchTruncatedAtDatabaseLimit(t *testing.T, th *SearchTestHelp
 	search := func(t *testing.T) *model.FileInfoList {
 		t.Helper()
 		params := &model.SearchParams{Terms: "overflow"}
-		results, searchErr := th.Store.FileInfo().Search(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		results, searchErr := th.Store.FileInfo().Search(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, databaseSearchLimit)
 		require.NoError(t, searchErr)
 		return results
 	}
@@ -1849,4 +1855,75 @@ func testFileInfoSearchTruncatedAtDatabaseLimit(t *testing.T, th *SearchTestHelp
 	require.True(t, results.Truncated, "a match past the limit was left out")
 	require.Contains(t, results.FileInfos, newest.Id)
 	require.NotContains(t, results.FileInfos, oldest.Id, "the oldest match is the one left out")
+	require.False(t, *results.HasNext, "nothing past the limit can be paged to")
+
+	t.Run("pages stop at the limit", func(t *testing.T) {
+		params := &model.SearchParams{Terms: "overflow"}
+		for page, want := range []struct {
+			length  int
+			hasNext bool
+		}{{60, true}, {40, false}, {0, false}} {
+			results, err := th.Store.FileInfo().Search(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, page, 60)
+			require.NoError(t, err)
+			require.Len(t, results.Order, want.length, "page %d", page)
+			require.Len(t, results.FileInfos, want.length, "page %d", page)
+			require.Equal(t, want.hasNext, *results.HasNext, "page %d", page)
+			require.True(t, results.Truncated, "page %d", page)
+		}
+	})
+}
+
+func testFileInfoSearchDatabasePages(t *testing.T, th *SearchTestHelper) {
+	post, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "files", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	defer th.deleteUserPosts(th.User.Id)
+	defer th.deleteUserFileInfos(th.User.Id)
+
+	var files []*model.FileInfo
+	for i := range 5 {
+		file, createErr := th.createFileInfo(th.User.Id, post.Id, post.ChannelId, "pager", "", "txt", "text/plain", int64(1000001+i), 0)
+		require.NoError(t, createErr)
+		files = append(files, file)
+	}
+	// A second file at an existing CreateAt has to land on exactly one page.
+	tied, err := th.createFileInfo(th.User.Id, post.Id, post.ChannelId, "pager", "", "txt", "text/plain", files[2].CreateAt, 0)
+	require.NoError(t, err)
+	params := []*model.SearchParams{{Terms: "pager"}}
+
+	var got []*model.FileInfo
+	seen := map[string]bool{}
+	for page, want := range []struct {
+		length  int
+		hasNext bool
+	}{{2, true}, {2, true}, {2, false}, {0, false}} {
+		results, searchErr := th.Store.FileInfo().Search(th.Context, params, th.User.Id, th.Team.Id, page, 2)
+		require.NoError(t, searchErr)
+		require.Len(t, results.Order, want.length, "page %d", page)
+		require.Len(t, results.FileInfos, want.length, "page %d", page)
+		require.NotNil(t, results.HasNext, "page %d", page)
+		require.Equal(t, want.hasNext, *results.HasNext, "page %d", page)
+		require.False(t, results.Truncated, "page %d", page)
+		for _, id := range results.Order {
+			require.False(t, seen[id], "file %s repeated on page %d", id, page)
+			seen[id] = true
+			got = append(got, results.FileInfos[id])
+		}
+	}
+	require.Len(t, got, 6)
+	require.True(t, seen[tied.Id])
+	require.Equal(t, files[4].Id, got[0].Id, "the newest file comes first")
+	require.Equal(t, files[0].Id, got[5].Id, "the oldest file comes last")
+	for i := 1; i < len(got); i++ {
+		require.LessOrEqual(t, got[i].CreateAt, got[i-1].CreateAt, "results run newest first")
+	}
+
+	t.Run("bad paging values return nothing", func(t *testing.T) {
+		for _, tc := range []struct{ page, perPage int }{{0, 0}, {0, -1}, {-1, 2}, {math.MaxInt, math.MaxInt}, {math.MaxInt / 2, 3}} {
+			results, searchErr := th.Store.FileInfo().Search(th.Context, params, th.User.Id, th.Team.Id, tc.page, tc.perPage)
+			require.NoError(t, searchErr)
+			require.Empty(t, results.Order, "page %d perPage %d", tc.page, tc.perPage)
+			require.Empty(t, results.FileInfos, "page %d perPage %d", tc.page, tc.perPage)
+			require.False(t, *results.HasNext, "page %d perPage %d", tc.page, tc.perPage)
+		}
+	})
 }

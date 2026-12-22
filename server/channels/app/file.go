@@ -1464,9 +1464,8 @@ func (a *App) SearchFilesInTeamForUser(rctx request.CTX, terms string, userId st
 		return nil, false, model.AsAppError(err)
 	}
 
-	// Additive top-up while the store says it has more, for the same reason as the
-	// post-search equivalent: the database search path ignores perPage, so trimming
-	// the page back to it would lose rows.
+	// Top up the page that channel_read_access just shortened while the store says it
+	// has more, as the post-search equivalent does.
 	topUp := a.ChannelAccessEnforcementActive()
 	for round := 0; topUp && len(fileInfoSearchResults.Order) < perPage && model.SafeDereference(fileInfoSearchResults.HasNext); round++ {
 		if round == putils.FetchUntilMaxRounds {
@@ -1490,7 +1489,7 @@ func (a *App) SearchFilesInTeamForUser(rctx request.CTX, terms string, userId st
 		allFilesHaveMembership = allFilesHaveMembership && nextAllHaveMembership
 	}
 
-	// Only the search engines page; a store that did not say otherwise has no next page.
+	// A store that did not say otherwise has no next page.
 	if fileInfoSearchResults.HasNext == nil {
 		fileInfoSearchResults.HasNext = model.NewPointer(false)
 	}
