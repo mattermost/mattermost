@@ -917,10 +917,12 @@ type API interface {
 	// the request (IP address, user agent fields and the proxy's tls_device_id) are absent,
 	// and rules that require them deny; cached client-provided session attributes are included.
 	//
-	// Direct and group message channels are exempt for channel_read_access, channel_write_access,
-	// and channel_management_access (always allowed), whereas file and burn-on-read actions are
-	// still evaluated on direct and group channels. System admins (manage_system) are exempt for
-	// channel_management_access.
+	// On direct and group message channels, channel_read_access is evaluated as the
+	// dm_gm_read_access permission policy, and channel_write_access and channel_management_access
+	// as dm_gm_write_access, including rules about the conversation's other members. File and
+	// burn-on-read actions are evaluated as on any channel. The dm_gm_* actions themselves aren't
+	// accepted. System admins (manage_system) are exempt for channel_management_access, except on
+	// direct and group message channels, where dm_gm_write_access binds them too.
 	//
 	// Only standard message channels (open, private, direct, group) resolve; unknown or opaque
 	// backing channel IDs return false. Archived message channels (DeleteAt != 0) are still
