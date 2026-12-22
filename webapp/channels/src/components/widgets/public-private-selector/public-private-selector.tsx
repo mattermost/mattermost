@@ -17,6 +17,8 @@ import {Constants} from 'utils/constants';
 
 import './public-private-selector.scss';
 
+const ARROW_KEY_STEPS: Record<string, number> = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1};
+
 export type PluginOptionButtonProps = {
     id: string;
     label: React.ReactNode;
@@ -36,6 +38,7 @@ type BigButtonSelectorProps = {
     selected?: boolean;
     disabled?: boolean;
     locked?: boolean;
+    tabbable: boolean;
     onClick: (id: string) => void;
 };
 
@@ -51,6 +54,7 @@ const BigButtonSelector = ({
     selected,
     disabled,
     locked,
+    tabbable,
     onClick,
 }: BigButtonSelectorProps) => {
     const handleOnClick = useCallback(
@@ -65,6 +69,10 @@ const BigButtonSelector = ({
         <button
             id={`public-private-selector-button-${id}`}
             className={classNames('public-private-selector-button', {selected, disabled, locked})}
+            role='radio'
+            aria-checked={Boolean(selected)}
+            aria-disabled={disabled || locked || undefined}
+            tabIndex={tabbable ? 0 : -1}
             onClick={handleOnClick}
         >
             <IconSVG className={classNames('public-private-selector-button-icon', iconClassName)}/>
@@ -109,6 +117,7 @@ type ButtonSelectorProps = {
 type PublicPrivateSelectorProps = {
     selected: string;
     className?: string;
+    ariaLabel?: string;
     publicButtonProps?: ButtonSelectorProps;
     privateButtonProps?: ButtonSelectorProps;
     pluginOptions?: PluginOptionButtonProps[];
@@ -121,6 +130,7 @@ type PublicPrivateSelectorProps = {
 const PublicPrivateSelector = ({
     selected,
     className,
+    ariaLabel,
     publicButtonProps: {
         title: titlePublic,
         description: descriptionPublic,
@@ -165,8 +175,35 @@ const PublicPrivateSelector = ({
         [selected, canSelectPublic, canSelectPrivate, onChange],
     );
 
+    const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
+        const step = ARROW_KEY_STEPS[e.key];
+        if (!step) {
+            return;
+        }
+        const radios = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]:not([aria-disabled="true"])'));
+        if (radios.length === 0) {
+            return;
+        }
+        e.preventDefault();
+        const current = radios.indexOf(document.activeElement as HTMLElement);
+        const next = radios[(current + step + radios.length) % radios.length];
+        next.focus();
+        next.click();
+    }, []);
+
+    const optionIds = [
+        ...(hideBuiltInOptions ? [] : [Constants.OPEN_CHANNEL, Constants.PRIVATE_CHANNEL]),
+        ...(pluginOptions?.map((option) => option.id) ?? []),
+    ];
+    const tabbableId = optionIds.includes(selected) ? selected : optionIds[0];
+
     return (
-        <div className={classNames('public-private-selector', className)}>
+        <div
+            className={classNames('public-private-selector', className)}
+            role='radiogroup'
+            aria-label={ariaLabel ?? formatMessage({id: 'public_private_selector.label', defaultMessage: 'Channel type'})}
+            onKeyDown={handleKeyDown}
+        >
             {!hideBuiltInOptions && (
                 <>
                     <BigButtonSelector
@@ -181,6 +218,7 @@ const PublicPrivateSelector = ({
                         selected={selected === Constants.OPEN_CHANNEL}
                         disabled={disabledPublic}
                         locked={lockedPublic}
+                        tabbable={tabbableId === Constants.OPEN_CHANNEL}
                         onClick={handleOnClick}
                     />
                     <BigButtonSelector
@@ -195,6 +233,7 @@ const PublicPrivateSelector = ({
                         selected={selected === Constants.PRIVATE_CHANNEL}
                         disabled={disabledPrivate}
                         locked={lockedPrivate}
+                        tabbable={tabbableId === Constants.PRIVATE_CHANNEL}
                         onClick={handleOnClick}
                     />
                 </>
@@ -209,6 +248,7 @@ const PublicPrivateSelector = ({
                     selected={selected === option.id}
                     disabled={false}
                     locked={false}
+                    tabbable={tabbableId === option.id}
                     onClick={handleOnClick}
                 />
             ))}

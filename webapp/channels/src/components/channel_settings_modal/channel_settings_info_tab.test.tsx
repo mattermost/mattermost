@@ -182,7 +182,7 @@ describe('ChannelSettingsInfoTab', () => {
         expect(screen.getByTestId('channel_settings_header_textbox')).toHaveValue('Initial header');
 
         // Check that the public channel button is selected.
-        expect(screen.getByRole('button', {name: /Public Channel/}).classList.contains('selected')).toBe(true);
+        expect(screen.getByRole('radio', {name: /Public Channel/}).classList.contains('selected')).toBe(true);
     });
 
     it('says board rather than channel for a board', () => {
@@ -192,10 +192,10 @@ describe('ChannelSettingsInfoTab', () => {
         expect(screen.queryByText('Channel Info')).not.toBeInTheDocument();
         expect(screen.getByRole('textbox', {name: 'Board name'})).toHaveValue('Test Channel');
         expect(screen.queryByRole('textbox', {name: 'Channel name'})).not.toBeInTheDocument();
-        expect(screen.getByRole('button', {name: /Public Board/})).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: /Private Board/})).toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: /Public Channel/})).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: /Private Channel/})).not.toBeInTheDocument();
+        expect(screen.getByRole('radio', {name: /Public Board/})).toBeInTheDocument();
+        expect(screen.getByRole('radio', {name: /Private Board/})).toBeInTheDocument();
+        expect(screen.queryByRole('radio', {name: /Public Channel/})).not.toBeInTheDocument();
+        expect(screen.queryByRole('radio', {name: /Private Channel/})).not.toBeInTheDocument();
         expect(screen.getByText('Board Purpose')).toBeInTheDocument();
         expect(screen.getByText('Board Header')).toBeInTheDocument();
         expect(screen.getByText('Describe how this board should be used.')).toBeInTheDocument();
@@ -588,7 +588,7 @@ describe('ChannelSettingsInfoTab', () => {
         renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
 
         // Private channel button should be disabled
-        const privateButton = screen.getByRole('button', {name: /Private Channel/});
+        const privateButton = screen.getByRole('radio', {name: /Private Channel/});
         expect(privateButton).toHaveClass('disabled');
     });
 
@@ -600,7 +600,7 @@ describe('ChannelSettingsInfoTab', () => {
         renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
 
         // Private channel button should not be disabled
-        const privateButton = screen.getByRole('button', {name: /Private Channel/});
+        const privateButton = screen.getByRole('radio', {name: /Private Channel/});
         expect(privateButton).not.toBeDisabled();
 
         // Should be able to change to private in the UI
@@ -628,11 +628,11 @@ describe('ChannelSettingsInfoTab', () => {
         );
 
         // Public channel button should be disabled regardless of permissions
-        const publicButton = screen.getByRole('button', {name: /Public Channel/});
+        const publicButton = screen.getByRole('radio', {name: /Public Channel/});
         expect(publicButton).toHaveClass('disabled');
 
         // Private button should be selected
-        const privateButton = screen.getByRole('button', {name: /Private Channel/});
+        const privateButton = screen.getByRole('radio', {name: /Private Channel/});
         expect(privateButton).toHaveClass('selected');
     });
 
@@ -652,8 +652,8 @@ describe('ChannelSettingsInfoTab', () => {
             />,
         );
 
-        const publicButton = screen.getByRole('button', {name: /Public Channel/});
-        const privateButton = screen.getByRole('button', {name: /Private Channel/});
+        const publicButton = screen.getByRole('radio', {name: /Public Channel/});
+        const privateButton = screen.getByRole('radio', {name: /Private Channel/});
         expect(publicButton).toHaveClass('disabled');
         expect(privateButton).toHaveClass('disabled');
 
@@ -669,7 +669,7 @@ describe('ChannelSettingsInfoTab', () => {
         renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
 
         // Change to private channel
-        const privateButton = screen.getByRole('button', {name: /Private Channel/});
+        const privateButton = screen.getByRole('radio', {name: /Private Channel/});
         await userEvent.click(privateButton);
 
         // Click Save button
@@ -688,7 +688,7 @@ describe('ChannelSettingsInfoTab', () => {
         renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
 
         // Change to private channel
-        const privateButton = screen.getByRole('button', {name: /Private Channel/});
+        const privateButton = screen.getByRole('radio', {name: /Private Channel/});
         await userEvent.click(privateButton);
 
         // Click Save button to show modal
@@ -710,7 +710,7 @@ describe('ChannelSettingsInfoTab', () => {
 
         renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
 
-        await userEvent.click(screen.getByRole('button', {name: /Private Channel/}));
+        await userEvent.click(screen.getByRole('radio', {name: /Private Channel/}));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
 
         expect(ConvertConfirmModal).toHaveBeenLastCalledWith(expect.objectContaining({channelId: 'channel1'}), undefined);
@@ -734,7 +734,7 @@ describe('ChannelSettingsInfoTab', () => {
 
         renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>, requiredAttributesState);
 
-        await userEvent.click(screen.getByRole('button', {name: /Private Channel/}));
+        await userEvent.click(screen.getByRole('radio', {name: /Private Channel/}));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
 
         expect(ConvertConfirmModal).toHaveBeenLastCalledWith(expect.objectContaining({pendingValues: {program: 'o1'}}), undefined);
@@ -758,7 +758,7 @@ describe('ChannelSettingsInfoTab', () => {
 
         renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
 
-        await userEvent.click(screen.getByRole('button', {name: /Private Channel/}));
+        await userEvent.click(screen.getByRole('radio', {name: /Private Channel/}));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
         await userEvent.click(screen.getByText(/Yes, Convert Channel/i));
 
@@ -792,7 +792,7 @@ describe('ChannelSettingsInfoTab', () => {
         renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
 
         // Change to private channel
-        const privateButton = screen.getByRole('button', {name: /Private Channel/});
+        const privateButton = screen.getByRole('radio', {name: /Private Channel/});
         await userEvent.click(privateButton);
 
         // Click Save button to show modal
@@ -817,7 +817,7 @@ describe('ChannelSettingsInfoTab', () => {
         renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
 
         // Change to private channel
-        const privateButton = screen.getByRole('button', {name: /Private Channel/});
+        const privateButton = screen.getByRole('radio', {name: /Private Channel/});
         await userEvent.click(privateButton);
 
         // Click Save button to show modal

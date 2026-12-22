@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import classNames from 'classnames';
 import React, {type ReactNode} from 'react';
 import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
 import {connect, shallowEqual} from 'react-redux';
@@ -9,6 +8,7 @@ import {connect, shallowEqual} from 'react-redux';
 import {ArchiveOutlineIcon, CheckIcon, ChevronDownIcon, GlobeIcon, LockOutlineIcon, AccountOutlineIcon, GlobeCheckedIcon, AccountPlusOutlineIcon, ClockOutlineIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import type {ButtonProps} from '@mattermost/compass-ui/components/button';
+import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
 import SearchIllustration from '@mattermost/compass-ui/illustrations/search';
 import * as UserAgent from '@mattermost/shared/utils/user_agent';
@@ -20,13 +20,11 @@ import LoadingScreen from 'components/loading_screen';
 import * as Menu from 'components/menu';
 import QuickInput from 'components/quick_input';
 import SharedChannelIndicator from 'components/shared_channel_indicator';
-import CheckboxCheckedIcon from 'components/widgets/icons/checkbox_checked_icon';
 
 import {getChannelKind, type KindMessages} from 'utils/channel_kind';
 import Constants, {ModalIdentifiers} from 'utils/constants';
 import {injectIntl} from 'utils/inject_intl';
 import type {WrappedComponentProps} from 'utils/inject_intl';
-import {isKeyPressed} from 'utils/keyboard';
 
 import type {GlobalState} from 'types/store';
 import type {ChannelKind} from 'types/store/plugins';
@@ -190,23 +188,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
         if (!UserAgent.isMobile() && this.filter.current) {
             this.filter.current.focus();
         }
-        document.addEventListener('keydown', this.onKeyDown);
     }
-
-    componentWillUnmount() {
-        document.removeEventListener('keydown', this.onKeyDown);
-    }
-
-    onKeyDown = (e: KeyboardEvent) => {
-        const target = e.target as HTMLElement;
-        const isEnterKeyPressed = isKeyPressed(e, Constants.KeyCodes.ENTER);
-        if (isEnterKeyPressed && (e.shiftKey || e.ctrlKey || e.altKey)) {
-            return;
-        }
-        if (isEnterKeyPressed && target?.classList.contains('more-modal__row')) {
-            target.click();
-        }
-    };
 
     handleJoin = (channel: Channel, e: React.MouseEvent) => {
         e.stopPropagation();
@@ -364,7 +346,6 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                     className={joinViewChannelButtonClass}
                     disabled={Boolean(this.state.joiningChannel)}
                     loading={this.state.joiningChannel === channel.id}
-                    tabIndex={-1}
                     aria-label={isMember ? this.props.intl.formatMessage({id: 'more_channels.view', defaultMessage: 'View'}) : this.props.intl.formatMessage({id: 'joinChannel.JoinButton', defaultMessage: 'Join'})}
                 >
                     {this.state.joiningChannel === channel.id ? (
@@ -388,7 +369,6 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 className='primaryButton'
                 disabled={Boolean(this.state.requestingChannel)}
                 loading={this.state.requestingChannel === channel.id}
-                tabIndex={-1}
                 aria-label={this.props.intl.formatMessage({id: 'more_channels.requestToJoin', defaultMessage: 'Request to join'})}
             >
                 {this.state.requestingChannel === channel.id ? (
@@ -436,10 +416,15 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
         }
 
         const sharedChannelIcon = channel.shared ? (
-            <SharedChannelIndicator
-                className='shared-channel-icon'
-                withTooltip={true}
-            />
+            <>
+                <SharedChannelIndicator
+                    className='shared-channel-icon'
+                    withTooltip={true}
+                />
+                <span className='sr-only'>
+                    {this.props.intl.formatMessage({id: 'shared_channel_indicator.tooltip', defaultMessage: 'Shared with trusted organizations'})}
+                </span>
+            </>
         ) : null;
 
         // Row click behavior:
@@ -472,7 +457,6 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 data-testid={`ChannelRow-${channel.name}`}
                 aria-label={ariaLabel}
                 onClick={handleRowClick}
-                tabIndex={0}
             >
                 <div className='more-modal__details'>
                     <div className='style--none more-modal__name'>
@@ -901,58 +885,36 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             </>
         );
 
-        const hideJoinedButtonClass = classNames('get-app__checkbox', {checked: this.props.rememberHideJoinedChannelsChecked});
         const hideJoinedPreferenceCheckbox = (
-            <div
-                id={'hideJoinedPreferenceCheckbox'}
-                onClick={this.handleChecked}
-                onKeyDown={(e) => {
-                    e.stopPropagation();
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        this.handleChecked();
-                    }
-                }}
-                role='checkbox'
-                aria-checked={this.props.rememberHideJoinedChannelsChecked}
+            <Checkbox
+                id='hideJoinedPreferenceCheckbox'
+                className='more-modal__preference-checkbox'
+                checked={this.props.rememberHideJoinedChannelsChecked}
+                onChange={this.handleChecked}
                 aria-label={this.props.intl.formatMessage({id: 'more_channels.hide_joined_channels', defaultMessage: 'Hide joined channels'})}
-                tabIndex={0}
             >
-                <div className={hideJoinedButtonClass}>
-                    {this.props.rememberHideJoinedChannelsChecked ? <CheckboxCheckedIcon/> : null}
-                </div>
                 <FormattedMessage
                     id='more_channels.hide_joined'
                     defaultMessage='Hide Joined'
                 />
-            </div>
+            </Checkbox>
         );
 
         // The archived filter explicitly asks for archived channels, so hiding
         // them there would leave an empty list — only offer the toggle elsewhere.
-        const hideArchivedButtonClass = classNames('get-app__checkbox', {checked: this.props.rememberHideArchivedChannelsChecked});
         const hideArchivedPreferenceCheckbox = this.props.filter === Filter.Archived ? null : (
-            <div
-                id={'hideArchivedPreferenceCheckbox'}
-                onClick={this.handleArchivedChecked}
-                onKeyDown={(e) => {
-                    e.stopPropagation();
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        this.handleArchivedChecked();
-                    }
-                }}
-                role='checkbox'
-                aria-checked={this.props.rememberHideArchivedChannelsChecked}
+            <Checkbox
+                id='hideArchivedPreferenceCheckbox'
+                className='more-modal__preference-checkbox'
+                checked={this.props.rememberHideArchivedChannelsChecked}
+                onChange={this.handleArchivedChecked}
                 aria-label={this.props.intl.formatMessage({id: 'more_channels.hide_archived_channels', defaultMessage: 'Hide archived channels'})}
-                tabIndex={0}
             >
-                <div className={hideArchivedButtonClass}>
-                    {this.props.rememberHideArchivedChannelsChecked ? <CheckboxCheckedIcon/> : null}
-                </div>
                 <FormattedMessage
                     id='more_channels.hide_archived'
                     defaultMessage='Hide Archived'
                 />
-            </div>
+            </Checkbox>
         );
 
         let channelCountLabel;

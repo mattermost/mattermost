@@ -7,7 +7,7 @@ jest.mock('components/channel_type_icon/compass_icon_resolver', () => ({
     compassIconForName: jest.fn(),
 }));
 
-import type {Channel} from '@mattermost/types/channels';
+import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 
 import {compassIconForName} from 'components/channel_type_icon';
 import ConnectedSearchableChannelList, {SearchableChannelList} from 'components/searchable_channel_list';
@@ -135,9 +135,7 @@ describe('components/SearchableChannelList', () => {
             initialState,
         );
 
-        const hideArchived = screen.getByLabelText('Hide archived channels');
-        expect(hideArchived).toBeInTheDocument();
-        expect(hideArchived).toHaveAttribute('aria-checked', 'true');
+        expect(screen.getByRole('checkbox', {name: 'Hide archived channels'})).toBeChecked();
     });
 
     test('does not render the Hide Archived checkbox when the Archived filter is active', () => {
@@ -163,12 +161,99 @@ describe('components/SearchableChannelList', () => {
             initialState,
         );
 
-        const hideArchived = screen.getByLabelText('Hide archived channels');
-        expect(hideArchived).toHaveAttribute('aria-checked', 'false');
+        const hideArchived = screen.getByRole('checkbox', {name: 'Hide archived channels'});
+        expect(hideArchived).not.toBeChecked();
 
         await userEvent.click(hideArchived);
 
         expect(hideArchivedChannelsPreference).toHaveBeenCalledWith(true);
+    });
+
+    test('toggles the Hide Joined checkbox with the Space key', async () => {
+        const hideJoinedChannelsPreference = jest.fn();
+        renderWithContext(
+            <SearchableChannelList
+                {...baseProps}
+                hideJoinedChannelsPreference={hideJoinedChannelsPreference}
+            />,
+            initialState,
+        );
+
+        const hideJoined = screen.getByRole('checkbox', {name: 'Hide joined channels'});
+        expect(hideJoined).not.toBeChecked();
+
+        hideJoined.focus();
+        await userEvent.keyboard(' ');
+
+        expect(hideJoinedChannelsPreference).toHaveBeenCalledWith(true);
+    });
+
+    test('puts each row action in the tab order instead of the row', async () => {
+        const channels = [
+            {id: 'joined', name: 'joined-channel', display_name: 'Joined Channel', type: 'O', delete_at: 0, team_id: 'team1', purpose: ''} as Channel,
+            {id: 'other', name: 'other-channel', display_name: 'Other Channel', type: 'O', delete_at: 0, team_id: 'team1', purpose: ''} as Channel,
+        ];
+        const handleJoin = jest.fn();
+        renderWithContext(
+            <SearchableChannelList
+                {...baseProps}
+                channels={channels}
+                loading={false}
+                handleJoin={handleJoin}
+                myChannelMemberships={{joined: {channel_id: 'joined'} as ChannelMembership}}
+            />,
+            initialState,
+        );
+
+        expect(screen.getByTestId('ChannelRow-joined-channel')).not.toHaveAttribute('tabindex');
+
+        screen.getByRole('checkbox', {name: 'Hide joined channels'}).focus();
+        await userEvent.tab();
+        expect(screen.getByRole('button', {name: 'View'})).toHaveFocus();
+        await userEvent.tab();
+        const joinButton = screen.getByRole('button', {name: 'Join'});
+        expect(joinButton).toHaveFocus();
+
+        await userEvent.keyboard('{Enter}');
+        expect(handleJoin).toHaveBeenCalledTimes(1);
+        expect(handleJoin.mock.calls[0][0]).toBe(channels[1]);
+    });
+
+    test('puts Request to join in the tab order', async () => {
+        const channels = [
+            {id: 'secret', name: 'secret', display_name: 'Secret', type: 'P', delete_at: 0, team_id: 'team1', purpose: '', discoverable: true} as Channel,
+        ];
+        renderWithContext(
+            <SearchableChannelList
+                {...baseProps}
+                channels={channels}
+                loading={false}
+                showDiscoverableFilters={true}
+                handleRequestToJoin={jest.fn()}
+            />,
+            initialState,
+        );
+
+        screen.getByRole('checkbox', {name: 'Hide joined channels'}).focus();
+        await userEvent.tab();
+
+        expect(screen.getByRole('button', {name: 'Request to join'})).toHaveFocus();
+    });
+
+    test('names a shared channel as shared without needing hover', () => {
+        const channels = [
+            {id: 'shared', name: 'shared-channel', display_name: 'Shared Channel', type: 'O', delete_at: 0, team_id: 'team1', purpose: '', shared: true} as Channel,
+        ];
+        renderWithContext(
+            <SearchableChannelList
+                {...baseProps}
+                channels={channels}
+                loading={false}
+            />,
+            initialState,
+        );
+
+        expect(screen.getByTestId('ChannelRow-shared-channel')).toHaveTextContent('Shared with trusted organizations');
     });
 
     test('exposes the channel type filter as radio menu items that reflect the selected filter', async () => {

@@ -61,6 +61,10 @@ const OpenInvite = ({isPublic, isGroupConstrained, onChange}: Props) => {
     const selectorContent = (
         <div className='TeamAccessTab__discoverabilitySelector'>
             <PublicPrivateSelector
+                ariaLabel={formatMessage({
+                    id: 'team_settings.discoverability.title',
+                    defaultMessage: 'Discoverability',
+                })}
                 selected={isPublic ? Constants.OPEN_CHANNEL : Constants.PRIVATE_CHANNEL}
                 publicButtonProps={{
                     title: formatMessage({

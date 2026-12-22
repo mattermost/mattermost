@@ -30807,6 +30807,10 @@
     "defaultMessage": "This attribute is required.",
     "description": "Inline validation error under a user or bot attribute input when a required attribute is left empty."
   },
+  "public_private_selector.label": {
+    "defaultMessage": "Channel type",
+    "description": "Screen reader label for the group of Public and Private option cards when choosing a channel's visibility type."
+  },
   "public_private_selector.private.description": {
     "defaultMessage": "Only invited members",
     "description": "Subtext on the 'Private' option card when choosing a channel's visibility, describing who can access it."
