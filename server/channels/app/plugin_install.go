@@ -629,7 +629,7 @@ func (ch *Channels) checkPluginV2Consent(manifest *model.Manifest, where string)
 }
 
 func (ch *Channels) checkPluginV2Permissions(mp contract.ManifestPermissions, where string) error {
-	dec := ch.srv.evaluatePluginV2Permissions(contract.SurfaceSystemConsole, mp)
+	dec := ch.srv.evaluatePluginV2Permissions(contract.SurfaceSystemConsole, contract.PermissionSnapshot{Permissions: mp})
 	if dec.Allowed {
 		return nil
 	}

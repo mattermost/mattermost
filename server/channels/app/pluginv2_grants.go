@@ -194,17 +194,24 @@ func (s *Server) recordRegistryApproval(entry *registry.PluginEntry, mp contract
 	if !registryMayApprove(recs, sha, time.Now()) {
 		return refuse("an admin revoked the plugin, or its approval expired")
 	}
-	return s.pluginV2Consent.RecordApproval(contract.ApprovalRecord{
-		PluginID:               entry.PluginID,
-		PermissionsSHA256:      sha,
-		State:                  contract.ApprovalStateApproved,
-		Tier:                   dec.RequiredTier,
-		IsolationLevel:         mp.IsolationLevel,
-		ApprovedBy:             registryApprover,
-		GrantedScopes:          mp.Scopes,
-		ApprovalSource:         "gitops",
-		PrivilegedAcknowledged: entry.PrivilegedApproved,
+	_, _, err = s.pluginV2Consent.UpdateApproval(context.Background(), entry.PluginID, sha, func(current *contract.ApprovalRecord) (contract.ApprovalRecord, error) {
+		if current != nil && current.State != contract.ApprovalStatePending {
+			return *current, nil // an admin decided meanwhile
+		}
+		return contract.ApprovalRecord{
+			PluginID:               entry.PluginID,
+			PermissionsSHA256:      sha,
+			State:                  contract.ApprovalStateApproved,
+			Tier:                   dec.RequiredTier,
+			IsolationLevel:         mp.IsolationLevel,
+			ApprovedBy:             registryApprover,
+			PrivilegedAcknowledged: entry.PrivilegedApproved,
+			ApprovalSource:         contract.ApprovalSourceRegistry,
+			PluginName:             entry.PluginID,
+			Permissions:            mp,
+		}, nil
 	})
+	return err
 }
 
 // registryMayApprove reports whether the registry can approve sha. It can't if there already is a

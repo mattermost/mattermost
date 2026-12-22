@@ -13,8 +13,6 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 )
 
-const clusterEventPluginV2ConsentInvalidate = model.ClusterEvent("plugin_v2_consent_invalidate")
-
 // pluginV2Enabled reports whether Plugin v2 is enabled via either the persistent
 // config setting or the Cloud feature flag.
 func pluginV2Enabled(cfg *model.Config) bool {
@@ -48,24 +46,10 @@ func (s *Server) deleteExpiredPluginV2Rows() error {
 	return errors.Join(errs...)
 }
 
-func (s *Server) clusterPluginV2ConsentInvalidateHandler(msg *model.ClusterMessage) {
-	s.InvalidatePluginV2ConsentCache(msg.Props["plugin_id"], false)
-}
-
 // InvalidatePluginV2ConsentCache makes this node read the approval of pluginID (or of all plugins
-// if pluginID == "") from the database again and optionally tells the other nodes to do the same.
-func (s *Server) InvalidatePluginV2ConsentCache(pluginID string, broadcast bool) {
-	if s == nil {
-		return
-	}
+// if pluginID == "") from the database again.
+func (s *Server) InvalidatePluginV2ConsentCache(pluginID string) {
 	if consent := s.PluginV2ConsentEvaluator(); consent != nil {
 		consent.InvalidateDecisions(pluginID)
-	}
-	if broadcast && s.platform != nil && s.platform.Cluster() != nil {
-		s.platform.Cluster().SendClusterMessage(&model.ClusterMessage{
-			Event:    clusterEventPluginV2ConsentInvalidate,
-			SendType: model.ClusterSendReliable,
-			Props:    map[string]string{"plugin_id": pluginID},
-		})
 	}
 }
