@@ -10,6 +10,9 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"net/url"
+	"slices"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -38,6 +41,8 @@ type HTTPClientOptions struct {
 	IdleConnTimeout   time.Duration
 	AllowPrivateCIDRs []netip.Prefix
 	Resolver          *net.Resolver
+
+	proxyFromEnv func(*http.Request) (*url.URL, error) // tests replace http.ProxyFromEnvironment
 }
 
 func (o HTTPClientOptions) withDefaults() HTTPClientOptions {
@@ -58,6 +63,9 @@ func (o HTTPClientOptions) withDefaults() HTTPClientOptions {
 	}
 	if o.Resolver == nil {
 		o.Resolver = net.DefaultResolver
+	}
+	if o.proxyFromEnv == nil {
+		o.proxyFromEnv = http.ProxyFromEnvironment
 	}
 	return o
 }
@@ -90,13 +98,45 @@ func IsBlockedSSRFAddr(addr netip.Addr, allow []netip.Prefix) bool {
 	return false
 }
 
+// resolveAllowed returns the addresses of host, or an error if any of them is blocked. Checking
+// all of them stops a name that has both a public and an internal record.
+func (o HTTPClientOptions) resolveAllowed(ctx context.Context, network, host string) ([]netip.Addr, error) {
+	if ip, err := netip.ParseAddr(host); err == nil {
+		if IsBlockedSSRFAddr(ip, o.AllowPrivateCIDRs) {
+			return nil, fmt.Errorf("%w: %s", ErrSSRFBlocked, ip.String())
+		}
+		return []netip.Addr{ip}, nil
+	}
+
+	ipNet := "ip"
+	switch network {
+	case "tcp4", "udp4":
+		ipNet = "ip4"
+	case "tcp6", "udp6":
+		ipNet = "ip6"
+	}
+	ips, err := o.Resolver.LookupNetIP(ctx, ipNet, host)
+	if err != nil {
+		return nil, err
+	}
+	if len(ips) == 0 {
+		return nil, fmt.Errorf("sdk/http: no IP addresses resolved for %q", host)
+	}
+	for _, ip := range ips {
+		if IsBlockedSSRFAddr(ip, o.AllowPrivateCIDRs) {
+			return nil, fmt.Errorf("%w: host %q resolved to blocked address %s", ErrSSRFBlocked, host, ip.String())
+		}
+	}
+	return ips, nil
+}
+
 // NewSafeDialContext returns a DialContext function that resolves DNS once, validates
 // every resolved IP against IsBlockedSSRFAddr, dials the validated IP literal directly
 // (preventing DNS rebinding between lookup and connect), and re-verifies the connected
 // address in net.Dialer.Control.
 func NewSafeDialContext(opts HTTPClientOptions) func(ctx context.Context, network, addr string) (net.Conn, error) {
 	cfg := opts.withDefaults()
-	allow := append([]netip.Prefix(nil), cfg.AllowPrivateCIDRs...)
+	cfg.AllowPrivateCIDRs = slices.Clone(cfg.AllowPrivateCIDRs)
 
 	baseDialer := &net.Dialer{
 		Timeout:   cfg.DialTimeout,
@@ -107,7 +147,7 @@ func NewSafeDialContext(opts HTTPClientOptions) func(ctx context.Context, networ
 				return fmt.Errorf("%w: invalid dial address %q", ErrSSRFBlocked, address)
 			}
 			ip, err := netip.ParseAddr(host)
-			if err != nil || IsBlockedSSRFAddr(ip, allow) {
+			if err != nil || IsBlockedSSRFAddr(ip, cfg.AllowPrivateCIDRs) {
 				return fmt.Errorf("%w: %s", ErrSSRFBlocked, host)
 			}
 			return nil
@@ -120,34 +160,9 @@ func NewSafeDialContext(opts HTTPClientOptions) func(ctx context.Context, networ
 			return nil, fmt.Errorf("%w: invalid address %q: %v", ErrSSRFBlocked, addr, err)
 		}
 
-		if ip, parseErr := netip.ParseAddr(host); parseErr == nil {
-			if IsBlockedSSRFAddr(ip, allow) {
-				return nil, fmt.Errorf("%w: %s", ErrSSRFBlocked, ip.String())
-			}
-			return baseDialer.DialContext(ctx, network, net.JoinHostPort(ip.Unmap().String(), port))
-		}
-
-		ipNet := "ip"
-		switch network {
-		case "tcp4", "udp4":
-			ipNet = "ip4"
-		case "tcp6", "udp6":
-			ipNet = "ip6"
-		}
-
-		ips, err := cfg.Resolver.LookupNetIP(ctx, ipNet, host)
+		ips, err := cfg.resolveAllowed(ctx, network, host)
 		if err != nil {
 			return nil, err
-		}
-		if len(ips) == 0 {
-			return nil, fmt.Errorf("sdk/http: no IP addresses resolved for %q", host)
-		}
-
-		// Reject if any resolved IP is disallowed (blocks dual-record DNS rebinding).
-		for _, ip := range ips {
-			if IsBlockedSSRFAddr(ip, allow) {
-				return nil, fmt.Errorf("%w: host %q resolved to blocked address %s", ErrSSRFBlocked, host, ip.String())
-			}
 		}
 
 		var lastErr error
@@ -166,17 +181,58 @@ func NewSafeDialContext(opts HTTPClientOptions) func(ctx context.Context, networ
 }
 
 // NewSafeHTTPTransport returns an *http.Transport wired with NewSafeDialContext.
+//
+// It uses the proxy from HTTP_PROXY, HTTPS_PROXY and NO_PROXY. The destination is resolved and
+// checked before anything is sent to the proxy, so a name this process cannot resolve fails.
+// The proxy resolves the name again, so it needs its own egress rules. The proxy itself may be
+// on a private address.
 func NewSafeHTTPTransport(opts HTTPClientOptions) *http.Transport {
 	cfg := opts.withDefaults()
+	safeDial := NewSafeDialContext(cfg)
+	proxyDialer := &net.Dialer{Timeout: cfg.DialTimeout, KeepAlive: cfg.KeepAlive}
+	var proxyAddrs sync.Map // host:port of each proxy in use
+
 	return &http.Transport{
-		Proxy:                 http.ProxyFromEnvironment,
-		DialContext:           NewSafeDialContext(cfg),
+		Proxy: func(req *http.Request) (*url.URL, error) {
+			proxy, err := cfg.proxyFromEnv(req)
+			if err != nil {
+				return nil, err
+			}
+			_, targetsProxy := proxyAddrs.Load(hostPort(req.URL))
+			if proxy != nil || targetsProxy {
+				if _, err = cfg.resolveAllowed(req.Context(), "tcp", req.URL.Hostname()); err != nil {
+					return nil, err
+				}
+			}
+			if proxy != nil {
+				proxyAddrs.Store(hostPort(proxy), struct{}{})
+			}
+			return proxy, nil
+		},
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			if _, ok := proxyAddrs.Load(addr); ok {
+				return proxyDialer.DialContext(ctx, network, addr)
+			}
+			return safeDial(ctx, network, addr)
+		},
 		ForceAttemptHTTP2:     true,
 		MaxIdleConns:          cfg.MaxIdleConns,
 		IdleConnTimeout:       cfg.IdleConnTimeout,
 		TLSHandshakeTimeout:   10 * time.Second,
 		ExpectContinueTimeout: 1 * time.Second,
 	}
+}
+
+// hostPort returns the address http.Transport dials for u.
+func hostPort(u *url.URL) string {
+	port := u.Port()
+	if port == "" {
+		port = map[string]string{"https": "443", "socks5": "1080", "socks5h": "1080"}[u.Scheme]
+		if port == "" {
+			port = "80"
+		}
+	}
+	return net.JoinHostPort(u.Hostname(), port)
 }
 
 // NewSafeHTTPClient returns an *http.Client with SSRF protection enabled by default.

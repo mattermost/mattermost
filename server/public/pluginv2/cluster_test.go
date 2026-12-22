@@ -5,11 +5,13 @@ package pluginv2
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -72,9 +74,68 @@ func TestLeaseMutex_MutualExclusionAndContextCancel(t *testing.T) {
 	require.ErrorIs(t, m2.LockWithContext(ctx), context.DeadlineExceeded)
 
 	// Once replica 1 unlocks, replica 2 acquires immediately.
-	m1.Unlock()
+	require.NoError(t, m1.Unlock())
 	require.NoError(t, m2.LockWithContext(context.Background()))
-	m2.Unlock()
+	require.NoError(t, m2.Unlock())
+	require.ErrorIs(t, m2.Unlock(), ErrLeaseNotHeld)
+}
+
+func TestLeaseMutex_ExcludesWithinOneProcess(t *testing.T) {
+	lc := newMemLeaseClient()
+	shared := NewLeaseMutex(lc, "k", "replica-1", 5*time.Second)
+	other := NewLeaseMutex(lc, "k", "replica-1", 5*time.Second)
+	shared.retryDelay, other.retryDelay = 10*time.Microsecond, 10*time.Microsecond
+	for name, pair := range map[string][2]*LeaseMutex{
+		"one mutex shared by two goroutines": {shared, shared},
+		"two mutexes with one holder ID":     {shared, other},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var inside atomic.Int32
+			var wg sync.WaitGroup
+			for _, m := range pair {
+				wg.Go(func() {
+					for range 1000 {
+						if !assert.NoError(t, m.LockWithContext(context.Background())) {
+							return
+						}
+						assert.Equal(t, int32(1), inside.Add(1))
+						inside.Add(-1)
+						assert.NoError(t, m.Unlock())
+					}
+				})
+			}
+			wg.Wait()
+		})
+	}
+}
+
+type failingRenewClient struct {
+	*memLeaseClient
+	err error
+}
+
+func (c *failingRenewClient) LeaseRenew(context.Context, string, string, int64) (bool, string, error) {
+	return false, "", c.err
+}
+
+func TestLeaseMutex_ReportsLostLease(t *testing.T) {
+	for name, renewErr := range map[string]error{
+		"renewal refused": nil,
+		"gateway down":    errors.New("unavailable"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := NewLeaseMutex(&failingRenewClient{newMemLeaseClient(), renewErr}, "k", "replica-1", time.Second)
+			start := time.Now()
+			require.NoError(t, m.LockWithContext(context.Background()))
+			select {
+			case <-m.Lost():
+			case <-time.After(5 * time.Second):
+				require.Fail(t, "Lost() did not close")
+			}
+			require.Less(t, time.Since(start), time.Second, "the loss must be reported before the lease can expire")
+			require.ErrorIs(t, m.Unlock(), ErrLeaseLost)
+		})
+	}
 }
 
 func TestLeaseSchedule_ThreeReplicasOneFirePerInterval(t *testing.T) {

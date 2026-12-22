@@ -5,9 +5,12 @@ package pluginv2
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"net/url"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -80,4 +83,67 @@ func TestSafeHTTPClient_BlocksLoopbackAndIMDS(t *testing.T) {
 		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusOK, resp.StatusCode)
 	})
+}
+
+func TestSafeHTTPClient_ChecksDestinationBeforeProxy(t *testing.T) {
+	var conns, requests atomic.Int32
+	proxy := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests.Add(1)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	proxy.Config.ConnState = func(_ net.Conn, state http.ConnState) {
+		if state == http.StateNew {
+			conns.Add(1)
+		}
+	}
+	proxy.Start()
+	defer proxy.Close()
+	proxyURL, err := url.Parse(proxy.URL)
+	require.NoError(t, err)
+
+	// Without a proxy these fail in the dialer, so force every request to the proxy.
+	client := NewSafeHTTPClient(HTTPClientOptions{proxyFromEnv: http.ProxyURL(proxyURL)})
+
+	for _, target := range []string{
+		"http://169.254.169.254/latest/meta-data/",
+		"https://169.254.169.254/",
+		"http://127.0.0.1/",
+		"https://127.0.0.1/",
+		"http://localhost/",
+		"https://localhost/",
+		proxy.URL,
+	} {
+		_, err = client.Get(target)
+		require.ErrorIs(t, err, ErrSSRFBlocked, target)
+	}
+	require.Zero(t, conns.Load(), "a blocked destination must never reach the proxy")
+
+	resp, err := client.Get("http://93.184.216.34/")
+	require.NoError(t, err, "a proxy on a private address must be usable")
+	require.NoError(t, resp.Body.Close())
+	require.Equal(t, http.StatusNoContent, resp.StatusCode)
+	require.Equal(t, int32(1), requests.Load())
+
+	_, err = client.Get("https://localhost/")
+	require.ErrorIs(t, err, ErrSSRFBlocked)
+	require.Equal(t, int32(1), requests.Load())
+}
+
+func TestSafeHTTPClient_NoProxyDoesNotExposeTheProxyAddress(t *testing.T) {
+	proxy := httptest.NewServer(http.NotFoundHandler())
+	defer proxy.Close()
+	proxyURL, err := url.Parse(proxy.URL)
+	require.NoError(t, err)
+	client := NewSafeHTTPClient(HTTPClientOptions{proxyFromEnv: func(req *http.Request) (*url.URL, error) {
+		if req.URL.Host == proxyURL.Host {
+			return nil, nil // listed in NO_PROXY
+		}
+		return proxyURL, nil
+	}})
+
+	resp, err := client.Get("http://93.184.216.34/")
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+	_, err = client.Get(proxy.URL)
+	require.ErrorIs(t, err, ErrSSRFBlocked)
 }
