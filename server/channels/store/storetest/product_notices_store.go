@@ -87,14 +87,13 @@ func testConcurrentViewSameUser(t *testing.T, rctx request.CTX, ss store.Store) 
 	const numWorkers = 8
 
 	userId := model.NewId()
-	defer func() {
-		require.NoError(t, ss.ProductNotices().PermanentDeleteByUser(userId))
-	}()
-
 	notices := make([]string, numNotices)
 	for i := range notices {
 		notices[i] = model.NewId()
 	}
+	defer func() {
+		require.NoError(t, ss.ProductNotices().Clear(notices))
+	}()
 
 	var wg sync.WaitGroup
 	errs := make([]error, numWorkers)
