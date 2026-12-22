@@ -1038,6 +1038,10 @@ func updateViewedProductNotices(c *Context, w http.ResponseWriter, r *http.Reque
 		c.Err = model.NewAppError("updateViewedProductNotices", model.PayloadParseError, nil, "", http.StatusBadRequest).Wrap(err)
 		return
 	}
+	if len(ids) > model.MaxProductNoticeViewIDs {
+		c.Err = model.NewAppError("updateViewedProductNotices", "api.system.update_viewed_notices.too_many_ids.app_error", map[string]any{"MaxLength": model.MaxProductNoticeViewIDs}, "", http.StatusBadRequest)
+		return
+	}
 	appErr := c.App.UpdateViewedProductNotices(c.AppContext.Session().UserId, ids)
 	if appErr != nil {
 		c.Err = appErr
