@@ -198,6 +198,8 @@ const PublicPrivateSelector = ({
     const tabbableId = optionIds.includes(selected) ? selected : optionIds[0];
 
     return (
+
+        // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- focus moves between the radios (roving tabindex)
         <div
             className={classNames('public-private-selector', className)}
             role='radiogroup'

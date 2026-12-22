@@ -422,7 +422,10 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                     withTooltip={true}
                 />
                 <span className='sr-only'>
-                    {this.props.intl.formatMessage({id: 'shared_channel_indicator.tooltip', defaultMessage: 'Shared with trusted organizations'})}
+                    <FormattedMessage
+                        id='shared_channel_indicator.tooltip'
+                        defaultMessage='Shared with trusted organizations'
+                    />
                 </span>
             </>
         ) : null;
