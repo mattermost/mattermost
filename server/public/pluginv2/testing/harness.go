@@ -289,10 +289,6 @@ func (h *Harness) OnInstall(ctx context.Context, req *sdk.LifecycleRequest) erro
 	return h.Hooks.OnInstall(ctx, req)
 }
 
-func (h *Harness) OnClusterDisable(ctx context.Context, req *sdk.LifecycleRequest) error {
-	return h.Hooks.OnClusterDisable(ctx, req)
-}
-
 func (h *Harness) OnDeactivate(ctx context.Context) error {
 	return h.Hooks.OnDeactivate(ctx)
 }

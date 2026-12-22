@@ -19,7 +19,6 @@ const (
 	HookOnConfigurationChange         = "OnConfigurationChange"
 	HookOnInstall                     = "OnInstall"
 	HookOnDeactivate                  = "OnDeactivate"
-	HookOnClusterDisable              = "OnClusterDisable"
 	HookChannelWillBeArchived         = "ChannelWillBeArchived"
 	HookChannelWillBeRestored         = "ChannelWillBeRestored"
 	HookPropertyValuesHaveBeenUpdated = "PropertyValuesHaveBeenUpdated"
@@ -93,9 +92,15 @@ type ExecuteCommandResponse struct {
 }
 
 type EntityLookupRequest struct {
-	EntityRef  string `json:"entity_ref"`
+	EntityRef  string `json:"entity_ref"` // the value to describe
 	UserID     string `json:"user_id,omitempty"`
 	ActorToken string `json:"actor_token,omitempty"`
+	Provider   string `json:"provider,omitempty"`
+	Type       string `json:"type,omitempty"`
+	// PostID is the post the value was read from. If it is empty, Mattermost has not checked what
+	// the user may read and the plugin decides.
+	PostID     string `json:"post_id,omitempty"`
+	CreateAtMS int64  `json:"create_at_ms,omitempty"`
 }
 
 type EntityLookupResponse struct {
@@ -131,6 +136,7 @@ type ConfigurationChangeRequest struct {
 type LifecycleRequest struct {
 	PluginID string `json:"plugin_id,omitempty"`
 	Version  string `json:"version,omitempty"`
+	UserID   string `json:"user_id,omitempty"` // who installed the plugin, only for OnInstall
 }
 
 type LifecycleResponse struct {

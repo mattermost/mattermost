@@ -12,6 +12,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -24,7 +25,6 @@ type sampleTypedPlugin struct {
 	replicaTopics []string
 	propTargets   []string
 	installedVer  string
-	disabledID    string
 	configReloads int
 }
 
@@ -111,13 +111,6 @@ func (p *sampleTypedPlugin) GenerateSupportData(_ context.Context) (*SupportData
 func (p *sampleTypedPlugin) OnInstall(_ context.Context, req *LifecycleRequest) error {
 	p.mu.Lock()
 	p.installedVer = req.Version
-	p.mu.Unlock()
-	return nil
-}
-
-func (p *sampleTypedPlugin) OnClusterDisable(_ context.Context, req *LifecycleRequest) error {
-	p.mu.Lock()
-	p.disabledID = req.PluginID
 	p.mu.Unlock()
 	return nil
 }
@@ -232,10 +225,6 @@ func TestServer_RegisterHooks_AutoDispatchesAllTypedHooks(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "2.1.0", plugin.installedVer)
 
-	_, err = cli.Call(ctx, HookOnClusterDisable, raw)
-	require.NoError(t, err)
-	require.Equal(t, "com.example.p", plugin.disabledID)
-
 	_, err = cli.Call(ctx, HookOnConfigurationChange, nil)
 	require.NoError(t, err)
 	require.Equal(t, 1, plugin.configReloads)
@@ -345,4 +334,31 @@ func TestServer_TypedHookPanicThroughRawCall(t *testing.T) {
 
 	// Registering a hook takes the write lock, which hangs if the read lock was left unbalanced.
 	srv.OnMessageWillBePosted(nil)
+}
+
+func TestTypedHooksCarryEveryField(t *testing.T) {
+	install := LifecycleRequest{PluginID: "p", Version: "1.0.0", UserID: "admin"}
+	lookup := EntityLookupRequest{
+		EntityRef: "MM-42", UserID: "u1", ActorToken: "token", Provider: "jira", Type: "issue", PostID: "post1", CreateAtMS: 5,
+	}
+	srv := NewServer(nil)
+	srv.OnInstall(func(_ context.Context, req *LifecycleRequest) error {
+		assert.Equal(t, install, *req)
+		return nil
+	})
+	srv.OnEntityLookup(func(_ context.Context, req *EntityLookupRequest) (*EntityLookupResponse, error) {
+		assert.Equal(t, lookup, *req)
+		return &EntityLookupResponse{Found: true, Title: "Title", Subtitle: "Subtitle", URL: "https://example.com"}, nil
+	})
+	sock := SocketPathForPlugin(t.TempDir(), "p")
+	require.NoError(t, srv.ServeUDS(sock))
+	require.NoError(t, srv.Activate(context.Background()))
+	t.Cleanup(func() { _ = srv.Drain(context.Background()) })
+	cli := NewUDSClient(sock)
+	t.Cleanup(func() { _ = cli.Close() })
+
+	require.NoError(t, cli.OnInstall(t.Context(), &install))
+	resp, err := cli.EntityLookup(t.Context(), &lookup)
+	require.NoError(t, err)
+	require.Equal(t, &EntityLookupResponse{Found: true, Title: "Title", Subtitle: "Subtitle", URL: "https://example.com"}, resp)
 }
