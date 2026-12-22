@@ -84,6 +84,26 @@ func (_m *Store) Audit() store.AuditStore {
 	return r0
 }
 
+// AuthProvider provides a mock function with no fields
+func (_m *Store) AuthProvider() store.AuthProviderStore {
+	ret := _m.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for AuthProvider")
+	}
+
+	var r0 store.AuthProviderStore
+	if rf, ok := ret.Get(0).(func() store.AuthProviderStore); ok {
+		r0 = rf()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(store.AuthProviderStore)
+		}
+	}
+
+	return r0
+}
+
 // AuthenticationPolicy provides a mock function with no fields
 func (_m *Store) AuthenticationPolicy() store.AuthenticationPolicyStore {
 	ret := _m.Called()

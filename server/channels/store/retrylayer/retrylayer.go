@@ -23,6 +23,7 @@ type RetryLayer struct {
 	AccessControlPolicyStore        store.AccessControlPolicyStore
 	AttributesStore                 store.AttributesStore
 	AuditStore                      store.AuditStore
+	AuthProviderStore               store.AuthProviderStore
 	AuthenticationPolicyStore       store.AuthenticationPolicyStore
 	AutoTranslationStore            store.AutoTranslationStore
 	BotStore                        store.BotStore
@@ -98,6 +99,10 @@ func (s *RetryLayer) Attributes() store.AttributesStore {
 
 func (s *RetryLayer) Audit() store.AuditStore {
 	return s.AuditStore
+}
+
+func (s *RetryLayer) AuthProvider() store.AuthProviderStore {
+	return s.AuthProviderStore
 }
 
 func (s *RetryLayer) AuthenticationPolicy() store.AuthenticationPolicyStore {
@@ -364,6 +369,11 @@ type RetryLayerAttributesStore struct {
 
 type RetryLayerAuditStore struct {
 	store.AuditStore
+	Root *RetryLayer
+}
+
+type RetryLayerAuthProviderStore struct {
+	store.AuthProviderStore
 	Root *RetryLayer
 }
 
@@ -1122,6 +1132,111 @@ func (s *RetryLayerAuditStore) Save(audit *model.Audit) error {
 		if tries >= 3 {
 			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
 			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthProviderStore) Delete(id string) error {
+
+	tries := 0
+	for {
+		err := s.AuthProviderStore.Delete(id)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthProviderStore) Get(id string) (*model.AuthProvider, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthProviderStore.Get(id)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthProviderStore) GetAll() ([]*model.AuthProvider, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthProviderStore.GetAll()
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthProviderStore) Save(provider *model.AuthProvider) (*model.AuthProvider, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthProviderStore.Save(provider)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthProviderStore) Update(provider *model.AuthProvider, expectedUpdateAt int64) (*model.AuthProvider, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthProviderStore.Update(provider, expectedUpdateAt)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
 		}
 		timepkg.Sleep(100 * timepkg.Millisecond)
 	}
@@ -22354,6 +22469,7 @@ func New(childStore store.Store) *RetryLayer {
 	newStore.AccessControlPolicyStore = &RetryLayerAccessControlPolicyStore{AccessControlPolicyStore: childStore.AccessControlPolicy(), Root: &newStore}
 	newStore.AttributesStore = &RetryLayerAttributesStore{AttributesStore: childStore.Attributes(), Root: &newStore}
 	newStore.AuditStore = &RetryLayerAuditStore{AuditStore: childStore.Audit(), Root: &newStore}
+	newStore.AuthProviderStore = &RetryLayerAuthProviderStore{AuthProviderStore: childStore.AuthProvider(), Root: &newStore}
 	newStore.AuthenticationPolicyStore = &RetryLayerAuthenticationPolicyStore{AuthenticationPolicyStore: childStore.AuthenticationPolicy(), Root: &newStore}
 	newStore.AutoTranslationStore = &RetryLayerAutoTranslationStore{AutoTranslationStore: childStore.AutoTranslation(), Root: &newStore}
 	newStore.BotStore = &RetryLayerBotStore{BotStore: childStore.Bot(), Root: &newStore}
