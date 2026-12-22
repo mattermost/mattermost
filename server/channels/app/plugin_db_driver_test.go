@@ -5,12 +5,10 @@ package app
 
 import (
 	"database/sql"
-	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/sync/errgroup"
 
 	plugindriver "github.com/mattermost/mattermost/server/public/shared/driver"
 	sqlutils "github.com/mattermost/mattermost/server/public/utils/sql"
@@ -81,48 +79,5 @@ func TestPluginConnRecoversFromAbortedQuery(t *testing.T) {
 		err = pluginDB.QueryRow("SELECT $1::int", i).Scan(&n)
 		require.NoError(t, err, "query %d after the aborted query should succeed", i)
 		assert.Equal(t, i, n)
-	}
-}
-
-// TestPluginStatementsThroughPgBouncer covers prepared statements, which outlive a
-// transaction and so need max_prepared_statements in PgBouncer's transaction mode.
-func TestPluginStatementsThroughPgBouncer(t *testing.T) {
-	testlib.PgBouncerDataSource(t, "", true)
-	th := Setup(t)
-
-	for _, binaryParameters := range []bool{true, false} {
-		t.Run(fmt.Sprintf("binary_parameters=%t", binaryParameters), func(t *testing.T) {
-			settings := th.App.Config().SqlSettings
-			dataSource := testlib.PgBouncerDataSource(t, *settings.DataSource, binaryParameters)
-			serverDB, err := sqlutils.SetupConnection(th.Server.Log(), "master", dataSource, &settings, 1)
-			require.NoError(t, err)
-			t.Cleanup(func() { serverDB.Close() })
-
-			d := NewDriverImpl(th.Server)
-			d.getDB = func(bool) *sql.DB { return serverDB }
-			pluginDB := sql.OpenDB(plugindriver.NewConnector(d, true))
-			t.Cleanup(func() { pluginDB.Close() })
-
-			stmt, err := pluginDB.Prepare("SELECT $1::int")
-			require.NoError(t, err)
-			t.Cleanup(func() { stmt.Close() })
-
-			var g errgroup.Group
-			for i := range 10 {
-				g.Go(func() error {
-					for range 50 {
-						var n int
-						if err := stmt.QueryRow(i).Scan(&n); err != nil {
-							return err
-						}
-						if n != i {
-							return fmt.Errorf("got %d, want %d", n, i)
-						}
-					}
-					return nil
-				})
-			}
-			require.NoError(t, g.Wait())
-		})
 	}
 }

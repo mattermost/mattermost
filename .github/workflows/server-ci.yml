@@ -252,55 +252,6 @@ jobs:
       opensearch-version: "2.19.0"
       test-target: "test-server-opensearch"
 
-  test-pgbouncer:
-    name: PgBouncer Compatibility
-    needs: buildenv
-    if: needs.buildenv.outputs.relevant-changed == 'true'
-    runs-on: ubuntu-22.04
-    services:
-      postgres:
-        image: postgres:15
-        env:
-          POSTGRES_USER: mmuser
-          POSTGRES_PASSWORD: mostest_password
-          POSTGRES_DB: mattermost_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 5
-      pgbouncer:
-        image: edoburu/pgbouncer:v1.24.1-p1
-        env:
-          DB_HOST: postgres
-          DB_USER: mmuser
-          DB_PASSWORD: mostest_password
-          AUTH_TYPE: scram-sha-256
-          POOL_MODE: transaction
-          # Smaller than the number of clients in the tests, so they share connections.
-          DEFAULT_POOL_SIZE: 5
-          MAX_PREPARED_STATEMENTS: 100
-        ports:
-          - 6432:5432
-    steps:
-      - name: Checkout mattermost project
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
-        with:
-          persist-credentials: false
-      - name: Restore Go cache
-        uses: ./.github/actions/restore-go-cache
-      - name: Run PgBouncer tests
-        uses: ./.github/actions/run-in-buildenv
-        with:
-          run: |
-            export IS_CI=true
-            export TEST_DATABASE_POSTGRESQL_DSN="postgres://mmuser:mostest_password@localhost:5432/mattermost_test?sslmode=disable&connect_timeout=10"
-            export TEST_PGBOUNCER_ADDR=localhost:6432
-            make setup-go-work
-            go test -v -count=1 -run PgBouncer ./channels/store/sqlstore ./channels/app
-
   # FIPS tests: run on PRs when go.mod changed or branch name contains "fips".
   # Sharded for fast iteration. Weekly workflow provides regular full coverage.
   test-postgres-normal-fips:
@@ -438,7 +389,6 @@ jobs:
       - merge-postgres-test-results
       - test-elasticsearch-v8
       - test-opensearch-v2
-      - test-pgbouncer
       - test-mmctl
       - test-mmctl-fips
       - build-mattermost-server
