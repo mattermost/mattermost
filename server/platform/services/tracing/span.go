@@ -39,6 +39,8 @@ var (
 	SitePluginInternalHTTP = Site{"http.plugin_internal", trace.SpanKindServer}
 	// SitePluginHook is a call of a plugin's hook.
 	SitePluginHook = Site{"plugin.hook", trace.SpanKindClient}
+	// SiteJob is a run of a background job, from when a worker claims it.
+	SiteJob = Site{"job", trace.SpanKindInternal}
 )
 
 // Sites returns the names of all sites, as recorded in the mattermost.span.site attribute.
@@ -49,6 +51,7 @@ func Sites() []string {
 		SitePluginHTTP.name,
 		SitePluginInternalHTTP.name,
 		SitePluginHook.name,
+		SiteJob.name,
 	}
 }
 

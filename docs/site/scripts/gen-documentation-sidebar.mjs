@@ -890,6 +890,7 @@ const ADMIN_SCALE_GROUPS = {
 const ADMIN_SCALE_ORDER = [
   {group: 'metrics'},
   'deploy-grafana-loki-for-centralized-logging',
+  'collect-traces',
   {group: 'health'},
   {doc: 'administration-guide/manage/telemetry'},
   'ensuring-releases-perform-at-scale',

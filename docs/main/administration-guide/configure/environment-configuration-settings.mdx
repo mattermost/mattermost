@@ -3634,6 +3634,143 @@ See the [performance monitoring](/administration-guide/scale/deploy-prometheus-g
 
 ------------------------------------------------------------------------------------------------------------------------
 
+## Tracing
+
+<PlanAvailability slug="entry-ent" />
+
+With self-hosted deployments, you can send traces of requests and background jobs to an OpenTelemetry collector by editing the `config.json` file as described in the following tables. These settings aren't available in the System Console.
+
+``` json
+{
+  "TracingSettings": {
+    "Enable": false,
+    "OTLPEndpoint": "",
+    "Insecure": false,
+    "OTLPHeaders": "",
+    "SamplingRatio": 0.01,
+    "ServiceName": "mattermost",
+    "TrustIncomingTraceContext": false
+  }
+}
+```
+
+Changes to `SamplingRatio` and `TrustIncomingTraceContext` take effect immediately. Changes to the other settings in this section require a server restart.
+
+See the [collect traces](/administration-guide/scale/collect-traces) documentation to learn more about setting up tracing and what traces contain.
+
+### Enable tracing
+
+<table>
+<colgroup>
+<col style={{width: '50%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Enable or disable tracing.</p><ul><li><strong>true</strong>: The server sends traces to the configured endpoint.</li><li><strong>false</strong>: <strong>(Default)</strong> The server creates no traces.</li></ul></td>
+<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>TracingSettings</code> &gt; <code>Enable</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_TRACINGSETTINGS_ENABLE</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### OTLP endpoint
+
+<table>
+<colgroup>
+<col style={{width: '50%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>The host and port of a collector that accepts OTLP over gRPC, such as <code>collector.example.com:4317</code>, without a scheme or path.</p><p>Required when tracing is enabled. Blank by default.</p></td>
+<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>TracingSettings</code> &gt; <code>OTLPEndpoint</code></li><li>Environment variable: <code>MM_TRACINGSETTINGS_OTLPENDPOINT</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### Insecure connection to the collector
+
+<table>
+<colgroup>
+<col style={{width: '50%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Control whether traces are sent without TLS.</p><ul><li><strong>true</strong>: Traces and the OTLP headers are sent unencrypted.</li><li><strong>false</strong>: <strong>(Default)</strong> Traces are sent over TLS.</li></ul></td>
+<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>TracingSettings</code> &gt; <code>Insecure</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_TRACINGSETTINGS_INSECURE</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### OTLP headers
+
+<table>
+<colgroup>
+<col style={{width: '50%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Headers to send to the collector, for example for authentication. Use comma-separated <code>key=value</code> pairs with percent-encoded values, such as <code>authorization=Bearer%20token</code>.</p><p>Blank by default.</p></td>
+<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>TracingSettings</code> &gt; <code>OTLPHeaders</code></li><li>Environment variable: <code>MM_TRACINGSETTINGS_OTLPHEADERS</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### Sampling ratio
+
+<table>
+<colgroup>
+<col style={{width: '50%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>The fraction of requests to trace, from <strong>0</strong> (none) to <strong>1</strong> (all). Background jobs are always traced.</p><p>Default is <strong>0.01</strong>.</p></td>
+<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>TracingSettings</code> &gt; <code>SamplingRatio</code> &gt; <code>0.01</code></li><li>Environment variable: <code>MM_TRACINGSETTINGS_SAMPLINGRATIO</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### Service name
+
+<table>
+<colgroup>
+<col style={{width: '50%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>The service name that traces from this server have in your tracing backend.</p><p>Default is <strong>mattermost</strong>.</p></td>
+<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>TracingSettings</code> &gt; <code>ServiceName</code> &gt; <code>mattermost</code></li><li>Environment variable: <code>MM_TRACINGSETTINGS_SERVICENAME</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### Trust incoming trace context
+
+<table>
+<colgroup>
+<col style={{width: '50%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Control whether the server continues the trace in a request's <code>traceparent</code> header.</p><ul><li><strong>true</strong>: The server's spans join the trace of the proxy in front of it, and the proxy decides which requests are sampled.</li><li><strong>false</strong>: <strong>(Default)</strong> The server ignores the header.</li></ul></td>
+<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>TracingSettings</code> &gt; <code>TrustIncomingTraceContext</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_TRACINGSETTINGS_TRUSTINCOMINGTRACECONTEXT</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+<Warning>
+
+Turn this on only behind a proxy that replaces the `traceparent` header that clients send. See [join the traces of a reverse proxy](/administration-guide/scale/collect-traces#join-the-traces-of-a-reverse-proxy).
+
+</Warning>
+
+------------------------------------------------------------------------------------------------------------------------
+
 ## Developer
 
 With self-hosted deployments, you can configure developer mode by going to **System Console \> Environment \> Developer**, or by editing the `config.json` file as described in the following tables. Changes to configuration settings in this section require a server restart before taking effect.

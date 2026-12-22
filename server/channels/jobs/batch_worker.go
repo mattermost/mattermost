@@ -153,11 +153,7 @@ func (worker *BatchWorker) DoJob(job *model.Job) {
 // resetJob erases the data tracking the next batch to execute and returns the job status to
 // pending to allow the job infrastructure to requeue it.
 func (worker *BatchWorker) resetJob(logger mlog.LoggerIFace, job *model.Job) {
-	job.Data = nil
-	job.Progress = 0
-	job.Status = model.JobStatusPending
-
-	if _, err := worker.store.Job().UpdateOptimistically(job, model.JobStatusInProgress); err != nil {
+	if err := worker.jobServer.ResetJob(job); err != nil {
 		worker.logger.Error("Worker: Failed to reset job data. May resume instead of restarting.", mlog.Err(err))
 	}
 }

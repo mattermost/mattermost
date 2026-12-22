@@ -129,6 +129,7 @@ func (srv *JobServer) ClaimJob(job *model.Job) (*model.Job, *model.AppError) {
 			srv.metrics.IncrementJobActive(newJob.Type)
 		}
 		srv.publishJobStatus(newJob, model.JobStatusInProgress)
+		srv.spans.start(newJob)
 	}
 
 	return newJob, nil
@@ -179,7 +180,10 @@ func (srv *JobServer) SetJobProgress(job *model.Job, progress int64) *model.AppE
 	return nil
 }
 
-func (srv *JobServer) SetJobWarning(job *model.Job) *model.AppError {
+func (srv *JobServer) SetJobWarning(job *model.Job) (appErr *model.AppError) {
+	span := srv.spans.take(job.Id)
+	defer func() { span.end(model.JobStatusWarning, appErr) }()
+
 	ret, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusWarning)
 	if err != nil {
 		return model.NewAppError("SetJobWarning", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -192,7 +196,10 @@ func (srv *JobServer) SetJobWarning(job *model.Job) *model.AppError {
 	return nil
 }
 
-func (srv *JobServer) SetJobSuccess(job *model.Job) *model.AppError {
+func (srv *JobServer) SetJobSuccess(job *model.Job) (appErr *model.AppError) {
+	span := srv.spans.take(job.Id)
+	defer func() { span.end(model.JobStatusSuccess, appErr) }()
+
 	ret, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusSuccess)
 	if err != nil {
 		return model.NewAppError("SetJobSuccess", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -206,7 +213,10 @@ func (srv *JobServer) SetJobSuccess(job *model.Job) *model.AppError {
 	return nil
 }
 
-func (srv *JobServer) SetJobError(job *model.Job, jobError *model.AppError) *model.AppError {
+func (srv *JobServer) SetJobError(job *model.Job, jobError *model.AppError) (appErr *model.AppError) {
+	span := srv.spans.take(job.Id)
+	defer func() { span.end(model.JobStatusError, appErr) }()
+
 	if jobError == nil {
 		ret, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusError)
 		if err != nil {
@@ -255,7 +265,10 @@ func (srv *JobServer) SetJobError(job *model.Job, jobError *model.AppError) *mod
 	return nil
 }
 
-func (srv *JobServer) SetJobCanceled(job *model.Job) *model.AppError {
+func (srv *JobServer) SetJobCanceled(job *model.Job) (appErr *model.AppError) {
+	span := srv.spans.take(job.Id)
+	defer func() { span.end(model.JobStatusCanceled, appErr) }()
+
 	ret, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusCanceled)
 	if err != nil {
 		return model.NewAppError("SetJobCanceled", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -269,7 +282,10 @@ func (srv *JobServer) SetJobCanceled(job *model.Job) *model.AppError {
 	return nil
 }
 
-func (srv *JobServer) SetJobPending(job *model.Job) *model.AppError {
+func (srv *JobServer) SetJobPending(job *model.Job) (appErr *model.AppError) {
+	span := srv.spans.take(job.Id)
+	defer func() { span.end(model.JobStatusPending, appErr) }()
+
 	ret, err := srv.Store.Job().UpdateStatus(job.Id, model.JobStatusPending)
 	if err != nil {
 		return model.NewAppError("SetJobPending", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -280,6 +296,22 @@ func (srv *JobServer) SetJobPending(job *model.Job) *model.AppError {
 	}
 
 	srv.publishJobStatus(ret, model.JobStatusPending)
+	return nil
+}
+
+// ResetJob returns the job to pending and erases its data and progress, so that it starts from the
+// beginning when it runs again. SetJobPending keeps them.
+func (srv *JobServer) ResetJob(job *model.Job) (appErr *model.AppError) {
+	span := srv.spans.take(job.Id)
+	defer func() { span.end(model.JobStatusPending, appErr) }()
+
+	job.Data = nil
+	job.Progress = 0
+	job.Status = model.JobStatusPending
+
+	if _, err := srv.Store.Job().UpdateOptimistically(job, model.JobStatusInProgress); err != nil {
+		return model.NewAppError("ResetJob", "app.job.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
 	return nil
 }
 

@@ -1,0 +1,154 @@
+---
+title: "Collect traces with OpenTelemetry"
+---
+<PlanAvailability slug="entry-ent" />
+
+A trace shows where the time of one request or background job went. The Mattermost server can send traces to any backend that accepts the OpenTelemetry protocol (OTLP), such as Grafana Tempo or Jaeger, usually through an [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/).
+
+Tracing is off by default. When it's on, the server sends traces only to the endpoint you configure. That makes it suitable for air-gapped deployments, where the collector and the backend run inside your network.
+
+Tracing needs a license that includes performance monitoring, or Mattermost Entry. Without one, the server logs a warning at startup and sends nothing.
+
+## What the server traces
+
+| Span | Created for | Sampling |
+|---|---|---|
+| `GET /api/v4/users/{user_id}` and similar | Each API or page request, including WebSocket connections until they're established | `SamplingRatio` |
+| Requests to a plugin | Each request to a plugin's own routes, from a client, the server or another plugin | `SamplingRatio` |
+| Plugin hooks | Each plugin hook that a sampled request calls, as a child of the request | Follows the request |
+| `job <type>` | Each run of a background job, from when a server claims it until it ends | Always |
+| `tracing.startup` | Each server start, to check that the collector accepts traces | Always |
+
+Traces don't show what happens inside a plugin, or how long database queries take. Static files and the plugin metrics endpoint aren't traced.
+
+A job has a span only once its run has ended. A job that's still running, or that was running when the server crashed, has none. If a server stops during a run, the span has the attribute `mattermost.job.interrupted`, and the next run starts a new trace.
+
+## Set up tracing
+
+1.  Run a collector that accepts OTLP over gRPC. This example configuration forwards traces to Grafana Tempo:
+
+    ``` yaml
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+            tls:
+              cert_file: /etc/otelcol/server.crt
+              key_file: /etc/otelcol/server.key
+
+    exporters:
+      otlp/tempo:
+        endpoint: tempo.example.com:4317
+
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          exporters: [otlp/tempo]
+    ```
+
+2.  Configure each Mattermost server in `config.json`, or with [environment variables](/administration-guide/configure/environment-configuration-settings#tracing):
+
+    ``` json
+    {
+      "TracingSettings": {
+        "Enable": true,
+        "OTLPEndpoint": "collector.example.com:4317",
+        "Insecure": false,
+        "OTLPHeaders": "",
+        "SamplingRatio": 0.01,
+        "ServiceName": "mattermost",
+        "TrustIncomingTraceContext": false
+      }
+    }
+    ```
+
+3.  Restart the server and check its log. `The trace collector accepted the startup span` means that the setup works. If the collector refuses traces or can't be reached, the server logs a warning with an error code, and keeps working normally.
+
+The server verifies the collector's certificate against the certificate authorities that the operating system trusts. If a private authority issued the certificate, add it to the system's trust store, or point the `SSL_CERT_FILE` environment variable at a file that contains it. `SSL_CERT_FILE` replaces the system's default list, so include any other authorities that the server needs.
+
+The standard `OTEL_*` environment variables don't turn tracing on or change where traces go. You can use `OTEL_RESOURCE_ATTRIBUTES` to add attributes that describe your deployment.
+
+## Find the trace of one request
+
+Sampled responses have an `X-Trace-Id` header with the trace's ID, and the server's log lines for the request have a matching `trace_id` field. In a browser, the header is in the **Network** tab of the developer tools.
+
+You can also search your backend for the attribute `mattermost.request.id`, which has the value of the response's `X-Request-ID` header.
+
+At the default `SamplingRatio` of `0.01`, only about 1 in 100 requests is sampled. To catch a problem that a user reports:
+
+1.  Raise the ratio. This takes effect without a restart.
+
+    ``` sh
+    mmctl config set TracingSettings.SamplingRatio 1
+    ```
+
+2.  Reproduce the problem, and note the `X-Trace-Id` of the slow or failed response.
+3.  Set the ratio back to its previous value.
+
+If you can't reproduce the problem on demand, keep the ratio at `1` and let the collector's [tail sampling processor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/tailsamplingprocessor) keep only slow and failed traces.
+
+`X-Trace-Id` identifies the server's own trace. The Agents plugin sends separate traces, so the IDs in its traces and audit records are usually different.
+
+To find the logs of a job, search for the span's `mattermost.job.id` in the log's `job_id` field. Job log lines don't have a trace ID.
+
+## What traces contain
+
+Spans contain:
+
+- The time, duration and outcome.
+- The HTTP method, the route's template, and the status code. A template contains placeholders such as `{user_id}` and not the values.
+- The name of the server function that handled the request, the request ID, and the kind of client (web, mobile or desktop).
+- The ID of a Mattermost error, such as `api.context.session_expired.app_error`, but not its text.
+- Plugin IDs and hook names.
+- The type, ID and status of a job.
+- The server's version, build, host name and cluster node ID.
+
+Spans don't contain message or file content, names, email addresses, IP addresses, user agents, user or session IDs, tokens, cookies, request headers, full URLs, query strings, SQL, configuration values, job data, or error text.
+
+This applies only to spans from the Mattermost server. Plugins and proxies that send their own traces decide what those contain.
+
+## Join the traces of a reverse proxy
+
+By default, the server ignores the `traceparent` header of incoming requests, because any client can send one. If a proxy in front of Mattermost creates traces, set `TrustIncomingTraceContext` to `true` to make the server's spans part of the proxy's traces.
+
+<Warning>
+
+Turn this on only if clients can't reach the server directly, and the proxy replaces the `traceparent` header that clients send. Otherwise, anyone can choose trace IDs and decide which requests are sampled.
+
+</Warning>
+
+For requests with a valid `traceparent` header, the proxy then decides which requests are sampled, and `SamplingRatio` has no effect. It still applies to requests without the header.
+
+This example for NGINX needs the [OpenTelemetry module](https://nginx.org/en/docs/ngx_otel_module.html). Add the lines to your existing [NGINX configuration](/deployment-guide/server/setup-nginx-proxy). It samples 1% of requests:
+
+``` nginx
+load_module modules/ngx_otel_module.so;
+
+http {
+    otel_exporter {
+        endpoint collector.example.com:4317;
+    }
+    otel_service_name mattermost-proxy;
+
+    split_clients $otel_trace_id $trace_sampled {
+        1%    on;
+        *     off;
+    }
+
+    server {
+        location / {
+            otel_trace         $trace_sampled;
+            otel_trace_context inject;
+            otel_span_name     "proxy";
+
+            proxy_pass http://backend;
+        }
+    }
+}
+```
+
+`otel_trace_context inject` replaces the header that a client sends. Don't use `propagate`, which keeps it. If several `location` blocks pass requests to Mattermost, add the three `otel_` lines to each of them, or to the `server` block.
+
+NGINX's own spans contain the client's IP address and user agent, and the requested path.

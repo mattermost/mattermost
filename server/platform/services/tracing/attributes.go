@@ -11,6 +11,8 @@ import (
 
 	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
+
+	"github.com/mattermost/mattermost/server/public/model"
 )
 
 // otherValue replaces a value that could hold private data.
@@ -31,6 +33,9 @@ var (
 		"Android", "BlackBerry", "Chrome OS", "iOS", "Kindle", "Linux", "Mac OS", "webOS", "Windows Phone",
 		"Windows", "Windows 2000", "Windows XP", "Windows XP x64 Edition", "Windows Vista",
 		"Windows 7", "Windows 8", "Windows 8.1", "Windows 10",
+	}
+	jobStatuses = []string{
+		model.JobStatusSuccess, model.JobStatusWarning, model.JobStatusError, model.JobStatusCanceled, model.JobStatusPending,
 	}
 	hookResults = []string{hookResultOK, hookResultRejected, hookResultError, hookResultCallFailed}
 
@@ -134,6 +139,26 @@ func peerName(pluginID string) Attribute {
 
 func hookResult(result string) Attribute {
 	return Attribute{attribute.String("mattermost.plugin.hook.result", allowed(result, hookResults))}
+}
+
+// JobType records the type of a job. Don't pass a type that no worker is registered for.
+func JobType(jobType string) Attribute {
+	return Attribute{attribute.String("mattermost.job.type", jobType)}
+}
+
+// JobID records the ID that the job's log lines have as job_id.
+func JobID(id string) Attribute {
+	return Attribute{attribute.String("mattermost.job.id", id)}
+}
+
+// JobStatus records the status that the job has after the run.
+func JobStatus(status string) Attribute {
+	return Attribute{attribute.String("mattermost.job.status", allowed(status, jobStatuses))}
+}
+
+// JobInterrupted records that the run stopped before the job was done.
+func JobInterrupted() Attribute {
+	return Attribute{attribute.Bool("mattermost.job.interrupted", true)}
 }
 
 func allowed(value string, values []string) string {

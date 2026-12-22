@@ -22,6 +22,7 @@ type JobServer struct {
 	publish       func(*model.WebSocketEvent)
 	// readPermission returns the permission needed to read jobs of a type, or nil if there is none.
 	readPermission func(jobType string) *model.Permission
+	spans          jobSpans
 
 	// mut is used to protect the following fields from concurrent access.
 	mut        sync.Mutex
@@ -114,6 +115,7 @@ func (srv *JobServer) StopWorkers() error {
 		return ErrWorkersNotRunning
 	}
 	srv.workers.Stop()
+	srv.spans.interruptAll()
 	return nil
 }
 
