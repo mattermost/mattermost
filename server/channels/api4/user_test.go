@@ -3670,8 +3670,10 @@ func TestGetActiveUsersInTeam(t *testing.T) {
 	require.Len(t, rusers, 1, "should be 1 per page")
 
 	// Check case where we have supplied both active and inactive flags
-	_, err = th.Client.DoAPIGet(context.Background(), "/users?inactive=true&active=true", "")
+	httpResp, err := th.Client.DoAPIGet(context.Background(), "/users?inactive=true&active=true", "")
 	require.Error(t, err)
+	CheckBadRequestStatus(t, model.BuildResponse(httpResp))
+	CheckErrorID(t, err, "api.context.invalid_url_param.app_error")
 
 	_, err = th.Client.Logout(context.Background())
 	require.NoError(t, err)
@@ -8153,6 +8155,26 @@ func TestEnableUserAccessToken(t *testing.T) {
 			require.NoError(t, err)
 		})
 	})
+}
+
+func TestUserAccessTokenActionsRequireTokenId(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+
+	for name, action := range map[string]func(context.Context, string) (*model.Response, error){
+		"revoke":  th.SystemAdminClient.RevokeUserAccessToken,
+		"disable": th.SystemAdminClient.DisableUserAccessToken,
+		"enable":  th.SystemAdminClient.EnableUserAccessToken,
+	} {
+		t.Run(name, func(t *testing.T) {
+			resp, err := action(context.Background(), "")
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+			CheckErrorID(t, err, "api.context.invalid_body_param.app_error")
+		})
+	}
 }
 
 func TestRevokeUserAccessTokenDeniesOAuthSession(t *testing.T) {
