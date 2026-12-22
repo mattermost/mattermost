@@ -19,7 +19,11 @@
     ],
     "declared_command_triggers": [
       "starter"
-    ]
+    ],
+    "justifications": {
+      "posts:read": "Explain to system admins why your plugin reads messages.",
+      "posts:write": "Explain to system admins why your plugin posts messages."
+    }
   },
   "hooks": [
     "ExecuteCommand"
