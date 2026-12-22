@@ -82,6 +82,8 @@ func ClassifyRiskTier(m ManifestPermissions) RiskTier {
 		switch hook {
 		case "UserWillLogIn", "OnSAMLLogin", "ConfigurationWillBeSaved":
 			return TierPrivileged
+		case "FileWillBeUploaded": // sees every upload, also in channels the plugin is not in
+			tier = maxTier(tier, TierElevated)
 		}
 	}
 
