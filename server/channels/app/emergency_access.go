@@ -362,9 +362,13 @@ func (a *App) AuthenticateEmergencySignIn(rctx request.CTX, r *http.Request, log
 		return nil, nil, emergencyTooManyAttempts(where)
 	}
 	failed := false
+	claimedAccount := ""
 	defer func() {
 		if !failed {
 			a.Srv().emergencyAttempts.giveBack(ip)
+			if claimedAccount != "" {
+				a.Srv().emergencyAttempts.giveBackAccount(claimedAccount)
+			}
 		}
 	}()
 
@@ -403,6 +407,13 @@ func (a *App) AuthenticateEmergencySignIn(rctx request.CTX, r *http.Request, log
 		checkDecoyPassword(rctx.Logger(), password)
 		return refuse(emergencyInvalidCredentials)
 	}
+	// The account's own limit applies too, so attempts spread over addresses
+	// still slow down. The refusal stays the masked one; the log has the reason.
+	if !a.Srv().emergencyAttempts.claimAccount(user.Id) {
+		checkDecoyPassword(rctx.Logger(), password)
+		return refuse("app.emergency_access.too_many_attempts.app_error")
+	}
+	claimedAccount = user.Id
 	if len(policies) == 0 || !isEmergencyAccount(policies[0], user.Id) || !hasOwnPassword(user) {
 		checkDecoyPassword(rctx.Logger(), password)
 		return refuse("api.user.login.emergency.not_allowed.app_error")

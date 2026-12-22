@@ -434,7 +434,7 @@ func TestEmergencySignIn(t *testing.T) {
 		requireEmergencyRefused(t, th, err, "api.user.login.inactive.app_error")
 	})
 
-	t.Run("failures are limited by network address", func(t *testing.T) {
+	t.Run("failures are limited by network address and by account", func(t *testing.T) {
 		user, password, secret := emergencyAccount(t, th)
 		for range emergencyMaxFailures {
 			_, err := emergencySignIn(th, "198.51.100.8", user.Username, "wrong", "")
@@ -443,8 +443,10 @@ func TestEmergencySignIn(t *testing.T) {
 		_, err := emergencySignIn(th, "198.51.100.8", user.Username, password, totpCode(secret))
 		requireAppErrorID(t, err, "app.emergency_access.too_many_attempts.app_error", http.StatusTooManyRequests)
 
+		// The account's own limit holds it up from another address too, with
+		// the same masked refusal.
 		_, err = emergencySignIn(th, "198.51.100.9", user.Username, password, totpCode(secret))
-		require.NoError(t, err, "another address is not held up")
+		requireAppErrorID(t, err, "api.user.login.emergency.invalid_credentials.app_error", http.StatusUnauthorized)
 	})
 
 	t.Run("the emergency link needs the Emergency access policy to decide", func(t *testing.T) {
@@ -736,16 +738,29 @@ func TestEmergencyAttempts(t *testing.T) {
 		assert.False(t, limiter.claim(""))
 	})
 
-	t.Run("a full table holds up addresses it does not hold", func(t *testing.T) {
+	t.Run("a full table drops its oldest addresses instead of refusing new ones", func(t *testing.T) {
 		full := &emergencyAttempts{now: func() int64 { return now }}
 		for i := range emergencyMaxAddresses {
 			require.True(t, full.claim(fmt.Sprintf("10.%d.%d.%d", i>>16, i>>8&0xff, i&0xff)))
 		}
-		assert.False(t, full.claim("192.0.2.3"))
+		assert.True(t, full.claim("192.0.2.3"), "a new address is let in by dropping the oldest")
 		assert.Len(t, full.failures, emergencyMaxAddresses)
+		assert.NotContains(t, full.failures, "10.0.0.0", "the oldest address was dropped")
+		assert.Contains(t, full.failures, "192.0.2.3")
 
 		now += emergencyFailureWindow.Milliseconds()
-		assert.True(t, full.claim("192.0.2.3"), "addresses whose window ended are dropped")
-		assert.Len(t, full.failures, 1)
+		assert.True(t, full.claim("192.0.2.4"))
+		assert.Len(t, full.failures, 1, "addresses whose window ended are dropped")
+	})
+
+	t.Run("an account is held up after its failures, across addresses", func(t *testing.T) {
+		for range emergencyMaxFailures {
+			require.True(t, limiter.claimAccount("account1"))
+		}
+		assert.False(t, limiter.claimAccount("account1"))
+		assert.True(t, limiter.claimAccount("account2"))
+
+		limiter.giveBackAccount("account1")
+		assert.True(t, limiter.claimAccount("account1"), "an attempt given back does not count")
 	})
 }

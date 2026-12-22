@@ -19,11 +19,14 @@ const (
 )
 
 // emergencyAttempts limits failed emergency sign-ins and setup link attempts
-// by network address, never by account, so nobody can lock an emergency
-// account out. Each node keeps its own count.
+// by network address, and emergency sign-ins also by the account being tried,
+// so attempts spread over many addresses still slow down. Each node keeps
+// its own count. A full table drops its oldest entries instead of refusing
+// everyone; the limits above are what an attacker then faces.
 type emergencyAttempts struct {
 	mu       sync.Mutex
 	failures map[string]emergencyFailures
+	accounts map[string]emergencyFailures
 	now      func() int64
 }
 
@@ -55,16 +58,16 @@ func emergencyAddress(ip string) string {
 
 // claim takes one of the address's attempts in this window before anything is
 // checked, so that attempts made together cannot pass the limit. It reports
-// false when none is left. While the table is full of other addresses, an
-// address it does not hold is refused too, rather than let through uncounted.
+// false when none is left. A full table makes room by dropping its oldest
+// addresses, so nobody can block emergency access for everyone by filling it.
 func (l *emergencyAttempts) claim(ip string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.millis()
 	addr := emergencyAddress(ip)
 	f, ok := l.failures[addr]
-	if !ok && l.fullLocked(now) {
-		return false
+	if !ok {
+		makeRoomForFailures(l.failures, now)
 	}
 	if !ok || now-f.since >= emergencyFailureWindow.Milliseconds() {
 		f = emergencyFailures{since: now}
@@ -80,33 +83,78 @@ func (l *emergencyAttempts) claim(ip string) bool {
 	return true
 }
 
-// giveBack returns a claimed attempt that did not fail.
+// claimAccount takes one of the account's emergency sign-in attempts in this
+// window. It is claimed once the account is known, before its password is
+// checked, so spreading attempts over addresses cannot pass it.
+func (l *emergencyAttempts) claimAccount(userID string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.millis()
+	f, ok := l.accounts[userID]
+	if !ok {
+		makeRoomForFailures(l.accounts, now)
+	}
+	if !ok || now-f.since >= emergencyFailureWindow.Milliseconds() {
+		f = emergencyFailures{since: now}
+	}
+	if f.count >= emergencyMaxFailures {
+		return false
+	}
+	f.count++
+	if l.accounts == nil {
+		l.accounts = map[string]emergencyFailures{}
+	}
+	l.accounts[userID] = f
+	return true
+}
+
+// giveBack returns a claimed address attempt that did not fail.
 func (l *emergencyAttempts) giveBack(ip string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	addr := emergencyAddress(ip)
-	f, ok := l.failures[addr]
+	giveBackFailure(l.failures, emergencyAddress(ip))
+}
+
+// giveBackAccount returns a claimed account attempt that did not fail.
+func (l *emergencyAttempts) giveBackAccount(userID string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	giveBackFailure(l.accounts, userID)
+}
+
+func giveBackFailure(failures map[string]emergencyFailures, key string) {
+	f, ok := failures[key]
 	if !ok {
 		return
 	}
 	f.count--
 	if f.count <= 0 {
-		delete(l.failures, addr)
+		delete(failures, key)
 		return
 	}
-	l.failures[addr] = f
+	failures[key] = f
 }
 
-// fullLocked drops the addresses whose window ended and reports whether the
-// table is still full.
-func (l *emergencyAttempts) fullLocked(now int64) bool {
-	if len(l.failures) < emergencyMaxAddresses {
-		return false
+// makeRoomForFailures drops the entries whose window ended and, while the
+// table is still full, the oldest ones, so a new key always fits.
+func makeRoomForFailures(failures map[string]emergencyFailures, now int64) {
+	if len(failures) < emergencyMaxAddresses {
+		return
 	}
-	for addr, f := range l.failures {
+	for key, f := range failures {
 		if now-f.since >= emergencyFailureWindow.Milliseconds() {
-			delete(l.failures, addr)
+			delete(failures, key)
 		}
 	}
-	return len(l.failures) >= emergencyMaxAddresses
+	for len(failures) >= emergencyMaxAddresses {
+		oldestKey := ""
+		var oldest emergencyFailures
+		first := true
+		for key, f := range failures {
+			if first || f.since < oldest.since || (f.since == oldest.since && key < oldestKey) {
+				oldestKey, oldest, first = key, f, false
+			}
+		}
+		delete(failures, oldestKey)
+	}
 }
