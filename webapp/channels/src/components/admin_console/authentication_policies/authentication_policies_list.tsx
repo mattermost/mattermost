@@ -85,6 +85,9 @@ function mfaSummary(intl: IntlShape, policy: AuthenticationPolicy): string {
     if (policy.built_in === 'default') {
         return intl.formatMessage(summaries.mfaPage);
     }
+    if (policy.built_in === 'emergency_access') {
+        return mfaLabel(intl, 'totp');
+    }
     if (!policy.mfa_required) {
         return intl.formatMessage(summaries.mfaNotRequired);
     }
