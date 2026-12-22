@@ -874,9 +874,9 @@ type DesktopTokensStore interface {
 type SignInEventStore interface {
 	Save(event *model.SignInEvent) (*model.SignInEvent, error)
 	// CountRepeat counts one more refusal at time at in the newest refused row
-	// for the address and reason that started at or after since. It reports
-	// false when there is no such row.
-	CountRepeat(ipAddress, reason string, since, at int64) (bool, error)
+	// for the account, address and reason that started at or after since. It
+	// reports false when there is no such row.
+	CountRepeat(userID, ipAddress, reason string, since, at int64) (bool, error)
 	Search(filter *model.SignInEventFilter) ([]*model.SignInEvent, error)
 	PermanentDeleteByUser(userID string) (int64, error)
 	// DeleteOlderThan removes at most limit rows that started before createAt.
@@ -892,8 +892,8 @@ type PendingSignInStore interface {
 	// Consume removes the pending sign-in and returns it, if it has not
 	// expired at now. Of concurrent calls, only one gets it.
 	Consume(id string, now int64) (*model.PendingSignIn, error)
-	// CountAttempt counts one failed attempt and removes the pending sign-in
-	// once it reaches maxAttempts. It reports whether the row is still there.
+	// CountAttempt counts one attempt if fewer than maxAttempts were made, and
+	// reports whether it did.
 	CountAttempt(id string, maxAttempts int) (bool, error)
 	// DeleteExpired removes at most limit rows that expired before now.
 	DeleteExpired(now int64, limit int) (int64, error)
@@ -926,7 +926,9 @@ type AuthenticationPolicyStore interface {
 	// order: Emergency access first and Default last.
 	GetAll() ([]*model.AuthenticationPolicy, error)
 	Get(id string) (*model.AuthenticationPolicy, error)
-	// Save adds a policy an admin created just above the Default policy.
+	// Save adds a policy an admin created just above the Default policy. Save
+	// and Update refuse a session policy that does not exist with
+	// ErrInvalidInput.
 	Save(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)
 	// Update changes a policy an admin created. It keeps its position.
 	Update(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)

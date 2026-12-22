@@ -14,9 +14,9 @@ type SignInEventStore struct {
 	mock.Mock
 }
 
-// CountRepeat provides a mock function with given fields: ipAddress, reason, since, at
-func (_m *SignInEventStore) CountRepeat(ipAddress string, reason string, since int64, at int64) (bool, error) {
-	ret := _m.Called(ipAddress, reason, since, at)
+// CountRepeat provides a mock function with given fields: userID, ipAddress, reason, since, at
+func (_m *SignInEventStore) CountRepeat(userID string, ipAddress string, reason string, since int64, at int64) (bool, error) {
+	ret := _m.Called(userID, ipAddress, reason, since, at)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountRepeat")
@@ -24,17 +24,17 @@ func (_m *SignInEventStore) CountRepeat(ipAddress string, reason string, since i
 
 	var r0 bool
 	var r1 error
-	if rf, ok := ret.Get(0).(func(string, string, int64, int64) (bool, error)); ok {
-		return rf(ipAddress, reason, since, at)
+	if rf, ok := ret.Get(0).(func(string, string, string, int64, int64) (bool, error)); ok {
+		return rf(userID, ipAddress, reason, since, at)
 	}
-	if rf, ok := ret.Get(0).(func(string, string, int64, int64) bool); ok {
-		r0 = rf(ipAddress, reason, since, at)
+	if rf, ok := ret.Get(0).(func(string, string, string, int64, int64) bool); ok {
+		r0 = rf(userID, ipAddress, reason, since, at)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 
-	if rf, ok := ret.Get(1).(func(string, string, int64, int64) error); ok {
-		r1 = rf(ipAddress, reason, since, at)
+	if rf, ok := ret.Get(1).(func(string, string, string, int64, int64) error); ok {
+		r1 = rf(userID, ipAddress, reason, since, at)
 	} else {
 		r1 = ret.Error(1)
 	}

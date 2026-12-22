@@ -49,10 +49,10 @@ func (s *SqlSignInEventStore) Save(event *model.SignInEvent) (*model.SignInEvent
 	return event, nil
 }
 
-func (s *SqlSignInEventStore) CountRepeat(ipAddress, reason string, since, at int64) (bool, error) {
+func (s *SqlSignInEventStore) CountRepeat(userID, ipAddress, reason string, since, at int64) (bool, error) {
 	newest := sq.Select("Id").
 		From("SignInEvents").
-		Where(sq.Eq{"IpAddress": ipAddress, "Reason": reason, "Result": model.SignInResultRefused}).
+		Where(sq.Eq{"UserId": userID, "IpAddress": ipAddress, "Reason": reason, "Result": model.SignInResultRefused}).
 		Where(sq.GtOrEq{"LastAt": since, "CreateAt": since}).
 		OrderBy("LastAt DESC").
 		Limit(1)

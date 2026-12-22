@@ -15,7 +15,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
-// Refusals from one address for one reason within this window share a row.
+// Refusals of one account from one address for one reason within this window share a row.
 const signInRefusalCollapseWindow = time.Hour
 
 // RecordSignInEvent writes a row of the Sign-in Log while the MultiAuthPolicy
@@ -41,7 +41,7 @@ func (a *App) RecordSignInEvent(rctx request.CTX, r *http.Request, isMobile bool
 
 	if event.Result == model.SignInResultRefused && event.IpAddress != "" {
 		since := event.CreateAt - signInRefusalCollapseWindow.Milliseconds()
-		counted, err := a.Srv().Store().SignInEvent().CountRepeat(event.IpAddress, event.Reason, since, event.CreateAt)
+		counted, err := a.Srv().Store().SignInEvent().CountRepeat(event.UserId, event.IpAddress, event.Reason, since, event.CreateAt)
 		if err != nil {
 			a.auditUnwrittenSignInEvent(rctx, &event, err)
 			return

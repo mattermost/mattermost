@@ -17038,11 +17038,11 @@ func (s *RetryLayerSharedChannelStore) UpsertAttachment(remote *model.SharedChan
 
 }
 
-func (s *RetryLayerSignInEventStore) CountRepeat(ipAddress string, reason string, since int64, at int64) (bool, error) {
+func (s *RetryLayerSignInEventStore) CountRepeat(userID string, ipAddress string, reason string, since int64, at int64) (bool, error) {
 
 	tries := 0
 	for {
-		result, err := s.SignInEventStore.CountRepeat(ipAddress, reason, since, at)
+		result, err := s.SignInEventStore.CountRepeat(userID, ipAddress, reason, since, at)
 		if err == nil {
 			return result, nil
 		}

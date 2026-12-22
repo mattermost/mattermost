@@ -42,7 +42,7 @@ func (s *Server) SetSecondStepPolicy(policy SecondStepPolicy) {
 // authentication policy refuses is refused here. With the MultiAuthPolicy
 // flag off nothing is ever owed, so every sign-in completes as before.
 func (a *App) SecondStepOwed(rctx request.CTX, user *model.User, signIn *model.SignInRecord, client string) (string, error) {
-	if !a.MultiAuthPolicyEnabled() || signIn == nil {
+	if !a.MultiAuthPolicyEnabled() {
 		return "", nil
 	}
 	var purpose string
@@ -239,10 +239,19 @@ func (a *App) checkPendingSignInCode(rctx request.CTX, r *http.Request, where st
 		return model.NewAppError(where, "app.pending_sign_in.no_method.app_error", nil, "", http.StatusBadRequest)
 	}
 
+	// The attempt is counted before the code is checked, so that codes sent
+	// together cannot pass the limit.
+	claimed, err := a.Srv().Store().PendingSignIn().CountAttempt(pending.Id, model.PendingSignInMaxAttempts)
+	if err != nil {
+		return model.NewAppError(where, "app.pending_sign_in.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if !claimed {
+		return invalidPendingSignIn(where)
+	}
+
 	code = strings.TrimSpace(code)
 	ok := false
 	if isTOTPCodeFormat(code) {
-		var err error
 		ok, err = mfa.New(a.Srv().Store().User()).ValidateToken(user, code)
 		if err != nil {
 			return model.NewAppError(where, "mfa.validate_token.authenticate.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -252,9 +261,6 @@ func (a *App) checkPendingSignInCode(rctx request.CTX, r *http.Request, where st
 		return nil
 	}
 
-	if _, err := a.Srv().Store().PendingSignIn().CountAttempt(pending.Id, model.PendingSignInMaxAttempts); err != nil {
-		return model.NewAppError(where, "app.pending_sign_in.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
 	record := pending.SignInRecord
 	a.RecordSignInRefusal(rctx, r, SignInRefusal{
 		Reason:   "api.user.check_user_mfa.bad_code.app_error",

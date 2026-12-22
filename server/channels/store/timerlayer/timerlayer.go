@@ -13464,10 +13464,10 @@ func (s *TimerLayerSharedChannelStore) UpsertAttachment(remote *model.SharedChan
 	return result, err
 }
 
-func (s *TimerLayerSignInEventStore) CountRepeat(ipAddress string, reason string, since int64, at int64) (bool, error) {
+func (s *TimerLayerSignInEventStore) CountRepeat(userID string, ipAddress string, reason string, since int64, at int64) (bool, error) {
 	start := time.Now()
 
-	result, err := s.SignInEventStore.CountRepeat(ipAddress, reason, since, at)
+	result, err := s.SignInEventStore.CountRepeat(userID, ipAddress, reason, since, at)
 
 	elapsed := float64(time.Since(start)) / float64(time.Second)
 	if s.Root.Metrics != nil {

@@ -146,17 +146,18 @@ func testSignInEventCountRepeat(t *testing.T, ss store.Store) {
 	ip := "198.51.100." + model.NewId()[:3]
 	base := model.GetMillis()
 
-	counted, err := ss.SignInEvent().CountRepeat(ip, "bad_password", base, base)
+	counted, err := ss.SignInEvent().CountRepeat(model.SignInEventUnknownAccount, ip, "bad_password", base, base)
 	require.NoError(t, err)
 	assert.False(t, counted, "no row to count into")
 
 	older := newTestSignInEvent(model.SignInEventUnknownAccount, model.SignInResultRefused, base-1000)
 	older.IpAddress = ip
 	older.Reason = "bad_password"
-	newer := newTestSignInEvent(model.NewId(), model.SignInResultRefused, base)
+	userID := model.NewId()
+	newer := newTestSignInEvent(userID, model.SignInResultRefused, base)
 	newer.IpAddress = ip
 	newer.Reason = "bad_password"
-	success := newTestSignInEvent(model.NewId(), model.SignInResultSuccess, base+5)
+	success := newTestSignInEvent(userID, model.SignInResultSuccess, base+5)
 	success.IpAddress = ip
 	success.Reason = "bad_password"
 	for _, event := range []*model.SignInEvent{older, newer, success} {
@@ -164,10 +165,10 @@ func testSignInEventCountRepeat(t *testing.T, ss store.Store) {
 		require.NoError(t, err)
 	}
 
-	counted, err = ss.SignInEvent().CountRepeat(ip, "bad_password", base-2000, base+50)
+	counted, err = ss.SignInEvent().CountRepeat(userID, ip, "bad_password", base-2000, base+50)
 	require.NoError(t, err)
 	require.True(t, counted)
-	counted, err = ss.SignInEvent().CountRepeat(ip, "bad_password", base-2000, base+20)
+	counted, err = ss.SignInEvent().CountRepeat(userID, ip, "bad_password", base-2000, base+20)
 	require.NoError(t, err)
 	require.True(t, counted)
 
@@ -178,20 +179,20 @@ func testSignInEventCountRepeat(t *testing.T, ss store.Store) {
 	require.Contains(t, byID, newer.Id)
 	assert.Equal(t, 3, byID[newer.Id].Count, "the newest refused row takes the repeats")
 	assert.Equal(t, base+50, byID[newer.Id].LastAt, "LastAt never moves back")
-	assert.Equal(t, newer.UserId, byID[newer.Id].UserId, "the row keeps the first event's details")
 	assert.Equal(t, 1, byID[older.Id].Count)
 	assert.Equal(t, 1, byID[success.Id].Count)
 
 	for name, tc := range map[string]struct {
-		ip, reason string
-		since      int64
+		userID, ip, reason string
+		since              int64
 	}{
-		"other address": {"203.0.113.9", "bad_password", base - 2000},
-		"other reason":  {ip, "locked", base - 2000},
-		"window passed": {ip, "bad_password", base + 100},
+		"other account": {model.NewId(), ip, "bad_password", base - 2000},
+		"other address": {userID, "203.0.113.9", "bad_password", base - 2000},
+		"other reason":  {userID, ip, "locked", base - 2000},
+		"window passed": {userID, ip, "bad_password", base + 100},
 	} {
 		t.Run(name, func(t *testing.T) {
-			counted, err := ss.SignInEvent().CountRepeat(tc.ip, tc.reason, tc.since, base+200)
+			counted, err := ss.SignInEvent().CountRepeat(tc.userID, tc.ip, tc.reason, tc.since, base+200)
 			require.NoError(t, err)
 			assert.False(t, counted)
 		})
@@ -240,7 +241,7 @@ func testSignInEventErrors(t *testing.T, ss store.Store, s SqlStore) {
 	_, err := ss.SignInEvent().Save(event)
 	require.Error(t, err)
 
-	_, err = ss.SignInEvent().CountRepeat("bad\x00address", "reason", 0, 1)
+	_, err = ss.SignInEvent().CountRepeat("user", "bad\x00address", "reason", 0, 1)
 	require.Error(t, err)
 
 	_, err = ss.SignInEvent().Search(&model.SignInEventFilter{UserId: "bad\x00id"})

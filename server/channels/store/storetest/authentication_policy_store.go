@@ -689,6 +689,22 @@ func testAuthenticationPolicySessionPolicies(t *testing.T, ss store.Store, s Sql
 		assert.Equal(t, []string{"Default", "Single sign-on", "Admins"}, sessionPolicyNames(t, policies))
 	})
 
+	t.Run("a policy cannot attach a session policy that does not exist", func(t *testing.T) {
+		var invalid *store.ErrInvalidInput
+		attaching := newTestCustomPolicy("Attaching nothing")
+		attaching.SessionPolicyId = model.NewId()
+		_, err := policies.Save(attaching)
+		require.ErrorAs(t, err, &invalid)
+
+		attaching.SessionPolicyId = ""
+		saved, err := policies.Save(attaching)
+		require.NoError(t, err)
+		saved.SessionPolicyId = model.NewId()
+		_, err = policies.Update(saved)
+		require.ErrorAs(t, err, &invalid)
+		require.NoError(t, policies.Delete(saved.Id))
+	})
+
 	t.Run("built-in and missing policies are not deleted", func(t *testing.T) {
 		var invalid *store.ErrInvalidInput
 		for _, builtIn := range []string{model.SessionPolicyBuiltInDefault, model.SessionPolicyBuiltInSSO} {

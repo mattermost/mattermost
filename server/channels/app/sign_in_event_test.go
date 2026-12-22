@@ -26,7 +26,7 @@ func (s *failingSignInEventStore) Save(*model.SignInEvent) (*model.SignInEvent, 
 	return nil, s.err
 }
 
-func (s *failingSignInEventStore) CountRepeat(string, string, int64, int64) (bool, error) {
+func (s *failingSignInEventStore) CountRepeat(string, string, string, int64, int64) (bool, error) {
 	return false, s.err
 }
 
@@ -100,10 +100,10 @@ func TestRecordSignInEvent(t *testing.T) {
 		}
 	})
 
-	t.Run("repeated refusals from one address share a row", func(t *testing.T) {
+	t.Run("repeated refusals of one account from one address share a row", func(t *testing.T) {
 		ip := "198.51.100.20"
 		first := th.CreateUser(t)
-		for _, userID := range []string{first.Id, th.BasicUser.Id, model.SignInEventUnknownAccount} {
+		for _, userID := range []string{first.Id, first.Id, th.BasicUser.Id, model.SignInEventUnknownAccount, model.SignInEventUnknownAccount} {
 			th.App.RecordSignInEvent(th.Context, signInTestRequest("Mozilla/5.0", ip), false, model.SignInEvent{
 				Result: model.SignInResultRefused,
 				Reason: "api.user.login.invalid_credentials",
@@ -122,14 +122,17 @@ func TestRecordSignInEvent(t *testing.T) {
 				fromIP = append(fromIP, event)
 			}
 		}
-		require.Len(t, fromIP, 2, "one row per reason")
-		byReason := map[string]*model.SignInEvent{}
+		counts := map[string]int{}
 		for _, event := range fromIP {
-			byReason[event.Reason] = event
+			counts[event.UserId+" "+event.Reason] += event.Count
 		}
-		assert.Equal(t, 3, byReason["api.user.login.invalid_credentials"].Count)
-		assert.Equal(t, first.Id, byReason["api.user.login.invalid_credentials"].UserId, "the row keeps the first refusal's account")
-		assert.Equal(t, 1, byReason["api.user.login.inactive.app_error"].Count)
+		assert.Len(t, fromIP, 4, "one row per account and reason")
+		assert.Equal(t, map[string]int{
+			first.Id + " api.user.login.invalid_credentials":                        2,
+			first.Id + " api.user.login.inactive.app_error":                         1,
+			th.BasicUser.Id + " api.user.login.invalid_credentials":                 1,
+			model.SignInEventUnknownAccount + " api.user.login.invalid_credentials": 2,
+		}, counts)
 	})
 
 	t.Run("successes are never collapsed", func(t *testing.T) {

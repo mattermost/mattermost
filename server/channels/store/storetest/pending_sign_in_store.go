@@ -5,6 +5,7 @@ package storetest
 
 import (
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -153,25 +154,37 @@ func testPendingSignInCountAttempt(t *testing.T, ss store.Store) {
 	pending := newTestPendingSignIn(now)
 	require.NoError(t, ss.PendingSignIn().Save(pending))
 
-	for attempt := 1; attempt < model.PendingSignInMaxAttempts; attempt++ {
-		remains, err := ss.PendingSignIn().CountAttempt(pending.Id, model.PendingSignInMaxAttempts)
+	for attempt := 1; attempt <= model.PendingSignInMaxAttempts; attempt++ {
+		counted, err := ss.PendingSignIn().CountAttempt(pending.Id, model.PendingSignInMaxAttempts)
 		require.NoError(t, err)
-		require.True(t, remains)
+		require.True(t, counted)
 		got, err := ss.PendingSignIn().Get(pending.Id, now)
 		require.NoError(t, err)
 		require.Equal(t, attempt, got.Attempts)
 	}
 
-	remains, err := ss.PendingSignIn().CountAttempt(pending.Id, model.PendingSignInMaxAttempts)
+	counted, err := ss.PendingSignIn().CountAttempt(pending.Id, model.PendingSignInMaxAttempts)
 	require.NoError(t, err)
-	assert.False(t, remains)
-	var nfErr *store.ErrNotFound
-	_, err = ss.PendingSignIn().Get(pending.Id, now)
-	require.ErrorAs(t, err, &nfErr)
+	assert.False(t, counted, "no attempt is left")
+	counted, err = ss.PendingSignIn().CountAttempt("missing", model.PendingSignInMaxAttempts)
+	require.NoError(t, err)
+	assert.False(t, counted)
 
-	remains, err = ss.PendingSignIn().CountAttempt(pending.Id, model.PendingSignInMaxAttempts)
-	require.NoError(t, err)
-	assert.False(t, remains, "an attempt at a removed row finds nothing")
+	concurrent := newTestPendingSignIn(now)
+	require.NoError(t, ss.PendingSignIn().Save(concurrent))
+	var wg sync.WaitGroup
+	var claimed atomic.Int32
+	for range 4 * model.PendingSignInMaxAttempts {
+		wg.Go(func() {
+			ok, countErr := ss.PendingSignIn().CountAttempt(concurrent.Id, model.PendingSignInMaxAttempts)
+			assert.NoError(t, countErr)
+			if ok {
+				claimed.Add(1)
+			}
+		})
+	}
+	wg.Wait()
+	assert.EqualValues(t, model.PendingSignInMaxAttempts, claimed.Load())
 }
 
 func testPendingSignInDeleteExpired(t *testing.T, ss store.Store) {

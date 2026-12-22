@@ -280,6 +280,9 @@ func (s *SqlAuthenticationPolicyStore) Save(policy *model.AuthenticationPolicy) 
 	if err != nil {
 		return nil, err
 	}
+	if err = s.lockAttachedSessionPolicy(tx, policy.SessionPolicyId); err != nil {
+		return nil, err
+	}
 	insert := s.getQueryBuilder().
 		Insert("AuthenticationPolicies").
 		Columns(authenticationPolicyColumns...).
@@ -301,7 +304,24 @@ func (s *SqlAuthenticationPolicyStore) Save(policy *model.AuthenticationPolicy) 
 	return saved, nil
 }
 
-func (s *SqlAuthenticationPolicyStore) Update(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+// lockAttachedSessionPolicy keeps the session policy a policy attaches from
+// being deleted until tx ends.
+func (s *SqlAuthenticationPolicyStore) lockAttachedSessionPolicy(tx *sqlxTxWrapper, id string) error {
+	if id == "" {
+		return nil
+	}
+	var found string
+	query := s.getQueryBuilder().Select("Id").From("SessionPolicies").Where(sq.Eq{"Id": id}).Suffix("FOR SHARE")
+	if err := tx.GetBuilder(&found, query); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return store.NewErrInvalidInput("AuthenticationPolicy", "SessionPolicyId", id)
+		}
+		return errors.Wrapf(err, "failed to lock the session policy id=%s", id)
+	}
+	return nil
+}
+
+func (s *SqlAuthenticationPolicyStore) Update(policy *model.AuthenticationPolicy) (_ *model.AuthenticationPolicy, err error) {
 	conditions, err := conditionList(policy.ExtraConditions)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to encode authentication policy conditions")
@@ -318,14 +338,29 @@ func (s *SqlAuthenticationPolicyStore) Update(policy *model.AuthenticationPolicy
 		Set("SessionPolicyId", policy.SessionPolicyId).
 		Set("UpdateAt", policy.UpdateAt).
 		Where(sq.Eq{"Id": policy.Id, "BuiltIn": ""})
-	result, err := s.GetMaster().ExecBuilder(update)
+
+	tx, err := s.GetMaster().Begin()
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to start transaction")
+	}
+	defer finalizeTransactionX(tx, &err)
+
+	if err = s.lockAttachedSessionPolicy(tx, policy.SessionPolicyId); err != nil {
+		return nil, err
+	}
+	result, err := tx.ExecBuilder(update)
 	if err != nil {
 		return nil, errors.Wrapf(err, "failed to update the authentication policy id=%s", policy.Id)
 	}
-	if rows, err := result.RowsAffected(); err != nil {
+	rows, err := result.RowsAffected()
+	if err != nil {
 		return nil, errors.Wrapf(err, "failed to update the authentication policy id=%s", policy.Id)
-	} else if rows != 1 {
+	}
+	if rows != 1 {
 		return nil, store.NewErrNotFound("AuthenticationPolicy", policy.Id)
+	}
+	if err = tx.Commit(); err != nil {
+		return nil, errors.Wrap(err, "failed to commit the authentication policy")
 	}
 	return s.Get(policy.Id)
 }

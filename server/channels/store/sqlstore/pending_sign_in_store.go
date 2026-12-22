@@ -102,21 +102,17 @@ func (s *SqlPendingSignInStore) Consume(id string, now int64) (*model.PendingSig
 }
 
 func (s *SqlPendingSignInStore) CountAttempt(id string, maxAttempts int) (bool, error) {
-	var attempts int
-	query := "UPDATE PendingSignIns SET Attempts = Attempts + 1 WHERE Id = ? RETURNING Attempts"
-	if err := s.GetMaster().Get(&attempts, query, id); err != nil {
-		if err == sql.ErrNoRows {
-			return false, nil
-		}
+	query := s.getQueryBuilder().
+		Update("PendingSignIns").
+		Set("Attempts", sq.Expr("Attempts + 1")).
+		Where(sq.Eq{"Id": id}).
+		Where(sq.Lt{"Attempts": maxAttempts})
+	result, err := s.GetMaster().ExecBuilder(query)
+	if err != nil {
 		return false, errors.Wrap(err, "failed to count an attempt at a PendingSignIn")
 	}
-	if attempts < maxAttempts {
-		return true, nil
-	}
-	if _, err := s.GetMaster().ExecBuilder(s.getQueryBuilder().Delete("PendingSignIns").Where(sq.Eq{"Id": id})); err != nil {
-		return false, errors.Wrap(err, "failed to remove a PendingSignIn with too many attempts")
-	}
-	return false, nil
+	rows, err := result.RowsAffected()
+	return rows > 0, errors.Wrap(err, "failed to count an attempt at a PendingSignIn")
 }
 
 func (s *SqlPendingSignInStore) DeleteExpired(now int64, limit int) (int64, error) {
