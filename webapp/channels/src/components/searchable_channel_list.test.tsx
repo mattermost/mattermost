@@ -7,7 +7,7 @@ jest.mock('components/channel_type_icon/compass_icon_resolver', () => ({
     compassIconForName: jest.fn(),
 }));
 
-import type {Channel, ChannelMembership} from '@mattermost/types/channels';
+import type {Channel, ChannelJoinRequest, ChannelMembership} from '@mattermost/types/channels';
 
 import {compassIconForName} from 'components/channel_type_icon';
 import ConnectedSearchableChannelList, {SearchableChannelList} from 'components/searchable_channel_list';
@@ -238,6 +238,33 @@ describe('components/SearchableChannelList', () => {
         await userEvent.tab();
 
         expect(screen.getByRole('button', {name: 'Request to join'})).toHaveFocus();
+    });
+
+    test('describes each row action with its channel name', () => {
+        const channels = [
+            {id: 'joined', name: 'joined-channel', display_name: 'Joined Channel', type: 'O', delete_at: 0, team_id: 'team1', purpose: ''} as Channel,
+            {id: 'other', name: 'other-channel', display_name: 'Other Channel', type: 'O', delete_at: 0, team_id: 'team1', purpose: ''} as Channel,
+            {id: 'secret', name: 'secret', display_name: 'Secret', type: 'P', delete_at: 0, team_id: 'team1', purpose: '', discoverable: true} as Channel,
+            {id: 'pending', name: 'pending', display_name: 'Pending', type: 'P', delete_at: 0, team_id: 'team1', purpose: '', discoverable: true} as Channel,
+        ];
+        renderWithContext(
+            <SearchableChannelList
+                {...baseProps}
+                channels={channels}
+                loading={false}
+                showDiscoverableFilters={true}
+                handleRequestToJoin={jest.fn()}
+                handleWithdrawRequest={jest.fn()}
+                myChannelMemberships={{joined: {channel_id: 'joined'} as ChannelMembership}}
+                myPendingJoinRequests={{pending: {channel_id: 'pending'} as ChannelJoinRequest}}
+            />,
+            initialState,
+        );
+
+        expect(screen.getByRole('button', {name: 'View'})).toHaveAccessibleDescription('Joined Channel');
+        expect(screen.getByRole('button', {name: 'Join'})).toHaveAccessibleDescription('Other Channel');
+        expect(screen.getByRole('button', {name: 'Request to join'})).toHaveAccessibleDescription('Secret');
+        expect(screen.getByRole('button', {name: 'Withdraw request'})).toHaveAccessibleDescription('Pending');
     });
 
     test('names a shared channel as shared without needing hover', () => {

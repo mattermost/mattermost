@@ -281,6 +281,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
         // request was submitted — otherwise the row would fall through to a
         // Join button that the server rejects for a private channel.
         const pendingRequest = isMember ? undefined : this.getPendingRequest(channel.id);
+        const channelNameId = `channelName-${channel.id}`;
 
         const ariaLabel = pendingRequest ?
             this.props.intl.formatMessage(
@@ -347,6 +348,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                     disabled={Boolean(this.state.joiningChannel)}
                     loading={this.state.joiningChannel === channel.id}
                     aria-label={isMember ? this.props.intl.formatMessage({id: 'more_channels.view', defaultMessage: 'View'}) : this.props.intl.formatMessage({id: 'joinChannel.JoinButton', defaultMessage: 'Join'})}
+                    aria-describedby={channelNameId}
                 >
                     {this.state.joiningChannel === channel.id ? (
                         this.props.intl.formatMessage(messages.joiningButton)
@@ -370,6 +372,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 disabled={Boolean(this.state.requestingChannel)}
                 loading={this.state.requestingChannel === channel.id}
                 aria-label={this.props.intl.formatMessage({id: 'more_channels.requestToJoin', defaultMessage: 'Request to join'})}
+                aria-describedby={channelNameId}
             >
                 {this.state.requestingChannel === channel.id ? (
                     this.props.intl.formatMessage(messages.requesting)
@@ -392,6 +395,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 disabled={Boolean(this.state.withdrawingChannel)}
                 loading={this.state.withdrawingChannel === channel.id}
                 aria-label={this.props.intl.formatMessage({id: 'more_channels.withdrawRequest', defaultMessage: 'Withdraw request'})}
+                aria-describedby={channelNameId}
             >
                 {this.state.withdrawingChannel === channel.id ? (
                     this.props.intl.formatMessage(messages.withdrawing)
@@ -464,7 +468,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 <div className='more-modal__details'>
                     <div className='style--none more-modal__name'>
                         {channelTypeIcon}
-                        <span id='channelName'>{channel.display_name}</span>
+                        <span id={channelNameId}>{channel.display_name}</span>
                         {sharedChannelIcon}
                     </div>
                     {channelPurposeContainer}
