@@ -458,6 +458,15 @@
         "BlockProfileRate": 0,
         "ListenAddress": ":8067"
     },
+    "TracingSettings": {
+        "Enable": false,
+        "OTLPEndpoint": "",
+        "Insecure": false,
+        "OTLPHeaders": "",
+        "SamplingRatio": 0.01,
+        "ServiceName": "mattermost",
+        "TrustIncomingTraceContext": false
+    },
     "ExperimentalSettings": {
         "LinkMetadataTimeoutMilliseconds": 5000,
         "RestrictSystemAdmin": false,

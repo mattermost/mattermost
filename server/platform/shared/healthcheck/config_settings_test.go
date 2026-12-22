@@ -138,6 +138,7 @@ func TestFlattenConfig(t *testing.T) {
 			*cfg.CacheSettings.RedisPassword = value
 			*cfg.ElasticsearchSettings.Password = value
 			*cfg.ServiceSettings.SplitKey = value
+			*cfg.TracingSettings.OTLPHeaders = value
 			cfg.Sanitize(nil, nil)
 			return &model.SupportPacketConfig{Config: cfg, FeatureFlags: *cfg.FeatureFlags}
 		}
@@ -147,6 +148,7 @@ func TestFlattenConfig(t *testing.T) {
 			"ElasticsearchSettings.Password",
 			"EmailSettings.SMTPPassword",
 			"ServiceSettings.SplitKey",
+			"TracingSettings.OTLPHeaders",
 		}, differing(secret(""), secret("one")))
 	})
 

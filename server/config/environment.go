@@ -72,6 +72,11 @@ func applyEnvKey(key, value string, rValueSubject reflect.Value) {
 		if err == nil {
 			rFieldValue.Set(reflect.ValueOf(intVal))
 		}
+	case reflect.Float64:
+		floatVal, err := strconv.ParseFloat(value, 64)
+		if err == nil {
+			rFieldValue.Set(reflect.ValueOf(floatVal))
+		}
 	case reflect.Slice:
 		if rFieldValue.Type() == reflect.TypeFor[json.RawMessage]() {
 			rFieldValue.Set(reflect.ValueOf([]byte(value)))

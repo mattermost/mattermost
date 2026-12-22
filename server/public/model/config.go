@@ -1391,6 +1391,130 @@ func (s *MetricsSettings) isValid() *AppError {
 	return nil
 }
 
+const TracingSettingsDefaultServiceName = "mattermost"
+
+// TracingSettings configures OpenTelemetry trace export. Changes need a restart.
+type TracingSettings struct {
+	Enable *bool `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
+	// OTLPEndpoint is the host:port of an OTLP gRPC collector.
+	OTLPEndpoint *string `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"` // telemetry: none
+	// Insecure sends traces without TLS.
+	Insecure *bool `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
+	// OTLPHeaders are sent with every export, as comma-separated key=value pairs with percent-encoded values.
+	OTLPHeaders *string `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"` // telemetry: none
+	// SamplingRatio is the fraction of new traces to record, from 0 to 1.
+	SamplingRatio *float64 `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
+	ServiceName   *string  `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"` // telemetry: none
+	// TrustIncomingTraceContext continues traces from the traceparent header of incoming requests.
+	TrustIncomingTraceContext *bool `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
+}
+
+func (s *TracingSettings) SetDefaults() {
+	if s.Enable == nil {
+		s.Enable = new(false)
+	}
+
+	if s.OTLPEndpoint == nil {
+		s.OTLPEndpoint = new("")
+	}
+
+	if s.Insecure == nil {
+		s.Insecure = new(false)
+	}
+
+	if s.OTLPHeaders == nil {
+		s.OTLPHeaders = new("")
+	}
+
+	if s.SamplingRatio == nil {
+		s.SamplingRatio = new(0.01)
+	}
+
+	if s.ServiceName == nil {
+		s.ServiceName = new(TracingSettingsDefaultServiceName)
+	}
+
+	if s.TrustIncomingTraceContext == nil {
+		s.TrustIncomingTraceContext = new(false)
+	}
+}
+
+func (s *TracingSettings) isValid() *AppError {
+	if !*s.Enable {
+		return nil
+	}
+
+	// The errors leave out the values, which can hold credentials.
+	if !isValidOTLPEndpoint(*s.OTLPEndpoint) {
+		return NewAppError("TracingSettings.IsValid", "model.config.is_valid.tracing_otlp_endpoint.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if _, err := s.ParseOTLPHeaders(); err != nil {
+		return NewAppError("TracingSettings.IsValid", "model.config.is_valid.tracing_otlp_headers.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+	}
+
+	// Written so that NaN is rejected too.
+	if !(*s.SamplingRatio >= 0 && *s.SamplingRatio <= 1) {
+		return NewAppError("TracingSettings.IsValid", "model.config.is_valid.tracing_sampling_ratio.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	return nil
+}
+
+func isValidOTLPEndpoint(endpoint string) bool {
+	host, port, err := net.SplitHostPort(endpoint)
+	if err != nil || host == "" {
+		return false
+	}
+
+	portNumber, err := strconv.ParseUint(port, 10, 16)
+	if err != nil || portNumber == 0 {
+		return false
+	}
+
+	// Parsing as a URL rejects invalid host characters, and splits off credentials, a path or a query.
+	u, err := url.Parse("//" + endpoint)
+	return err == nil && u.Host == endpoint
+}
+
+// ParseOTLPHeaders decodes OTLPHeaders. Its errors never contain a key or value, since either can
+// be a misplaced credential.
+func (s *TracingSettings) ParseOTLPHeaders() (map[string]string, error) {
+	headers := map[string]string{}
+	position := 0
+	for pair := range strings.SplitSeq(*s.OTLPHeaders, ",") {
+		position++
+		pair = strings.TrimSpace(pair)
+		if pair == "" {
+			continue
+		}
+
+		key, encoded, ok := strings.Cut(pair, "=")
+		key = strings.ToLower(strings.TrimSpace(key))
+		if !ok || !isValidOTLPHeaderKey(key) {
+			return nil, errors.Errorf("invalid OTLP header at position %d: expected key=value", position)
+		}
+
+		value, err := url.PathUnescape(strings.TrimSpace(encoded))
+		if err != nil {
+			return nil, errors.Errorf("invalid OTLP header at position %d: bad percent-encoding", position)
+		}
+		if strings.ContainsFunc(value, func(r rune) bool { return r < ' ' || r > '~' }) {
+			return nil, errors.Errorf("invalid OTLP header at position %d: value must be printable ASCII", position)
+		}
+		headers[key] = value
+	}
+
+	return headers, nil
+}
+
+// isValidOTLPHeaderKey reports whether gRPC accepts a lowercase key as request metadata.
+func isValidOTLPHeaderKey(key string) bool {
+	return key != "" && !strings.HasPrefix(key, "grpc-") && !strings.ContainsFunc(key, func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '_' || r == '.')
+	})
+}
+
 type ExperimentalSettings struct {
 	LinkMetadataTimeoutMilliseconds                       *int64 `access:"experimental_features,write_restrictable,cloud_restrictable"`
 	RestrictSystemAdmin                                   *bool  `access:"*_read,write_restrictable"`
@@ -4541,6 +4665,7 @@ type Config struct {
 	CacheSettings               CacheSettings
 	ClusterSettings             ClusterSettings
 	MetricsSettings             MetricsSettings
+	TracingSettings             TracingSettings
 	ExperimentalSettings        ExperimentalSettings
 	AnalyticsSettings           AnalyticsSettings
 	ElasticsearchSettings       ElasticsearchSettings
@@ -4647,6 +4772,7 @@ func (o *Config) SetDefaults() {
 	o.PasswordSettings.SetDefaults()
 	o.TeamSettings.SetDefaults()
 	o.MetricsSettings.SetDefaults()
+	o.TracingSettings.SetDefaults()
 	o.ExperimentalSettings.SetDefaults()
 	o.SupportSettings.SetDefaults()
 	o.AnnouncementSettings.SetDefaults()
@@ -4700,6 +4826,10 @@ func (o *Config) IsValid() *AppError {
 	}
 
 	if appErr := o.MetricsSettings.isValid(); appErr != nil {
+		return appErr
+	}
+
+	if appErr := o.TracingSettings.isValid(); appErr != nil {
 		return appErr
 	}
 
@@ -6025,6 +6155,10 @@ func (o *Config) Sanitize(pluginManifests []*Manifest, opts *SanitizeOptions) {
 
 	if o.CacheSettings.RedisPassword != nil && *o.CacheSettings.RedisPassword != "" {
 		*o.CacheSettings.RedisPassword = FakeSetting
+	}
+
+	if o.TracingSettings.OTLPHeaders != nil && *o.TracingSettings.OTLPHeaders != "" {
+		*o.TracingSettings.OTLPHeaders = FakeSetting
 	}
 
 	if o.AutoTranslationSettings.LibreTranslate != nil &&

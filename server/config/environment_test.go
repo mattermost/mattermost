@@ -200,3 +200,11 @@ func TestRemoveEnvOverrides(t *testing.T) {
 		})
 	}
 }
+
+func TestApplyEnvironmentMapFloat(t *testing.T) {
+	cfg := applyEnvironmentMap(defaultConfig(), map[string]string{"MM_TRACINGSETTINGS_SAMPLINGRATIO": "0.25"})
+	require.Equal(t, 0.25, *cfg.TracingSettings.SamplingRatio)
+
+	cfg = applyEnvironmentMap(defaultConfig(), map[string]string{"MM_TRACINGSETTINGS_SAMPLINGRATIO": "invalid"})
+	require.Equal(t, 0.01, *cfg.TracingSettings.SamplingRatio)
+}

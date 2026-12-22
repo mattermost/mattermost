@@ -19371,6 +19371,21 @@
     "description": "Config validation error shown to system admins when a value in the TLS cipher override list is not a supported cipher name; points to documentation."
   },
   {
+    "id": "model.config.is_valid.tracing_otlp_endpoint.app_error",
+    "translation": "Invalid OTLP endpoint for tracing settings. Must be a host and port, such as collector.example.com:4317, without a scheme, path or credentials.",
+    "description": "Config validation error shown to system admins when tracing is enabled; 'OTLP' (OpenTelemetry Protocol) is a protocol name, and the example address must stay unchanged."
+  },
+  {
+    "id": "model.config.is_valid.tracing_otlp_headers.app_error",
+    "translation": "Invalid OTLP headers for tracing settings. Must be comma-separated key=value pairs with percent-encoded values.",
+    "description": "Config validation error shown to system admins when tracing is enabled; 'OTLP' (OpenTelemetry Protocol) is a protocol name, and 'key=value' is a literal format."
+  },
+  {
+    "id": "model.config.is_valid.tracing_sampling_ratio.app_error",
+    "translation": "Invalid sampling ratio for tracing settings. Must be a number from 0 to 1.",
+    "description": "Config validation error shown to system admins when tracing is enabled; the sampling ratio is the fraction of requests that are traced."
+  },
+  {
     "id": "model.config.is_valid.user_status_away_timeout.app_error",
     "translation": "Invalid value for user status away timeout. Must be a positive number.",
     "description": "Config validation error shown to system admins for the inactivity timeout after which users are shown as Away; must be a positive number."

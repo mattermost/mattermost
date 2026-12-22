@@ -1115,6 +1115,11 @@ func (s *Server) Shutdown() {
 		s.Log().Warn("Failed to stop platform", mlog.Err(err))
 	}
 
+	// After the platform, which waits for background work that can still create spans.
+	if err = s.platform.ShutdownTracing(); err != nil {
+		s.Log().Warn("Failed to stop tracing", mlog.Err(err))
+	}
+
 	s.Log().Info("Server stopped")
 
 	// shutdown main and notification loggers which will flush any remaining log records.

@@ -892,6 +892,16 @@ export type MetricsSettings = {
     ClientSideUserIds: string[];
 };
 
+export type TracingSettings = {
+    Enable: boolean;
+    OTLPEndpoint: string;
+    Insecure: boolean;
+    OTLPHeaders: string;
+    SamplingRatio: number;
+    ServiceName: string;
+    TrustIncomingTraceContext: boolean;
+};
+
 export type ExperimentalSettings = {
     ClientSideCertEnable: boolean;
     LinkMetadataTimeoutMilliseconds: number;
@@ -1157,6 +1167,7 @@ export type AdminConfig = {
     IntuneSettings: IntuneSettings;
     ClusterSettings: ClusterSettings;
     MetricsSettings: MetricsSettings;
+    TracingSettings: TracingSettings;
     ExperimentalSettings: ExperimentalSettings;
     AnalyticsSettings: AnalyticsSettings;
     CacheSettings: CacheSettings;

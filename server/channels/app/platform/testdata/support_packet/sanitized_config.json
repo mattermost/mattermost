@@ -544,6 +544,15 @@
         "EnableNotificationMetrics": null,
         "ClientSideUserIds": null
     },
+    "TracingSettings": {
+        "Enable": null,
+        "OTLPEndpoint": null,
+        "Insecure": null,
+        "OTLPHeaders": null,
+        "SamplingRatio": null,
+        "ServiceName": null,
+        "TrustIncomingTraceContext": null
+    },
     "ExperimentalSettings": {
         "LinkMetadataTimeoutMilliseconds": null,
         "RestrictSystemAdmin": null,

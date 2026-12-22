@@ -124,6 +124,10 @@ func Desanitize(actual, target *model.Config) {
 		target.CacheSettings.RedisPassword = actual.CacheSettings.RedisPassword
 	}
 
+	if target.TracingSettings.OTLPHeaders != nil && *target.TracingSettings.OTLPHeaders == model.FakeSetting {
+		target.TracingSettings.OTLPHeaders = actual.TracingSettings.OTLPHeaders
+	}
+
 	if target.AutoTranslationSettings.LibreTranslate != nil &&
 		target.AutoTranslationSettings.LibreTranslate.APIKey != nil &&
 		*target.AutoTranslationSettings.LibreTranslate.APIKey == model.FakeSetting {

@@ -54,6 +54,7 @@ var configSensitivePaths = map[string]bool{
 	"OpenIdSettings.Secret":                                  true,
 	"ElasticsearchSettings.Password":                         true,
 	"CacheSettings.RedisPassword":                            true,
+	"TracingSettings.OTLPHeaders":                            true,
 	"MessageExportSettings.GlobalRelaySettings.SMTPUsername": true,
 	"MessageExportSettings.GlobalRelaySettings.SMTPPassword": true,
 	"MessageExportSettings.GlobalRelaySettings.EmailAddress": true,

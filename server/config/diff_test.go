@@ -316,6 +316,27 @@ func TestDiffSanitized(t *testing.T) {
 			"",
 		},
 		{
+			"sensitive TracingSettings.OTLPHeaders",
+			func() *model.Config {
+				cfg := defaultConfigGen()
+				cfg.TracingSettings.OTLPHeaders = new("base")
+				return cfg
+			}(),
+			func() *model.Config {
+				cfg := defaultConfigGen()
+				cfg.TracingSettings.OTLPHeaders = new("actual")
+				return cfg
+			}(),
+			ConfigDiffs{
+				{
+					Path:      "TracingSettings.OTLPHeaders",
+					BaseVal:   model.FakeSetting,
+					ActualVal: model.FakeSetting,
+				},
+			},
+			"",
+		},
+		{
 			"sensitive GitLabSettings.Secret",
 			func() *model.Config {
 				cfg := defaultConfigGen()

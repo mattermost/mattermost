@@ -12,6 +12,7 @@ import (
 	"encoding/pem"
 	"fmt"
 	"maps"
+	"math"
 	"math/big"
 	"net"
 	"net/url"
@@ -3469,6 +3470,7 @@ func TestConfigSanitize(t *testing.T) {
 	*c.AutoTranslationSettings.LibreTranslate.APIKey = "libre-api-key"
 	*c.ElasticsearchSettings.Password = "elastic-password"
 	*c.CacheSettings.RedisPassword = "redis-password"
+	*c.TracingSettings.OTLPHeaders = "authorization=token"
 	*c.ServiceSettings.SplitKey = "split-key"
 	c.SqlSettings.DataSourceReplicas = []string{"stuff"}
 	c.SqlSettings.DataSourceSearchReplicas = []string{"stuff"}
@@ -3491,6 +3493,7 @@ func TestConfigSanitize(t *testing.T) {
 	assert.Equal(t, FakeSetting, *c.SqlSettings.DataSource)
 	assert.Equal(t, FakeSetting, *c.ElasticsearchSettings.Password)
 	assert.Equal(t, FakeSetting, *c.CacheSettings.RedisPassword)
+	assert.Equal(t, FakeSetting, *c.TracingSettings.OTLPHeaders)
 	assert.Equal(t, FakeSetting, *c.ServiceSettings.SplitKey)
 	assert.Equal(t, FakeSetting, *c.ServiceSettings.GoogleDeveloperKey)
 	assert.Equal(t, FakeSetting, *c.ServiceSettings.GiphySdkKey)
@@ -3520,6 +3523,7 @@ func TestConfigSanitize(t *testing.T) {
 
 		assert.Empty(t, *c.ElasticsearchSettings.Password)
 		assert.Empty(t, *c.CacheSettings.RedisPassword)
+		assert.Empty(t, *c.TracingSettings.OTLPHeaders)
 		assert.Empty(t, *c.ServiceSettings.SplitKey)
 	})
 
@@ -6053,4 +6057,69 @@ func TestElasticsearchSettingsIsValid(t *testing.T) {
 			require.Equal(t, tc.errorID, appErr.Id)
 		})
 	}
+}
+
+func TestTracingSettingsIsValid(t *testing.T) {
+	const secret = "sentinel_secret"
+
+	for name, tc := range map[string]struct {
+		update func(*TracingSettings)
+		errID  string
+	}{
+		"defaults": {update: func(s *TracingSettings) { *s.Enable = false; *s.OTLPEndpoint = "" }},
+		"ignored while off": {update: func(s *TracingSettings) {
+			*s.Enable = false
+			*s.OTLPEndpoint = "not an endpoint"
+			*s.SamplingRatio = 5
+		}},
+		"hostname":              {update: func(s *TracingSettings) {}},
+		"IPv4":                  {update: func(s *TracingSettings) { *s.OTLPEndpoint = "10.0.0.1:4317" }},
+		"IPv6":                  {update: func(s *TracingSettings) { *s.OTLPEndpoint = "[::1]:4317" }},
+		"no endpoint":           {update: func(s *TracingSettings) { *s.OTLPEndpoint = "" }, errID: "tracing_otlp_endpoint"},
+		"no port":               {update: func(s *TracingSettings) { *s.OTLPEndpoint = "collector" }, errID: "tracing_otlp_endpoint"},
+		"no host":               {update: func(s *TracingSettings) { *s.OTLPEndpoint = ":4317" }, errID: "tracing_otlp_endpoint"},
+		"port zero":             {update: func(s *TracingSettings) { *s.OTLPEndpoint = "collector:0" }, errID: "tracing_otlp_endpoint"},
+		"port too large":        {update: func(s *TracingSettings) { *s.OTLPEndpoint = "collector:65536" }, errID: "tracing_otlp_endpoint"},
+		"named port":            {update: func(s *TracingSettings) { *s.OTLPEndpoint = "collector:grpc" }, errID: "tracing_otlp_endpoint"},
+		"scheme":                {update: func(s *TracingSettings) { *s.OTLPEndpoint = "https://collector:4317" }, errID: "tracing_otlp_endpoint"},
+		"path":                  {update: func(s *TracingSettings) { *s.OTLPEndpoint = "collector/v1:4317" }, errID: "tracing_otlp_endpoint"},
+		"space":                 {update: func(s *TracingSettings) { *s.OTLPEndpoint = "my collector:4317" }, errID: "tracing_otlp_endpoint"},
+		"username":              {update: func(s *TracingSettings) { *s.OTLPEndpoint = secret + "@collector:4317" }, errID: "tracing_otlp_endpoint"},
+		"headers":               {update: func(s *TracingSettings) { *s.OTLPHeaders = "Authorization=Bearer%20abc, x-tenant=a=b," }},
+		"header without value":  {update: func(s *TracingSettings) { *s.OTLPHeaders = secret }, errID: "tracing_otlp_headers"},
+		"header without key":    {update: func(s *TracingSettings) { *s.OTLPHeaders = "=" + secret }, errID: "tracing_otlp_headers"},
+		"header key with space": {update: func(s *TracingSettings) { *s.OTLPHeaders = "my key=" + secret }, errID: "tracing_otlp_headers"},
+		"reserved header":       {update: func(s *TracingSettings) { *s.OTLPHeaders = "grpc-timeout=" + secret }, errID: "tracing_otlp_headers"},
+		"bad header encoding":   {update: func(s *TracingSettings) { *s.OTLPHeaders = "a=%zz" + secret }, errID: "tracing_otlp_headers"},
+		"header with newline":   {update: func(s *TracingSettings) { *s.OTLPHeaders = "a=" + secret + "%0A" }, errID: "tracing_otlp_headers"},
+		"ratio 0":               {update: func(s *TracingSettings) { *s.SamplingRatio = 0 }},
+		"ratio 1":               {update: func(s *TracingSettings) { *s.SamplingRatio = 1 }},
+		"negative ratio":        {update: func(s *TracingSettings) { *s.SamplingRatio = -0.1 }, errID: "tracing_sampling_ratio"},
+		"ratio above 1":         {update: func(s *TracingSettings) { *s.SamplingRatio = 1.1 }, errID: "tracing_sampling_ratio"},
+		"ratio not a number":    {update: func(s *TracingSettings) { *s.SamplingRatio = math.NaN() }, errID: "tracing_sampling_ratio"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cfg := Config{}
+			cfg.SetDefaults()
+			*cfg.TracingSettings.Enable = true
+			*cfg.TracingSettings.OTLPEndpoint = "collector.example.com:4317"
+			tc.update(&cfg.TracingSettings)
+
+			appErr := cfg.IsValid()
+			if tc.errID == "" {
+				require.Nil(t, appErr)
+				return
+			}
+			require.NotNil(t, appErr)
+			assert.Equal(t, "model.config.is_valid."+tc.errID+".app_error", appErr.Id)
+			assert.NotContains(t, appErr.Error(), secret)
+		})
+	}
+}
+
+func TestTracingSettingsParseOTLPHeaders(t *testing.T) {
+	s := TracingSettings{OTLPHeaders: new("Authorization=Bearer%20a%2Cb, x-tenant=a=b,")}
+	headers, err := s.ParseOTLPHeaders()
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"authorization": "Bearer a,b", "x-tenant": "a=b"}, headers)
 }

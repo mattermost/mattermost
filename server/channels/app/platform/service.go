@@ -35,6 +35,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine"
+	"github.com/mattermost/mattermost/server/v8/platform/services/tracing"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 )
 
@@ -77,6 +78,9 @@ type PlatformService struct {
 	startMetrics bool
 	metrics      *platformMetrics
 	metricsIFace einterfaces.MetricsInterface
+
+	tracing           *tracing.Service
+	tracingLicenseMut sync.Mutex
 
 	featureFlagSynchronizerMutex sync.Mutex
 	featureFlagSynchronizer      *featureflag.Synchronizer
@@ -481,10 +485,7 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 	}
 
 	ps.AddLicenseListener(func(oldLicense, newLicense *model.License) {
-		wasLicensed := (oldLicense != nil && *oldLicense.Features.Metrics) || (model.BuildNumber == "dev")
-		isLicensed := (newLicense != nil && *newLicense.Features.Metrics) || (model.BuildNumber == "dev")
-
-		if wasLicensed == isLicensed || !ps.startMetrics {
+		if isMetricsLicensed(oldLicense) == isMetricsLicensed(newLicense) || !ps.startMetrics {
 			return
 		}
 
@@ -492,6 +493,8 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 			ps.logger.Error("Failed to reset metrics server", mlog.Err(err))
 		}
 	})
+
+	ps.initTracing()
 
 	if err := ps.SearchEngine.UpdateConfig(ps.Config()); err != nil {
 		ps.logger.Error("Failed to update search engine config", mlog.Err(err))
