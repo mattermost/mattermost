@@ -122,7 +122,6 @@ type Server struct {
 	onPropertyValuesHaveBeenUpdated func(context.Context, *PropertyValuesUpdatedRequest) error
 	onGenerateSupportData           func(context.Context) (*SupportDataResponse, error)
 	onInstall                       func(context.Context, *LifecycleRequest) error
-	onClusterDisable                func(context.Context, *LifecycleRequest) error
 	onDeactivate                    func(context.Context) error
 
 	ready      atomic.Bool
@@ -329,9 +328,6 @@ func (s *Server) ImplementedHooks() []string {
 	}
 	if s.onInstall != nil {
 		seen[HookOnInstall] = struct{}{}
-	}
-	if s.onClusterDisable != nil {
-		seen[HookOnClusterDisable] = struct{}{}
 	}
 	if s.onDeactivate != nil {
 		seen[HookOnDeactivate] = struct{}{}
@@ -722,6 +718,10 @@ func (c *UDSClient) EntityLookup(ctx context.Context, req *EntityLookupRequest) 
 		EntityRef:  req.EntityRef,
 		UserId:     req.UserID,
 		ActorToken: makeProtoActorToken(req.ActorToken),
+		Provider:   req.Provider,
+		Type:       req.Type,
+		PostId:     req.PostID,
+		CreateAtMs: req.CreateAtMS,
 	})
 	if err != nil {
 		return nil, mapGRPCError(err)
@@ -821,14 +821,7 @@ func (c *UDSClient) OnInstall(ctx context.Context, req *LifecycleRequest) error 
 	if c.dialErr != nil {
 		return c.dialErr
 	}
-	return lifecycleError(c.hooks.OnInstall(ctx, &pb.LifecycleRequest{PluginId: req.PluginID, Version: req.Version}))
-}
-
-func (c *UDSClient) OnClusterDisable(ctx context.Context, req *LifecycleRequest) error {
-	if c.dialErr != nil {
-		return c.dialErr
-	}
-	return lifecycleError(c.hooks.OnClusterDisable(ctx, &pb.LifecycleRequest{PluginId: req.PluginID, Version: req.Version}))
+	return lifecycleError(c.hooks.OnInstall(ctx, &pb.LifecycleRequest{PluginId: req.PluginID, Version: req.Version, UserId: req.UserID}))
 }
 
 func (c *UDSClient) OnConfigurationChange(ctx context.Context, req *ConfigurationChangeRequest) error {

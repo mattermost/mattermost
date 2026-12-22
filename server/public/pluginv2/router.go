@@ -81,10 +81,6 @@ type OnInstallHook interface {
 	OnInstall(ctx context.Context, req *LifecycleRequest) error
 }
 
-type OnClusterDisableHook interface {
-	OnClusterDisable(ctx context.Context, req *LifecycleRequest) error
-}
-
 type ConfigurationChangeHook interface {
 	OnConfigurationChange(ctx context.Context) error
 }
@@ -228,12 +224,6 @@ func (s *Server) OnInstall(fn func(ctx context.Context, req *LifecycleRequest) e
 	s.hooksMu.Unlock()
 }
 
-func (s *Server) OnClusterDisable(fn func(ctx context.Context, req *LifecycleRequest) error) {
-	s.hooksMu.Lock()
-	s.onClusterDisable = fn
-	s.hooksMu.Unlock()
-}
-
 // OnDeactivate registers the plugin's real deactivation hook, invoked only when Core
 // explicitly dispatches PluginHooksService.OnDeactivate (never on pod SIGTERM/SIGINT).
 func (s *Server) OnDeactivate(fn func(ctx context.Context) error) {
@@ -301,9 +291,6 @@ func (s *Server) RegisterHooks(impl any) {
 	}
 	if h, ok := impl.(OnInstallHook); ok {
 		s.OnInstall(h.OnInstall)
-	}
-	if h, ok := impl.(OnClusterDisableHook); ok {
-		s.OnClusterDisable(h.OnClusterDisable)
 	}
 	if h, ok := impl.(Deactivator); ok {
 		s.OnDeactivate(h.OnDeactivate)
@@ -441,6 +428,10 @@ func (a *grpcHooksAdapter) EntityLookup(ctx context.Context, req *pb.EntityLooku
 		EntityRef:  req.GetEntityRef(),
 		UserID:     req.GetUserId(),
 		ActorToken: req.GetActorToken().GetToken(),
+		Provider:   req.GetProvider(),
+		Type:       req.GetType(),
+		PostID:     req.GetPostId(),
+		CreateAtMS: req.GetCreateAtMs(),
 	})
 	if err != nil {
 		return nil, err
@@ -496,16 +487,8 @@ func (a *grpcHooksAdapter) OnConfigurationChange(ctx context.Context, req *pb.Co
 }
 
 func (a *grpcHooksAdapter) OnInstall(ctx context.Context, req *pb.LifecycleRequest) (*pb.LifecycleResponse, error) {
-	sdkReq := &LifecycleRequest{PluginID: req.GetPluginId(), Version: req.GetVersion()}
+	sdkReq := &LifecycleRequest{PluginID: req.GetPluginId(), Version: req.GetVersion(), UserID: req.GetUserId()}
 	if err := notifyHook(ctx, a.s, HookOnInstall, registered(a.s, &a.s.onInstall), sdkReq); err != nil {
-		return nil, err
-	}
-	return &pb.LifecycleResponse{}, nil
-}
-
-func (a *grpcHooksAdapter) OnClusterDisable(ctx context.Context, req *pb.LifecycleRequest) (*pb.LifecycleResponse, error) {
-	sdkReq := &LifecycleRequest{PluginID: req.GetPluginId(), Version: req.GetVersion()}
-	if err := notifyHook(ctx, a.s, HookOnClusterDisable, registered(a.s, &a.s.onClusterDisable), sdkReq); err != nil {
 		return nil, err
 	}
 	return &pb.LifecycleResponse{}, nil
@@ -649,8 +632,6 @@ func (s *Server) dispatchTypedRaw(ctx context.Context, method string, payload []
 		return out, true, err
 	case HookOnInstall:
 		return rawNotify(ctx, s, payload, s.onInstall)
-	case HookOnClusterDisable:
-		return rawNotify(ctx, s, payload, s.onClusterDisable)
 	case HookOnConfigurationChange:
 		return rawSignal(ctx, s, s.onConfigChange)
 	case HookOnDeactivate:
