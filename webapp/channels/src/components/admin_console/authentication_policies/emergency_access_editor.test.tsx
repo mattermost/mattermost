@@ -1,35 +1,30 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import React from 'react';
-import {IntlProvider} from 'react-intl';
 
-import type {AuthenticationPolicy, EmergencyAccessAccount} from '@mattermost/types/authentication_policies';
+import type {EmergencyAccessAccount} from '@mattermost/types/authentication_policies';
 
 import {Client4} from 'mattermost-redux/client';
 
-import EmergencyAccessEditor from './emergency_access_editor';
+import {fireEvent, renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
 
-const wrap = (ui: React.ReactElement) => (
-    <IntlProvider locale='en'>
-        {ui}
-    </IntlProvider>
-);
+import EmergencyAccessEditor from './emergency_access_editor';
+import {testPolicy} from './test_data';
 
 describe('EmergencyAccessEditor', () => {
-    const policy: AuthenticationPolicy = {
+    const policy = testPolicy({
         id: 'emerg',
         name: 'Emergency access',
         built_in: 'emergency_access',
-        mode: 'enforced',
-        position: 0,
+        allowed_provider_ids: ['email', 'saml'],
         mfa_required: true,
-    };
+        mfa_methods: ['totp'],
+    });
 
     const accounts: EmergencyAccessAccount[] = [
-        {user_id: 'u1', username: 'breakglass1', email: 'bg1@example.com', has_password: true, has_second_step: true, ready: true},
-        {user_id: 'u2', username: 'breakglass2', email: 'bg2@example.com', has_password: true, has_second_step: false, ready: false},
+        {user_id: 'u1', username: 'breakglass1', active: true, has_password: true, authenticator_app: true, ready: true},
+        {user_id: 'u2', username: 'breakglass2', active: true, has_password: true, authenticator_app: false, ready: false},
     ];
 
     beforeEach(() => {
@@ -39,17 +34,17 @@ describe('EmergencyAccessEditor', () => {
 
     test('renders locked password checkbox, not-ready warning, and one-time setup link modal for sysadmin', async () => {
         const issueSpy = jest.spyOn(Client4, 'issueEmergencySetupLink').mockResolvedValue({
-            url: 'https://mm.example.com/login/emergency/setup?token=abc',
+            link: 'https://mm.example.com/login/emergency/setup?token=abc',
             expires_at: Date.now() + 900_000,
         });
 
-        render(wrap(
+        renderWithContext(
             <EmergencyAccessEditor
                 policy={policy}
                 isSystemAdmin={true}
                 siteUrl='https://mm.example.com'
             />,
-        ));
+        );
 
         await waitFor(() => {
             expect(screen.getByText('@breakglass2')).toBeInTheDocument();
@@ -68,13 +63,13 @@ describe('EmergencyAccessEditor', () => {
     });
 
     test('is read-only for delegated admins', async () => {
-        render(wrap(
+        renderWithContext(
             <EmergencyAccessEditor
                 policy={policy}
                 isSystemAdmin={false}
                 siteUrl='https://mm.example.com'
             />,
-        ));
+        );
 
         await waitFor(() => {
             expect(screen.getByText('@breakglass1')).toBeInTheDocument();
@@ -84,31 +79,34 @@ describe('EmergencyAccessEditor', () => {
         expect(screen.queryByRole('button', {name: 'Create one-time setup link'})).not.toBeInTheDocument();
     });
 
-    test('saves updated mode and added emergency account ID for system admins', async () => {
+    test('saves the mode, an account added by username and an account removed', async () => {
         const updateSpy = jest.spyOn(Client4, 'updateEmergencyAccessPolicy').mockResolvedValue({...policy, mode: 'off'});
+        jest.spyOn(Client4, 'getProfilesByUsernames').mockResolvedValue([{id: 'u3', username: 'breakglass3'} as any]);
         const onSaved = jest.fn();
 
-        render(wrap(
+        renderWithContext(
             <EmergencyAccessEditor
                 policy={policy}
                 isSystemAdmin={true}
                 siteUrl='https://mm.example.com'
                 onSaved={onSaved}
             />,
-        ));
+        );
 
         await waitFor(() => {
             expect(screen.getByText('@breakglass1')).toBeInTheDocument();
         });
 
         fireEvent.click(screen.getByLabelText('Enable emergency access'));
-        fireEvent.change(screen.getByLabelText('Add emergency account user ID'), {target: {value: 'u3'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Remove breakglass1'}));
+        fireEvent.change(screen.getByLabelText('Username of the account to add'), {target: {value: '@breakglass3'}});
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
 
         await waitFor(() => {
             expect(updateSpy).toHaveBeenCalledWith({
                 mode: 'off',
-                named_account_ids: ['u1', 'u2', 'u3'],
+                named_account_ids: ['u2', 'u3'],
+                allowed_provider_ids: ['email', 'saml'],
             });
             expect(onSaved).toHaveBeenCalled();
         });

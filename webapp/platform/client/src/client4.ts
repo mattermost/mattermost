@@ -16,7 +16,9 @@ import type {
     EmergencyAccessAccount,
     EmergencyAccessPolicyPatch,
     EmergencySetupLinkIssue,
+    EmergencySetupStart,
     IdTokenCheckStats,
+    PendingSignInResult,
     PendingSignInStatus,
     SessionPolicy,
     SessionPolicyCheck,
@@ -5840,7 +5842,7 @@ export default class Client4 {
     };
 
     redeemEmergencySetupLink = (token: string) => {
-        return this.doFetch<{secret: string; qr_code: string; confirm_token: string}>(
+        return this.doFetch<EmergencySetupStart>(
             `${this.getUsersRoute()}/login/emergency/setup/redeem`,
             {method: 'post', body: JSON.stringify({token})},
         );
@@ -5950,7 +5952,7 @@ export default class Client4 {
     };
 
     completePendingSignIn = (code: string, clientToken = '') => {
-        return this.doFetch<UserProfile>(
+        return this.doFetch<PendingSignInResult>(
             `${this.getUsersRoute()}/login/pending/complete`,
             {method: 'post', body: JSON.stringify({code, client_token: clientToken})},
         );

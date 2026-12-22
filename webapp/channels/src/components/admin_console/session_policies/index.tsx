@@ -16,6 +16,7 @@ import SessionPolicyEditor from './session_policy_editor';
 
 type PageProps = {
     license?: ClientLicense;
+    disabled?: boolean;
 };
 
 type ViewState =
@@ -23,7 +24,7 @@ type ViewState =
     {mode: 'create'} |
     {mode: 'edit'; policy: SessionPolicy};
 
-export default function SessionPoliciesPage({license}: PageProps) {
+export default function SessionPoliciesPage({license, disabled}: PageProps) {
     const [view, setView] = useState<ViewState>({mode: 'list'});
     const licensed = isAuthPolicyLicensed(license);
 
@@ -46,6 +47,7 @@ export default function SessionPoliciesPage({license}: PageProps) {
             {view.mode === 'list' ? (
                 <SessionPoliciesList
                     licensed={licensed}
+                    disabled={disabled}
                     banner={banner}
                     onCreatePolicy={handleCreate}
                     onEditPolicy={handleEdit}
@@ -54,6 +56,7 @@ export default function SessionPoliciesPage({license}: PageProps) {
                 <SessionPolicyEditor
                     policy={view.mode === 'edit' ? view.policy : undefined}
                     licensed={licensed}
+                    disabled={disabled}
                     banner={banner}
                     onSaved={backToList}
                     onCancel={backToList}

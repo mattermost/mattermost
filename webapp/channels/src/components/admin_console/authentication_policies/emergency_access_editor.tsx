@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {FormattedMessage, useIntl} from 'react-intl';
+import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
 import {AdminConsoleFooter} from '@mattermost/compass-ui/components/admin-console-footer';
@@ -25,6 +25,8 @@ import {Client4} from 'mattermost-redux/client';
 
 import './auth_console.scss';
 
+import {errorText, mfaLabel, providerLabel} from './labels';
+
 type Props = {
     policy: AuthenticationPolicy;
     isSystemAdmin: boolean;
@@ -34,20 +36,33 @@ type Props = {
     onSaved?: (policy: AuthenticationPolicy) => void;
 };
 
-const FIXED_SAFEGUARDS = [
-    {label: 'Every use', detail: 'Recorded in the sign-in log and the audit log, and reported to all system admins'},
-    {label: 'Session', detail: 'Ends after 1 hour. No session policy applies to it'},
-    {label: 'Concurrent sessions', detail: 'Not counted towards a limit, and not refused by one'},
-    {label: 'Other policies', detail: 'None applies to these accounts when they sign in here, and email domains are not checked'},
-    {label: 'Failed attempts', detail: 'Limited by network address, so nobody can lock these accounts out'},
-    {label: 'Setup links', detail: 'Work once and end after a short time. Creating one and using one are recorded in the sign-in log'},
-];
+const safeguardLabels = defineMessages({
+    every_use: {id: 'admin.emergency_access.safeguard.every_use', defaultMessage: 'Every use'},
+    session: {id: 'admin.emergency_access.safeguard.session', defaultMessage: 'Session'},
+    concurrent: {id: 'admin.emergency_access.safeguard.concurrent', defaultMessage: 'Concurrent sessions'},
+    policies: {id: 'admin.emergency_access.safeguard.policies', defaultMessage: 'Other policies'},
+    attempts: {id: 'admin.emergency_access.safeguard.attempts', defaultMessage: 'Failed attempts'},
+    links: {id: 'admin.emergency_access.safeguard.links', defaultMessage: 'Setup links'},
+});
+
+const safeguardDetails = defineMessages({
+    every_use: {id: 'admin.emergency_access.safeguard.every_use_detail', defaultMessage: 'Recorded in the sign-in log and the audit log, and reported to all system admins'},
+    session: {id: 'admin.emergency_access.safeguard.session_detail', defaultMessage: 'Ends after 1 hour. No session policy applies to it'},
+    concurrent: {id: 'admin.emergency_access.safeguard.concurrent_detail', defaultMessage: 'Not counted towards a limit, and not refused by one'},
+    policies: {id: 'admin.emergency_access.safeguard.policies_detail', defaultMessage: 'None applies to these accounts when they sign in here, and email domains are not checked'},
+    attempts: {id: 'admin.emergency_access.safeguard.attempts_detail', defaultMessage: 'Limited by network address, so nobody can lock these accounts out'},
+    links: {id: 'admin.emergency_access.safeguard.links_detail', defaultMessage: 'Work once and end after a short time. Creating one and using one are recorded in the sign-in log'},
+});
+
+const SAFEGUARDS = Object.keys(safeguardLabels) as Array<keyof typeof safeguardLabels>;
 
 export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, banner, onBack, onSaved}: Props) {
-    const {formatMessage} = useIntl();
+    const intl = useIntl();
+    const {formatMessage} = intl;
     const [enabled, setEnabled] = useState(policy.mode === 'enforced');
     const [accounts, setAccounts] = useState<EmergencyAccessAccount[]>([]);
-    const [newUserId, setNewUserId] = useState('');
+    const [accountsLoaded, setAccountsLoaded] = useState(false);
+    const [newUsername, setNewUsername] = useState('');
     const addInputRef = useRef<HTMLInputElement | null>(null);
     const [setupLink, setSetupLink] = useState<EmergencySetupLinkIssue | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -56,10 +71,11 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
         try {
             const list = await Client4.getEmergencyAccessAccounts();
             setAccounts(list);
+            setAccountsLoaded(true);
         } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : 'Failed to load emergency access accounts');
+            setError(errorText(err, formatMessage({id: 'admin.emergency_access.accounts_load_failed', defaultMessage: 'The accounts could not be loaded.'})));
         }
-    }, []);
+    }, [formatMessage]);
 
     useEffect(() => {
         loadAccounts();
@@ -74,20 +90,39 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
         }
         setError(null);
         const ids = accounts.map((a) => a.user_id);
-        if (newUserId.trim()) {
-            ids.push(newUserId.trim());
-        }
+        const username = newUsername.trim().replace(/^@/, '').toLowerCase();
         try {
+            if (username) {
+                const [user] = await Client4.getProfilesByUsernames([username]);
+                if (!user) {
+                    setError(formatMessage({id: 'admin.emergency_access.user_not_found', defaultMessage: 'There is no account with the username {username}.'}, {username}));
+                    return;
+                }
+                if (!ids.includes(user.id)) {
+                    ids.push(user.id);
+                }
+            }
             const updated = await Client4.updateEmergencyAccessPolicy({
                 mode: enabled ? 'enforced' : 'off',
                 named_account_ids: ids,
+                allowed_provider_ids: policy.allowed_provider_ids ?? [],
             });
-            setNewUserId('');
+            setNewUsername('');
             await loadAccounts();
             onSaved?.(updated);
         } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : 'Failed to save emergency access policy');
+            setError(errorText(err, formatMessage({id: 'admin.emergency_access.save_failed', defaultMessage: 'Emergency access could not be saved.'})));
         }
+    };
+
+    const accountStatus = (account: EmergencyAccessAccount) => {
+        if (account.ready) {
+            return formatMessage({id: 'admin.emergency_access.ready', defaultMessage: 'Ready'});
+        }
+        if (!account.active) {
+            return formatMessage({id: 'admin.emergency_access.deactivated', defaultMessage: 'Deactivated'});
+        }
+        return formatMessage({id: 'admin.emergency_access.not_ready', defaultMessage: 'Not ready'});
     };
 
     const handleIssueSetupLink = async (userId: string) => {
@@ -99,7 +134,7 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
             const issued = await Client4.issueEmergencySetupLink(userId);
             setSetupLink(issued);
         } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : 'Failed to issue setup link');
+            setError(errorText(err, formatMessage({id: 'admin.emergency_access.setup_link_failed', defaultMessage: 'The setup link could not be created.'})));
         }
     };
 
@@ -134,7 +169,7 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                         description={
                             <FormattedMessage
                                 id='admin.emergency_access.not_ready_warning'
-                                defaultMessage='{count, plural, one {# emergency account is} other {# emergency accounts are}} not ready. Each emergency account must have both a password and an authenticator app set up.'
+                                defaultMessage='{count, plural, one {# emergency account is} other {# emergency accounts are}} not ready. Each emergency account must be active and have both a password and an authenticator app set up.'
                                 values={{count: notReadyCount}}
                             />
                         }
@@ -196,7 +231,10 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                             />
                         </div>
                         <div className='AuthConsoleSetting__control'>
-                            {'Emergency access'}
+                            <FormattedMessage
+                                id='admin.emergency_access.title'
+                                defaultMessage='Emergency access'
+                            />
                         </div>
                     </div>
 
@@ -225,7 +263,7 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                     </div>
                 </AdminPanel>
 
-                <section aria-label='Named emergency accounts'>
+                <section aria-label={formatMessage({id: 'admin.emergency_access.accounts_region', defaultMessage: 'Named emergency accounts'})}>
                     <AdminPanel
                         title={
                             <FormattedMessage
@@ -256,10 +294,30 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                         <table className='AuthConsoleGrid'>
                             <thead>
                                 <tr>
-                                    <th scope='col'>{'Account'}</th>
-                                    <th scope='col'>{'Password'}</th>
-                                    <th scope='col'>{'Second step set up'}</th>
-                                    <th scope='col'>{'Status'}</th>
+                                    <th scope='col'>
+                                        <FormattedMessage
+                                            id='admin.emergency_access.col.account'
+                                            defaultMessage='Account'
+                                        />
+                                    </th>
+                                    <th scope='col'>
+                                        <FormattedMessage
+                                            id='admin.emergency_access.col.password'
+                                            defaultMessage='Password'
+                                        />
+                                    </th>
+                                    <th scope='col'>
+                                        <FormattedMessage
+                                            id='admin.emergency_access.col.second_step'
+                                            defaultMessage='Second step set up'
+                                        />
+                                    </th>
+                                    <th scope='col'>
+                                        <FormattedMessage
+                                            id='admin.emergency_access.col.status'
+                                            defaultMessage='Status'
+                                        />
+                                    </th>
                                     <td className='AuthConsoleGrid__actions'/>
                                 </tr>
                             </thead>
@@ -267,17 +325,17 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                                 {accounts.map((acc) => (
                                     <tr key={acc.user_id}>
                                         <td className='AuthConsoleGrid__strong'>{`@${acc.username}`}</td>
-                                        <td>{acc.has_password ? 'Set' : 'Not set'}</td>
-                                        <td>{acc.has_second_step ? 'Authenticator app' : 'None set up'}</td>
+                                        <td>{acc.has_password ? formatMessage({id: 'admin.emergency_access.password_set', defaultMessage: 'Set'}) : formatMessage({id: 'admin.emergency_access.password_not_set', defaultMessage: 'Not set'})}</td>
+                                        <td>{acc.authenticator_app ? mfaLabel(intl, 'totp') : formatMessage({id: 'admin.emergency_access.second_step_none', defaultMessage: 'None set up'})}</td>
                                         <td>
                                             <Tag
-                                                label={acc.ready ? 'Ready' : 'Not ready'}
+                                                label={accountStatus(acc)}
                                                 type={acc.ready ? 'success' : 'warning'}
                                                 size='small'
                                             />
                                         </td>
                                         <td className='AuthConsoleGrid__actions'>
-                                            {!acc.has_second_step && isSystemAdmin && (
+                                            {!acc.authenticator_app && isSystemAdmin && (
                                                 <Button
                                                     emphasis='tertiary'
                                                     size='x-small'
@@ -286,6 +344,20 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                                                     <FormattedMessage
                                                         id='admin.emergency_access.issue_setup_link'
                                                         defaultMessage='Create one-time setup link'
+                                                    />
+                                                </Button>
+                                            )}
+                                            {isSystemAdmin && (
+                                                <Button
+                                                    emphasis='tertiary'
+                                                    size='x-small'
+                                                    destructive={true}
+                                                    aria-label={formatMessage({id: 'admin.emergency_access.remove_account_label', defaultMessage: 'Remove {username}'}, {username: acc.username})}
+                                                    onClick={() => setAccounts((prev) => prev.filter((a) => a.user_id !== acc.user_id))}
+                                                >
+                                                    <FormattedMessage
+                                                        id='admin.emergency_access.remove_account'
+                                                        defaultMessage='Remove'
                                                     />
                                                 </Button>
                                             )}
@@ -299,21 +371,17 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                             <div className='AuthConsoleAddRow'>
                                 <TextInput
                                     ref={addInputRef}
-                                    aria-label='Add emergency account user ID'
-                                    placeholder='User ID'
+                                    aria-label={formatMessage({id: 'admin.emergency_access.add_username', defaultMessage: 'Username of the account to add'})}
+                                    placeholder={formatMessage({id: 'admin.emergency_access.add_username_placeholder', defaultMessage: 'Username'})}
                                     size='small'
-                                    value={newUserId}
-                                    onChange={(e) => setNewUserId(e.target.value)}
+                                    value={newUsername}
+                                    onChange={(e) => setNewUsername(e.target.value)}
                                 />
                             </div>
                         )}
 
-                        {setupLink && (
-                            <div
-                                role='dialog'
-                                aria-label='One-time setup link'
-                                className='AuthConsoleBannerWrap'
-                            >
+                        <div role='status'>
+                            {setupLink && (
                                 <SectionNotice
                                     type='info'
                                     title={
@@ -332,13 +400,13 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                                                 className='AuthConsoleCode'
                                                 data-testid='emergency-setup-link-url'
                                             >
-                                                {setupLink.url}
+                                                {setupLink.link}
                                             </code>
                                         </>
                                     }
                                 />
-                            </div>
-                        )}
+                            )}
+                        </div>
                     </AdminPanel>
                 </section>
 
@@ -369,7 +437,7 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                                 disabled={true}
                                 readOnly={true}
                             >
-                                {'Username and password'}
+                                {providerLabel(intl, 'email')}
                             </Checkbox>
                             <p className='AuthConsoleSetting__help'>
                                 <FormattedMessage
@@ -393,7 +461,7 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                                 disabled={true}
                                 readOnly={true}
                             >
-                                {'Authenticator app (TOTP)'}
+                                {mfaLabel(intl, 'totp')}
                             </Checkbox>
                             <p className='AuthConsoleSetting__help'>
                                 <FormattedMessage
@@ -448,15 +516,25 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                     <table className='AuthConsoleGrid AuthConsoleSafeTable'>
                         <thead>
                             <tr>
-                                <th scope='col'>{''}</th>
-                                <th scope='col'>{'What happens'}</th>
+                                <th scope='col'>
+                                    <FormattedMessage
+                                        id='admin.emergency_access.safeguard.subject'
+                                        defaultMessage='Subject'
+                                    />
+                                </th>
+                                <th scope='col'>
+                                    <FormattedMessage
+                                        id='admin.emergency_access.safeguard.what_happens'
+                                        defaultMessage='What happens'
+                                    />
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
-                            {FIXED_SAFEGUARDS.map((item) => (
-                                <tr key={item.label}>
-                                    <td className='AuthConsoleGrid__strong'>{item.label}</td>
-                                    <td>{item.detail}</td>
+                            {SAFEGUARDS.map((key) => (
+                                <tr key={key}>
+                                    <td className='AuthConsoleGrid__strong'>{formatMessage(safeguardLabels[key])}</td>
+                                    <td>{formatMessage(safeguardDetails[key])}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -477,7 +555,7 @@ export default function EmergencyAccessEditor({policy, isSystemAdmin, siteUrl, b
                         defaultMessage='Cancel'
                     />
                 }
-                saveDisabled={readOnly}
+                saveDisabled={readOnly || !accountsLoaded}
                 onSave={handleSave}
                 onCancel={onBack}
             />

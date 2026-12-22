@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useEffect, useState} from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
 import {AdminConsoleHeader} from '@mattermost/compass-ui/components/admin-console-header';
@@ -11,61 +11,36 @@ import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {Tag} from '@mattermost/compass-ui/components/tag';
-import type {SessionPolicy} from '@mattermost/types/authentication_policies';
+import type {AuthenticationPolicy, SessionPolicy} from '@mattermost/types/authentication_policies';
 
 import {Client4} from 'mattermost-redux/client';
 
-import {formatHours} from './format_hours';
+import {
+    concurrentLabel,
+    errorText,
+    optionalLimitLabel,
+    PROVIDER_IDS,
+    providerLabel,
+    sessionLengthLabel,
+    settingLabel,
+} from 'components/admin_console/authentication_policies/labels';
+import ConfirmModal from 'components/confirm_modal';
 
 import '../authentication_policies/auth_console.scss';
 
 type Props = {
     licensed: boolean;
+    disabled?: boolean;
     banner?: React.ReactNode;
     onEditPolicy: (policy: SessionPolicy) => void;
     onCreatePolicy: () => void;
 };
 
-function formatIdleTimeout(policy: SessionPolicy): string {
-    if (policy.built_in === 'sso' && (policy.idle_timeout_minutes === undefined || policy.idle_timeout_minutes === null)) {
-        return 'As Default';
-    }
-    if (policy.extend_with_activity || !policy.idle_timeout_minutes) {
-        return 'Not used';
-    }
-    const mins = policy.idle_timeout_minutes;
-    if (mins >= 1440 && mins % 1440 === 0) {
-        const days = mins / 1440;
-        return days === 1 ? '1 day' : `${days} days`;
-    }
-    if (mins >= 60 && mins % 60 === 0) {
-        const hours = mins / 60;
-        return hours === 1 ? '1 hour' : `${hours} hours`;
-    }
-    return mins === 1 ? '1 minute' : `${mins} minutes`;
-}
-
-function formatConcurrent(policy: SessionPolicy): string {
-    if (policy.built_in === 'sso' && (policy.max_concurrent_sessions === undefined || policy.max_concurrent_sessions === null)) {
-        return 'As Default';
-    }
-    return policy.max_concurrent_sessions ? String(policy.max_concurrent_sessions) : 'No limit';
-}
-
-function formatUsedBy(policy: SessionPolicy): string {
-    if (policy.used_by?.length) {
-        return policy.used_by.join(', ');
-    }
-    if (policy.built_in === 'default') {
-        return 'Everything without a session policy';
-    }
-    if (policy.built_in === 'sso') {
-        return 'SAML 2.0, OpenID Connect, GitLab, Google, Office 365, Guest magic link';
-    }
-    return '-';
-}
-
-export default function SessionPoliciesList({licensed, banner, onEditPolicy, onCreatePolicy}: Props) {
+export default function SessionPoliciesList({licensed, disabled = false, banner, onEditPolicy, onCreatePolicy}: Props) {
+    const intl = useIntl();
+    const {formatMessage} = intl;
+    const [deleting, setDeleting] = useState<SessionPolicy | null>(null);
+    const [authPolicies, setAuthPolicies] = useState<AuthenticationPolicy[]>([]);
     const [policies, setPolicies] = useState<SessionPolicy[]>([]);
     const [error, setError] = useState<string | null>(null);
 
@@ -74,22 +49,44 @@ export default function SessionPoliciesList({licensed, banner, onEditPolicy, onC
         try {
             const list = await Client4.getSessionPolicies();
             setPolicies(list);
+            Client4.getAuthenticationPolicies().then(setAuthPolicies).catch(() => {
+                // Reading authentication policies is a permission of its own.
+            });
         } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : 'Failed to load session policies');
+            setError(errorText(err, formatMessage({id: 'admin.session_policies.load_failed', defaultMessage: 'The session policies could not be loaded.'})));
         }
-    }, []);
+    }, [formatMessage]);
 
     useEffect(() => {
         load();
     }, [load]);
 
     const handleDelete = async (id: string) => {
+        setDeleting(null);
         try {
             await Client4.deleteSessionPolicy(id);
             await load();
         } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : 'Failed to delete session policy');
+            setError(errorText(err, formatMessage({id: 'admin.session_policies.delete_failed', defaultMessage: 'The session policy could not be deleted.'})));
         }
+    };
+
+    const idleLabel = (policy: SessionPolicy) => {
+        if (policy.extend_with_activity) {
+            return settingLabel(intl, 'notUsed');
+        }
+        return optionalLimitLabel(intl, policy.idle_timeout_minutes);
+    };
+
+    const usedBy = (policy: SessionPolicy) => {
+        if (policy.built_in === 'default') {
+            return formatMessage({id: 'admin.session_policies.used_by.default', defaultMessage: 'Everything without a session policy'});
+        }
+        if (policy.built_in === 'sso') {
+            return intl.formatList(PROVIDER_IDS.filter((id) => id !== 'email' && id !== 'ldap').map((id) => providerLabel(intl, id)));
+        }
+        const names = authPolicies.filter((p) => p.session_policy_id === policy.id).map((p) => p.name);
+        return names.length ? intl.formatList(names) : '-';
     };
 
     return (
@@ -155,7 +152,7 @@ export default function SessionPoliciesList({licensed, banner, onEditPolicy, onC
                             emphasis='primary'
                             size='small'
                             leadingIcon={<Icon glyph={<PlusIcon/>}/>}
-                            disabled={!licensed}
+                            disabled={disabled || !licensed}
                             onClick={onCreatePolicy}
                         >
                             <FormattedMessage
@@ -235,12 +232,12 @@ export default function SessionPoliciesList({licensed, banner, onEditPolicy, onC
                                                 )}
                                             </span>
                                         </td>
-                                        <td>{formatHours(p.max_length_web_hours)}</td>
-                                        <td>{formatHours(p.max_length_desktop_hours, p.built_in === 'sso' ? 'Same as web' : '-')}</td>
-                                        <td>{formatHours(p.max_length_mobile_hours, p.built_in === 'sso' ? 'As Default' : '-')}</td>
-                                        <td>{formatIdleTimeout(p)}</td>
-                                        <td>{formatConcurrent(p)}</td>
-                                        <td>{formatUsedBy(p)}</td>
+                                        <td>{sessionLengthLabel(intl, p.max_length_web_hours)}</td>
+                                        <td>{sessionLengthLabel(intl, p.built_in === 'sso' ? p.max_length_web_hours : p.max_length_desktop_hours)}</td>
+                                        <td>{sessionLengthLabel(intl, p.max_length_mobile_hours)}</td>
+                                        <td>{idleLabel(p)}</td>
+                                        <td>{concurrentLabel(intl, p.built_in === 'default' ? p.max_concurrent_sessions ?? 0 : p.max_concurrent_sessions)}</td>
+                                        <td>{usedBy(p)}</td>
                                         <td className='AuthConsoleGrid__actions'>
                                             <span className='AuthConsoleActions'>
                                                 <Button
@@ -248,7 +245,7 @@ export default function SessionPoliciesList({licensed, banner, onEditPolicy, onC
                                                     size='x-small'
                                                     onClick={() => onEditPolicy(p)}
                                                 >
-                                                    {licensed || isBuiltIn ? (
+                                                    {!disabled && (licensed || isBuiltIn) ? (
                                                         <FormattedMessage
                                                             id='admin.session_policies.edit'
                                                             defaultMessage='Edit'
@@ -260,12 +257,12 @@ export default function SessionPoliciesList({licensed, banner, onEditPolicy, onC
                                                         />
                                                     )}
                                                 </Button>
-                                                {!isBuiltIn && (
+                                                {!isBuiltIn && !disabled && (
                                                     <Button
                                                         emphasis='tertiary'
                                                         size='x-small'
                                                         destructive={true}
-                                                        onClick={() => handleDelete(p.id)}
+                                                        onClick={() => setDeleting(p)}
                                                     >
                                                         <FormattedMessage
                                                             id='admin.session_policies.delete'
@@ -282,6 +279,31 @@ export default function SessionPoliciesList({licensed, banner, onEditPolicy, onC
                     </table>
                 </AdminPanel>
             </div>
+            <ConfirmModal
+                show={Boolean(deleting)}
+                destructive={true}
+                title={
+                    <FormattedMessage
+                        id='admin.session_policies.delete_confirm.title'
+                        defaultMessage='Delete {name}?'
+                        values={{name: deleting?.name}}
+                    />
+                }
+                message={
+                    <FormattedMessage
+                        id='admin.session_policies.delete_confirm.message'
+                        defaultMessage='A session policy that an authentication policy uses cannot be deleted. This cannot be undone.'
+                    />
+                }
+                confirmButtonText={
+                    <FormattedMessage
+                        id='admin.session_policies.delete_confirm.confirm'
+                        defaultMessage='Delete session policy'
+                    />
+                }
+                onConfirm={() => deleting && handleDelete(deleting.id)}
+                onCancel={() => setDeleting(null)}
+            />
         </div>
     );
 }

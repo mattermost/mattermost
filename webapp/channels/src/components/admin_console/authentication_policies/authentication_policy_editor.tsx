@@ -3,6 +3,7 @@
 
 import React, {useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import {Link} from 'react-router-dom';
 
 import {CloseIcon, PlusIcon, TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
 import {AdminConsoleFooter} from '@mattermost/compass-ui/components/admin-console-footer';
@@ -16,108 +17,54 @@ import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {SegmentedControl} from '@mattermost/compass-ui/components/segmented-control';
 import {Select} from '@mattermost/compass-ui/components/select';
 import {Switch} from '@mattermost/compass-ui/components/switch';
+import {TextArea} from '@mattermost/compass-ui/components/text-area';
 import {TextInput} from '@mattermost/compass-ui/components/text-input';
 import type {
     AuthenticationPolicy,
-    AuthenticationPolicyCondition,
     AuthenticationPolicyIfNoMethod,
     AuthenticationPolicyMode,
     AuthenticationPolicyOutcomeType,
-    AuthenticationPolicySimulation,
     SessionPolicy,
 } from '@mattermost/types/authentication_policies';
 
 import {Client4} from 'mattermost-redux/client';
 
-import {formatHours} from 'components/admin_console/session_policies/format_hours';
-
 import './auth_console.scss';
 
-const AVAILABLE_PROVIDERS = [
-    {id: 'email', label: 'Username and password'},
-    {id: 'ldap', label: 'AD/LDAP'},
-    {id: 'saml', label: 'SAML 2.0'},
-    {id: 'openid', label: 'OpenID Connect'},
-    {id: 'gitlab', label: 'GitLab'},
-    {id: 'google', label: 'Google'},
-    {id: 'office365', label: 'Office 365'},
-    {id: 'magic_link', label: 'Guest magic link'},
-];
-
-type WhoRule = {
-    id: string;
-    field: 'role' | 'attribute';
-    operator: 'is' | 'is_not';
-    value: string;
-};
-
-type ExtraConditionRow = {
-    id: string;
-    field: 'ip' | 'client';
-    operator: 'in' | 'not_in';
-    value: string;
-    outcome: AuthenticationPolicyOutcomeType;
-};
+import {
+    clientLabel,
+    concurrentLabel,
+    errorText,
+    mfaLabel,
+    onOffLabel,
+    optionalLimitLabel,
+    PROVIDER_IDS,
+    providerLabel,
+    sessionLengthLabel,
+    settingLabel,
+} from './labels';
+import {CLIENT_TYPES, compileConditions, compileRoleRules, newRowId, parseConditions, parseRoleRules} from './policy_expressions';
+import type {ConditionRow, RoleRule} from './policy_expressions';
+import PolicySimulation from './policy_simulation';
 
 type Props = {
     policy?: AuthenticationPolicy;
     sessionPolicies: SessionPolicy[];
     licensed: boolean;
     enterpriseAdvanced: boolean;
+    disabled?: boolean;
     banner?: React.ReactNode;
     onSaved: (policy: AuthenticationPolicy) => void;
     onCancel: () => void;
 };
 
-function compileWhoExpression(rules: WhoRule[]): string {
-    const parts: string[] = [];
-    for (const r of rules) {
-        const val = r.value.trim();
-        if (!val) {
-            continue;
-        }
-        if (r.field === 'role') {
-            const expr = `user.roles.contains("${val}")`;
-            parts.push(r.operator === 'is_not' ? `!${expr}` : expr);
-        } else {
-            parts.push(r.operator === 'is_not' ? `!(${val})` : val);
-        }
-    }
-    return parts.join(' && ');
-}
+const newRoleRule = (): RoleRule => ({id: newRowId(), operator: 'is', value: ''});
 
-function compileExtraConditions(rows: ExtraConditionRow[]): AuthenticationPolicyCondition[] {
-    const result: AuthenticationPolicyCondition[] = [];
-    for (const row of rows) {
-        const val = row.value.trim();
-        if (!val) {
-            continue;
-        }
-        let expression = '';
-        if (row.field === 'ip') {
-            expression = row.operator === 'not_in' ? `!inCIDR(request.ip, "${val}")` : `inCIDR(request.ip, "${val}")`;
-        } else {
-            expression = row.operator === 'not_in' ? `request.client_type != "${val}"` : `request.client_type == "${val}"`;
-        }
-        result.push({expression, outcome: row.outcome});
+function changeConditionField(row: ConditionRow, field: ConditionRow['field']): ConditionRow {
+    if (field === 'expression') {
+        return {id: row.id, outcome: row.outcome, field, value: ''};
     }
-    return result;
-}
-
-function initialExtraRows(policy?: AuthenticationPolicy): ExtraConditionRow[] {
-    return (policy?.extra_conditions ?? []).map((cond, idx) => {
-        const expr = cond.expression ?? '';
-        const isNot = expr.startsWith('!') || expr.includes('!=');
-        const isClient = expr.includes('client_type');
-        const quoted = expr.match(/"([^"]+)"/)?.[1] ?? expr;
-        return {
-            id: `cond-${idx}`,
-            field: isClient ? 'client' : 'ip',
-            operator: isNot ? 'not_in' : 'in',
-            value: quoted,
-            outcome: cond.outcome,
-        };
-    });
+    return {id: row.id, outcome: row.outcome, field, operator: 'not_in', value: field === 'client' ? CLIENT_TYPES[0] : ''};
 }
 
 export default function AuthenticationPolicyEditor({
@@ -125,40 +72,36 @@ export default function AuthenticationPolicyEditor({
     sessionPolicies,
     licensed,
     enterpriseAdvanced,
+    disabled = false,
     banner,
     onSaved,
     onCancel,
 }: Props) {
-    const {formatMessage} = useIntl();
+    const intl = useIntl();
+    const {formatMessage} = intl;
     const isNew = !policy;
-    const isBuiltIn = Boolean(policy?.built_in);
     const isDefaultBuiltIn = policy?.built_in === 'default';
-    const readOnly = !licensed && !isBuiltIn;
+    const readOnly = disabled || !licensed || isDefaultBuiltIn;
 
     const [name, setName] = useState(policy?.name ?? '');
     const [mode, setMode] = useState<AuthenticationPolicyMode>(policy?.mode ?? 'report_only');
-    const [advancedWho, setAdvancedWho] = useState(Boolean(policy?.who));
-    const [whoRules, setWhoRules] = useState<WhoRule[]>(() => {
-        if (policy?.roles?.length) {
-            return policy.roles.map((r, i) => ({id: `role-${i}`, field: 'role', operator: 'is', value: r}));
-        }
-        return [{id: 'rule-0', field: 'role', operator: 'is', value: ''}];
-    });
-    const [roles, setRoles] = useState((policy?.roles ?? []).join(', '));
-    const [attributeExpression, setAttributeExpression] = useState(policy?.who ?? '');
-    const [extraRows, setExtraRows] = useState<ExtraConditionRow[]>(() => initialExtraRows(policy));
+    const [roleRules, setRoleRules] = useState<RoleRule[]>(() => (policy?.who && parseRoleRules(policy.who)) || [newRoleRule()]);
+    const [expression, setExpression] = useState(policy?.who ?? '');
+    const [advancedWho, setAdvancedWho] = useState(() => Boolean(policy?.who) && !parseRoleRules(policy!.who));
+    const [conditions, setConditions] = useState<ConditionRow[]>(() => parseConditions(policy?.extra_conditions));
     const [allowedProviders, setAllowedProviders] = useState<string[]>(policy?.allowed_provider_ids ?? ['email']);
     const [showProviderPicker, setShowProviderPicker] = useState(false);
     const [mfaRequired, setMfaRequired] = useState(policy?.mfa_required ?? false);
     const [mfaMethods, setMfaMethods] = useState<string[]>(policy?.mfa_methods ?? ['totp']);
-    const [ifNoMethod, setIfNoMethod] = useState<AuthenticationPolicyIfNoMethod>(policy?.if_no_method ?? 'set_up');
+    const [ifNoMethod, setIfNoMethod] = useState<AuthenticationPolicyIfNoMethod>(policy?.if_no_method || 'set_up');
     const [sessionPolicyId, setSessionPolicyId] = useState(policy?.session_policy_id ?? '');
     const [error, setError] = useState<string | null>(null);
 
     const [showSimulation, setShowSimulation] = useState(false);
-    const [simUserIds, setSimUserIds] = useState('');
-    const [simResult, setSimResult] = useState<AuthenticationPolicySimulation | null>(null);
 
+    const conditionsReadOnly = readOnly || !enterpriseAdvanced;
+    const providerMfaStored = policy?.mfa_methods?.includes('provider') ?? false;
+    const rolesOfExpression = expression.trim() ? parseRoleRules(expression.trim()) : [newRoleRule()];
     const selectedSessionPolicy = sessionPolicies.find((sp) => sp.id === sessionPolicyId);
 
     const addProvider = (id: string) => {
@@ -174,45 +117,41 @@ export default function AuthenticationPolicyEditor({
         setMfaMethods((prev) => (prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id]));
     };
 
+    const updateCondition = (row: ConditionRow) => {
+        setConditions((prev) => prev.map((r) => (r.id === row.id ? row : r)));
+    };
+
+    const who = advancedWho ? expression.trim() : compileRoleRules(roleRules);
+    const hasEmptyValue = (advancedWho ? !who : roleRules.some((rule) => !rule.value.trim())) || conditions.some((row) => !row.value.trim());
+
+    const payload: Partial<AuthenticationPolicy> = {
+        id: policy?.id,
+        name: name.trim(),
+        mode,
+        who,
+        extra_conditions: compileConditions(conditions),
+        allowed_provider_ids: allowedProviders,
+        mfa_required: mfaRequired,
+        mfa_methods: mfaRequired ? mfaMethods : [],
+        if_no_method: mfaRequired ? ifNoMethod : '',
+        session_policy_id: sessionPolicyId,
+    };
+
     const handleSave = async () => {
         setError(null);
-        const compiledWho = advancedWho ? attributeExpression.trim() : compileWhoExpression(whoRules);
-        const roleList = advancedWho ? roles.split(',').map((s) => s.trim()).filter(Boolean) : whoRules.filter((r) => r.field === 'role' && r.value.trim()).map((r) => r.value.trim());
-
-        const payload: Partial<AuthenticationPolicy> = {
-            id: policy?.id,
-            name: name.trim(),
-            mode,
-            who: compiledWho || undefined,
-            roles: roleList.length > 0 ? roleList : undefined,
-            extra_conditions: enterpriseAdvanced ? compileExtraConditions(extraRows) : undefined,
-            allowed_provider_ids: allowedProviders,
-            mfa_required: mfaRequired,
-            mfa_methods: mfaRequired ? mfaMethods : [],
-            if_no_method: mfaRequired ? ifNoMethod : undefined,
-            session_policy_id: sessionPolicyId || undefined,
-        };
+        if (hasEmptyValue) {
+            setError(formatMessage({id: 'admin.auth_policies.editor.empty_value', defaultMessage: 'Enter a value for every role and condition, or remove the empty ones.'}));
+            return;
+        }
         try {
             const saved = isNew ? await Client4.createAuthenticationPolicy(payload) : await Client4.updateAuthenticationPolicy(policy.id, payload);
             onSaved(saved);
         } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : 'Failed to save authentication policy');
+            setError(errorText(err, formatMessage({id: 'admin.auth_policies.editor.save_failed', defaultMessage: 'The policy could not be saved.'})));
         }
     };
 
-    const handleSimulate = async () => {
-        const ids = simUserIds.split(',').map((s) => s.trim()).filter(Boolean);
-        if (ids.length === 0) {
-            return;
-        }
-        try {
-            const res = await Client4.simulateAuthenticationPolicies({user_ids: ids});
-            setSimResult(res);
-        } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : 'Simulation failed');
-        }
-    };
-
+    const tokenSetting = {allowed: 'allowed', not_allowed: 'notAllowed', '': 'asDefault'} as const;
     const sessionOptions = [
         {value: '__default__', label: formatMessage({id: 'admin.auth_policies.editor.session_default', defaultMessage: 'Built in (Default)'})},
         ...sessionPolicies.map((sp) => ({value: sp.id, label: sp.name})),
@@ -223,11 +162,6 @@ export default function AuthenticationPolicyEditor({
         {value: 'refuse', label: formatMessage({id: 'admin.auth_policies.editor.if_no_method.refuse', defaultMessage: 'Refuse the sign-in'})},
     ];
 
-    const whoFieldOptions = [
-        {value: 'role', label: formatMessage({id: 'admin.auth_policies.editor.who_field.role', defaultMessage: 'Role'})},
-        ...(enterpriseAdvanced ? [{value: 'attribute', label: formatMessage({id: 'admin.auth_policies.editor.who_field.attribute', defaultMessage: 'User attribute'})}] : []),
-    ];
-
     const whoOperatorOptions = [
         {value: 'is', label: formatMessage({id: 'admin.auth_policies.editor.who_op.is', defaultMessage: 'is'})},
         {value: 'is_not', label: formatMessage({id: 'admin.auth_policies.editor.who_op.is_not', defaultMessage: 'is not'})},
@@ -236,6 +170,7 @@ export default function AuthenticationPolicyEditor({
     const extraFieldOptions = [
         {value: 'ip', label: formatMessage({id: 'admin.auth_policies.editor.extra_field.ip', defaultMessage: 'IP address'})},
         {value: 'client', label: formatMessage({id: 'admin.auth_policies.editor.extra_field.client', defaultMessage: 'Client type'})},
+        {value: 'expression', label: formatMessage({id: 'admin.auth_policies.editor.extra_field.expression', defaultMessage: 'Expression'})},
     ];
 
     const extraOperatorOptions = [
@@ -248,7 +183,33 @@ export default function AuthenticationPolicyEditor({
         {value: 'require_mfa', label: formatMessage({id: 'admin.auth_policies.editor.extra_outcome.require_mfa', defaultMessage: 'Require MFA'})},
     ];
 
-    const unselectedProviders = AVAILABLE_PROVIDERS.filter((p) => !allowedProviders.includes(p.id));
+    const unselectedProviders = PROVIDER_IDS.filter((id) => !allowedProviders.includes(id));
+
+    const readOnlyReason = () => {
+        if (isDefaultBuiltIn) {
+            return (
+                <FormattedMessage
+                    id='admin.auth_policies.editor.default_readonly'
+                    defaultMessage='The Default policy cannot be changed here. Its multi-factor authentication is set on the <link>MFA page</link>.'
+                    values={{link: (chunks: React.ReactNode) => <Link to='/admin_console/authentication/mfa'>{chunks}</Link>}}
+                />
+            );
+        }
+        if (disabled) {
+            return (
+                <FormattedMessage
+                    id='admin.auth_policies.editor.permission_readonly'
+                    defaultMessage='You do not have permission to change this policy.'
+                />
+            );
+        }
+        return (
+            <FormattedMessage
+                id='admin.auth_policies.editor.readonly'
+                defaultMessage='This policy is read-only without an Enterprise license.'
+            />
+        );
+    };
 
     return (
         <div className='AuthConsolePage AuthenticationPolicyEditor'>
@@ -277,12 +238,7 @@ export default function AuthenticationPolicyEditor({
                                 defaultMessage='Read-only view'
                             />
                         }
-                        description={
-                            <FormattedMessage
-                                id='admin.auth_policies.editor.readonly'
-                                defaultMessage='This policy is read-only without an Enterprise license.'
-                            />
-                        }
+                        description={readOnlyReason()}
                     />
                 )}
 
@@ -323,7 +279,7 @@ export default function AuthenticationPolicyEditor({
                                 id='auth-policy-name'
                                 size='small'
                                 value={name}
-                                disabled={readOnly || isBuiltIn}
+                                disabled={readOnly}
                                 onChange={(e) => setName(e.target.value)}
                             />
                         </div>
@@ -369,7 +325,7 @@ export default function AuthenticationPolicyEditor({
                     subtitle={isDefaultBuiltIn ? undefined : (
                         <FormattedMessage
                             id='admin.auth_policies.editor.who_subtitle'
-                            defaultMessage='Select attributes and values that people must have for this policy.'
+                            defaultMessage='The policy applies to people who meet every condition here.'
                         />
                     )}
                     headerActions={
@@ -415,53 +371,48 @@ export default function AuthenticationPolicyEditor({
                             <div className='AuthConsoleSetting'>
                                 <label
                                     className='AuthConsoleSetting__label'
-                                    htmlFor='auth-policy-roles'
+                                    htmlFor='auth-policy-expr'
                                 >
                                     <FormattedMessage
-                                        id='admin.auth_policies.editor.roles'
-                                        defaultMessage='Roles (comma-separated)'
+                                        id='admin.auth_policies.editor.who_expression'
+                                        defaultMessage='Expression'
                                     />
                                 </label>
                                 <div className='AuthConsoleSetting__control'>
-                                    <TextInput
-                                        id='auth-policy-roles'
-                                        size='small'
-                                        value={roles}
-                                        disabled={readOnly}
-                                        onChange={(e) => setRoles(e.target.value)}
+                                    <TextArea
+                                        id='auth-policy-expr'
+                                        rows={3}
+                                        value={expression}
+                                        placeholder={'user.attributes.Department == "Engineering"'}
+                                        disabled={readOnly || !enterpriseAdvanced}
+                                        onChange={(e) => setExpression(e.target.value)}
                                     />
+                                    <p className='AuthConsoleSetting__help'>
+                                        {enterpriseAdvanced ? (
+                                            <FormattedMessage
+                                                id='admin.auth_policies.editor.who_expression_help'
+                                                defaultMessage='Conditions on user attributes and roles, checked when the policy is saved.'
+                                            />
+                                        ) : (
+                                            <FormattedMessage
+                                                id='admin.auth_policies.editor.who_expression_license'
+                                                defaultMessage='Changing an expression needs Enterprise Advanced.'
+                                            />
+                                        )}
+                                    </p>
                                 </div>
                             </div>
-
-                            {enterpriseAdvanced && (
-                                <div className='AuthConsoleSetting'>
-                                    <label
-                                        className='AuthConsoleSetting__label'
-                                        htmlFor='auth-policy-expr'
-                                    >
-                                        <FormattedMessage
-                                            id='admin.auth_policies.editor.attr_expr'
-                                            defaultMessage='Attribute expression'
-                                        />
-                                    </label>
-                                    <div className='AuthConsoleSetting__control'>
-                                        <TextInput
-                                            id='auth-policy-expr'
-                                            size='small'
-                                            value={attributeExpression}
-                                            disabled={readOnly}
-                                            onChange={(e) => setAttributeExpression(e.target.value)}
-                                        />
-                                    </div>
-                                </div>
-                            )}
 
                             <div className='AuthConsoleRuleFooter'>
                                 <span/>
                                 <Button
                                     emphasis='link'
                                     size='small'
-                                    onClick={() => setAdvancedWho(false)}
+                                    disabled={readOnly || !rolesOfExpression}
+                                    onClick={() => {
+                                        setRoleRules(rolesOfExpression!);
+                                        setAdvancedWho(false);
+                                    }}
                                 >
                                     <FormattedMessage
                                         id='admin.auth_policies.editor.switch_simple'
@@ -473,41 +424,39 @@ export default function AuthenticationPolicyEditor({
                     ) : (
                         <>
                             <div className='AuthConsoleRuleList'>
-                                {whoRules.map((rule) => (
+                                {roleRules.map((rule) => (
                                     <div
                                         key={rule.id}
                                         className='AuthConsoleRuleRow'
                                     >
-                                        <Select
-                                            aria-label={formatMessage({id: 'admin.auth_policies.editor.who_field_label', defaultMessage: 'Attribute field'})}
-                                            size='small'
-                                            value={rule.field}
-                                            options={whoFieldOptions}
-                                            disabled={readOnly}
-                                            onChange={(val) => setWhoRules((prev) => prev.map((r) => (r.id === rule.id ? {...r, field: val as 'role' | 'attribute'} : r)))}
-                                        />
+                                        <span>
+                                            <FormattedMessage
+                                                id='admin.auth_policies.editor.who_field.role'
+                                                defaultMessage='Role'
+                                            />
+                                        </span>
                                         <Select
                                             aria-label={formatMessage({id: 'admin.auth_policies.editor.who_op_label', defaultMessage: 'Operator'})}
                                             size='small'
                                             value={rule.operator}
                                             options={whoOperatorOptions}
                                             disabled={readOnly}
-                                            onChange={(val) => setWhoRules((prev) => prev.map((r) => (r.id === rule.id ? {...r, operator: val as 'is' | 'is_not'} : r)))}
+                                            onChange={(val) => setRoleRules((prev) => prev.map((r) => (r.id === rule.id ? {...r, operator: val as 'is' | 'is_not'} : r)))}
                                         />
                                         <TextInput
-                                            aria-label={formatMessage({id: 'admin.auth_policies.editor.who_value_label', defaultMessage: 'Attribute value'})}
+                                            aria-label={formatMessage({id: 'admin.auth_policies.editor.who_role_label', defaultMessage: 'Role name'})}
                                             size='small'
-                                            placeholder={rule.field === 'role' ? 'system_admin' : 'user.attributes.Dept == "Eng"'}
+                                            placeholder='system_admin'
                                             value={rule.value}
                                             disabled={readOnly}
-                                            onChange={(e) => setWhoRules((prev) => prev.map((r) => (r.id === rule.id ? {...r, value: e.target.value} : r)))}
+                                            onChange={(e) => setRoleRules((prev) => prev.map((r) => (r.id === rule.id ? {...r, value: e.target.value} : r)))}
                                         />
                                         <IconButton
                                             icon={<Icon glyph={<TrashCanOutlineIcon/>}/>}
                                             size='small'
-                                            aria-label={formatMessage({id: 'admin.auth_policies.editor.remove_rule', defaultMessage: 'Remove attribute'})}
-                                            disabled={readOnly || whoRules.length <= 1}
-                                            onClick={() => setWhoRules((prev) => prev.filter((r) => r.id !== rule.id))}
+                                            aria-label={formatMessage({id: 'admin.auth_policies.editor.remove_role', defaultMessage: 'Remove role'})}
+                                            disabled={readOnly || roleRules.length <= 1}
+                                            onClick={() => setRoleRules((prev) => prev.filter((r) => r.id !== rule.id))}
                                         />
                                     </div>
                                 ))}
@@ -518,66 +467,42 @@ export default function AuthenticationPolicyEditor({
                                     size='small'
                                     leadingIcon={<Icon glyph={<PlusIcon/>}/>}
                                     disabled={readOnly}
-                                    onClick={() => setWhoRules((prev) => [...prev, {id: `rule-${Date.now()}`, field: 'role', operator: 'is', value: ''}])}
+                                    onClick={() => setRoleRules((prev) => [...prev, newRoleRule()])}
                                 >
                                     <FormattedMessage
-                                        id='admin.auth_policies.editor.add_attribute'
-                                        defaultMessage='Add attribute'
+                                        id='admin.auth_policies.editor.add_role'
+                                        defaultMessage='Add role'
                                     />
                                 </Button>
-                                <Button
-                                    emphasis='link'
-                                    size='small'
-                                    onClick={() => setAdvancedWho(true)}
-                                >
-                                    <FormattedMessage
-                                        id='admin.auth_policies.editor.switch_advanced'
-                                        defaultMessage='Switch to advanced mode'
-                                    />
-                                </Button>
+                                {enterpriseAdvanced && (
+                                    <Button
+                                        emphasis='link'
+                                        size='small'
+                                        disabled={readOnly}
+                                        onClick={() => {
+                                            setExpression(roleRules.some((rule) => rule.value.trim()) ? who : '');
+                                            setAdvancedWho(true);
+                                        }}
+                                    >
+                                        <FormattedMessage
+                                            id='admin.auth_policies.editor.switch_advanced'
+                                            defaultMessage='Switch to advanced mode'
+                                        />
+                                    </Button>
+                                )}
                             </div>
                         </>
                     ))}
 
                     {showSimulation && (
-                        <div className='AuthConsoleSetting--compact'>
-                            <div className='AuthConsoleSimBar'>
-                                <TextInput
-                                    aria-label={formatMessage({id: 'admin.auth_policies.editor.sim_users', defaultMessage: 'User IDs to test'})}
-                                    placeholder={formatMessage({id: 'admin.auth_policies.editor.sim_placeholder', defaultMessage: 'user-id-1, user-id-2'})}
-                                    size='small'
-                                    value={simUserIds}
-                                    onChange={(e) => setSimUserIds(e.target.value)}
-                                />
-                                <Button
-                                    emphasis='tertiary'
-                                    size='small'
-                                    onClick={handleSimulate}
-                                >
-                                    <FormattedMessage
-                                        id='admin.auth_policies.editor.run_sim'
-                                        defaultMessage='Test'
-                                    />
-                                </Button>
-                            </div>
-
-                            {simResult && (
-                                <ul
-                                    data-testid='simulation-results'
-                                    className='AuthConsoleCheckList'
-                                >
-                                    {simResult.users.map((u) => (
-                                        <li key={u.user_id}>
-                                            {`${u.user_id}: ${u.verdict?.policy_id ?? 'none'}`}
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </div>
+                        <PolicySimulation
+                            draft={readOnly ? undefined : payload}
+                            draftName={name}
+                        />
                     )}
                 </AdminPanel>
 
-                {enterpriseAdvanced && !isBuiltIn && (
+                {!isDefaultBuiltIn && (enterpriseAdvanced || conditions.length > 0) && (
                     <AdminPanel
                         title={
                             <FormattedMessage
@@ -592,9 +517,9 @@ export default function AuthenticationPolicyEditor({
                             />
                         }
                     >
-                        {extraRows.length > 0 && (
+                        {conditions.length > 0 && (
                             <div className='AuthConsoleRuleList'>
-                                {extraRows.map((row) => (
+                                {conditions.map((row) => (
                                     <div
                                         key={row.id}
                                         className='AuthConsoleRuleRow AuthConsoleRuleRow--extra'
@@ -604,39 +529,52 @@ export default function AuthenticationPolicyEditor({
                                             size='small'
                                             value={row.field}
                                             options={extraFieldOptions}
-                                            disabled={readOnly}
-                                            onChange={(val) => setExtraRows((prev) => prev.map((r) => (r.id === row.id ? {...r, field: val as 'ip' | 'client'} : r)))}
+                                            disabled={conditionsReadOnly}
+                                            onChange={(val) => updateCondition(changeConditionField(row, val as ConditionRow['field']))}
                                         />
-                                        <Select
-                                            aria-label={formatMessage({id: 'admin.auth_policies.editor.extra_op_label', defaultMessage: 'Condition operator'})}
-                                            size='small'
-                                            value={row.operator}
-                                            options={extraOperatorOptions}
-                                            disabled={readOnly}
-                                            onChange={(val) => setExtraRows((prev) => prev.map((r) => (r.id === row.id ? {...r, operator: val as 'in' | 'not_in'} : r)))}
-                                        />
-                                        <TextInput
-                                            aria-label={formatMessage({id: 'admin.auth_policies.editor.extra_value_label', defaultMessage: 'Condition value'})}
-                                            size='small'
-                                            placeholder={row.field === 'ip' ? '10.0.0.0/8' : 'mobile'}
-                                            value={row.value}
-                                            disabled={readOnly}
-                                            onChange={(e) => setExtraRows((prev) => prev.map((r) => (r.id === row.id ? {...r, value: e.target.value} : r)))}
-                                        />
+                                        {row.field === 'expression' ? <span/> : (
+                                            <Select
+                                                aria-label={formatMessage({id: 'admin.auth_policies.editor.extra_op_label', defaultMessage: 'Condition operator'})}
+                                                size='small'
+                                                value={row.operator}
+                                                options={extraOperatorOptions}
+                                                disabled={conditionsReadOnly}
+                                                onChange={(val) => updateCondition({...row, operator: val as 'in' | 'not_in'})}
+                                            />
+                                        )}
+                                        {row.field === 'client' ? (
+                                            <Select
+                                                aria-label={formatMessage({id: 'admin.auth_policies.editor.extra_value_label', defaultMessage: 'Condition value'})}
+                                                size='small'
+                                                value={row.value}
+                                                options={CLIENT_TYPES.map((client) => ({value: client, label: clientLabel(intl, client)}))}
+                                                disabled={conditionsReadOnly}
+                                                onChange={(value) => updateCondition({...row, value})}
+                                            />
+                                        ) : (
+                                            <TextInput
+                                                aria-label={formatMessage({id: 'admin.auth_policies.editor.extra_value_label', defaultMessage: 'Condition value'})}
+                                                size='small'
+                                                placeholder={row.field === 'ip' ? '10.0.0.0/8' : 'signin.browser == "Firefox"'}
+                                                value={row.value}
+                                                disabled={conditionsReadOnly}
+                                                onChange={(e) => updateCondition({...row, value: e.target.value})}
+                                            />
+                                        )}
                                         <Select
                                             aria-label={formatMessage({id: 'admin.auth_policies.editor.extra_outcome_label', defaultMessage: 'Condition action'})}
                                             size='small'
                                             value={row.outcome}
                                             options={extraOutcomeOptions}
-                                            disabled={readOnly}
-                                            onChange={(val) => setExtraRows((prev) => prev.map((r) => (r.id === row.id ? {...r, outcome: val as AuthenticationPolicyOutcomeType} : r)))}
+                                            disabled={conditionsReadOnly}
+                                            onChange={(val) => updateCondition({...row, outcome: val as AuthenticationPolicyOutcomeType})}
                                         />
                                         <IconButton
                                             icon={<Icon glyph={<TrashCanOutlineIcon/>}/>}
                                             size='small'
                                             aria-label={formatMessage({id: 'admin.auth_policies.editor.remove_condition', defaultMessage: 'Remove condition'})}
-                                            disabled={readOnly}
-                                            onClick={() => setExtraRows((prev) => prev.filter((r) => r.id !== row.id))}
+                                            disabled={conditionsReadOnly}
+                                            onClick={() => setConditions((prev) => prev.filter((r) => r.id !== row.id))}
                                         />
                                     </div>
                                 ))}
@@ -647,8 +585,8 @@ export default function AuthenticationPolicyEditor({
                                 emphasis='tertiary'
                                 size='small'
                                 leadingIcon={<Icon glyph={<PlusIcon/>}/>}
-                                disabled={readOnly}
-                                onClick={() => setExtraRows((prev) => [...prev, {id: `cond-${Date.now()}`, field: 'ip', operator: 'not_in', value: '', outcome: 'refuse'}])}
+                                disabled={conditionsReadOnly}
+                                onClick={() => setConditions((prev) => [...prev, {id: newRowId(), field: 'ip', operator: 'not_in', value: '', outcome: 'refuse'}])}
                             >
                                 <FormattedMessage
                                     id='admin.auth_policies.editor.add_condition'
@@ -694,8 +632,7 @@ export default function AuthenticationPolicyEditor({
                                 <>
                                     <div className='AuthConsoleProviderChips'>
                                         {allowedProviders.map((pid) => {
-                                            const meta = AVAILABLE_PROVIDERS.find((p) => p.id === pid);
-                                            const label = meta?.label ?? pid;
+                                            const label = providerLabel(intl, pid);
                                             return (
                                                 <span
                                                     key={pid}
@@ -736,14 +673,14 @@ export default function AuthenticationPolicyEditor({
                                             role='group'
                                             aria-label={formatMessage({id: 'admin.auth_policies.editor.choose_provider', defaultMessage: 'Choose sign-in provider'})}
                                         >
-                                            {unselectedProviders.map((p) => (
+                                            {unselectedProviders.map((id) => (
                                                 <Button
-                                                    key={p.id}
+                                                    key={id}
                                                     emphasis='tertiary'
                                                     size='x-small'
-                                                    onClick={() => addProvider(p.id)}
+                                                    onClick={() => addProvider(id)}
                                                 >
-                                                    {p.label}
+                                                    {providerLabel(intl, id)}
                                                 </Button>
                                             ))}
                                         </div>
@@ -827,15 +764,17 @@ export default function AuthenticationPolicyEditor({
                                             disabled={readOnly}
                                             onChange={() => toggleMfaMethod('totp')}
                                         >
-                                            {'Authenticator app'}
+                                            {mfaLabel(intl, 'totp')}
                                         </Checkbox>
-                                        <Checkbox
-                                            checked={mfaMethods.includes('provider')}
-                                            disabled={readOnly}
-                                            onChange={() => toggleMfaMethod('provider')}
-                                        >
-                                            {'MFA at the sign-in provider'}
-                                        </Checkbox>
+                                        {providerMfaStored && (
+                                            <Checkbox
+                                                checked={mfaMethods.includes('provider')}
+                                                disabled={readOnly}
+                                                onChange={() => toggleMfaMethod('provider')}
+                                            >
+                                                {mfaLabel(intl, 'provider')}
+                                            </Checkbox>
+                                        )}
                                     </div>
                                     <p className='AuthConsoleSetting__help'>
                                         <FormattedMessage
@@ -887,12 +826,12 @@ export default function AuthenticationPolicyEditor({
                             emphasis='tertiary'
                             size='small'
                         >
-                            <a href='/admin_console/authentication/session_policies'>
+                            <Link to='/admin_console/authentication/session_policies'>
                                 <FormattedMessage
                                     id='admin.auth_policies.editor.edit_session_policy'
                                     defaultMessage='Edit session policy'
                                 />
-                            </a>
+                            </Link>
                         </Button>
                     }
                 >
@@ -928,42 +867,87 @@ export default function AuthenticationPolicyEditor({
                         >
                             <thead>
                                 <tr>
-                                    <th scope='col'>{'Setting'}</th>
+                                    <th scope='col'>
+                                        <FormattedMessage
+                                            id='admin.auth_policies.session_summary.setting'
+                                            defaultMessage='Setting'
+                                        />
+                                    </th>
                                     <th scope='col'>{selectedSessionPolicy.name}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td>{'Session length, web browser'}</td>
-                                    <td>{formatHours(selectedSessionPolicy.max_length_web_hours)}</td>
+                                    <td>
+                                        <FormattedMessage
+                                            id='admin.auth_policies.session_summary.web'
+                                            defaultMessage='Session length, web browser'
+                                        />
+                                    </td>
+                                    <td>{sessionLengthLabel(intl, selectedSessionPolicy.max_length_web_hours)}</td>
                                 </tr>
                                 <tr>
-                                    <td>{'Session length, desktop app'}</td>
-                                    <td>{formatHours(selectedSessionPolicy.max_length_desktop_hours)}</td>
+                                    <td>
+                                        <FormattedMessage
+                                            id='admin.auth_policies.session_summary.desktop'
+                                            defaultMessage='Session length, desktop app'
+                                        />
+                                    </td>
+                                    <td>{sessionLengthLabel(intl, selectedSessionPolicy.built_in === 'sso' ? selectedSessionPolicy.max_length_web_hours : selectedSessionPolicy.max_length_desktop_hours)}</td>
                                 </tr>
                                 <tr>
-                                    <td>{'Session length, mobile app'}</td>
-                                    <td>{formatHours(selectedSessionPolicy.max_length_mobile_hours)}</td>
+                                    <td>
+                                        <FormattedMessage
+                                            id='admin.auth_policies.session_summary.mobile'
+                                            defaultMessage='Session length, mobile app'
+                                        />
+                                    </td>
+                                    <td>{sessionLengthLabel(intl, selectedSessionPolicy.max_length_mobile_hours)}</td>
                                 </tr>
                                 <tr>
-                                    <td>{'Extend session with activity'}</td>
-                                    <td>{selectedSessionPolicy.extend_with_activity ? 'On' : 'Off'}</td>
+                                    <td>
+                                        <FormattedMessage
+                                            id='admin.auth_policies.session_summary.extend'
+                                            defaultMessage='Extend session with activity'
+                                        />
+                                    </td>
+                                    <td>{onOffLabel(intl, selectedSessionPolicy.extend_with_activity)}</td>
                                 </tr>
                                 <tr>
-                                    <td>{'Maximum session age'}</td>
-                                    <td>{selectedSessionPolicy.max_age_hours ? formatHours(selectedSessionPolicy.max_age_hours) : 'Not used'}</td>
+                                    <td>
+                                        <FormattedMessage
+                                            id='admin.auth_policies.session_summary.max_age'
+                                            defaultMessage='Maximum session age'
+                                        />
+                                    </td>
+                                    <td>{optionalLimitLabel(intl, selectedSessionPolicy.max_age_hours === null ? null : selectedSessionPolicy.max_age_hours * 60)}</td>
                                 </tr>
                                 <tr>
-                                    <td>{'Idle timeout'}</td>
-                                    <td>{selectedSessionPolicy.idle_timeout_minutes ? `${selectedSessionPolicy.idle_timeout_minutes} minutes` : 'Not used'}</td>
+                                    <td>
+                                        <FormattedMessage
+                                            id='admin.auth_policies.session_summary.idle'
+                                            defaultMessage='Idle timeout'
+                                        />
+                                    </td>
+                                    <td>{optionalLimitLabel(intl, selectedSessionPolicy.idle_timeout_minutes)}</td>
                                 </tr>
                                 <tr>
-                                    <td>{'Maximum concurrent sessions'}</td>
-                                    <td>{selectedSessionPolicy.max_concurrent_sessions ? String(selectedSessionPolicy.max_concurrent_sessions) : 'No limit'}</td>
+                                    <td>
+                                        <FormattedMessage
+                                            id='admin.auth_policies.session_summary.concurrent'
+                                            defaultMessage='Maximum concurrent sessions'
+                                        />
+                                    </td>
+                                    <td>{concurrentLabel(intl, selectedSessionPolicy.max_concurrent_sessions)}</td>
                                 </tr>
                                 <tr>
-                                    <td>{'Personal access tokens'}</td>
-                                    <td>{selectedSessionPolicy.access_tokens === 'not_allowed' ? 'Not allowed' : 'Allowed'}</td>
+                                    <td>
+                                        <FormattedMessage
+                                            id='admin.auth_policies.session_summary.tokens'
+                                            defaultMessage='Personal access tokens'
+                                        />
+                                    </td>
+                                    <td>{settingLabel(intl, tokenSetting[selectedSessionPolicy.access_tokens])}</td>
                                 </tr>
                             </tbody>
                         </table>

@@ -2227,12 +2227,40 @@
     "defaultMessage": "Add policy",
     "description": ""
   },
+  "admin.auth_policies.applies_to.everyone_else": {
+    "defaultMessage": "Everyone else",
+    "description": ""
+  },
+  "admin.auth_policies.applies_to.named": {
+    "defaultMessage": "{count, plural, one {# named account} other {# named accounts}}",
+    "description": ""
+  },
+  "admin.auth_policies.applies_to.role_is": {
+    "defaultMessage": "Role is {role}",
+    "description": ""
+  },
+  "admin.auth_policies.applies_to.role_is_not": {
+    "defaultMessage": "Role is not {role}",
+    "description": ""
+  },
   "admin.auth_policies.back": {
     "defaultMessage": "Back to authentication policies",
     "description": ""
   },
   "admin.auth_policies.built_in": {
     "defaultMessage": "Built in",
+    "description": ""
+  },
+  "admin.auth_policies.client.desktop": {
+    "defaultMessage": "Desktop app",
+    "description": ""
+  },
+  "admin.auth_policies.client.mobile": {
+    "defaultMessage": "Mobile app",
+    "description": ""
+  },
+  "admin.auth_policies.client.web": {
+    "defaultMessage": "Web browser",
     "description": ""
   },
   "admin.auth_policies.col.applies_to": {
@@ -2263,12 +2291,24 @@
     "defaultMessage": "Delete",
     "description": ""
   },
-  "admin.auth_policies.edit": {
-    "defaultMessage": "Edit",
+  "admin.auth_policies.delete_confirm.confirm": {
+    "defaultMessage": "Delete policy",
     "description": ""
   },
-  "admin.auth_policies.editor.add_attribute": {
-    "defaultMessage": "Add attribute",
+  "admin.auth_policies.delete_confirm.message": {
+    "defaultMessage": "The people it applies to get the next policy that applies to them. This cannot be undone.",
+    "description": ""
+  },
+  "admin.auth_policies.delete_confirm.title": {
+    "defaultMessage": "Delete {name}?",
+    "description": ""
+  },
+  "admin.auth_policies.delete_failed": {
+    "defaultMessage": "The policy could not be deleted.",
+    "description": ""
+  },
+  "admin.auth_policies.edit": {
+    "defaultMessage": "Edit",
     "description": ""
   },
   "admin.auth_policies.editor.add_condition": {
@@ -2277,6 +2317,10 @@
   },
   "admin.auth_policies.editor.add_provider": {
     "defaultMessage": "Add provider",
+    "description": ""
+  },
+  "admin.auth_policies.editor.add_role": {
+    "defaultMessage": "Add role",
     "description": ""
   },
   "admin.auth_policies.editor.all_enabled_providers": {
@@ -2291,10 +2335,6 @@
     "defaultMessage": "Applies to",
     "description": ""
   },
-  "admin.auth_policies.editor.attr_expr": {
-    "defaultMessage": "Attribute expression",
-    "description": ""
-  },
   "admin.auth_policies.editor.cancel": {
     "defaultMessage": "Cancel",
     "description": ""
@@ -2303,12 +2343,20 @@
     "defaultMessage": "Choose sign-in provider",
     "description": ""
   },
+  "admin.auth_policies.editor.default_readonly": {
+    "defaultMessage": "The Default policy cannot be changed here. Its multi-factor authentication is set on the <link>MFA page</link>.",
+    "description": ""
+  },
   "admin.auth_policies.editor.details_title": {
     "defaultMessage": "Policy details",
     "description": ""
   },
   "admin.auth_policies.editor.edit_session_policy": {
     "defaultMessage": "Edit session policy",
+    "description": ""
+  },
+  "admin.auth_policies.editor.empty_value": {
+    "defaultMessage": "Enter a value for every role and condition, or remove the empty ones.",
     "description": ""
   },
   "admin.auth_policies.editor.error_title": {
@@ -2325,6 +2373,10 @@
   },
   "admin.auth_policies.editor.extra_field.client": {
     "defaultMessage": "Client type",
+    "description": ""
+  },
+  "admin.auth_policies.editor.extra_field.expression": {
+    "defaultMessage": "Expression",
     "description": ""
   },
   "admin.auth_policies.editor.extra_field.ip": {
@@ -2431,6 +2483,10 @@
     "defaultMessage": "New authentication policy",
     "description": ""
   },
+  "admin.auth_policies.editor.permission_readonly": {
+    "defaultMessage": "You do not have permission to change this policy.",
+    "description": ""
+  },
   "admin.auth_policies.editor.providers": {
     "defaultMessage": "Sign-in providers",
     "description": ""
@@ -2459,20 +2515,16 @@
     "defaultMessage": "Remove {provider}",
     "description": ""
   },
-  "admin.auth_policies.editor.remove_rule": {
-    "defaultMessage": "Remove attribute",
-    "description": ""
-  },
-  "admin.auth_policies.editor.roles": {
-    "defaultMessage": "Roles (comma-separated)",
-    "description": ""
-  },
-  "admin.auth_policies.editor.run_sim": {
-    "defaultMessage": "Test",
+  "admin.auth_policies.editor.remove_role": {
+    "defaultMessage": "Remove role",
     "description": ""
   },
   "admin.auth_policies.editor.save": {
     "defaultMessage": "Save",
+    "description": ""
+  },
+  "admin.auth_policies.editor.save_failed": {
+    "defaultMessage": "The policy could not be saved.",
     "description": ""
   },
   "admin.auth_policies.editor.session_default": {
@@ -2489,14 +2541,6 @@
   },
   "admin.auth_policies.editor.session_policy_subtitle": {
     "defaultMessage": "How long these sessions last and what they may do. One session policy per authentication policy.",
-    "description": ""
-  },
-  "admin.auth_policies.editor.sim_placeholder": {
-    "defaultMessage": "user-id-1, user-id-2",
-    "description": ""
-  },
-  "admin.auth_policies.editor.sim_users": {
-    "defaultMessage": "User IDs to test",
     "description": ""
   },
   "admin.auth_policies.editor.single_provider_title": {
@@ -2519,16 +2563,20 @@
     "defaultMessage": "Test with users",
     "description": ""
   },
-  "admin.auth_policies.editor.who_field.attribute": {
-    "defaultMessage": "User attribute",
+  "admin.auth_policies.editor.who_expression": {
+    "defaultMessage": "Expression",
+    "description": ""
+  },
+  "admin.auth_policies.editor.who_expression_help": {
+    "defaultMessage": "Conditions on user attributes and roles, checked when the policy is saved.",
+    "description": ""
+  },
+  "admin.auth_policies.editor.who_expression_license": {
+    "defaultMessage": "Changing an expression needs Enterprise Advanced.",
     "description": ""
   },
   "admin.auth_policies.editor.who_field.role": {
     "defaultMessage": "Role",
-    "description": ""
-  },
-  "admin.auth_policies.editor.who_field_label": {
-    "defaultMessage": "Attribute field",
     "description": ""
   },
   "admin.auth_policies.editor.who_op.is": {
@@ -2543,16 +2591,16 @@
     "defaultMessage": "Operator",
     "description": ""
   },
+  "admin.auth_policies.editor.who_role_label": {
+    "defaultMessage": "Role name",
+    "description": ""
+  },
   "admin.auth_policies.editor.who_subtitle": {
-    "defaultMessage": "Select attributes and values that people must have for this policy.",
+    "defaultMessage": "The policy applies to people who meet every condition here.",
     "description": ""
   },
   "admin.auth_policies.editor.who_title": {
     "defaultMessage": "Who this policy applies to",
-    "description": ""
-  },
-  "admin.auth_policies.editor.who_value_label": {
-    "defaultMessage": "Attribute value",
     "description": ""
   },
   "admin.auth_policies.enterprise_badge": {
@@ -2571,8 +2619,44 @@
     "defaultMessage": "Enterprise license required for custom policies",
     "description": ""
   },
+  "admin.auth_policies.load_failed": {
+    "defaultMessage": "The policies could not be loaded.",
+    "description": ""
+  },
   "admin.auth_policies.loading": {
     "defaultMessage": "Loading...",
+    "description": ""
+  },
+  "admin.auth_policies.mfa.mfa_page": {
+    "defaultMessage": "Set on the MFA page",
+    "description": ""
+  },
+  "admin.auth_policies.mfa.not_required": {
+    "defaultMessage": "Not required",
+    "description": ""
+  },
+  "admin.auth_policies.mfa_method.none": {
+    "defaultMessage": "None",
+    "description": ""
+  },
+  "admin.auth_policies.mfa_method.provider": {
+    "defaultMessage": "MFA at the sign-in provider",
+    "description": ""
+  },
+  "admin.auth_policies.mfa_method.totp": {
+    "defaultMessage": "Authenticator app",
+    "description": ""
+  },
+  "admin.auth_policies.mode.enforced": {
+    "defaultMessage": "Enforced",
+    "description": ""
+  },
+  "admin.auth_policies.mode.off": {
+    "defaultMessage": "Off",
+    "description": ""
+  },
+  "admin.auth_policies.mode.report_only": {
+    "defaultMessage": "Report only",
     "description": ""
   },
   "admin.auth_policies.move_down": {
@@ -2589,6 +2673,42 @@
   },
   "admin.auth_policies.panel.title": {
     "defaultMessage": "Policies",
+    "description": ""
+  },
+  "admin.auth_policies.provider.email": {
+    "defaultMessage": "Username and password",
+    "description": ""
+  },
+  "admin.auth_policies.provider.gitlab": {
+    "defaultMessage": "GitLab",
+    "description": ""
+  },
+  "admin.auth_policies.provider.google": {
+    "defaultMessage": "Google",
+    "description": ""
+  },
+  "admin.auth_policies.provider.ldap": {
+    "defaultMessage": "AD/LDAP",
+    "description": ""
+  },
+  "admin.auth_policies.provider.magic_link": {
+    "defaultMessage": "Guest magic link",
+    "description": ""
+  },
+  "admin.auth_policies.provider.office365": {
+    "defaultMessage": "Office 365",
+    "description": ""
+  },
+  "admin.auth_policies.provider.openid": {
+    "defaultMessage": "OpenID Connect",
+    "description": ""
+  },
+  "admin.auth_policies.provider.saml": {
+    "defaultMessage": "SAML 2.0",
+    "description": ""
+  },
+  "admin.auth_policies.reorder_failed": {
+    "defaultMessage": "The policies could not be reordered.",
     "description": ""
   },
   "admin.auth_policies.report_only.col_blocked": {
@@ -2611,6 +2731,10 @@
     "defaultMessage": "No policies are currently in report-only mode.",
     "description": ""
   },
+  "admin.auth_policies.report_only.incomplete": {
+    "defaultMessage": "Counted from the {count, number} most recent sign-in log rows. There are more.",
+    "description": ""
+  },
   "admin.auth_policies.report_only.title": {
     "defaultMessage": "Report-only results",
     "description": ""
@@ -2631,12 +2755,152 @@
     "defaultMessage": "Search policies",
     "description": ""
   },
+  "admin.auth_policies.session.built_in": {
+    "defaultMessage": "Built in",
+    "description": ""
+  },
+  "admin.auth_policies.session.emergency": {
+    "defaultMessage": "Fixed, 1 hour",
+    "description": ""
+  },
+  "admin.auth_policies.session_summary.concurrent": {
+    "defaultMessage": "Maximum concurrent sessions",
+    "description": ""
+  },
+  "admin.auth_policies.session_summary.desktop": {
+    "defaultMessage": "Session length, desktop app",
+    "description": ""
+  },
+  "admin.auth_policies.session_summary.extend": {
+    "defaultMessage": "Extend session with activity",
+    "description": ""
+  },
+  "admin.auth_policies.session_summary.idle": {
+    "defaultMessage": "Idle timeout",
+    "description": ""
+  },
+  "admin.auth_policies.session_summary.max_age": {
+    "defaultMessage": "Maximum session age",
+    "description": ""
+  },
+  "admin.auth_policies.session_summary.mobile": {
+    "defaultMessage": "Session length, mobile app",
+    "description": ""
+  },
+  "admin.auth_policies.session_summary.setting": {
+    "defaultMessage": "Setting",
+    "description": ""
+  },
+  "admin.auth_policies.session_summary.tokens": {
+    "defaultMessage": "Personal access tokens",
+    "description": ""
+  },
+  "admin.auth_policies.session_summary.web": {
+    "defaultMessage": "Session length, web browser",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.allowed": {
+    "defaultMessage": "Signs in",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.col.outcome": {
+    "defaultMessage": "Outcome",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.col.person": {
+    "defaultMessage": "Person",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.col.policy": {
+    "defaultMessage": "Policy that decides",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.condition_refused": {
+    "defaultMessage": "Refused by an extra condition",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.conditions_not_checked": {
+    "defaultMessage": "Extra conditions depend on the sign-in and were not checked.",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.error": {
+    "defaultMessage": "Refused: the policy could not be evaluated",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.failed": {
+    "defaultMessage": "The test could not be run.",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.mfa": {
+    "defaultMessage": "Signs in with MFA",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.mfa_method_missing": {
+    "defaultMessage": "Refused: no MFA method set up",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.nobody": {
+    "defaultMessage": "None of these usernames exist.",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.not_found": {
+    "defaultMessage": "Not found: {names}",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.provider_not_allowed": {
+    "defaultMessage": "Refused: their sign-in provider is not allowed",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.run": {
+    "defaultMessage": "Test",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.set_up": {
+    "defaultMessage": "Asked to set up an authenticator app",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.this_policy": {
+    "defaultMessage": "This policy",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.users": {
+    "defaultMessage": "Usernames to test",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.users_placeholder": {
+    "defaultMessage": "Usernames, separated by commas",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.warning.admins_locked_out": {
+    "defaultMessage": "{count, plural, one {# of the system admins tested} other {# of the system admins tested}} could not sign in.",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.warning.hidden": {
+    "defaultMessage": "{policy} decides for none of the people tested, because {other} comes first.",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.warning.hides_stricter": {
+    "defaultMessage": "{other} decides for {count, plural, one {# person} other {# people}} before the stricter {policy}.",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.warning.never_applies": {
+    "defaultMessage": "{policy} applies to none of the people tested.",
+    "description": ""
+  },
+  "admin.auth_policies.simulation.warning.no_emergency_account_ready": {
+    "defaultMessage": "No emergency access account is ready to use.",
+    "description": ""
+  },
   "admin.auth_policies.title": {
     "defaultMessage": "Authentication Policies",
     "description": ""
   },
   "admin.auth_policies.turn_off": {
     "defaultMessage": "Turn off",
+    "description": ""
+  },
+  "admin.auth_policies.turn_off_failed": {
+    "defaultMessage": "The policy could not be turned off.",
     "description": ""
   },
   "admin.auth_policies.view": {
@@ -5455,12 +5719,28 @@
     "defaultMessage": "Who this policy applies to",
     "description": ""
   },
+  "admin.emergency_access.accounts_load_failed": {
+    "defaultMessage": "The accounts could not be loaded.",
+    "description": ""
+  },
+  "admin.emergency_access.accounts_region": {
+    "defaultMessage": "Named emergency accounts",
+    "description": ""
+  },
   "admin.emergency_access.accounts_subtitle": {
     "defaultMessage": "Accounts named one by one. No role, group or attribute grants emergency access, not even System Admin. Use accounts kept only for this, each with a password of its own.",
     "description": ""
   },
   "admin.emergency_access.add_account": {
     "defaultMessage": "Add account",
+    "description": ""
+  },
+  "admin.emergency_access.add_username": {
+    "defaultMessage": "Username of the account to add",
+    "description": ""
+  },
+  "admin.emergency_access.add_username_placeholder": {
+    "defaultMessage": "Username",
     "description": ""
   },
   "admin.emergency_access.back_to_policies": {
@@ -5473,6 +5753,26 @@
   },
   "admin.emergency_access.cancel": {
     "defaultMessage": "Cancel",
+    "description": ""
+  },
+  "admin.emergency_access.col.account": {
+    "defaultMessage": "Account",
+    "description": ""
+  },
+  "admin.emergency_access.col.password": {
+    "defaultMessage": "Password",
+    "description": ""
+  },
+  "admin.emergency_access.col.second_step": {
+    "defaultMessage": "Second step set up",
+    "description": ""
+  },
+  "admin.emergency_access.col.status": {
+    "defaultMessage": "Status",
+    "description": ""
+  },
+  "admin.emergency_access.deactivated": {
+    "defaultMessage": "Deactivated",
     "description": ""
   },
   "admin.emergency_access.delegated_readonly": {
@@ -5511,6 +5811,10 @@
     "defaultMessage": "Create one-time setup link",
     "description": ""
   },
+  "admin.emergency_access.load_failed": {
+    "defaultMessage": "The Emergency access policy could not be loaded.",
+    "description": ""
+  },
   "admin.emergency_access.methods": {
     "defaultMessage": "Allowed sign-in methods",
     "description": ""
@@ -5523,12 +5827,28 @@
     "defaultMessage": "Name",
     "description": ""
   },
+  "admin.emergency_access.not_found": {
+    "defaultMessage": "The Emergency access policy was not found.",
+    "description": ""
+  },
+  "admin.emergency_access.not_ready": {
+    "defaultMessage": "Not ready",
+    "description": ""
+  },
   "admin.emergency_access.not_ready_title": {
     "defaultMessage": "{count, plural, one {# emergency account is} other {# emergency accounts are}} not ready",
     "description": ""
   },
   "admin.emergency_access.not_ready_warning": {
-    "defaultMessage": "{count, plural, one {# emergency account is} other {# emergency accounts are}} not ready. Each emergency account must have both a password and an authenticator app set up.",
+    "defaultMessage": "{count, plural, one {# emergency account is} other {# emergency accounts are}} not ready. Each emergency account must be active and have both a password and an authenticator app set up.",
+    "description": ""
+  },
+  "admin.emergency_access.password_not_set": {
+    "defaultMessage": "Not set",
+    "description": ""
+  },
+  "admin.emergency_access.password_set": {
+    "defaultMessage": "Set",
     "description": ""
   },
   "admin.emergency_access.providers_help": {
@@ -5537,6 +5857,74 @@
   },
   "admin.emergency_access.providers_label": {
     "defaultMessage": "Sign-in providers",
+    "description": ""
+  },
+  "admin.emergency_access.ready": {
+    "defaultMessage": "Ready",
+    "description": ""
+  },
+  "admin.emergency_access.remove_account": {
+    "defaultMessage": "Remove",
+    "description": ""
+  },
+  "admin.emergency_access.remove_account_label": {
+    "defaultMessage": "Remove {username}",
+    "description": ""
+  },
+  "admin.emergency_access.safeguard.attempts": {
+    "defaultMessage": "Failed attempts",
+    "description": ""
+  },
+  "admin.emergency_access.safeguard.attempts_detail": {
+    "defaultMessage": "Limited by network address, so nobody can lock these accounts out",
+    "description": ""
+  },
+  "admin.emergency_access.safeguard.concurrent": {
+    "defaultMessage": "Concurrent sessions",
+    "description": ""
+  },
+  "admin.emergency_access.safeguard.concurrent_detail": {
+    "defaultMessage": "Not counted towards a limit, and not refused by one",
+    "description": ""
+  },
+  "admin.emergency_access.safeguard.every_use": {
+    "defaultMessage": "Every use",
+    "description": ""
+  },
+  "admin.emergency_access.safeguard.every_use_detail": {
+    "defaultMessage": "Recorded in the sign-in log and the audit log, and reported to all system admins",
+    "description": ""
+  },
+  "admin.emergency_access.safeguard.links": {
+    "defaultMessage": "Setup links",
+    "description": ""
+  },
+  "admin.emergency_access.safeguard.links_detail": {
+    "defaultMessage": "Work once and end after a short time. Creating one and using one are recorded in the sign-in log",
+    "description": ""
+  },
+  "admin.emergency_access.safeguard.policies": {
+    "defaultMessage": "Other policies",
+    "description": ""
+  },
+  "admin.emergency_access.safeguard.policies_detail": {
+    "defaultMessage": "None applies to these accounts when they sign in here, and email domains are not checked",
+    "description": ""
+  },
+  "admin.emergency_access.safeguard.session": {
+    "defaultMessage": "Session",
+    "description": ""
+  },
+  "admin.emergency_access.safeguard.session_detail": {
+    "defaultMessage": "Ends after 1 hour. No session policy applies to it",
+    "description": ""
+  },
+  "admin.emergency_access.safeguard.subject": {
+    "defaultMessage": "Subject",
+    "description": ""
+  },
+  "admin.emergency_access.safeguard.what_happens": {
+    "defaultMessage": "What happens",
     "description": ""
   },
   "admin.emergency_access.safeguards_subtitle": {
@@ -5551,12 +5939,24 @@
     "defaultMessage": "Save",
     "description": ""
   },
+  "admin.emergency_access.save_failed": {
+    "defaultMessage": "Emergency access could not be saved.",
+    "description": ""
+  },
   "admin.emergency_access.second_step_help": {
     "defaultMessage": "Each account signs in with its password and a code from its authenticator app.",
     "description": ""
   },
   "admin.emergency_access.second_step_label": {
     "defaultMessage": "Second steps that count",
+    "description": ""
+  },
+  "admin.emergency_access.second_step_none": {
+    "defaultMessage": "None set up",
+    "description": ""
+  },
+  "admin.emergency_access.setup_link_failed": {
+    "defaultMessage": "The setup link could not be created.",
     "description": ""
   },
   "admin.emergency_access.setup_link_note": {
@@ -5569,6 +5969,10 @@
   },
   "admin.emergency_access.title": {
     "defaultMessage": "Emergency access",
+    "description": ""
+  },
+  "admin.emergency_access.user_not_found": {
+    "defaultMessage": "There is no account with the username {username}.",
     "description": ""
   },
   "admin.environment.fileStorage": {
@@ -15856,7 +16260,7 @@
     "description": "Page title of the Password settings page in the System Console (Authentication section)."
   },
   "admin.service.askMfaAfterSingleSignOnDesc": {
-    "defaultMessage": "When true, people who sign in through a single sign-on provider are also asked for multi-factor authentication, unless the provider reported MFA that is mapped on its page. People without an authenticator app set it up during sign-in.",
+    "defaultMessage": "When true, people who sign in through a single sign-on provider are also asked for multi-factor authentication, even if the provider asked for it already. People without an authenticator app set it up during sign-in.",
     "description": "Help text on the MFA admin page for the setting that also asks people who sign in through single sign-on (SAML, OpenID Connect and similar) for a multi-factor authentication code."
   },
   "admin.service.askMfaAfterSingleSignOnTitle": {
@@ -16543,6 +16947,14 @@
     "defaultMessage": "Add session policy",
     "description": ""
   },
+  "admin.session_policies.allowed": {
+    "defaultMessage": "Allowed",
+    "description": ""
+  },
+  "admin.session_policies.as_default": {
+    "defaultMessage": "As Default",
+    "description": ""
+  },
   "admin.session_policies.back": {
     "defaultMessage": "Back to session policies",
     "description": ""
@@ -16583,8 +16995,28 @@
     "defaultMessage": "Web browser",
     "description": ""
   },
+  "admin.session_policies.days": {
+    "defaultMessage": "{count, plural, one {# day} other {# days}}",
+    "description": ""
+  },
   "admin.session_policies.delete": {
     "defaultMessage": "Delete",
+    "description": ""
+  },
+  "admin.session_policies.delete_confirm.confirm": {
+    "defaultMessage": "Delete session policy",
+    "description": ""
+  },
+  "admin.session_policies.delete_confirm.message": {
+    "defaultMessage": "A session policy that an authentication policy uses cannot be deleted. This cannot be undone.",
+    "description": ""
+  },
+  "admin.session_policies.delete_confirm.title": {
+    "defaultMessage": "Delete {name}?",
+    "description": ""
+  },
+  "admin.session_policies.delete_failed": {
+    "defaultMessage": "The session policy could not be deleted.",
     "description": ""
   },
   "admin.session_policies.edit": {
@@ -16635,6 +17067,10 @@
     "defaultMessage": "Session length",
     "description": ""
   },
+  "admin.session_policies.editor.length_zero_help": {
+    "defaultMessage": "Set a length to 0 to stop people under this policy signing in with that client.",
+    "description": ""
+  },
   "admin.session_policies.editor.max_age": {
     "defaultMessage": "Maximum session age (hours)",
     "description": ""
@@ -16648,15 +17084,11 @@
     "description": ""
   },
   "admin.session_policies.editor.max_concurrent_help": {
-    "defaultMessage": "How many sessions a person can have at once on web, desktop and mobile.",
+    "defaultMessage": "How many sessions a person can have at once on web, desktop and mobile. 0 is no limit.",
     "description": ""
   },
   "admin.session_policies.editor.mobile": {
     "defaultMessage": "Mobile session length (hours)",
-    "description": ""
-  },
-  "admin.session_policies.editor.mobile_help": {
-    "defaultMessage": "Set to 0 to stop people under this policy signing in on the mobile app.",
     "description": ""
   },
   "admin.session_policies.editor.name": {
@@ -16667,20 +17099,28 @@
     "defaultMessage": "New session policy",
     "description": ""
   },
+  "admin.session_policies.editor.password_change": {
+    "defaultMessage": "End sessions on password change",
+    "description": ""
+  },
+  "admin.session_policies.editor.password_change_help": {
+    "defaultMessage": "When a person changes their password, their other sessions end.",
+    "description": ""
+  },
   "admin.session_policies.editor.pats": {
     "defaultMessage": "Personal access tokens",
     "description": ""
   },
+  "admin.session_policies.editor.save_failed": {
+    "defaultMessage": "The session policy could not be saved.",
+    "description": ""
+  },
+  "admin.session_policies.editor.sso_length": {
+    "defaultMessage": "Web browser and desktop app session length (hours)",
+    "description": ""
+  },
   "admin.session_policies.editor.tokens": {
     "defaultMessage": "Access tokens",
-    "description": ""
-  },
-  "admin.session_policies.editor.used_by": {
-    "defaultMessage": "Used by",
-    "description": ""
-  },
-  "admin.session_policies.editor.used_by_subtitle": {
-    "defaultMessage": "Authentication policies that attach this session policy. Remove it from them before deleting it.",
     "description": ""
   },
   "admin.session_policies.editor.web": {
@@ -16695,16 +17135,32 @@
     "defaultMessage": "Refusing the new sign-in can lock out a person who lost a device, until one of their sessions ends or an admin ends them.",
     "description": ""
   },
+  "admin.session_policies.editor.whole_numbers": {
+    "defaultMessage": "Enter whole numbers of 0 or more.",
+    "description": ""
+  },
   "admin.session_policies.error_title": {
     "defaultMessage": "Error",
     "description": ""
   },
+  "admin.session_policies.hours": {
+    "defaultMessage": "{count, plural, one {# hour} other {# hours}}",
+    "description": ""
+  },
+  "admin.session_policies.load_failed": {
+    "defaultMessage": "The session policies could not be loaded.",
+    "description": ""
+  },
   "admin.session_policies.lockout_warning": {
-    "defaultMessage": "Saving this policy may lock out sessions or administrators. Submit again to confirm.",
+    "defaultMessage": "Save again to confirm.",
     "description": ""
   },
   "admin.session_policies.lockout_warning_title": {
     "defaultMessage": "Confirm session policy change",
+    "description": ""
+  },
+  "admin.session_policies.minutes": {
+    "defaultMessage": "{count, plural, one {# minute} other {# minutes}}",
     "description": ""
   },
   "admin.session_policies.moved_notice": {
@@ -16713,6 +17169,26 @@
   },
   "admin.session_policies.moved_notice_title": {
     "defaultMessage": "Session Lengths moved here",
+    "description": ""
+  },
+  "admin.session_policies.no_limit": {
+    "defaultMessage": "No limit",
+    "description": ""
+  },
+  "admin.session_policies.not_allowed": {
+    "defaultMessage": "Not allowed",
+    "description": ""
+  },
+  "admin.session_policies.not_used": {
+    "defaultMessage": "Not used",
+    "description": ""
+  },
+  "admin.session_policies.off": {
+    "defaultMessage": "Off",
+    "description": ""
+  },
+  "admin.session_policies.on": {
+    "defaultMessage": "On",
     "description": ""
   },
   "admin.session_policies.panel.subtitle": {
@@ -16739,16 +17215,24 @@
     "defaultMessage": "Session Policies",
     "description": ""
   },
-  "admin.session_policies.used_by.auth_policy": {
-    "defaultMessage": "Authentication policy",
-    "description": ""
-  },
-  "admin.session_policies.used_by.type": {
-    "defaultMessage": "Type",
+  "admin.session_policies.used_by.default": {
+    "defaultMessage": "Everything without a session policy",
     "description": ""
   },
   "admin.session_policies.view": {
     "defaultMessage": "View",
+    "description": ""
+  },
+  "admin.session_policies.warning.admins_web_not_allowed": {
+    "defaultMessage": "System admins under this policy could not sign in with a web browser.",
+    "description": ""
+  },
+  "admin.session_policies.warning.ends_own_session": {
+    "defaultMessage": "This ends the session you are using now.",
+    "description": ""
+  },
+  "admin.session_policies.warning.refuse_at_one_session": {
+    "defaultMessage": "With one session allowed and new sign-ins refused, a person who loses their device cannot sign in until that session ends.",
     "description": ""
   },
   "admin.session_policies.when_limit.end_lru": {
@@ -17163,16 +17647,52 @@
     "defaultMessage": "Could not load sign-in log",
     "description": ""
   },
+  "admin.sign_in_log.event.emergency_setup_completed": {
+    "defaultMessage": "Emergency authenticator app set up",
+    "description": ""
+  },
+  "admin.sign_in_log.event.emergency_setup_issued": {
+    "defaultMessage": "Emergency setup link created",
+    "description": ""
+  },
+  "admin.sign_in_log.event.emergency_setup_redeemed": {
+    "defaultMessage": "Emergency setup link opened",
+    "description": ""
+  },
+  "admin.sign_in_log.event.session_evicted": {
+    "defaultMessage": "Session ended by the session limit",
+    "description": ""
+  },
+  "admin.sign_in_log.event.sign_in": {
+    "defaultMessage": "Sign-in",
+    "description": ""
+  },
   "admin.sign_in_log.export_csv": {
     "defaultMessage": "Export CSV",
+    "description": ""
+  },
+  "admin.sign_in_log.export_note": {
+    "defaultMessage": "The export has the {count, number} most recent rows that match the filters.",
     "description": ""
   },
   "admin.sign_in_log.filter.all": {
     "defaultMessage": "All results",
     "description": ""
   },
+  "admin.sign_in_log.filter.all_events": {
+    "defaultMessage": "All events",
+    "description": ""
+  },
   "admin.sign_in_log.filter.all_policies": {
     "defaultMessage": "All policies",
+    "description": ""
+  },
+  "admin.sign_in_log.filter.all_providers": {
+    "defaultMessage": "All providers",
+    "description": ""
+  },
+  "admin.sign_in_log.filter.event_label": {
+    "defaultMessage": "Filter by event",
     "description": ""
   },
   "admin.sign_in_log.filter.policy_label": {
@@ -17181,10 +17701,6 @@
   },
   "admin.sign_in_log.filter.provider_label": {
     "defaultMessage": "Filter by provider",
-    "description": ""
-  },
-  "admin.sign_in_log.filter.provider_placeholder": {
-    "defaultMessage": "Provider",
     "description": ""
   },
   "admin.sign_in_log.filter.refused": {
@@ -17199,12 +17715,52 @@
     "defaultMessage": "Signed in",
     "description": ""
   },
+  "admin.sign_in_log.load_failed": {
+    "defaultMessage": "The sign-in log could not be loaded.",
+    "description": ""
+  },
+  "admin.sign_in_log.next": {
+    "defaultMessage": "Next",
+    "description": ""
+  },
   "admin.sign_in_log.panel.subtitle": {
     "defaultMessage": "Every sign-in and refusal, with the provider, the MFA method, the policy that decided and the reason. What a report-only policy would have done is shown beside the real result. Emergency setup links are listed when they are created and when they are used.",
     "description": ""
   },
   "admin.sign_in_log.panel.title": {
     "defaultMessage": "Sign-ins",
+    "description": ""
+  },
+  "admin.sign_in_log.previous": {
+    "defaultMessage": "Previous",
+    "description": ""
+  },
+  "admin.sign_in_log.repeated": {
+    "defaultMessage": "{count, number} times, last {time}",
+    "description": ""
+  },
+  "admin.sign_in_log.report_only.error": {
+    "defaultMessage": "{policy}: could not be decided",
+    "description": ""
+  },
+  "admin.sign_in_log.report_only.refused": {
+    "defaultMessage": "{policy}: would be refused",
+    "description": ""
+  },
+  "admin.sign_in_log.report_only.success": {
+    "defaultMessage": "{policy}: would be let in",
+    "description": ""
+  },
+  "admin.sign_in_log.result.error": {
+    "defaultMessage": "Could not be decided",
+    "description": ""
+  },
+  "admin.sign_in_log.result.refused": {
+    "defaultMessage": "Refused",
+    "description": ""
+  },
+  "admin.sign_in_log.result.success": {
+    "defaultMessage": "Signed in",
     "description": ""
   },
   "admin.sign_in_log.title": {
@@ -28823,12 +29379,76 @@
     "defaultMessage": "Email",
     "description": "Word for the email login method; inserted into the login field placeholder listing available sign-in identifiers (e.g. 'Email or Username')."
   },
-  "login.emergency.setup_title": {
-    "defaultMessage": "Set up emergency authenticator app",
+  "login.emergency.failed": {
+    "defaultMessage": "The sign-in was refused.",
+    "description": ""
+  },
+  "login.emergency.hide_password": {
+    "defaultMessage": "Hide password",
+    "description": ""
+  },
+  "login.emergency.login_id": {
+    "defaultMessage": "Username or email",
+    "description": ""
+  },
+  "login.emergency.message": {
+    "defaultMessage": "Only for accounts named for emergency access. Every use is recorded and reported to system admins.",
+    "description": ""
+  },
+  "login.emergency.password": {
+    "defaultMessage": "Password",
+    "description": ""
+  },
+  "login.emergency.show_password": {
+    "defaultMessage": "Show password",
+    "description": ""
+  },
+  "login.emergency.submit": {
+    "defaultMessage": "Sign in",
     "description": ""
   },
   "login.emergency.title": {
     "defaultMessage": "Emergency access sign-in",
+    "description": ""
+  },
+  "login.emergency_setup.confirm": {
+    "defaultMessage": "Confirm",
+    "description": ""
+  },
+  "login.emergency_setup.done_message": {
+    "defaultMessage": "This account can now use emergency access with its password and a code from the app.",
+    "description": ""
+  },
+  "login.emergency_setup.done_title": {
+    "defaultMessage": "Authenticator app set up",
+    "description": ""
+  },
+  "login.emergency_setup.failed": {
+    "defaultMessage": "The code could not be checked. Try again.",
+    "description": ""
+  },
+  "login.emergency_setup.invalid": {
+    "defaultMessage": "This setup link is not valid or has expired.",
+    "description": ""
+  },
+  "login.emergency_setup.message": {
+    "defaultMessage": "Scan the QR code with an authenticator app, then enter the code it shows.",
+    "description": ""
+  },
+  "login.emergency_setup.sign_in": {
+    "defaultMessage": "Go to emergency access sign-in",
+    "description": ""
+  },
+  "login.emergency_setup.start": {
+    "defaultMessage": "Start setup",
+    "description": ""
+  },
+  "login.emergency_setup.start_message": {
+    "defaultMessage": "This link sets up the authenticator app of an emergency access account. It works once, so have the app ready.",
+    "description": ""
+  },
+  "login.emergency_setup.title": {
+    "defaultMessage": "Set up emergency access",
     "description": ""
   },
   "login.forgot": {
@@ -28959,14 +29579,6 @@
     "defaultMessage": "Password updated successfully",
     "description": "Success banner on the login page after the user's password was reset, prompting them to log in again."
   },
-  "login.pending.setup_title": {
-    "defaultMessage": "Set up authenticator app",
-    "description": ""
-  },
-  "login.pending.verify_title": {
-    "defaultMessage": "Enter verification code",
-    "description": ""
-  },
   "login.placeholderOr": {
     "defaultMessage": " or ",
     "description": "Conjunction inserted between the last two items when building the login field placeholder (e.g. 'Email, Username or AD/LDAP Username'); keep surrounding spaces."
@@ -28974,6 +29586,38 @@
   "login.saml": {
     "defaultMessage": "SAML",
     "description": "Default label on the external sign-in button for SAML SSO on the login page; protocol name, usually not translated."
+  },
+  "login.second_step.expired": {
+    "defaultMessage": "This sign-in has expired. Sign in again.",
+    "description": ""
+  },
+  "login.second_step.failed": {
+    "defaultMessage": "The code could not be checked. Try again.",
+    "description": ""
+  },
+  "login.second_step.message": {
+    "defaultMessage": "To finish signing in, enter the code from your authenticator app.",
+    "description": ""
+  },
+  "login.second_step.setup_message": {
+    "defaultMessage": "Your sign-in needs a second step. Scan the QR code with an authenticator app, then enter the code it shows.",
+    "description": ""
+  },
+  "login.second_step.setup_title": {
+    "defaultMessage": "Set up an authenticator app",
+    "description": ""
+  },
+  "login.second_step.start_over": {
+    "defaultMessage": "Back to sign-in",
+    "description": ""
+  },
+  "login.second_step.submit": {
+    "defaultMessage": "Continue",
+    "description": ""
+  },
+  "login.second_step.title": {
+    "defaultMessage": "Enter your authenticator code",
+    "description": ""
   },
   "login.session_expired": {
     "defaultMessage": "Your session has expired. Please log in again.",
@@ -28994,6 +29638,18 @@
   "login.session_expired.title": {
     "defaultMessage": "* Session Expired - {siteName}",
     "description": "Browser tab title on the login page after a session expiry; {siteName} is the server name; the leading '*' is an unread marker and should be kept."
+  },
+  "login.step.code": {
+    "defaultMessage": "Authenticator code",
+    "description": ""
+  },
+  "login.step.qr_code": {
+    "defaultMessage": "QR code for your authenticator app",
+    "description": ""
+  },
+  "login.step.secret": {
+    "defaultMessage": "Or enter this key: {secret}",
+    "description": ""
   },
   "login.subtitle": {
     "defaultMessage": "Collaborate with your team in real-time",

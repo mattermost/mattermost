@@ -1,20 +1,16 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import React from 'react';
-import {IntlProvider} from 'react-intl';
 
 import {Client4} from 'mattermost-redux/client';
 
+import {testPolicy, testSignInEvent} from 'components/admin_console/authentication_policies/test_data';
+
+import {fireEvent, renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
+
 import {ConfigDriftBanner, OidcIdTokenWarningBanner} from './auth_status_banners';
 import SignInLogPage from './sign_in_log';
-
-const wrap = (ui: React.ReactElement) => (
-    <IntlProvider locale='en'>
-        {ui}
-    </IntlProvider>
-);
 
 describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
     beforeEach(() => {
@@ -23,56 +19,25 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
 
     test('SignInLogPage renders events, resolves usernames and policy names with fallbacks, filters, and CSV export link', async () => {
         jest.spyOn(Client4, 'getAuthenticationPolicies').mockResolvedValue([
-            {id: 'p1', name: 'Admins', mode: 'enforced', position: 1, mfa_required: true},
-            {id: 'ro1', name: 'Contractors', mode: 'report_only', position: 2, mfa_required: true},
+            testPolicy({id: 'p1', name: 'Admins'}),
+            testPolicy({id: 'ro1', name: 'Contractors', mode: 'report_only'}),
         ]);
         const profilesSpy = jest.spyOn(Client4, 'getProfilesByIds').mockResolvedValue([
             {id: 'u1', username: 'm.chen'} as any,
         ]);
         const logSpy = jest.spyOn(Client4, 'getSignInLog').mockResolvedValue([
-            {
-                id: 'e1',
-                create_at: 1000,
-                last_at: 1000,
-                count: 1,
-                event_type: 'sign_in',
-                result: 'success',
-                user_id: 'u1',
-                provider_id: 'openid',
-                policy_id: 'p1',
-                report_only: [{policy_id: 'ro1', result: 'refused'}],
-            },
-            {
-                id: 'e2',
-                create_at: 2000,
-                last_at: 2000,
-                count: 1,
-                event_type: 'sign_in',
-                result: 'refused',
-                reason: 'policy_denied',
-                user_id: 'u_deleted',
-                provider_id: 'email',
-                policy_id: 'p_deleted',
-            },
-            {
-                id: 'e3',
-                create_at: 3000,
-                last_at: 3000,
-                count: 1,
-                event_type: 'emergency_link',
-                result: 'info',
-                user_id: '',
-                provider_id: 'email',
-            },
+            testSignInEvent({id: 'e1', user_id: 'u1', provider_id: 'openid', policy_id: 'p1', report_only: [{policy_id: 'ro1', result: 'refused'}]}),
+            testSignInEvent({id: 'e2', count: 7, result: 'refused', reason: 'policy_denied', user_id: 'u_deleted', provider_id: 'email', policy_id: 'p_deleted'}),
+            testSignInEvent({id: 'e3', event_type: 'emergency_setup_issued', user_id: ''}),
         ]);
 
-        render(wrap(<SignInLogPage/>));
+        renderWithContext(<SignInLogPage/>);
 
         await waitFor(() => {
             expect(screen.getByText('@m.chen')).toBeInTheDocument();
             expect(screen.getByText('Admins')).toBeInTheDocument();
             expect(screen.getByText('OpenID Connect')).toBeInTheDocument();
-            expect(screen.getByTestId('report-only-ro1')).toHaveTextContent('Contractors: Refused');
+            expect(screen.getByTestId('report-only-ro1')).toHaveTextContent('Contractors: would be refused');
         });
         expect(profilesSpy).toHaveBeenCalledWith(['u1', 'u_deleted']);
         expect(screen.getByText('Deleted user')).toBeInTheDocument();
@@ -81,6 +46,8 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
         expect(screen.queryByText('u_deleted')).not.toBeInTheDocument();
         expect(screen.queryByText('p_deleted')).not.toBeInTheDocument();
         expect(screen.getByText('policy_denied')).toBeInTheDocument();
+        expect(screen.getByText(/^7 times, last /)).toBeInTheDocument();
+        expect(screen.getByText('Emergency setup link created')).toBeInTheDocument();
         expect(screen.getByRole('link', {name: 'Export CSV'}).getAttribute('href')).toContain('format=csv');
 
         fireEvent.click(screen.getByLabelText('Filter by result'));
@@ -89,7 +56,8 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
             expect(logSpy).toHaveBeenCalledWith(expect.objectContaining({result: 'refused'}));
         });
 
-        fireEvent.change(screen.getByLabelText('Filter by provider'), {target: {value: 'openid'}});
+        fireEvent.click(screen.getByLabelText('Filter by provider'));
+        fireEvent.pointerUp(screen.getByRole('option', {name: 'OpenID Connect'}));
         await waitFor(() => {
             expect(logSpy).toHaveBeenCalledWith(expect.objectContaining({provider_id: 'openid'}));
         });
@@ -101,10 +69,30 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
         });
     });
 
+    test('SignInLogPage pages through the log, and starts over when a filter changes', async () => {
+        jest.spyOn(Client4, 'getAuthenticationPolicies').mockResolvedValue([]);
+        jest.spyOn(Client4, 'getProfilesByIds').mockResolvedValue([]);
+        const logSpy = jest.spyOn(Client4, 'getSignInLog').mockImplementation(async (filter) => (
+            Array.from({length: filter?.page ? 1 : 100}, (_, i) => testSignInEvent({id: `e${i}`}))
+        ));
+
+        renderWithContext(<SignInLogPage/>);
+
+        await waitFor(() => expect(screen.getByRole('button', {name: 'Next'})).toBeEnabled());
+        expect(screen.getByRole('button', {name: 'Previous'})).toBeDisabled();
+        fireEvent.click(screen.getByRole('button', {name: 'Next'}));
+        await waitFor(() => expect(screen.getByRole('button', {name: 'Next'})).toBeDisabled());
+        expect(logSpy).toHaveBeenLastCalledWith(expect.objectContaining({page: 1}));
+
+        fireEvent.click(screen.getByLabelText('Filter by event'));
+        fireEvent.pointerUp(screen.getByRole('option', {name: 'Sign-in'}));
+        await waitFor(() => expect(logSpy).toHaveBeenLastCalledWith(expect.objectContaining({page: 0, event_type: 'sign_in'})));
+    });
+
     test('SignInLogPage renders error notice when loading fails', async () => {
         jest.spyOn(Client4, 'getAuthenticationPolicies').mockRejectedValue(new Error('policies failed'));
         jest.spyOn(Client4, 'getSignInLog').mockRejectedValue(new Error('load failed'));
-        render(wrap(<SignInLogPage/>));
+        renderWithContext(<SignInLogPage/>);
         await waitFor(() => {
             expect(screen.getByRole('alert')).toHaveTextContent('load failed');
         });
@@ -121,12 +109,12 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
             unverifiable: 1,
         });
 
-        render(wrap(
+        renderWithContext(
             <>
                 <ConfigDriftBanner/>
                 <OidcIdTokenWarningBanner/>
             </>,
-        ));
+        );
 
         await waitFor(() => {
             const alerts = screen.getAllByRole('alert');

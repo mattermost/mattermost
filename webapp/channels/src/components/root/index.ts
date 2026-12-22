@@ -9,7 +9,7 @@ import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
 import {isCurrentLicenseCloud} from 'mattermost-redux/selectors/entities/cloud';
-import {getConfig} from 'mattermost-redux/selectors/entities/general';
+import {getConfig, getFeatureFlagValue} from 'mattermost-redux/selectors/entities/general';
 import {getTeam} from 'mattermost-redux/selectors/entities/teams';
 import {shouldShowTermsOfService, getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
@@ -70,6 +70,7 @@ function mapStateToProps(state: GlobalState) {
         isCloud: isCurrentLicenseCloud(state),
         isLoggedIn: Boolean(userId),
         isDevModeEnabled: isDevModeEnabled(state),
+        multiAuthPolicyEnabled: getFeatureFlagValue(state, 'MultiAuthPolicy') === 'true',
     };
 }
 

@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useEffect, useState} from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {AdminConsoleHeader} from '@mattermost/compass-ui/components/admin-console-header';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
@@ -19,12 +19,14 @@ import {getSiteURL} from 'utils/url';
 import AuthenticationPoliciesList from './authentication_policies_list';
 import AuthenticationPolicyEditor from './authentication_policy_editor';
 import EmergencyAccessEditor from './emergency_access_editor';
+import {errorText} from './labels';
 
 import './auth_console.scss';
 
 type PageProps = {
     license?: ClientLicense;
     isCurrentUserSystemAdmin?: boolean;
+    disabled?: boolean;
 };
 
 type ViewState =
@@ -41,7 +43,7 @@ export function isEnterpriseAdvancedOnly(license?: ClientLicense): boolean {
     return license?.IsLicensed === 'true' && license.SkuShortName === LicenseSkus.EnterpriseAdvanced;
 }
 
-export default function AuthenticationPoliciesPage({license, isCurrentUserSystemAdmin}: PageProps) {
+export default function AuthenticationPoliciesPage({license, isCurrentUserSystemAdmin, disabled}: PageProps) {
     const [view, setView] = useState<ViewState>({mode: 'list'});
     const [sessionPolicies, setSessionPolicies] = useState<SessionPolicy[]>([]);
     const licensed = isAuthPolicyLicensed(license);
@@ -81,6 +83,7 @@ export default function AuthenticationPoliciesPage({license, isCurrentUserSystem
             {view.mode === 'list' && (
                 <AuthenticationPoliciesList
                     licensed={licensed}
+                    disabled={disabled}
                     banner={banner}
                     onCreatePolicy={handleCreate}
                     onEditPolicy={handleEdit}
@@ -91,6 +94,7 @@ export default function AuthenticationPoliciesPage({license, isCurrentUserSystem
                     policy={view.mode === 'edit' ? view.policy : undefined}
                     sessionPolicies={sessionPolicies}
                     licensed={licensed}
+                    disabled={disabled}
                     enterpriseAdvanced={enterpriseAdvanced}
                     banner={banner}
                     onSaved={backToList}
@@ -112,6 +116,7 @@ export default function AuthenticationPoliciesPage({license, isCurrentUserSystem
 }
 
 export function EmergencyAccessPage({isCurrentUserSystemAdmin}: {isCurrentUserSystemAdmin?: boolean}) {
+    const {formatMessage} = useIntl();
     const [policy, setPolicy] = useState<AuthenticationPolicy | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -120,15 +125,15 @@ export function EmergencyAccessPage({isCurrentUserSystemAdmin}: {isCurrentUserSy
             then((list) => {
                 const found = list.find((p) => p.built_in === 'emergency_access') ?? null;
                 if (!found) {
-                    setError('Emergency access policy not found');
+                    setError(formatMessage({id: 'admin.emergency_access.not_found', defaultMessage: 'The Emergency access policy was not found.'}));
                     return;
                 }
                 setPolicy(found);
             }).
             catch((err: unknown) => {
-                setError(err instanceof Error ? err.message : 'Failed to load emergency access policy');
+                setError(errorText(err, formatMessage({id: 'admin.emergency_access.load_failed', defaultMessage: 'The Emergency access policy could not be loaded.'})));
             });
-    }, []);
+    }, [formatMessage]);
 
     if (policy) {
         return (

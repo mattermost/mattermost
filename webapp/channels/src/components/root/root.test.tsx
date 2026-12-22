@@ -6,10 +6,16 @@ import React from 'react';
 import type {RouteComponentProps} from 'react-router-dom';
 import {bindActionCreators} from 'redux';
 
+import {Client4} from 'mattermost-redux/client';
+
 import * as GlobalActions from 'actions/global_actions';
 
 import testConfigureStore from 'packages/mattermost-redux/test/test_store';
+<<<<<<< HEAD
 import {act, renderWithContext, waitFor} from 'tests/react_testing_utils';
+=======
+import {renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
+>>>>>>> 8a50244d5d (Fix the policy console and add the sign-in step pages)
 import * as BrowserUtils from 'utils/browser_utils';
 import {StoragePrefixes} from 'utils/constants';
 
@@ -36,6 +42,7 @@ jest.mock('utils/utils', () => ({
 
 jest.mock('utils/browser_utils', () => ({
     reloadPage: jest.fn(),
+    navigateTo: jest.fn(),
 }));
 
 jest.mock('actions/global_actions', () => ({
@@ -97,6 +104,7 @@ describe('components/Root', () => {
             } as unknown as RouteComponentProps['history'],
         } as RouteComponentProps,
         isDevModeEnabled: false,
+        multiAuthPolicyEnabled: false,
     };
 
     let originalMatchMedia: (query: string) => MediaQueryList;
@@ -124,6 +132,31 @@ describe('components/Root', () => {
 
     afterAll(() => {
         window.matchMedia = originalMatchMedia;
+    });
+
+    test.each([
+        ['/login/second_step', 'Enter your authenticator code'],
+        ['/login/emergency', 'Emergency access sign-in'],
+        ['/login/emergency/setup', 'Set up emergency access'],
+    ])('should show %s only with multi-provider authentication policies on', async (path, title) => {
+        jest.spyOn(Client4, 'getPendingSignIn').mockResolvedValue({purpose: 'second_step', desktop: false, expires_at: 1});
+        const props = {...baseProps, location: {pathname: path} as Props['location']};
+        const testHistory = createMemoryHistory({initialEntries: [path]});
+
+        const {unmount} = renderWithContext(
+            <Root
+                {...props}
+                multiAuthPolicyEnabled={true}
+            />,
+            {},
+            {history: testHistory},
+        );
+        expect(await screen.findByRole('heading', {name: title})).toBeInTheDocument();
+        unmount();
+
+        renderWithContext(<Root {...props}/>, {}, {history: testHistory});
+        await waitFor(() => expect(props.actions.loadConfigAndMe).toHaveBeenCalled());
+        expect(screen.queryByRole('heading', {name: title})).not.toBeInTheDocument();
     });
 
     test('should load config and license on mount and redirect to sign-up page', async () => {
