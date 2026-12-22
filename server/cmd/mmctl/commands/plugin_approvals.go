@@ -7,10 +7,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -29,7 +27,7 @@ var PluginApprovalsCmd = &cobra.Command{
 var PluginApprovalsListCmd = &cobra.Command{
 	Use:     "list",
 	Short:   "List permission approvals",
-	Long:    "List the permissions each plugin asks for, their risk tier and whether an admin approved them.",
+	Long:    "List the permissions each plugin asks for, the plugin author's reasons, the risk tier and whether an admin approved them.",
 	Example: `  plugin approvals list`,
 	Args:    cobra.NoArgs,
 	RunE:    withClient(pluginApprovalsListCmdF),
@@ -38,9 +36,9 @@ var PluginApprovalsListCmd = &cobra.Command{
 var PluginApprovalsApproveCmd = &cobra.Command{
 	Use:   "approve [plugin-id]",
 	Short: "Approve the permissions of a plugin",
-	Long:  "Approve the permissions of a plugin. The hash, shown by \"plugin approvals list\", identifies exactly the permissions you reviewed.",
-	Example: `  plugin approvals approve com.example.plugin --hash 188a81ba...
-  plugin approvals approve com.example.plugin --hash 188a81ba... --acknowledge-privileged`,
+	Long:  "Approve the permissions of a plugin. The hash and the review digest, both shown by \"plugin approvals list\", identify exactly what you reviewed. A Privileged plugin gets full access to the server's data, so repeat its ID in --confirm-plugin-id.",
+	Example: `  plugin approvals approve com.example.plugin --hash 188a81ba... --review-digest 5f0c2e91...
+  plugin approvals approve com.example.plugin --hash 188a81ba... --review-digest 5f0c2e91... --confirm-plugin-id com.example.plugin`,
 	Args:              cobra.ExactArgs(1),
 	RunE:              withClient(pluginApprovalsApproveCmdF),
 	ValidArgsFunction: validateArgsWithClient(pluginIDCompletionF),
@@ -70,7 +68,9 @@ var PluginManifestHashCmd = &cobra.Command{
 func init() {
 	PluginApprovalsApproveCmd.Flags().String("hash", "", "Hash of the permissions to approve")
 	_ = PluginApprovalsApproveCmd.MarkFlagRequired("hash")
-	PluginApprovalsApproveCmd.Flags().Bool("acknowledge-privileged", false, "Confirm that a Privileged plugin may get full access to the server's data. A plugin with full_config=true also gets the whole configuration, including the database password, the S3 keys and all other secrets")
+	PluginApprovalsApproveCmd.Flags().String("review-digest", "", "Review digest of the version you reviewed")
+	_ = PluginApprovalsApproveCmd.MarkFlagRequired("review-digest")
+	PluginApprovalsApproveCmd.Flags().String("confirm-plugin-id", "", "ID of the plugin, to confirm that a Privileged plugin gets full access to the server's data. A plugin with the permission legacy_full also gets the whole configuration, including the database password, the S3 keys and all other secrets")
 	PluginApprovalsRevokeCmd.Flags().String("hash", "", "Revoke only the approval for this permissions hash")
 
 	PluginApprovalsCmd.AddCommand(
@@ -98,37 +98,39 @@ func pluginApprovalsListCmdF(c client.Client, cmd *cobra.Command, _ []string) er
 		return nil
 	}
 	for _, a := range approvals {
-		line := fmt.Sprintf("%s: state=%s allowed=%t tier=%s database_access=%s hash=%s scopes=[%s]",
-			a.PluginID, a.ApprovalState, a.Allowed, a.RiskTier, orNone(a.DatabaseAccess), a.PermissionsSHA256, strings.Join(a.Scopes, ","))
-		if a.FullConfig {
-			line += " full_config=true"
+		var sb strings.Builder
+		fmt.Fprintf(&sb, "%s: version=%s state=%s allowed=%t tier=%s hash=%s review_digest=%s",
+			a.PluginID, a.Version, a.State, a.Allowed, a.RiskTier, a.PermissionsSHA256, a.ReviewDigest)
+		if a.BlockedReason != "" {
+			sb.WriteString(" blocked_reason=" + a.BlockedReason)
 		}
-		if len(a.HookFailPolicies) > 0 {
-			policies := make([]string, 0, len(a.HookFailPolicies))
-			for _, hook := range slices.Sorted(maps.Keys(a.HookFailPolicies)) {
-				policies = append(policies, hook+"="+a.HookFailPolicies[hook])
+		for _, p := range a.Permissions {
+			fmt.Fprintf(&sb, "\n  %s: tier=%s", p.Key, p.Tier)
+			if len(p.Values) > 0 {
+				fmt.Fprintf(&sb, " values=[%s]", strings.Join(p.Values, ","))
 			}
-			line += fmt.Sprintf(" hook_fail_policies=[%s]", strings.Join(policies, ","))
+			if p.Justification != "" {
+				fmt.Fprintf(&sb, " reason=%q", p.Justification)
+			}
 		}
-		if a.Reason != "" {
-			line += fmt.Sprintf(" reason=%q", a.Reason)
-		}
-		printer.Print(line)
+		printer.Print(sb.String())
 	}
 	return nil
 }
 
 func pluginApprovalsApproveCmdF(c client.Client, cmd *cobra.Command, args []string) error {
 	hash, _ := cmd.Flags().GetString("hash")
-	acknowledged, _ := cmd.Flags().GetBool("acknowledge-privileged")
-	hash = strings.TrimSpace(hash)
-	if hash == "" {
-		return errors.New("the hash of the permissions to approve is required")
+	digest, _ := cmd.Flags().GetString("review-digest")
+	confirmID, _ := cmd.Flags().GetString("confirm-plugin-id")
+	hash, digest = strings.TrimSpace(hash), strings.TrimSpace(digest)
+	if hash == "" || digest == "" {
+		return errors.New("the hash and the review digest of the permissions to approve are required")
 	}
 
 	status, _, err := c.ApprovePluginV2Permissions(context.TODO(), args[0], &model.PluginV2ApproveRequest{
-		PermissionsSHA256:      hash,
-		PrivilegedAcknowledged: acknowledged,
+		PermissionsSHA256: hash,
+		ReviewDigest:      digest,
+		ConfirmPluginID:   confirmID,
 	})
 	if err != nil {
 		return fmt.Errorf("unable to approve plugin %s: %w", args[0], err)

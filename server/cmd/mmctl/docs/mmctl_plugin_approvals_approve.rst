@@ -9,7 +9,7 @@ Synopsis
 ~~~~~~~~
 
 
-Approve the permissions of a plugin. The hash, shown by "plugin approvals list", identifies exactly the permissions you reviewed.
+Approve the permissions of a plugin. The hash and the review digest, both shown by "plugin approvals list", identify exactly what you reviewed. A Privileged plugin gets full access to the server's data, so repeat its ID in --confirm-plugin-id.
 
 ::
 
@@ -20,17 +20,18 @@ Examples
 
 ::
 
-    plugin approvals approve com.example.plugin --hash 188a81ba...
-    plugin approvals approve com.example.plugin --hash 188a81ba... --acknowledge-privileged
+    plugin approvals approve com.example.plugin --hash 188a81ba... --review-digest 5f0c2e91...
+    plugin approvals approve com.example.plugin --hash 188a81ba... --review-digest 5f0c2e91... --confirm-plugin-id com.example.plugin
 
 Options
 ~~~~~~~
 
 ::
 
-      --acknowledge-privileged[=true|false]   Confirm that a Privileged plugin may get full access to the server's data. A plugin with full_config=true also gets the whole configuration, including the database password, the S3 keys and all other secrets
-      --hash string                           Hash of the permissions to approve
-  -h, --help[=true|false]                     help for approve
+      --confirm-plugin-id string   ID of the plugin, to confirm that a Privileged plugin gets full access to the server's data. A plugin with the permission legacy_full also gets the whole configuration, including the database password, the S3 keys and all other secrets
+      --hash string                Hash of the permissions to approve
+  -h, --help[=true|false]          help for approve
+      --review-digest string       Review digest of the version you reviewed
 
 Options inherited from parent commands
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
