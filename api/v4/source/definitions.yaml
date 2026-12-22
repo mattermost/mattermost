@@ -3778,6 +3778,136 @@ components:
             - Stopping
 
 
+    PluginV2Diagnostic:
+      type: object
+      properties:
+        plugin_id:
+          type: string
+        name:
+          type: string
+        version:
+          type: string
+        enabled:
+          type: boolean
+        state:
+          type: integer
+        state_name:
+          type: string
+        mode:
+          type: string
+        runtime:
+          type: string
+        protocol_version:
+          type: integer
+        placement:
+          type: string
+          enum:
+            - inProcess
+            - remote
+        database_access:
+          type: string
+          enum:
+            - own_tables
+            - all_tables
+        isolation_level:
+          type: string
+          enum:
+            - none
+            - isolated
+            - shared
+        privileged:
+          type: boolean
+        privileged_approved:
+          type: boolean
+        managed_by:
+          type: string
+        endpoints:
+          type: array
+          items:
+            type: string
+        health:
+          type: string
+          enum:
+            - healthy
+            - unhealthy
+            - starting
+            - stopped
+        health_error:
+          type: string
+        active_filters:
+          type: integer
+        closed_filters:
+          type: integer
+        suspended_filters:
+          type: integer
+    PluginV2DBStatus:
+      type: object
+      properties:
+        plugin_id:
+          type: string
+        database_access:
+          type: string
+          enum:
+            - own_tables
+            - all_tables
+        isolation_level:
+          type: string
+          enum:
+            - none
+            - isolated
+            - shared
+        privileged:
+          type: boolean
+        privileged_approved:
+          type: boolean
+        pg_slug:
+          type: string
+        schema_name:
+          type: string
+        owner_role:
+          type: string
+        login_role_a:
+          type: string
+        login_role_b:
+          type: string
+        provisioned:
+          type: boolean
+        bootstrap_ready:
+          type: boolean
+        database_engine:
+          type: string
+    PluginV2DBDoctorReport:
+      type: object
+      properties:
+        healthy:
+          type: boolean
+        bootstrap_ready:
+          type: boolean
+        pg_version_num:
+          type: integer
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/PluginV2DBDoctorCheck"
+    PluginV2DBDoctorCheck:
+      type: object
+      properties:
+        plugin_id:
+          type: string
+        check:
+          type: string
+        status:
+          type: string
+          enum:
+            - pass
+            - warn
+            - fail
+        message:
+          type: string
+        violations:
+          type: array
+          items:
+            type: string
     PluginV2ApprovalStatus:
       type: object
       properties:

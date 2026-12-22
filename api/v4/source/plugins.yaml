@@ -560,6 +560,139 @@
         "501":
           $ref: "#/components/responses/NotImplemented"
 
+  /api/v4/plugins/v2/status:
+    get:
+      tags:
+        - plugins
+      summary: Get the state of v2 plugins
+      description: |
+        Get where each plugin runs, its health and its message filters.
+
+        ##### Permissions
+        Must have `sysconsole_read_plugins` permission.
+      operationId: GetPluginV2Statuses
+      parameters:
+        - name: plugin_id
+          in: query
+          description: Return only this plugin
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Retrieval successful
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PluginV2Diagnostic"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v4/plugins/v2/db/status:
+    get:
+      tags:
+        - plugins
+      summary: Get the database access of plugins
+      description: |
+        Get the database access that each plugin asks for, and the PostgreSQL roles it uses.
+
+        ##### Permissions
+        Must have `sysconsole_read_plugins` permission.
+      operationId: GetPluginV2DBStatus
+      parameters:
+        - name: plugin_id
+          in: query
+          description: Return only this plugin
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Retrieval successful
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PluginV2DBStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v4/plugins/v2/db/doctor:
+    get:
+      tags:
+        - plugins
+      summary: Check the database access of plugins
+      description: |
+        Check the PostgreSQL setup for plugins, and that each plugin has the database access and the approval it needs.
+
+        ##### Permissions
+        Must have `sysconsole_read_plugins` permission.
+      operationId: RunPluginV2DBDoctor
+      parameters:
+        - name: plugin_id
+          in: query
+          description: Return only this plugin
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Retrieval successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PluginV2DBDoctorReport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  "/api/v4/plugins/{plugin_id}/filters/suspend":
+    post:
+      tags:
+        - plugins
+      summary: Suspend the blocking filters of a plugin
+      description: |
+        Stop the message filters of a plugin that block messages while the plugin does not answer. Enabling the plugin again ends the suspension.
+
+        ##### Permissions
+        Local mode only.
+      operationId: SuspendPluginFiltersLocal
+      parameters:
+        - name: plugin_id
+          in: path
+          description: The ID of the plugin
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Suspension successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  plugin_id:
+                    type: string
+                  suspended_filters:
+                    type: integer
+                  warning:
+                    description: Set if the suspension may not reach the other servers or survive a restart
+                    type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
   "/api/v4/plugins/{plugin_id}/approvals":
     post:
       tags:
