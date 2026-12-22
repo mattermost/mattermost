@@ -195,10 +195,14 @@ func TestAuthenticationPoliciesAPIPermissions(t *testing.T) {
 	sessions := defaultSessionPolicy(t, th)
 
 	t.Run("the write permission changes policies but attaches no session policy", func(t *testing.T) {
-		mine, _, err := client.CreateAuthenticationPolicy(ctx, newAPITestPolicy("Mine"))
+		// Mine does not affect system admins, so no manage_system is needed.
+		minePolicy := newAPITestPolicy("Mine")
+		minePolicy.Who = `"system_guest" in user.roles`
+		mine, _, err := client.CreateAuthenticationPolicy(ctx, minePolicy)
 		require.NoError(t, err)
 
 		withSession := newAPITestPolicy("With sessions")
+		withSession.Who = minePolicy.Who
 		withSession.SessionPolicyId = sessions.Id
 		_, resp, err := client.CreateAuthenticationPolicy(ctx, withSession)
 		require.Error(t, err)
@@ -209,10 +213,28 @@ func TestAuthenticationPoliciesAPIPermissions(t *testing.T) {
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
 
-		_, _, err = client.ReorderAuthenticationPolicies(ctx, []string{mine.Id, existing.Id})
-		require.NoError(t, err)
+		// Reordering above the policy that affects system admins needs
+		// manage_system too.
+		_, resp, err = client.ReorderAuthenticationPolicies(ctx, []string{mine.Id, existing.Id})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
 		_, err = client.DeleteAuthenticationPolicy(ctx, mine.Id)
 		require.NoError(t, err)
+	})
+
+	t.Run("manage_system is needed for changes that affect system admins", func(t *testing.T) {
+		_, resp, err := client.CreateAuthenticationPolicy(ctx, newAPITestPolicy("Admins policy"))
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = client.UpdateAuthenticationPolicy(ctx, existing)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		resp, err = client.DeleteAuthenticationPolicy(ctx, existing.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
 	})
 
 	t.Run("built-in policies stay out of reach of the page permission", func(t *testing.T) {
@@ -232,6 +254,7 @@ func TestAuthenticationPoliciesAPIPermissions(t *testing.T) {
 
 	t.Run("the session policies permission attaches session policies", func(t *testing.T) {
 		withSession := newAPITestPolicy("With sessions")
+		withSession.Who = `"system_guest" in user.roles`
 		withSession.SessionPolicyId = sessions.Id
 		saved, _, err := client.CreateAuthenticationPolicy(ctx, withSession)
 		require.NoError(t, err)

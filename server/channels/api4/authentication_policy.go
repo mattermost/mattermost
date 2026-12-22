@@ -6,6 +6,7 @@ package api4
 import (
 	"encoding/json"
 	"net/http"
+	"regexp"
 
 	"github.com/gorilla/mux"
 
@@ -114,6 +115,30 @@ func canAttachSessionPolicy(c *Context, id string) bool {
 	return false
 }
 
+var systemAdminRoleRef = regexp.MustCompile(`\bsystem_admin\b`)
+
+// authenticationPolicyAffectsSystemAdmins reports whether policy's who reads
+// the system_admin role, so the policy decides system admins' sign-ins.
+func authenticationPolicyAffectsSystemAdmins(policy *model.AuthenticationPolicy) bool {
+	return policy != nil && systemAdminRoleRef.MatchString(policy.Who)
+}
+
+// canChangeAuthenticationPolicy reports whether the session may make a change
+// touching any of policies. A change that affects system admins — a policy
+// that decides their sign-ins, before or after the change — needs
+// manage_system on top of the policies write permission, so a delegated
+// policy admin cannot weaken the sign-in rules for system admins.
+func canChangeAuthenticationPolicy(c *Context, policies ...*model.AuthenticationPolicy) bool {
+	for _, policy := range policies {
+		if authenticationPolicyAffectsSystemAdmins(policy) &&
+			!c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+			c.SetPermissionError(model.PermissionManageSystem)
+			return false
+		}
+	}
+	return true
+}
+
 func createAuthenticationPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 	policy := decodeAuthenticationPolicy(c, r)
 	if c.Err != nil {
@@ -129,6 +154,9 @@ func createAuthenticationPolicy(c *Context, w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if !canAttachSessionPolicy(c, policy.SessionPolicyId) {
+		return
+	}
+	if !canChangeAuthenticationPolicy(c, policy) {
 		return
 	}
 	saved, err := c.App.CreateAuthenticationPolicy(c.AppContext, policy)
@@ -177,6 +205,11 @@ func updateAuthenticationPolicy(c *Context, w http.ResponseWriter, r *http.Reque
 	if policy.SessionPolicyId != old.SessionPolicyId && !canAttachSessionPolicy(c, policy.SessionPolicyId) {
 		return
 	}
+	// Built-in policies are refused by the update itself, whatever the
+	// permission; the manage_system check is for the policies that can change.
+	if old.BuiltIn == "" && !canChangeAuthenticationPolicy(c, old, policy) {
+		return
+	}
 	updated, err := c.App.UpdateAuthenticationPolicy(c.AppContext, policy)
 	if err != nil {
 		c.Err = model.AsAppError(err)
@@ -202,6 +235,14 @@ func deleteAuthenticationPolicy(c *Context, w http.ResponseWriter, r *http.Reque
 		c.SetPermissionError(model.PermissionSysconsoleWriteAuthenticationPolicies)
 		return
 	}
+	old, err := c.App.GetAuthenticationPolicy(c.Params.PolicyId)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+	if !canChangeAuthenticationPolicy(c, old) {
+		return
+	}
 	if err := c.App.DeleteAuthenticationPolicy(c.AppContext, c.Params.PolicyId); err != nil {
 		c.Err = model.AsAppError(err)
 		return
@@ -223,6 +264,24 @@ func reorderAuthenticationPolicies(c *Context, w http.ResponseWriter, r *http.Re
 
 	if !c.App.SessionCanWriteAuthenticationPolicies(*c.AppContext.Session()) {
 		c.SetPermissionError(model.PermissionSysconsoleWriteAuthenticationPolicies)
+		return
+	}
+	all, err := c.App.GetAuthenticationPolicies()
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+	byID := make(map[string]*model.AuthenticationPolicy, len(all))
+	for _, policy := range all {
+		byID[policy.Id] = policy
+	}
+	ordered := make([]*model.AuthenticationPolicy, 0, len(order.Ids))
+	for _, id := range order.Ids {
+		if policy := byID[id]; policy != nil {
+			ordered = append(ordered, policy)
+		}
+	}
+	if !canChangeAuthenticationPolicy(c, ordered...) {
 		return
 	}
 	policies, err := c.App.ReorderAuthenticationPolicies(c.AppContext, order.Ids)
