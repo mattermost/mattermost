@@ -2277,7 +2277,8 @@ func (s *SqlPostStore) buildSearchPostFilterClause(teamID string, fromUsers []st
 }
 
 func (s *SqlPostStore) Search(teamId string, userId string, params *model.SearchParams) (*model.PostList, error) {
-	return s.search(s.Logger(), teamId, userId, params, true, true)
+	list, _, err := s.search(s.Logger(), teamId, userId, params, true, true)
+	return list, err
 }
 
 // splitCJKSearchTerms splits search terms for LIKE usage.
@@ -2343,13 +2344,19 @@ func (s *SqlPostStore) buildCJKSearchClause(baseQuery sq.SelectBuilder, searchTy
 	return baseQuery
 }
 
-func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId string, params *model.SearchParams, channelsByName bool, userByUsername bool) (*model.PostList, error) {
-	list := model.NewPostList()
+// searchPostsLimit caps the rows one database post search query returns.
+const searchPostsLimit = 100
+
+// search runs one database post search. truncated reports that the query
+// returned searchPostsLimit rows, counted before any post-filtering, so older
+// matches may have been left out.
+func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId string, params *model.SearchParams, channelsByName bool, userByUsername bool) (list *model.PostList, truncated bool, err error) {
+	list = model.NewPostList()
 	if params.Terms == "" && params.ExcludedTerms == "" &&
 		len(params.InChannels) == 0 && len(params.ExcludedChannels) == 0 &&
 		len(params.FromUsers) == 0 && len(params.ExcludedUsers) == 0 &&
 		params.OnDate == "" && params.AfterDate == "" && params.BeforeDate == "" {
-		return list, nil
+		return list, false, nil
 	}
 
 	baseQuery := s.getQueryBuilder().Select(
@@ -2360,12 +2367,11 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		Where("q2.DeleteAt = 0").
 		Where(fmt.Sprintf("q2.Type NOT LIKE '%s%%'", model.PostSystemMessagePrefix)).
 		OrderByClause("q2.CreateAt DESC").
-		Limit(100)
+		Limit(searchPostsLimit)
 
-	var err error
 	baseQuery, err = s.buildSearchPostFilterClause(teamId, params.FromUsers, params.ExcludedUsers, userByUsername, baseQuery)
 	if err != nil {
-		return nil, errors.Wrap(err, "failed to build search post filter clause")
+		return nil, false, errors.Wrap(err, "failed to build search post filter clause")
 	}
 	baseQuery = s.buildCreateDateFilterClause(params, baseQuery)
 
@@ -2452,7 +2458,7 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 	if params.ScopedChannels != nil {
 		if !sessionScopeHasResources(params.ScopedChannels) {
 			list.MakeNonNil()
-			return list, nil
+			return list, false, nil
 		}
 		inQuery := sessionScopeChannelInQuery(s.getSubQueryBuilder(), teamId, params.ScopedChannels)
 		inQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, inQuery)
@@ -2460,7 +2466,7 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 
 		inQueryClause, inQueryClauseArgs, err := inQuery.ToSql()
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 
 		baseQuery = baseQuery.Where(fmt.Sprintf("ChannelId IN (%s)", inQueryClause), inQueryClauseArgs...)
@@ -2483,7 +2489,7 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 
 		inQueryClause, inQueryClauseArgs, err := inQuery.ToSql()
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 
 		baseQuery = baseQuery.Where(fmt.Sprintf("ChannelId IN (%s)", inQueryClause), inQueryClauseArgs...)
@@ -2495,6 +2501,7 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		logger.Warn("Query error searching posts.", mlog.String("error", trimInput(err.Error())))
 		// Don't return the error to the caller as it is of no use to the user. Instead return an empty set of search results.
 	} else {
+		truncated = len(posts) >= searchPostsLimit
 		for _, p := range posts {
 			// exclude burn on read posts from search results
 			if p.Type == model.PostTypeBurnOnRead {
@@ -2517,7 +2524,7 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		}
 	}
 	list.MakeNonNil()
-	return list, nil
+	return list, truncated, nil
 }
 
 // TODO: convert to squirrel HW
@@ -3200,16 +3207,24 @@ func (s *SqlPostStore) GetDirectPostParentsForExportAfter(limit int, afterId str
 func (s *SqlPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*model.SearchParams, userId, teamId string, page, perPage int) (*model.PostSearchResults, error) {
 	// Since we don't support paging for DB search, we just return nothing for later pages
 	if page > 0 {
-		return model.MakePostSearchResults(model.NewPostList(), nil), nil
+		results := model.MakePostSearchResults(model.NewPostList(), nil)
+		results.HasNext = model.NewPointer(false)
+		return results, nil
 	}
 
 	if err := model.IsSearchParamsListValid(paramsList); err != nil {
 		return nil, err
 	}
 
+	type searchResult struct {
+		list      *model.PostList
+		truncated bool
+		err       error
+	}
+
 	var wg sync.WaitGroup
 
-	pchan := make(chan store.StoreResult[*model.PostList], len(paramsList))
+	pchan := make(chan searchResult, len(paramsList))
 
 	for _, params := range paramsList {
 		params.Terms = trimMentionPrefixes(params.Terms)
@@ -3223,8 +3238,8 @@ func (s *SqlPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*model.
 
 		go func(params *model.SearchParams) {
 			defer wg.Done()
-			postList, err := s.search(rctx.Logger(), teamId, userId, params, false, false)
-			pchan <- store.StoreResult[*model.PostList]{Data: postList, NErr: err}
+			postList, truncated, err := s.search(rctx.Logger(), teamId, userId, params, false, false)
+			pchan <- searchResult{list: postList, truncated: truncated, err: err}
 		}(params)
 	}
 
@@ -3232,17 +3247,23 @@ func (s *SqlPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*model.
 	close(pchan)
 
 	posts := model.NewPostList()
+	truncated := false
 
 	for result := range pchan {
-		if result.NErr != nil {
-			return nil, result.NErr
+		if result.err != nil {
+			return nil, result.err
 		}
-		posts.Extend(result.Data)
+		posts.Extend(result.list)
+		truncated = truncated || result.truncated
 	}
 
 	posts.SortByCreateAt()
+	// Database search serves page 0 only, so there is never a next page.
+	posts.HasNext = model.NewPointer(false)
 
-	return model.MakePostSearchResults(posts, nil), nil
+	results := model.MakePostSearchResults(posts, nil)
+	results.Truncated = truncated
+	return results, nil
 }
 
 func (s *SqlPostStore) GetOldestEntityCreationTime() (int64, error) {

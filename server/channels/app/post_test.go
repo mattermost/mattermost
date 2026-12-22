@@ -3447,6 +3447,8 @@ func TestSearchPostsForUser(t *testing.T) {
 
 		assert.Nil(t, err)
 		assert.Equal(t, []string{}, results.Order)
+		require.NotNil(t, results.HasNext)
+		assert.False(t, *results.HasNext)
 		assert.True(t, allPostHaveMembership)
 	})
 
@@ -3464,7 +3466,7 @@ func TestSearchPostsForUser(t *testing.T) {
 		}
 
 		es := &mocks.SearchEngineInterface{}
-		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(resultsPage, nil, nil)
+		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(resultsPage, nil, true, nil)
 		es.On("Start").Return(nil).Maybe()
 		es.On("IsActive").Return(true)
 		es.On("IsHealthy").Return(true)
@@ -3478,6 +3480,8 @@ func TestSearchPostsForUser(t *testing.T) {
 
 		assert.Nil(t, err)
 		assert.Equal(t, resultsPage, results.Order)
+		require.NotNil(t, results.HasNext)
+		assert.True(t, *results.HasNext, "the engine's hasNext must reach the caller")
 		assert.True(t, allPostHaveMembership)
 		es.AssertExpectations(t)
 	})
@@ -3493,7 +3497,7 @@ func TestSearchPostsForUser(t *testing.T) {
 		}
 
 		es := &mocks.SearchEngineInterface{}
-		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(resultsPage, nil, nil)
+		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(resultsPage, nil, false, nil)
 		es.On("Start").Return(nil).Maybe()
 		es.On("IsActive").Return(true)
 		es.On("IsHealthy").Return(true)
@@ -3518,7 +3522,7 @@ func TestSearchPostsForUser(t *testing.T) {
 		page := 0
 
 		es := &mocks.SearchEngineInterface{}
-		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(nil, nil, &model.AppError{})
+		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(nil, nil, false, &model.AppError{})
 		es.On("GetName").Return("mock")
 		es.On("Start").Return(nil).Maybe()
 		es.On("IsActive").Return(true)
@@ -3552,7 +3556,7 @@ func TestSearchPostsForUser(t *testing.T) {
 		page := 1
 
 		es := &mocks.SearchEngineInterface{}
-		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(nil, nil, &model.AppError{})
+		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(nil, nil, false, &model.AppError{})
 		es.On("GetName").Return("mock")
 		es.On("Start").Return(nil).Maybe()
 		es.On("IsActive").Return(true)

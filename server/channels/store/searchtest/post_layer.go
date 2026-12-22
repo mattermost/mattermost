@@ -33,6 +33,11 @@ var searchPostStoreTests = []searchTest{
 		Tags: []string{EngineElasticSearch},
 	},
 	{
+		Name: "Should report truncated results when database search hits its row limit",
+		Fn:   testSearchPostsTruncatedAtDatabaseLimit,
+		Tags: []string{EnginePostgres},
+	},
+	{
 		Name: "Should return pinned and unpinned posts",
 		Fn:   testSearchReturnPinnedAndUnpinned,
 		Tags: []string{EngineAll},
@@ -346,6 +351,9 @@ func testSearchPostsIncludingDMs(t *testing.T, th *SearchTestHelper) {
 	require.Len(t, results.Posts, 2)
 	th.checkPostInSearchResults(t, p1.Id, results.Posts)
 	th.checkPostInSearchResults(t, p2.Id, results.Posts)
+	require.NotNil(t, results.HasNext)
+	require.False(t, *results.HasNext)
+	require.False(t, results.Truncated)
 }
 
 func testSearchPostsWithPagination(t *testing.T, th *SearchTestHelper) {
@@ -367,12 +375,50 @@ func testSearchPostsWithPagination(t *testing.T, th *SearchTestHelper) {
 
 	require.Len(t, results.Posts, 1)
 	th.checkPostInSearchResults(t, p2.Id, results.Posts)
+	require.NotNil(t, results.HasNext)
+	require.True(t, *results.HasNext, "a second match remains for page 1")
 
 	results, err = th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 1, 1)
 	require.NoError(t, err)
 
 	require.Len(t, results.Posts, 1)
 	th.checkPostInSearchResults(t, p1.Id, results.Posts)
+	require.NotNil(t, results.HasNext)
+	require.False(t, *results.HasNext, "page 1 holds the last match")
+}
+
+// databaseSearchLimit mirrors the sqlstore row limit for one search query.
+const databaseSearchLimit = 100
+
+func testSearchPostsTruncatedAtDatabaseLimit(t *testing.T, th *SearchTestHelper) {
+	defer th.deleteUserPosts(th.User.Id)
+	search := func(t *testing.T) *model.PostSearchResults {
+		t.Helper()
+		params := &model.SearchParams{Terms: "overflow"}
+		results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		require.NoError(t, err)
+		require.NotNil(t, results.HasNext)
+		require.False(t, *results.HasNext, "database search serves page 0 only")
+		return results
+	}
+
+	for i := range databaseSearchLimit - 1 {
+		_, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "overflow", "", model.PostTypeDefault, int64(1000000+i), false)
+		require.NoError(t, err)
+	}
+
+	results := search(t)
+	require.Len(t, results.Posts, databaseSearchLimit-1)
+	require.False(t, results.Truncated, "one row short of the limit is a complete result")
+
+	for i := range 2 {
+		_, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "overflow", "", model.PostTypeDefault, int64(999990+i), false)
+		require.NoError(t, err)
+	}
+
+	results = search(t)
+	require.Len(t, results.Posts, databaseSearchLimit)
+	require.True(t, results.Truncated, "matches past the limit were left out")
 }
 
 func testSearchReturnPinnedAndUnpinned(t *testing.T, th *SearchTestHelper) {

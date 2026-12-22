@@ -2699,7 +2699,9 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 
 	// If the processed search params are empty, return empty search results.
 	if len(finalParamsList) == 0 {
-		return model.MakePostSearchResults(model.NewPostList(), nil), true, nil
+		results := model.MakePostSearchResults(model.NewPostList(), nil)
+		results.HasNext = model.NewPointer(false)
+		return results, true, nil
 	}
 
 	postSearchResults, rawLen, allPostHaveMembership, err := a.searchPostsForUserPage(rctx, finalParamsList, userID, teamID, page, perPage)
@@ -2716,7 +2718,7 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 	// perPage and can hand back more rows than were asked for, and trimming to perPage
 	// would silently drop the remainder on a store that cannot serve page 1.
 	for range putils.FetchUntilMaxRounds {
-		if len(postSearchResults.Order) >= perPage || rawLen < perPage {
+		if len(postSearchResults.Order) >= perPage || !searchStoreHasMore(postSearchResults.HasNext, rawLen, perPage) {
 			return postSearchResults, allPostHaveMembership, nil
 		}
 
@@ -2735,6 +2737,9 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 			}
 			postSearchResults.Matches[postID] = matches
 		}
+		// HasNext describes the last page fetched; Truncated sticks once any page was.
+		postSearchResults.HasNext = next.HasNext
+		postSearchResults.Truncated = postSearchResults.Truncated || next.Truncated
 		allPostHaveMembership = allPostHaveMembership && nextAllHaveMembership
 		rawLen = nextRawLen
 	}
@@ -2747,9 +2752,19 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 	return postSearchResults, allPostHaveMembership, nil
 }
 
+// searchStoreHasMore reports whether the search store can serve a later page. It
+// trusts the store's hasNext when the store set one, and otherwise falls back to
+// treating a short raw page (rawLen < perPage) as the end.
+func searchStoreHasMore(hasNext *bool, rawLen, perPage int) bool {
+	if hasNext != nil {
+		return *hasNext
+	}
+	return rawLen >= perPage
+}
+
 // searchPostsForUserPage runs one store page through the filters. rawLen is the number
-// of posts the store returned before any filtering, which is the only reliable signal
-// for whether it still has more to give.
+// of posts the store returned before any filtering, the fallback signal for whether it
+// still has more to give when the store does not report HasNext.
 func (a *App) searchPostsForUserPage(rctx request.CTX, finalParamsList []*model.SearchParams, userID, teamID string, page, perPage int) (results *model.PostSearchResults, rawLen int, allPostHaveMembership bool, err error) {
 	postSearchResults, searchErr := a.Srv().Store().Post().SearchPostsForUser(rctx, finalParamsList, userID, teamID, page, perPage)
 	if searchErr != nil {

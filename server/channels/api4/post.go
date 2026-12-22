@@ -1145,7 +1145,7 @@ func searchPosts(c *Context, w http.ResponseWriter, r *http.Request, teamId stri
 		}
 	}
 
-	results = model.MakePostSearchResults(clientPostList, results.Matches)
+	results = &model.PostSearchResults{PostList: clientPostList, Matches: results.Matches, Truncated: results.Truncated}
 	model.AddEventParameterAuditableToAuditRec(auditRec, "search_results", results)
 	auditRec.Success()
 

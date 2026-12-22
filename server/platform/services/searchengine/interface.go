@@ -45,7 +45,9 @@ type SearchEngineInterface interface {
 	IsAutocompletionEnabled() bool
 	IsIndexingSync() bool
 	IndexPost(post *model.Post, teamId string, channelType string) *model.AppError
-	SearchPosts(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) ([]string, model.PostSearchMatches, *model.AppError)
+	// SearchPosts returns at most perPage post ids for the given page, and
+	// hasNext reports whether a later page has more.
+	SearchPosts(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) (postIds []string, matches model.PostSearchMatches, hasNext bool, appErr *model.AppError)
 	DeletePost(post *model.Post) *model.AppError
 	DeleteChannelPosts(rctx request.CTX, channelID string) *model.AppError
 	UpdatePostsChannelTypeByChannelId(rctx request.CTX, channelID string, channelType string) *model.AppError
@@ -62,7 +64,9 @@ type SearchEngineInterface interface {
 	SearchUsersInTeam(teamId string, restrictedToChannels []string, term string, options *model.UserSearchOptions) ([]string, *model.AppError)
 	DeleteUser(user *model.User) *model.AppError
 	IndexFile(file *model.FileInfo, channelId string) *model.AppError
-	SearchFiles(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) ([]string, *model.AppError)
+	// SearchFiles returns at most perPage file ids for the given page, and
+	// hasNext reports whether a later page has more.
+	SearchFiles(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) (fileIds []string, hasNext bool, appErr *model.AppError)
 	DeleteFile(fileID string) *model.AppError
 	DeletePostFiles(rctx request.CTX, postID string) *model.AppError
 	DeleteUserFiles(rctx request.CTX, userID string) *model.AppError

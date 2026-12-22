@@ -1454,7 +1454,9 @@ func (a *App) SearchFilesInTeamForUser(rctx request.CTX, terms string, userId st
 
 	// If the processed search params are empty, return empty search results.
 	if len(finalParamsList) == 0 {
-		return model.NewFileInfoList(), true, nil
+		results := model.NewFileInfoList()
+		results.HasNext = model.NewPointer(false)
+		return results, true, nil
 	}
 
 	fileInfoSearchResults, rawLen, allFilesHaveMembership, err := a.searchFilesInTeamForUserPage(rctx, finalParamsList, userId, teamId, page, perPage)
@@ -1469,7 +1471,7 @@ func (a *App) SearchFilesInTeamForUser(rctx request.CTX, terms string, userId st
 	// Additive top-up, for the same reason as the post-search equivalent: the database
 	// search path ignores perPage, so trimming the page back to it would lose rows.
 	for range putils.FetchUntilMaxRounds {
-		if len(fileInfoSearchResults.Order) >= perPage || rawLen < perPage {
+		if len(fileInfoSearchResults.Order) >= perPage || !searchStoreHasMore(fileInfoSearchResults.HasNext, rawLen, perPage) {
 			return fileInfoSearchResults, allFilesHaveMembership, nil
 		}
 
@@ -1480,6 +1482,9 @@ func (a *App) SearchFilesInTeamForUser(rctx request.CTX, terms string, userId st
 		}
 
 		fileInfoSearchResults.Extend(next)
+		// HasNext describes the last page fetched; Truncated sticks once any page was.
+		fileInfoSearchResults.HasNext = next.HasNext
+		fileInfoSearchResults.Truncated = fileInfoSearchResults.Truncated || next.Truncated
 		allFilesHaveMembership = allFilesHaveMembership && nextAllHaveMembership
 		rawLen = nextRawLen
 	}

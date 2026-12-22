@@ -633,7 +633,7 @@ func (_m *SearchEngineInterface) SearchChannels(teamId string, userID string, te
 }
 
 // SearchFiles provides a mock function with given fields: channels, searchParams, page, perPage
-func (_m *SearchEngineInterface) SearchFiles(channels model.ChannelList, searchParams []*model.SearchParams, page int, perPage int) ([]string, *model.AppError) {
+func (_m *SearchEngineInterface) SearchFiles(channels model.ChannelList, searchParams []*model.SearchParams, page int, perPage int) ([]string, bool, *model.AppError) {
 	ret := _m.Called(channels, searchParams, page, perPage)
 
 	if len(ret) == 0 {
@@ -641,8 +641,9 @@ func (_m *SearchEngineInterface) SearchFiles(channels model.ChannelList, searchP
 	}
 
 	var r0 []string
-	var r1 *model.AppError
-	if rf, ok := ret.Get(0).(func(model.ChannelList, []*model.SearchParams, int, int) ([]string, *model.AppError)); ok {
+	var r1 bool
+	var r2 *model.AppError
+	if rf, ok := ret.Get(0).(func(model.ChannelList, []*model.SearchParams, int, int) ([]string, bool, *model.AppError)); ok {
 		return rf(channels, searchParams, page, perPage)
 	}
 	if rf, ok := ret.Get(0).(func(model.ChannelList, []*model.SearchParams, int, int) []string); ok {
@@ -653,19 +654,25 @@ func (_m *SearchEngineInterface) SearchFiles(channels model.ChannelList, searchP
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func(model.ChannelList, []*model.SearchParams, int, int) *model.AppError); ok {
+	if rf, ok := ret.Get(1).(func(model.ChannelList, []*model.SearchParams, int, int) bool); ok {
 		r1 = rf(channels, searchParams, page, perPage)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*model.AppError)
+		r1 = ret.Get(1).(bool)
+	}
+
+	if rf, ok := ret.Get(2).(func(model.ChannelList, []*model.SearchParams, int, int) *model.AppError); ok {
+		r2 = rf(channels, searchParams, page, perPage)
+	} else {
+		if ret.Get(2) != nil {
+			r2 = ret.Get(2).(*model.AppError)
 		}
 	}
 
-	return r0, r1
+	return r0, r1, r2
 }
 
 // SearchPosts provides a mock function with given fields: channels, searchParams, page, perPage
-func (_m *SearchEngineInterface) SearchPosts(channels model.ChannelList, searchParams []*model.SearchParams, page int, perPage int) ([]string, model.PostSearchMatches, *model.AppError) {
+func (_m *SearchEngineInterface) SearchPosts(channels model.ChannelList, searchParams []*model.SearchParams, page int, perPage int) ([]string, model.PostSearchMatches, bool, *model.AppError) {
 	ret := _m.Called(channels, searchParams, page, perPage)
 
 	if len(ret) == 0 {
@@ -674,8 +681,9 @@ func (_m *SearchEngineInterface) SearchPosts(channels model.ChannelList, searchP
 
 	var r0 []string
 	var r1 model.PostSearchMatches
-	var r2 *model.AppError
-	if rf, ok := ret.Get(0).(func(model.ChannelList, []*model.SearchParams, int, int) ([]string, model.PostSearchMatches, *model.AppError)); ok {
+	var r2 bool
+	var r3 *model.AppError
+	if rf, ok := ret.Get(0).(func(model.ChannelList, []*model.SearchParams, int, int) ([]string, model.PostSearchMatches, bool, *model.AppError)); ok {
 		return rf(channels, searchParams, page, perPage)
 	}
 	if rf, ok := ret.Get(0).(func(model.ChannelList, []*model.SearchParams, int, int) []string); ok {
@@ -694,15 +702,21 @@ func (_m *SearchEngineInterface) SearchPosts(channels model.ChannelList, searchP
 		}
 	}
 
-	if rf, ok := ret.Get(2).(func(model.ChannelList, []*model.SearchParams, int, int) *model.AppError); ok {
+	if rf, ok := ret.Get(2).(func(model.ChannelList, []*model.SearchParams, int, int) bool); ok {
 		r2 = rf(channels, searchParams, page, perPage)
 	} else {
-		if ret.Get(2) != nil {
-			r2 = ret.Get(2).(*model.AppError)
+		r2 = ret.Get(2).(bool)
+	}
+
+	if rf, ok := ret.Get(3).(func(model.ChannelList, []*model.SearchParams, int, int) *model.AppError); ok {
+		r3 = rf(channels, searchParams, page, perPage)
+	} else {
+		if ret.Get(3) != nil {
+			r3 = ret.Get(3).(*model.AppError)
 		}
 	}
 
-	return r0, r1, r2
+	return r0, r1, r2, r3
 }
 
 // SearchUsersInChannel provides a mock function with given fields: teamId, channelId, restrictedToChannels, term, options

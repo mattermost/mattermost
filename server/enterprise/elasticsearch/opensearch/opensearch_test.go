@@ -166,7 +166,7 @@ func TestSearchPostsReturnsHitsWithUnparseableHighlights(t *testing.T) {
 	require.Nil(t, impl.Start(context.Background()))
 
 	channels := model.ChannelList{{Id: model.NewId(), TeamId: model.NewId(), Type: model.ChannelTypeOpen}}
-	ids, matches, appErr := impl.SearchPosts(channels, model.ParseSearchParams("deployment", 0), 0, 20)
+	ids, matches, _, appErr := impl.SearchPosts(channels, model.ParseSearchParams("deployment", 0), 0, 20)
 	require.Nil(t, appErr)
 	require.Equal(t, []string{goodPostID, badPostID}, ids)
 	require.Equal(t, []string{"deployment"}, matches[goodPostID])
@@ -174,6 +174,106 @@ func TestSearchPostsReturnsHitsWithUnparseableHighlights(t *testing.T) {
 
 	require.NoError(t, th.TestLogger.Flush())
 	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Failed to parse search result highlights, returning post without highlights")
+}
+
+func TestSearchPagesReportHasNext(t *testing.T) {
+	ids := []string{model.NewId(), model.NewId(), model.NewId()}
+	searchResponse := func(n int) string {
+		hits := make([]string, n)
+		for i := range n {
+			hits[i] = fmt.Sprintf(`{"_index":"x","_id":%[1]q,"_score":1,"_source":{"id":%[1]q},"highlight":{"message":["<em>deployment</em>"]}}`, ids[i])
+		}
+		return fmt.Sprintf(`{"took":1,"timed_out":false,"_shards":{"total":1,"successful":1,"skipped":0,"failed":0},"hits":{"total":{"value":%d,"relation":"eq"},"max_score":1,"hits":[%s]}}`, n, strings.Join(hits, ","))
+	}
+
+	var hitCount atomic.Int32
+	// The window is recorded as "from/size" from the query string or, where a
+	// client sends it there, the request body.
+	var lastWindow atomic.Value
+	cluster := pluginsHandler(t, &common.ClusterRecorder{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/_search") {
+			window := struct {
+				From *int `json:"from"`
+				Size *int `json:"size"`
+			}{}
+			if body, err := io.ReadAll(r.Body); err == nil && len(body) > 0 {
+				_ = json.Unmarshal(body, &window)
+			}
+			from, size := r.URL.Query().Get("from"), r.URL.Query().Get("size")
+			if window.From != nil {
+				from = fmt.Sprint(*window.From)
+			}
+			if window.Size != nil {
+				size = fmt.Sprint(*window.Size)
+			}
+			lastWindow.Store(from + "/" + size)
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("X-Elastic-Product", "Elasticsearch")
+			_, _ = fmt.Fprint(w, searchResponse(int(hitCount.Load())))
+			return
+		}
+		cluster(w, r)
+	}))
+	defer server.Close()
+	t.Setenv("MM_ELASTICSEARCHSETTINGS_CONNECTIONURL", server.URL)
+	t.Setenv("MM_ELASTICSEARCHSETTINGS_model.ElasticsearchSettingsOSBackend", model.ElasticsearchSettingsOSBackend)
+
+	th := api4.SetupEnterprise(t)
+	th.App.Srv().SetLicense(model.NewTestLicense())
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ElasticsearchSettings.ConnectionURL = server.URL
+		*cfg.ElasticsearchSettings.Backend = model.ElasticsearchSettingsOSBackend
+		*cfg.ElasticsearchSettings.EnableIndexing = true
+		*cfg.ElasticsearchSettings.EnableSearching = true
+	})
+
+	impl := &OpensearchInterfaceImpl{Platform: th.Server.Platform()}
+	defer func() { require.Nil(t, impl.Stop()) }()
+	require.Nil(t, impl.Start(context.Background()))
+
+	channels := model.ChannelList{{Id: model.NewId(), TeamId: model.NewId(), Type: model.ChannelTypeOpen}}
+	requireWindow := func(t *testing.T) {
+		t.Helper()
+		// The offset stays page*perPage; one hit past the page is fetched to detect a next page.
+		assert.Equal(t, "2/3", lastWindow.Load())
+	}
+
+	t.Run("posts, more than a page", func(t *testing.T) {
+		hitCount.Store(3)
+		postIDs, matches, hasNext, appErr := impl.SearchPosts(channels, model.ParseSearchParams("deployment", 0), 1, 2)
+		require.Nil(t, appErr)
+		requireWindow(t)
+		assert.Equal(t, ids[:2], postIDs)
+		assert.True(t, hasNext)
+		assert.Len(t, matches, 2)
+		assert.NotContains(t, matches, ids[2])
+	})
+
+	t.Run("posts, last page", func(t *testing.T) {
+		hitCount.Store(2)
+		postIDs, _, hasNext, appErr := impl.SearchPosts(channels, model.ParseSearchParams("deployment", 0), 1, 2)
+		require.Nil(t, appErr)
+		assert.Equal(t, ids[:2], postIDs)
+		assert.False(t, hasNext)
+	})
+
+	t.Run("files, more than a page", func(t *testing.T) {
+		hitCount.Store(3)
+		fileIDs, hasNext, appErr := impl.SearchFiles(channels, model.ParseSearchParams("deployment", 0), 1, 2)
+		require.Nil(t, appErr)
+		requireWindow(t)
+		assert.Equal(t, ids[:2], fileIDs)
+		assert.True(t, hasNext)
+	})
+
+	t.Run("files, last page", func(t *testing.T) {
+		hitCount.Store(1)
+		fileIDs, hasNext, appErr := impl.SearchFiles(channels, model.ParseSearchParams("deployment", 0), 1, 2)
+		require.Nil(t, appErr)
+		assert.Equal(t, ids[:1], fileIDs)
+		assert.False(t, hasNext)
+	})
 }
 
 // pluginsHandler serves the endpoints Start and SearchPosts need, reporting one node per given list
@@ -284,7 +384,7 @@ func TestCJKAnalyzersWithPrefixedPluginNames(t *testing.T) {
 				t.Helper()
 
 				recorder.ResetSearches()
-				_, _, appErr := impl.SearchPosts(channels, model.ParseSearchParams(terms, 0), 0, 20)
+				_, _, _, appErr := impl.SearchPosts(channels, model.ParseSearchParams(terms, 0), 0, 20)
 				require.Nil(t, appErr)
 
 				bodies := recorder.SearchBodies()
@@ -363,7 +463,7 @@ func TestCJKAnalyzersWithoutAnyCJKPlugin(t *testing.T) {
 	require.Empty(t, common.TemplatePropertyFields(t, template, "message"))
 
 	channels := model.ChannelList{{Id: model.NewId(), TeamId: model.NewId(), Type: model.ChannelTypeOpen}}
-	_, _, appErr := impl.SearchPosts(channels, model.ParseSearchParams("검색", 0), 0, 20)
+	_, _, _, appErr := impl.SearchPosts(channels, model.ParseSearchParams("검색", 0), 0, 20)
 	require.Nil(t, appErr)
 
 	bodies := recorder.SearchBodies()
@@ -684,7 +784,7 @@ func (s *OpensearchInterfaceTestSuite) TestNoIndexesGracefulHandling() {
 	s.Run("SearchFiles", func() {
 		channels := model.ChannelList{s.th.BasicChannel}
 		params := model.ParseSearchParams("test", 0)
-		fileIDs, appErr := impl.SearchFiles(channels, params, 0, 20)
+		fileIDs, _, appErr := impl.SearchFiles(channels, params, 0, 20)
 		s.Nil(appErr)
 		s.Empty(fileIDs)
 	})

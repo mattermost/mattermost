@@ -157,13 +157,14 @@ func (s SearchPostStore) searchPostsForUserByEngine(engine searchengine.SearchEn
 		return nil, err2
 	}
 
-	postIds, matches, err := engine.SearchPosts(userChannels, paramsList, page, perPage)
+	postIds, matches, hasNext, err := engine.SearchPosts(userChannels, paramsList, page, perPage)
 	if err != nil {
 		return nil, err
 	}
 
 	// Get the posts
 	postList := model.NewPostList()
+	postList.HasNext = model.NewPointer(hasNext)
 	if len(postIds) > 0 {
 		posts, err := s.PostStore.GetPostsByIds(postIds)
 		if err != nil {
@@ -193,7 +194,9 @@ func (s SearchPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*mode
 	}
 
 	if *s.rootStore.getConfig().SqlSettings.DisableDatabaseSearch {
-		return &model.PostSearchResults{PostList: model.NewPostList(), Matches: model.PostSearchMatches{}}, nil
+		postList := model.NewPostList()
+		postList.HasNext = model.NewPointer(false)
+		return &model.PostSearchResults{PostList: postList, Matches: model.PostSearchMatches{}}, nil
 	}
 
 	return s.PostStore.SearchPostsForUser(rctx, paramsList, userId, teamId, page, perPage)

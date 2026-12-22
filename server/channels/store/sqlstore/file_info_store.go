@@ -561,10 +561,15 @@ func (fs SqlFileInfoStore) PermanentDeleteByUser(rctx request.CTX, userId string
 	return rowsAffected, nil
 }
 
+// searchFilesLimit caps the rows a database file search returns.
+const searchFilesLimit = 100
+
 func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchParams, userId, teamId string, page, perPage int) (*model.FileInfoList, error) {
 	// Since we don't support paging for DB search, we just return nothing for later pages
 	if page > 0 {
-		return model.NewFileInfoList(), nil
+		list := model.NewFileInfoList()
+		list.HasNext = model.NewPointer(false)
+		return list, nil
 	}
 	if err := model.IsSearchParamsListValid(paramsList); err != nil {
 		return nil, err
@@ -591,7 +596,7 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 		}).
 		Where(sq.Expr("NOT EXISTS (SELECT 1 FROM TemporaryPosts WHERE TemporaryPosts.PostId = FileInfo.PostId)")).
 		OrderBy("FileInfo.CreateAt DESC").
-		Limit(100)
+		Limit(searchFilesLimit)
 
 	if teamId != "" {
 		query = query.Where(sq.Or{sq.Eq{"C.TeamId": teamId}, sq.Eq{"C.TeamId": ""}})
@@ -717,6 +722,8 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 	}
 
 	list := model.NewFileInfoList()
+	// Database search serves page 0 only, so there is never a next page.
+	list.HasNext = model.NewPointer(false)
 
 	items := []fileInfoWithChannelID{}
 	err = fs.GetSearchReplicaX().Select(&items, queryString, args...)
@@ -724,6 +731,7 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 		rctx.Logger().Warn("Query error searching files.", mlog.String("error", trimInput(err.Error())))
 		// Don't return the error to the caller as it is of no use to the user. Instead return an empty set of search results.
 	} else {
+		list.Truncated = len(items) >= searchFilesLimit
 		for _, item := range items {
 			info := item.ToModel()
 			list.AddFileInfo(info)

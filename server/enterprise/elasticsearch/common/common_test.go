@@ -747,3 +747,33 @@ func TestBulkRequestTimeout(t *testing.T) {
 		})
 	}
 }
+
+func TestSearchPageWindow(t *testing.T) {
+	from, size := SearchPageWindow(0, 20)
+	assert.Equal(t, 0, from)
+	assert.Equal(t, 21, size)
+
+	from, size = SearchPageWindow(3, 20)
+	assert.Equal(t, 60, from, "the offset must not move: only the size grows by one")
+	assert.Equal(t, 21, size)
+}
+
+func TestSearchPageHits(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		hits        int
+		wantKeep    int
+		wantHasNext bool
+	}{
+		{"no hits", 0, 0, false},
+		{"short page", 5, 5, false},
+		{"exactly a page", 20, 20, false},
+		{"one past the page", 21, 20, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			keep, hasNext := SearchPageHits(tc.hits, 20)
+			assert.Equal(t, tc.wantKeep, keep)
+			assert.Equal(t, tc.wantHasNext, hasNext)
+		})
+	}
+}

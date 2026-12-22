@@ -192,7 +192,7 @@ func (s SearchFileInfoStore) Search(rctx request.CTX, paramsList []*model.Search
 			if nErr != nil {
 				return nil, nErr
 			}
-			fileIds, appErr := engine.SearchFiles(userChannels, paramsList, page, perPage)
+			fileIds, hasNext, appErr := engine.SearchFiles(userChannels, paramsList, page, perPage)
 			if appErr != nil {
 				rctx.Logger().Error("Encountered error on Search.", mlog.String("search_engine", engine.GetName()), mlog.Err(appErr))
 				continue
@@ -200,6 +200,7 @@ func (s SearchFileInfoStore) Search(rctx request.CTX, paramsList []*model.Search
 
 			// Get the files
 			filesList := model.NewFileInfoList()
+			filesList.HasNext = model.NewPointer(hasNext)
 			if len(fileIds) > 0 {
 				files, nErr := s.FileInfoStore.GetByIds(fileIds, false, true, false)
 				if nErr != nil {
@@ -215,7 +216,9 @@ func (s SearchFileInfoStore) Search(rctx request.CTX, paramsList []*model.Search
 	}
 
 	if *s.rootStore.getConfig().SqlSettings.DisableDatabaseSearch {
-		return model.NewFileInfoList(), nil
+		filesList := model.NewFileInfoList()
+		filesList.HasNext = model.NewPointer(false)
+		return filesList, nil
 	}
 
 	return s.FileInfoStore.Search(rctx, paramsList, userId, teamId, page, perPage)

@@ -5557,6 +5557,8 @@ func TestSearchPosts(t *testing.T) {
 	posts, _, err := client.SearchPostsWithParams(context.Background(), th.BasicTeam.Id, &searchParams)
 	require.NoError(t, err)
 	require.Len(t, posts.Order, 3, "wrong search")
+	require.NotNil(t, posts.HasNext, "post search must report has_next")
+	require.False(t, *posts.HasNext, "database search has no next page")
 
 	terms = "search"
 	page := 0
@@ -5643,6 +5645,40 @@ func TestSearchPosts(t *testing.T) {
 	_, resp, err = client.SearchPosts(context.Background(), th.BasicTeam.Id, "#sgtitlereview", false)
 	require.Error(t, err)
 	CheckUnauthorizedStatus(t, resp)
+}
+
+// Database search stops at 100 rows per query, and the response must say so.
+func TestSearchPostsReportsTruncated(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := Setup(t).InitBasic(t)
+	th.LoginBasic(t)
+
+	term := "trunc" + model.NewId()[:8]
+	for range 101 {
+		_, err := th.App.Srv().Store().Post().Save(th.Context, &model.Post{
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			Message:   term,
+		})
+		require.NoError(t, err)
+	}
+
+	searchParams := model.SearchParameter{Terms: &term}
+	resp, err := th.Client.DoAPIPostJSON(context.Background(), "/teams/"+th.BasicTeam.Id+"/posts/search", searchParams)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+
+	var results struct {
+		Order     []string `json:"order"`
+		HasNext   *bool    `json:"has_next"`
+		Truncated bool     `json:"truncated"`
+	}
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&results))
+	require.Len(t, results.Order, 100)
+	require.True(t, results.Truncated, "the response must carry the store's truncated flag")
+	require.NotNil(t, results.HasNext)
+	require.False(t, *results.HasNext)
 }
 
 func TestSearchHashtagPosts(t *testing.T) {

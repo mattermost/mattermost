@@ -15,6 +15,12 @@ type FileInfoList struct {
 	PrevFileInfoId string               `json:"prev_file_info_id"`
 	// Deprecated: the server no longer filters inaccessible files, so this is always zero.
 	FirstInaccessibleFileTime int64 `json:"first_inaccessible_file_time"`
+	// HasNext tells a search client whether a later page has more results. It is
+	// nil when unknown, including on every endpoint other than file search.
+	HasNext *bool `json:"has_next,omitempty"`
+	// Truncated is set when database file search stopped at its row limit, so
+	// matches older than the last one returned were left out.
+	Truncated bool `json:"truncated,omitempty"`
 }
 
 func NewFileInfoList() *FileInfoList {

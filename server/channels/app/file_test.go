@@ -620,7 +620,7 @@ func TestSearchFilesInTeamForUser(t *testing.T) {
 		}
 
 		es := &mocks.SearchEngineInterface{}
-		es.On("SearchFiles", mock.Anything, mock.Anything, page, perPage).Return(resultsPage, nil)
+		es.On("SearchFiles", mock.Anything, mock.Anything, page, perPage).Return(resultsPage, false, nil)
 		es.On("Start").Return(nil).Maybe()
 		es.On("IsActive").Return(true)
 		es.On("IsHealthy").Return(true)
@@ -649,7 +649,7 @@ func TestSearchFilesInTeamForUser(t *testing.T) {
 		}
 
 		es := &mocks.SearchEngineInterface{}
-		es.On("SearchFiles", mock.Anything, mock.Anything, page, perPage).Return(resultsPage, nil)
+		es.On("SearchFiles", mock.Anything, mock.Anything, page, perPage).Return(resultsPage, false, nil)
 		es.On("Start").Return(nil).Maybe()
 		es.On("IsActive").Return(true)
 		es.On("IsHealthy").Return(true)
@@ -674,7 +674,7 @@ func TestSearchFilesInTeamForUser(t *testing.T) {
 		page := 0
 
 		es := &mocks.SearchEngineInterface{}
-		es.On("SearchFiles", mock.Anything, mock.Anything, page, perPage).Return(nil, &model.AppError{})
+		es.On("SearchFiles", mock.Anything, mock.Anything, page, perPage).Return(nil, false, &model.AppError{})
 		es.On("GetName").Return("mock")
 		es.On("Start").Return(nil).Maybe()
 		es.On("IsActive").Return(true)
@@ -708,7 +708,7 @@ func TestSearchFilesInTeamForUser(t *testing.T) {
 		page := 1
 
 		es := &mocks.SearchEngineInterface{}
-		es.On("SearchFiles", mock.Anything, mock.Anything, page, perPage).Return(nil, &model.AppError{})
+		es.On("SearchFiles", mock.Anything, mock.Anything, page, perPage).Return(nil, false, &model.AppError{})
 		es.On("GetName").Return("mock")
 		es.On("Start").Return(nil).Maybe()
 		es.On("IsActive").Return(true)

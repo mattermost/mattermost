@@ -321,6 +321,23 @@ func ESUserFromUserForIndexing(userForIndexing *model.UserForIndexing) *ESUser {
 }
 
 // SearchIndexName returns the index pattern to search for a given index name.
+// SearchPageWindow returns the offset and size of a search request for the
+// given page. It asks for one hit more than perPage so that SearchPageHits can
+// tell whether a later page has results without a second request.
+func SearchPageWindow(page, perPage int) (from, size int) {
+	return page * perPage, perPage + 1
+}
+
+// SearchPageHits takes the number of hits a SearchPageWindow request returned
+// and says how many of them belong to the page, and whether a later page has
+// more.
+func SearchPageHits(hits, perPage int) (keep int, hasNext bool) {
+	if hits > perPage {
+		return perPage, true
+	}
+	return hits, false
+}
+
 func SearchIndexName(settings model.ElasticsearchSettings, name string) string {
 	if *settings.GlobalSearchPrefix == "" {
 		return *settings.IndexPrefix + name
