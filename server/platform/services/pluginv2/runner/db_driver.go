@@ -17,26 +17,29 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
+	sdkcontract "github.com/mattermost/mattermost/server/public/pluginv2/contract"
 )
 
-const (
-	DBTierNone       = "none"
-	DBTierOwnTables  = "own_tables"
-	DBTierDedicated  = "dedicated"
-	DBTierPrivileged = "privileged"
+const defaultDBConnTimeout = 30 * time.Second
 
-	defaultDBConnTimeout = 30 * time.Second
-)
-
-func isolationForTier(tier string) (string, error) {
-	switch strings.ToLower(strings.TrimSpace(tier)) {
-	case DBTierOwnTables, DBTierDedicated:
-		return "isolated", nil
-	case DBTierPrivileged:
-		return "shared", nil
+// checkDatabaseAccess accepts what a v1 plugin can have. It uses Mattermost's tables, or its own
+// tables next to them in the same schema, so it needs all_tables or no database at all.
+func checkDatabaseAccess(access, dsnFile string) error {
+	switch access {
+	case "":
+		if dsnFile != "" {
+			return fmt.Errorf("a DSN file is set but %s is not", sdkcontract.EnvDBAccess)
+		}
+	case sdkcontract.DatabaseAccessAllTables:
+		if dsnFile == "" {
+			return fmt.Errorf("%s is all_tables but no DSN file is set", sdkcontract.EnvDBAccess)
+		}
+	case sdkcontract.DatabaseAccessOwnTables:
+		return errors.New("a v1 plugin cannot use own_tables; own_tables needs a v2 plugin running in its own pod (Mode 4)")
 	default:
-		return "", fmt.Errorf("runner/db: unsupported DB tier %q", tier)
+		return fmt.Errorf("unknown %s value %q", sdkcontract.EnvDBAccess, access)
 	}
+	return nil
 }
 
 type stableConnEntry struct {
@@ -45,8 +48,7 @@ type stableConnEntry struct {
 }
 
 type StableDBDriver struct {
-	db   *sdk.StableDB
-	tier string
+	db *sdk.StableDB
 
 	connMu  sync.RWMutex
 	connMap map[string]*stableConnEntry
@@ -60,33 +62,24 @@ type StableDBDriver struct {
 
 var _ plugin.AppDriver = (*StableDBDriver)(nil)
 
-func NewStableDBDriverFromFile(driverName, dsnFile, tier string) (*StableDBDriver, error) {
+func NewStableDBDriverFromFile(driverName, dsnFile string) (*StableDBDriver, error) {
 	if strings.TrimSpace(dsnFile) == "" {
 		return nil, errors.New("runner/db: DSN file path is required")
 	}
 	if strings.TrimSpace(driverName) == "" {
 		driverName = model.DatabaseDriverPostgres
 	}
-	isolation, err := isolationForTier(tier)
+	sdb, err := sdk.OpenStableDB(driverName, dsnFile, "shared")
 	if err != nil {
-		return nil, err
-	}
-	sdb, err := sdk.OpenStableDB(driverName, dsnFile, isolation)
-	if err != nil {
-		return nil, fmt.Errorf("runner/db: open stable DB (%s): %w", tier, err)
+		return nil, fmt.Errorf("runner/db: open stable DB: %w", err)
 	}
 	return &StableDBDriver{
 		db:      sdb,
-		tier:    tier,
 		connMap: make(map[string]*stableConnEntry),
 		txMap:   make(map[string]driver.Tx),
 		stMap:   make(map[string]driver.Stmt),
 		rowsMap: make(map[string]driver.Rows),
 	}, nil
-}
-
-func (d *StableDBDriver) Tier() string {
-	return d.tier
 }
 
 func (d *StableDBDriver) StableDB() *sdk.StableDB {

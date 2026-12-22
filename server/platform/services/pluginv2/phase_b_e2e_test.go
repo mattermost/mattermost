@@ -12,7 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -154,7 +154,7 @@ plugins:
 
 			const total = 1000
 			dispatched := 0
-			for i := 0; i < total; i++ {
+			for i := range total {
 				msg := fmt.Sprintf("regular chat message #%d", i)
 				if i%200 == 0 {
 					msg = fmt.Sprintf("check https://github.com/mattermost/mattermost/pull/%d", i)
@@ -300,10 +300,8 @@ func TestPhaseB_FiftyRollingRestartsZeroFailedRequests(t *testing.T) {
 			var failed atomic.Int64
 			var succeeded atomic.Int64
 			var wg sync.WaitGroup
-			for w := 0; w < 4; w++ {
-				wg.Add(1)
-				go func() {
-					defer wg.Done()
+			for range 4 {
+				wg.Go(func() {
 					for ctx.Err() == nil {
 						_, err := client.Call(ctx, "MessageWillBePosted", []byte("ping"))
 						if err != nil {
@@ -315,12 +313,12 @@ func TestPhaseB_FiftyRollingRestartsZeroFailedRequests(t *testing.T) {
 						}
 						succeeded.Add(1)
 					}
-				}()
+				})
 			}
 
 			// Execute 50 consecutive rolling restarts under active concurrent load
 			// (start replacement -> update endpoints -> drain old -> confirm live traffic succeeds).
-			for i := 0; i < 50; i++ {
+			for i := range 50 {
 				replacement := startReplica()
 				old := active[i%2]
 				active[i%2] = replacement
@@ -378,9 +376,7 @@ func TestPhaseB_LiveCertRenewalAndDualRootCARolloverUnderLoad(t *testing.T) {
 	var failed atomic.Int64
 	var okCalls atomic.Int64
 	var wg sync.WaitGroup
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		for ctx.Err() == nil {
 			if _, callErr := client.Call(ctx, "MessageWillBePosted", []byte("cert-load")); callErr != nil {
 				if ctx.Err() == nil {
@@ -390,7 +386,7 @@ func TestPhaseB_LiveCertRenewalAndDualRootCARolloverUnderLoad(t *testing.T) {
 			}
 			okCalls.Add(1)
 		}
-	}()
+	})
 
 	// Step 1: Leaf renewal under CA1.
 	pCert1b, pKey1b, err := pki.ca.IssueLeafCert(pki.pluginSAN, 24*time.Hour, net.ParseIP("127.0.0.1"))
@@ -530,7 +526,7 @@ func BenchmarkPhaseB_Mode2CreatePostLatency(b *testing.B) {
 		latencies := make([]time.Duration, 0, b.N)
 		in := registry.FilterInput{Message: "regular team chat message without link"}
 		b.ResetTimer()
-		for i := 0; i < b.N; i++ {
+		for range b.N {
 			t0 := time.Now()
 			if entry.ShouldDispatchHook("MessageWillBePosted", in) {
 				b.Fatal("expected filter skip")
@@ -550,7 +546,7 @@ func BenchmarkPhaseB_Mode2CreatePostLatency(b *testing.B) {
 		payload := []byte("https://github.com/mattermost/mattermost/pull/12345")
 		in := registry.FilterInput{Message: string(payload)}
 		b.ResetTimer()
-		for i := 0; i < b.N; i++ {
+		for range b.N {
 			t0 := time.Now()
 			if entry.ShouldDispatchHook("MessageWillBePosted", in) {
 				if _, callErr := client.Call(context.Background(), "MessageWillBePosted", payload); callErr != nil {
@@ -568,7 +564,7 @@ func reportPercentiles(b *testing.B, durs []time.Duration) {
 	if len(durs) == 0 {
 		return
 	}
-	sort.Slice(durs, func(i, j int) bool { return durs[i] < durs[j] })
+	slices.Sort(durs)
 	pct := func(p float64) float64 {
 		idx := int(float64(len(durs)-1) * p)
 		return float64(durs[idx].Nanoseconds()) / 1000.0 // microseconds
