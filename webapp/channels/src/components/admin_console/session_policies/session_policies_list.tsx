@@ -83,7 +83,7 @@ export default function SessionPoliciesList({licensed, disabled = false, banner,
             return formatMessage({id: 'admin.session_policies.used_by.default', defaultMessage: 'Everything without a session policy'});
         }
         if (policy.built_in === 'sso') {
-            return intl.formatList(PROVIDER_IDS.filter((id) => id !== 'email' && id !== 'ldap').map((id) => providerLabel(intl, id)));
+            return intl.formatList(PROVIDER_IDS.filter((id) => !['email', 'ldap', 'passkey'].includes(id)).map((id) => providerLabel(intl, id)));
         }
         const names = authPolicies.filter((p) => p.session_policy_id === policy.id).map((p) => p.name);
         return names.length ? intl.formatList(names) : '-';

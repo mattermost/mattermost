@@ -766,6 +766,13 @@ export default function AuthenticationPolicyEditor({
                                         >
                                             {mfaLabel(intl, 'totp')}
                                         </Checkbox>
+                                        <Checkbox
+                                            checked={mfaMethods.includes('passkey')}
+                                            disabled={readOnly}
+                                            onChange={() => toggleMfaMethod('passkey')}
+                                        >
+                                            {mfaLabel(intl, 'passkey')}
+                                        </Checkbox>
                                         {providerMfaStored && (
                                             <Checkbox
                                                 checked={mfaMethods.includes('provider')}

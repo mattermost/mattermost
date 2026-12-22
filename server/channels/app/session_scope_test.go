@@ -617,6 +617,7 @@ func TestCreateScopedSession(t *testing.T) {
 		assert.Equal(t, expiresAt, session.ExpiresAt)
 		assert.False(t, session.Local)
 		assert.True(t, session.IsBotUser())
+		assert.Equal(t, model.SignInProviderPlugin, session.ProviderId)
 
 		stored, appErr := th.App.GetSession(session.Token)
 		require.Nil(t, appErr)

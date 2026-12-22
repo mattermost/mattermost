@@ -67,7 +67,7 @@ func TestAuthenticationPolicyIsValid(t *testing.T) {
 			p.ExtraConditions = []AuthenticationPolicyCondition{{Expression: "true", Outcome: "allow"}}
 		}, "extra_conditions"},
 		{"MFA without methods", func(p *AuthenticationPolicy) { p.MfaMethods = nil }, "mfa_methods"},
-		{"passkey is not in 1A", func(p *AuthenticationPolicy) { p.MfaMethods = StringArray{"passkey"} }, "mfa_methods"},
+		{"unknown method", func(p *AuthenticationPolicy) { p.MfaMethods = StringArray{"sms"} }, "mfa_methods"},
 		{"repeated method", func(p *AuthenticationPolicy) { p.MfaMethods = StringArray{SignInMfaTOTP, SignInMfaTOTP} }, "mfa_methods"},
 		{"MFA without a fallback", func(p *AuthenticationPolicy) { p.IfNoMethod = "" }, "if_no_method"},
 		{"unknown fallback", func(p *AuthenticationPolicy) { p.IfNoMethod = "ignore" }, "if_no_method"},

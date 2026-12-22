@@ -53,6 +53,16 @@ func MagicLinkSignInRecord() *model.SignInRecord {
 	return &model.SignInRecord{ProviderId: model.SignInProviderMagicLink, CredentialType: model.SignInCredentialMagicLink, MfaMethod: model.SignInMfaNone}
 }
 
+// PasskeySignInRecord counts the passkey as MFA too: signing in with one always
+// verifies the person as well as the device.
+func PasskeySignInRecord() *model.SignInRecord {
+	return &model.SignInRecord{ProviderId: model.SignInProviderPasskey, CredentialType: model.SignInCredentialPasskey, MfaMethod: model.SignInMfaPasskey}
+}
+
+func PluginSignInRecord() *model.SignInRecord {
+	return &model.SignInRecord{ProviderId: model.SignInProviderPlugin, CredentialType: model.SignInCredentialPlugin, MfaMethod: model.SignInMfaNone}
+}
+
 func CloudSignInRecord() *model.SignInRecord {
 	return &model.SignInRecord{ProviderId: model.SignInProviderCloud, CredentialType: model.SignInCredentialCloudToken, MfaMethod: model.SignInMfaNone}
 }

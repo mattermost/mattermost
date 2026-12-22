@@ -58,6 +58,7 @@ var signInProviderNames = map[string]string{
 	model.SignInProviderGoogle:    "Google",
 	model.SignInProviderOffice365: "Entra ID",
 	model.SignInProviderMagicLink: "magic link",
+	model.SignInProviderPasskey:   "passkey",
 }
 
 // signInPolicyProvider is the provider a policy reads for a sign-in, or

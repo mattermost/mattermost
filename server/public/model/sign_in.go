@@ -19,6 +19,7 @@ const (
 	SignInProviderGoogle    = "google"
 	SignInProviderOffice365 = "office365"
 	SignInProviderMagicLink = "magic_link"
+	SignInProviderPasskey   = "passkey"
 
 	// Paths that create a session without being a provider.
 	SignInProviderIntune      = "intune"
@@ -32,6 +33,7 @@ const (
 	SignInCredentialPassword     = "password"
 	SignInCredentialSSO          = "sso"
 	SignInCredentialMagicLink    = "magic_link"
+	SignInCredentialPasskey      = "passkey"
 	SignInCredentialDesktopToken = "desktop_token"
 	SignInCredentialIntune       = "intune"
 	SignInCredentialCloudToken   = "cloud_token"
@@ -44,6 +46,7 @@ const (
 	SignInMfaNone     = "none"
 	SignInMfaTOTP     = "totp"
 	SignInMfaProvider = "provider"
+	SignInMfaPasskey  = "passkey"
 )
 
 // Outcomes of the OpenID Connect ID token check at sign-in. Empty for a
@@ -77,7 +80,7 @@ var SessionSignInRuleAttributes = []string{
 
 // SessionSignInMfaMethods are the MFA methods a session can have proven, from
 // the weakest a rule could ask for.
-var SessionSignInMfaMethods = []string{SignInMfaTOTP, SignInMfaProvider}
+var SessionSignInMfaMethods = []string{SignInMfaTOTP, SignInMfaProvider, SignInMfaPasskey}
 
 func IsSessionSignInAttribute(name string) bool {
 	return name == SessionSignInAttributeSignedInAt || slices.Contains(SessionSignInRuleAttributes, name)

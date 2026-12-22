@@ -16,7 +16,9 @@ import (
 
 // setupCopiedSettingsAPI starts a server with the MultiAuthPolicy flag on, so
 // its start copies the MFA and Session Lengths settings into the database.
-func setupCopiedSettingsAPI(t *testing.T) *TestHelper {
+// turnOnMultiAuthPolicy makes the server the test sets up next start with
+// authentication policies on and only the built-in ones.
+func turnOnMultiAuthPolicy(t *testing.T) {
 	t.Helper()
 	clearTables := func() {
 		for _, table := range []string{"SettingsCopyRecords", "AuthenticationPolicies", "SessionPolicies"} {
@@ -27,9 +29,14 @@ func setupCopiedSettingsAPI(t *testing.T) *TestHelper {
 		require.NoError(t, err)
 	}
 	clearTables()
-	t.Setenv("MM_FEATUREFLAGS_MULTIAUTHPOLICY", "true")
-	th := Setup(t).InitBasic(t)
 	t.Cleanup(clearTables)
+	t.Setenv("MM_FEATUREFLAGS_MULTIAUTHPOLICY", "true")
+}
+
+func setupCopiedSettingsAPI(t *testing.T) *TestHelper {
+	t.Helper()
+	turnOnMultiAuthPolicy(t)
+	th := Setup(t).InitBasic(t)
 	require.True(t, th.App.Srv().Platform().MultiAuthPolicyEnabled())
 	return th
 }

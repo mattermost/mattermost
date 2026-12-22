@@ -13,11 +13,13 @@ const providerLabels = defineMessages({
     google: {id: 'admin.auth_policies.provider.google', defaultMessage: 'Google'},
     office365: {id: 'admin.auth_policies.provider.office365', defaultMessage: 'Office 365'},
     magic_link: {id: 'admin.auth_policies.provider.magic_link', defaultMessage: 'Guest magic link'},
+    passkey: {id: 'admin.auth_policies.provider.passkey', defaultMessage: 'Passkey'},
 });
 
 const mfaLabels = defineMessages({
     totp: {id: 'admin.auth_policies.mfa_method.totp', defaultMessage: 'Authenticator app'},
     provider: {id: 'admin.auth_policies.mfa_method.provider', defaultMessage: 'MFA at the sign-in provider'},
+    passkey: {id: 'admin.auth_policies.mfa_method.passkey', defaultMessage: 'Signing in with a passkey'},
     none: {id: 'admin.auth_policies.mfa_method.none', defaultMessage: 'None'},
 });
 

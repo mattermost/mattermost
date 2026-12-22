@@ -57,11 +57,12 @@ var ErrAuthenticationPolicyTier = errors.New("authentication policy needs an Ent
 var AuthenticationPolicyProviderIds = []string{
 	SignInProviderEmail, SignInProviderLdap, SignInProviderSaml, SignInProviderOpenId,
 	SignInProviderGitLab, SignInProviderGoogle, SignInProviderOffice365, SignInProviderMagicLink,
+	SignInProviderPasskey,
 }
 
-// AuthenticationPolicyMfaMethods are the MFA methods a policy can count in
-// Release 1A. Passkeys arrive with Release 1B.
-var AuthenticationPolicyMfaMethods = []string{SignInMfaTOTP, SignInMfaProvider}
+// AuthenticationPolicyMfaMethods are the MFA methods a policy can count. A
+// passkey counts only on a sign-in with one, never as a second step.
+var AuthenticationPolicyMfaMethods = []string{SignInMfaTOTP, SignInMfaProvider, SignInMfaPasskey}
 
 // AuthenticationPolicyCondition is an extra condition of a policy: an
 // expression on the sign-in, such as its network address or client, and what
