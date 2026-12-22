@@ -1454,7 +1454,9 @@ func (a *App) SearchFilesInTeamForUser(rctx request.CTX, terms string, userId st
 
 	// If the processed search params are empty, return empty search results.
 	if len(finalParamsList) == 0 {
-		return model.NewFileInfoList(), true, nil
+		emptyList := model.NewFileInfoList()
+		emptyList.HasNext = model.NewPointer(false)
+		return emptyList, true, nil
 	}
 
 	fileInfoSearchResults, allFilesHaveMembership, err := a.searchFilesInTeamForUserPage(rctx, finalParamsList, userId, teamId, page, perPage)

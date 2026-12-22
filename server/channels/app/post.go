@@ -2699,7 +2699,9 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 
 	// If the processed search params are empty, return empty search results.
 	if len(finalParamsList) == 0 {
-		return model.MakePostSearchResults(model.NewPostList(), nil), true, nil
+		emptyList := model.NewPostList()
+		emptyList.HasNext = model.NewPointer(false)
+		return model.MakePostSearchResults(emptyList, nil), true, nil
 	}
 
 	postSearchResults, allPostHaveMembership, err := a.searchPostsForUserPage(rctx, finalParamsList, userID, teamID, page, perPage)
