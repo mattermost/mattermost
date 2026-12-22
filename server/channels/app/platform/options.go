@@ -114,6 +114,14 @@ func ConfigStore(configStore *config.Store) Option {
 	}
 }
 
+// ProcessRole sets the role that traces report for this process, such as tracing.RoleApp.
+func ProcessRole(role string) Option {
+	return func(ps *PlatformService) error {
+		ps.processRole = role
+		return nil
+	}
+}
+
 func StartMetrics() Option {
 	return func(ps *PlatformService) error {
 		ps.startMetrics = true

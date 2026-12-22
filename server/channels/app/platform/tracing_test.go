@@ -6,6 +6,7 @@ package platform
 import (
 	"context"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/config"
+	"github.com/mattermost/mattermost/server/v8/platform/services/tracing"
 )
 
 const unlicensedTracingLog = "Tracing is enabled but stays off"
@@ -89,7 +91,7 @@ func setBuild(t *testing.T, number, enterpriseReady string) {
 }
 
 func recordTestSpan(ps *PlatformService) {
-	_, span := ps.Tracer().Start(context.Background(), "test")
+	_, span := ps.Tracing().StartSampledTrace(context.Background(), tracing.Site{}, "test")
 	span.End()
 }
 
@@ -158,6 +160,35 @@ func TestTracingLicense(t *testing.T) {
 		_ = ps.ShutdownTracing()
 		requireContacted(t, contacted)
 	})
+}
+
+func TestTracingLiveSettings(t *testing.T) {
+	setBuild(t, "dev", "false")
+	ps, _, _ := newTracingService(t, func(cfg *model.Config) {
+		*cfg.TracingSettings.SamplingRatio = 0
+	}, StartMetrics())
+
+	header := http.Header{"Traceparent": {"00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"}}
+	sampled := func() (newTrace, incoming bool) {
+		_, span := ps.Tracing().StartSpan(context.Background(), tracing.Site{}, "test")
+		defer span.End()
+		_, request := ps.Tracing().StartRequestSpan(context.Background(), tracing.Site{}, "test", header)
+		defer request.End()
+		return span.Sampled(), request.Sampled()
+	}
+
+	newTrace, incoming := sampled()
+	assert.False(t, newTrace)
+	assert.False(t, incoming)
+
+	ps.UpdateConfig(func(cfg *model.Config) { *cfg.TracingSettings.TrustIncomingTraceContext = true })
+	newTrace, incoming = sampled()
+	assert.False(t, newTrace)
+	assert.True(t, incoming)
+
+	ps.UpdateConfig(func(cfg *model.Config) { *cfg.TracingSettings.SamplingRatio = 1 })
+	newTrace, _ = sampled()
+	assert.True(t, newTrace)
 }
 
 func TestTracingOff(t *testing.T) {

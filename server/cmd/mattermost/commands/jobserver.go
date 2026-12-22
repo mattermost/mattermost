@@ -21,6 +21,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/config"
+	"github.com/mattermost/mattermost/server/v8/platform/services/tracing"
 )
 
 var JobserverCmd = &cobra.Command{
@@ -44,7 +45,7 @@ func jobserverCmdF(command *cobra.Command, args []string) error {
 	healthAddress, _ := command.Flags().GetString("health-address")
 
 	// Initialize
-	a, err := initDBCommandContext(getConfigDSN(command, config.GetEnvironment()), false, app.StartMetrics)
+	a, err := initDBCommandContext(getConfigDSN(command, config.GetEnvironment()), false, app.StartMetrics, app.ProcessRole(tracing.RoleJobServer))
 	if err != nil {
 		return err
 	}

@@ -270,7 +270,7 @@ func mergeConfigUpdate(c *Context, where string, appCfg, cfg *model.Config) (*mo
 
 	c.App.HandleMessageExportConfig(cfg, appCfg)
 
-	if appErr := cfg.IsValid(); appErr != nil {
+	if appErr := validateUnmaskedConfig(appCfg, cfg); appErr != nil {
 		return nil, appErr
 	}
 
@@ -405,7 +405,7 @@ func patchConfig(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	appErr := updatedCfg.IsValid()
+	appErr := validateUnmaskedConfig(appCfg, updatedCfg)
 	if appErr != nil {
 		c.Err = appErr
 		return
@@ -737,4 +737,12 @@ func makeFilterConfigByPermission(accessType filterType) func(c *Context, struct
 		// with manage_system, default to allow, otherwise default not-allow
 		return c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem)
 	}
+}
+
+// validateUnmaskedConfig validates cfg with its masked secrets restored from appCfg. It works on a
+// copy, so cfg keeps its masks and shares nothing with the running configuration.
+func validateUnmaskedConfig(appCfg, cfg *model.Config) *model.AppError {
+	unmasked := cfg.Clone()
+	config.Desanitize(appCfg, unmasked)
+	return unmasked.IsValid()
 }

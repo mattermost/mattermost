@@ -124,7 +124,7 @@ func Desanitize(actual, target *model.Config) {
 		target.CacheSettings.RedisPassword = actual.CacheSettings.RedisPassword
 	}
 
-	if target.TracingSettings.OTLPHeaders != nil && *target.TracingSettings.OTLPHeaders == model.FakeSetting {
+	if target.TracingSettings.OTLPHeaders != nil && *target.TracingSettings.OTLPHeaders == model.FakeSetting && actual.TracingSettings.OTLPHeaders != nil {
 		target.TracingSettings.OTLPHeaders = actual.TracingSettings.OTLPHeaders
 	}
 

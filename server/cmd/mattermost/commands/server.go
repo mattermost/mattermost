@@ -22,6 +22,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/web"
 	"github.com/mattermost/mattermost/server/v8/channels/wsapi"
 	"github.com/mattermost/mattermost/server/v8/config"
+	"github.com/mattermost/mattermost/server/v8/platform/services/tracing"
 )
 
 var serverCmd = &cobra.Command{
@@ -69,6 +70,7 @@ func runServer(configStore *config.Store, interruptChan chan os.Signal) error {
 	options := []app.Option{
 		// The option order is important as app.Config option reads app.StartMetrics option.
 		app.StartMetrics,
+		app.ProcessRole(tracing.RoleApp),
 		app.ConfigStore(configStore),
 		app.RunEssentialJobs,
 		app.JoinCluster,

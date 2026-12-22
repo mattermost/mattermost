@@ -19,16 +19,35 @@ import (
 
 const exportErrorLogInterval = time.Minute
 
+// exportStatus counts the spans that were sent, and those that were lost to export errors.
+type exportStatus struct {
+	exported  int
+	failed    int
+	lastError codes.Code
+}
+
 // loggingExporter logs export errors to the server log instead of the global OpenTelemetry error
-// handler, and stops exports when abortCtx is done.
+// handler, keeps count of the results, and stops exports when abortCtx is done.
 type loggingExporter struct {
 	sdktrace.SpanExporter
 	abortCtx context.Context
 	logger   mlog.LoggerIFace
+	// firstResult is closed when status holds the result of the first batch.
+	firstResult chan struct{}
 
 	mut        sync.Mutex
+	status     exportStatus
 	lastLogged time.Time
 	suppressed int
+}
+
+func newLoggingExporter(abortCtx context.Context, exporter sdktrace.SpanExporter, logger mlog.LoggerIFace) *loggingExporter {
+	return &loggingExporter{
+		SpanExporter: exporter,
+		abortCtx:     abortCtx,
+		logger:       logger,
+		firstResult:  make(chan struct{}),
+	}
 }
 
 func (e *loggingExporter) ExportSpans(ctx context.Context, spans []sdktrace.ReadOnlySpan) error {
@@ -38,31 +57,40 @@ func (e *loggingExporter) ExportSpans(ctx context.Context, spans []sdktrace.Read
 	defer stop()
 
 	// After an abort, the flush has already reported the lost spans.
-	if err := e.SpanExporter.ExportSpans(ctx, spans); err != nil && e.abortCtx.Err() == nil {
-		e.logError(err, len(spans))
+	err := e.SpanExporter.ExportSpans(ctx, spans)
+	if e.abortCtx.Err() == nil {
+		e.record(err, len(spans))
 	}
 	return nil
 }
 
-func (e *loggingExporter) logError(err error, spanCount int) {
+func (e *loggingExporter) currentStatus() exportStatus {
 	e.mut.Lock()
 	defer e.mut.Unlock()
+	return e.status
+}
+
+func (e *loggingExporter) record(err error, spanCount int) {
+	e.mut.Lock()
+	defer e.mut.Unlock()
+
+	if e.status.exported+e.status.failed == 0 {
+		defer close(e.firstResult)
+	}
+	if err == nil {
+		e.status.exported += spanCount
+		return
+	}
+
+	st := grpcStatus(err)
+	e.status.failed += spanCount
+	e.status.lastError = st.Code()
 
 	if !e.lastLogged.IsZero() && time.Since(e.lastLogged) < exportErrorLogInterval {
 		e.suppressed++
 		return
 	}
 
-	// Look up the gRPC error itself, because status.Convert adds the text of the errors around it.
-	st := status.New(codes.Unknown, "")
-	if grpcErr, ok := errors.AsType[interface {
-		error
-		GRPCStatus() *status.Status
-	}](err); ok {
-		st = grpcErr.GRPCStatus()
-	} else if errors.Is(err, context.DeadlineExceeded) {
-		st = status.New(codes.DeadlineExceeded, "")
-	}
 	fields := []mlog.Field{
 		mlog.String("code", st.Code().String()),
 		mlog.Int("span_count", spanCount),
@@ -77,4 +105,19 @@ func (e *loggingExporter) logError(err error, spanCount int) {
 
 	e.lastLogged = time.Now()
 	e.suppressed = 0
+}
+
+// grpcStatus looks up the gRPC error itself, because status.Convert adds the text of the errors
+// around it.
+func grpcStatus(err error) *status.Status {
+	if grpcErr, ok := errors.AsType[interface {
+		error
+		GRPCStatus() *status.Status
+	}](err); ok {
+		return grpcErr.GRPCStatus()
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return status.New(codes.DeadlineExceeded, "")
+	}
+	return status.New(codes.Unknown, "")
 }

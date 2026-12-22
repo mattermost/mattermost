@@ -2318,6 +2318,49 @@ func TestPatchConfig(t *testing.T) {
 	})
 }
 
+func TestSaveConfigWithMaskedTracingHeaders(t *testing.T) {
+	const headers = "authorization=Bearer%20secret"
+	th := SetupConfig(t, func(cfg *model.Config) {
+		*cfg.TracingSettings.Enable = true
+		*cfg.TracingSettings.OTLPEndpoint = "127.0.0.1:1"
+		*cfg.TracingSettings.OTLPHeaders = headers
+	})
+
+	save := map[string]func(*model.Client4, *model.Config) (*model.Config, *model.Response, error){
+		"update": func(client *model.Client4, cfg *model.Config) (*model.Config, *model.Response, error) {
+			return client.UpdateConfig(context.Background(), cfg)
+		},
+		"patch": func(client *model.Client4, cfg *model.Config) (*model.Config, *model.Response, error) {
+			return client.PatchConfig(context.Background(), cfg)
+		},
+	}
+	for clientName, client := range map[string]*model.Client4{"http": th.SystemAdminClient, "local": th.LocalClient} {
+		for name, save := range save {
+			t.Run(clientName+" "+name, func(t *testing.T) {
+				// Local mode doesn't mask what it returns, but every save response is masked.
+				cfg, _, err := th.SystemAdminClient.GetConfig(context.Background())
+				require.NoError(t, err)
+				require.Equal(t, model.FakeSetting, *cfg.TracingSettings.OTLPHeaders)
+
+				siteName := model.NewId()
+				cfg.TeamSettings.SiteName = &siteName
+				saved, resp, err := save(client, cfg)
+				require.NoError(t, err)
+				CheckOKStatus(t, resp)
+				require.Equal(t, model.FakeSetting, *saved.TracingSettings.OTLPHeaders)
+				require.Equal(t, siteName, *th.App.Config().TeamSettings.SiteName)
+				require.Equal(t, headers, *th.App.Config().TracingSettings.OTLPHeaders)
+
+				cfg.TracingSettings.OTLPHeaders = new("not a header")
+				_, resp, err = save(client, cfg)
+				require.Error(t, err)
+				CheckBadRequestStatus(t, resp)
+				require.Equal(t, headers, *th.App.Config().TracingSettings.OTLPHeaders)
+			})
+		}
+	}
+}
+
 func TestConfigNilPluginStateEntry(t *testing.T) {
 	const installedPluginID = "testplugin"
 	const arbitraryPluginID = "com.example.someplugin"

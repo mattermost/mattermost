@@ -8,8 +8,6 @@ import (
 	"os"
 	"time"
 
-	"go.opentelemetry.io/otel/trace"
-
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/platform/services/tracing"
@@ -22,10 +20,10 @@ func isMetricsLicensed(license *model.License) bool {
 	return (license != nil && *license.Features.Metrics) || model.BuildNumber == "dev"
 }
 
-// Tracer returns the server's tracer, or one that does nothing while tracing is off. Don't keep the
-// result, since tracing can start or stop when the license changes.
-func (ps *PlatformService) Tracer() trace.Tracer {
-	return ps.tracing.Tracer()
+// Tracing returns the service that creates spans. It is never nil, and does nothing while tracing
+// is off.
+func (ps *PlatformService) Tracing() *tracing.Service {
+	return ps.tracing
 }
 
 // initTracing starts tracing if it is enabled and licensed, and follows later license changes.
@@ -38,6 +36,8 @@ func (ps *PlatformService) initTracing() {
 	}
 	ps.tracing = tracing.New(settings, tracing.Identity{
 		Version:   model.CurrentVersion,
+		BuildHash: model.BuildHash,
+		Role:      ps.processRole,
 		Hostname:  hostname,
 		ClusterID: ps.GetClusterId(),
 	}, ps.logger)
@@ -52,6 +52,9 @@ func (ps *PlatformService) initTracing() {
 	}
 	ps.updateTracing()
 
+	ps.AddConfigListener(func(_, newConfig *model.Config) {
+		ps.tracing.UpdateSettings(newConfig.TracingSettings)
+	})
 	ps.AddLicenseListener(func(_, _ *model.License) {
 		ps.updateTracing()
 	})

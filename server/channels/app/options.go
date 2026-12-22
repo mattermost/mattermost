@@ -99,6 +99,14 @@ func StartMetrics(s *Server) error {
 	return nil
 }
 
+// ProcessRole sets the role that traces report for this process, such as tracing.RoleApp.
+func ProcessRole(role string) Option {
+	return func(s *Server) error {
+		s.platformOptions = append(s.platformOptions, platform.ProcessRole(role))
+		return nil
+	}
+}
+
 func WithLicense(license *model.License) Option {
 	return func(s *Server) error {
 		s.platformOptions = append(s.platformOptions, func(p *platform.PlatformService) error {

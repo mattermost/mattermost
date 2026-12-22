@@ -76,6 +76,7 @@ type PlatformService struct {
 	logger *mlog.Logger
 
 	startMetrics bool
+	processRole  string
 	metrics      *platformMetrics
 	metricsIFace einterfaces.MetricsInterface
 

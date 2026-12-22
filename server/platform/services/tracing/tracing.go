@@ -9,6 +9,7 @@ package tracing
 import (
 	"cmp"
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"sync"
@@ -21,8 +22,9 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
 	"go.opentelemetry.io/otel/trace"
-	"go.opentelemetry.io/otel/trace/noop"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
+	_ "google.golang.org/grpc/encoding/gzip" // Registers the compressor.
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
@@ -33,14 +35,35 @@ const (
 
 	exportTimeout = 10 * time.Second
 	batchTimeout  = 5 * time.Second
+
+	buildHashKey   = attribute.Key("mattermost.build.hash")
+	processRoleKey = attribute.Key("mattermost.process.role")
 )
 
-var noopTracer = noop.NewTracerProvider().Tracer(tracerName)
+// Values for Identity.Role.
+const (
+	RoleApp       = "app"
+	RoleJobServer = "jobserver"
+)
+
+// spanLimits are the SDK's defaults, set explicitly so that OTEL_SPAN_* variables can't change them.
+var spanLimits = sdktrace.SpanLimits{
+	AttributeValueLengthLimit:   sdktrace.DefaultAttributeValueLengthLimit,
+	AttributeValueDepthLimit:    sdktrace.DefaultAttributeValueDepthLimit,
+	AttributeCountLimit:         sdktrace.DefaultAttributeCountLimit,
+	EventCountLimit:             sdktrace.DefaultEventCountLimit,
+	LinkCountLimit:              sdktrace.DefaultLinkCountLimit,
+	AttributePerEventCountLimit: sdktrace.DefaultAttributePerEventCountLimit,
+	AttributePerLinkCountLimit:  sdktrace.DefaultAttributePerLinkCountLimit,
+}
 
 // Identity describes the server process that spans come from.
 type Identity struct {
-	Version  string
-	Hostname string
+	Version   string
+	BuildHash string
+	Hostname  string
+	// Role is RoleApp or RoleJobServer, and empty for other commands.
+	Role string
 	// ClusterID identifies this process. It is empty without the cluster feature.
 	ClusterID string
 }
@@ -50,6 +73,9 @@ type Service struct {
 	settings model.TracingSettings
 	identity Identity
 	logger   mlog.LoggerIFace
+
+	sampler       sampler
+	trustIncoming atomic.Bool
 
 	newExporter func(context.Context) (sdktrace.SpanExporter, error)
 
@@ -64,12 +90,15 @@ type Service struct {
 // pipeline is one running provider and exporter.
 type pipeline struct {
 	provider *sdktrace.TracerProvider
+	exporter *loggingExporter
 	// abort cancels exports that are still running.
 	abort context.CancelFunc
+	// probed is closed once the outcome of the startup span is logged.
+	probed chan struct{}
 }
 
-// New creates a Service that is off. It keeps its own copy of settings, so later config changes
-// don't affect it.
+// New creates a Service that is off. It keeps its own copy of settings. Later config changes only
+// affect it through UpdateSettings.
 func New(settings model.TracingSettings, identity Identity, logger mlog.LoggerIFace) *Service {
 	s := &Service{
 		settings: settings,
@@ -77,16 +106,15 @@ func New(settings model.TracingSettings, identity Identity, logger mlog.LoggerIF
 		logger:   logger,
 	}
 	s.newExporter = s.newOTLPExporter
+	s.UpdateSettings(settings)
 	return s
 }
 
-// Tracer returns the current tracer, or one that does nothing while tracing is off. Don't keep the
-// result, since tracing can start or stop when the license changes.
-func (s *Service) Tracer() trace.Tracer {
-	if tracer := s.tracer.Load(); tracer != nil {
-		return *tracer
-	}
-	return noopTracer
+// UpdateSettings applies the settings that don't need a restart: SamplingRatio and
+// TrustIncomingTraceContext.
+func (s *Service) UpdateSettings(settings model.TracingSettings) {
+	s.sampler.setRatio(*settings.SamplingRatio)
+	s.trustIncoming.Store(*settings.TrustIncomingTraceContext)
 }
 
 // Enabled reports whether spans are being recorded and exported.
@@ -110,11 +138,17 @@ func (s *Service) Start() error {
 	}
 
 	abortCtx, abort := context.WithCancel(context.Background())
-	provider := sdktrace.NewTracerProvider(
+	p := &pipeline{
+		exporter: newLoggingExporter(abortCtx, otlpExporter, s.logger),
+		abort:    abort,
+		probed:   make(chan struct{}),
+	}
+	p.provider = sdktrace.NewTracerProvider(
 		sdktrace.WithResource(s.resource()),
-		sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.TraceIDRatioBased(*s.settings.SamplingRatio))),
+		sdktrace.WithSampler(&s.sampler),
+		sdktrace.WithRawSpanLimits(spanLimits),
 		sdktrace.WithBatcher(
-			&loggingExporter{SpanExporter: otlpExporter, abortCtx: abortCtx, logger: s.logger},
+			p.exporter,
 			// Set explicitly so that OTEL_BSP_* variables can't change them.
 			sdktrace.WithMaxQueueSize(sdktrace.DefaultMaxQueueSize),
 			sdktrace.WithMaxExportBatchSize(sdktrace.DefaultMaxExportBatchSize),
@@ -123,15 +157,37 @@ func (s *Service) Start() error {
 		),
 	)
 
-	s.pipeline = &pipeline{provider: provider, abort: abort}
-	tracer := provider.Tracer(tracerName)
+	s.pipeline = p
+	tracer := p.provider.Tracer(tracerName)
 	s.tracer.Store(&tracer)
 
 	s.logger.Info("Tracing is started",
 		mlog.String("endpoint", *s.settings.OTLPEndpoint),
-		mlog.Float("sampling_ratio", *s.settings.SamplingRatio),
 	)
+
+	_, span := s.StartSampledTrace(context.Background(), siteStartup, "tracing.startup")
+	span.End()
+	go s.reportStartupSpan(abortCtx, p)
 	return nil
+}
+
+// reportStartupSpan logs whether the collector took the first batch, which holds the startup span, so
+// that an admin knows if the settings work.
+func (s *Service) reportStartupSpan(abortCtx context.Context, p *pipeline) {
+	defer close(p.probed)
+
+	select {
+	case <-p.exporter.firstResult:
+	case <-abortCtx.Done():
+		return
+	}
+
+	if status := p.exporter.currentStatus(); status.exported > 0 {
+		s.logger.Info("The trace collector accepted the startup span")
+	} else {
+		s.logger.Warn("The trace collector didn't accept the startup span. Check the tracing settings and the collector.",
+			mlog.String("code", status.lastError.String()))
+	}
 }
 
 // Stop turns tracing off at once. The returned function sends the remaining spans until its context
@@ -166,7 +222,10 @@ func (s *Service) detach() (flush func(context.Context) error) {
 
 func (p *pipeline) shutdown(ctx context.Context) error {
 	// The provider returns when ctx is done but leaves its export running, so cancel that too.
-	defer p.abort()
+	defer func() {
+		p.abort()
+		<-p.probed
+	}()
 
 	err := p.provider.Shutdown(ctx)
 	if ctx.Err() != nil {
@@ -175,16 +234,21 @@ func (p *pipeline) shutdown(ctx context.Context) error {
 	return err
 }
 
+// resource describes this process. The SDK adds OTEL_RESOURCE_ATTRIBUTES, and these attributes win.
 func (s *Service) resource() *resource.Resource {
 	attributes := []attribute.KeyValue{
 		semconv.ServiceName(cmp.Or(*s.settings.ServiceName, model.TracingSettingsDefaultServiceName)),
 		semconv.ServiceVersion(s.identity.Version),
 	}
-	if s.identity.Hostname != "" {
-		attributes = append(attributes, semconv.HostName(s.identity.Hostname))
-	}
-	if s.identity.ClusterID != "" {
-		attributes = append(attributes, semconv.ServiceInstanceID(s.identity.ClusterID))
+	for _, optional := range []attribute.KeyValue{
+		buildHashKey.String(s.identity.BuildHash),
+		processRoleKey.String(s.identity.Role),
+		semconv.HostName(s.identity.Hostname),
+		semconv.ServiceInstanceID(s.identity.ClusterID),
+	} {
+		if optional.Value.AsString() != "" {
+			attributes = append(attributes, optional)
+		}
 	}
 	return resource.NewWithAttributes(semconv.SchemaURL, attributes...)
 }
@@ -197,15 +261,17 @@ func (s *Service) newOTLPExporter(ctx context.Context) (sdktrace.SpanExporter, e
 		return nil, err
 	}
 
-	options := []otlptracegrpc.Option{
-		// The https scheme turns TLS on even if OTEL_EXPORTER_OTLP_INSECURE is set.
-		otlptracegrpc.WithEndpointURL("https://" + *s.settings.OTLPEndpoint),
-		otlptracegrpc.WithHeaders(headers),
-		otlptracegrpc.WithTimeout(exportTimeout),
-	}
+	// Trusts the system's certificate authorities, like the server's other outgoing connections.
+	transport := credentials.NewTLS(&tls.Config{MinVersion: tls.VersionTLS12})
 	if *s.settings.Insecure {
-		// WithInsecure would lose to OTEL_EXPORTER_OTLP_CERTIFICATE.
-		options = append(options, otlptracegrpc.WithTLSCredentials(insecure.NewCredentials()))
+		transport = insecure.NewCredentials()
 	}
-	return otlptracegrpc.New(ctx, options...)
+	return otlptracegrpc.New(ctx,
+		// The scheme turns TLS on even if OTEL_EXPORTER_OTLP_INSECURE is set.
+		otlptracegrpc.WithEndpointURL("https://"+*s.settings.OTLPEndpoint),
+		otlptracegrpc.WithTLSCredentials(transport),
+		otlptracegrpc.WithHeaders(headers),
+		otlptracegrpc.WithCompressor("gzip"),
+		otlptracegrpc.WithTimeout(exportTimeout),
+	)
 }

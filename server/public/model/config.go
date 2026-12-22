@@ -1393,7 +1393,8 @@ func (s *MetricsSettings) isValid() *AppError {
 
 const TracingSettingsDefaultServiceName = "mattermost"
 
-// TracingSettings configures OpenTelemetry trace export. Changes need a restart.
+// TracingSettings configures OpenTelemetry trace export. Changes need a restart, except to
+// SamplingRatio and TrustIncomingTraceContext.
 type TracingSettings struct {
 	Enable *bool `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
 	// OTLPEndpoint is the host:port of an OTLP gRPC collector.

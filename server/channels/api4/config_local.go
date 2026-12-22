@@ -69,7 +69,7 @@ func localUpdateConfig(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	c.App.HandleMessageExportConfig(cfg, appCfg)
 
-	appErr := cfg.IsValid()
+	appErr := validateUnmaskedConfig(appCfg, cfg)
 	if appErr != nil {
 		c.Err = appErr
 		return
@@ -137,7 +137,7 @@ func localPatchConfig(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	appErr := updatedCfg.IsValid()
+	appErr := validateUnmaskedConfig(appCfg, updatedCfg)
 	if appErr != nil {
 		c.Err = appErr
 		return
