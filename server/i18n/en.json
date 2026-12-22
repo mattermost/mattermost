@@ -11969,6 +11969,11 @@
     "description": "API error when deleting a property field that other linked fields still depend on; the user must unlink or delete the dependents first."
   },
   {
+    "id": "app.property_field.delete.in_use_by_policy.app_error",
+    "translation": "Cannot delete this attribute while the authentication policy \"{{.PolicyName}}\" uses it. Remove it from the policy first.",
+    "description": "API error when deleting a user attribute that an authentication policy's who condition reads by name; deleting it would silently stop the policy applying. PolicyName is the name of the authentication policy that uses the attribute."
+  },
+  {
     "id": "app.property_field.delete.mask_holdings.app_error",
     "translation": "Cannot delete this field because a masked template reads each person's holdings from it. Change or remove the template's masking first.",
     "description": "API error when deleting a property field that a masked template names as the field holding each person's own values ('holdings'); masking shows a reader only the values that overlap their own."
@@ -12342,6 +12347,11 @@
     "id": "app.property_field.update.graph_type_change.app_error",
     "translation": "Cannot convert a property field to or from the graph type. Create a field of the type you need instead.",
     "description": "API error when an admin tries to change an existing property field's type to or from 'graph' (hierarchical options). 'graph' is the internal field type name."
+  },
+  {
+    "id": "app.property_field.update.in_use_by_policy.app_error",
+    "translation": "Cannot change this attribute while the authentication policy \"{{.PolicyName}}\" uses it. Remove it from the policy first.",
+    "description": "API error when renaming a user attribute, or making it one people can set themselves, while an authentication policy's who condition reads it by name; either change would silently stop the policy applying or let people choose whether it applies. PolicyName is the name of the authentication policy that uses the attribute."
   },
   {
     "id": "app.property_field.update.legacy_attrs_lossy.app_error",
