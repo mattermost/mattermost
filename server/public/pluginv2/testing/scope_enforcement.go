@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/mattermost/mattermost/server/public/pluginv2/contract"
 	pb "github.com/mattermost/mattermost/server/public/pluginv2/proto/v2"
 )
 
@@ -29,7 +30,7 @@ func requiredScopeForMethod(fullMethod string) string {
 			return
 		}
 		methods := svc.Methods()
-		for i := 0; i < methods.Len(); i++ {
+		for i := range methods.Len() {
 			m := methods.Get(i)
 			if v, ok := proto.GetExtension(m.Options(), pb.E_RequiredScope).(string); ok && v != "" {
 				rpcScopeMap[string(m.Name())] = v
@@ -45,6 +46,7 @@ func requiredScopeForMethod(fullMethod string) string {
 
 // SetDeclaredScopes enables scope enforcement on FakeGateway so any CoreGatewayService RPC
 // whose proto required_scope is absent from scopes is rejected with codes.PermissionDenied.
+// The KV RPCs need no declared scope.
 func (fg *FakeGateway) SetDeclaredScopes(scopes []string) {
 	fg.mu.Lock()
 	defer fg.mu.Unlock()
@@ -64,7 +66,7 @@ func (fg *FakeGateway) checkDeclaredScope(fullMethod string) error {
 		return nil
 	}
 	reqScope := requiredScopeForMethod(fullMethod)
-	if reqScope == "" {
+	if reqScope == "" || reqScope == contract.ScopeKVOwn {
 		return nil
 	}
 	if _, ok := declared[reqScope]; !ok {

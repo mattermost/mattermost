@@ -660,12 +660,12 @@ func (s *Server) dispatchTypedRaw(ctx context.Context, method string, payload []
 	}
 }
 
-// callUnlocked releases the read lock held by dispatchTypedRaw while the hook runs.
+// callUnlocked releases the read lock held by dispatchTypedRaw while the hook runs, and takes
+// it again even if the hook panics.
 func callUnlocked[T any](s *Server, call func() (T, error)) (T, error) {
 	s.hooksMu.RUnlock()
-	v, err := call()
-	s.hooksMu.RLock()
-	return v, err
+	defer s.hooksMu.RLock()
+	return call()
 }
 
 func decodeRawHook[Req any](payload []byte) (*Req, error) {

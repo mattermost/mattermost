@@ -5,7 +5,6 @@ package sdktest
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -101,7 +100,7 @@ func NewHarness(t testing.TB, plugin any, opts ...HarnessOption) *Harness {
 	}
 
 	if cfg.logger == nil {
-		cfg.logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+		cfg.logger = slog.New(slog.DiscardHandler)
 	}
 
 	gw := cfg.fakeGateway

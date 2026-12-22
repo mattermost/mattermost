@@ -16,6 +16,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/mattermost/mattermost/server/public/pluginv2/contract"
 )
 
 const (
@@ -136,7 +138,7 @@ type RunConfig struct {
 	GatewaySAN        string // Mode 4 Gateway server SAN (MM_CORE_GATEWAY_SAN / MM_PLUGIN_GATEWAY_SAN)
 	DBDSNFile         string // Optional 0600 Postgres DSN file (MM_PLUGIN_DB_DSN_FILE)
 	DBDriver          string // SQL driver name (MM_PLUGIN_DB_DRIVER, default "postgres")
-	DBIsolation       string // "isolated" | "shared" | "none" (MM_PLUGIN_DB_TIER / MM_PLUGIN_DB_ISOLATION)
+	DBIsolation       string // "isolated" | "shared" | "none" (MM_PLUGIN_DB_ISOLATION, or derived from MM_PLUGIN_DB_ACCESS)
 	DrainTimeout      time.Duration
 
 	// Optional overrides (useful for tests or custom dependency injection).
@@ -165,6 +167,11 @@ func RunConfigFromEnv() RunConfig {
 		}
 	}
 
+	var isolation string
+	if access := strings.TrimSpace(os.Getenv(contract.EnvDBAccess)); access != "" {
+		isolation = string(contract.IsolationForDatabaseAccess(access))
+	}
+
 	return RunConfig{
 		PluginID:          firstNonEmpty(os.Getenv("MM_PLUGIN_ID")),
 		Version:           firstNonEmpty(os.Getenv("MM_PLUGIN_VERSION")),
@@ -179,7 +186,7 @@ func RunConfigFromEnv() RunConfig {
 		GatewaySAN:        firstNonEmpty(os.Getenv("MM_CORE_GATEWAY_SAN"), os.Getenv("MM_PLUGIN_GATEWAY_SAN")),
 		DBDSNFile:         firstNonEmpty(os.Getenv("MM_PLUGIN_DB_DSN_FILE")),
 		DBDriver:          firstNonEmpty(os.Getenv("MM_PLUGIN_DB_DRIVER"), DefaultDBDriver),
-		DBIsolation:       firstNonEmpty(os.Getenv("MM_PLUGIN_DB_ISOLATION"), os.Getenv("MM_PLUGIN_DB_TIER"), DefaultDBIsolation),
+		DBIsolation:       firstNonEmpty(os.Getenv("MM_PLUGIN_DB_ISOLATION"), isolation, DefaultDBIsolation),
 		DrainTimeout:      drainTimeout,
 	}
 }

@@ -267,8 +267,7 @@ func hookErrorToStatus(err error) error {
 	if _, ok := status.FromError(err); ok {
 		return err
 	}
-	var badReq *badRequestError
-	if errors.As(err, &badReq) {
+	if _, ok := errors.AsType[*badRequestError](err); ok {
 		return status.Error(codes.InvalidArgument, err.Error())
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
