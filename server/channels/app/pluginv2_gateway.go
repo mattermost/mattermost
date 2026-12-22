@@ -28,6 +28,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	sdkcontract "github.com/mattermost/mattermost/server/public/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
@@ -161,7 +162,7 @@ func (s *registryConsentStore) Approve(rec gateway.ConsentRecord) error {
 		IsolationLevel: contract.IsolationNone,
 	}
 	if rec.LegacySharedDBOptIn {
-		mp.DatabaseTier = contract.DatabaseTierPrivileged
+		mp.DatabaseAccess = contract.DatabaseAccessAllTables
 		mp.IsolationLevel = contract.IsolationShared
 	}
 	return s.consent.RecordApproval(contract.ApprovalRecord{
@@ -171,7 +172,7 @@ func (s *registryConsentStore) Approve(rec gateway.ConsentRecord) error {
 		IsolationLevel:         mp.IsolationLevel,
 		ApprovedBy:             rec.ApprovedByUserID,
 		ApprovedAt:             rec.ApprovedAt,
-		PrivilegedAcknowledged: rec.LegacySharedDBOptIn,
+		PrivilegedAcknowledged: rec.LegacyFullApproved,
 	})
 }
 
@@ -184,7 +185,7 @@ func (s *registryConsentStore) Revoke(pluginID string) error {
 }
 
 func (s *registryConsentStore) Check(pluginID string, needsSharedDB bool) error {
-	if cachedErr, hit := s.cache.Get(pluginID, needsSharedDB); hit {
+	if hit, cachedErr := s.cache.Get(pluginID, needsSharedDB); hit {
 		return cachedErr
 	}
 	err := s.checkUncached(pluginID, needsSharedDB)
@@ -203,7 +204,7 @@ func (s *registryConsentStore) checkUncached(pluginID string, needsSharedDB bool
 	if s.consent != nil {
 		mp := manifestPermissionsFromRegistryEntry(entry)
 		if needsSharedDB {
-			mp.DatabaseTier = contract.DatabaseTierPrivileged
+			mp.DatabaseAccess = contract.DatabaseAccessAllTables
 			mp.IsolationLevel = contract.IsolationShared
 		}
 		if dec := s.consent.Evaluate(contract.SurfaceReplicaReg, mp); !dec.Allowed {
@@ -221,70 +222,64 @@ func ManifestPermissionsFromModel(manifest *model.Manifest) contract.ManifestPer
 	if manifest == nil {
 		return contract.ManifestPermissions{}
 	}
-	var scopes []string
-	var dbTier string
-	var privileged bool
-	if manifest.Permissions != nil {
-		for _, sc := range manifest.Permissions.APIScopes {
-			if trimmed := strings.TrimSpace(sc); trimmed != "" {
-				scopes = append(scopes, trimmed)
-			}
-		}
-		dbTier = strings.TrimSpace(manifest.Permissions.DatabaseTier)
-		privileged = manifest.Permissions.Privileged
+	mp := contract.ManifestPermissions{
+		PluginID:       manifest.Id,
+		StaticHooks:    trimmedNonEmpty(manifest.Hooks),
+		IsolationLevel: contract.IsolationNone,
+	}
+	if p := manifest.Permissions; p != nil {
+		mp.Scopes = trimmedNonEmpty(p.APIScopes)
+		mp.AllowedFilestorePrefixes = trimmedNonEmpty(p.AllowedFilestorePrefixes)
+		mp.DeclaredCommandTriggers = trimmedNonEmpty(p.DeclaredCommandTriggers)
+		mp.DatabaseAccess = strings.TrimSpace(p.DatabaseAccess)
+		mp.IsolationLevel = databaseIsolation(mp.DatabaseAccess, p.Privileged)
 	}
 	if manifest.IsV2() {
-		scopes = append(scopes, "lifecycle:register")
+		mp.Scopes = append(mp.Scopes, "lifecycle:register")
 	}
-	dbTier, iso := databaseTierAndIsolation(dbTier, privileged)
-	return contract.ManifestPermissions{
-		PluginID:       manifest.Id,
-		Scopes:         scopes,
-		DatabaseTier:   dbTier,
-		IsolationLevel: iso,
-	}
+	return mp
 }
 
-// databaseTierAndIsolation defaults an unset manifest database tier and derives the isolation level from it.
-func databaseTierAndIsolation(dbTier string, privileged bool) (string, contract.IsolationLevel) {
-	if dbTier == "" {
-		dbTier = "none"
-		if privileged {
-			dbTier = contract.DatabaseTierPrivileged
+func trimmedNonEmpty(in []string) []string {
+	var out []string
+	for _, s := range in {
+		if s = strings.TrimSpace(s); s != "" {
+			out = append(out, s)
 		}
 	}
-	switch strings.ToLower(dbTier) {
-	case contract.DatabaseTierPrivileged:
-		return dbTier, contract.IsolationShared
-	case "own_tables", "dedicated":
-		return dbTier, contract.IsolationIsolated
+	return out
+}
+
+// databaseIsolation derives the isolation level. A plugin that calls itself privileged is always
+// classified as Privileged, even if it asks for no database access.
+func databaseIsolation(databaseAccess string, privileged bool) contract.IsolationLevel {
+	if privileged {
+		return contract.IsolationShared
 	}
-	return dbTier, contract.IsolationNone
+	return sdkcontract.IsolationForDatabaseAccess(databaseAccess)
 }
 
 func manifestPermissionsFromRegistryEntry(entry *registry.PluginEntry) contract.ManifestPermissions {
 	if entry == nil {
 		return contract.ManifestPermissions{}
 	}
-	scopes := make([]string, 0, len(entry.Scopes)+1)
-	for _, sc := range entry.Scopes {
-		if trimmed := strings.TrimSpace(sc); trimmed != "" {
-			scopes = append(scopes, trimmed)
-		}
-	}
+	scopes := trimmedNonEmpty(entry.Scopes)
 	if entry.ProtocolVersion >= 2 || entry.Runtime == registry.RuntimeNative {
 		scopes = append(scopes, "lifecycle:register")
 	}
-	dbTier, iso := databaseTierAndIsolation("", entry.Privileged)
+	databaseAccess := strings.TrimSpace(entry.DatabaseAccess)
 	if entry.LegacySharedDBOptIn {
-		iso = contract.IsolationShared
+		databaseAccess = contract.DatabaseAccessAllTables
 	}
 	return contract.ManifestPermissions{
 		PluginID:       entry.PluginID,
 		Scopes:         scopes,
-		DatabaseTier:   dbTier,
-		IsolationLevel: iso,
+		DatabaseAccess: databaseAccess,
+		IsolationLevel: databaseIsolation(databaseAccess, entry.Privileged),
 		LegacyFull:     entry.Runtime == registry.RuntimeRunner,
+
+		StaticHooks:              trimmedNonEmpty(entry.Hooks),
+		AllowedFilestorePrefixes: trimmedNonEmpty(entry.AllowedFilestorePrefixes),
 	}
 }
 
@@ -566,6 +561,15 @@ func (s *Server) ensurePluginV2ServicesLocked() error {
 		cacheSvc = contract.NewLRUCacheService(0, 0, nil, nil)
 	}
 
+	consentEval.SetPrivilegedAllowed(func() bool {
+		return model.SafeDereference(s.platform.Config().PluginSettings.AllowPrivilegedPlugins)
+	})
+	s.platform.AddConfigListener(func(oldCfg, newCfg *model.Config) {
+		if model.SafeDereference(oldCfg.PluginSettings.AllowPrivilegedPlugins) != model.SafeDereference(newCfg.PluginSettings.AllowPrivilegedPlugins) {
+			s.InvalidatePluginV2ConsentCache("", false)
+		}
+	})
+
 	filterStore := filters.NewFilterStore(0)
 	scoped := contract.NewScopedGateway(authority, consentEval, cacheSvc, leases)
 	scoped.SetDurableKV(kv)
@@ -621,7 +625,7 @@ func (s *Server) registerGrantFromRegistryEntryLocked(entry *registry.PluginEntr
 		scopes["lifecycle:register"] = struct{}{}
 	}
 
-	prefixes := append([]string(nil), entry.AllowedFilestorePrefixes...)
+	prefixes := trimmedNonEmpty(entry.AllowedFilestorePrefixes)
 	if existing != nil && len(prefixes) == 0 {
 		prefixes = append([]string(nil), existing.AllowedFilestorePrefixes...)
 	}
@@ -638,6 +642,13 @@ func (s *Server) registerGrantFromRegistryEntryLocked(entry *registry.PluginEntr
 
 	mp := manifestPermissionsFromRegistryEntry(entry)
 	mp.Scopes = slices.Collect(maps.Keys(scopes))
+	mp.AllowedFilestorePrefixes = prefixes
+	if existing != nil {
+		mp.DeclaredCommandTriggers = existing.Manifest.DeclaredCommandTriggers
+		if len(mp.StaticHooks) == 0 {
+			mp.StaticHooks = existing.Manifest.StaticHooks
+		}
+	}
 	s.pluginV2ScopedGateway.RegisterGrant(contract.PluginGrant{
 		PluginID:                 entry.PluginID,
 		Scopes:                   scopes,
@@ -653,7 +664,7 @@ func (s *Server) registerGrantFromRegistryEntryLocked(entry *registry.PluginEntr
 			Tier:                   contract.ClassifyRiskTier(mp),
 			IsolationLevel:         mp.IsolationLevel,
 			ApprovedBy:             "registry",
-			PrivilegedAcknowledged: entry.PrivilegedApproved || entry.Privileged || entry.LegacySharedDBOptIn,
+			PrivilegedAcknowledged: entry.PrivilegedApproved,
 		})
 	}
 
@@ -662,14 +673,12 @@ func (s *Server) registerGrantFromRegistryEntryLocked(entry *registry.PluginEntr
 			if sf.IsEmpty() {
 				continue
 			}
-			if _, exists := s.pluginV2FilterStore.Entry(entry.PluginID, hookName); !exists {
-				s.pluginV2FilterStore.RegisterStatic(filters.HookFilterEntry{
-					PluginID:   entry.PluginID,
-					HookName:   hookName,
-					Privileged: entry.Privileged,
-					Static:     sf,
-				})
-			}
+			s.pluginV2FilterStore.RegisterStatic(filters.HookFilterEntry{
+				PluginID:   entry.PluginID,
+				HookName:   hookName,
+				Privileged: entry.Privileged,
+				Static:     sf,
+			})
 		}
 	}
 }
@@ -692,25 +701,15 @@ func (s *Server) SyncPluginV2GrantFromManifest(manifest *model.Manifest) {
 		s.pluginV2GatewayBackend.SetManifest(manifest)
 	}
 
+	mp := ManifestPermissionsFromModel(manifest)
 	scopes := make(map[string]struct{})
-	var prefixes []string
-	var qps int
-	var privileged bool
-	var dbTier string
-
-	if manifest.Permissions != nil {
-		for _, sc := range manifest.Permissions.APIScopes {
-			if trimmed := strings.TrimSpace(sc); trimmed != "" {
-				scopes[trimmed] = struct{}{}
-			}
-		}
-		prefixes = append(prefixes, manifest.Permissions.AllowedFilestorePrefixes...)
-		qps = manifest.Permissions.QPSLimit
-		privileged = manifest.Permissions.Privileged
-		dbTier = manifest.Permissions.DatabaseTier
+	for _, sc := range mp.Scopes {
+		scopes[sc] = struct{}{}
 	}
-	if manifest.IsV2() {
-		scopes["lifecycle:register"] = struct{}{}
+	prefixes := mp.AllowedFilestorePrefixes
+	var qps int
+	if manifest.Permissions != nil {
+		qps = manifest.Permissions.QPSLimit
 	}
 
 	declaredSecrets := contract.NewDeclaredSecretKeys(manifest.DeclaredSecretKeys()...)
@@ -724,7 +723,7 @@ func (s *Server) SyncPluginV2GrantFromManifest(manifest *model.Manifest) {
 				}
 			}
 			if len(prefixes) == 0 {
-				prefixes = append(prefixes, entry.AllowedFilestorePrefixes...)
+				prefixes = trimmedNonEmpty(entry.AllowedFilestorePrefixes)
 			}
 			if qps <= 0 {
 				qps = entry.QPSLimit
@@ -737,19 +736,16 @@ func (s *Server) SyncPluginV2GrantFromManifest(manifest *model.Manifest) {
 		}
 	}
 
-	dbTier, iso := databaseTierAndIsolation(dbTier, privileged)
+	// The grant's manifest carries what is enforced, so consent is checked against that.
+	mp.Scopes = slices.Collect(maps.Keys(scopes))
+	mp.AllowedFilestorePrefixes = prefixes
 	s.pluginV2ScopedGateway.RegisterGrant(contract.PluginGrant{
 		PluginID:                 manifest.Id,
 		Scopes:                   scopes,
 		QPSLimit:                 qps,
 		DeclaredSecretKeys:       declaredSecrets,
 		AllowedFilestorePrefixes: prefixes,
-		Manifest: contract.ManifestPermissions{
-			PluginID:       manifest.Id,
-			Scopes:         slices.Collect(maps.Keys(scopes)),
-			DatabaseTier:   dbTier,
-			IsolationLevel: iso,
-		},
+		Manifest:                 mp,
 	})
 }
 
@@ -1831,10 +1827,10 @@ const clusterEventPluginV2ReplicaEvent = model.ClusterEvent("plugin_v2_replica_e
 
 // HandlePluginV2ReplicaEvent processes a replicated Plugin v2 event delivered from a
 // peer Core node (via ClusterMessage or an injected replica broadcaster).
-func (s *Server) HandlePluginV2ReplicaEvent(_ string, topic string, payload []byte) error {
+func (s *Server) HandlePluginV2ReplicaEvent(pluginID, topic string, payload []byte) error {
 	if topic == filters.TopicFilterSync {
 		if fs := s.PluginV2FilterStore(); fs != nil {
-			_, err := filters.HandleReplicaFilterSync(fs, topic, payload)
+			_, err := filters.HandleReplicaFilterSync(fs, pluginID, topic, payload)
 			return err
 		}
 	}
@@ -1992,6 +1988,7 @@ func (b *PluginV2GatewayBackend) UpdateHookFilter(ctx context.Context, pluginID 
 		req.ExpectedRevision,
 		req.ChannelIDs,
 		filters.FailPolicy(req.FailPolicy),
+		nil,
 		nil,
 	)
 	if err != nil {
