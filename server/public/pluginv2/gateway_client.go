@@ -319,6 +319,10 @@ type UpdateHookFilterRequest struct {
 	HookName         string   `json:"hook_name"`
 	ExpectedRevision int64    `json:"expected_revision"`
 	ChannelIDs       []string `json:"channel_ids,omitempty"`
+	TeamIDs          []string `json:"team_ids,omitempty"`
+	ChannelTypes     []string `json:"channel_types,omitempty"`
+	PostTypes        []string `json:"post_types,omitempty"`
+	MessageContains  []string `json:"message_contains,omitempty"`
 	FailPolicy       string   `json:"fail_policy,omitempty"`
 }
 
@@ -1278,6 +1282,10 @@ func (c *GatewayClient) UpdateHookFilter(ctx context.Context, req *UpdateHookFil
 		HookName:         req.HookName,
 		ExpectedRevision: req.ExpectedRevision,
 		ChannelIds:       req.ChannelIDs,
+		TeamIds:          req.TeamIDs,
+		ChannelTypes:     req.ChannelTypes,
+		PostTypes:        req.PostTypes,
+		MessageContains:  req.MessageContains,
 		FailPolicy:       req.FailPolicy,
 	})
 	if err != nil {

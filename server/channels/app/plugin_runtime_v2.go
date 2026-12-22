@@ -476,7 +476,7 @@ func (r *V2PluginRuntime) activate(bundle *model.BundleInfo, mode PluginMode, fa
 		r.setFailed(bundle, mode, err)
 		return nil, false, fmt.Errorf("pluginv2 runtime: %q: %w", pluginID, err)
 	}
-	if err := r.unpackWebapp(bundle.Manifest); err != nil {
+	if err = r.unpackWebapp(bundle.Manifest); err != nil {
 		if mode == PluginMode3LocalUDS {
 			r.setFailed(bundle, mode, err)
 			return nil, false, fmt.Errorf("pluginv2 runtime: %q: %w", pluginID, err)

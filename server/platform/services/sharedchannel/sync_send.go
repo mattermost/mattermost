@@ -915,6 +915,7 @@ func (scs *Service) sendProfileImageToPlugin(user *model.User, channelID string,
 			mlog.String("remote_id", rc.RemoteId),
 			mlog.Err(err),
 		)
+		return
 	}
 	scs.recordProfileImageSuccess(user.Id, channelID, rc.RemoteId)
 }
