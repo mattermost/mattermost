@@ -194,7 +194,7 @@ func localDisablePlugin(c *Context, w http.ResponseWriter, r *http.Request) {
 	model.AddEventParameterToAuditRec(auditRec, "break_glass", true)
 
 	if err := c.App.BreakGlassDisablePlugin(c.Params.PluginId); err != nil {
-		c.Err = err
+		c.Err = model.AsAppError(err)
 		return
 	}
 
@@ -218,7 +218,7 @@ func localSuspendPluginFilters(c *Context, w http.ResponseWriter, r *http.Reques
 
 	resp, err := c.App.SuspendPluginFiltersLocal(c.Params.PluginId)
 	if err != nil {
-		c.Err = err
+		c.Err = model.AsAppError(err)
 		return
 	}
 

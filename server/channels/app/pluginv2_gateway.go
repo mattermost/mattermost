@@ -320,9 +320,6 @@ func (s *Server) PluginV2ActorAuthority() *contract.ActorTokenAuthority {
 func (s *Server) PluginV2FilterStore() *filters.FilterStore {
 	s.pluginV2Mu.Lock()
 	defer s.pluginV2Mu.Unlock()
-	if s.pluginV2FilterStore == nil {
-		s.pluginV2FilterStore = filters.NewFilterStore(0)
-	}
 	return s.pluginV2FilterStore
 }
 
@@ -502,6 +499,7 @@ func (s *Server) ensurePluginV2ServicesLocked() error {
 	var kv contract.DurableKVService
 	var leases contract.LeaseStore
 	var cacheSvc contract.CacheService
+	filterStore := filters.NewFilterStore(0)
 	consentEval := contract.NewConsentEvaluator()
 
 	if s.Store() != nil && s.Store().GetInternalMasterDB() != nil {
@@ -516,6 +514,15 @@ func (s *Server) ensurePluginV2ServicesLocked() error {
 		kv = contract.NewPGDurableKVService(db)
 		leases = contract.NewPGLeaseService(db)
 		cacheSvc = contract.NewLRUCacheService(0, 0, db, nil)
+
+		persistence := filters.NewPGFilterPersistence(db)
+		states := s.platform.Config().PluginSettings.PluginStates
+		if err := persistence.LoadAll(initCtx, filterStore, func(pluginID string) bool {
+			return states[pluginID] != nil && states[pluginID].Enable
+		}); err != nil {
+			return fmt.Errorf("load plugin_hook_filters: %w", err)
+		}
+		filterStore.SetPersistence(persistence)
 	} else {
 		kv = contract.NewMemoryDurableKVService()
 		leases = contract.NewLeaseService()
@@ -534,7 +541,6 @@ func (s *Server) ensurePluginV2ServicesLocked() error {
 		}
 	})
 
-	filterStore := filters.NewFilterStore(0)
 	scoped := contract.NewScopedGateway(authority, consentEval, cacheSvc, leases)
 	scoped.SetDurableKV(kv)
 
@@ -553,10 +559,10 @@ func (s *Server) ensurePluginV2ServicesLocked() error {
 
 	s.pluginV2KV = kv
 	s.pluginV2Leases = leases
-	s.pluginV2FilterStore = filterStore
 	s.pluginV2Consent = consentEval
 	s.pluginV2ScopedGateway = scoped
 	s.pluginV2GatewayBackend = backend
+	s.pluginV2FilterStore = filterStore
 
 	if s.pluginV2Registry != nil {
 		for _, entry := range s.pluginV2Registry.List() {

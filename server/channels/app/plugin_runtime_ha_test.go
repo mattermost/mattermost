@@ -354,7 +354,7 @@ func TestPluginV2_FilterStoreReplicaBroadcastSync(t *testing.T) {
 
 	// Verify Server.clusterPluginV2ReplicaEventHandler applies a replicated ClusterMessage
 	// into the local Server's FilterStore.
-	th.Server.PluginV2FilterStore().DeleteForPlugin("com.example.guard")
+	require.NoError(t, th.Server.PluginV2FilterStore().DeleteForPlugin(context.Background(), "com.example.guard"))
 	_, exists := th.Server.PluginV2FilterStore().Entry("com.example.guard", sdk.HookMessageWillBePosted)
 	require.False(t, exists)
 

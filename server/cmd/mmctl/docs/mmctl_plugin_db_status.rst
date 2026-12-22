@@ -3,13 +3,13 @@
 mmctl plugin db status
 ----------------------
 
-Show Plugin v2 database tier and provisioning status
+Show Plugin v2 database access and provisioning status
 
 Synopsis
 ~~~~~~~~
 
 
-Inspect the configured database tier (none, own_tables, privileged), isolation level, PG slug, schema, roles, and gatekeeper provisioning status for all plugins or a single plugin.
+Inspect the database access (none, own_tables, all_tables), isolation level, PG slug, schema, roles, and gatekeeper provisioning status for all plugins or a single plugin.
 
 ::
 
@@ -49,5 +49,5 @@ Options inherited from parent commands
 SEE ALSO
 ~~~~~~~~
 
-* `mmctl plugin db <mmctl_plugin_db.rst>`_ 	 - Inspect Plugin v2 database tiers and provisioning diagnostics
+* `mmctl plugin db <mmctl_plugin_db.rst>`_ 	 - Inspect Plugin v2 database access and provisioning diagnostics
 

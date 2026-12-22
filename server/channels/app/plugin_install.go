@@ -75,6 +75,7 @@ package app
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -693,7 +694,9 @@ func (ch *Channels) removePluginLocally(id string) *model.AppError {
 	pluginsEnvironment.Deactivate(id)
 	pluginsEnvironment.RemovePlugin(id)
 	if fs := ch.srv.PluginV2FilterStore(); fs != nil {
-		fs.DeleteForPlugin(id)
+		if err := fs.DeleteForPlugin(context.Background(), id); err != nil {
+			ch.srv.Log().Error("Failed to delete the hook filters of a removed plugin", mlog.String("plugin_id", id), mlog.Err(err))
+		}
 	}
 	if sg := ch.srv.PluginV2ScopedGateway(); sg != nil {
 		sg.RemoveGrant(id)

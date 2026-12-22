@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"io"
 	"math"
-	"slices"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -22,7 +21,7 @@ func (ch *Channels) pluginV2OperatorStore() gateway.OperatorBundleStore {
 	if ch == nil || ch.srv == nil || ch.cfgSvc == nil || ch.cfgSvc.Config() == nil {
 		return nil
 	}
-	if !ch.cfgSvc.Config().FeatureFlags.PluginV2Gateway {
+	if !pluginV2Enabled(ch.cfgSvc.Config()) {
 		return nil
 	}
 	return ch.srv.PluginV2OperatorStore()
@@ -131,37 +130,21 @@ func findDesiredPlugin(ctx context.Context, store gateway.OperatorBundleStore, p
 func (ch *Channels) buildOperatorDesiredPlugin(manifest *model.Manifest, enabled bool, existing *gateway.DesiredPlugin, hasNewBundle bool) gateway.DesiredPlugin {
 	pluginID := strings.ToLower(strings.TrimSpace(manifest.Id))
 
-	var regEntry *registry.PluginEntry
-	if reg := ch.srv.PluginV2Registry(); reg != nil {
-		if e, ok := reg.Get(pluginID); ok && e != nil {
-			cp := *e
-			regEntry = &cp
-		}
-	}
-
-	plugins := ch.cfgSvc.Config().PluginSettings.Plugins
-	pluginCfg, ok := plugins[pluginID]
-	if !ok {
-		pluginCfg = plugins[manifest.Id]
-	}
+	regEntry, pluginCfg := ch.operatorPluginSettings(manifest)
 
 	protocolVersion, runtimeName := resolveOperatorProtocolAndRuntime(manifest, regEntry)
-	dbTier := resolveOperatorDatabaseTier(manifest, regEntry, pluginCfg)
-	manifestPerms := ManifestPermissionsFromModel(manifest)
-	permissionsSHA256 := manifestPerms.PermissionsSHA256()
+	perms := ch.operatorPermissions(manifest)
+	permissionsSHA256 := perms.PermissionsSHA256()
 
 	// Consent and privileged approvals are strictly decided by the consent evaluator
 	// backed by plugin_approvals (never by PluginSettings config keys or manifest self-approval).
 	consentApproved := false
 	privilegedApproved := false
 	if eval := ch.srv.PluginV2ConsentEvaluator(); eval != nil {
-		allowPriv := model.SafeDereference(ch.cfgSvc.Config().PluginSettings.AllowPrivilegedPlugins)
-		dec := eval.Evaluate(contract.SurfaceSystemConsole, manifestPerms)
+		dec := eval.Evaluate(contract.SurfaceSystemConsole, perms)
 		if dec.Allowed {
 			consentApproved = true
-			if dec.RequiredTier == contract.TierCritical && allowPriv {
-				privilegedApproved = true
-			}
+			privilegedApproved = dec.RequiredTier == contract.TierPrivileged
 		}
 	}
 
@@ -182,7 +165,7 @@ func (ch *Channels) buildOperatorDesiredPlugin(manifest *model.Manifest, enabled
 		ConsentApproved:    consentApproved,
 		ProtocolVersion:    protocolVersion,
 		Runtime:            runtimeName,
-		DatabaseTier:       dbTier,
+		DatabaseAccess:     perms.DatabaseAccess,
 		PrivilegedApproved: privilegedApproved,
 		Replicas:           replicas,
 		MaxReplicas:        maxReplicas,
@@ -215,42 +198,38 @@ func resolveOperatorProtocolAndRuntime(manifest *model.Manifest, regEntry *regis
 	return 1, registry.RuntimeRunner
 }
 
-func resolveOperatorDatabaseTier(manifest *model.Manifest, regEntry *registry.PluginEntry, pluginCfg map[string]any) string {
-	if manifest.Permissions != nil {
-		if manifest.Permissions.Privileged || slices.Contains(manifest.Permissions.APIScopes, contract.ScopeDBPrivileged) {
-			return contract.DatabaseTierPrivileged
-		}
-		if tier := strings.TrimSpace(manifest.Permissions.DatabaseTier); tier != "" {
-			return normalizeOperatorDatabaseTier(tier)
-		}
+func (ch *Channels) operatorPluginSettings(manifest *model.Manifest) (*registry.PluginEntry, map[string]any) {
+	pluginID := strings.ToLower(strings.TrimSpace(manifest.Id))
+	plugins := ch.cfgSvc.Config().PluginSettings.Plugins
+	pluginCfg, ok := plugins[pluginID]
+	if !ok {
+		pluginCfg = plugins[manifest.Id]
 	}
-	if regEntry != nil && regEntry.Privileged {
-		return contract.DatabaseTierPrivileged
-	}
-	if cfgTier, ok := lookupString(pluginCfg, "database_tier"); ok && cfgTier != "" {
-		return normalizeOperatorDatabaseTier(cfgTier)
-	}
-	return "none"
+	return ch.pluginV2RegistryEntry(pluginID), pluginCfg
 }
 
-func normalizeOperatorDatabaseTier(raw string) string {
-	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "", "none", contract.DatabaseTierDurableKV:
-		return "none"
-	case "own_tables":
-		return "own_tables"
-	case contract.DatabaseTierPrivileged:
-		return contract.DatabaseTierPrivileged
-	default:
-		// Return unrecognized tiers unchanged so OperatorStore rejects them fail-closed.
-		return strings.ToLower(strings.TrimSpace(raw))
+// operatorPermissions returns the permissions of a plugin that the Operator runs. A v1 plugin has
+// no scopes, so in the runner it gets the whole API.
+func (ch *Channels) operatorPermissions(manifest *model.Manifest) contract.ManifestPermissions {
+	if manifest.IsV2() {
+		return ManifestPermissionsFromModel(manifest)
 	}
+	regEntry, pluginCfg := ch.operatorPluginSettings(manifest)
+	if regEntry != nil {
+		return manifestPermissionsFromRegistryEntry(regEntry)
+	}
+	access, _ := lookupString(pluginCfg, "database_access")
+	return manifestPermissionsFromRegistryEntry(&registry.PluginEntry{
+		PluginID:       strings.ToLower(strings.TrimSpace(manifest.Id)),
+		Runtime:        registry.RuntimeRunner,
+		DatabaseAccess: access,
+	})
 }
 
 // syncPluginV2OperatorOnApprovalChange refreshes a plugin's desired state in the
-// Operator store after an admin approves its permissions.
+// Operator store after an admin approves or revokes its permissions.
 func (ch *Channels) syncPluginV2OperatorOnApprovalChange(pluginID string) {
-	if ch == nil || ch.srv == nil || ch.srv.PluginV2OperatorStore() == nil || pluginID == "" {
+	if ch.pluginV2OperatorStore() == nil || pluginID == "" {
 		return
 	}
 	var manifest *model.Manifest

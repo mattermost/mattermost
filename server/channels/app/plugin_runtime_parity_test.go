@@ -601,7 +601,7 @@ func TestPluginRuntime_V2FilterStoreAndFailPolicies(t *testing.T) {
 	require.Equal(t, calls+1, rpcCalls.Load())
 
 	// 5. Timeout with FailOpen passes post through without error, and the next posts do not wait.
-	fs.DeleteForPlugin(pluginID)
+	require.NoError(t, fs.DeleteForPlugin(context.Background(), pluginID))
 	mp, err := rt.V2().activePlugin(pluginID)
 	require.NoError(t, err)
 	mp.skipHooksUntil.Store(0)
@@ -993,7 +993,7 @@ func TestPluginRuntime_V2HotPathFilterMatrix(t *testing.T) {
 	// Column 1: FilterStore static predicates (all three message hooks).
 	for _, tc := range cases {
 		t.Run("FilterStore/"+tc.name, func(t *testing.T) {
-			fs.DeleteForPlugin(pluginID)
+			require.NoError(t, fs.DeleteForPlugin(context.Background(), pluginID))
 			for _, hook := range []string{sdk.HookMessageWillBePosted, sdk.HookMessageWillBeUpdated, sdk.HookMessageHasBeenPosted} {
 				fs.RegisterStatic(filters.HookFilterEntry{
 					PluginID: pluginID,
@@ -1034,7 +1034,7 @@ func TestPluginRuntime_V2HotPathFilterMatrix(t *testing.T) {
 		"channel_type doesn't match": {registry.StaticFilter{ChannelTypes: []string{private}}, false},
 	} {
 		t.Run("Dynamic/"+name, func(t *testing.T) {
-			fs.DeleteForPlugin(pluginID)
+			require.NoError(t, fs.DeleteForPlugin(context.Background(), pluginID))
 			for _, hook := range []string{sdk.HookMessageWillBePosted, sdk.HookMessageWillBeUpdated, sdk.HookMessageHasBeenPosted} {
 				_, err := fs.UpdateHookFilter(context.Background(), pluginID, hook, 0, nil, filters.FailOpen, &tc.dynamic, nil)
 				require.NoError(t, err)
@@ -1062,7 +1062,7 @@ func TestPluginRuntime_V2HotPathFilterMatrix(t *testing.T) {
 
 	// Column 2: registry.PluginEntry.StaticFilters evaluated via PluginEntry.ShouldDispatchHook
 	// even when FilterStore has no entry for the plugin.
-	fs.DeleteForPlugin(pluginID)
+	require.NoError(t, fs.DeleteForPlugin(context.Background(), pluginID))
 	reg := registry.NewOperatorRegistry()
 	th.Server.pluginV2Mu.Lock()
 	prevReg := th.Server.pluginV2Registry

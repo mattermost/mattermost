@@ -9,7 +9,7 @@ Synopsis
 ~~~~~~~~
 
 
-Show database tier, schema, role names, and Core-table privilege isolation grants for one or all plugins.
+Show database access, schema, role names, and Core-table privilege isolation grants for one or all plugins.
 
 ::
 
@@ -48,5 +48,5 @@ Options inherited from parent commands
 SEE ALSO
 ~~~~~~~~
 
-* `mmctl plugin db <mmctl_plugin_db.rst>`_ 	 - Inspect Plugin v2 database tiers and provisioning diagnostics
+* `mmctl plugin db <mmctl_plugin_db.rst>`_ 	 - Inspect Plugin v2 database access and provisioning diagnostics
 

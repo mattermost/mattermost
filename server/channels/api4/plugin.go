@@ -238,7 +238,7 @@ func getPluginV2Statuses(c *Context, w http.ResponseWriter, r *http.Request) {
 	pluginID := r.URL.Query().Get("plugin_id")
 	response, err := c.App.GetPluginV2Diagnostics(pluginID)
 	if err != nil {
-		c.Err = err
+		c.Err = model.AsAppError(err)
 		return
 	}
 
@@ -256,7 +256,7 @@ func getPluginV2DBStatus(c *Context, w http.ResponseWriter, r *http.Request) {
 	pluginID := r.URL.Query().Get("plugin_id")
 	response, err := c.App.GetPluginV2DBStatus(pluginID)
 	if err != nil {
-		c.Err = err
+		c.Err = model.AsAppError(err)
 		return
 	}
 
@@ -274,7 +274,7 @@ func runPluginV2DBDoctor(c *Context, w http.ResponseWriter, r *http.Request) {
 	pluginID := r.URL.Query().Get("plugin_id")
 	response, err := c.App.RunPluginV2DBDoctor(r.Context(), pluginID)
 	if err != nil {
-		c.Err = err
+		c.Err = model.AsAppError(err)
 		return
 	}
 

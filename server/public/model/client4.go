@@ -7072,7 +7072,7 @@ func (c *Client4) SuspendPluginFilters(ctx context.Context, id string) (*PluginF
 	return DecodeJSONFromResponse[*PluginFilterSuspendResponse](r)
 }
 
-// GetPluginV2Statuses returns per-plugin v2 runtime diagnostics (mode, runtime, DB tier, endpoints, health).
+// GetPluginV2Statuses returns per-plugin v2 runtime diagnostics (mode, runtime, database access, endpoints, health).
 // If pluginID is non-empty, results are filtered to that plugin.
 func (c *Client4) GetPluginV2Statuses(ctx context.Context, pluginID string) ([]*PluginV2Diagnostic, *Response, error) {
 	q := url.Values{}
@@ -7087,7 +7087,7 @@ func (c *Client4) GetPluginV2Statuses(ctx context.Context, pluginID string) ([]*
 	return DecodeJSONFromResponse[[]*PluginV2Diagnostic](r)
 }
 
-// GetPluginV2DBStatus returns database tier and provisioning diagnostics for plugins.
+// GetPluginV2DBStatus returns database access and provisioning diagnostics for plugins.
 // If pluginID is non-empty, results are filtered to that plugin.
 func (c *Client4) GetPluginV2DBStatus(ctx context.Context, pluginID string) ([]*PluginV2DBStatus, *Response, error) {
 	q := url.Values{}
