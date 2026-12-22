@@ -15709,8 +15709,8 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "If requests wait for a database connection, raise `SqlSettings.MaxOpenConns` and restart every node. First confirm that `max_connections` on the primary and on each replica covers `MaxOpenConns` × nodes, plus job servers and any plugins that open their own connections.",
-    "description": "Health dashboard fix-it step when the database connection limit is low for the number of users. 'SqlSettings.MaxOpenConns', 'MaxOpenConns' and 'max_connections' are setting names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+    "translation": "If requests wait for a database connection, raise `SqlSettings.MaxOpenConns` and restart every node. First confirm that `max_connections` on each database host covers `MaxOpenConns` × nodes × data sources on that host, plus job servers and any plugins that open their own connections.",
+    "description": "Health dashboard fix-it step when the database connection limit is low for the number of users. The × signs show a multiplication, and 'data sources' are the primary, read replica and search replica connections configured in Mattermost. 'SqlSettings.MaxOpenConns', 'MaxOpenConns' and 'max_connections' are setting names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
