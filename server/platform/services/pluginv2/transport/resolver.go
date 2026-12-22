@@ -7,7 +7,7 @@ import (
 	"context"
 	"errors"
 	"net"
-	"sort"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -231,6 +231,6 @@ func normalizeAddrs(addrs []string, defaultPort string) []string {
 		seen[a] = struct{}{}
 		out = append(out, a)
 	}
-	sort.Strings(out)
+	slices.Sort(out)
 	return out
 }

@@ -28,7 +28,6 @@ func TestGateway_RPCScopeNegativeMatrix_All74RPCs(t *testing.T) {
 	m := contract.ManifestPermissions{
 		PluginID:       "com.test.zero_scopes",
 		Scopes:         nil,
-		DatabaseTier:   contract.DatabaseTierNone,
 		IsolationLevel: contract.IsolationNone,
 	}
 	gw.RegisterGrant(contract.PluginGrant{
@@ -50,6 +49,10 @@ func TestGateway_RPCScopeNegativeMatrix_All74RPCs(t *testing.T) {
 		require.Equal(t, protoScope, tableScope, "RPC %s proto scope != RPCScopeTable", rpcName)
 
 		_, _, err := gw.AuthorizeRPC(m.PluginID, rpcName, "")
+		if protoScope == contract.ScopeKVOwn {
+			require.NoError(t, err, "KV is available to every plugin")
+			continue
+		}
 		require.ErrorIs(t, err, contract.ErrScopeDenied, "RPC %s must deny when scope %s is absent", rpcName, protoScope)
 	}
 }

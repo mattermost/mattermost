@@ -13,6 +13,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
@@ -196,6 +198,7 @@ func TestPluginAPIExtRPCsAndDTOFields(t *testing.T) {
 	assert.True(t, ok)
 
 	require.NoError(t, cli.BroadcastReplicaEvent(ctx, "oauth:state", []byte("state-123")))
+	require.Equal(t, codes.InvalidArgument, status.Code(cli.BroadcastReplicaEvent(ctx, "pluginv2:filter_sync", nil)))
 	require.Len(t, backend.broadcasts, 1)
 	assert.Equal(t, "oauth:state", backend.broadcasts[0].Topic)
 	assert.Equal(t, []byte("state-123"), backend.broadcasts[0].Payload)

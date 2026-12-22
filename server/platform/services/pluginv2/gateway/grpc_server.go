@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -815,10 +816,16 @@ func (g *coreGatewayGRPCServer) UnregisterChannelGuard(ctx context.Context, req 
 	return &pb.EmptyResponse{}, nil
 }
 
+// reservedTopicPrefix marks replica events that only the server may send.
+const reservedTopicPrefix = "pluginv2:"
+
 func (g *coreGatewayGRPCServer) BroadcastReplicaEvent(ctx context.Context, req *pb.ReplicaEvent) (*pb.ReplicaEventAck, error) {
 	ext, err := optionalBackend[V2PluginAPIExtBackend](g, "BroadcastReplicaEvent")
 	if err != nil {
 		return nil, err
+	}
+	if strings.HasPrefix(req.GetTopic(), reservedTopicPrefix) {
+		return nil, status.Errorf(codes.InvalidArgument, "topics starting with %q are reserved for the server", reservedTopicPrefix)
 	}
 	if err := ext.BroadcastReplicaEvent(ctx, PluginIDFromContext(ctx), &V2ReplicaEvent{Topic: req.GetTopic(), Payload: req.GetPayload()}); err != nil {
 		return nil, err
