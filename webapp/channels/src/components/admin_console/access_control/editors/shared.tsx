@@ -174,11 +174,19 @@ export function isMultiselectOperator(op: string): boolean {
     return op === OperatorLabel.HAS_ANY_OF || op === OperatorLabel.HAS_ALL_OF;
 }
 
+// The field whose options a graph attribute draws on: the template it links to,
+// or itself when it is the source. Two graph attributes can be compared exactly
+// when these match, which also admits the pair where one links directly to the
+// other. That is looser than the shared-template rule the other option-based
+// types use, and it is the rule the server applies when the rule is saved.
+export const graphOptionOwner = (field: UserPropertyField): string => field.linked_field_id || field.id;
+
 // The four hierarchy predicates, exclusive to attributes of type 'graph'. Each
-// is a member call taking one argument: a list of option names, or the accessed
-// channel's graph attribute. No OPERATOR_CONFIG entry can describe that — its
-// shapes each take a single literal or none at all — so the predicates are
-// deliberately absent from it and every site that would consult it asks here.
+// is a member call taking one argument: a list of option names, the accessed
+// channel's graph attribute, or the other person's. No OPERATOR_CONFIG entry can
+// describe that — its shapes each take a single literal or none at all — so the
+// predicates are deliberately absent from it and every site that would consult
+// it asks here.
 export function isGraphOperator(op: string): boolean {
     return op === OperatorLabel.COVERS_ALL ||
         op === OperatorLabel.COVERS_ANY ||
@@ -381,10 +389,10 @@ const SIMPLE_CONDITION_PATTERNS: RegExp[] = [
 
     // A user attribute compared with the recipient's, or the other way round:
     // is / is not / the ranked comparisons, "is one of" a multiselect, and the
-    // multiselect list calls.
+    // list and hierarchy calls.
     new RegExp(String.raw`^${PERSON_SELECTOR}\s*(==|!=|>=|<=|>|<)\s*${PERSON_SELECTOR}$`),
     new RegExp(String.raw`^${PERSON_SELECTOR}\s+in\s+${PERSON_SELECTOR}$`),
-    new RegExp(String.raw`^${PERSON_SELECTOR}\.(?:hasAnyOf|hasAllOf)\(${PERSON_SELECTOR}\)$`),
+    new RegExp(String.raw`^${PERSON_SELECTOR}\.(?:hasAnyOf|hasAllOf|coversAll|coversAny|withinAll|withinAny)\(${PERSON_SELECTOR}\)$`),
 
     // List-vs-list against the accessed channel's attribute, stored verbatim
     // as a member call: the receiver is the user's multiselect attribute, or a

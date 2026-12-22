@@ -7,7 +7,7 @@ import type {MessageDescriptor} from 'react-intl';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 import {isSessionAttributeField} from '@mattermost/types/properties_user';
 
-import {OperatorLabel, isNativeField, isRankOperator} from './shared';
+import {OperatorLabel, graphOptionOwner, isGraphOperator, isNativeField, isRankOperator} from './shared';
 
 // The person a row's attribute belongs to. A permission policy about direct and
 // group messages may read the other participant of the conversation, the
@@ -73,7 +73,8 @@ export function operatorSupportsPersonTarget(op: string): boolean {
         op === OperatorLabel.IN ||
         op === OperatorLabel.HAS_ANY_OF ||
         op === OperatorLabel.HAS_ALL_OF ||
-        isRankOperator(op);
+        isRankOperator(op) ||
+        isGraphOperator(op);
 }
 
 export type PersonTargetUnavailableReason = 'type' | 'same_field' | 'graph' | 'native' | 'operator';
@@ -88,7 +89,8 @@ const isScalar = (type?: string) => type === 'text' || type === 'select';
 //   - multiselect compares with multiselect through has any of / has all of;
 //   - rank compares only with the same attribute;
 //   - built-in attributes compare only with the same built-in, with is / is not;
-//   - graph attributes can't be compared with another person.
+//   - graph compares with a graph sharing its options, through the hierarchy
+//     operators or has any of / has all of.
 // Returns undefined when comparable, or why not.
 export function personTargetUnavailableReason(left: UserPropertyField, target: UserPropertyField, operator: string): PersonTargetUnavailableReason | undefined {
     if (isNativeField(left) || isNativeField(target)) {
@@ -98,7 +100,10 @@ export function personTargetUnavailableReason(left: UserPropertyField, target: U
         return operator === OperatorLabel.IS || operator === OperatorLabel.IS_NOT ? undefined : 'operator';
     }
     if (left.type === 'graph' || target.type === 'graph') {
-        return 'graph';
+        if (left.type !== target.type || graphOptionOwner(left) !== graphOptionOwner(target)) {
+            return 'graph';
+        }
+        return isGraphOperator(operator) || operator === OperatorLabel.HAS_ANY_OF || operator === OperatorLabel.HAS_ALL_OF ? undefined : 'operator';
     }
     if (left.type === 'rank' || target.type === 'rank') {
         if (left.type !== target.type || left.id !== target.id) {
@@ -131,7 +136,7 @@ export const personTargetReasonMessages: Record<PersonTargetUnavailableReason, M
     },
     graph: {
         id: 'admin.access_control.table_editor.rhs.unavailable.graph',
-        defaultMessage: 'Hierarchy attributes can\'t be compared between people',
+        defaultMessage: 'Hierarchy attributes compare only with one that shares their options',
     },
     native: {
         id: 'admin.access_control.table_editor.rhs.unavailable.native',
