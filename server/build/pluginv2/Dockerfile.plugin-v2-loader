@@ -1,15 +1,18 @@
-FROM golang:1.25-bookworm AS builder
+# build-images.sh passes the Go version of server/go.mod.
+ARG GO_VERSION
+FROM golang:${GO_VERSION}-bookworm AS builder
 WORKDIR /src
 COPY server/ ./server/
-ARG COMMIT_SHA=unknown
-RUN cd server && CGO_ENABLED=0 GOOS=linux go build \
-    -trimpath \
-    -ldflags="-s -w -X main.commitSHA=${COMMIT_SHA}" \
-    -o /out/plugin-v2-loader ./cmd/plugin-v2-loader
+# server/public and server/public/pluginv2 are separate modules in this repository.
+RUN cd server && rm -f go.work go.work.sum && \
+    go work init && go work use . ./public ./public/pluginv2 && \
+    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/plugin-v2-loader ./cmd/plugin-v2-loader
 
 FROM gcr.io/distroless/static-debian12:nonroot
+ARG COMMIT_SHA=unknown
 LABEL org.opencontainers.image.title="mattermost-plugin-v2-loader" \
-      org.opencontainers.image.description="Mattermost Plugin v2 dynamic mTLS bundle loader"
+      org.opencontainers.image.description="Mattermost Plugin v2 dynamic mTLS bundle loader" \
+      org.opencontainers.image.revision="${COMMIT_SHA}"
 COPY --from=builder /out/plugin-v2-loader /usr/local/bin/plugin-v2-loader
 USER nonroot:nonroot
 ENTRYPOINT ["/usr/local/bin/plugin-v2-loader"]

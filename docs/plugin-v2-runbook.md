@@ -18,15 +18,19 @@
 
 | Tier | Approval Path | Examples |
 | --- | --- | --- |
-| **Standard** | Stored as approved automatically (no prompt) | `config:site`, `websocket:write`, `cluster:read`, `cluster:broadcast`, `commands:write` (declared triggers), `plugins:read`, `plugins:write`, `database_tier: own_tables` |
+| **Standard** | Stored as approved automatically (no prompt) | `config:site`, `websocket:write`, `cluster:read`, `cluster:broadcast`, `commands:write` (declared triggers), `plugins:read`, `plugins:write`, `database_access: own_tables` (Mode 4 only) |
 | **Elevated** | One System Admin confirmation (or GitOps CR with matching `permissions_sha256`) | `posts:read`, `posts:write`, `posts:delete`, `users:write`, `files:write_prefix` under `plugins/<plugin_id>/`, `hooks:filter`, `commands:register_dynamic`, any unlisted scope |
-| **Critical** | `PluginSettings.AllowPrivilegedPlugins = true`, per-item acknowledgement, typed plugin ID | `files:read_all_bypass_membership`, `db:privileged`, `db:shared_role`, `files:write_prefix` outside `plugins/<plugin_id>/`, `LegacyFull`, `privileged`/`all_tables`/`shared_role`, `UserWillLogIn`/`OnSAMLLogin`/`ConfigurationWillBeSaved` |
+| **Privileged** | `PluginSettings.AllowPrivilegedPlugins = true` and an explicit acknowledgement | `database_access: all_tables`, `"privileged": true`, `files:read_all_bypass_membership`, `db:privileged`, `db:shared_role`, `files:write_prefix` outside `plugins/<plugin_id>/`, every v1 plugin in a runner (Mode 2), `UserWillLogIn`/`OnSAMLLogin`/`ConfigurationWillBeSaved` |
+
+The hooks that receive messages, such as `MessageHasBeenPosted`, need the scope `posts:read`. A plugin that declares one without it does not start.
 
 Inspect and manage approvals:
 ```bash
 mmctl plugin approvals list
 mmctl plugin approvals approve <plugin-id> --hash <permissions-sha256>
+mmctl plugin approvals approve <plugin-id> --hash <permissions-sha256> --acknowledge-privileged
 mmctl plugin approvals revoke <plugin-id>
+mmctl plugin manifest-hash <path-to-plugin.json>
 ```
 
 ## 4. Break-Glass Filter Suspension
@@ -36,6 +40,8 @@ If a plugin with fail-closed `MessageWillBePosted` / `MessageWillBeUpdated` filt
 mmctl plugin filters suspend --local <plugin-id>
 mmctl plugin disable --local <plugin-id>
 ```
+
+A suspension reaches all servers and survives a restart. It ends when an admin enables the plugin again. The command prints a warning if the suspension applies only to the server it ran on.
 
 ## 5. Database Gatekeeper & Credential Rotation
 

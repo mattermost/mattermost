@@ -4,6 +4,7 @@
 package template_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"os"
@@ -24,10 +25,15 @@ func TestStarterTemplate_ManifestIsElevatedAndHandlesCommand(t *testing.T) {
 	raw, err := os.ReadFile("plugin.json")
 	require.NoError(t, err)
 	var manifest model.Manifest
-	require.NoError(t, json.Unmarshal(raw, &manifest))
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	require.NoError(t, dec.Decode(&manifest))
+	require.NoError(t, manifest.IsValid())
 	require.Equal(t, 2, manifest.ProtocolVersion)
 
 	perms := app.ManifestPermissionsFromModel(&manifest)
+	require.Equal(t, []string{"starter"}, perms.DeclaredCommandTriggers)
+	require.Empty(t, perms.DatabaseAccess)
 	require.Equal(t, contract.TierElevated, contract.ClassifyRiskTier(perms),
 		"starter manifest with posts:read + posts:write + declared trigger must be Elevated per D1")
 
