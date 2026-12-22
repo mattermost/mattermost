@@ -3,6 +3,7 @@
 package web
 
 import (
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -13,6 +14,8 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 )
+
+const testUserID = "abcdefghijklmnopqrstuvwxyz"
 
 func TestParamsFromRequest(t *testing.T) {
 	testCases := []struct {
@@ -106,6 +109,45 @@ func TestParamsFromRequest(t *testing.T) {
 			nil,
 			&Params{
 				Page:        PageDefault,
+				PerPage:     PerPageDefault,
+				LogsPerPage: LogsPerPageDefault,
+				LimitAfter:  LimitDefault,
+				LimitBefore: LimitDefault,
+			},
+		},
+		{
+			"page negative on a user route",
+			mustURL("/api/v4/users/" + testUserID + "/audits?page=-1"),
+			map[string]string{"user_id": testUserID},
+			&Params{
+				UserId:      testUserID,
+				Page:        PageDefault,
+				PerPage:     PerPageDefault,
+				LogsPerPage: LogsPerPageDefault,
+				LimitAfter:  LimitDefault,
+				LimitBefore: LimitDefault,
+			},
+		},
+		{
+			// The handler reads page=-1 from the raw query itself.
+			"page -1 on the channel members streaming route",
+			mustURL("/api/v4/users/" + testUserID + "/channel_members?page=-1"),
+			map[string]string{"user_id": testUserID},
+			&Params{
+				UserId:      testUserID,
+				Page:        PageDefault,
+				PerPage:     PerPageDefault,
+				LogsPerPage: LogsPerPageDefault,
+				LimitAfter:  LimitDefault,
+				LimitBefore: LimitDefault,
+			},
+		},
+		{
+			"page too big",
+			mustURL("?page=" + strconv.Itoa(math.MaxInt)),
+			nil,
+			&Params{
+				Page:        PageMaximum,
 				PerPage:     PerPageDefault,
 				LogsPerPage: LogsPerPageDefault,
 				LimitAfter:  LimitDefault,
