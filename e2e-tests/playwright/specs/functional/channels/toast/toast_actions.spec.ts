@@ -172,7 +172,9 @@ test('New message line moves down when newer messages arrive while scrolled up',
     const {channelsPage, page} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
-    await seedPosts(otherClient, channel.id, 30, `${token}-old`);
+    const posts = await seedPosts(otherClient, channel.id, 30, `${token}-old`);
+    const lastPost = await channelsPage.centerView.getPostById(posts[posts.length - 1].id);
+    await expect(lastPost.container).toBeVisible();
     await scrollPostListToBottom(page);
     await scrollPostListSlightlyUp(page);
     await otherClient.createPost({channel_id: channel.id, message: first});
