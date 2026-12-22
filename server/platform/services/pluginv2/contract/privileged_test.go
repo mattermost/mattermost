@@ -24,19 +24,19 @@ func TestPrivilegedTier_ConsentWarningAuditAndAllSurfaces(t *testing.T) {
 
 	manifest := ManifestPermissions{
 		PluginID:       "com.mattermost.legal-hold",
-		DatabaseTier:   DatabaseTierPrivileged,
+		DatabaseAccess: DatabaseAccessAllTables,
 		IsolationLevel: IsolationIsolated,
 		Scopes:         []string{ScopeDBPrivileged, "files:read_all_bypass_membership"},
 	}
 
 	assert.True(t, IsPrivilegedManifest(manifest))
-	assert.Equal(t, TierCritical, ClassifyRiskTier(manifest))
+	assert.Equal(t, TierPrivileged, ClassifyRiskTier(manifest))
 
 	// 1. Before approval: denied across all 6 surfaces with clear privileged warning.
 	for _, surface := range AllSurfaces {
 		dec := ev.Evaluate(surface, manifest)
 		assert.False(t, dec.Allowed, "surface=%s", surface)
-		assert.Equal(t, TierCritical, dec.RequiredTier)
+		assert.Equal(t, TierPrivileged, dec.RequiredTier)
 		assert.True(t, dec.RequiresReapproval)
 		assert.Equal(t, PrivilegedConsentWarning, dec.PrivilegedWarning)
 		assert.Contains(t, dec.PrivilegedWarning, "read and write all Core database tables")
@@ -46,7 +46,7 @@ func TestPrivilegedTier_ConsentWarningAuditAndAllSurfaces(t *testing.T) {
 	require.NoError(t, ev.RecordApproval(ApprovalRecord{
 		PluginID:               manifest.PluginID,
 		PermissionsSHA256:      manifest.PermissionsSHA256(),
-		Tier:                   TierCritical,
+		Tier:                   TierPrivileged,
 		ApprovedBy:             "admin-1",
 		PrivilegedAcknowledged: false,
 	}))
@@ -59,13 +59,13 @@ func TestPrivilegedTier_ConsentWarningAuditAndAllSurfaces(t *testing.T) {
 	require.NoError(t, ev.RecordApproval(ApprovalRecord{
 		PluginID:               manifest.PluginID,
 		PermissionsSHA256:      manifest.PermissionsSHA256(),
-		Tier:                   TierCritical,
+		Tier:                   TierPrivileged,
 		ApprovedBy:             "admin-1",
 		PrivilegedAcknowledged: true,
 	}))
 	decAcked := ev.Evaluate(SurfaceSystemConsole, manifest)
 	assert.True(t, decAcked.Allowed)
-	assert.Equal(t, TierCritical, decAcked.RequiredTier)
+	assert.Equal(t, TierPrivileged, decAcked.RequiredTier)
 	assert.Equal(t, PrivilegedConsentWarning, decAcked.PrivilegedWarning)
 
 	ev.RecordPrivilegedUse(manifest.PluginID, "legal-hold-worker", "export_batch=42")

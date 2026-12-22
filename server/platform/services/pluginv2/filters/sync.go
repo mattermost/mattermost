@@ -4,11 +4,13 @@
 package filters
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
@@ -20,16 +22,18 @@ const TopicFilterSync = "pluginv2:filter_sync"
 // FilterSyncEvent is the wire payload carried over BroadcastReplicaEvent when a Core
 // node updates a plugin's FilterStore entry.
 type FilterSyncEvent struct {
-	PluginID   string                `json:"plugin_id"`
-	HookName   string                `json:"hook_name"`
-	Revision   int64                 `json:"revision"`
-	Active     bool                  `json:"active"`
-	Privileged bool                  `json:"privileged,omitempty"`
-	Static     registry.StaticFilter `json:"static,omitempty"`
-	UseDynamic bool                  `json:"use_dynamic,omitempty"`
-	ChannelIDs []string              `json:"channel_ids,omitempty"`
-	FailPolicy FailPolicy            `json:"fail_policy,omitempty"`
-	IsAuthHook bool                  `json:"is_auth_hook,omitempty"`
+	PluginID      string                `json:"plugin_id"`
+	HookName      string                `json:"hook_name"`
+	Revision      int64                 `json:"revision"`
+	Active        bool                  `json:"active"`
+	Suspended     bool                  `json:"suspended,omitempty"`
+	Privileged    bool                  `json:"privileged,omitempty"`
+	Static        registry.StaticFilter `json:"static,omitzero"`
+	UseDynamic    bool                  `json:"use_dynamic,omitempty"`
+	ChannelIDs    []string              `json:"channel_ids,omitempty"`
+	DynamicFilter registry.StaticFilter `json:"dynamic_filter,omitzero"`
+	FailPolicy    FailPolicy            `json:"fail_policy,omitempty"`
+	IsAuthHook    bool                  `json:"is_auth_hook,omitempty"`
 }
 
 // ReplicaEventBroadcastFunc matches PluginV2GatewayBackend.BroadcastReplicaEvent.
@@ -40,31 +44,32 @@ func MarshalFilterSyncEvent(entry *HookFilterEntry) ([]byte, error) {
 	if entry == nil {
 		return nil, errors.New("filters: nil entry")
 	}
-	channelIDs := make([]string, 0, len(entry.DynamicIDs))
-	for id := range entry.DynamicIDs {
-		channelIDs = append(channelIDs, id)
-	}
-	sort.Strings(channelIDs)
+	channelIDs := slices.Sorted(maps.Keys(entry.DynamicIDs))
 
 	ev := FilterSyncEvent{
-		PluginID:   entry.PluginID,
-		HookName:   entry.HookName,
-		Revision:   entry.Revision,
-		Active:     entry.Active,
-		Privileged: entry.Privileged,
-		Static:     entry.Static,
-		UseDynamic: entry.UseDynamic,
-		ChannelIDs: channelIDs,
-		FailPolicy: entry.FailPolicy,
-		IsAuthHook: entry.IsAuthHook,
+		PluginID:      entry.PluginID,
+		HookName:      entry.HookName,
+		Revision:      entry.Revision,
+		Active:        entry.Active,
+		Suspended:     entry.Suspended,
+		Privileged:    entry.Privileged,
+		Static:        entry.Static,
+		UseDynamic:    entry.UseDynamic,
+		ChannelIDs:    channelIDs,
+		DynamicFilter: entry.DynamicFilter,
+		FailPolicy:    entry.FailPolicy,
+		IsAuthHook:    entry.IsAuthHook,
 	}
 	return json.Marshal(ev)
 }
 
 // UnmarshalFilterSyncEvent decodes a replicated FilterSyncEvent into a HookFilterEntry.
+// Unknown fields are an error: a newer node may have sent a predicate this node cannot apply.
 func UnmarshalFilterSyncEvent(data []byte) (*HookFilterEntry, error) {
 	var ev FilterSyncEvent
-	if err := json.Unmarshal(data, &ev); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&ev); err != nil {
 		return nil, fmt.Errorf("filters: decode filter sync event: %w", err)
 	}
 	if ev.PluginID == "" || ev.HookName == "" {
@@ -77,16 +82,18 @@ func UnmarshalFilterSyncEvent(data []byte) (*HookFilterEntry, error) {
 		}
 	}
 	return &HookFilterEntry{
-		PluginID:   ev.PluginID,
-		HookName:   ev.HookName,
-		Revision:   ev.Revision,
-		Active:     ev.Active,
-		Privileged: ev.Privileged,
-		Static:     ev.Static,
-		UseDynamic: ev.UseDynamic,
-		DynamicIDs: dyn,
-		FailPolicy: ev.FailPolicy,
-		IsAuthHook: ev.IsAuthHook,
+		PluginID:      ev.PluginID,
+		HookName:      ev.HookName,
+		Revision:      ev.Revision,
+		Active:        ev.Active,
+		Suspended:     ev.Suspended,
+		Privileged:    ev.Privileged,
+		Static:        ev.Static,
+		UseDynamic:    ev.UseDynamic,
+		DynamicIDs:    dyn,
+		DynamicFilter: ev.DynamicFilter,
+		FailPolicy:    ev.FailPolicy,
+		IsAuthHook:    ev.IsAuthHook,
 	}, nil
 }
 
@@ -113,14 +120,37 @@ func NewReplicaEventPeerBarrier(store *FilterStore, broadcast ReplicaEventBroadc
 }
 
 // HandleReplicaFilterSync applies an incoming BroadcastReplicaEvent payload to store
-// when topic == TopicFilterSync.
-func HandleReplicaFilterSync(store *FilterStore, topic string, payload []byte) (bool, error) {
+// when topic == TopicFilterSync. pluginID is the plugin named by the cluster message. If the
+// payload cannot be decoded, the plugin's fail-closed entries match everything.
+func HandleReplicaFilterSync(store *FilterStore, pluginID, topic string, payload []byte) (bool, error) {
 	if store == nil || topic != TopicFilterSync {
 		return false, nil
 	}
 	entry, err := UnmarshalFilterSyncEvent(payload)
+	if err == nil && entry.PluginID != pluginID {
+		return false, fmt.Errorf("filters: filter sync event for %q sent as %q", entry.PluginID, pluginID)
+	}
 	if err != nil {
+		if known, stopped := recoverSyncEvent(payload); !stopped {
+			known.PluginID = pluginID
+			store.failClosedOnUnknown(known)
+		}
 		return false, err
 	}
 	return store.ApplyReplicatedEntry(*entry), nil
+}
+
+// recoverSyncEvent reads what it can from an undecodable event. stopped reports that the
+// sender has the filter disabled or suspended, so it must not start blocking here.
+func recoverSyncEvent(payload []byte) (known HookFilterEntry, stopped bool) {
+	var raw map[string]json.RawMessage
+	if json.Unmarshal(payload, &raw) != nil {
+		return known, false
+	}
+	active, suspended := true, false
+	_ = json.Unmarshal(raw["hook_name"], &known.HookName)
+	_ = json.Unmarshal(raw["fail_policy"], &known.FailPolicy)
+	_ = json.Unmarshal(raw["active"], &active)
+	_ = json.Unmarshal(raw["suspended"], &suspended)
+	return known, !active || suspended
 }

@@ -8,4 +8,3 @@ CREATE TABLE IF NOT EXISTS plugin_webapp_assets (
     activated_at  timestamptz NULL,
     PRIMARY KEY (plugin_id, asset_hash)
 );
-CREATE INDEX IF NOT EXISTS idx_plugin_webapp_assets_active ON plugin_webapp_assets (plugin_id) WHERE active = true;

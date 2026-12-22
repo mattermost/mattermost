@@ -1,4 +1,6 @@
 # Plugin v2 code that scripts/plugin-v2-deadcode.sh accepts as unreachable.
 # One "<file> <function>  # reason" or "package <path>  # reason" per line.
+package platform/services/pluginv2/contract  # Core imports it from branch 10
+package platform/services/pluginv2/filters  # Core imports it from branch 10
 package platform/services/pluginv2/mtls  # the gateway (branch 09) imports it
 package platform/services/pluginv2/registry  # the gateway (branch 09) imports it

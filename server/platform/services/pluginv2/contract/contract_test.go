@@ -5,10 +5,9 @@ package contract
 
 import (
 	"context"
-	"database/sql"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"testing"
 	"time"
 
@@ -33,8 +32,7 @@ func TestGC1_ProtoScopeAnnotationsAndAbsenceOfGetUnsanitizedConfig(t *testing.T)
 
 	manifest := ManifestPermissions{
 		PluginID:       "com.test.neg",
-		Scopes:         nil, // Empty scopes -> every RPC MUST be denied!
-		DatabaseTier:   "none",
+		Scopes:         nil, // Every RPC except KV must be denied.
 		IsolationLevel: IsolationNone,
 	}
 	gw.RegisterGrant(PluginGrant{
@@ -48,6 +46,10 @@ func TestGC1_ProtoScopeAnnotationsAndAbsenceOfGetUnsanitizedConfig(t *testing.T)
 		require.Contains(t, text, `"`+scope+`"`, "scope %s must be annotated in v2 proto", scope)
 
 		_, _, authErr := gw.AuthorizeRPC(manifest.PluginID, rpcName, "")
+		if scope == ScopeKVOwn {
+			require.NoError(t, authErr, "%s needs no declared scope", rpcName)
+			continue
+		}
 		require.ErrorIs(t, authErr, ErrScopeDenied, "RPC %s must be denied when scope %s is absent", rpcName, scope)
 	}
 }
@@ -57,13 +59,13 @@ func TestGC1_ConsentSixSurfacesGoldenHashAndUpgradeMatrix(t *testing.T) {
 	mA := ManifestPermissions{
 		PluginID:       "com.mattermost.weave",
 		Scopes:         []string{"posts:read", "cache:own", "leases:own"},
-		DatabaseTier:   "own_tables",
+		DatabaseAccess: DatabaseAccessOwnTables,
 		IsolationLevel: IsolationIsolated,
 	}
 	mB := ManifestPermissions{
 		PluginID:       "com.mattermost.weave",
 		Scopes:         []string{"leases:own", "posts:read", "cache:own", "posts:read"},
-		DatabaseTier:   "own_tables",
+		DatabaseAccess: DatabaseAccessOwnTables,
 		IsolationLevel: IsolationIsolated,
 	}
 	require.Equal(t, mA.PermissionsSHA256(), mB.PermissionsSHA256())
@@ -102,7 +104,7 @@ func TestGC1_ConsentSixSurfacesGoldenHashAndUpgradeMatrix(t *testing.T) {
 	mWiden.Scopes = append(append([]string{}, mA.Scopes...), "files:read_all_bypass_membership")
 
 	require.True(t, eval.Evaluate(SurfaceReplicaReg, mNarrow).Allowed, "strict narrowing within active approval should pass")
-	require.False(t, eval.Evaluate(SurfaceReplicaReg, mWiden).Allowed, "widening to Critical must require re-approval")
+	require.False(t, eval.Evaluate(SurfaceReplicaReg, mWiden).Allowed, "widening to Privileged must require re-approval")
 
 	// Rollback to an expired or revoked approval must be rejected.
 	eval.SetClock(func() time.Time { return now.Add(2 * time.Hour) }) // Expired!
@@ -121,10 +123,9 @@ func TestGC1_RedTeamActorTokenPayloadProjectionAndQuotas(t *testing.T) {
 	manifest := ManifestPermissions{
 		PluginID:       "com.test.redteam",
 		Scopes:         []string{"posts:read", "config:own"},
-		DatabaseTier:   "none",
 		IsolationLevel: IsolationNone,
 	}
-	consent.RecordApproval(ApprovalRecord{
+	require.NoError(t, consent.RecordApproval(ApprovalRecord{
 		PluginID:          manifest.PluginID,
 		PermissionsSHA256: manifest.PermissionsSHA256(),
 		Tier:              TierElevated,
@@ -132,7 +133,7 @@ func TestGC1_RedTeamActorTokenPayloadProjectionAndQuotas(t *testing.T) {
 		ApprovedBy:        "sysadmin-1",
 		ApprovedAt:        time.Now().UTC(),
 		GrantedScopes:     manifest.Scopes,
-	})
+	}))
 	gw.RegisterGrant(PluginGrant{
 		PluginID: manifest.PluginID,
 		Scopes:   map[string]struct{}{"posts:read": {}, "config:own": {}},
@@ -182,7 +183,7 @@ func TestGC1_RedTeamActorTokenPayloadProjectionAndQuotas(t *testing.T) {
 
 	// 6. Quota enforcement increments mm_plugin_gateway_throttled_total.
 	var rateLimited bool
-	for i := 0; i < 20; i++ {
+	for range 20 {
 		if _, _, err := gw.AuthorizeRPC(manifest.PluginID, "GetPost", ""); err == ErrRateLimited {
 			rateLimited = true
 			break
@@ -199,7 +200,6 @@ func TestGetOwnPluginConfig_DeclaredSecretKeysAllowlist(t *testing.T) {
 	zoomManifest := ManifestPermissions{
 		PluginID:       "zoom",
 		Scopes:         []string{"config:own"},
-		DatabaseTier:   DatabaseTierDurableKV,
 		IsolationLevel: IsolationNone,
 	}
 	gw.RegisterGrant(PluginGrant{
@@ -240,7 +240,6 @@ func TestGetOwnPluginConfig_DeclaredSecretKeysAllowlist(t *testing.T) {
 		Manifest: ManifestPermissions{
 			PluginID:       "undeclared",
 			Scopes:         []string{"config:own"},
-			DatabaseTier:   "none",
 			IsolationLevel: IsolationNone,
 		},
 	})
@@ -259,7 +258,6 @@ func TestGetOwnPluginConfig_DeclaredSecretKeysAllowlist(t *testing.T) {
 		Manifest: ManifestPermissions{
 			PluginID:       "core-probe",
 			Scopes:         []string{"config:own"},
-			DatabaseTier:   "none",
 			IsolationLevel: IsolationNone,
 		},
 	})
@@ -267,11 +265,11 @@ func TestGetOwnPluginConfig_DeclaredSecretKeysAllowlist(t *testing.T) {
 	require.ErrorIs(t, err, ErrConfigSecretDeny)
 }
 
-// TestGC1_CacheServiceQuotasClusterDeleteAndRedisPGParity verifies:
+// TestGC1_CacheServiceQuotasClusterDeleteAndPGCounters verifies:
 //   - Per-plugin key/byte quotas
 //   - Cluster-bus Delete invalidation on LRU
-//   - Identical IncrWithTTL semantics on live Docker Redis/Valkey (:6379) and live Docker PG 16 (:5432) UNLOGGED table
-func TestGC1_CacheServiceQuotasClusterDeleteAndRedisPGParity(t *testing.T) {
+//   - IncrWithTTL windows on a live PG 16 (:5432) UNLOGGED table
+func TestGC1_CacheServiceQuotasClusterDeleteAndPGCounters(t *testing.T) {
 	// 1. Cluster-bus Delete invalidation between 2 LRU Core nodes + quota enforcement.
 	var node2 *LRUCacheService
 	node1 := NewLRUCacheService(2, 64, nil, func(slug, key string) {
@@ -294,18 +292,11 @@ func TestGC1_CacheServiceQuotasClusterDeleteAndRedisPGParity(t *testing.T) {
 	require.NoError(t, node1.Set(context.Background(), "weave", "b", []byte("2"), time.Minute))
 	require.ErrorIs(t, node1.Set(context.Background(), "weave", "c", []byte("3"), time.Minute), ErrCacheQuotaExceeded)
 
-	// 2. Live Docker Redis (:6379) vs Live Docker PG 16 (:5432) UNLOGGED IncrWithTTL parity.
-	pgDSN := "postgres://mmuser:mostest_password@127.0.0.1:5432/mattermost_test?sslmode=disable"
-	db, err := sql.Open("postgres", pgDSN)
-	require.NoError(t, err)
-	defer db.Close()
-	if err := db.Ping(); err != nil {
-		t.Skipf("local Docker PG 16 not reachable: %v", err)
-	}
+	// 2. IncrWithTTL on the UNLOGGED PG counter table.
+	db := openTestDB(t)
 	applyMigrationFile(t, db, "000253_create_plugin_cache_counters.up.sql")
 
 	pgCache := NewLRUCacheService(100, 1024, db, nil)
-	redisCache := NewRedisCacheService("127.0.0.1:6379", "mmtest")
 
 	key := "rl_" + time.Now().Format("150405.000000")
 	ctx := context.Background()
@@ -313,20 +304,14 @@ func TestGC1_CacheServiceQuotasClusterDeleteAndRedisPGParity(t *testing.T) {
 	for i := 1; i <= 3; i++ {
 		pgVal, pgErr := pgCache.IncrWithTTL(ctx, "weave", key, 1, 200*time.Millisecond)
 		require.NoError(t, pgErr)
-		rdVal, rdErr := redisCache.IncrWithTTL(ctx, "weave", key, 1, 200*time.Millisecond)
-		require.NoError(t, rdErr)
 		require.Equal(t, int64(i), pgVal)
-		require.Equal(t, pgVal, rdVal, "Redis/Valkey and PG UNLOGGED IncrWithTTL must match")
 	}
 
-	// After window expires, both reset cleanly to 1.
+	// After window expires, the counter resets to 1.
 	time.Sleep(250 * time.Millisecond)
 	pgAfter, err := pgCache.IncrWithTTL(ctx, "weave", key, 1, 500*time.Millisecond)
 	require.NoError(t, err)
-	rdAfter, err := redisCache.IncrWithTTL(ctx, "weave", key, 1, 500*time.Millisecond)
-	require.NoError(t, err)
 	require.Equal(t, int64(1), pgAfter)
-	require.Equal(t, pgAfter, rdAfter)
 
 	_, err = SweepExpiredPGCounters(ctx, db)
 	require.NoError(t, err)
@@ -340,7 +325,6 @@ func BenchmarkGC1_ScopedGatewayOverhead(b *testing.B) {
 	manifest := ManifestPermissions{
 		PluginID:       "com.bench.plugin",
 		Scopes:         []string{"posts:read"},
-		DatabaseTier:   "none",
 		IsolationLevel: IsolationNone,
 	}
 	gw.RegisterGrant(PluginGrant{
@@ -354,7 +338,7 @@ func BenchmarkGC1_ScopedGatewayOverhead(b *testing.B) {
 
 	durs := make([]time.Duration, 0, b.N)
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		t0 := time.Now()
 		if _, _, callErr := gw.AuthorizeRPC(manifest.PluginID, "GetPost", tok); callErr != nil {
 			b.Fatal(callErr)
@@ -362,19 +346,53 @@ func BenchmarkGC1_ScopedGatewayOverhead(b *testing.B) {
 		durs = append(durs, time.Since(t0))
 	}
 	b.StopTimer()
-	sort.Slice(durs, func(i, j int) bool { return durs[i] < durs[j] })
+	slices.Sort(durs)
 	b.ReportMetric(float64(durs[len(durs)/2].Nanoseconds())/1000.0, "p50_us")
 	b.ReportMetric(float64(durs[int(float64(len(durs)-1)*0.99)].Nanoseconds())/1000.0, "p99_us")
 }
 
 func TestGoldenWeavePermissionsSHA256(t *testing.T) {
-	// Cross-language golden hash lock: Go == TypeScript == Python.
-	const goldenWeaveSHA256 = "fc204922f5dcfe530ba300b24ce02977ca0baf3dbf86bf40a838f48a44773614"
+	// Locks the hash other implementations must reproduce.
+	const goldenWeaveSHA256 = "67ce937fea9149bc3ff31eefeae2faff581ff65a915b49f642abfce75cb00c75"
 	gotSHA := ManifestPermissions{
 		PluginID:       "com.mattermost.weave",
 		Scopes:         []string{"posts:read", "cache:own", "leases:own"},
-		DatabaseTier:   "own_tables",
+		DatabaseAccess: DatabaseAccessOwnTables,
 		IsolationLevel: IsolationIsolated,
 	}.PermissionsSHA256()
-	require.Equal(t, goldenWeaveSHA256, gotSHA, "Go, TypeScript, and Python golden permissions_sha256 must match")
+	require.Equal(t, goldenWeaveSHA256, gotSHA, "permissions_sha256 changed")
+}
+
+// Two valid states alternate: the parent manifest is active but revoked, or approved but not
+// active. The narrowed candidate is not covered by either.
+func TestConsentEvaluator_SnapshotIsConsistent(t *testing.T) {
+	e := NewConsentEvaluator()
+	parent := ManifestPermissions{PluginID: "com.example.race", Scopes: []string{"posts:read", "posts:write"}}
+	other := ManifestPermissions{PluginID: "com.example.race", Scopes: []string{"users:read"}}
+	candidate := ManifestPermissions{PluginID: "com.example.race", Scopes: []string{"posts:read"}}
+	parentSHA := parent.PermissionsSHA256()
+
+	e.SetActiveManifest(parent)
+	require.NoError(t, e.RecordApproval(ApprovalRecord{PluginID: parent.PluginID, PermissionsSHA256: parentSHA}))
+	require.True(t, e.Evaluate(SurfaceMMCTL, candidate).Allowed, "an approved, active parent covers the candidate")
+	e.RevokeApproval(parent.PluginID, parentSHA)
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for range 20000 {
+			e.SetActiveManifest(other)
+			_ = e.RecordApproval(ApprovalRecord{PluginID: parent.PluginID, PermissionsSHA256: parentSHA})
+			e.RevokeApproval(parent.PluginID, parentSHA)
+			e.SetActiveManifest(parent)
+		}
+	}()
+	for {
+		select {
+		case <-done:
+			return
+		default:
+			require.False(t, e.Evaluate(SurfaceMMCTL, candidate).Allowed)
+		}
+	}
 }

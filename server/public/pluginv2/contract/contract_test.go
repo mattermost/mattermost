@@ -36,8 +36,7 @@ func TestPermissionsSHA256GoldenVectors(t *testing.T) {
 func TestPermissionsSHA256CoversPrefixesAndTriggersAndNormalization(t *testing.T) {
 	base := ManifestPermissions{
 		PluginID:                 "com.example.demo",
-		Scopes:                   []string{"posts:read", "config:site", "posts:read"},
-		DatabaseTier:             DatabaseTierNone,
+		Scopes:                   []string{"posts:read", "config:site", "posts:read", ScopeKVOwn},
 		IsolationLevel:           IsolationNone,
 		StaticHooks:              []string{"MessageHasBeenPosted", "ExecuteCommand"},
 		AllowedFilestorePrefixes: []string{"plugins/com.example.demo/b", "plugins/com.example.demo/a"},
@@ -46,7 +45,6 @@ func TestPermissionsSHA256CoversPrefixesAndTriggersAndNormalization(t *testing.T
 	reordered := ManifestPermissions{
 		PluginID:                 "com.example.demo",
 		Scopes:                   []string{"config:site", "posts:read"},
-		DatabaseTier:             "",
 		IsolationLevel:           "",
 		StaticHooks:              []string{"ExecuteCommand", "MessageHasBeenPosted"},
 		AllowedFilestorePrefixes: []string{"plugins/com.example.demo/a", "plugins/com.example.demo/b"},

@@ -5,7 +5,6 @@ package contract
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"strconv"
 	"sync"
@@ -67,7 +66,7 @@ func TestDurableKV_MemoryCAS_TTL_Pagination_AndScope(t *testing.T) {
 	require.False(t, found)
 
 	// 4. Prefix listing with deterministic pagination and plugin namespace isolation.
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		require.NoError(t, kv.Set(ctx, "boards", fmt.Sprintf("notify_card_%02d", i), []byte("x"), 0))
 	}
 	require.NoError(t, kv.Set(ctx, "boards", "other_key", []byte("y"), 0))
@@ -92,11 +91,9 @@ func TestDurableKV_MemoryCAS_TTL_Pagination_AndScope(t *testing.T) {
 	// 5. Concurrent CAS loop under -race (8 goroutines x 25 increments = 200).
 	kvLive := NewMemoryDurableKVService()
 	var wg sync.WaitGroup
-	for g := 0; g < 8; g++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for i := 0; i < 25; i++ {
+	for range 8 {
+		wg.Go(func() {
+			for range 25 {
 				for {
 					cur, ok, getErr := kvLive.Get(ctx, "zoom", "counter")
 					require.NoError(t, getErr)
@@ -112,45 +109,41 @@ func TestDurableKV_MemoryCAS_TTL_Pagination_AndScope(t *testing.T) {
 					}
 				}
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	finalVal, ok, err := kvLive.Get(ctx, "zoom", "counter")
 	require.NoError(t, err)
 	require.True(t, ok)
 	require.Equal(t, "200", string(finalVal))
+}
 
-	// 6. ScopedGateway kv:own enforcement + DatabaseTier == "durable_kv" tier model.
-	manifest := ManifestPermissions{
-		PluginID:       "com.mattermost.zoom",
-		Scopes:         []string{"kv:own"},
-		DatabaseTier:   DatabaseTierDurableKV,
-		IsolationLevel: IsolationNone,
-	}
-	require.Equal(t, TierStandard, ClassifyRiskTier(manifest))
-
+func TestKVNeedsNoScopeAndIsPerPlugin(t *testing.T) {
+	ctx := context.Background()
 	gw := NewScopedGateway(nil, NewConsentEvaluator(), nil, nil)
-	gw.SetDurableKV(kvLive)
-	gw.RegisterGrant(PluginGrant{
-		PluginID: manifest.PluginID,
-		Scopes:   map[string]struct{}{"kv:own": {}},
-		Manifest: manifest,
-	})
-	require.NoError(t, gw.CallKVSet(ctx, manifest.PluginID, "zoom", "k1", []byte("v1"), 0))
-	got, found, err := gw.CallKVGet(ctx, manifest.PluginID, "zoom", "k1")
+	gw.SetDurableKV(NewMemoryDurableKVService())
+	for _, id := range []string{"plugin-a", "plugin-b"} {
+		gw.RegisterGrant(PluginGrant{PluginID: id, Manifest: ManifestPermissions{PluginID: id}})
+	}
+
+	require.NoError(t, gw.CallKVSet(ctx, "plugin-a", "a", "k1", []byte("v1"), 0))
+	got, found, err := gw.CallKVGet(ctx, "plugin-a", "a", "k1")
 	require.NoError(t, err)
 	require.True(t, found)
 	require.Equal(t, []byte("v1"), got)
+
+	_, found, err = gw.CallKVGet(ctx, "plugin-b", "b", "k1")
+	require.NoError(t, err)
+	require.False(t, found)
+
+	_, _, err = gw.CallKVGet(ctx, "unregistered", "a", "k1")
+	require.ErrorIs(t, err, ErrScopeDenied)
+	_, _, err = gw.AuthorizeRPC("plugin-a", "CacheGet", "")
+	require.ErrorIs(t, err, ErrScopeDenied, "only KV is implicit")
 }
 
 func TestDurableKV_PostgresBacked(t *testing.T) {
-	pgDSN := "postgres://mmuser:mostest_password@127.0.0.1:5432/mattermost_test?sslmode=disable"
-	db, err := sql.Open("postgres", pgDSN)
-	require.NoError(t, err)
-	defer db.Close()
-	if err := db.Ping(); err != nil {
-		t.Skipf("local Docker PG 16 not reachable: %v", err)
-	}
+	db := openTestDB(t)
 
 	ctx := context.Background()
 	applyMigrationFile(t, db, "000251_create_plugin_durable_kv.up.sql")

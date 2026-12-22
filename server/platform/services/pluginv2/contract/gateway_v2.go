@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -183,10 +184,8 @@ func (g *ScopedGateway) ValidateFilestorePath(pluginID, relPath string) (string,
 	if relPath == "" || strings.Contains(relPath, "\\") || strings.HasPrefix(relPath, "/") {
 		return "", fmt.Errorf("%w: invalid path %q", ErrFilestorePrefixDenied, relPath)
 	}
-	for _, seg := range strings.Split(relPath, "/") {
-		if seg == ".." {
-			return "", fmt.Errorf("%w: traversal segment in %q", ErrFilestorePrefixDenied, relPath)
-		}
+	if slices.Contains(strings.Split(relPath, "/"), "..") {
+		return "", fmt.Errorf("%w: traversal segment in %q", ErrFilestorePrefixDenied, relPath)
 	}
 	cleaned := path.Clean(relPath)
 	if cleaned == "." || strings.HasPrefix(cleaned, "..") {
@@ -323,7 +322,7 @@ func (g *ScopedGateway) AuthorizeRPC(pluginID, rpcName, actorToken string) (*Plu
 		}
 	}
 
-	if _, hasScope := grant.Scopes[requiredScope]; !hasScope {
+	if _, hasScope := grant.Scopes[requiredScope]; !hasScope && requiredScope != ScopeKVOwn {
 		return nil, nil, fmt.Errorf("%w: rpc=%s requires=%s", ErrScopeDenied, rpcName, requiredScope)
 	}
 
@@ -395,7 +394,7 @@ func (g *ScopedGateway) CallCacheIncrWithTTL(ctx context.Context, pluginID, pgSl
 }
 
 // SetDurableKV attaches a DurableKVService (e.g. PGDurableKVService or MemoryDurableKVService)
-// to serve kv:own RPCs for plugins selecting DatabaseTier == "durable_kv".
+// that serves the KV RPCs, which every registered plugin may call for its own keys.
 func (g *ScopedGateway) SetDurableKV(kv DurableKVService) {
 	g.mu.Lock()
 	g.kv = kv

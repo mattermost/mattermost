@@ -83,7 +83,9 @@ jobs:
           go-version-file: server/go.mod
       - name: Run pluginv2 unit tests
         working-directory: server
-        run: go test -race ./platform/services/pluginv2/...
+        run: |
+          make setup-go-work
+          go test -race ./platform/services/pluginv2/...
 
   contract:
     name: Plugin v2 contract & risk registry checks
@@ -95,4 +97,6 @@ jobs:
           go-version-file: server/go.mod
       - name: Verify contract, risk tiers, and golden hash vectors
         working-directory: server
-        run: go test -race -v ./platform/services/pluginv2/contract/... ./platform/services/pluginv2/filters/...
+        run: |
+          make setup-go-work
+          go test -race -v ./platform/services/pluginv2/contract/... ./platform/services/pluginv2/filters/...

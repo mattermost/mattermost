@@ -4,11 +4,10 @@ CREATE TABLE IF NOT EXISTS plugin_operator_desired_state (
     version             text        NOT NULL DEFAULT '',
     bundle_sha256       text        NOT NULL DEFAULT '',
     permissions_sha256  text        NOT NULL DEFAULT '',
-    database_tier       text        NOT NULL DEFAULT 'none',
+    database_access     text        NOT NULL DEFAULT '',
     enabled             boolean     NOT NULL DEFAULT false,
     consent_approved    boolean     NOT NULL DEFAULT false,
     privileged_approved boolean     NOT NULL DEFAULT false,
     desired_json        jsonb       NOT NULL DEFAULT '{}'::jsonb,
     updated_at          timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_plugin_operator_desired_state_rev ON plugin_operator_desired_state (revision);
