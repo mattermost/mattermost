@@ -46,8 +46,6 @@ type PluginV2ApprovalStatus struct {
 // PluginV2ApproveRequest is the request payload for POST /api/v4/plugins/{plugin_id}/approvals.
 type PluginV2ApproveRequest struct {
 	PermissionsSHA256      string `json:"permissions_sha256,omitempty"`
-	Tier                   string `json:"tier,omitempty"`
-	IsolationLevel         string `json:"isolation_level,omitempty"`
 	PrivilegedAcknowledged bool   `json:"privileged_acknowledged"`
 	ExpiresAt              int64  `json:"expires_at,omitempty"`
 }

@@ -502,9 +502,9 @@ func (ch *Channels) installExtractedPlugin(manifest *model.Manifest, fromPluginD
 	existingState := ch.cfgSvc.Config().PluginSettings.PluginStates[manifest.Id]
 	isAlreadyEnabled := existingManifest != nil && existingState != nil && existingState.Enable
 	if isAlreadyEnabled {
-		if appErr := ch.checkPluginV2Consent(manifest, "installExtractedPlugin"); appErr != nil {
+		if err = ch.checkPluginV2Consent(manifest, "installExtractedPlugin"); err != nil {
 			ch.recordPendingPluginV2Approval(manifest)
-			return nil, appErr
+			return nil, model.AsAppError(err)
 		}
 	}
 
@@ -605,7 +605,7 @@ func (ch *Channels) recordPendingPluginV2Approval(manifest *model.Manifest) {
 
 // checkPluginV2Consent evaluates Plugin v2 risk tier and persisted approval before
 // enabling a Plugin v2 manifest or upgrading an already-enabled plugin.
-func (ch *Channels) checkPluginV2Consent(manifest *model.Manifest, where string) *model.AppError {
+func (ch *Channels) checkPluginV2Consent(manifest *model.Manifest, where string) error {
 	if !usesPluginV2Permissions(manifest) {
 		return nil
 	}
@@ -615,6 +615,10 @@ func (ch *Channels) checkPluginV2Consent(manifest *model.Manifest, where string)
 	}
 	mp := ManifestPermissionsFromModel(manifest)
 	tier := contract.ClassifyRiskTier(mp)
+	if dec.Reason == contract.ReasonPrivilegedDisabled {
+		return model.NewAppError(where, "api.plugin.approval.privileged_disabled.app_error",
+			map[string]any{"Id": manifest.Id}, "", http.StatusForbidden)
+	}
 	sha := mp.PermissionsSHA256()
 	details := fmt.Sprintf("plugin %q requires %s tier consent approval (permissions_sha256=%s): %s",
 		manifest.Id, tier, sha, dec.Reason)

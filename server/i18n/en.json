@@ -3839,19 +3839,14 @@
     "description": "Generic API error returned when a request body sent to the server cannot be parsed; 'payload' is the request body, audience is API clients/developers."
   },
   {
-    "id": "api.plugin.approval.invalid_isolation.app_error",
-    "translation": "Invalid plugin database isolation level.",
-    "description": "API error returned to a system admin when approving Plugin v2 permissions with an unrecognized isolation_level value."
+    "id": "api.plugin.approval.cr_hash_mismatch.app_error",
+    "translation": "The permissions hash in the plugin's custom resource does not match the installed plugin.",
+    "description": "API error returned when the Kubernetes Operator asks to approve a plugin with a permissions hash that is not the hash of the installed plugin's manifest."
   },
   {
     "id": "api.plugin.approval.invalid_sha.app_error",
     "translation": "A valid 64-character hex permissions SHA-256 digest is required.",
     "description": "API error returned to a system admin when approving Plugin v2 permissions with a missing or malformed permissions_sha256 digest."
-  },
-  {
-    "id": "api.plugin.approval.invalid_tier.app_error",
-    "translation": "Invalid plugin risk tier.",
-    "description": "API error returned to a system admin when approving Plugin v2 permissions with an unrecognized risk tier value."
   },
   {
     "id": "api.plugin.approval.missing_plugin_id.app_error",
@@ -3860,8 +3855,18 @@
   },
   {
     "id": "api.plugin.approval.privileged_ack_required.app_error",
-    "translation": "Explicit administrator acknowledgement is required before approving a privileged plugin.",
-    "description": "API error returned to a system admin who attempts to approve a privileged Plugin v2 plugin without confirming the all-table database access warning."
+    "translation": "Explicit administrator acknowledgement is required before approving a Privileged plugin.",
+    "description": "API error returned to a system admin who attempts to approve a plugin in the Privileged risk tier without ticking the acknowledgement checkbox."
+  },
+  {
+    "id": "api.plugin.approval.privileged_disabled.app_error",
+    "translation": "Privileged plugins are turned off on this server.",
+    "description": "API error returned to a system admin who approves, enables or upgrades a plugin in the Privileged risk tier while the AllowPrivilegedPlugins setting is off."
+  },
+  {
+    "id": "api.plugin.approval.unknown_sha.app_error",
+    "translation": "This server has no plugin or pending approval with that permissions hash.",
+    "description": "API error returned to a system admin who approves a permissions hash that matches neither the installed plugin nor a version that was uploaded and is waiting for approval."
   },
   {
     "id": "api.plugin.install.check_directory.app_error",
@@ -11049,6 +11054,11 @@
     "id": "app.plugin.config.app_error",
     "translation": "Error saving plugin state in config.",
     "description": "Admin console error when persisting a plugin's enabled/disabled state to the server configuration fails."
+  },
+  {
+    "id": "app.plugin.consent_required.app_error",
+    "translation": "A system admin must approve this plugin's permissions before it can run.",
+    "description": "API error returned to a system admin who enables or upgrades a plugin whose permissions have not been approved. Permissions are approved on the Plugin Approvals page of the System Console."
   },
   {
     "id": "app.plugin.deactivate.app_error",

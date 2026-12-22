@@ -25,9 +25,9 @@ func getPluginV2Approvals(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	statuses, appErr := c.App.ListPluginV2Approvals(r.Context())
-	if appErr != nil {
-		c.Err = appErr
+	statuses, err := c.App.ListPluginV2Approvals(r.Context())
+	if err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
@@ -67,9 +67,9 @@ func approvePluginV2Permissions(c *Context, w http.ResponseWriter, r *http.Reque
 		approvedBy = "local"
 	}
 
-	status, appErr := c.App.ApprovePluginV2PermissionsFromAPI(r.Context(), c.Params.PluginId, approvedBy, &req)
-	if appErr != nil {
-		c.Err = appErr
+	status, err := c.App.ApprovePluginV2PermissionsFromAPI(r.Context(), c.Params.PluginId, approvedBy, &req)
+	if err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
