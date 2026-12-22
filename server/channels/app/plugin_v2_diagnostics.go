@@ -40,18 +40,47 @@ func pluginStateName(state int) string {
 	}
 }
 
-func pluginDatabaseAccess(manifest *model.Manifest, regEntry *registry.PluginEntry) (access string, isolation string, privileged bool, privilegedApproved bool) {
+// pluginDatabaseAccess returns what a plugin may do with the database. approval is nil if the plugin
+// needs none.
+func pluginDatabaseAccess(manifest *model.Manifest, regEntry *registry.PluginEntry, approval *model.PluginV2ApprovalStatus) (access string, isolation string, privileged bool, privilegedApproved bool) {
 	if regEntry != nil {
 		access = regEntry.DatabaseAccess
 		privileged = regEntry.Privileged
-		privilegedApproved = regEntry.PrivilegedApproved
 	}
 	if manifest != nil && manifest.Permissions != nil {
 		access = cmp.Or(strings.TrimSpace(manifest.Permissions.DatabaseAccess), access)
 		privileged = privileged || manifest.Permissions.Privileged
 	}
 	privileged = privileged || access == contract.DatabaseAccessAllTables
-	return access, string(databaseIsolation(access, privileged)), privileged, privilegedApproved
+	isolation = string(databaseIsolation(access, privileged))
+	if approval != nil {
+		privileged = privileged || approval.RiskTier == string(contract.TierPrivileged)
+		privilegedApproved = privileged && approval.Allowed
+	}
+	return access, isolation, privileged, privilegedApproved
+}
+
+// pluginV2Approval returns the approval of the permissions a plugin has now, as the System Console
+// shows it, or nil if the plugin needs none.
+func (a *App) pluginV2Approval(ctx context.Context, e *pluginCatalogEntry) (*model.PluginV2ApprovalStatus, error) {
+	var mp contract.ManifestPermissions
+	switch {
+	case usesPluginV2Permissions(e.manifest):
+		mp = ManifestPermissionsFromModel(e.manifest)
+	case e.regEntry != nil:
+		mp = manifestPermissionsFromRegistryEntry(e.regEntry)
+	default:
+		return nil, nil
+	}
+	if err := a.Srv().ensurePluginV2Services(); err != nil {
+		return nil, err
+	}
+	eval := a.Srv().PluginV2ConsentEvaluator()
+	recs, err := eval.ListApprovals(ctx, mp.PluginID)
+	if err != nil {
+		return nil, err
+	}
+	return buildPluginV2ApprovalStatus(eval, mp, "", "", true, false, recs, time.Now().UTC()), nil
 }
 
 // SuspendPluginFiltersLocal immediately suspends active fail-closed hook filters for pluginID.
@@ -264,7 +293,6 @@ func (a *App) GetPluginV2Diagnostics(pluginID string) ([]*model.PluginV2Diagnost
 	cfg := a.Config()
 	fs := a.Srv().PluginV2FilterStore()
 	rt := a.ch.GetPluginRuntime()
-
 	out := make([]*model.PluginV2Diagnostic, 0, len(entries))
 	for _, e := range entries {
 		mode := ResolvePluginPlacement(e.manifest, e.regEntry)
@@ -357,7 +385,11 @@ func (a *App) GetPluginV2Diagnostics(pluginID string) ([]*model.PluginV2Diagnost
 			health = "starting"
 		}
 
-		access, isolation, privileged, privilegedApproved := pluginDatabaseAccess(e.manifest, e.regEntry)
+		approval, err := a.pluginV2Approval(context.Background(), e)
+		if err != nil {
+			return nil, err
+		}
+		access, isolation, privileged, privilegedApproved := pluginDatabaseAccess(e.manifest, e.regEntry, approval)
 
 		var activeF, closedF, suspendedF int
 		if fs != nil {
@@ -410,7 +442,7 @@ func queryBootstrapReady(ctx context.Context, db *sql.DB) bool {
 
 func queryPluginProvisioned(ctx context.Context, db *sql.DB, pgSlug string) bool {
 	var exists bool
-	err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM mm_provision.plugin_configs WHERE slug = $1)`, pgSlug).Scan(&exists)
+	err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = $1)`, "mm_p_"+pgSlug+"_o").Scan(&exists)
 	return err == nil && exists
 }
 
@@ -429,7 +461,11 @@ func (a *App) GetPluginV2DBStatus(pluginID string) ([]*model.PluginV2DBStatus, e
 
 	out := make([]*model.PluginV2DBStatus, 0, len(entries))
 	for _, e := range entries {
-		access, isolation, privileged, privilegedApproved := pluginDatabaseAccess(e.manifest, e.regEntry)
+		approval, err := a.pluginV2Approval(ctx, e)
+		if err != nil {
+			return nil, err
+		}
+		access, isolation, privileged, privilegedApproved := pluginDatabaseAccess(e.manifest, e.regEntry, approval)
 		pgSlug := registry.PGSlug(e.id)
 		st := &model.PluginV2DBStatus{
 			PluginId:           e.id,
@@ -502,9 +538,12 @@ func (a *App) RunPluginV2DBDoctor(ctx context.Context, pluginID string) (*model.
 		addCheck("", "database_connection", "warn", "PostgreSQL master DB handle unavailable; skipping live SQL privilege checks")
 	}
 
-	entries := a.collectPluginCatalog(pluginID)
-	for _, e := range entries {
-		access, _, privileged, privilegedApproved := pluginDatabaseAccess(e.manifest, e.regEntry)
+	for _, e := range a.collectPluginCatalog(pluginID) {
+		approval, err := a.pluginV2Approval(checkCtx, e)
+		if err != nil {
+			return nil, err
+		}
+		access, _, privileged, privilegedApproved := pluginDatabaseAccess(e.manifest, e.regEntry, approval)
 		pgSlug := registry.PGSlug(e.id)
 		switch access {
 		case "":
@@ -534,12 +573,29 @@ func (a *App) RunPluginV2DBDoctor(ctx context.Context, pluginID string) (*model.
 			} else {
 				addCheck(e.id, "core_table_privilege_isolation", "pass", fmt.Sprintf("own_tables roles (%s_{o,a,b}) have 0 privileges on public schema", base))
 			}
+		case contract.DatabaseAccessAllTables:
+			// A plugin on this server uses Core's own connection.
+			if db == nil || ResolvePluginPlacement(e.manifest, e.regEntry) == PluginMode3LocalUDS {
+				break
+			}
+			switch problem, err := dbprov.DoctorCheckAllTables(checkCtx, db, "mm_p_"+pgSlug+"_o"); {
+			case err != nil:
+				addCheck(e.id, "all_tables_access", "fail", fmt.Sprintf("failed to inspect the plugin's roles: %v", err))
+			case problem != "":
+				addCheck(e.id, "all_tables_access", "fail", problem)
+			default:
+				addCheck(e.id, "all_tables_access", "pass", "the plugin has Core's database role")
+			}
 		}
 		if privileged {
 			if privilegedApproved {
 				addCheck(e.id, "privileged_approval", "pass", "the Privileged plugin is approved")
 			} else {
-				addCheck(e.id, "privileged_approval", "fail", "the Privileged plugin is not approved")
+				reason := ""
+				if approval != nil {
+					reason = approval.Reason
+				}
+				addCheck(e.id, "privileged_approval", "fail", "the Privileged plugin may not run: "+cmp.Or(reason, "it is not approved"))
 			}
 		}
 	}

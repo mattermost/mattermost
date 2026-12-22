@@ -18,6 +18,7 @@ func TestPluginDatabaseAccess(t *testing.T) {
 		name           string
 		manifest       *model.Manifest
 		regEntry       *registry.PluginEntry
+		approval       *model.PluginV2ApprovalStatus
 		wantAccess     string
 		wantIsolation  string
 		wantPrivileged bool
@@ -39,15 +40,23 @@ func TestPluginDatabaseAccess(t *testing.T) {
 		},
 		{
 			name:           "privileged in the registry does not mean database access",
-			regEntry:       &registry.PluginEntry{Privileged: true, PrivilegedApproved: true},
+			regEntry:       &registry.PluginEntry{Privileged: true},
+			approval:       &model.PluginV2ApprovalStatus{Allowed: true},
 			wantIsolation:  "shared",
 			wantPrivileged: true,
 			wantApproved:   true,
 		},
+		{
+			name:           "a hook can make a plugin Privileged",
+			manifest:       permissions(model.ManifestPermissions{}),
+			approval:       &model.PluginV2ApprovalStatus{RiskTier: "privileged"},
+			wantIsolation:  "none",
+			wantPrivileged: true,
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			access, isolation, privileged, approved := pluginDatabaseAccess(tc.manifest, tc.regEntry)
+			access, isolation, privileged, approved := pluginDatabaseAccess(tc.manifest, tc.regEntry, tc.approval)
 			assert.Equal(t, tc.wantAccess, access)
 			assert.Equal(t, tc.wantIsolation, isolation)
 			assert.Equal(t, tc.wantPrivileged, privileged)
