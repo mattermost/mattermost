@@ -12,67 +12,46 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
-func TestNormalizePluginDBTier(t *testing.T) {
+func TestPluginDatabaseAccess(t *testing.T) {
+	permissions := func(p model.ManifestPermissions) *model.Manifest { return &model.Manifest{Permissions: &p} }
 	tests := []struct {
-		name               string
-		manifest           *model.Manifest
-		regEntry           *registry.PluginEntry
-		wantTier           string
-		wantIsolation      string
-		wantPrivileged     bool
-		wantPrivilegedAppr bool
+		name           string
+		manifest       *model.Manifest
+		regEntry       *registry.PluginEntry
+		wantAccess     string
+		wantIsolation  string
+		wantPrivileged bool
+		wantApproved   bool
 	}{
+		{name: "no database access", wantIsolation: "none"},
 		{
-			name:          "default none when empty",
-			wantTier:      "none",
-			wantIsolation: "none",
-		},
-		{
-			name: "manifest own_tables",
-			manifest: &model.Manifest{
-				Permissions: &model.ManifestPermissions{DatabaseTier: "own_tables"},
-			},
-			wantTier:      "own_tables",
+			name:          "own tables",
+			manifest:      permissions(model.ManifestPermissions{DatabaseAccess: "own_tables"}),
+			wantAccess:    "own_tables",
 			wantIsolation: "isolated",
 		},
 		{
-			name: "manifest dedicated alias normalizes to own_tables",
-			manifest: &model.Manifest{
-				Permissions: &model.ManifestPermissions{DatabaseTier: "dedicated"},
-			},
-			wantTier:      "own_tables",
-			wantIsolation: "isolated",
+			name:           "all tables is always Privileged",
+			manifest:       permissions(model.ManifestPermissions{DatabaseAccess: "all_tables"}),
+			wantAccess:     "all_tables",
+			wantIsolation:  "shared",
+			wantPrivileged: true,
 		},
 		{
-			name: "registry privileged with approval",
-			regEntry: &registry.PluginEntry{
-				Privileged:         true,
-				PrivilegedApproved: true,
-			},
-			wantTier:           "privileged",
-			wantIsolation:      "shared",
-			wantPrivileged:     true,
-			wantPrivilegedAppr: true,
-		},
-		{
-			name: "manifest privileged without registry approval",
-			manifest: &model.Manifest{
-				Permissions: &model.ManifestPermissions{DatabaseTier: "privileged", Privileged: true},
-			},
-			wantTier:           "privileged",
-			wantIsolation:      "shared",
-			wantPrivileged:     true,
-			wantPrivilegedAppr: false,
+			name:           "privileged in the registry does not mean database access",
+			regEntry:       &registry.PluginEntry{Privileged: true, PrivilegedApproved: true},
+			wantIsolation:  "shared",
+			wantPrivileged: true,
+			wantApproved:   true,
 		},
 	}
-
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			tier, iso, priv, appr := normalizePluginDBTier(tc.manifest, tc.regEntry)
-			assert.Equal(t, tc.wantTier, tier)
-			assert.Equal(t, tc.wantIsolation, iso)
-			assert.Equal(t, tc.wantPrivileged, priv)
-			assert.Equal(t, tc.wantPrivilegedAppr, appr)
+			access, isolation, privileged, approved := pluginDatabaseAccess(tc.manifest, tc.regEntry)
+			assert.Equal(t, tc.wantAccess, access)
+			assert.Equal(t, tc.wantIsolation, isolation)
+			assert.Equal(t, tc.wantPrivileged, privileged)
+			assert.Equal(t, tc.wantApproved, approved)
 		})
 	}
 }

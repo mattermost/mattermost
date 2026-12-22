@@ -103,7 +103,7 @@ func (s *MmctlUnitTestSuite) TestPluginV2StatusCmd() {
 				Runtime:          "native",
 				ProtocolVersion:  2,
 				Placement:        "remote",
-				DBTier:           "none",
+				DatabaseAccess:   "",
 				IsolationLevel:   "none",
 				Endpoints:        []string{"10.0.1.10:8443", "10.0.1.11:8443"},
 				Health:           "healthy",
@@ -122,7 +122,7 @@ func (s *MmctlUnitTestSuite) TestPluginV2StatusCmd() {
 				Runtime:          "runner",
 				ProtocolVersion:  1,
 				Placement:        "remote",
-				DBTier:           "own_tables",
+				DatabaseAccess:   "own_tables",
 				IsolationLevel:   "isolated",
 				Endpoints:        []string{},
 				Health:           "unhealthy",
@@ -144,11 +144,11 @@ func (s *MmctlUnitTestSuite) TestPluginV2StatusCmd() {
 		s.Require().NoError(err)
 		s.Require().Len(printer.GetLines(), 2)
 		s.Require().Equal(
-			"com.mattermost.plugin-jira: mode=mode4-v2-remote-mtls runtime=native db_tier=none health=healthy state=running endpoints=[10.0.1.10:8443,10.0.1.11:8443] filters=(active=2 closed=1 suspended=0)",
+			"com.mattermost.plugin-jira: mode=mode4-v2-remote-mtls runtime=native database_access=none health=healthy state=running endpoints=[10.0.1.10:8443,10.0.1.11:8443] filters=(active=2 closed=1 suspended=0)",
 			printer.GetLines()[0],
 		)
 		s.Require().Equal(
-			`com.mattermost.plugin-boards: mode=mode2-v1-remote-runner runtime=runner db_tier=own_tables health=unhealthy state=failed_to_start endpoints=[none] filters=(active=0 closed=0 suspended=1) error="connection refused"`,
+			`com.mattermost.plugin-boards: mode=mode2-v1-remote-runner runtime=runner database_access=own_tables health=unhealthy state=failed_to_start endpoints=[none] filters=(active=0 closed=0 suspended=1) error="connection refused"`,
 			printer.GetLines()[1],
 		)
 	})
@@ -157,11 +157,11 @@ func (s *MmctlUnitTestSuite) TestPluginV2StatusCmd() {
 		printer.Clean()
 		diagnostics := []*model.PluginV2Diagnostic{
 			{
-				PluginId: "com.mattermost.plugin-jira",
-				Mode:     "mode4-v2-remote-mtls",
-				Runtime:  "native",
-				DBTier:   "none",
-				Health:   "healthy",
+				PluginId:       "com.mattermost.plugin-jira",
+				Mode:           "mode4-v2-remote-mtls",
+				Runtime:        "native",
+				DatabaseAccess: "",
+				Health:         "healthy",
 			},
 		}
 
@@ -209,13 +209,13 @@ func (s *MmctlUnitTestSuite) TestPluginV2StatusCmd() {
 		printer.Clean()
 		diagnostics := []*model.PluginV2Diagnostic{
 			{
-				PluginId:  "com.mattermost.plugin-jira",
-				Mode:      "mode3-v2-local-uds",
-				Runtime:   "native",
-				DBTier:    "none",
-				Health:    "healthy",
-				StateName: "running",
-				Endpoints: []string{"unix:///tmp/mm-pv2/jira.sock"},
+				PluginId:       "com.mattermost.plugin-jira",
+				Mode:           "mode3-v2-local-uds",
+				Runtime:        "native",
+				DatabaseAccess: "",
+				Health:         "healthy",
+				StateName:      "running",
+				Endpoints:      []string{"unix:///tmp/mm-pv2/jira.sock"},
 			},
 		}
 
@@ -236,19 +236,19 @@ func (s *MmctlUnitTestSuite) TestPluginV2StatusCmd() {
 }
 
 func (s *MmctlUnitTestSuite) TestPluginDBStatusCmd() {
-	s.Run("Plain output for none, own_tables, and privileged tiers", func() {
+	s.Run("Plain output for none, own_tables, and all_tables", func() {
 		printer.Clean()
 		statuses := []*model.PluginV2DBStatus{
 			{
 				PluginId:       "com.mattermost.plugin-jira",
-				DBTier:         "none",
+				DatabaseAccess: "",
 				IsolationLevel: "none",
 				PGSlug:         "plugin_jira_1a2b3c4d",
 				BootstrapReady: true,
 			},
 			{
 				PluginId:       "com.mattermost.plugin-boards",
-				DBTier:         "own_tables",
+				DatabaseAccess: "own_tables",
 				IsolationLevel: "isolated",
 				PGSlug:         "plugin_boar_deadbeef",
 				SchemaName:     "mm_p_plugin_boar_deadbeef",
@@ -258,7 +258,7 @@ func (s *MmctlUnitTestSuite) TestPluginDBStatusCmd() {
 			},
 			{
 				PluginId:           "com.mattermost.plugin-legacy",
-				DBTier:             "privileged",
+				DatabaseAccess:     "all_tables",
 				IsolationLevel:     "shared",
 				PGSlug:             "plugin_lega_cafebabe",
 				SchemaName:         "mm_p_plugin_lega_cafebabe",
@@ -281,15 +281,15 @@ func (s *MmctlUnitTestSuite) TestPluginDBStatusCmd() {
 		s.Require().NoError(err)
 		s.Require().Len(printer.GetLines(), 3)
 		s.Require().Equal(
-			"com.mattermost.plugin-jira: db_tier=none isolation=none pg_slug=plugin_jira_1a2b3c4d schema=- owner=- provisioned=false bootstrap_ready=true",
+			"com.mattermost.plugin-jira: database_access=none isolation=none pg_slug=plugin_jira_1a2b3c4d schema=- owner=- provisioned=false bootstrap_ready=true",
 			printer.GetLines()[0],
 		)
 		s.Require().Equal(
-			"com.mattermost.plugin-boards: db_tier=own_tables isolation=isolated pg_slug=plugin_boar_deadbeef schema=mm_p_plugin_boar_deadbeef owner=mm_p_plugin_boar_deadbeef_o provisioned=true bootstrap_ready=true",
+			"com.mattermost.plugin-boards: database_access=own_tables isolation=isolated pg_slug=plugin_boar_deadbeef schema=mm_p_plugin_boar_deadbeef owner=mm_p_plugin_boar_deadbeef_o provisioned=true bootstrap_ready=true",
 			printer.GetLines()[1],
 		)
 		s.Require().Equal(
-			"com.mattermost.plugin-legacy: db_tier=privileged isolation=shared pg_slug=plugin_lega_cafebabe schema=mm_p_plugin_lega_cafebabe owner=mm_p_plugin_lega_cafebabe_o provisioned=true bootstrap_ready=true privileged_approved=true",
+			"com.mattermost.plugin-legacy: database_access=all_tables isolation=shared pg_slug=plugin_lega_cafebabe schema=mm_p_plugin_lega_cafebabe owner=mm_p_plugin_lega_cafebabe_o provisioned=true bootstrap_ready=true privileged_approved=true",
 			printer.GetLines()[2],
 		)
 	})
@@ -298,8 +298,8 @@ func (s *MmctlUnitTestSuite) TestPluginDBStatusCmd() {
 		printer.Clean()
 		statuses := []*model.PluginV2DBStatus{
 			{
-				PluginId: "com.mattermost.plugin-boards",
-				DBTier:   "own_tables",
+				PluginId:       "com.mattermost.plugin-boards",
+				DatabaseAccess: "own_tables",
 			},
 		}
 
@@ -347,7 +347,7 @@ func (s *MmctlUnitTestSuite) TestPluginDBDoctorCmd() {
 					PluginId: "com.mattermost.plugin-boards",
 					Check:    "core_table_privilege_isolation",
 					Status:   "pass",
-					Message:  "tier=own_tables roles have 0 privileges on public schema",
+					Message:  "own_tables roles have 0 privileges on public schema",
 				},
 			},
 		}

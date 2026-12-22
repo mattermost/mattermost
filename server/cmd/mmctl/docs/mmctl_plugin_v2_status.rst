@@ -9,7 +9,7 @@ Synopsis
 ~~~~~~~~
 
 
-Display Plugin v2 runtime diagnostics including execution mode, runtime, DB tier, endpoints, filter counts, and live health check status.
+Display Plugin v2 runtime diagnostics including execution mode, runtime, database access, endpoints, filter counts, and live health check status.
 
 ::
 

@@ -586,6 +586,7 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 		return model.NewAppError("EnablePlugin", "app.plugin.config.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	ch.resumePluginV2Filters(id)
 	ch.cfgSvc.UpdateConfig(enable)
 
 	// This call will implicitly invoke SyncPluginsActiveState which will activate enabled plugins.

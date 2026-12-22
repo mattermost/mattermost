@@ -6,15 +6,11 @@ package gateway
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
-	"strings"
 	"sync"
 	"time"
 )
@@ -49,30 +45,55 @@ func NewPGOperatorBundleStore(db *sql.DB, bundleDir string) (*PGOperatorBundleSt
 	}, nil
 }
 
-func (s *PGOperatorBundleStore) currentRevision(ctx context.Context) (int64, error) {
+// inTx runs fn in a transaction. Writers exclude readers, so a reader never sees a revision whose
+// row is not committed yet; a watcher would skip that row for good.
+func (s *PGOperatorBundleStore) inTx(ctx context.Context, lockFunc string, fn func(*sql.Tx) error) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `SELECT `+lockFunc+`(hashtext('plugin_operator_desired_state'))`); err != nil {
+		return err
+	}
+	if err := fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+const (
+	operatorReadLock  = "pg_advisory_xact_lock_shared"
+	operatorWriteLock = "pg_advisory_xact_lock"
+)
+
+func currentRevision(ctx context.Context, tx *sql.Tx) (int64, error) {
 	var rev int64
-	err := s.db.QueryRowContext(ctx, `
+	err := tx.QueryRowContext(ctx, `
 		SELECT GREATEST(
 			COALESCE((SELECT MAX(revision) FROM plugin_operator_desired_state), 0),
 			COALESCE((SELECT last_value FROM plugin_operator_desired_state_revision_seq WHERE is_called), 0)
 		)`).Scan(&rev)
-	if err != nil {
-		// Fall back to the table alone, e.g. if the sequence has a different name.
-		if err2 := s.db.QueryRowContext(ctx, `SELECT COALESCE(MAX(revision), 0) FROM plugin_operator_desired_state`).Scan(&rev); err2 != nil {
-			return 0, err2
-		}
-	}
-	return rev, nil
+	return rev, err
 }
 
 func (s *PGOperatorBundleStore) ListDesiredPlugins(ctx context.Context) (DesiredPluginsResponse, error) {
-	rev, err := s.currentRevision(ctx)
+	var resp DesiredPluginsResponse
+	err := s.inTx(ctx, operatorReadLock, func(tx *sql.Tx) (err error) {
+		resp, err = listDesiredPlugins(ctx, tx)
+		return err
+	})
+	return resp, err
+}
+
+func listDesiredPlugins(ctx context.Context, tx *sql.Tx) (DesiredPluginsResponse, error) {
+	rev, err := currentRevision(ctx, tx)
 	if err != nil {
 		return DesiredPluginsResponse{}, err
 	}
-	rows, err := s.db.QueryContext(ctx, `
+	rows, err := tx.QueryContext(ctx, `
 		SELECT plugin_id, revision, version, bundle_sha256, permissions_sha256,
-		       database_tier, enabled, consent_approved, privileged_approved, desired_json
+		       database_access, enabled, consent_approved, privileged_approved, desired_json
 		FROM plugin_operator_desired_state
 		ORDER BY plugin_id ASC`)
 	if err != nil {
@@ -92,7 +113,7 @@ func (s *PGOperatorBundleStore) ListDesiredPlugins(ctx context.Context) (Desired
 			&p.Version,
 			&p.BundleSHA256,
 			&p.PermissionsSHA256,
-			&p.DatabaseTier,
+			&p.DatabaseAccess,
 			&p.Enabled,
 			&p.ConsentApproved,
 			&p.PrivilegedApproved,
@@ -100,21 +121,17 @@ func (s *PGOperatorBundleStore) ListDesiredPlugins(ctx context.Context) (Desired
 		); err != nil {
 			return DesiredPluginsResponse{}, err
 		}
-		if len(desiredJSON) > 0 {
-			var extra DesiredPlugin
-			if json.Unmarshal(desiredJSON, &extra) == nil {
-				p.Source = extra.Source
-				p.BundleURL = extra.BundleURL
-				p.Image = extra.Image
-				p.ProtocolVersion = extra.ProtocolVersion
-				p.Runtime = extra.Runtime
-				p.Replicas = extra.Replicas
-				p.MaxReplicas = extra.MaxReplicas
-			}
+		var extra DesiredPlugin
+		if err := json.Unmarshal(desiredJSON, &extra); err != nil {
+			return DesiredPluginsResponse{}, fmt.Errorf("read the desired state of %s: %w", p.PluginID, err)
 		}
-		if p.Revision > rev {
-			rev = p.Revision
-		}
+		p.Source = extra.Source
+		p.BundleURL = extra.BundleURL
+		p.Image = extra.Image
+		p.ProtocolVersion = extra.ProtocolVersion
+		p.Runtime = extra.Runtime
+		p.Replicas = extra.Replicas
+		p.MaxReplicas = extra.MaxReplicas
 		plugins = append(plugins, p)
 	}
 	if err := rows.Err(); err != nil {
@@ -155,28 +172,18 @@ func (s *PGOperatorBundleStore) WaitForRevision(ctx context.Context, sinceRevisi
 }
 
 func (s *PGOperatorBundleStore) UpsertPlugin(ctx context.Context, p DesiredPlugin, bundleBytes []byte) (DesiredPlugin, error) {
-	p.PluginID = strings.ToLower(strings.TrimSpace(p.PluginID))
-	if p.PluginID == "" {
-		return DesiredPlugin{}, fmt.Errorf("%w: plugin_id is required", ErrInvalidInput)
+	p, err := normalizeDesiredPlugin(p, bundleBytes)
+	if err != nil {
+		return DesiredPlugin{}, err
 	}
 	if len(bundleBytes) > 0 {
-		sum := sha256.Sum256(bundleBytes)
-		p.BundleSHA256 = hex.EncodeToString(sum[:])
-		p.Source = SourceBundle
-		if p.BundleURL == "" {
-			p.BundleURL = fmt.Sprintf("%s%s/%s", OperatorBundlesPathPrefix, p.PluginID, p.BundleSHA256)
-		}
 		if s.bundleDir != "" {
-			dir := filepath.Join(s.bundleDir, p.PluginID)
-			if err := os.MkdirAll(dir, 0700); err != nil {
-				return DesiredPlugin{}, err
-			}
-			if err := os.WriteFile(bundleFilePath(s.bundleDir, p.PluginID, p.BundleSHA256), bundleBytes, 0600); err != nil {
+			if err = writeBundleFile(s.bundleDir, p.PluginID, p.BundleSHA256, bundleBytes); err != nil {
 				return DesiredPlugin{}, err
 			}
 		} else {
 			s.mu.Lock()
-			s.bundles[p.PluginID+"/"+p.BundleSHA256] = append([]byte(nil), bundleBytes...)
+			s.bundles[p.PluginID+"/"+p.BundleSHA256] = bytes.Clone(bundleBytes)
 			s.mu.Unlock()
 		}
 	}
@@ -186,56 +193,65 @@ func (s *PGOperatorBundleStore) UpsertPlugin(ctx context.Context, p DesiredPlugi
 		return DesiredPlugin{}, err
 	}
 
-	var newRev int64
-	err = s.db.QueryRowContext(ctx, `
-		INSERT INTO plugin_operator_desired_state (
+	err = s.inTx(ctx, operatorWriteLock, func(tx *sql.Tx) error {
+		return tx.QueryRowContext(ctx, `
+			INSERT INTO plugin_operator_desired_state (
 			plugin_id, version, bundle_sha256, permissions_sha256,
-			database_tier, enabled, consent_approved, privileged_approved, desired_json, updated_at
+			database_access, enabled, consent_approved, privileged_approved, desired_json, updated_at
 		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())
 		ON CONFLICT (plugin_id) DO UPDATE SET
 			revision            = nextval(pg_get_serial_sequence('plugin_operator_desired_state', 'revision')),
 			version             = EXCLUDED.version,
 			bundle_sha256       = EXCLUDED.bundle_sha256,
 			permissions_sha256  = EXCLUDED.permissions_sha256,
-			database_tier       = EXCLUDED.database_tier,
+			database_access     = EXCLUDED.database_access,
 			enabled             = EXCLUDED.enabled,
 			consent_approved    = EXCLUDED.consent_approved,
 			privileged_approved = EXCLUDED.privileged_approved,
 			desired_json        = EXCLUDED.desired_json,
 			updated_at          = now()
 		RETURNING revision`,
-		p.PluginID, p.Version, p.BundleSHA256, p.PermissionsSHA256,
-		p.DatabaseTier, p.Enabled, p.ConsentApproved, p.PrivilegedApproved, extraJSON,
-	).Scan(&newRev)
+			p.PluginID, p.Version, p.BundleSHA256, p.PermissionsSHA256,
+			p.DatabaseAccess, p.Enabled, p.ConsentApproved, p.PrivilegedApproved, extraJSON,
+		).Scan(&p.Revision)
+	})
 	if err != nil {
 		return DesiredPlugin{}, err
 	}
-	p.Revision = newRev
 	s.broadcast()
 	return p, nil
 }
 
 func (s *PGOperatorBundleStore) DeletePlugin(ctx context.Context, pluginID string) error {
-	pluginID = strings.ToLower(strings.TrimSpace(pluginID))
-	if pluginID == "" {
-		return nil
+	if err := validatePluginID(pluginID); err != nil {
+		return err
 	}
-	res, err := s.db.ExecContext(ctx, `DELETE FROM plugin_operator_desired_state WHERE plugin_id = $1`, pluginID)
+	err := s.inTx(ctx, operatorWriteLock, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `DELETE FROM plugin_operator_desired_state WHERE plugin_id = $1`, pluginID)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil || n == 0 {
+			return err
+		}
+		// Watchers only notice a deletion if the revision grows.
+		_, err = tx.ExecContext(ctx, `SELECT nextval(pg_get_serial_sequence('plugin_operator_desired_state', 'revision'))`)
+		return err
+	})
 	if err != nil {
 		return err
 	}
-	if n, _ := res.RowsAffected(); n > 0 {
-		// Advance sequence monotonically so watchers see the deletion revision bump.
-		_, _ = s.db.ExecContext(ctx, `SELECT nextval(pg_get_serial_sequence('plugin_operator_desired_state', 'revision'))`)
-		s.broadcast()
-	}
+	s.broadcast()
 	return nil
 }
 
 func (s *PGOperatorBundleStore) OpenBundle(_ context.Context, pluginID, sha256Hex string) (io.ReadCloser, int64, error) {
-	pluginID = strings.ToLower(strings.TrimSpace(pluginID))
-	if pluginID == "" || sha256Hex == "" {
-		return nil, 0, ErrInvalidInput
+	if err := validatePluginID(pluginID); err != nil {
+		return nil, 0, err
+	}
+	if err := validateSHA256Hex(sha256Hex); err != nil {
+		return nil, 0, err
 	}
 	if s.bundleDir != "" {
 		return openBundleFile(bundleFilePath(s.bundleDir, pluginID, sha256Hex))

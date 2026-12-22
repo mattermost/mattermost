@@ -48,5 +48,5 @@ Options inherited from parent commands
 SEE ALSO
 ~~~~~~~~
 
-* `mmctl plugin db <mmctl_plugin_db.rst>`_ 	 - Inspect Plugin v2 database tiers and provisioning diagnostics
+* `mmctl plugin db <mmctl_plugin_db.rst>`_ 	 - Inspect Plugin v2 database access and provisioning diagnostics
 

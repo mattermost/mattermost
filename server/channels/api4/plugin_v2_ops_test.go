@@ -11,12 +11,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
 )
 
 func TestPluginV2BreakGlassAndDiagnosticsAPI(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.PluginSettings.EnablePluginV2 = new(true)
+	})
 
 	ctx := context.Background()
 
@@ -27,6 +32,7 @@ func TestPluginV2BreakGlassAndDiagnosticsAPI(t *testing.T) {
 	})
 
 	t.Run("local suspend filters clears fail-closed entries", func(t *testing.T) {
+		th.App.EvaluatePluginV2Consent(contract.SurfaceSystemConsole, &model.Manifest{Id: "com.mattermost.guard"}) // starts the v2 services
 		fs := th.Server.PluginV2FilterStore()
 		require.NotNil(t, fs)
 

@@ -131,10 +131,7 @@ func (a *App) ApprovePluginV2PermissionsFromAPI(ctx context.Context, pluginID, a
 	}
 
 	if installedManifest != nil {
-		mp = ManifestPermissionsFromModel(installedManifest)
-		if entry := a.ch.pluginV2RegistryEntry(pluginID); entry != nil && entry.IsRunner() {
-			mp = manifestPermissionsFromRegistryEntry(entry)
-		}
+		mp = a.ch.operatorPermissions(installedManifest)
 		hasManifest = true
 	} else if reg := a.Srv().PluginV2Registry(); reg != nil {
 		if entry, ok := reg.Get(pluginID); ok && entry != nil {

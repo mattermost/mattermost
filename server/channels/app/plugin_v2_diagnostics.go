@@ -4,11 +4,12 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"fmt"
 	"net/http"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -39,82 +40,87 @@ func pluginStateName(state int) string {
 	}
 }
 
-func normalizePluginDBTier(manifest *model.Manifest, regEntry *registry.PluginEntry) (tier string, isolation string, privileged bool, privilegedApproved bool) {
+func pluginDatabaseAccess(manifest *model.Manifest, regEntry *registry.PluginEntry) (access string, isolation string, privileged bool, privilegedApproved bool) {
 	if regEntry != nil {
+		access = regEntry.DatabaseAccess
 		privileged = regEntry.Privileged
 		privilegedApproved = regEntry.PrivilegedApproved
 	}
 	if manifest != nil && manifest.Permissions != nil {
-		if manifest.Permissions.Privileged {
-			privileged = true
-		}
-		switch strings.ToLower(strings.TrimSpace(manifest.Permissions.DatabaseTier)) {
-		case "privileged", "all_tables", "shared_role":
-			tier = contract.DatabaseTierPrivileged
-			privileged = true
-		case "own_tables", "dedicated":
-			tier = "own_tables"
-		case "none", "":
-			tier = "none"
-		default:
-			tier = strings.ToLower(strings.TrimSpace(manifest.Permissions.DatabaseTier))
-		}
+		access = cmp.Or(strings.TrimSpace(manifest.Permissions.DatabaseAccess), access)
+		privileged = privileged || manifest.Permissions.Privileged
 	}
-	if privileged {
-		tier = contract.DatabaseTierPrivileged
-	}
-	if tier == "" {
-		tier = "none"
-	}
-
-	switch tier {
-	case contract.DatabaseTierPrivileged:
-		isolation = string(contract.IsolationShared)
-	case "own_tables":
-		isolation = string(contract.IsolationIsolated)
-	default:
-		isolation = string(contract.IsolationNone)
-	}
-	return tier, isolation, privileged, privilegedApproved
+	privileged = privileged || access == contract.DatabaseAccessAllTables
+	return access, string(databaseIsolation(access, privileged)), privileged, privilegedApproved
 }
 
 // SuspendPluginFiltersLocal immediately suspends active fail-closed hook filters for pluginID.
 // Intended for `mmctl plugin filters suspend --local <plugin-id>` break-glass recovery.
-func (a *App) SuspendPluginFiltersLocal(pluginID string) (*model.PluginFilterSuspendResponse, *model.AppError) {
+func (a *App) SuspendPluginFiltersLocal(pluginID string) (*model.PluginFilterSuspendResponse, error) {
 	id := strings.ToLower(strings.TrimSpace(pluginID))
 	if id == "" {
 		return nil, model.NewAppError("SuspendPluginFiltersLocal", "api.context.invalid_url_param.app_error", map[string]any{"Name": "plugin_id"}, "", http.StatusBadRequest)
 	}
 
-	suspended := 0
-	if fs := a.Srv().PluginV2FilterStore(); fs != nil {
-		suspended = fs.SuspendClosedFiltersLocal(id)
-	}
+	suspended, err := a.suspendPluginFilters(id)
 
 	a.Srv().Log().Warn("Break-glass local suspension of fail-closed plugin filters executed",
 		mlog.String("plugin_id", id),
 		mlog.Int("suspended_filters", suspended),
 	)
 
-	return &model.PluginFilterSuspendResponse{
-		PluginId:         id,
-		SuspendedFilters: suspended,
-	}, nil
+	resp := &model.PluginFilterSuspendResponse{PluginId: id, SuspendedFilters: suspended}
+	if err != nil {
+		resp.Warning = err.Error()
+	}
+	return resp, nil
+}
+
+// suspendPluginFilters returns an error if the suspension may not reach the other servers or
+// survive a restart.
+func (a *App) suspendPluginFilters(id string) (int, error) {
+	if !pluginV2Enabled(a.Config()) {
+		return 0, nil
+	}
+	if err := a.Srv().ensurePluginV2Services(); err != nil {
+		return 0, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	suspended, err := a.Srv().PluginV2FilterStore().SuspendClosedFilters(ctx, id)
+	if err != nil {
+		a.Srv().Log().Error("A filter suspension may not reach the other servers or survive a restart",
+			mlog.String("plugin_id", id), mlog.Err(err))
+	}
+	return suspended, err
+}
+
+// resumePluginV2Filters ends a break-glass suspension when an admin enables the plugin again.
+func (ch *Channels) resumePluginV2Filters(id string) {
+	fs := ch.srv.PluginV2FilterStore()
+	if fs == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := fs.ResumeForPlugin(ctx, id); err != nil {
+		ch.srv.Log().Error("Resumed filters may stay suspended on other servers or after a restart",
+			mlog.String("plugin_id", id), mlog.Err(err))
+	}
 }
 
 // BreakGlassDisablePlugin disables a plugin via the local break-glass path:
 // it immediately deactivates all Plugin v2 FilterStore entries for the plugin
 // (stopping fail-closed hooks even if pods are crash-looping) before persisting
 // the disabled state in config and deactivating the plugin runtime.
-func (a *App) BreakGlassDisablePlugin(pluginID string) *model.AppError {
+func (a *App) BreakGlassDisablePlugin(pluginID string) error {
 	id := strings.ToLower(strings.TrimSpace(pluginID))
 	if id == "" {
 		return model.NewAppError("BreakGlassDisablePlugin", "api.context.invalid_url_param.app_error", map[string]any{"Name": "plugin_id"}, "", http.StatusBadRequest)
 	}
 
-	var suspended int
+	suspended, _ := a.suspendPluginFilters(id)
 	if fs := a.Srv().PluginV2FilterStore(); fs != nil {
-		suspended = fs.SuspendClosedFiltersLocal(id)
 		fs.DeactivateForPlugin(id)
 	}
 	if rt := a.ch.GetPluginRuntime(); rt != nil && rt.V2() != nil {
@@ -247,13 +253,13 @@ func (a *App) collectPluginCatalog(filterID string) []*pluginCatalogEntry {
 	for _, e := range byID {
 		entries = append(entries, e)
 	}
-	sort.Slice(entries, func(i, j int) bool { return entries[i].id < entries[j].id })
+	slices.SortFunc(entries, func(a, b *pluginCatalogEntry) int { return strings.Compare(a.id, b.id) })
 	return entries
 }
 
 // GetPluginV2Diagnostics returns per-plugin v2 runtime diagnostics (mode, runtime,
-// DB tier, endpoints, filter counts, and health).
-func (a *App) GetPluginV2Diagnostics(pluginID string) ([]*model.PluginV2Diagnostic, *model.AppError) {
+// database access, endpoints, filter counts, and health).
+func (a *App) GetPluginV2Diagnostics(pluginID string) ([]*model.PluginV2Diagnostic, error) {
 	entries := a.collectPluginCatalog(pluginID)
 	cfg := a.Config()
 	fs := a.Srv().PluginV2FilterStore()
@@ -351,7 +357,7 @@ func (a *App) GetPluginV2Diagnostics(pluginID string) ([]*model.PluginV2Diagnost
 			health = "starting"
 		}
 
-		dbTier, isolation, privileged, privilegedApproved := normalizePluginDBTier(e.manifest, e.regEntry)
+		access, isolation, privileged, privilegedApproved := pluginDatabaseAccess(e.manifest, e.regEntry)
 
 		var activeF, closedF, suspendedF int
 		if fs != nil {
@@ -369,7 +375,7 @@ func (a *App) GetPluginV2Diagnostics(pluginID string) ([]*model.PluginV2Diagnost
 			Runtime:            runtimeName,
 			ProtocolVersion:    protoVer,
 			Placement:          placement,
-			DBTier:             dbTier,
+			DatabaseAccess:     access,
 			IsolationLevel:     isolation,
 			Privileged:         privileged,
 			PrivilegedApproved: privilegedApproved,
@@ -408,8 +414,8 @@ func queryPluginProvisioned(ctx context.Context, db *sql.DB, pgSlug string) bool
 	return err == nil && exists
 }
 
-// GetPluginV2DBStatus returns database tier and provisioning diagnostics for plugins.
-func (a *App) GetPluginV2DBStatus(pluginID string) ([]*model.PluginV2DBStatus, *model.AppError) {
+// GetPluginV2DBStatus returns database access and provisioning diagnostics for plugins.
+func (a *App) GetPluginV2DBStatus(pluginID string) ([]*model.PluginV2DBStatus, error) {
 	entries := a.collectPluginCatalog(pluginID)
 	db, engine := a.masterSQLDB()
 
@@ -423,11 +429,11 @@ func (a *App) GetPluginV2DBStatus(pluginID string) ([]*model.PluginV2DBStatus, *
 
 	out := make([]*model.PluginV2DBStatus, 0, len(entries))
 	for _, e := range entries {
-		dbTier, isolation, privileged, privilegedApproved := normalizePluginDBTier(e.manifest, e.regEntry)
+		access, isolation, privileged, privilegedApproved := pluginDatabaseAccess(e.manifest, e.regEntry)
 		pgSlug := registry.PGSlug(e.id)
 		st := &model.PluginV2DBStatus{
 			PluginId:           e.id,
-			DBTier:             dbTier,
+			DatabaseAccess:     access,
 			IsolationLevel:     isolation,
 			Privileged:         privileged,
 			PrivilegedApproved: privilegedApproved,
@@ -435,7 +441,7 @@ func (a *App) GetPluginV2DBStatus(pluginID string) ([]*model.PluginV2DBStatus, *
 			BootstrapReady:     bootstrapReady,
 			DatabaseEngine:     engine,
 		}
-		if dbTier == "own_tables" || dbTier == contract.DatabaseTierPrivileged {
+		if access != "" {
 			base := "mm_p_" + pgSlug
 			st.SchemaName = base
 			st.OwnerRole = base + "_o"
@@ -451,7 +457,7 @@ func (a *App) GetPluginV2DBStatus(pluginID string) ([]*model.PluginV2DBStatus, *
 }
 
 // RunPluginV2DBDoctor runs database provisioning and privilege isolation checks.
-func (a *App) RunPluginV2DBDoctor(ctx context.Context, pluginID string) (*model.PluginV2DBDoctorReport, *model.AppError) {
+func (a *App) RunPluginV2DBDoctor(ctx context.Context, pluginID string) (*model.PluginV2DBDoctorReport, error) {
 	checkCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
@@ -490,7 +496,7 @@ func (a *App) RunPluginV2DBDoctor(ctx context.Context, pluginID string) (*model.
 		if report.BootstrapReady {
 			addCheck("", "mm_provision_bootstrap", "pass", "mm_provision gatekeeper schema is present")
 		} else {
-			addCheck("", "mm_provision_bootstrap", "warn", "mm_provision gatekeeper schema is not installed (run mm_provision_bootstrap.sql before provisioning own_tables/privileged plugins)")
+			addCheck("", "mm_provision_bootstrap", "warn", "mm_provision gatekeeper schema is not installed (run mm_provision_bootstrap.sql before provisioning plugins with database access)")
 		}
 	} else {
 		addCheck("", "database_connection", "warn", "PostgreSQL master DB handle unavailable; skipping live SQL privilege checks")
@@ -498,12 +504,12 @@ func (a *App) RunPluginV2DBDoctor(ctx context.Context, pluginID string) (*model.
 
 	entries := a.collectPluginCatalog(pluginID)
 	for _, e := range entries {
-		dbTier, _, privileged, privilegedApproved := normalizePluginDBTier(e.manifest, e.regEntry)
+		access, _, privileged, privilegedApproved := pluginDatabaseAccess(e.manifest, e.regEntry)
 		pgSlug := registry.PGSlug(e.id)
-		switch dbTier {
-		case "none":
-			addCheck(e.id, "db_tier_isolation", "pass", "tier=none (no database credentials or schema required)")
-		case "own_tables":
+		switch access {
+		case "":
+			addCheck(e.id, "database_access", "pass", "the plugin has no database access")
+		case contract.DatabaseAccessOwnTables:
 			if db == nil {
 				addCheck(e.id, "core_table_privilege_isolation", "warn", "skipped live privilege check (no DB handle)")
 				continue
@@ -526,13 +532,14 @@ func (a *App) RunPluginV2DBDoctor(ctx context.Context, pluginID string) (*model.
 			} else if len(allViolations) > 0 {
 				addCheck(e.id, "core_table_privilege_isolation", "fail", fmt.Sprintf("own_tables plugin role has %d unauthorized grant(s) on public schema", len(allViolations)), allViolations...)
 			} else {
-				addCheck(e.id, "core_table_privilege_isolation", "pass", fmt.Sprintf("tier=own_tables roles (%s_{o,a,b}) have 0 privileges on public schema", base))
+				addCheck(e.id, "core_table_privilege_isolation", "pass", fmt.Sprintf("own_tables roles (%s_{o,a,b}) have 0 privileges on public schema", base))
 			}
-		case contract.DatabaseTierPrivileged:
-			if privileged && !privilegedApproved {
-				addCheck(e.id, "privileged_approval", "fail", "tier=privileged plugin is missing explicit privileged_approved acknowledgement")
+		}
+		if privileged {
+			if privilegedApproved {
+				addCheck(e.id, "privileged_approval", "pass", "the Privileged plugin is approved")
 			} else {
-				addCheck(e.id, "privileged_approval", "pass", "tier=privileged plugin has explicit privileged_approved acknowledgement")
+				addCheck(e.id, "privileged_approval", "fail", "the Privileged plugin is not approved")
 			}
 		}
 	}

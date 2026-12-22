@@ -134,7 +134,7 @@ func TestFilterStore_DisableSuspendAndUninstall(t *testing.T) {
 	require.NoError(t, store.ResumeForPlugin(ctx, testPlugin))
 	requireMatch(t, store, true, guarded)
 
-	store.DeleteForPlugin(testPlugin)
+	require.NoError(t, store.DeleteForPlugin(context.Background(), testPlugin))
 	_, ok := store.Entry(testPlugin, guardHook)
 	require.False(t, ok)
 }

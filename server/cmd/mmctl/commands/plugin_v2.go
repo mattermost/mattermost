@@ -34,13 +34,13 @@ var PluginFiltersSuspendCmd = &cobra.Command{
 
 var PluginDBCmd = &cobra.Command{
 	Use:   "db",
-	Short: "Inspect Plugin v2 database tiers and provisioning diagnostics",
+	Short: "Inspect Plugin v2 database access and provisioning diagnostics",
 }
 
 var PluginDBStatusCmd = &cobra.Command{
 	Use:   "status [plugin-id]",
-	Short: "Show Plugin v2 database tier and provisioning status",
-	Long:  "Inspect the configured database tier (none, own_tables, privileged), isolation level, PG slug, schema, roles, and gatekeeper provisioning status for all plugins or a single plugin.",
+	Short: "Show Plugin v2 database access and provisioning status",
+	Long:  "Inspect the database access (none, own_tables, all_tables), isolation level, PG slug, schema, roles, and gatekeeper provisioning status for all plugins or a single plugin.",
 	Example: `  plugin db status
   plugin db status com.mattermost.plugin-boards
   plugin db status --local --json`,
@@ -85,7 +85,7 @@ var PluginDBRevokeCmd = &cobra.Command{
 var PluginDBGrantsCmd = &cobra.Command{
 	Use:   "grants [plugin-id]",
 	Short: "Inspect Plugin v2 database schema and role grants",
-	Long:  "Show database tier, schema, role names, and Core-table privilege isolation grants for one or all plugins.",
+	Long:  "Show database access, schema, role names, and Core-table privilege isolation grants for one or all plugins.",
 	Example: `  plugin db grants
   plugin db grants com.mattermost.plugin-boards --json`,
 	Args:              cobra.MaximumNArgs(1),
@@ -101,7 +101,7 @@ var PluginV2Cmd = &cobra.Command{
 var PluginV2StatusCmd = &cobra.Command{
 	Use:   "status [plugin-id]",
 	Short: "Show per-plugin v2 runtime diagnostics",
-	Long:  "Display Plugin v2 runtime diagnostics including execution mode, runtime, DB tier, endpoints, filter counts, and live health check status.",
+	Long:  "Display Plugin v2 runtime diagnostics including execution mode, runtime, database access, endpoints, filter counts, and live health check status.",
 	Example: `  plugin v2 status
   plugin v2 status com.mattermost.plugin-jira
   plugin v2 status --local --json`,
@@ -149,6 +149,9 @@ func pluginFiltersSuspendCmdF(c client.Client, cmd *cobra.Command, args []string
 			printer.Print(resp)
 		} else {
 			printer.Print(fmt.Sprintf("Suspended %d fail-closed filter(s) for plugin: %s", resp.SuspendedFilters, resp.PluginId))
+			if resp.Warning != "" {
+				printer.PrintError("The suspension works on this server but may not reach the other servers or survive a restart: " + resp.Warning)
+			}
 		}
 	}
 
@@ -182,11 +185,11 @@ func pluginV2StatusCmdF(c client.Client, cmd *cobra.Command, args []string) erro
 			endpoints = strings.Join(d.Endpoints, ",")
 		}
 		line := fmt.Sprintf(
-			"%s: mode=%s runtime=%s db_tier=%s health=%s state=%s endpoints=[%s] filters=(active=%d closed=%d suspended=%d)",
+			"%s: mode=%s runtime=%s database_access=%s health=%s state=%s endpoints=[%s] filters=(active=%d closed=%d suspended=%d)",
 			d.PluginId,
 			d.Mode,
 			d.Runtime,
-			d.DBTier,
+			orNone(d.DatabaseAccess),
 			d.Health,
 			d.StateName,
 			endpoints,
@@ -233,9 +236,9 @@ func pluginDBStatusCmdF(c client.Client, cmd *cobra.Command, args []string) erro
 			owner = "-"
 		}
 		line := fmt.Sprintf(
-			"%s: db_tier=%s isolation=%s pg_slug=%s schema=%s owner=%s provisioned=%t bootstrap_ready=%t",
+			"%s: database_access=%s isolation=%s pg_slug=%s schema=%s owner=%s provisioned=%t bootstrap_ready=%t",
 			st.PluginId,
-			st.DBTier,
+			orNone(st.DatabaseAccess),
 			st.IsolationLevel,
 			st.PGSlug,
 			schema,

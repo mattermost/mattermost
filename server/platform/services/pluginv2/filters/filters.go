@@ -92,6 +92,12 @@ func (e *HookFilterEntry) NeedsChannel() bool {
 // PeerBarrierFunc notifies a peer Core node of a new filter revision and blocks until ACK or ctx cancel.
 type PeerBarrierFunc func(ctx context.Context, pluginID, hookName string, revision int64) error
 
+// Persistence stores filters so that they and their suspensions survive a restart.
+type Persistence interface {
+	Save(ctx context.Context, entry *HookFilterEntry) error
+	DeleteForPlugin(ctx context.Context, pluginID string) error
+}
+
 // FilterStore manages PluginHookFilters with revision CAS, per-plugin row caps,
 // automatic disable/re-enable/uninstall cleanup, and local break-glass recovery.
 type FilterStore struct {
@@ -99,6 +105,9 @@ type FilterStore struct {
 	maxEntries int
 	entries    map[filterKey]*HookFilterEntry
 	peers      []PeerBarrierFunc
+
+	persistMu   sync.Mutex // makes the last save the latest state
+	persistence Persistence
 }
 
 func NewFilterStore(maxEntriesPerPlugin int) *FilterStore {
@@ -115,6 +124,27 @@ func (s *FilterStore) SetPeers(peers ...PeerBarrierFunc) {
 	s.mu.Lock()
 	s.peers = peers
 	s.mu.Unlock()
+}
+
+// SetPersistence must be called before the store is shared.
+func (s *FilterStore) SetPersistence(p Persistence) {
+	s.persistence = p
+}
+
+func (s *FilterStore) persist(ctx context.Context, pluginID, hookName string) error {
+	if s.persistence == nil {
+		return nil
+	}
+	s.persistMu.Lock()
+	defer s.persistMu.Unlock()
+	entry, ok := s.Entry(pluginID, hookName)
+	if !ok {
+		return nil
+	}
+	if err := s.persistence.Save(ctx, entry); err != nil {
+		return fmt.Errorf("filters: save the %s filter of %s: %w", hookName, pluginID, err)
+	}
+	return nil
 }
 
 // RegisterStatic registers the manifest's baseline static filter for (pluginID, hookName).
@@ -238,10 +268,11 @@ func (s *FilterStore) update(ctx context.Context, pluginID, hookName string, fn 
 	s.entries[key] = next
 	s.mu.Unlock()
 
+	saveErr := s.persist(ctx, pluginID, hookName)
 	if err := s.notifyPeers(ctx, pluginID, hookName, next.Revision); err != nil {
-		return next.Revision, fmt.Errorf("%w: %w", ErrBarrierTimeout, err)
+		return next.Revision, errors.Join(fmt.Errorf("%w: %w", ErrBarrierTimeout, err), saveErr)
 	}
-	return next.Revision, nil
+	return next.Revision, saveErr
 }
 
 func (s *FilterStore) notifyPeers(ctx context.Context, pluginID, hookName string, revision int64) error {
@@ -296,19 +327,25 @@ func (s *FilterStore) ReactivateForPlugin(pluginID string) {
 }
 
 // DeleteForPlugin removes all filter rows for pluginID on uninstall.
-func (s *FilterStore) DeleteForPlugin(pluginID string) {
+func (s *FilterStore) DeleteForPlugin(ctx context.Context, pluginID string) error {
+	s.persistMu.Lock()
+	defer s.persistMu.Unlock()
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	for k, e := range s.entries {
 		if e.PluginID == pluginID {
 			delete(s.entries, k)
 		}
 	}
+	s.mu.Unlock()
+	if s.persistence == nil {
+		return nil
+	}
+	return s.persistence.DeleteForPlugin(ctx, pluginID)
 }
 
 // SuspendClosedFilters is the `mmctl plugin filters suspend --local` break-glass: it stops
 // pluginID's fail-closed filters even while its pods crash-loop. The suspension is applied
-// here first; a non-nil error means peers may not have it yet.
+// here first; a non-nil error means peers may not have it yet or a restart may undo it.
 func (s *FilterStore) SuspendClosedFilters(ctx context.Context, pluginID string) (int, error) {
 	hooks := s.setState(pluginID, func(e *HookFilterEntry) bool {
 		if e.FailPolicy != FailClosed || !e.Active || e.Suspended {
@@ -334,7 +371,7 @@ func (s *FilterStore) replicateState(ctx context.Context, pluginID string, hooks
 	var errs []error
 	for _, hook := range hooks {
 		if e, ok := s.Entry(pluginID, hook); ok {
-			errs = append(errs, s.notifyPeers(ctx, pluginID, hook, e.Revision))
+			errs = append(errs, s.persist(ctx, pluginID, hook), s.notifyPeers(ctx, pluginID, hook, e.Revision))
 		}
 	}
 	return errors.Join(errs...)

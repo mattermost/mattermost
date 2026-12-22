@@ -21,6 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
@@ -48,157 +49,127 @@ func sha256Hex(b []byte) string {
 }
 
 func TestPluginV2BuildOperatorDesiredPlugin(t *testing.T) {
+	v2 := func(p model.ManifestPermissions, props map[string]any) *model.Manifest {
+		return &model.Manifest{Id: "com.example.plugin", Version: "2.0.0", ProtocolVersion: 2, Permissions: &p, Props: props}
+	}
+	v1 := &model.Manifest{Id: "com.example.plugin", Version: "1.0.0"}
+	ownTables := model.ManifestPermissions{APIScopes: []string{"posts:read", "posts:write"}, DatabaseAccess: "own_tables"}
+	allTables := model.ManifestPermissions{DatabaseAccess: "all_tables", Privileged: true}
+
 	tests := []struct {
 		name             string
 		manifest         *model.Manifest
 		pluginCfg        map[string]any
 		regEntry         *registry.PluginEntry
-		enabled          bool
+		approve          bool
 		wantProtocol     int
 		wantRuntime      string
-		wantDBTier       string
+		wantAccess       string
 		wantPrivApproved bool
 		wantConsent      bool
 		wantReplicas     int32
 		wantMaxReplicas  int32
 	}{
 		{
-			name: "v1 bundle defaults to runner and none db tier",
-			manifest: &model.Manifest{
-				Id:      "com.example.v1",
-				Name:    "V1 Plugin",
-				Version: "1.0.0",
-				Runtime: "go-plugin",
-			},
-			enabled:          false,
+			name:         "a v1 plugin runs in the runner and is not approved by default",
+			manifest:     v1,
+			wantProtocol: 1,
+			wantRuntime:  "runner",
+		},
+		{
+			name:         "v1 database access comes from the plugin's settings",
+			manifest:     v1,
+			pluginCfg:    map[string]any{"database_access": "all_tables"},
+			wantProtocol: 1,
+			wantRuntime:  "runner",
+			wantAccess:   "all_tables",
+		},
+		{
+			name:             "approved v1 plugin",
+			manifest:         v1,
+			approve:          true,
 			wantProtocol:     1,
 			wantRuntime:      "runner",
-			wantDBTier:       "none",
-			wantPrivApproved: false,
-			wantConsent:      false, // v1 LegacyFull is Critical tier unless approved
-			wantReplicas:     0,
-			wantMaxReplicas:  0,
-		},
-		{
-			name: "v2 standard bundle auto-routes to native and standard consent",
-			manifest: &model.Manifest{
-				Id:              "com.example.v2std",
-				Name:            "V2 Standard",
-				Version:         "2.0.0",
-				ProtocolVersion: 2,
-				Runtime:         "native",
-				Permissions: &model.ManifestPermissions{
-					APIScopes:    []string{"posts:read"},
-					DatabaseTier: "durable_kv",
-				},
-				Props: map[string]any{
-					"replicas":     2,
-					"max_replicas": 6,
-				},
-			},
-			enabled:          true,
-			wantProtocol:     2,
-			wantRuntime:      "native",
-			wantDBTier:       "none",
-			wantPrivApproved: false,
-			wantConsent:      true,
-			wantReplicas:     2,
-			wantMaxReplicas:  6,
-		},
-		{
-			name: "v2 own_tables bundle with config replica overrides",
-			manifest: &model.Manifest{
-				Id:              "com.example.v2db",
-				Name:            "V2 Own Tables",
-				Version:         "2.1.0",
-				ProtocolVersion: 2,
-				Permissions: &model.ManifestPermissions{
-					APIScopes:    []string{"posts:read", "posts:write"},
-					DatabaseTier: "own_tables",
-				},
-				Props: map[string]any{
-					"replicas":     1,
-					"max_replicas": 2,
-				},
-			},
-			pluginCfg: map[string]any{
-				"replicas":         float64(3),
-				"max_replicas":     float64(8),
-				"consent_approved": true,
-			},
-			enabled:          true,
-			wantProtocol:     2,
-			wantRuntime:      "native",
-			wantDBTier:       "own_tables",
-			wantPrivApproved: false,
-			wantConsent:      true,
-			wantReplicas:     3,
-			wantMaxReplicas:  8,
-		},
-		{
-			name: "privileged manifest never self-approves without admin config or registry",
-			manifest: &model.Manifest{
-				Id:              "com.example.priv",
-				Name:            "Privileged Plugin",
-				Version:         "1.2.0",
-				ProtocolVersion: 2,
-				Permissions: &model.ManifestPermissions{
-					DatabaseTier: "privileged",
-					Privileged:   true,
-				},
-			},
-			enabled:          false,
-			wantProtocol:     2,
-			wantRuntime:      "native",
-			wantDBTier:       "privileged",
-			wantPrivApproved: false,
-			wantConsent:      false,
-			wantReplicas:     0,
-			wantMaxReplicas:  0,
-		},
-		{
-			name: "privileged plugin approved via registry",
-			manifest: &model.Manifest{
-				Id:              "com.example.priv-approved",
-				Name:            "Privileged Approved",
-				Version:         "1.2.0",
-				ProtocolVersion: 2,
-				Permissions: &model.ManifestPermissions{
-					DatabaseTier: "privileged",
-					Privileged:   true,
-				},
-			},
-			regEntry: &registry.PluginEntry{
-				PluginID:           "com.example.priv-approved",
-				Placement:          registry.PlacementRemote,
-				Runtime:            registry.RuntimeNative,
-				ProtocolVersion:    2,
-				Privileged:         true,
-				PrivilegedApproved: true,
-				ConsentApproved:    true,
-			},
-			enabled:          true,
-			wantProtocol:     2,
-			wantRuntime:      "native",
-			wantDBTier:       "privileged",
 			wantPrivApproved: true,
 			wantConsent:      true,
-			wantReplicas:     0,
-			wantMaxReplicas:  0,
+		},
+		{
+			name:            "a Standard v2 plugin needs no approval",
+			manifest:        v2(model.ManifestPermissions{APIScopes: []string{"config:site"}}, map[string]any{"replicas": 2, "max_replicas": 6}),
+			wantProtocol:    2,
+			wantRuntime:     "native",
+			wantConsent:     true,
+			wantReplicas:    2,
+			wantMaxReplicas: 6,
+		},
+		{
+			name:            "approved own_tables; settings override the manifest's replicas",
+			manifest:        v2(ownTables, map[string]any{"replicas": 1, "max_replicas": 2}),
+			pluginCfg:       map[string]any{"replicas": float64(3), "max_replicas": float64(8)},
+			approve:         true,
+			wantProtocol:    2,
+			wantRuntime:     "native",
+			wantAccess:      "own_tables",
+			wantConsent:     true,
+			wantReplicas:    3,
+			wantMaxReplicas: 8,
+		},
+		{
+			name:             "approved Privileged plugin",
+			manifest:         v2(allTables, nil),
+			approve:          true,
+			wantProtocol:     2,
+			wantRuntime:      "native",
+			wantAccess:       "all_tables",
+			wantPrivApproved: true,
+			wantConsent:      true,
+		},
+		{
+			name:         "a manifest does not approve itself",
+			manifest:     v2(allTables, nil),
+			wantProtocol: 2,
+			wantRuntime:  "native",
+			wantAccess:   "all_tables",
+		},
+		{
+			name:         "a config key does not approve",
+			manifest:     v2(allTables, nil),
+			pluginCfg:    map[string]any{"consent_approved": true, "privileged_approved": true},
+			wantProtocol: 2,
+			wantRuntime:  "native",
+			wantAccess:   "all_tables",
+		},
+		{
+			name:     "a registry flag does not approve",
+			manifest: v2(allTables, nil),
+			regEntry: &registry.PluginEntry{
+				PluginID: "com.example.plugin", Placement: registry.PlacementRemote, Runtime: registry.RuntimeNative,
+				ProtocolVersion: 2, Privileged: true, PrivilegedApproved: true, ConsentApproved: true,
+			},
+			wantProtocol: 2,
+			wantRuntime:  "native",
+			wantAccess:   "all_tables",
+		},
+		{
+			name:         "settings do not widen the database access of a v2 manifest",
+			manifest:     v2(model.ManifestPermissions{APIScopes: []string{"config:site"}}, nil),
+			pluginCfg:    map[string]any{"database_access": "all_tables"},
+			wantProtocol: 2,
+			wantRuntime:  "native",
+			wantConsent:  true,
 		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			th := Setup(t)
-			if tc.pluginCfg != nil {
-				th.App.UpdateConfig(func(cfg *model.Config) {
-					if cfg.PluginSettings.Plugins == nil {
-						cfg.PluginSettings.Plugins = map[string]map[string]any{}
-					}
-					cfg.PluginSettings.Plugins[tc.manifest.Id] = tc.pluginCfg
-				})
-			}
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				cfg.PluginSettings.AllowPrivilegedPlugins = new(true)
+				if tc.pluginCfg != nil {
+					cfg.PluginSettings.Plugins = map[string]map[string]any{tc.manifest.Id: tc.pluginCfg}
+				}
+			})
+			require.NoError(t, th.Server.ensurePluginV2Services())
 			if tc.regEntry != nil {
 				reg := registry.NewOperatorRegistry()
 				require.NoError(t, reg.Upsert(*tc.regEntry))
@@ -206,15 +177,27 @@ func TestPluginV2BuildOperatorDesiredPlugin(t *testing.T) {
 				th.Server.pluginV2Registry = reg
 				th.Server.pluginV2Mu.Unlock()
 			}
+			if tc.approve {
+				perms := th.App.ch.operatorPermissions(tc.manifest)
+				require.NoError(t, th.App.ApprovePluginV2Permissions(contract.ApprovalRecord{
+					PluginID:               tc.manifest.Id,
+					PermissionsSHA256:      perms.PermissionsSHA256(),
+					State:                  contract.ApprovalStateApproved,
+					Tier:                   contract.ClassifyRiskTier(perms),
+					IsolationLevel:         perms.IsolationLevel,
+					ApprovedBy:             "admin",
+					PrivilegedAcknowledged: true,
+				}))
+			}
 
-			got := th.App.ch.buildOperatorDesiredPlugin(tc.manifest, tc.enabled, nil, true)
+			got := th.App.ch.buildOperatorDesiredPlugin(tc.manifest, true, nil, true)
 			assert.Equal(t, tc.manifest.Id, got.PluginID)
 			assert.Equal(t, tc.manifest.Version, got.Version)
-			assert.Equal(t, tc.enabled, got.Enabled)
+			assert.True(t, got.Enabled)
 			assert.Equal(t, gateway.SourceBundle, got.Source)
 			assert.Equal(t, tc.wantProtocol, got.ProtocolVersion)
 			assert.Equal(t, tc.wantRuntime, got.Runtime)
-			assert.Equal(t, tc.wantDBTier, got.DatabaseTier)
+			assert.Equal(t, tc.wantAccess, got.DatabaseAccess)
 			assert.Equal(t, tc.wantPrivApproved, got.PrivilegedApproved)
 			assert.Equal(t, tc.wantConsent, got.ConsentApproved)
 			assert.Equal(t, tc.wantReplicas, got.Replicas)
@@ -368,7 +351,7 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 		assert.Equal(t, gateway.OperatorBundlesPathPrefix+v1ID+"/"+v1SHA, p.BundleURL)
 		assert.Equal(t, 1, p.ProtocolVersion)
 		assert.Equal(t, "runner", p.Runtime)
-		assert.Equal(t, "none", p.DatabaseTier)
+		assert.Empty(t, p.DatabaseAccess)
 		assert.False(t, p.PrivilegedApproved)
 		assert.Len(t, p.PermissionsSHA256, 64)
 
@@ -380,11 +363,16 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 				cfg.PluginSettings.Plugins = map[string]map[string]any{}
 			}
 			cfg.PluginSettings.Plugins[v1ID] = map[string]any{
-				"replicas":         2,
-				"max_replicas":     4,
-				"consent_approved": true,
+				"replicas":     2,
+				"max_replicas": 4,
 			}
+			cfg.PluginSettings.AllowPrivilegedPlugins = new(true)
 		})
+		_, approveErr := th.App.ApprovePluginV2PermissionsFromAPI(context.Background(), v1ID, "sysadmin", &model.PluginV2ApproveRequest{
+			PermissionsSHA256:      p.PermissionsSHA256,
+			PrivilegedAcknowledged: true,
+		})
+		require.NoError(t, approveErr)
 		require.Nil(t, th.App.EnablePlugin(v1ID))
 
 		desired = fetchDesired(t)
@@ -449,8 +437,8 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 			ProtocolVersion: 2,
 			Runtime:         "native",
 			Permissions: &model.ManifestPermissions{
-				APIScopes:    []string{"posts:read"},
-				DatabaseTier: "own_tables",
+				APIScopes:      []string{"posts:read"},
+				DatabaseAccess: "own_tables",
 			},
 			Props: map[string]any{
 				"replicas":     2,
@@ -470,8 +458,8 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 			Version:         "2.1.0",
 			ProtocolVersion: 2,
 			Permissions: &model.ManifestPermissions{
-				DatabaseTier: "privileged",
-				Privileged:   true,
+				DatabaseAccess: "all_tables",
+				Privileged:     true,
 			},
 		}
 		privBytes := buildTestPluginBundleBytes(t, privManifest)
@@ -491,7 +479,7 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 		v2Got := byID[v2ID]
 		assert.Equal(t, 2, v2Got.ProtocolVersion)
 		assert.Equal(t, "native", v2Got.Runtime)
-		assert.Equal(t, "own_tables", v2Got.DatabaseTier)
+		assert.Equal(t, "own_tables", v2Got.DatabaseAccess)
 		assert.False(t, v2Got.PrivilegedApproved)
 		assert.Equal(t, int32(2), v2Got.Replicas)
 		assert.Equal(t, int32(5), v2Got.MaxReplicas)
@@ -501,7 +489,7 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 		privGot := byID[privID]
 		assert.Equal(t, 2, privGot.ProtocolVersion)
 		assert.Equal(t, "native", privGot.Runtime)
-		assert.Equal(t, "privileged", privGot.DatabaseTier)
+		assert.Equal(t, "all_tables", privGot.DatabaseAccess)
 		assert.False(t, privGot.PrivilegedApproved)
 		assert.False(t, privGot.ConsentApproved)
 		assert.Equal(t, privSHA, privGot.BundleSHA256)
@@ -529,7 +517,7 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 			PermissionsSHA256:      privPerms.PermissionsSHA256(),
 			PrivilegedAcknowledged: true,
 		})
-		require.Nil(t, approveErr)
+		require.NoError(t, approveErr)
 
 		// Desired state reflects Console approval immediately, even before EnablePlugin.
 		desiredAfterApprove := fetchDesired(t)
@@ -551,6 +539,14 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 		assert.True(t, privGot.ConsentApproved)
 		assert.Equal(t, int32(1), privGot.Replicas)
 		assert.Equal(t, int32(3), privGot.MaxReplicas)
+
+		require.NoError(t, th.App.RevokePluginV2Permissions(privID, ""))
+		for _, p := range fetchDesired(t).Plugins {
+			if p.PluginID == privID {
+				assert.False(t, p.ConsentApproved, "a revoke must reach the Operator")
+				assert.False(t, p.PrivilegedApproved)
+			}
+		}
 
 		require.Nil(t, th.App.ch.RemovePlugin(v2ID))
 		require.Nil(t, th.App.ch.RemovePlugin(privID))
