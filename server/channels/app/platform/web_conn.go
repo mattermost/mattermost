@@ -657,11 +657,7 @@ func (wc *WebConn) readPump() {
 }
 
 func (wc *WebConn) hasWebSocketMessageHooks() bool {
-	if wc.HookRunner == nil {
-		return false
-	}
-	env := wc.HookRunner.GetPluginsEnvironment()
-	return env != nil && env.HasPluginImplementing(plugin.WebSocketMessageHasBeenPostedID)
+	return wc.HookRunner != nil && wc.HookRunner.HasPluginImplementing(plugin.WebSocketMessageHasBeenPostedID)
 }
 
 // frameLimits bounds the structure of a websocket request, whichever encoding

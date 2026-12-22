@@ -31,8 +31,7 @@ type propertyValuesTarget struct {
 // PropertyValuesHaveBeenUpdated, so that writes only read previous values when someone will
 // receive them.
 func (a *App) propertyValuesHookEnabled() bool {
-	env := a.GetPluginsEnvironment()
-	return env != nil && env.HasPluginImplementing(plugin.PropertyValuesHaveBeenUpdatedID)
+	return a.ch.HasPluginImplementing(plugin.PropertyValuesHaveBeenUpdatedID)
 }
 
 // clonePropertyValues deep-copies values, dropping nil entries, so the hook goroutine never shares

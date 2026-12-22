@@ -4,10 +4,14 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"slices"
+	"strings"
 	"time"
 
 	saml2 "github.com/mattermost/gosaml2"
@@ -16,6 +20,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin"
 	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 	pb "github.com/mattermost/mattermost/server/public/pluginv2/proto/v2"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/events"
 )
@@ -30,6 +35,7 @@ const (
 	HookDispatchRawHook      HookDispatchKind = "raw_hook_rpc"
 	HookDispatchMode2Bridge  HookDispatchKind = "mode2_bridge"
 	HookDispatchLifecycle    HookDispatchKind = "lifecycle"
+	HookDispatchUnsupported  HookDispatchKind = "unsupported"
 )
 
 // HookParityEntry describes the dispatch path for a single plugin.Hooks method across Modes 2-4.
@@ -38,10 +44,10 @@ type HookParityEntry struct {
 	Mode2    HookDispatchKind
 	Mode3    HookDispatchKind
 	Mode4    HookDispatchKind
-	RiskTier contract.RiskTier // empty means Standard unless manifest elevates
 }
 
-// HookDispatchMatrix returns the complete parity matrix covering every method on plugin.Hooks.
+// HookDispatchMatrix lists every plugin.Hooks method and every hook that exists only in v2. The
+// runtime refuses to start a plugin that declares a hook its mode does not support.
 func HookDispatchMatrix() []HookParityEntry {
 	return []HookParityEntry{
 		{HookName: "OnActivate", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchLifecycle, Mode4: HookDispatchLifecycle},
@@ -51,57 +57,135 @@ func HookDispatchMatrix() []HookParityEntry {
 		{HookName: "ServeHTTP", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchStreamingRPC, Mode4: HookDispatchStreamingRPC},
 		{HookName: "ExecuteCommand", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
 		{HookName: "UserHasBeenCreated", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "UserWillLogIn", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook, RiskTier: contract.TierCritical},
+		{HookName: "UserWillLogIn", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
 		{HookName: "UserHasLoggedIn", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
 		{HookName: "MessageWillBePosted", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
 		{HookName: "MessageWillBeUpdated", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
 		{HookName: "MessageHasBeenPosted", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
 		{HookName: "MessageHasBeenUpdated", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
-		{HookName: "MessagesWillBeConsumed", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
-		{HookName: "MessagesWillBeConsumedWithContext", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
+		{HookName: "MessagesWillBeConsumed", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "MessagesWillBeConsumedWithContext", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "MessageHasBeenDeleted", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
 		{HookName: "ChannelHasBeenCreated", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
 		{HookName: "ChannelWillBeArchived", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
-		{HookName: "ChannelMemberWillBeAdded", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
+		{HookName: "ChannelMemberWillBeAdded", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "UserHasJoinedChannel", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
 		{HookName: "UserHasLeftChannel", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "TeamMemberWillBeAdded", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
+		{HookName: "TeamMemberWillBeAdded", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "UserHasJoinedTeam", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
 		{HookName: "UserHasLeftTeam", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "FileWillBeUploaded", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchStreamingRPC, Mode4: HookDispatchStreamingRPC},
-		{HookName: "FileWillBeDownloaded", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
+		{HookName: "FileWillBeUploaded", Mode2: HookDispatchUnsupported, Mode3: HookDispatchStreamingRPC, Mode4: HookDispatchStreamingRPC},
+		{HookName: "FileWillBeDownloaded", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "ReactionHasBeenAdded", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
 		{HookName: "ReactionHasBeenRemoved", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "OnPluginClusterEvent", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "OnWebSocketConnect", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "OnWebSocketDisconnect", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "WebSocketMessageHasBeenPosted", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "RunDataRetention", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
+		{HookName: "OnPluginClusterEvent", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "OnWebSocketConnect", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "OnWebSocketDisconnect", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "WebSocketMessageHasBeenPosted", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "RunDataRetention", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "OnInstall", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
-		{HookName: "OnSendDailyTelemetry", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "OnCloudLimitsUpdated", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "OnLicenseChanged", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "ConfigurationWillBeSaved", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook, RiskTier: contract.TierCritical},
-		{HookName: "EmailNotificationWillBeSent", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
-		{HookName: "NotificationWillBePushed", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
+		{HookName: "OnSendDailyTelemetry", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "OnCloudLimitsUpdated", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "OnLicenseChanged", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "ConfigurationWillBeSaved", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
+		{HookName: "EmailNotificationWillBeSent", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "NotificationWillBePushed", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "UserHasBeenDeactivated", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "ServeMetrics", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchStreamingRPC, Mode4: HookDispatchStreamingRPC},
-		{HookName: "OnSharedChannelsSyncMsg", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
-		{HookName: "OnSharedChannelsPing", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
+		{HookName: "ServeMetrics", Mode2: HookDispatchUnsupported, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "OnSharedChannelsSyncMsg", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "OnSharedChannelsPing", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "PreferencesHaveChanged", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "OnSharedChannelsAttachmentSyncMsg", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
-		{HookName: "OnSharedChannelsProfileImageSyncMsg", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
+		{HookName: "OnSharedChannelsAttachmentSyncMsg", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "OnSharedChannelsProfileImageSyncMsg", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "GenerateSupportData", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
-		{HookName: "OnSAMLLogin", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook, RiskTier: contract.TierCritical},
-		{HookName: "ChannelWillBeUpdated", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
+		{HookName: "OnSAMLLogin", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
+		{HookName: "ChannelWillBeUpdated", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "ChannelWillBeRestored", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
-		{HookName: "ScheduledPostWillBeCreated", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
-		{HookName: "DraftWillBeUpserted", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
+		{HookName: "ScheduledPostWillBeCreated", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "DraftWillBeUpserted", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "PropertyValuesHaveBeenUpdated", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
 		{HookName: "EntityLookup", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
-		{HookName: "OnEvent", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
-		{HookName: "OnActionCall", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchRawHook, Mode4: HookDispatchRawHook},
+		{HookName: "OnEvent", Mode2: HookDispatchUnsupported, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "OnActionCall", Mode2: HookDispatchUnsupported, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+
+		// v2 only.
+		{HookName: sdk.HookValidateMessage, Mode2: HookDispatchUnsupported, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
+		{HookName: sdk.HookDeliverEvent, Mode2: HookDispatchUnsupported, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
+		{HookName: sdk.HookReceiveReplicaEvent, Mode2: HookDispatchUnsupported, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: sdk.HookOnClusterDisable, Mode2: HookDispatchUnsupported, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 	}
+}
+
+var hookDispatchByName = func() map[string]HookParityEntry {
+	byName := make(map[string]HookParityEntry)
+	for _, entry := range HookDispatchMatrix() {
+		byName[entry.HookName] = entry
+	}
+	return byName
+}()
+
+func hookSupported(hookName string, mode PluginMode) bool {
+	entry, ok := hookDispatchByName[hookName]
+	if !ok {
+		return false
+	}
+	kind := entry.Mode4
+	switch mode {
+	case PluginMode2RemoteRunner:
+		kind = entry.Mode2
+	case PluginMode3LocalUDS:
+		kind = entry.Mode3
+	}
+	return kind != HookDispatchUnsupported
+}
+
+// checkDeclaredHooks returns an error if a v2 manifest declares hooks that Core would never call.
+func checkDeclaredHooks(manifest *model.Manifest, mode PluginMode) error {
+	if mode == PluginMode2RemoteRunner {
+		return nil
+	}
+	var unsupported []string
+	for _, hook := range manifest.Hooks {
+		if !hookSupported(hook, mode) {
+			unsupported = append(unsupported, hook)
+		}
+	}
+	if len(unsupported) > 0 {
+		return fmt.Errorf("the plugin declares hooks that Plugin v2 does not support: %s", strings.Join(unsupported, ", "))
+	}
+	return nil
+}
+
+// mode2ImplementedHooks returns the hooks of a v1 plugin that Core calls in Mode 2. It refuses a
+// plugin that checks uploads, because its uploads would go through unchecked.
+func (r *V2PluginRuntime) mode2ImplementedHooks(pluginID string, hooks []string) ([]string, error) {
+	supported := make([]string, 0, len(hooks))
+	for _, hook := range hooks {
+		switch {
+		case hookSupported(hook, PluginMode2RemoteRunner):
+			supported = append(supported, hook)
+		case hook == sdk.HookFileWillBeUploaded:
+			return nil, fmt.Errorf("the plugin implements %s, which is not available when a v1 plugin runs remotely", hook)
+		default:
+			r.log().Warn("A remote v1 plugin implements a hook that Mattermost will not call",
+				mlog.String("plugin_id", pluginID), mlog.String("hook", hook))
+		}
+	}
+	return supported, nil
+}
+
+// hookApproved reports whether Core may call a hook the plugin registered. A hook that makes a
+// plugin Privileged must be in the permissions the administrator approved.
+func (r *V2PluginRuntime) hookApproved(mp *managedV2Plugin, hook string) bool {
+	alone := contract.ManifestPermissions{PluginID: mp.pluginID, StaticHooks: []string{hook}}
+	if contract.ClassifyRiskTier(alone) != contract.TierPrivileged {
+		return true
+	}
+	declared := mp.manifest.Hooks
+	if r.ch != nil && r.ch.srv != nil {
+		declared = r.enforcedPermissions(mp.manifest, mp.mode).StaticHooks
+	}
+	return slices.Contains(declared, hook)
 }
 
 // EventDispatcher returns (and lazily initializes) the runtime's bounded in-memory
@@ -122,6 +206,10 @@ func (r *V2PluginRuntime) deliverEventToPlugin(ctx context.Context, pluginID str
 	if err != nil {
 		return err
 	}
+	// The scope may have been taken away while the event was queued.
+	if !r.mayCall(mp, ev.EventType) {
+		return nil
+	}
 	return r.withV2Client(ctx, mp, func(cli *sdk.UDSClient) error {
 		resp, callErr := cli.DeliverEvent(ctx, &sdk.DeliverEventRequest{
 			EventID:     ev.ID,
@@ -140,11 +228,19 @@ func (r *V2PluginRuntime) deliverEventToPlugin(ctx context.Context, pluginID str
 	})
 }
 
-// DispatchHookToActive fans out a hook callback to every active v2 plugin (Modes 2, 3, and 4)
-// in deterministic plugin ID order, stopping early if fn returns false.
-func (r *V2PluginRuntime) DispatchHookToActive(hookName string, fn func(hooks plugin.Hooks, manifest *model.Manifest) bool) {
-	for _, mp := range r.snapshotActiveSorted() {
-		if hookName != "" && !mp.implemented[hookName] && mp.mode != PluginMode2RemoteRunner {
+// hooksWithOwnDispatch are called by the runtime itself, so the general fan-out must skip them.
+var hooksWithOwnDispatch = map[string]bool{
+	sdk.HookMessageWillBePosted:   true,
+	sdk.HookMessageWillBeUpdated:  true,
+	sdk.HookMessageHasBeenPosted:  true,
+	sdk.HookOnConfigurationChange: true,
+}
+
+// DispatchHookToActive calls fn for every active v2 plugin that implements hookName, in plugin ID
+// order, until fn returns false.
+func (r *V2PluginRuntime) DispatchHookToActive(hookName string, excludePluginIDs []string, fn func(hooks plugin.Hooks, manifest *model.Manifest) bool) {
+	for _, mp := range r.activeImplementing(hookName) {
+		if slices.Contains(excludePluginIDs, mp.pluginID) {
 			continue
 		}
 		if !fn(mp.hooks, mp.manifest) {
@@ -153,10 +249,14 @@ func (r *V2PluginRuntime) DispatchHookToActive(hookName string, fn func(hooks pl
 	}
 }
 
-// enqueueEvent delivers an async hook through the event dispatcher if the plugin
-// implements it or the generic DeliverEvent hook.
+func (r *V2PluginRuntime) activeImplementing(hookName string) []*managedV2Plugin {
+	active := r.snapshotActiveSorted()
+	return slices.DeleteFunc(active, func(mp *managedV2Plugin) bool { return !r.mayCall(mp, hookName) })
+}
+
+// enqueueEvent delivers an async hook through the event dispatcher.
 func (h *v2PluginHooks) enqueueEvent(eventType, orderingKey string, payload any) {
-	if !h.mp.implemented[eventType] && !h.mp.implemented[sdk.HookDeliverEvent] {
+	if !h.rt.mayCall(h.mp, eventType) {
 		return
 	}
 	raw, err := json.Marshal(payload)
@@ -170,6 +270,22 @@ func (h *v2PluginHooks) enqueueEvent(eventType, orderingKey string, payload any)
 		PayloadJSON: raw,
 		CreatedAt:   time.Now().UTC(),
 	}, []string{h.mp.pluginID})
+}
+
+// userForV2Plugin returns a copy of user without the password hash and MFA secrets.
+func userForV2Plugin(user *model.User) *model.User {
+	if user == nil {
+		return nil
+	}
+	clean := user.DeepCopy()
+	clean.Sanitize(nil)
+	return clean
+}
+
+// logHookFailed records a hook that failed and, as in v1, did not stop the operation.
+func (h *v2PluginHooks) logHookFailed(hookName string, err error) {
+	h.rt.log().Warn("Plugin v2 hook failed; continuing without it",
+		mlog.String("plugin_id", h.mp.pluginID), mlog.String("hook", hookName), mlog.Err(err))
 }
 
 func (h *v2PluginHooks) invokeRawHook(hookName string, reqPayload any, respOut any) error {
@@ -196,7 +312,7 @@ func (h *v2PluginHooks) MessageHasBeenUpdated(c *plugin.Context, newPost, oldPos
 		h.mp.mode2Hooks.MessageHasBeenUpdated(c, newPost, oldPost)
 		return
 	}
-	if !h.mp.implemented[sdk.HookMessageHasBeenUpdated] {
+	if !h.rt.mayCall(h.mp, sdk.HookMessageHasBeenUpdated) {
 		return
 	}
 	ctx, cancel := h.hookContext(sdk.HookMessageHasBeenUpdated)
@@ -221,26 +337,38 @@ func (h *v2PluginHooks) ChannelWillBeRestored(c *plugin.Context, channel *model.
 	return h.vetoChannelChange(sdk.HookChannelWillBeRestored, c, channel, (*sdk.UDSClient).ChannelWillBeRestored)
 }
 
+type channelHookCall func(*sdk.UDSClient, context.Context, *sdk.ChannelHookRequest) (*sdk.ChannelHookResponse, error)
+
 // vetoChannelChange returns the plugin's rejection reason, or "" to allow the change.
-func (h *v2PluginHooks) vetoChannelChange(hookName string, c *plugin.Context, channel *model.Channel,
-	call func(*sdk.UDSClient, context.Context, *sdk.ChannelHookRequest) (*sdk.ChannelHookResponse, error),
-) string {
-	if !h.mp.implemented[hookName] || channel == nil {
-		return ""
+func (h *v2PluginHooks) vetoChannelChange(hookName string, c *plugin.Context, channel *model.Channel, call channelHookCall) string {
+	reason, err := h.rt.askChannelHook(h.mp, hookName, c, channel, call)
+	if err != nil {
+		h.logHookFailed(hookName, err)
 	}
-	ctx, cancel := h.hookContext(hookName)
+	return reason
+}
+
+func (r *V2PluginRuntime) askChannelHook(mp *managedV2Plugin, hookName string, c *plugin.Context, channel *model.Channel, call channelHookCall) (string, error) {
+	if !mp.implemented[hookName] || channel == nil {
+		return "", nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), r.effectiveTimeout(mp, hookPolicyFor(hookName).Timeout))
 	defer cancel()
-	resp, err := callV2(ctx, h.rt, h.mp, func(cli *sdk.UDSClient) (*sdk.ChannelHookResponse, error) {
+	resp, err := callV2(ctx, r, mp, func(cli *sdk.UDSClient) (*sdk.ChannelHookResponse, error) {
 		return call(cli, ctx, &sdk.ChannelHookRequest{
 			ChannelID:  channel.Id,
 			TeamID:     channel.TeamId,
-			ActorToken: h.rt.mintActorToken(h.mp.pluginID, "", "", requestIDFromPluginCtx(c)),
+			ActorToken: r.mintActorToken(mp.pluginID, "", "", requestIDFromPluginCtx(c)),
 		})
 	})
-	if err != nil || resp == nil {
-		return ""
+	if err != nil {
+		return "", err
 	}
-	return resp.RejectReason
+	return resp.RejectReason, nil
+}
+
+func (h *v2HooksWithRPCErr) ChannelWillBeRestoredWithRPCErr(c *plugin.Context, channel *model.Channel) (string, error) {
+	return h.rt.askChannelHook(h.mp, sdk.HookChannelWillBeRestored, c, channel, (*sdk.UDSClient).ChannelWillBeRestored)
 }
 
 func (h *v2PluginHooks) PropertyValuesHaveBeenUpdated(c *plugin.Context, userID, groupID, targetType, targetID string, values, previousValues []*model.PropertyValue) {
@@ -336,117 +464,128 @@ func (h *v2PluginHooks) EntityLookup(c *plugin.Context, req *model.EntityLookupR
 	}, nil
 }
 
-func (h *v2PluginHooks) FileWillBeUploaded(c *plugin.Context, info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string) {
-	if h.mp.mode2Hooks != nil {
-		return h.mp.mode2Hooks.FileWillBeUploaded(c, info, file, output)
-	}
-	if !h.mp.implemented[sdk.HookFileWillBeUploaded] || info == nil {
+func (h *v2PluginHooks) FileWillBeUploaded(_ *plugin.Context, info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string) {
+	if !h.mp.implemented[sdk.HookFileWillBeUploaded] || info == nil || file == nil {
 		return info, ""
 	}
 	ctx, cancel := h.hookContext(sdk.HookFileWillBeUploaded)
 	defer cancel()
+
+	// A retry on another replica needs the whole file again.
+	seeker, canRewind := file.(io.Seeker)
+	var start int64
+	if canRewind {
+		var err error
+		start, err = seeker.Seek(0, io.SeekCurrent)
+		canRewind = err == nil
+	}
+	input := &readTracker{r: file}
+
+	var replacement bytes.Buffer
 	var rejectReason string
 	err := h.rt.withV2Client(ctx, h.mp, func(cli *sdk.UDSClient) error {
-		stream, streamErr := cli.HooksClient().FileWillBeUploaded(ctx)
-		if streamErr != nil {
-			return streamErr
-		}
-		sentAny := false
-		if file != nil {
-			buf := make([]byte, 64*1024)
-			for {
-				n, rerr := file.Read(buf)
-				if n > 0 {
-					sentAny = true
-					chunk := make([]byte, n)
-					copy(chunk, buf[:n])
-					if sendErr := stream.Send(&pb.FileUploadChunk{
-						FileId:    info.Id,
-						ChannelId: info.ChannelId,
-						Data:      chunk,
-						Eof:       rerr == io.EOF,
-					}); sendErr != nil {
-						return sendErr
-					}
-				}
-				if rerr == io.EOF {
-					break
-				}
-				if rerr != nil {
-					return rerr
-				}
+		if input.used {
+			if !canRewind {
+				return errUploadNotRepeatable
+			}
+			if _, err := seeker.Seek(start, io.SeekStart); err != nil {
+				return err
 			}
 		}
-		// An empty upload still sends one chunk so the plugin sees the file.
-		if !sentAny {
-			if sendErr := stream.Send(&pb.FileUploadChunk{
-				FileId:    info.Id,
-				ChannelId: info.ChannelId,
-				Eof:       true,
-			}); sendErr != nil {
-				return sendErr
-			}
-		}
-		if sendErr := stream.CloseSend(); sendErr != nil {
-			return sendErr
-		}
-		for {
-			msg, rerr := stream.Recv()
-			if rerr == io.EOF {
-				break
-			}
-			if rerr != nil {
-				return rerr
-			}
-			if msg.GetRejectReason() != "" {
-				rejectReason = msg.GetRejectReason()
-				return nil
-			}
-			if len(msg.GetData()) > 0 && output != nil {
-				if _, werr := output.Write(msg.GetData()); werr != nil {
-					return werr
-				}
-			}
-			if msg.GetEof() {
-				break
-			}
-		}
-		return nil
+		replacement.Reset()
+		var callErr error
+		rejectReason, callErr = streamUpload(ctx, cli, info, input, &replacement, h.rt.maxUploadSize())
+		return callErr
 	})
-	if err != nil || rejectReason == "" {
+	if err != nil {
+		h.logHookFailed(sdk.HookFileWillBeUploaded, err)
 		return info, ""
 	}
-	return nil, rejectReason
+	if rejectReason != "" {
+		return nil, rejectReason
+	}
+	if output != nil {
+		if _, err := replacement.WriteTo(output); err != nil {
+			h.logHookFailed(sdk.HookFileWillBeUploaded, err)
+		}
+	}
+	return info, ""
 }
 
-func (h *v2PluginHooks) OnEvent(c *plugin.Context, delivery *model.EventDelivery) error {
-	if h.mp.mode2Hooks != nil {
-		return h.mp.mode2Hooks.OnEvent(c, delivery)
+var (
+	errUploadNotRepeatable = errors.New("the connection to the plugin broke and the upload cannot be sent again")
+	errReplacementTooLarge = errors.New("the replacement file is larger than the maximum file size")
+)
+
+type readTracker struct {
+	r    io.Reader
+	used bool
+}
+
+func (t *readTracker) Read(p []byte) (int, error) {
+	t.used = true
+	return t.r.Read(p)
+}
+
+func (r *V2PluginRuntime) maxUploadSize() int64 {
+	if r.ch != nil && r.ch.cfgSvc != nil {
+		if limit := r.ch.cfgSvc.Config().FileSettings.MaxFileSize; limit != nil {
+			return *limit
+		}
 	}
-	if !h.mp.implemented["OnEvent"] && !h.mp.implemented[sdk.HookDeliverEvent] {
-		return nil
-	}
-	if delivery == nil {
-		return nil
-	}
-	ctx, cancel := h.hookContext(sdk.HookDeliverEvent)
+	return 100 * 1024 * 1024
+}
+
+// streamUpload sends file to the plugin and collects its replacement, which is complete only if the
+// error is nil.
+func streamUpload(ctx context.Context, cli *sdk.UDSClient, info *model.FileInfo, file io.Reader, replacement *bytes.Buffer, maxSize int64) (rejectReason string, err error) {
+	// Canceling the stream makes the plugin see an error, not the end of the file.
+	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	payload, _ := json.Marshal(delivery.Payload)
-	return h.rt.withV2Client(ctx, h.mp, func(cli *sdk.UDSClient) error {
-		resp, err := cli.DeliverEvent(ctx, &sdk.DeliverEventRequest{
-			EventID:     delivery.ID,
-			EventType:   delivery.Event,
-			OrderingKey: delivery.EnvelopeID,
-			PayloadJSON: payload,
-		})
+	stream, err := cli.HooksClient().FileWillBeUploaded(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	send := func(data []byte, eof bool) error {
+		return stream.Send(&pb.FileUploadChunk{FileId: info.Id, ChannelId: info.ChannelId, Data: data, Eof: eof})
+	}
+	buf := make([]byte, 64*1024)
+	for {
+		n, readErr := file.Read(buf)
+		if readErr != nil && readErr != io.EOF {
+			return "", readErr
+		}
+		eof := readErr == io.EOF
+		sendErr := send(slices.Clone(buf[:n]), eof)
+		// io.EOF means the plugin answered early or the stream broke; Recv says which.
+		if eof || sendErr == io.EOF {
+			break
+		}
+		if sendErr != nil {
+			return "", sendErr
+		}
+	}
+	if err := stream.CloseSend(); err != nil {
+		return "", err
+	}
+
+	for {
+		msg, err := stream.Recv()
+		if err == io.EOF {
+			return "", nil
+		}
 		if err != nil {
-			return err
+			return "", err
 		}
-		if resp != nil && !resp.Ack {
-			return errors.New(resp.ErrorMessage)
+		if reason := msg.GetRejectReason(); reason != "" {
+			return reason, nil
 		}
-		return nil
-	})
+		if int64(replacement.Len()+len(msg.GetData())) > maxSize {
+			return "", errReplacementTooLarge
+		}
+		replacement.Write(msg.GetData())
+	}
 }
 
 func (h *v2PluginHooks) UserHasBeenCreated(c *plugin.Context, user *model.User) {
@@ -458,7 +597,7 @@ func (h *v2PluginHooks) UserHasBeenCreated(c *plugin.Context, user *model.User) 
 	if user != nil {
 		key = user.Id
 	}
-	h.enqueueEvent("UserHasBeenCreated", key, user)
+	h.enqueueEvent("UserHasBeenCreated", key, userForV2Plugin(user))
 }
 
 func (h *v2PluginHooks) UserHasLoggedIn(c *plugin.Context, user *model.User) {
@@ -470,7 +609,7 @@ func (h *v2PluginHooks) UserHasLoggedIn(c *plugin.Context, user *model.User) {
 	if user != nil {
 		key = user.Id
 	}
-	h.enqueueEvent("UserHasLoggedIn", key, user)
+	h.enqueueEvent("UserHasLoggedIn", key, userForV2Plugin(user))
 }
 
 func (h *v2PluginHooks) UserHasBeenDeactivated(c *plugin.Context, user *model.User) {
@@ -482,7 +621,7 @@ func (h *v2PluginHooks) UserHasBeenDeactivated(c *plugin.Context, user *model.Us
 	if user != nil {
 		key = user.Id
 	}
-	h.enqueueEvent("UserHasBeenDeactivated", key, user)
+	h.enqueueEvent("UserHasBeenDeactivated", key, userForV2Plugin(user))
 }
 
 func (h *v2PluginHooks) MessageHasBeenDeleted(c *plugin.Context, post *model.Post) {
@@ -518,7 +657,7 @@ func (h *v2PluginHooks) UserHasJoinedChannel(c *plugin.Context, channelMember *m
 	if channelMember != nil {
 		key = channelMember.ChannelId
 	}
-	h.enqueueEvent("UserHasJoinedChannel", key, map[string]any{"channel_member": channelMember, "actor": actor})
+	h.enqueueEvent("UserHasJoinedChannel", key, map[string]any{"channel_member": channelMember, "actor": userForV2Plugin(actor)})
 }
 
 func (h *v2PluginHooks) UserHasLeftChannel(c *plugin.Context, channelMember *model.ChannelMember, actor *model.User) {
@@ -530,7 +669,7 @@ func (h *v2PluginHooks) UserHasLeftChannel(c *plugin.Context, channelMember *mod
 	if channelMember != nil {
 		key = channelMember.ChannelId
 	}
-	h.enqueueEvent("UserHasLeftChannel", key, map[string]any{"channel_member": channelMember, "actor": actor})
+	h.enqueueEvent("UserHasLeftChannel", key, map[string]any{"channel_member": channelMember, "actor": userForV2Plugin(actor)})
 }
 
 func (h *v2PluginHooks) UserHasJoinedTeam(c *plugin.Context, teamMember *model.TeamMember, actor *model.User) {
@@ -542,7 +681,7 @@ func (h *v2PluginHooks) UserHasJoinedTeam(c *plugin.Context, teamMember *model.T
 	if teamMember != nil {
 		key = teamMember.TeamId
 	}
-	h.enqueueEvent("UserHasJoinedTeam", key, map[string]any{"team_member": teamMember, "actor": actor})
+	h.enqueueEvent("UserHasJoinedTeam", key, map[string]any{"team_member": teamMember, "actor": userForV2Plugin(actor)})
 }
 
 func (h *v2PluginHooks) UserHasLeftTeam(c *plugin.Context, teamMember *model.TeamMember, actor *model.User) {
@@ -554,7 +693,7 @@ func (h *v2PluginHooks) UserHasLeftTeam(c *plugin.Context, teamMember *model.Tea
 	if teamMember != nil {
 		key = teamMember.TeamId
 	}
-	h.enqueueEvent("UserHasLeftTeam", key, map[string]any{"team_member": teamMember, "actor": actor})
+	h.enqueueEvent("UserHasLeftTeam", key, map[string]any{"team_member": teamMember, "actor": userForV2Plugin(actor)})
 }
 
 func (h *v2PluginHooks) ReactionHasBeenAdded(c *plugin.Context, reaction *model.Reaction) {
@@ -599,7 +738,8 @@ func (h *v2PluginHooks) UserWillLogIn(c *plugin.Context, user *model.User) strin
 	var out struct {
 		RejectReason string `json:"reject_reason"`
 	}
-	if err := h.invokeRawHook("UserWillLogIn", user, &out); err != nil {
+	if err := h.invokeRawHook("UserWillLogIn", userForV2Plugin(user), &out); err != nil {
+		h.logHookFailed("UserWillLogIn", err)
 		return ""
 	}
 	return out.RejectReason
@@ -615,8 +755,9 @@ func (h *v2PluginHooks) OnSAMLLogin(c *plugin.Context, user *model.User, asserti
 	var out struct {
 		Error string `json:"error"`
 	}
-	if err := h.invokeRawHook("OnSAMLLogin", map[string]any{"user": user}, &out); err != nil {
-		return err
+	if err := h.invokeRawHook("OnSAMLLogin", map[string]any{"user": userForV2Plugin(user)}, &out); err != nil {
+		h.logHookFailed("OnSAMLLogin", err)
+		return nil
 	}
 	if out.Error != "" {
 		return errors.New(out.Error)
@@ -636,7 +777,9 @@ func (h *v2PluginHooks) ConfigurationWillBeSaved(newCfg *model.Config) (*model.C
 		Error  string        `json:"error"`
 	}
 	if err := h.invokeRawHook("ConfigurationWillBeSaved", newCfg, &out); err != nil {
-		return nil, err
+		// Refusing here would also refuse the save that disables this plugin.
+		h.logHookFailed("ConfigurationWillBeSaved", err)
+		return newCfg, nil
 	}
 	if out.Error != "" {
 		return nil, errors.New(out.Error)

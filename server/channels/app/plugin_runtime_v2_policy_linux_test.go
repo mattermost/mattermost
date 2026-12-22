@@ -473,3 +473,13 @@ func TestDeclaredMessageHookNeedsPostsRead(t *testing.T) {
 	require.ErrorContains(t, err, "the hook MessageHasBeenPosted needs the scope posts:read")
 	require.Zero(t, p.starts(t))
 }
+
+func TestUnsupportedHookStopsActivation(t *testing.T) {
+	th := Setup(t)
+	p := setupPolicyPlugin(t, th, nil, "FileWillBeDownloaded")
+	p.approve(t)
+	_, err := p.activate()
+	require.ErrorContains(t, err, "FileWillBeDownloaded")
+	require.Zero(t, p.starts(t))
+	require.Contains(t, p.status(t).Error, "FileWillBeDownloaded")
+}

@@ -3580,8 +3580,7 @@ func (a *App) GetPostInfo(rctx request.CTX, postID string, channel *model.Channe
 }
 
 func (a *App) applyPostsWillBeConsumedHook(rctx request.CTX, posts map[string]*model.Post) {
-	env := a.GetPluginsEnvironment()
-	if env == nil || (!env.HasPluginImplementing(plugin.MessagesWillBeConsumedID) && !env.HasPluginImplementing(plugin.MessagesWillBeConsumedWithContextID)) {
+	if !a.ch.HasPluginImplementing(plugin.MessagesWillBeConsumedID) && !a.ch.HasPluginImplementing(plugin.MessagesWillBeConsumedWithContextID) {
 		return
 	}
 

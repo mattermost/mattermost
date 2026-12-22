@@ -1868,7 +1868,7 @@ func (b *PluginV2GatewayBackend) UpdateHookFilter(ctx context.Context, pluginID 
 			MessageContains: req.MessageContains,
 		}
 	}
-	newRev, err := b.filterStore.UpdateHookFilterWithPredicates(
+	newRev, err := b.filterStore.UpdateHookFilter(
 		ctx,
 		pluginID,
 		req.HookName,
@@ -1876,7 +1876,6 @@ func (b *PluginV2GatewayBackend) UpdateHookFilter(ctx context.Context, pluginID 
 		req.ChannelIDs,
 		filters.FailPolicy(req.FailPolicy),
 		dynPreds,
-		nil,
 		nil,
 	)
 	if err != nil {
