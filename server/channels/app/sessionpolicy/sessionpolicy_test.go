@@ -271,3 +271,38 @@ func TestEndsUnder(t *testing.T) {
 		})
 	}
 }
+
+func TestKeepStoredValues(t *testing.T) {
+	stored := &model.SessionPolicy{
+		MaxLengthWebHours:         new(24),
+		MaxLengthDesktopHours:     new(48),
+		MaxLengthMobileHours:      new(72),
+		IdleTimeoutMinutes:        new(30),
+		ExtendWithActivity:        new(true),
+		TerminateOnPasswordChange: new(true),
+	}
+
+	policy := &model.SessionPolicy{
+		MaxLengthWebHours:         new(10),
+		MaxLengthDesktopHours:     new(10),
+		MaxLengthMobileHours:      new(12),
+		IdleTimeoutMinutes:        new(15),
+		ExtendWithActivity:        new(false),
+		TerminateOnPasswordChange: new(false),
+	}
+
+	KeepStoredValues(policy, stored, []string{
+		"max_length_web_hours",
+		"max_length_mobile_hours",
+		"idle_timeout_minutes",
+		"extend_with_activity",
+		"terminate_on_password_change",
+	})
+
+	assert.Equal(t, 24, model.SafeDereference(policy.MaxLengthWebHours))
+	assert.Equal(t, 24, model.SafeDereference(policy.MaxLengthDesktopHours), "desktop length equal to overridden web length keeps following it")
+	assert.Equal(t, 72, model.SafeDereference(policy.MaxLengthMobileHours))
+	assert.Equal(t, 30, model.SafeDereference(policy.IdleTimeoutMinutes))
+	assert.True(t, model.SafeDereference(policy.ExtendWithActivity))
+	assert.True(t, model.SafeDereference(policy.TerminateOnPasswordChange))
+}
