@@ -15,11 +15,11 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 )
 
-// TestMigration000247 covers the Release 1A phase 1 schema: sign-in record
+// TestMigration000250 covers the Release 1A phase 1 schema: sign-in record
 // columns on Sessions and DesktopTokens and the SignInEvents table. The
 // binary-only rollback depends on these being additive, so an older binary's
 // column lists must keep working against them.
-func TestMigration000247(t *testing.T) {
+func TestMigration000250(t *testing.T) {
 	logger := mlog.CreateTestLogger(t)
 	settings, err := makeSqlSettings(model.DatabaseDriverPostgres)
 	if err != nil {
@@ -123,12 +123,12 @@ func TestMigration000247(t *testing.T) {
 
 	t.Run("down and up again", func(t *testing.T) {
 		migrations := []string{
-			"000252_create_signinevents_ipaddress_reason_lastat_index",
-			"000251_create_signinevents_userid_createat_index",
-			"000250_create_signinevents_createat_index",
-			"000249_create_signinevents",
-			"000248_add_sign_in_record_to_desktoptokens",
-			"000247_add_sign_in_record_to_sessions",
+			"000255_create_signinevents_ipaddress_reason_lastat_index",
+			"000254_create_signinevents_userid_createat_index",
+			"000253_create_signinevents_createat_index",
+			"000252_create_signinevents",
+			"000251_add_sign_in_record_to_desktoptokens",
+			"000250_add_sign_in_record_to_sessions",
 		}
 		for _, m := range migrations {
 			_, err := master.ExecNoTimeout(readMigrationSQL(t, m+".down.sql"))

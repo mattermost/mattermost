@@ -14,9 +14,9 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
-// TestMigration000253 covers the Release 1A phase 2 schema. Every table is
+// TestMigration000256 covers the Release 1A phase 2 schema. Every table is
 // new, so an older binary after a binary-only rollback never reads them.
-func TestMigration000253(t *testing.T) {
+func TestMigration000256(t *testing.T) {
 	logger := mlog.CreateTestLogger(t)
 	settings, err := makeSqlSettings(model.DatabaseDriverPostgres)
 	if err != nil {
@@ -74,16 +74,16 @@ func TestMigration000253(t *testing.T) {
 
 	t.Run("down and up again", func(t *testing.T) {
 		migrations := []string{
-			"000262_create_settingscopyrecords",
-			"000261_create_emergencysetuplinks_userid_index",
-			"000260_create_emergencysetuplinks_expiresat_index",
-			"000259_create_emergencysetuplinks",
-			"000258_create_pendingsignins_expiresat_index",
-			"000257_create_pendingsignins",
-			"000256_create_sessionpolicies_builtin_index",
-			"000255_create_sessionpolicies",
-			"000254_create_authenticationpolicies_builtin_index",
-			"000253_create_authenticationpolicies",
+			"000265_create_settingscopyrecords",
+			"000264_create_emergencysetuplinks_userid_index",
+			"000263_create_emergencysetuplinks_expiresat_index",
+			"000262_create_emergencysetuplinks",
+			"000261_create_pendingsignins_expiresat_index",
+			"000260_create_pendingsignins",
+			"000259_create_sessionpolicies_builtin_index",
+			"000258_create_sessionpolicies",
+			"000257_create_authenticationpolicies_builtin_index",
+			"000256_create_authenticationpolicies",
 		}
 		for _, m := range migrations {
 			for range 2 {

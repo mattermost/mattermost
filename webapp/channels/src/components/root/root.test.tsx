@@ -11,11 +11,7 @@ import {Client4} from 'mattermost-redux/client';
 import * as GlobalActions from 'actions/global_actions';
 
 import testConfigureStore from 'packages/mattermost-redux/test/test_store';
-<<<<<<< HEAD
-import {act, renderWithContext, waitFor} from 'tests/react_testing_utils';
-=======
-import {renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
->>>>>>> 8a50244d5d (Fix the policy console and add the sign-in step pages)
+import {act, renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
 import * as BrowserUtils from 'utils/browser_utils';
 import {StoragePrefixes} from 'utils/constants';
 

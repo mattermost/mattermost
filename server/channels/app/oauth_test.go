@@ -3299,7 +3299,7 @@ func TestGetOAuthSignupEndpoint(t *testing.T) {
 		require.NotEmpty(t, props["token"])
 		stateToken, tokenErr := th.App.GetOAuthStateToken(props["token"])
 		require.Nil(t, tokenErr)
-		_, _, tokenCookie, parseErr := parseOAuthStateTokenExtra(stateToken.Extra)
+		_, _, tokenCookie, _, parseErr := parseOAuthStateTokenExtra(stateToken.Extra)
 		require.NoError(t, parseErr)
 		assert.Equal(t, oauthCookie.Value, tokenCookie)
 

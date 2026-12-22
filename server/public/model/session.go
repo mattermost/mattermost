@@ -94,7 +94,7 @@ type LoginOptions struct {
 	PasskeyId    string
 	// SignIn is how the person signed in, as the server verified it. It is
 	// stamped on the session only while the MultiAuthPolicy flag is on.
-	SignIn *SignInRecord
+	SignIn *SignInRecord `msg:"-"`
 	// EmergencyAccess is a sign-in at the emergency access link, which the
 	// Emergency access policy must decide.
 	EmergencyAccess bool

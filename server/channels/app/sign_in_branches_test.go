@@ -422,7 +422,7 @@ func TestDoLoginStoreFailures(t *testing.T) {
 	})
 }
 
-func TestAttachSessionCookies(t *testing.T) {
+func TestAttachSessionCookiesSignInBranches(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
 
