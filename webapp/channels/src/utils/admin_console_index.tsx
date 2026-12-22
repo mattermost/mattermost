@@ -119,8 +119,14 @@ export function adminDefinitionsToUrlsAndTexts(adminDefinition: typeof AdminDefi
     ];
     for (const section of sections) {
         for (const item of Object.values(section.subsections)) {
-            if (!item.isDiscovery) {
-                entries[item.url] = extractTextsFromSection(item, intl);
+            if (item.isDiscovery) {
+                continue;
+            }
+            const texts = extractTextsFromSection(item, intl);
+
+            // A redirect has no texts and can share its URL with the page it replaces.
+            if (texts.length > 0) {
+                entries[item.url] = texts;
             }
         }
     }
