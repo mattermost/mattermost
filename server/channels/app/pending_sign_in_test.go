@@ -483,7 +483,7 @@ func TestCompletePendingSignInOnAnotherNode(t *testing.T) {
 
 	configStore := config.NewTestMemoryStore()
 	cfg := configStore.Get().Clone()
-	cfg.SqlSettings = *mainHelper.GetSQLSettings()
+	cfg.SqlSettings = th.App.Config().SqlSettings
 	*cfg.AnnouncementSettings.AdminNoticesEnabled = false
 	*cfg.AnnouncementSettings.UserNoticesEnabled = false
 	_, _, err := configStore.Set(cfg)

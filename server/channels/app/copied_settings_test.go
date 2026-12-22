@@ -137,7 +137,7 @@ func TestCopiedSettingsWriteThrough(t *testing.T) {
 
 // newFileConfigServer starts a server whose config is the file at path, with
 // the MultiAuthPolicy flag on.
-func newFileConfigServer(t *testing.T, path string, edit func(cfg *model.Config)) *Server {
+func newFileConfigServer(t *testing.T, th *TestHelper, path string, edit func(cfg *model.Config)) *Server {
 	t.Helper()
 	fileStore, err := config.NewFileStore(path, true)
 	require.NoError(t, err)
@@ -148,7 +148,7 @@ func newFileConfigServer(t *testing.T, path string, edit func(cfg *model.Config)
 	*cfg.AnnouncementSettings.UserNoticesEnabled = false
 	*cfg.ServiceSettings.SessionLengthWebInHours = 100
 	*cfg.ServiceSettings.SessionLengthMobileInHours = 200
-	cfg.SqlSettings = *mainHelper.GetSQLSettings()
+	cfg.SqlSettings = th.App.Config().SqlSettings
 	_, _, err = configStore.Set(cfg)
 	require.NoError(t, err)
 	if edit != nil {
@@ -174,7 +174,7 @@ func TestCopiedSettingsWithConfigFile(t *testing.T) {
 		th := Setup(t)
 		resetAuthSettings(t, th)
 		path := filepath.Join(t.TempDir(), "config.json")
-		s := newFileConfigServer(t, path, nil)
+		s := newFileConfigServer(t, th, path, nil)
 		before, err := os.ReadFile(path)
 		require.NoError(t, err)
 
@@ -194,7 +194,7 @@ func TestCopiedSettingsWithConfigFile(t *testing.T) {
 		th := Setup(t)
 		resetAuthSettings(t, th)
 		path := filepath.Join(t.TempDir(), "config.json")
-		s := newFileConfigServer(t, path, func(cfg *model.Config) {
+		s := newFileConfigServer(t, th, path, func(cfg *model.Config) {
 			*cfg.ClusterSettings.Enable = true
 			*cfg.ClusterSettings.ReadOnlyConfig = true
 		})
@@ -235,7 +235,7 @@ func TestCopiedSettingsWithConfigFile(t *testing.T) {
 		th := Setup(t)
 		resetAuthSettings(t, th)
 		path := filepath.Join(t.TempDir(), "config.json")
-		s := newFileConfigServer(t, path, nil)
+		s := newFileConfigServer(t, th, path, nil)
 		a := New(ServerConnector(s.Channels()))
 
 		edited := a.Srv().platform.StoredConfig().Clone()

@@ -292,7 +292,7 @@ func TestMultiAuthPolicySettingsLeaveConfigFileUntouched(t *testing.T) {
 	*cfg.AnnouncementSettings.AdminNoticesEnabled = false
 	*cfg.AnnouncementSettings.UserNoticesEnabled = false
 	*cfg.ServiceSettings.SessionLengthMobileInHours = 200
-	cfg.SqlSettings = *mainHelper.GetSQLSettings()
+	cfg.SqlSettings = th.App.Config().SqlSettings
 	_, _, err = configStore.Set(cfg)
 	require.NoError(t, err)
 
