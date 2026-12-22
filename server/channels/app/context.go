@@ -47,5 +47,6 @@ func pluginContext(rctx request.CTX) *plugin.Context {
 		UserAgent:      rctx.UserAgent(),
 		ConnectionId:   rctx.ConnectionId(),
 	}
+	plugin.SetHookParentContext(context, rctx.Context())
 	return context
 }

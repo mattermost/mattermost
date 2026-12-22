@@ -390,6 +390,50 @@ jobs:
       REPORT_WEBHOOK_URL: "${{ secrets.MM_E2E_REPORT_WEBHOOK_URL }}"
       ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
 
+  # Fails if traces hold private data. Needs no license: without one, the server runs as Mattermost
+  # Entry, which includes tracing.
+  tracing-privacy-scan:
+    needs:
+      - resolve-pr
+      - check-changes
+      - server-image-enterprise
+    if: needs.resolve-pr.outputs.PR_NUMBER != '' && needs.check-changes.outputs.should_run == 'true'
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: ci/checkout-repo
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          ref: ${{ needs.resolve-pr.outputs.COMMIT_SHA }}
+      - name: ci/setup-go
+        uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: ci/scan-traces
+        working-directory: server
+        env:
+          SERVER_IMAGE: mattermostdevelopment/mattermost-enterprise-edition:${{ needs.resolve-pr.outputs.SERVER_IMAGE_TAG }}
+          OUTPUT_DIR: ${{ runner.temp }}/tracing-privacy-scan
+        run: |
+          make setup-go-work
+          scripts/tracing_privacy_scan/run.sh
+      - name: ci/summary
+        if: always()
+        env:
+          REPORT: ${{ runner.temp }}/tracing-privacy-scan/report.md
+        run: if [ -f "$REPORT" ]; then cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: ci/upload-traces
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: tracing-privacy-scan
+          path: ${{ runner.temp }}/tracing-privacy-scan/
+          retention-days: 7
+
   # Enterprise FIPS Edition
   e2e-cypress-fips:
     needs:

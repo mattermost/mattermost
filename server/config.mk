@@ -6,17 +6,20 @@
 #
 # Possible options: postgres, minio, azurite, inbucket, openldap, dejavu,
 # keycloak, elasticsearch, opensearch, redis, prometheus,
-# grafana, loki, otel-collector and ingress-sharedsecret.
+# grafana, loki, tempo, otel-collector and ingress-sharedsecret.
 #
 # ingress-sharedsecret is an nginx on :8090 in front of the server on :8065 that rejects
 # requests lacking the X-Mattermost-Preauth-Secret header (default 123456,
 # override with MM_INGRESS_PREAUTH_SECRET). Use it to test the mobile
 # shared secret feature.
 #
+# tempo stores traces, and grafana shows them. To send them there, set TracingSettings.Enable and
+# Insecure to true, OTLPEndpoint to localhost:4317, and SamplingRatio to 1.
+#
 # Must be space separated names.
 #
 # Example: postgres elasticsearch
-ENABLED_DOCKER_SERVICES ?= postgres inbucket redis prometheus grafana loki otel-collector
+ENABLED_DOCKER_SERVICES ?= postgres inbucket redis prometheus grafana loki tempo otel-collector
 
 # Disable entirely the use of docker
 MM_NO_DOCKER ?= false

@@ -16,26 +16,32 @@ import (
 // MessageWillBePostedWithRPCErr wraps the underlying implementation's MessageWillBePostedWithRPCErr
 // and records timing metrics.
 func (hooks *hooksTimerLayer) MessageWillBePostedWithRPCErr(c *Context, post *model.Post) (*model.Post, string, error) {
+	c, call := hooks.startHookCall(c, "MessageWillBePostedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.MessageWillBePostedWithRPCErr(c, post)
 	hooks.recordTime(startTime, "MessageWillBePostedWithRPCErr", _returnsRPCErr == nil)
+	call.finish(_returnsB != "", false)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 // MessageWillBeUpdatedWithRPCErr wraps the underlying implementation's MessageWillBeUpdatedWithRPCErr
 // and records timing metrics.
 func (hooks *hooksTimerLayer) MessageWillBeUpdatedWithRPCErr(c *Context, newPost, oldPost *model.Post) (*model.Post, string, error) {
+	c, call := hooks.startHookCall(c, "MessageWillBeUpdatedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.MessageWillBeUpdatedWithRPCErr(c, newPost, oldPost)
 	hooks.recordTime(startTime, "MessageWillBeUpdatedWithRPCErr", _returnsRPCErr == nil)
+	call.finish(_returnsB != "", false)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 // ChannelMemberWillBeAddedWithRPCErr wraps the underlying implementation's ChannelMemberWillBeAddedWithRPCErr
 // and records timing metrics.
 func (hooks *hooksTimerLayer) ChannelMemberWillBeAddedWithRPCErr(c *Context, channelMember *model.ChannelMember) (*model.ChannelMember, string, error) {
+	c, call := hooks.startHookCall(c, "ChannelMemberWillBeAddedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ChannelMemberWillBeAddedWithRPCErr(c, channelMember)
 	hooks.recordTime(startTime, "ChannelMemberWillBeAddedWithRPCErr", _returnsRPCErr == nil)
+	call.finish(_returnsB != "", false)
 	return _returnsA, _returnsB, _returnsRPCErr
 }

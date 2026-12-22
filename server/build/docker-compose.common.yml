@@ -153,6 +153,14 @@ services:
       - "./docker/loki/loki-config.yaml:/etc/loki/local-config.yaml:Z"
     networks:
       - mm-test
+  tempo:
+    image: "grafana/tempo:2.7.2"
+    logging: *default-logging
+    volumes:
+      - "./docker/tempo/tempo-config.yaml:/etc/tempo.yaml:Z"
+    command: ["-config.file=/etc/tempo.yaml"]
+    networks:
+      - mm-test
   otel-collector:
     image: "otel/opentelemetry-collector-contrib:0.145.0"
     logging: *default-logging

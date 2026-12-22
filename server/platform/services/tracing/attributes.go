@@ -32,6 +32,7 @@ var (
 		"Windows", "Windows 2000", "Windows XP", "Windows XP x64 Edition", "Windows Vista",
 		"Windows 7", "Windows 8", "Windows 8.1", "Windows 10",
 	}
+	hookResults = []string{hookResultOK, hookResultRejected, hookResultError, hookResultCallFailed}
 
 	// errorIDPattern matches translation keys such as api.context.session_expired.app_error. Some
 	// error IDs hold text from a plugin instead.
@@ -124,6 +125,15 @@ func PluginID(id string) Attribute {
 // SourcePluginID records the ID of the plugin that made an internal request.
 func SourcePluginID(id string) Attribute {
 	return Attribute{attribute.String("mattermost.plugin.source_id", id)}
+}
+
+// peerName names the plugin as the other side of a call, so that a tracing backend can draw it.
+func peerName(pluginID string) Attribute {
+	return Attribute{attribute.String("peer.service", pluginID)}
+}
+
+func hookResult(result string) Attribute {
+	return Attribute{attribute.String("mattermost.plugin.hook.result", allowed(result, hookResults))}
 }
 
 func allowed(value string, values []string) string {

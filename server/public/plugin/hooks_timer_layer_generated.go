@@ -20,6 +20,7 @@ type hooksTimerLayer struct {
 	hooksImpl           Hooks
 	hooksWithRPCErrImpl HooksWithRPCErr
 	metrics             metricsInterface
+	tracer              hookTracer
 }
 
 func (hooks *hooksTimerLayer) recordTime(startTime timePkg.Time, name string, success bool) {
@@ -30,698 +31,904 @@ func (hooks *hooksTimerLayer) recordTime(startTime timePkg.Time, name string, su
 }
 
 func (hooks *hooksTimerLayer) OnActivate() error {
+
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.OnActivate()
 	hooks.recordTime(startTime, "OnActivate", _returnsA == nil)
+
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) Implemented() ([]string, error) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.Implemented()
 	hooks.recordTime(startTime, "Implemented", _returnsB == nil)
+
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) OnDeactivate() error {
+
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.OnDeactivate()
 	hooks.recordTime(startTime, "OnDeactivate", _returnsA == nil)
+
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) OnConfigurationChange() error {
+
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.OnConfigurationChange()
 	hooks.recordTime(startTime, "OnConfigurationChange", _returnsA == nil)
+
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) ServeHTTP(c *Context, w http.ResponseWriter, r *http.Request) {
+
 	startTime := timePkg.Now()
 	hooks.hooksImpl.ServeHTTP(c, w, r)
 	hooks.recordTime(startTime, "ServeHTTP", true)
+
 }
 
 func (hooks *hooksTimerLayer) ExecuteCommand(c *Context, args *model.CommandArgs) (*model.CommandResponse, *model.AppError) {
+	c, _call := hooks.startHookCall(c, "ExecuteCommand")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.ExecuteCommand(c, args)
 	hooks.recordTime(startTime, "ExecuteCommand", _returnsB == nil)
+	_call.finish(false, _returnsB != nil)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) UserHasBeenCreated(c *Context, user *model.User) {
+	c, _call := hooks.startHookCall(c, "UserHasBeenCreated")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.UserHasBeenCreated(c, user)
 	hooks.recordTime(startTime, "UserHasBeenCreated", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) UserWillLogIn(c *Context, user *model.User) string {
+	c, _call := hooks.startHookCall(c, "UserWillLogIn")
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.UserWillLogIn(c, user)
 	hooks.recordTime(startTime, "UserWillLogIn", true)
+	_call.finish(_returnsA != "", false)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) UserHasLoggedIn(c *Context, user *model.User) {
+	c, _call := hooks.startHookCall(c, "UserHasLoggedIn")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.UserHasLoggedIn(c, user)
 	hooks.recordTime(startTime, "UserHasLoggedIn", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) MessageWillBePosted(c *Context, post *model.Post) (*model.Post, string) {
+	c, _call := hooks.startHookCall(c, "MessageWillBePosted")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.MessageWillBePosted(c, post)
 	hooks.recordTime(startTime, "MessageWillBePosted", true)
+	_call.finish(_returnsB != "", false)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) MessageWillBeUpdated(c *Context, newPost, oldPost *model.Post) (*model.Post, string) {
+	c, _call := hooks.startHookCall(c, "MessageWillBeUpdated")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.MessageWillBeUpdated(c, newPost, oldPost)
 	hooks.recordTime(startTime, "MessageWillBeUpdated", true)
+	_call.finish(_returnsA == nil || _returnsB != "", false)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) MessageHasBeenPosted(c *Context, post *model.Post) {
+	c, _call := hooks.startHookCall(c, "MessageHasBeenPosted")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.MessageHasBeenPosted(c, post)
 	hooks.recordTime(startTime, "MessageHasBeenPosted", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) MessageHasBeenUpdated(c *Context, newPost, oldPost *model.Post) {
+	c, _call := hooks.startHookCall(c, "MessageHasBeenUpdated")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.MessageHasBeenUpdated(c, newPost, oldPost)
 	hooks.recordTime(startTime, "MessageHasBeenUpdated", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) MessagesWillBeConsumed(posts []*model.Post) []*model.Post {
+
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.MessagesWillBeConsumed(posts)
 	hooks.recordTime(startTime, "MessagesWillBeConsumed", true)
+
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) MessagesWillBeConsumedWithContext(c *Context, posts []*model.Post) []*model.Post {
+	c, _call := hooks.startHookCall(c, "MessagesWillBeConsumedWithContext")
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.MessagesWillBeConsumedWithContext(c, posts)
 	hooks.recordTime(startTime, "MessagesWillBeConsumedWithContext", true)
+	_call.finish(false, false)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) MessageHasBeenDeleted(c *Context, post *model.Post) {
+	c, _call := hooks.startHookCall(c, "MessageHasBeenDeleted")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.MessageHasBeenDeleted(c, post)
 	hooks.recordTime(startTime, "MessageHasBeenDeleted", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) ChannelHasBeenCreated(c *Context, channel *model.Channel) {
+	c, _call := hooks.startHookCall(c, "ChannelHasBeenCreated")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.ChannelHasBeenCreated(c, channel)
 	hooks.recordTime(startTime, "ChannelHasBeenCreated", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) ChannelWillBeArchived(c *Context, channel *model.Channel) string {
+	c, _call := hooks.startHookCall(c, "ChannelWillBeArchived")
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.ChannelWillBeArchived(c, channel)
 	hooks.recordTime(startTime, "ChannelWillBeArchived", true)
+	_call.finish(_returnsA != "", false)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) ChannelMemberWillBeAdded(c *Context, channelMember *model.ChannelMember) (*model.ChannelMember, string) {
+	c, _call := hooks.startHookCall(c, "ChannelMemberWillBeAdded")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.ChannelMemberWillBeAdded(c, channelMember)
 	hooks.recordTime(startTime, "ChannelMemberWillBeAdded", true)
+	_call.finish(_returnsB != "", false)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) UserHasJoinedChannel(c *Context, channelMember *model.ChannelMember, actor *model.User) {
+	c, _call := hooks.startHookCall(c, "UserHasJoinedChannel")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.UserHasJoinedChannel(c, channelMember, actor)
 	hooks.recordTime(startTime, "UserHasJoinedChannel", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) UserHasLeftChannel(c *Context, channelMember *model.ChannelMember, actor *model.User) {
+	c, _call := hooks.startHookCall(c, "UserHasLeftChannel")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.UserHasLeftChannel(c, channelMember, actor)
 	hooks.recordTime(startTime, "UserHasLeftChannel", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) TeamMemberWillBeAdded(c *Context, teamMember *model.TeamMember) (*model.TeamMember, string) {
+	c, _call := hooks.startHookCall(c, "TeamMemberWillBeAdded")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.TeamMemberWillBeAdded(c, teamMember)
 	hooks.recordTime(startTime, "TeamMemberWillBeAdded", true)
+	_call.finish(_returnsB != "", false)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) UserHasJoinedTeam(c *Context, teamMember *model.TeamMember, actor *model.User) {
+	c, _call := hooks.startHookCall(c, "UserHasJoinedTeam")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.UserHasJoinedTeam(c, teamMember, actor)
 	hooks.recordTime(startTime, "UserHasJoinedTeam", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) UserHasLeftTeam(c *Context, teamMember *model.TeamMember, actor *model.User) {
+	c, _call := hooks.startHookCall(c, "UserHasLeftTeam")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.UserHasLeftTeam(c, teamMember, actor)
 	hooks.recordTime(startTime, "UserHasLeftTeam", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) FileWillBeUploaded(c *Context, info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string) {
+	c, _call := hooks.startHookCall(c, "FileWillBeUploaded")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.FileWillBeUploaded(c, info, file, output)
 	hooks.recordTime(startTime, "FileWillBeUploaded", true)
+	_call.finish(_returnsB != "", false)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) FileWillBeDownloaded(c *Context, fileInfo *model.FileInfo, userID string, downloadType model.FileDownloadType) string {
+	c, _call := hooks.startHookCall(c, "FileWillBeDownloaded")
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.FileWillBeDownloaded(c, fileInfo, userID, downloadType)
 	hooks.recordTime(startTime, "FileWillBeDownloaded", true)
+	_call.finish(_returnsA != "", false)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) ReactionHasBeenAdded(c *Context, reaction *model.Reaction) {
+	c, _call := hooks.startHookCall(c, "ReactionHasBeenAdded")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.ReactionHasBeenAdded(c, reaction)
 	hooks.recordTime(startTime, "ReactionHasBeenAdded", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) ReactionHasBeenRemoved(c *Context, reaction *model.Reaction) {
+	c, _call := hooks.startHookCall(c, "ReactionHasBeenRemoved")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.ReactionHasBeenRemoved(c, reaction)
 	hooks.recordTime(startTime, "ReactionHasBeenRemoved", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) OnPluginClusterEvent(c *Context, ev model.PluginClusterEvent) {
+	c, _call := hooks.startHookCall(c, "OnPluginClusterEvent")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.OnPluginClusterEvent(c, ev)
 	hooks.recordTime(startTime, "OnPluginClusterEvent", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) OnWebSocketConnect(webConnID, userID string) {
+
 	startTime := timePkg.Now()
 	hooks.hooksImpl.OnWebSocketConnect(webConnID, userID)
 	hooks.recordTime(startTime, "OnWebSocketConnect", true)
+
 }
 
 func (hooks *hooksTimerLayer) OnWebSocketDisconnect(webConnID, userID string) {
+
 	startTime := timePkg.Now()
 	hooks.hooksImpl.OnWebSocketDisconnect(webConnID, userID)
 	hooks.recordTime(startTime, "OnWebSocketDisconnect", true)
+
 }
 
 func (hooks *hooksTimerLayer) WebSocketMessageHasBeenPosted(webConnID, userID string, req *model.WebSocketRequest) {
+
 	startTime := timePkg.Now()
 	hooks.hooksImpl.WebSocketMessageHasBeenPosted(webConnID, userID, req)
 	hooks.recordTime(startTime, "WebSocketMessageHasBeenPosted", true)
+
 }
 
 func (hooks *hooksTimerLayer) RunDataRetention(nowTime, batchSize int64) (int64, error) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.RunDataRetention(nowTime, batchSize)
 	hooks.recordTime(startTime, "RunDataRetention", _returnsB == nil)
+
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) OnInstall(c *Context, event model.OnInstallEvent) error {
+	c, _call := hooks.startHookCall(c, "OnInstall")
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.OnInstall(c, event)
 	hooks.recordTime(startTime, "OnInstall", _returnsA == nil)
+	_call.finish(false, _returnsA != nil)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) OnSendDailyTelemetry() {
+
 	startTime := timePkg.Now()
 	hooks.hooksImpl.OnSendDailyTelemetry()
 	hooks.recordTime(startTime, "OnSendDailyTelemetry", true)
+
 }
 
 func (hooks *hooksTimerLayer) OnCloudLimitsUpdated(limits *model.ProductLimits) {
+
 	startTime := timePkg.Now()
 	hooks.hooksImpl.OnCloudLimitsUpdated(limits)
 	hooks.recordTime(startTime, "OnCloudLimitsUpdated", true)
+
 }
 
 func (hooks *hooksTimerLayer) OnLicenseChanged(oldLicense, newLicense *model.License) {
+
 	startTime := timePkg.Now()
 	hooks.hooksImpl.OnLicenseChanged(oldLicense, newLicense)
 	hooks.recordTime(startTime, "OnLicenseChanged", true)
+
 }
 
 func (hooks *hooksTimerLayer) ConfigurationWillBeSaved(newCfg *model.Config) (*model.Config, error) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.ConfigurationWillBeSaved(newCfg)
 	hooks.recordTime(startTime, "ConfigurationWillBeSaved", _returnsB == nil)
+
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) EmailNotificationWillBeSent(emailNotification *model.EmailNotification) (*model.EmailNotificationContent, string) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.EmailNotificationWillBeSent(emailNotification)
 	hooks.recordTime(startTime, "EmailNotificationWillBeSent", true)
+
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) NotificationWillBePushed(pushNotification *model.PushNotification, userID string) (*model.PushNotification, string) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.NotificationWillBePushed(pushNotification, userID)
 	hooks.recordTime(startTime, "NotificationWillBePushed", true)
+
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) UserHasBeenDeactivated(c *Context, user *model.User) {
+	c, _call := hooks.startHookCall(c, "UserHasBeenDeactivated")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.UserHasBeenDeactivated(c, user)
 	hooks.recordTime(startTime, "UserHasBeenDeactivated", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) ServeMetrics(c *Context, w http.ResponseWriter, r *http.Request) {
+
 	startTime := timePkg.Now()
 	hooks.hooksImpl.ServeMetrics(c, w, r)
 	hooks.recordTime(startTime, "ServeMetrics", true)
+
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsSyncMsg(msg *model.SyncMsg, rc *model.RemoteCluster) (model.SyncResponse, error) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.OnSharedChannelsSyncMsg(msg, rc)
 	hooks.recordTime(startTime, "OnSharedChannelsSyncMsg", _returnsB == nil)
+
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsPing(rc *model.RemoteCluster) bool {
+
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.OnSharedChannelsPing(rc)
 	hooks.recordTime(startTime, "OnSharedChannelsPing", true)
+
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) PreferencesHaveChanged(c *Context, preferences []model.Preference) {
+	c, _call := hooks.startHookCall(c, "PreferencesHaveChanged")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.PreferencesHaveChanged(c, preferences)
 	hooks.recordTime(startTime, "PreferencesHaveChanged", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsAttachmentSyncMsg(fi *model.FileInfo, post *model.Post, rc *model.RemoteCluster) error {
+
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.OnSharedChannelsAttachmentSyncMsg(fi, post, rc)
 	hooks.recordTime(startTime, "OnSharedChannelsAttachmentSyncMsg", _returnsA == nil)
+
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsProfileImageSyncMsg(user *model.User, rc *model.RemoteCluster) error {
+
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.OnSharedChannelsProfileImageSyncMsg(user, rc)
 	hooks.recordTime(startTime, "OnSharedChannelsProfileImageSyncMsg", _returnsA == nil)
+
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) GenerateSupportData(c *Context) ([]*model.FileData, error) {
+	c, _call := hooks.startHookCall(c, "GenerateSupportData")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.GenerateSupportData(c)
 	hooks.recordTime(startTime, "GenerateSupportData", _returnsB == nil)
+	_call.finish(false, _returnsB != nil)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) OnSAMLLogin(c *Context, user *model.User, assertion *saml2.AssertionInfo) error {
+	c, _call := hooks.startHookCall(c, "OnSAMLLogin")
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.OnSAMLLogin(c, user, assertion)
 	hooks.recordTime(startTime, "OnSAMLLogin", _returnsA == nil)
+	_call.finish(false, _returnsA != nil)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) ChannelWillBeUpdated(c *Context, newChannel, oldChannel *model.Channel) (*model.Channel, string) {
+	c, _call := hooks.startHookCall(c, "ChannelWillBeUpdated")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.ChannelWillBeUpdated(c, newChannel, oldChannel)
 	hooks.recordTime(startTime, "ChannelWillBeUpdated", true)
+	_call.finish(_returnsB != "", false)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) ChannelWillBeRestored(c *Context, channel *model.Channel) string {
+	c, _call := hooks.startHookCall(c, "ChannelWillBeRestored")
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.ChannelWillBeRestored(c, channel)
 	hooks.recordTime(startTime, "ChannelWillBeRestored", true)
+	_call.finish(_returnsA != "", false)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) ScheduledPostWillBeCreated(c *Context, scheduledPost *model.ScheduledPost) (*model.ScheduledPost, string) {
+	c, _call := hooks.startHookCall(c, "ScheduledPostWillBeCreated")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.ScheduledPostWillBeCreated(c, scheduledPost)
 	hooks.recordTime(startTime, "ScheduledPostWillBeCreated", true)
+	_call.finish(_returnsB != "", false)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) DraftWillBeUpserted(c *Context, draft *model.Draft) (*model.Draft, string) {
+	c, _call := hooks.startHookCall(c, "DraftWillBeUpserted")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.DraftWillBeUpserted(c, draft)
 	hooks.recordTime(startTime, "DraftWillBeUpserted", true)
+	_call.finish(_returnsB != "", false)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) PropertyValuesHaveBeenUpdated(c *Context, userID, groupID, targetType, targetID string, values, previousValues []*model.PropertyValue) {
+	c, _call := hooks.startHookCall(c, "PropertyValuesHaveBeenUpdated")
 	startTime := timePkg.Now()
 	hooks.hooksImpl.PropertyValuesHaveBeenUpdated(c, userID, groupID, targetType, targetID, values, previousValues)
 	hooks.recordTime(startTime, "PropertyValuesHaveBeenUpdated", true)
+	_call.finish(false, false)
 }
 
 func (hooks *hooksTimerLayer) EntityLookup(c *Context, req *model.EntityLookupRequest) (*model.EntityCard, error) {
+	c, _call := hooks.startHookCall(c, "EntityLookup")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.EntityLookup(c, req)
 	hooks.recordTime(startTime, "EntityLookup", _returnsB == nil)
+	_call.finish(false, _returnsB != nil)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) OnEvent(c *Context, delivery *model.EventDelivery) error {
+	c, _call := hooks.startHookCall(c, "OnEvent")
 	startTime := timePkg.Now()
 	_returnsA := hooks.hooksImpl.OnEvent(c, delivery)
 	hooks.recordTime(startTime, "OnEvent", _returnsA == nil)
+	_call.finish(false, _returnsA != nil)
 	return _returnsA
 }
 
 func (hooks *hooksTimerLayer) OnActionCall(c *Context, call *model.ActionCall) (*model.ActionResult, error) {
+	c, _call := hooks.startHookCall(c, "OnActionCall")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.OnActionCall(c, call)
 	hooks.recordTime(startTime, "OnActionCall", _returnsB == nil)
+	_call.finish(false, _returnsB != nil)
 	return _returnsA, _returnsB
 }
 
 func (hooks *hooksTimerLayer) OnDeactivateWithRPCErr() (error, error) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnDeactivateWithRPCErr()
 	hooks.recordTime(startTime, "OnDeactivateWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnConfigurationChangeWithRPCErr() (error, error) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnConfigurationChangeWithRPCErr()
 	hooks.recordTime(startTime, "OnConfigurationChangeWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ExecuteCommandWithRPCErr(c *Context, args *model.CommandArgs) (*model.CommandResponse, *model.AppError, error) {
+	c, _call := hooks.startHookCall(c, "ExecuteCommandWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ExecuteCommandWithRPCErr(c, args)
 	hooks.recordTime(startTime, "ExecuteCommandWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)
+	_call.finish(false, _returnsB != nil)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserHasBeenCreatedWithRPCErr(c *Context, user *model.User) error {
+	c, _call := hooks.startHookCall(c, "UserHasBeenCreatedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.UserHasBeenCreatedWithRPCErr(c, user)
 	hooks.recordTime(startTime, "UserHasBeenCreatedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserWillLogInWithRPCErr(c *Context, user *model.User) (string, error) {
+	c, _call := hooks.startHookCall(c, "UserWillLogInWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.UserWillLogInWithRPCErr(c, user)
 	hooks.recordTime(startTime, "UserWillLogInWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(_returnsA != "", false)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserHasLoggedInWithRPCErr(c *Context, user *model.User) error {
+	c, _call := hooks.startHookCall(c, "UserHasLoggedInWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.UserHasLoggedInWithRPCErr(c, user)
 	hooks.recordTime(startTime, "UserHasLoggedInWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) MessageHasBeenPostedWithRPCErr(c *Context, post *model.Post) error {
+	c, _call := hooks.startHookCall(c, "MessageHasBeenPostedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.MessageHasBeenPostedWithRPCErr(c, post)
 	hooks.recordTime(startTime, "MessageHasBeenPostedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) MessageHasBeenUpdatedWithRPCErr(c *Context, newPost, oldPost *model.Post) error {
+	c, _call := hooks.startHookCall(c, "MessageHasBeenUpdatedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.MessageHasBeenUpdatedWithRPCErr(c, newPost, oldPost)
 	hooks.recordTime(startTime, "MessageHasBeenUpdatedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) MessageHasBeenDeletedWithRPCErr(c *Context, post *model.Post) error {
+	c, _call := hooks.startHookCall(c, "MessageHasBeenDeletedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.MessageHasBeenDeletedWithRPCErr(c, post)
 	hooks.recordTime(startTime, "MessageHasBeenDeletedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ChannelHasBeenCreatedWithRPCErr(c *Context, channel *model.Channel) error {
+	c, _call := hooks.startHookCall(c, "ChannelHasBeenCreatedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.ChannelHasBeenCreatedWithRPCErr(c, channel)
 	hooks.recordTime(startTime, "ChannelHasBeenCreatedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ChannelWillBeArchivedWithRPCErr(c *Context, channel *model.Channel) (string, error) {
+	c, _call := hooks.startHookCall(c, "ChannelWillBeArchivedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ChannelWillBeArchivedWithRPCErr(c, channel)
 	hooks.recordTime(startTime, "ChannelWillBeArchivedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(_returnsA != "", false)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserHasJoinedChannelWithRPCErr(c *Context, channelMember *model.ChannelMember, actor *model.User) error {
+	c, _call := hooks.startHookCall(c, "UserHasJoinedChannelWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.UserHasJoinedChannelWithRPCErr(c, channelMember, actor)
 	hooks.recordTime(startTime, "UserHasJoinedChannelWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserHasLeftChannelWithRPCErr(c *Context, channelMember *model.ChannelMember, actor *model.User) error {
+	c, _call := hooks.startHookCall(c, "UserHasLeftChannelWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.UserHasLeftChannelWithRPCErr(c, channelMember, actor)
 	hooks.recordTime(startTime, "UserHasLeftChannelWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserHasJoinedTeamWithRPCErr(c *Context, teamMember *model.TeamMember, actor *model.User) error {
+	c, _call := hooks.startHookCall(c, "UserHasJoinedTeamWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.UserHasJoinedTeamWithRPCErr(c, teamMember, actor)
 	hooks.recordTime(startTime, "UserHasJoinedTeamWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserHasLeftTeamWithRPCErr(c *Context, teamMember *model.TeamMember, actor *model.User) error {
+	c, _call := hooks.startHookCall(c, "UserHasLeftTeamWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.UserHasLeftTeamWithRPCErr(c, teamMember, actor)
 	hooks.recordTime(startTime, "UserHasLeftTeamWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) FileWillBeDownloadedWithRPCErr(c *Context, fileInfo *model.FileInfo, userID string, downloadType model.FileDownloadType) (string, error) {
+	c, _call := hooks.startHookCall(c, "FileWillBeDownloadedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.FileWillBeDownloadedWithRPCErr(c, fileInfo, userID, downloadType)
 	hooks.recordTime(startTime, "FileWillBeDownloadedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(_returnsA != "", false)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ReactionHasBeenAddedWithRPCErr(c *Context, reaction *model.Reaction) error {
+	c, _call := hooks.startHookCall(c, "ReactionHasBeenAddedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.ReactionHasBeenAddedWithRPCErr(c, reaction)
 	hooks.recordTime(startTime, "ReactionHasBeenAddedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ReactionHasBeenRemovedWithRPCErr(c *Context, reaction *model.Reaction) error {
+	c, _call := hooks.startHookCall(c, "ReactionHasBeenRemovedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.ReactionHasBeenRemovedWithRPCErr(c, reaction)
 	hooks.recordTime(startTime, "ReactionHasBeenRemovedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnPluginClusterEventWithRPCErr(c *Context, ev model.PluginClusterEvent) error {
+	c, _call := hooks.startHookCall(c, "OnPluginClusterEventWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.OnPluginClusterEventWithRPCErr(c, ev)
 	hooks.recordTime(startTime, "OnPluginClusterEventWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnWebSocketConnectWithRPCErr(webConnID, userID string) error {
+
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.OnWebSocketConnectWithRPCErr(webConnID, userID)
 	hooks.recordTime(startTime, "OnWebSocketConnectWithRPCErr", _returnsRPCErr == nil)
+
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnWebSocketDisconnectWithRPCErr(webConnID, userID string) error {
+
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.OnWebSocketDisconnectWithRPCErr(webConnID, userID)
 	hooks.recordTime(startTime, "OnWebSocketDisconnectWithRPCErr", _returnsRPCErr == nil)
+
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) WebSocketMessageHasBeenPostedWithRPCErr(webConnID, userID string, req *model.WebSocketRequest) error {
+
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.WebSocketMessageHasBeenPostedWithRPCErr(webConnID, userID, req)
 	hooks.recordTime(startTime, "WebSocketMessageHasBeenPostedWithRPCErr", _returnsRPCErr == nil)
+
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) RunDataRetentionWithRPCErr(nowTime, batchSize int64) (int64, error, error) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.RunDataRetentionWithRPCErr(nowTime, batchSize)
 	hooks.recordTime(startTime, "RunDataRetentionWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)
+
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnInstallWithRPCErr(c *Context, event model.OnInstallEvent) (error, error) {
+	c, _call := hooks.startHookCall(c, "OnInstallWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnInstallWithRPCErr(c, event)
 	hooks.recordTime(startTime, "OnInstallWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+	_call.finish(false, _returnsA != nil)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnSendDailyTelemetryWithRPCErr() error {
+
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.OnSendDailyTelemetryWithRPCErr()
 	hooks.recordTime(startTime, "OnSendDailyTelemetryWithRPCErr", _returnsRPCErr == nil)
+
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnCloudLimitsUpdatedWithRPCErr(limits *model.ProductLimits) error {
+
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.OnCloudLimitsUpdatedWithRPCErr(limits)
 	hooks.recordTime(startTime, "OnCloudLimitsUpdatedWithRPCErr", _returnsRPCErr == nil)
+
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnLicenseChangedWithRPCErr(oldLicense, newLicense *model.License) error {
+
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.OnLicenseChangedWithRPCErr(oldLicense, newLicense)
 	hooks.recordTime(startTime, "OnLicenseChangedWithRPCErr", _returnsRPCErr == nil)
+
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ConfigurationWillBeSavedWithRPCErr(newCfg *model.Config) (*model.Config, error, error) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ConfigurationWillBeSavedWithRPCErr(newCfg)
 	hooks.recordTime(startTime, "ConfigurationWillBeSavedWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)
+
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) EmailNotificationWillBeSentWithRPCErr(emailNotification *model.EmailNotification) (*model.EmailNotificationContent, string, error) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.EmailNotificationWillBeSentWithRPCErr(emailNotification)
 	hooks.recordTime(startTime, "EmailNotificationWillBeSentWithRPCErr", _returnsRPCErr == nil)
+
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) NotificationWillBePushedWithRPCErr(pushNotification *model.PushNotification, userID string) (*model.PushNotification, string, error) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.NotificationWillBePushedWithRPCErr(pushNotification, userID)
 	hooks.recordTime(startTime, "NotificationWillBePushedWithRPCErr", _returnsRPCErr == nil)
+
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) UserHasBeenDeactivatedWithRPCErr(c *Context, user *model.User) error {
+	c, _call := hooks.startHookCall(c, "UserHasBeenDeactivatedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.UserHasBeenDeactivatedWithRPCErr(c, user)
 	hooks.recordTime(startTime, "UserHasBeenDeactivatedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsSyncMsgWithRPCErr(msg *model.SyncMsg, rc *model.RemoteCluster) (model.SyncResponse, error, error) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnSharedChannelsSyncMsgWithRPCErr(msg, rc)
 	hooks.recordTime(startTime, "OnSharedChannelsSyncMsgWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)
+
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsPingWithRPCErr(rc *model.RemoteCluster) (bool, error) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnSharedChannelsPingWithRPCErr(rc)
 	hooks.recordTime(startTime, "OnSharedChannelsPingWithRPCErr", _returnsRPCErr == nil)
+
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) PreferencesHaveChangedWithRPCErr(c *Context, preferences []model.Preference) error {
+	c, _call := hooks.startHookCall(c, "PreferencesHaveChangedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.PreferencesHaveChangedWithRPCErr(c, preferences)
 	hooks.recordTime(startTime, "PreferencesHaveChangedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsAttachmentSyncMsgWithRPCErr(fi *model.FileInfo, post *model.Post, rc *model.RemoteCluster) (error, error) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnSharedChannelsAttachmentSyncMsgWithRPCErr(fi, post, rc)
 	hooks.recordTime(startTime, "OnSharedChannelsAttachmentSyncMsgWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnSharedChannelsProfileImageSyncMsgWithRPCErr(user *model.User, rc *model.RemoteCluster) (error, error) {
+
 	startTime := timePkg.Now()
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnSharedChannelsProfileImageSyncMsgWithRPCErr(user, rc)
 	hooks.recordTime(startTime, "OnSharedChannelsProfileImageSyncMsgWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) GenerateSupportDataWithRPCErr(c *Context) ([]*model.FileData, error, error) {
+	c, _call := hooks.startHookCall(c, "GenerateSupportDataWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.GenerateSupportDataWithRPCErr(c)
 	hooks.recordTime(startTime, "GenerateSupportDataWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)
+	_call.finish(false, _returnsB != nil)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnSAMLLoginWithRPCErr(c *Context, user *model.User, assertion *saml2.AssertionInfo) (error, error) {
+	c, _call := hooks.startHookCall(c, "OnSAMLLoginWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnSAMLLoginWithRPCErr(c, user, assertion)
 	hooks.recordTime(startTime, "OnSAMLLoginWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+	_call.finish(false, _returnsA != nil)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ChannelWillBeUpdatedWithRPCErr(c *Context, newChannel, oldChannel *model.Channel) (*model.Channel, string, error) {
+	c, _call := hooks.startHookCall(c, "ChannelWillBeUpdatedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ChannelWillBeUpdatedWithRPCErr(c, newChannel, oldChannel)
 	hooks.recordTime(startTime, "ChannelWillBeUpdatedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(_returnsB != "", false)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ChannelWillBeRestoredWithRPCErr(c *Context, channel *model.Channel) (string, error) {
+	c, _call := hooks.startHookCall(c, "ChannelWillBeRestoredWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ChannelWillBeRestoredWithRPCErr(c, channel)
 	hooks.recordTime(startTime, "ChannelWillBeRestoredWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(_returnsA != "", false)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) ScheduledPostWillBeCreatedWithRPCErr(c *Context, scheduledPost *model.ScheduledPost) (*model.ScheduledPost, string, error) {
+	c, _call := hooks.startHookCall(c, "ScheduledPostWillBeCreatedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ScheduledPostWillBeCreatedWithRPCErr(c, scheduledPost)
 	hooks.recordTime(startTime, "ScheduledPostWillBeCreatedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(_returnsB != "", false)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) DraftWillBeUpsertedWithRPCErr(c *Context, draft *model.Draft) (*model.Draft, string, error) {
+	c, _call := hooks.startHookCall(c, "DraftWillBeUpsertedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.DraftWillBeUpsertedWithRPCErr(c, draft)
 	hooks.recordTime(startTime, "DraftWillBeUpsertedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(_returnsB != "", false)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) PropertyValuesHaveBeenUpdatedWithRPCErr(c *Context, userID, groupID, targetType, targetID string, values, previousValues []*model.PropertyValue) error {
+	c, _call := hooks.startHookCall(c, "PropertyValuesHaveBeenUpdatedWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.PropertyValuesHaveBeenUpdatedWithRPCErr(c, userID, groupID, targetType, targetID, values, previousValues)
 	hooks.recordTime(startTime, "PropertyValuesHaveBeenUpdatedWithRPCErr", _returnsRPCErr == nil)
+	_call.finish(false, false)
 	return _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) EntityLookupWithRPCErr(c *Context, req *model.EntityLookupRequest) (*model.EntityCard, error, error) {
+	c, _call := hooks.startHookCall(c, "EntityLookupWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.EntityLookupWithRPCErr(c, req)
 	hooks.recordTime(startTime, "EntityLookupWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)
+	_call.finish(false, _returnsB != nil)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnEventWithRPCErr(c *Context, delivery *model.EventDelivery) (error, error) {
+	c, _call := hooks.startHookCall(c, "OnEventWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnEventWithRPCErr(c, delivery)
 	hooks.recordTime(startTime, "OnEventWithRPCErr", _returnsRPCErr == nil && _returnsA == nil)
+	_call.finish(false, _returnsA != nil)
 	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) OnActionCallWithRPCErr(c *Context, call *model.ActionCall) (*model.ActionResult, error, error) {
+	c, _call := hooks.startHookCall(c, "OnActionCallWithRPCErr")
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.OnActionCallWithRPCErr(c, call)
 	hooks.recordTime(startTime, "OnActionCallWithRPCErr", _returnsRPCErr == nil && _returnsB == nil)
+	_call.finish(false, _returnsB != nil)
 	return _returnsA, _returnsB, _returnsRPCErr
 }

@@ -1,4 +1,9 @@
 receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+
   filelog/mattermost:
     include:
       - /logs/*.log
@@ -58,6 +63,10 @@ processors:
 exporters:
   otlp_http/loki:
     endpoint: http://loki:3100/otlp
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
   prometheus:
     endpoint: 0.0.0.0:8889
     resource_to_telemetry_conversion:
@@ -70,6 +79,9 @@ extensions:
 service:
   extensions: [health_check]
   pipelines:
+    traces/mattermost:
+      receivers: [otlp]
+      exporters: [otlp/tempo]
     logs/mattermost:
       receivers: [filelog/mattermost]
       processors: [resource/mattermost]

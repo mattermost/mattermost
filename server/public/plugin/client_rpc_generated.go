@@ -31,6 +31,7 @@ func (g *hooksRPCClient) OnDeactivate() error {
 	_returns := &Z_OnDeactivateReturns{}
 	if g.implemented[OnDeactivateID] {
 		if err := g.client.Call("Plugin.OnDeactivate", _args, _returns); err != nil {
+
 			g.log.Error("RPC call OnDeactivate to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -49,6 +50,7 @@ func (g *hooksRPCClient) OnDeactivateWithRPCErr() (error, error) {
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnDeactivateReturns{}
+
 			g.log.Debug("RPC call OnDeactivate to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -83,6 +85,7 @@ func (g *hooksRPCClient) OnConfigurationChange() error {
 	_returns := &Z_OnConfigurationChangeReturns{}
 	if g.implemented[OnConfigurationChangeID] {
 		if err := g.client.Call("Plugin.OnConfigurationChange", _args, _returns); err != nil {
+
 			g.log.Error("RPC call OnConfigurationChange to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -101,6 +104,7 @@ func (g *hooksRPCClient) OnConfigurationChangeWithRPCErr() (error, error) {
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnConfigurationChangeReturns{}
+
 			g.log.Debug("RPC call OnConfigurationChange to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -138,6 +142,7 @@ func (g *hooksRPCClient) ExecuteCommand(c *Context, args *model.CommandArgs) (*m
 	_returns := &Z_ExecuteCommandReturns{}
 	if g.implemented[ExecuteCommandID] {
 		if err := g.client.Call("Plugin.ExecuteCommand", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call ExecuteCommand to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -156,6 +161,7 @@ func (g *hooksRPCClient) ExecuteCommandWithRPCErr(c *Context, args *model.Comman
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_ExecuteCommandReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call ExecuteCommand to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -190,6 +196,7 @@ func (g *hooksRPCClient) UserHasBeenCreated(c *Context, user *model.User) {
 	_returns := &Z_UserHasBeenCreatedReturns{}
 	if g.implemented[UserHasBeenCreatedID] {
 		if err := g.client.Call("Plugin.UserHasBeenCreated", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call UserHasBeenCreated to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -208,6 +215,7 @@ func (g *hooksRPCClient) UserHasBeenCreatedWithRPCErr(c *Context, user *model.Us
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_UserHasBeenCreatedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call UserHasBeenCreated to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -243,6 +251,7 @@ func (g *hooksRPCClient) UserWillLogIn(c *Context, user *model.User) string {
 	_returns := &Z_UserWillLogInReturns{}
 	if g.implemented[UserWillLogInID] {
 		if err := g.client.Call("Plugin.UserWillLogIn", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call UserWillLogIn to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -261,6 +270,7 @@ func (g *hooksRPCClient) UserWillLogInWithRPCErr(c *Context, user *model.User) (
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_UserWillLogInReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call UserWillLogIn to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -295,6 +305,7 @@ func (g *hooksRPCClient) UserHasLoggedIn(c *Context, user *model.User) {
 	_returns := &Z_UserHasLoggedInReturns{}
 	if g.implemented[UserHasLoggedInID] {
 		if err := g.client.Call("Plugin.UserHasLoggedIn", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call UserHasLoggedIn to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -313,6 +324,7 @@ func (g *hooksRPCClient) UserHasLoggedInWithRPCErr(c *Context, user *model.User)
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_UserHasLoggedInReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call UserHasLoggedIn to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -347,6 +359,7 @@ func (g *hooksRPCClient) MessageHasBeenPosted(c *Context, post *model.Post) {
 	_returns := &Z_MessageHasBeenPostedReturns{}
 	if g.implemented[MessageHasBeenPostedID] {
 		if err := g.client.Call("Plugin.MessageHasBeenPosted", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call MessageHasBeenPosted to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -365,6 +378,7 @@ func (g *hooksRPCClient) MessageHasBeenPostedWithRPCErr(c *Context, post *model.
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_MessageHasBeenPostedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call MessageHasBeenPosted to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -400,6 +414,7 @@ func (g *hooksRPCClient) MessageHasBeenUpdated(c *Context, newPost, oldPost *mod
 	_returns := &Z_MessageHasBeenUpdatedReturns{}
 	if g.implemented[MessageHasBeenUpdatedID] {
 		if err := g.client.Call("Plugin.MessageHasBeenUpdated", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call MessageHasBeenUpdated to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -418,6 +433,7 @@ func (g *hooksRPCClient) MessageHasBeenUpdatedWithRPCErr(c *Context, newPost, ol
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_MessageHasBeenUpdatedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call MessageHasBeenUpdated to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -452,6 +468,7 @@ func (g *hooksRPCClient) MessageHasBeenDeleted(c *Context, post *model.Post) {
 	_returns := &Z_MessageHasBeenDeletedReturns{}
 	if g.implemented[MessageHasBeenDeletedID] {
 		if err := g.client.Call("Plugin.MessageHasBeenDeleted", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call MessageHasBeenDeleted to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -470,6 +487,7 @@ func (g *hooksRPCClient) MessageHasBeenDeletedWithRPCErr(c *Context, post *model
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_MessageHasBeenDeletedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call MessageHasBeenDeleted to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -504,6 +522,7 @@ func (g *hooksRPCClient) ChannelHasBeenCreated(c *Context, channel *model.Channe
 	_returns := &Z_ChannelHasBeenCreatedReturns{}
 	if g.implemented[ChannelHasBeenCreatedID] {
 		if err := g.client.Call("Plugin.ChannelHasBeenCreated", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call ChannelHasBeenCreated to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -522,6 +541,7 @@ func (g *hooksRPCClient) ChannelHasBeenCreatedWithRPCErr(c *Context, channel *mo
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_ChannelHasBeenCreatedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call ChannelHasBeenCreated to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -557,6 +577,7 @@ func (g *hooksRPCClient) ChannelWillBeArchived(c *Context, channel *model.Channe
 	_returns := &Z_ChannelWillBeArchivedReturns{}
 	if g.implemented[ChannelWillBeArchivedID] {
 		if err := g.client.Call("Plugin.ChannelWillBeArchived", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call ChannelWillBeArchived to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -575,6 +596,7 @@ func (g *hooksRPCClient) ChannelWillBeArchivedWithRPCErr(c *Context, channel *mo
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_ChannelWillBeArchivedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call ChannelWillBeArchived to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -610,6 +632,7 @@ func (g *hooksRPCClient) UserHasJoinedChannel(c *Context, channelMember *model.C
 	_returns := &Z_UserHasJoinedChannelReturns{}
 	if g.implemented[UserHasJoinedChannelID] {
 		if err := g.client.Call("Plugin.UserHasJoinedChannel", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call UserHasJoinedChannel to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -628,6 +651,7 @@ func (g *hooksRPCClient) UserHasJoinedChannelWithRPCErr(c *Context, channelMembe
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_UserHasJoinedChannelReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call UserHasJoinedChannel to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -663,6 +687,7 @@ func (g *hooksRPCClient) UserHasLeftChannel(c *Context, channelMember *model.Cha
 	_returns := &Z_UserHasLeftChannelReturns{}
 	if g.implemented[UserHasLeftChannelID] {
 		if err := g.client.Call("Plugin.UserHasLeftChannel", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call UserHasLeftChannel to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -681,6 +706,7 @@ func (g *hooksRPCClient) UserHasLeftChannelWithRPCErr(c *Context, channelMember 
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_UserHasLeftChannelReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call UserHasLeftChannel to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -716,6 +742,7 @@ func (g *hooksRPCClient) UserHasJoinedTeam(c *Context, teamMember *model.TeamMem
 	_returns := &Z_UserHasJoinedTeamReturns{}
 	if g.implemented[UserHasJoinedTeamID] {
 		if err := g.client.Call("Plugin.UserHasJoinedTeam", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call UserHasJoinedTeam to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -734,6 +761,7 @@ func (g *hooksRPCClient) UserHasJoinedTeamWithRPCErr(c *Context, teamMember *mod
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_UserHasJoinedTeamReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call UserHasJoinedTeam to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -769,6 +797,7 @@ func (g *hooksRPCClient) UserHasLeftTeam(c *Context, teamMember *model.TeamMembe
 	_returns := &Z_UserHasLeftTeamReturns{}
 	if g.implemented[UserHasLeftTeamID] {
 		if err := g.client.Call("Plugin.UserHasLeftTeam", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call UserHasLeftTeam to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -787,6 +816,7 @@ func (g *hooksRPCClient) UserHasLeftTeamWithRPCErr(c *Context, teamMember *model
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_UserHasLeftTeamReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call UserHasLeftTeam to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -824,6 +854,7 @@ func (g *hooksRPCClient) FileWillBeDownloaded(c *Context, fileInfo *model.FileIn
 	_returns := &Z_FileWillBeDownloadedReturns{}
 	if g.implemented[FileWillBeDownloadedID] {
 		if err := g.client.Call("Plugin.FileWillBeDownloaded", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call FileWillBeDownloaded to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -842,6 +873,7 @@ func (g *hooksRPCClient) FileWillBeDownloadedWithRPCErr(c *Context, fileInfo *mo
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_FileWillBeDownloadedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call FileWillBeDownloaded to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -876,6 +908,7 @@ func (g *hooksRPCClient) ReactionHasBeenAdded(c *Context, reaction *model.Reacti
 	_returns := &Z_ReactionHasBeenAddedReturns{}
 	if g.implemented[ReactionHasBeenAddedID] {
 		if err := g.client.Call("Plugin.ReactionHasBeenAdded", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call ReactionHasBeenAdded to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -894,6 +927,7 @@ func (g *hooksRPCClient) ReactionHasBeenAddedWithRPCErr(c *Context, reaction *mo
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_ReactionHasBeenAddedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call ReactionHasBeenAdded to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -928,6 +962,7 @@ func (g *hooksRPCClient) ReactionHasBeenRemoved(c *Context, reaction *model.Reac
 	_returns := &Z_ReactionHasBeenRemovedReturns{}
 	if g.implemented[ReactionHasBeenRemovedID] {
 		if err := g.client.Call("Plugin.ReactionHasBeenRemoved", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call ReactionHasBeenRemoved to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -946,6 +981,7 @@ func (g *hooksRPCClient) ReactionHasBeenRemovedWithRPCErr(c *Context, reaction *
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_ReactionHasBeenRemovedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call ReactionHasBeenRemoved to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -980,6 +1016,7 @@ func (g *hooksRPCClient) OnPluginClusterEvent(c *Context, ev model.PluginCluster
 	_returns := &Z_OnPluginClusterEventReturns{}
 	if g.implemented[OnPluginClusterEventID] {
 		if err := g.client.Call("Plugin.OnPluginClusterEvent", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call OnPluginClusterEvent to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -998,6 +1035,7 @@ func (g *hooksRPCClient) OnPluginClusterEventWithRPCErr(c *Context, ev model.Plu
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnPluginClusterEventReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call OnPluginClusterEvent to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1032,6 +1070,7 @@ func (g *hooksRPCClient) OnWebSocketConnect(webConnID, userID string) {
 	_returns := &Z_OnWebSocketConnectReturns{}
 	if g.implemented[OnWebSocketConnectID] {
 		if err := g.client.Call("Plugin.OnWebSocketConnect", _args, _returns); err != nil {
+
 			g.log.Error("RPC call OnWebSocketConnect to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1050,6 +1089,7 @@ func (g *hooksRPCClient) OnWebSocketConnectWithRPCErr(webConnID, userID string) 
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnWebSocketConnectReturns{}
+
 			g.log.Debug("RPC call OnWebSocketConnect to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1084,6 +1124,7 @@ func (g *hooksRPCClient) OnWebSocketDisconnect(webConnID, userID string) {
 	_returns := &Z_OnWebSocketDisconnectReturns{}
 	if g.implemented[OnWebSocketDisconnectID] {
 		if err := g.client.Call("Plugin.OnWebSocketDisconnect", _args, _returns); err != nil {
+
 			g.log.Error("RPC call OnWebSocketDisconnect to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1102,6 +1143,7 @@ func (g *hooksRPCClient) OnWebSocketDisconnectWithRPCErr(webConnID, userID strin
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnWebSocketDisconnectReturns{}
+
 			g.log.Debug("RPC call OnWebSocketDisconnect to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1137,6 +1179,7 @@ func (g *hooksRPCClient) WebSocketMessageHasBeenPosted(webConnID, userID string,
 	_returns := &Z_WebSocketMessageHasBeenPostedReturns{}
 	if g.implemented[WebSocketMessageHasBeenPostedID] {
 		if err := g.client.Call("Plugin.WebSocketMessageHasBeenPosted", _args, _returns); err != nil {
+
 			g.log.Error("RPC call WebSocketMessageHasBeenPosted to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1155,6 +1198,7 @@ func (g *hooksRPCClient) WebSocketMessageHasBeenPostedWithRPCErr(webConnID, user
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_WebSocketMessageHasBeenPostedReturns{}
+
 			g.log.Debug("RPC call WebSocketMessageHasBeenPosted to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1191,6 +1235,7 @@ func (g *hooksRPCClient) RunDataRetention(nowTime, batchSize int64) (int64, erro
 	_returns := &Z_RunDataRetentionReturns{}
 	if g.implemented[RunDataRetentionID] {
 		if err := g.client.Call("Plugin.RunDataRetention", _args, _returns); err != nil {
+
 			g.log.Error("RPC call RunDataRetention to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1209,6 +1254,7 @@ func (g *hooksRPCClient) RunDataRetentionWithRPCErr(nowTime, batchSize int64) (i
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_RunDataRetentionReturns{}
+
 			g.log.Debug("RPC call RunDataRetention to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1245,6 +1291,7 @@ func (g *hooksRPCClient) OnInstall(c *Context, event model.OnInstallEvent) error
 	_returns := &Z_OnInstallReturns{}
 	if g.implemented[OnInstallID] {
 		if err := g.client.Call("Plugin.OnInstall", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call OnInstall to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1263,6 +1310,7 @@ func (g *hooksRPCClient) OnInstallWithRPCErr(c *Context, event model.OnInstallEv
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnInstallReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call OnInstall to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1296,6 +1344,7 @@ func (g *hooksRPCClient) OnSendDailyTelemetry() {
 	_returns := &Z_OnSendDailyTelemetryReturns{}
 	if g.implemented[OnSendDailyTelemetryID] {
 		if err := g.client.Call("Plugin.OnSendDailyTelemetry", _args, _returns); err != nil {
+
 			g.log.Error("RPC call OnSendDailyTelemetry to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1314,6 +1363,7 @@ func (g *hooksRPCClient) OnSendDailyTelemetryWithRPCErr() error {
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnSendDailyTelemetryReturns{}
+
 			g.log.Debug("RPC call OnSendDailyTelemetry to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1347,6 +1397,7 @@ func (g *hooksRPCClient) OnCloudLimitsUpdated(limits *model.ProductLimits) {
 	_returns := &Z_OnCloudLimitsUpdatedReturns{}
 	if g.implemented[OnCloudLimitsUpdatedID] {
 		if err := g.client.Call("Plugin.OnCloudLimitsUpdated", _args, _returns); err != nil {
+
 			g.log.Error("RPC call OnCloudLimitsUpdated to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1365,6 +1416,7 @@ func (g *hooksRPCClient) OnCloudLimitsUpdatedWithRPCErr(limits *model.ProductLim
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnCloudLimitsUpdatedReturns{}
+
 			g.log.Debug("RPC call OnCloudLimitsUpdated to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1399,6 +1451,7 @@ func (g *hooksRPCClient) OnLicenseChanged(oldLicense, newLicense *model.License)
 	_returns := &Z_OnLicenseChangedReturns{}
 	if g.implemented[OnLicenseChangedID] {
 		if err := g.client.Call("Plugin.OnLicenseChanged", _args, _returns); err != nil {
+
 			g.log.Error("RPC call OnLicenseChanged to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1417,6 +1470,7 @@ func (g *hooksRPCClient) OnLicenseChangedWithRPCErr(oldLicense, newLicense *mode
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnLicenseChangedReturns{}
+
 			g.log.Debug("RPC call OnLicenseChanged to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1452,6 +1506,7 @@ func (g *hooksRPCClient) ConfigurationWillBeSaved(newCfg *model.Config) (*model.
 	_returns := &Z_ConfigurationWillBeSavedReturns{}
 	if g.implemented[ConfigurationWillBeSavedID] {
 		if err := g.client.Call("Plugin.ConfigurationWillBeSaved", _args, _returns); err != nil {
+
 			g.log.Error("RPC call ConfigurationWillBeSaved to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1470,6 +1525,7 @@ func (g *hooksRPCClient) ConfigurationWillBeSavedWithRPCErr(newCfg *model.Config
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_ConfigurationWillBeSavedReturns{}
+
 			g.log.Debug("RPC call ConfigurationWillBeSaved to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1506,6 +1562,7 @@ func (g *hooksRPCClient) EmailNotificationWillBeSent(emailNotification *model.Em
 	_returns := &Z_EmailNotificationWillBeSentReturns{}
 	if g.implemented[EmailNotificationWillBeSentID] {
 		if err := g.client.Call("Plugin.EmailNotificationWillBeSent", _args, _returns); err != nil {
+
 			g.log.Error("RPC call EmailNotificationWillBeSent to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1524,6 +1581,7 @@ func (g *hooksRPCClient) EmailNotificationWillBeSentWithRPCErr(emailNotification
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_EmailNotificationWillBeSentReturns{}
+
 			g.log.Debug("RPC call EmailNotificationWillBeSent to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1560,6 +1618,7 @@ func (g *hooksRPCClient) NotificationWillBePushed(pushNotification *model.PushNo
 	_returns := &Z_NotificationWillBePushedReturns{}
 	if g.implemented[NotificationWillBePushedID] {
 		if err := g.client.Call("Plugin.NotificationWillBePushed", _args, _returns); err != nil {
+
 			g.log.Error("RPC call NotificationWillBePushed to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1578,6 +1637,7 @@ func (g *hooksRPCClient) NotificationWillBePushedWithRPCErr(pushNotification *mo
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_NotificationWillBePushedReturns{}
+
 			g.log.Debug("RPC call NotificationWillBePushed to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1612,6 +1672,7 @@ func (g *hooksRPCClient) UserHasBeenDeactivated(c *Context, user *model.User) {
 	_returns := &Z_UserHasBeenDeactivatedReturns{}
 	if g.implemented[UserHasBeenDeactivatedID] {
 		if err := g.client.Call("Plugin.UserHasBeenDeactivated", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call UserHasBeenDeactivated to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1630,6 +1691,7 @@ func (g *hooksRPCClient) UserHasBeenDeactivatedWithRPCErr(c *Context, user *mode
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_UserHasBeenDeactivatedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call UserHasBeenDeactivated to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1666,6 +1728,7 @@ func (g *hooksRPCClient) OnSharedChannelsSyncMsg(msg *model.SyncMsg, rc *model.R
 	_returns := &Z_OnSharedChannelsSyncMsgReturns{}
 	if g.implemented[OnSharedChannelsSyncMsgID] {
 		if err := g.client.Call("Plugin.OnSharedChannelsSyncMsg", _args, _returns); err != nil {
+
 			g.log.Error("RPC call OnSharedChannelsSyncMsg to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1684,6 +1747,7 @@ func (g *hooksRPCClient) OnSharedChannelsSyncMsgWithRPCErr(msg *model.SyncMsg, r
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnSharedChannelsSyncMsgReturns{}
+
 			g.log.Debug("RPC call OnSharedChannelsSyncMsg to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1719,6 +1783,7 @@ func (g *hooksRPCClient) OnSharedChannelsPing(rc *model.RemoteCluster) bool {
 	_returns := &Z_OnSharedChannelsPingReturns{}
 	if g.implemented[OnSharedChannelsPingID] {
 		if err := g.client.Call("Plugin.OnSharedChannelsPing", _args, _returns); err != nil {
+
 			g.log.Error("RPC call OnSharedChannelsPing to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1737,6 +1802,7 @@ func (g *hooksRPCClient) OnSharedChannelsPingWithRPCErr(rc *model.RemoteCluster)
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnSharedChannelsPingReturns{}
+
 			g.log.Debug("RPC call OnSharedChannelsPing to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1771,6 +1837,7 @@ func (g *hooksRPCClient) PreferencesHaveChanged(c *Context, preferences []model.
 	_returns := &Z_PreferencesHaveChangedReturns{}
 	if g.implemented[PreferencesHaveChangedID] {
 		if err := g.client.Call("Plugin.PreferencesHaveChanged", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call PreferencesHaveChanged to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1789,6 +1856,7 @@ func (g *hooksRPCClient) PreferencesHaveChangedWithRPCErr(c *Context, preference
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_PreferencesHaveChangedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call PreferencesHaveChanged to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1825,6 +1893,7 @@ func (g *hooksRPCClient) OnSharedChannelsAttachmentSyncMsg(fi *model.FileInfo, p
 	_returns := &Z_OnSharedChannelsAttachmentSyncMsgReturns{}
 	if g.implemented[OnSharedChannelsAttachmentSyncMsgID] {
 		if err := g.client.Call("Plugin.OnSharedChannelsAttachmentSyncMsg", _args, _returns); err != nil {
+
 			g.log.Error("RPC call OnSharedChannelsAttachmentSyncMsg to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1843,6 +1912,7 @@ func (g *hooksRPCClient) OnSharedChannelsAttachmentSyncMsgWithRPCErr(fi *model.F
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnSharedChannelsAttachmentSyncMsgReturns{}
+
 			g.log.Debug("RPC call OnSharedChannelsAttachmentSyncMsg to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1879,6 +1949,7 @@ func (g *hooksRPCClient) OnSharedChannelsProfileImageSyncMsg(user *model.User, r
 	_returns := &Z_OnSharedChannelsProfileImageSyncMsgReturns{}
 	if g.implemented[OnSharedChannelsProfileImageSyncMsgID] {
 		if err := g.client.Call("Plugin.OnSharedChannelsProfileImageSyncMsg", _args, _returns); err != nil {
+
 			g.log.Error("RPC call OnSharedChannelsProfileImageSyncMsg to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1897,6 +1968,7 @@ func (g *hooksRPCClient) OnSharedChannelsProfileImageSyncMsgWithRPCErr(user *mod
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnSharedChannelsProfileImageSyncMsgReturns{}
+
 			g.log.Debug("RPC call OnSharedChannelsProfileImageSyncMsg to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1933,6 +2005,7 @@ func (g *hooksRPCClient) GenerateSupportData(c *Context) ([]*model.FileData, err
 	_returns := &Z_GenerateSupportDataReturns{}
 	if g.implemented[GenerateSupportDataID] {
 		if err := g.client.Call("Plugin.GenerateSupportData", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call GenerateSupportData to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1951,6 +2024,7 @@ func (g *hooksRPCClient) GenerateSupportDataWithRPCErr(c *Context) ([]*model.Fil
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_GenerateSupportDataReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call GenerateSupportData to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1988,6 +2062,7 @@ func (g *hooksRPCClient) OnSAMLLogin(c *Context, user *model.User, assertion *sa
 	_returns := &Z_OnSAMLLoginReturns{}
 	if g.implemented[OnSAMLLoginID] {
 		if err := g.client.Call("Plugin.OnSAMLLogin", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call OnSAMLLogin to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -2006,6 +2081,7 @@ func (g *hooksRPCClient) OnSAMLLoginWithRPCErr(c *Context, user *model.User, ass
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnSAMLLoginReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call OnSAMLLogin to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -2044,6 +2120,7 @@ func (g *hooksRPCClient) ChannelWillBeUpdated(c *Context, newChannel, oldChannel
 	_returns := &Z_ChannelWillBeUpdatedReturns{}
 	if g.implemented[ChannelWillBeUpdatedID] {
 		if err := g.client.Call("Plugin.ChannelWillBeUpdated", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call ChannelWillBeUpdated to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -2062,6 +2139,7 @@ func (g *hooksRPCClient) ChannelWillBeUpdatedWithRPCErr(c *Context, newChannel, 
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_ChannelWillBeUpdatedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call ChannelWillBeUpdated to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -2097,6 +2175,7 @@ func (g *hooksRPCClient) ChannelWillBeRestored(c *Context, channel *model.Channe
 	_returns := &Z_ChannelWillBeRestoredReturns{}
 	if g.implemented[ChannelWillBeRestoredID] {
 		if err := g.client.Call("Plugin.ChannelWillBeRestored", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call ChannelWillBeRestored to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -2115,6 +2194,7 @@ func (g *hooksRPCClient) ChannelWillBeRestoredWithRPCErr(c *Context, channel *mo
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_ChannelWillBeRestoredReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call ChannelWillBeRestored to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -2151,6 +2231,7 @@ func (g *hooksRPCClient) ScheduledPostWillBeCreated(c *Context, scheduledPost *m
 	_returns := &Z_ScheduledPostWillBeCreatedReturns{}
 	if g.implemented[ScheduledPostWillBeCreatedID] {
 		if err := g.client.Call("Plugin.ScheduledPostWillBeCreated", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call ScheduledPostWillBeCreated to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -2169,6 +2250,7 @@ func (g *hooksRPCClient) ScheduledPostWillBeCreatedWithRPCErr(c *Context, schedu
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_ScheduledPostWillBeCreatedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call ScheduledPostWillBeCreated to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -2205,6 +2287,7 @@ func (g *hooksRPCClient) DraftWillBeUpserted(c *Context, draft *model.Draft) (*m
 	_returns := &Z_DraftWillBeUpsertedReturns{}
 	if g.implemented[DraftWillBeUpsertedID] {
 		if err := g.client.Call("Plugin.DraftWillBeUpserted", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call DraftWillBeUpserted to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -2223,6 +2306,7 @@ func (g *hooksRPCClient) DraftWillBeUpsertedWithRPCErr(c *Context, draft *model.
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_DraftWillBeUpsertedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call DraftWillBeUpserted to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -2262,6 +2346,7 @@ func (g *hooksRPCClient) PropertyValuesHaveBeenUpdated(c *Context, userID, group
 	_returns := &Z_PropertyValuesHaveBeenUpdatedReturns{}
 	if g.implemented[PropertyValuesHaveBeenUpdatedID] {
 		if err := g.client.Call("Plugin.PropertyValuesHaveBeenUpdated", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call PropertyValuesHaveBeenUpdated to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -2280,6 +2365,7 @@ func (g *hooksRPCClient) PropertyValuesHaveBeenUpdatedWithRPCErr(c *Context, use
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_PropertyValuesHaveBeenUpdatedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call PropertyValuesHaveBeenUpdated to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -2316,6 +2402,7 @@ func (g *hooksRPCClient) EntityLookup(c *Context, req *model.EntityLookupRequest
 	_returns := &Z_EntityLookupReturns{}
 	if g.implemented[EntityLookupID] {
 		if err := g.client.Call("Plugin.EntityLookup", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call EntityLookup to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -2334,6 +2421,7 @@ func (g *hooksRPCClient) EntityLookupWithRPCErr(c *Context, req *model.EntityLoo
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_EntityLookupReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call EntityLookup to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -2370,6 +2458,7 @@ func (g *hooksRPCClient) OnEvent(c *Context, delivery *model.EventDelivery) erro
 	_returns := &Z_OnEventReturns{}
 	if g.implemented[OnEventID] {
 		if err := g.client.Call("Plugin.OnEvent", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call OnEvent to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -2388,6 +2477,7 @@ func (g *hooksRPCClient) OnEventWithRPCErr(c *Context, delivery *model.EventDeli
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnEventReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call OnEvent to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -2425,6 +2515,7 @@ func (g *hooksRPCClient) OnActionCall(c *Context, call *model.ActionCall) (*mode
 	_returns := &Z_OnActionCallReturns{}
 	if g.implemented[OnActionCallID] {
 		if err := g.client.Call("Plugin.OnActionCall", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call OnActionCall to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -2443,6 +2534,7 @@ func (g *hooksRPCClient) OnActionCallWithRPCErr(c *Context, call *model.ActionCa
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_OnActionCallReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call OnActionCall to plugin failed.", mlog.Err(_err))
 		}
 	}

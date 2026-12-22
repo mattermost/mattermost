@@ -48,7 +48,8 @@ func setAppEnvironmentWithPlugins(t *testing.T, pluginCode []string, app *App, a
 	webappPluginDir, err := os.MkdirTemp("", "")
 	require.NoError(t, err)
 
-	env, err := plugin.NewEnvironment(apiFunc, NewDriverImpl(app.Srv()), pluginDir, webappPluginDir, app.Log(), nil)
+	env, err := plugin.NewEnvironment(apiFunc, NewDriverImpl(app.Srv()), pluginDir, webappPluginDir, app.Log(), nil,
+		plugin.WithHookTracer(app.Srv().Platform().Tracing()))
 	require.NoError(t, err)
 
 	app.ch.SetPluginsEnvironment(env)

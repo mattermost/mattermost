@@ -223,6 +223,43 @@ func FieldListToRecordSuccessWithRPCErr(structPrefix string, fieldList *ast.Fiel
 	return rpcErr + " && " + base
 }
 
+// untracedPluginHooks take a *Context, but have no span of their own.
+var untracedPluginHooks = []string{"ServeHTTP", "ServeMetrics"}
+
+func isTracedHook(name string, params *ast.FieldList) bool {
+	return takesPluginContext(params) && !slices.Contains(untracedPluginHooks, name)
+}
+
+func takesPluginContext(params *ast.FieldList) bool {
+	return params != nil && len(params.List) > 0 && baseTypeName(params.List[0].Type) == "Context"
+}
+
+// FieldListToRejected renders whether the plugin refused the action. Every hook that returns a
+// string uses it for the reason.
+func FieldListToRejected(name, structPrefix string, fieldList *ast.FieldList) string {
+	if name == "MessageWillBeUpdated" {
+		// The server treats a missing post as a refusal, with or without a reason.
+		return fmt.Sprintf(`%[1]sA == nil || %[1]sB != ""`, structPrefix)
+	}
+	if fieldList != nil {
+		for i, field := range fieldList.List {
+			if baseTypeName(field.Type) == "string" {
+				return fmt.Sprintf("%s%c != \"\"", structPrefix, 'A'+i)
+			}
+		}
+	}
+	return "false"
+}
+
+// FieldListToReturnedError renders whether the plugin itself returned an error.
+func FieldListToReturnedError(structPrefix string, fieldList *ast.FieldList) string {
+	success := FieldListToRecordSuccess(structPrefix, fieldList)
+	if success == "true" {
+		return "false"
+	}
+	return strings.Replace(success, "==", "!=", 1)
+}
+
 func FieldListToStructList(fieldList *ast.FieldList, fileset *token.FileSet) string {
 	result := []string{}
 	if fieldList == nil || len(fieldList.List) == 0 {
@@ -377,6 +414,7 @@ func (g *hooksRPCClient) {{.Name}}{{funcStyle .Params}} {{funcStyle .Return}} {
 	_returns := &{{.Name | obscure}}Returns{}
 	if g.implemented[{{.Name}}ID] {
 		if err := g.client.Call("Plugin.{{.Name}}", _args, _returns); err != nil {
+			{{ if takesContext .Params }} c.hookCallFailed() {{ end }}
 			g.log.Error("RPC call {{.Name}} to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -395,6 +433,7 @@ func (g *hooksRPCClient) {{.Name}}WithRPCErr{{funcStyle .Params}} {{funcStyleApp
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &{{.Name | obscure}}Returns{}
+			{{ if takesContext .Params }} c.hookCallFailed() {{ end }}
 			g.log.Debug("RPC call {{.Name}} to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -526,6 +565,7 @@ type hooksTimerLayer struct {
 	hooksImpl  Hooks
 	hooksWithRPCErrImpl HooksWithRPCErr
 	metrics    metricsInterface
+	tracer     hookTracer
 }
 
 func (hooks *hooksTimerLayer) recordTime(startTime timePkg.Time, name string, success bool) {
@@ -538,9 +578,11 @@ func (hooks *hooksTimerLayer) recordTime(startTime timePkg.Time, name string, su
 {{range .HooksMethods}}
 
 func (hooks *hooksTimerLayer) {{.Name}}{{funcStyle .Params}} {{funcStyle .Return}} {
+	{{ if traced .Name .Params }} c, _call := hooks.startHookCall(c, "{{.Name}}") {{ end }}
 	startTime := timePkg.Now()
 	{{ if .Return }} {{destruct "_returns" .Return}} := {{ end }} hooks.hooksImpl.{{.Name}}({{valuesOnly .Params}})
 	hooks.recordTime(startTime, "{{.Name}}", {{ shouldRecordSuccess "_returns" .Return }})
+	{{ if traced .Name .Params }} _call.finish({{ rejected .Name "_returns" .Return }}, {{ returnedError "_returns" .Return }}) {{ end }}
 	{{ if .Return }} return {{destruct "_returns" .Return}} {{end -}}
 }
 
@@ -549,9 +591,11 @@ func (hooks *hooksTimerLayer) {{.Name}}{{funcStyle .Params}} {{funcStyle .Return
 {{range .HooksMethodsRPCErr}}
 
 func (hooks *hooksTimerLayer) {{.Name}}WithRPCErr{{funcStyle .Params}} {{funcStyleAppendErr .Return}} {
+	{{ if traced .Name .Params }} c, _call := hooks.startHookCall(c, "{{.Name}}WithRPCErr") {{ end }}
 	startTime := timePkg.Now()
 	{{destructAppendErr "_returns" .Return}} := hooks.hooksWithRPCErrImpl.{{.Name}}WithRPCErr({{valuesOnly .Params}})
 	hooks.recordTime(startTime, "{{.Name}}WithRPCErr", {{ shouldRecordSuccessWithRPCErr "_returns" .Return }})
+	{{ if traced .Name .Params }} _call.finish({{ rejected .Name "_returns" .Return }}, {{ returnedError "_returns" .Return }}) {{ end }}
 	return {{destructAppendErr "_returns" .Return}}
 }
 
@@ -585,6 +629,7 @@ func generateHooksGlue(info *PluginInterfaceInfo) {
 		"shouldRecordSuccess": func(structPrefix string, fields *ast.FieldList) string {
 			return FieldListToRecordSuccess(structPrefix, fields)
 		},
+		"takesContext": takesPluginContext,
 		"obscure": func(name string) string {
 			return "Z_" + name
 		},
@@ -644,6 +689,9 @@ func generatePluginTimerLayer(info *PluginInterfaceInfo) {
 		"shouldRecordSuccessWithRPCErr": func(structPrefix string, fields *ast.FieldList) string {
 			return FieldListToRecordSuccessWithRPCErr(structPrefix, fields)
 		},
+		"traced":        isTracedHook,
+		"rejected":      FieldListToRejected,
+		"returnedError": FieldListToReturnedError,
 	}
 
 	// Prepare template params. The timer layer wraps the full Hooks interface, so

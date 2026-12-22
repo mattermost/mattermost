@@ -183,7 +183,9 @@ func (a *App) sendNotificationEmail(rctx request.CTX, notification *PostNotifica
 	rejectionReason := ""
 	a.ch.RunMultiHook(func(hooks plugin.Hooks, manifest *model.Manifest) bool {
 		var replacementContent *model.EmailNotificationContent
+		endSpan := a.Srv().Platform().Tracing().StartPluginHookWithoutResult(rctx.Context(), manifest.Id, "EmailNotificationWillBeSent")
 		replacementContent, rejectionReason = hooks.EmailNotificationWillBeSent(emailNotification)
+		endSpan(rejectionReason != "")
 		if rejectionReason != "" {
 			rctx.Logger().Info("Email notification cancelled by plugin.",
 				mlog.String("rejection_reason", rejectionReason),

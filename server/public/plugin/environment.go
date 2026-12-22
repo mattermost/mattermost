@@ -56,6 +56,7 @@ type Environment struct {
 	pluginHealthCheckJob             *PluginHealthCheckJob
 	logger                           *mlog.Logger
 	metrics                          metricsInterface
+	hookTracer                       hookTracer
 	newAPIImpl                       apiImplCreatorFunc
 	dbDriver                         AppDriver
 	pluginDir                        string
@@ -346,7 +347,7 @@ func checkMinServerVersion(pluginInfo *model.BundleInfo) error {
 }
 
 func (env *Environment) startPluginServer(pluginInfo *model.BundleInfo, opts ...func(*supervisor, *plugin.ClientConfig) error) error {
-	sup, err := newSupervisor(pluginInfo, env.newAPIImpl(pluginInfo.Manifest), env.dbDriver, env.logger, env.metrics, opts...)
+	sup, err := newSupervisor(pluginInfo, env.newAPIImpl(pluginInfo.Manifest), env.dbDriver, env.logger, env.metrics, env.hookTracer, opts...)
 	if err != nil {
 		return errors.Wrapf(err, "unable to start plugin: %v", pluginInfo.Manifest.Id)
 	}

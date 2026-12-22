@@ -107,10 +107,18 @@ services:
     extends:
         file: build/docker-compose.common.yml
         service: loki
+  tempo:
+    container_name: mattermost-tempo
+    ports:
+      - "3200:3200"
+    extends:
+        file: build/docker-compose.common.yml
+        service: tempo
   otel-collector:
     container_name: mattermost-otel-collector
     ports:
       - "13133:13133"
+      - "4317:4317"
     extends:
         file: build/docker-compose.common.yml
         service: otel-collector

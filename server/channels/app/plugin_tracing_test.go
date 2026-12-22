@@ -446,3 +446,112 @@ func TestPluginResponseWriter(t *testing.T) {
 		})
 	}
 }
+
+const postHooksPluginCode = `
+package main
+
+import (
+	"os"
+	"strings"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin"
+)
+
+type MyPlugin struct {
+	plugin.MattermostPlugin
+}
+
+func (p *MyPlugin) MessageWillBePosted(c *plugin.Context, post *model.Post) (*model.Post, string) {
+	switch {
+	case strings.Contains(post.Message, "reject"):
+		return nil, "private-reason"
+	case strings.Contains(post.Message, "crash"):
+		os.Exit(1)
+	case strings.Contains(post.Message, "nested"):
+		p.API.CreatePost(&model.Post{UserId: post.UserId, ChannelId: post.ChannelId, Message: "from the plugin"})
+	}
+	return nil, ""
+}
+
+func (p *MyPlugin) MessagesWillBeConsumed(posts []*model.Post) []*model.Post {
+	return nil
+}
+
+func main() {
+	plugin.ClientMain(&MyPlugin{})
+}
+`
+
+func TestPluginHookTracing(t *testing.T) {
+	mainHelper.Parallel(t)
+	option, recorder := newTracingRecorder(t)
+	th := Setup(t, option).InitBasic(t)
+	service := th.Server.Platform().Tracing()
+
+	tearDown, ids, errs := SetAppEnvironmentWithPlugins(t, []string{postHooksPluginCode, postHooksPluginCode}, th.App, th.NewPluginAPI)
+	t.Cleanup(tearDown)
+	require.NoError(t, errors.Join(errs...))
+
+	// createPost returns the hook spans that a post causes.
+	createPost := func(t *testing.T, message string, ctx context.Context) ([]tracing.RecordedSpan, *model.AppError) {
+		t.Helper()
+		seen := len(recorder.Spans())
+		_, _, appErr := th.App.CreatePost(th.Context.WithContext(ctx), &model.Post{UserId: th.BasicUser.Id, ChannelId: th.BasicChannel.Id, Message: message}, th.BasicChannel, model.CreatePostFlags{})
+		return recorder.Spans()[seen:], appErr
+	}
+	ctx, parent := service.StartSpan(context.Background(), tracing.SiteAPI, "request")
+	defer parent.End()
+
+	t.Run("one span for each plugin", func(t *testing.T) {
+		spans, appErr := createPost(t, "nested", ctx)
+		require.Nil(t, appErr)
+
+		var plugins []string
+		for _, span := range spans {
+			if span.Name != "MessageWillBePosted" {
+				continue
+			}
+			plugins = append(plugins, span.Attributes["mattermost.plugin.id"].(string))
+			assert.Equal(t, parent.SpanID(), span.ParentID)
+			assert.Equal(t, "plugin.hook", span.Site)
+			assert.Equal(t, "client", span.Kind)
+			assert.Equal(t, span.Attributes["mattermost.plugin.id"], span.Attributes["peer.service"])
+			assert.Equal(t, "ok", span.Attributes["mattermost.plugin.hook.result"])
+			assert.False(t, span.Error)
+		}
+		// The posts that the plugins create have no request, so their hooks add no spans.
+		assert.ElementsMatch(t, ids, plugins)
+	})
+
+	t.Run("hook without a plugin context", func(t *testing.T) {
+		seen := len(recorder.Spans())
+		th.App.applyPostsWillBeConsumedHook(th.Context.WithContext(ctx), map[string]*model.Post{"id": {Id: "id"}})
+		spans := recorder.Spans()[seen:]
+		require.Len(t, spans, 2)
+		assert.Equal(t, "MessagesWillBeConsumed", spans[0].Name)
+		assert.NotContains(t, spans[0].Attributes, "mattermost.plugin.hook.result")
+	})
+
+	t.Run("no request", func(t *testing.T) {
+		spans, appErr := createPost(t, "hello", context.Background())
+		require.Nil(t, appErr)
+		assert.Empty(t, spans)
+	})
+
+	t.Run("rejected", func(t *testing.T) {
+		spans, appErr := createPost(t, "reject", ctx)
+		require.NotNil(t, appErr)
+		require.Len(t, spans, 1)
+		assert.Equal(t, "rejected", spans[0].Attributes["mattermost.plugin.hook.result"])
+		assert.False(t, spans[0].Error)
+		assert.NotContains(t, fmt.Sprint(spans[0]), "private-reason")
+	})
+
+	t.Run("plugin crashes", func(t *testing.T) {
+		spans, _ := createPost(t, "crash", ctx)
+		require.NotEmpty(t, spans)
+		assert.Equal(t, "call_failed", spans[0].Attributes["mattermost.plugin.hook.result"])
+		assert.True(t, spans[0].Error)
+	})
+}

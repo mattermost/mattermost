@@ -223,6 +223,7 @@ func (ch *Channels) initPlugins(rctx request.CTX, pluginDir, webappPluginDir str
 		ch.srv.GetMetrics(),
 		plugin.WithOnActivate(ch.eventBus.DropPlugin),
 		plugin.WithOnDeactivate(ch.eventBus.DropPlugin),
+		plugin.WithHookTracer(ch.srv.Platform().Tracing()),
 	)
 	if err != nil {
 		ch.srv.Log().Error("Failed to start up plugins", mlog.Err(err))

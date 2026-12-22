@@ -35,7 +35,7 @@ func testSupervisorInvalidExecutablePath(t *testing.T) {
 
 	bundle := model.BundleInfoForPath(dir)
 	logger := mlog.CreateConsoleTestLogger(t)
-	supervisor, err := newSupervisor(bundle, nil, nil, logger, nil)
+	supervisor, err := newSupervisor(bundle, nil, nil, logger, nil, nil)
 	assert.Nil(t, supervisor)
 	assert.Error(t, err)
 }
@@ -49,7 +49,7 @@ func testSupervisorNonExistentExecutablePath(t *testing.T) {
 
 	bundle := model.BundleInfoForPath(dir)
 	logger := mlog.CreateConsoleTestLogger(t)
-	supervisor, err := newSupervisor(bundle, nil, nil, logger, nil)
+	supervisor, err := newSupervisor(bundle, nil, nil, logger, nil, nil)
 	require.Error(t, err)
 	require.Nil(t, supervisor)
 }
@@ -74,7 +74,7 @@ func testSupervisorStartTimeout(t *testing.T) {
 
 	bundle := model.BundleInfoForPath(dir)
 	logger := mlog.CreateConsoleTestLogger(t)
-	supervisor, err := newSupervisor(bundle, nil, nil, logger, nil)
+	supervisor, err := newSupervisor(bundle, nil, nil, logger, nil, nil)
 	require.Error(t, err)
 	require.Nil(t, supervisor)
 }

@@ -37,6 +37,7 @@ func main() {
 		"prometheus":           9090,
 		"grafana":              3000,
 		"loki":                 3100,
+		"tempo":                3200,
 		"otel-collector":       13133,
 		"ingress-sharedsecret": 8090,
 	}

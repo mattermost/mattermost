@@ -1074,6 +1074,7 @@ func (g *hooksRPCClient) FileWillBeUploaded(c *Context, info *model.FileInfo, fi
 	_args := &Z_FileWillBeUploadedArgs{c, info, uploadedFileStreamId, replacementFileStreamId}
 	_returns := &Z_FileWillBeUploadedReturns{A: _args.B}
 	if err := g.client.Call("Plugin.FileWillBeUploaded", _args, _returns); err != nil {
+		c.hookCallFailed()
 		g.log.Error("RPC call FileWillBeUploaded to plugin failed.", mlog.Err(err))
 	}
 
@@ -1133,6 +1134,7 @@ func (g *hooksRPCClient) MessageWillBePosted(c *Context, post *model.Post) (*mod
 	_returns := &Z_MessageWillBePostedReturns{A: _args.B}
 	if g.implemented[MessageWillBePostedID] {
 		if err := g.client.Call("Plugin.MessageWillBePosted", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call MessageWillBePosted to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1174,6 +1176,7 @@ func (g *hooksRPCClient) MessageWillBeUpdated(c *Context, newPost, oldPost *mode
 	if g.implemented[MessageWillBeUpdatedID] {
 		_returns := &Z_MessageWillBeUpdatedReturns{}
 		if err := g.client.Call("Plugin.MessageWillBeUpdated", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call MessageWillBeUpdated to plugin failed.", mlog.Err(err))
 			return _default_returns.A, _default_returns.B
 		}
@@ -1251,6 +1254,7 @@ func (g *hooksRPCClient) MessagesWillBeConsumedWithContext(c *Context, posts []*
 	_returns := &Z_MessagesWillBeConsumedWithContextReturns{}
 	if g.implemented[MessagesWillBeConsumedWithContextID] {
 		if err := g.client.Call("Plugin.MessagesWillBeConsumedWithContext", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call MessagesWillBeConsumedWithContext to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1760,6 +1764,7 @@ func (g *hooksRPCClient) ChannelMemberWillBeAdded(c *Context, channelMember *mod
 	_returns := &Z_ChannelMemberWillBeAddedReturns{A: _args.B}
 	if g.implemented[ChannelMemberWillBeAddedID] {
 		if err := g.client.Call("Plugin.ChannelMemberWillBeAdded", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call ChannelMemberWillBeAdded to plugin failed.", mlog.Err(err))
 		}
 	}
@@ -1791,6 +1796,7 @@ func (g *hooksRPCClient) MessageWillBePostedWithRPCErr(c *Context, post *model.P
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_MessageWillBePostedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call MessageWillBePosted to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1811,6 +1817,7 @@ func (g *hooksRPCClient) MessageWillBeUpdatedWithRPCErr(c *Context, newPost, old
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_MessageWillBeUpdatedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call MessageWillBeUpdated to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1831,6 +1838,7 @@ func (g *hooksRPCClient) ChannelMemberWillBeAddedWithRPCErr(c *Context, channelM
 			// Reset _returns so partial gob decoding can't leak non-zero
 			// values past a transport failure (HooksWithRPCErrGenerated contract).
 			_returns = &Z_ChannelMemberWillBeAddedReturns{}
+			c.hookCallFailed()
 			g.log.Debug("RPC call ChannelMemberWillBeAdded to plugin failed.", mlog.Err(_err))
 		}
 	}
@@ -1875,6 +1883,7 @@ func (g *hooksRPCClient) TeamMemberWillBeAdded(c *Context, teamMember *model.Tea
 	_returns := &Z_TeamMemberWillBeAddedReturns{A: _args.B}
 	if g.implemented[TeamMemberWillBeAddedID] {
 		if err := g.client.Call("Plugin.TeamMemberWillBeAdded", _args, _returns); err != nil {
+			c.hookCallFailed()
 			g.log.Error("RPC call TeamMemberWillBeAdded to plugin failed.", mlog.Err(err))
 		}
 	}

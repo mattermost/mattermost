@@ -3622,7 +3622,9 @@ func (a *App) applyPostsWillBeConsumedHook(rctx request.CTX, posts map[string]*m
 	consumerIDs := make(map[string]struct{})
 
 	a.ch.RunMultiHook(func(hooks plugin.Hooks, manifest *model.Manifest) bool {
+		endSpan := a.Srv().Platform().Tracing().StartPluginHookWithoutResult(rctx.Context(), manifest.Id, "MessagesWillBeConsumed")
 		postReplacements := hooks.MessagesWillBeConsumed(postsSlice)
+		endSpan(false)
 		applyReplacements(postReplacements)
 		if trackPluginDelivery && manifest != nil {
 			consumerIDs[manifest.Id] = struct{}{}
