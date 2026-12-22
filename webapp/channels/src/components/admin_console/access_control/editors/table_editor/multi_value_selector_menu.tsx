@@ -13,8 +13,12 @@ import * as Menu from 'components/menu';
 
 import './selector_menus.scss';
 
-import {channelAttributeMenuItems, SelectedChannelAttributeLabel} from './channel_attribute_target';
+import {findTargetField, hasTargets, targetMenuItems} from './channel_attribute_target';
+import type {RowTarget, TargetSection} from './channel_attribute_target';
 import MaskedChip from './masked_chip';
+import {SelectedTargetLabel} from './selected_target_label';
+
+import type {TargetParty} from '../recipient';
 
 const MultiValueSelector = ({
     values,
@@ -24,8 +28,8 @@ const MultiValueSelector = ({
     allowCreateValue = false,
     placeholder,
     hasMaskedValues = false,
-    channelFields = [],
-    targetAttribute,
+    targetSections = [],
+    target,
     onSelectTarget,
 }: {
     values: string[];
@@ -35,17 +39,17 @@ const MultiValueSelector = ({
     allowCreateValue?: boolean;
     placeholder?: string;
     hasMaskedValues?: boolean;
-    channelFields?: UserPropertyField[];
-    targetAttribute?: string;
-    onSelectTarget?: (name: string) => void;
+    targetSections?: TargetSection[];
+    target?: RowTarget;
+    onSelectTarget?: (party: TargetParty, field: UserPropertyField) => void;
 }) => {
     const {formatMessage} = useIntl();
     const [filter, setFilter] = useState('');
 
     const hasOptions = options.length > 0;
-    const hasChannelFields = channelFields.length > 0;
-    const inTargetMode = Boolean(targetAttribute);
-    const selectedTarget = inTargetMode ? channelFields.find((cf) => cf.name === targetAttribute) : undefined;
+    const hasChannelFields = hasTargets(targetSections);
+    const inTargetMode = Boolean(target);
+    const selectedTarget = findTargetField(targetSections, target);
     const actualAllowCreateForMenu = hasOptions ? allowCreateValue : true;
 
     // Filter logic for options
@@ -170,9 +174,10 @@ const MultiValueSelector = ({
                     children: (
                         <span className='value-selector-menu-button__inner-wrapper'>
                             {inTargetMode ? (
-                                <SelectedChannelAttributeLabel
+                                <SelectedTargetLabel
+                                    party={target?.party}
                                     field={selectedTarget}
-                                    fallbackName={targetAttribute || ''}
+                                    fallbackName={target?.name || ''}
                                 />
                             ) : (
                                 cellContents
@@ -249,7 +254,7 @@ const MultiValueSelector = ({
                         </span>}
                     />
                 )}
-                {onSelectTarget && channelAttributeMenuItems(channelFields, targetAttribute, onSelectTarget, formatMessage)}
+                {onSelectTarget && targetMenuItems(targetSections, target, onSelectTarget, formatMessage)}
             </Menu.Container>
         </div>
     );

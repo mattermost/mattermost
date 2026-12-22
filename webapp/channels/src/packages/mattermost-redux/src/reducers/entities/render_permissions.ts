@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION, ACCESS_CONTROL_SYSTEM_RESOURCE_ID} from '@mattermost/types/access_control';
 import type {RenderPermissionsState, RenderPermissionEntry} from '@mattermost/types/render_permissions';
 
 import {RenderPermissionTypes, UserTypes} from 'mattermost-redux/action_types';
@@ -33,6 +34,18 @@ export function invalidatedAtByResource(state: InvalidatedAtByResource = {}, act
                 [channelId]: generation,
             },
         };
+    }
+    case RenderPermissionTypes.INVALIDATE_DM_GM_CONTEXT_DECISIONS: {
+        const {resourceIds, generation} = action.data as {resourceIds: string[]; generation: number};
+        const contextIds = resourceIds.filter((id) => id !== ACCESS_CONTROL_SYSTEM_RESOURCE_ID);
+        if (contextIds.length === 0) {
+            return state;
+        }
+        const stamps = {...state[ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION]};
+        for (const id of contextIds) {
+            stamps[id] = generation;
+        }
+        return {...state, [ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION]: stamps};
     }
     case RenderPermissionTypes.CLEAR_RENDER_DECISIONS:
     case UserTypes.LOGOUT_SUCCESS:
@@ -69,7 +82,12 @@ export function byResource(
             return state;
         }
 
-        const existingForType = state[resourceType] ?? {};
+        // The session's decisions are refetched whenever an input changes, so the decisions for
+        // particular conversations or people cached beside them, if older, are stale by then:
+        // drop them, and whoever shows one asks again.
+        const sessionRefresh = resourceType === ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION && resourceId === ACCESS_CONTROL_SYSTEM_RESOURCE_ID;
+        const currentForType = state[resourceType];
+        const existingForType = (sessionRefresh && currentForType ? withoutOlderContextDecisions(currentForType, generation) : currentForType) ?? {};
         const existingForResource = existingForType[resourceId] ?? {};
 
         const nextForResource: {[action: string]: RenderPermissionEntry} = {...existingForResource};
@@ -87,7 +105,7 @@ export function byResource(
             changed = true;
         }
 
-        if (!changed) {
+        if (!changed && (!currentForType || existingForType === currentForType)) {
             return state;
         }
 
@@ -113,12 +131,52 @@ export function byResource(
             [CHANNEL_RESOURCE_TYPE]: nextChannels,
         };
     }
-    case RenderPermissionTypes.CLEAR_RENDER_DECISIONS:
+    case RenderPermissionTypes.INVALIDATE_DM_GM_CONTEXT_DECISIONS: {
+        const resourceIds = (action.data.resourceIds as string[]).filter((id) => id !== ACCESS_CONTROL_SYSTEM_RESOURCE_ID);
+        const permissions = state[ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION];
+        if (!permissions || !resourceIds.some((id) => permissions[id])) {
+            return state;
+        }
+
+        const nextPermissions = {...permissions};
+        for (const id of resourceIds) {
+            Reflect.deleteProperty(nextPermissions, id);
+        }
+        return {
+            ...state,
+            [ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION]: nextPermissions,
+        };
+    }
+    case RenderPermissionTypes.CLEAR_RENDER_DECISIONS: {
+        // The session's DM/GM decisions are kept until their refetch lands. Dropping them would
+        // briefly re-enable Write and Start, and make a Read denial look like a regain.
+        const sessionDecisions = state[ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION];
+        if (action.data?.includeSessionDecisions || !sessionDecisions) {
+            return {};
+        }
+
+        return {[ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION]: sessionDecisions};
+    }
     case UserTypes.LOGOUT_SUCCESS:
         return {};
     default:
         return state;
     }
+}
+
+// Keeps the session's own decisions, and those for particular conversations or people that are
+// newer than generation, such as a denial a request recorded since.
+function withoutOlderContextDecisions(forType: ByResource[string], generation: number): ByResource[string] {
+    let pruned = false;
+    const kept: ByResource[string] = {};
+    for (const [id, decisions] of Object.entries(forType)) {
+        if (id === ACCESS_CONTROL_SYSTEM_RESOURCE_ID || Object.values(decisions).some((decision) => decision.generation > generation)) {
+            kept[id] = decisions;
+        } else {
+            pruned = true;
+        }
+    }
+    return pruned ? kept : forType;
 }
 
 // Composed by hand rather than with combineReducers, which gives a child no access to its

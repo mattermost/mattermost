@@ -13,6 +13,18 @@ export type RenderPermissionDecision = {
     allowed: boolean;
     evaluated: boolean;
     reason?: string;
+
+    // Set when a rule for the action reads context.other_user and the request named no one: allowed
+    // then reflects the rest of the rule, and each conversation or set of people needs its own
+    // decision, asked for with ActionSearchRequest.context.
+    depends_on_other_users?: boolean;
+};
+
+// Whom the session user would act with, for the direct and group message actions: other_user_ids
+// to start a conversation with them, channel_id to write to an existing one. Exactly one is set.
+export type ActionSearchContext = {
+    other_user_ids?: string[];
+    channel_id?: string;
 };
 
 export type ActionSearchResult = {action: {name: string}};
@@ -32,6 +44,7 @@ export type ActionSearchRequest = {
     actions?: string[]; // optional; omit for discovery mode
     subject?: ActionSearchSubject; // reserved
     page?: ActionSearchPage; // reserved
+    context?: ActionSearchContext;
 };
 
 export type ActionSearchResponse = {

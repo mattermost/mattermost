@@ -72,6 +72,11 @@ type Props = {
 
     // Why the simulator can't run yet; disables the test button.
     simulateBlockedBy?: SimulateBlockedReason;
+
+    // The recipient (context.other_user) of a direct and group message policy.
+    enableRecipientAttributes?: boolean;
+    recipientUnavailableReason?: string;
+    channelAttributesUnavailableReason?: string;
     children?: React.ReactNode;
 };
 
@@ -91,6 +96,9 @@ function RuleEditorCard({
     abacActions,
     onTestClick,
     simulateBlockedBy,
+    enableRecipientAttributes = false,
+    recipientUnavailableReason,
+    channelAttributesUnavailableReason,
     children,
 }: Props) {
     const {formatMessage} = useIntl();
@@ -100,6 +108,12 @@ function RuleEditorCard({
     const celUserAttributes = useMemo(
         () => toCELEditorAttributes(mergeSessionAttributes(excludeHiddenNativeFields(userFields, hiddenNativeNames), sessionFields), enableUserManagedAttributes),
         [userFields, hiddenNativeNames, sessionFields, enableUserManagedAttributes],
+    );
+
+    // The recipient has the user's attributes, but no session ones.
+    const celRecipientAttributes = useMemo(
+        () => toCELEditorAttributes(userFields, enableUserManagedAttributes),
+        [userFields, enableUserManagedAttributes],
     );
     const editorDisabled = noUsableAttributes || disabled;
     const complexInCEL = editorMode === 'cel' && !isSimpleExpression(expression);
@@ -163,6 +177,7 @@ function RuleEditorCard({
                     disabled={editorDisabled}
                     userAttributes={celUserAttributes}
                     resourceAttributes={resourceFields.map((attr) => ({attribute: attr.name}))}
+                    recipientAttributes={enableRecipientAttributes ? celRecipientAttributes : undefined}
                     {...testButtonProps}
                 />
             ) : (
@@ -177,6 +192,9 @@ function RuleEditorCard({
                     helpText={text.tableHelp && formatMessage(text.tableHelp)}
                     emptyStateText={text.tableEmpty && formatMessage(text.tableEmpty)}
                     hiddenPickerAttributeNames={hiddenNativeNames}
+                    enableRecipientAttributes={enableRecipientAttributes}
+                    recipientUnavailableReason={recipientUnavailableReason}
+                    channelAttributesUnavailableReason={channelAttributesUnavailableReason}
                     {...testButtonProps}
                 />
             )}

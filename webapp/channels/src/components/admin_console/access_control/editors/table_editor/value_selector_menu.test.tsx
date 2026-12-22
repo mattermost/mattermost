@@ -8,6 +8,7 @@ import type {UserPropertyField} from '@mattermost/types/properties_user';
 
 import {renderWithContext, screen, fireEvent} from 'tests/react_testing_utils';
 
+import type {TargetSection} from './channel_attribute_target';
 import type {TableRow} from './value_selector_menu';
 import ValueSelectorMenu from './value_selector_menu';
 
@@ -56,6 +57,7 @@ function baseRow(overrides: Partial<TableRow> = {}): TableRow {
 describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', () => {
     const updateValues = jest.fn();
     const onSelectTarget = jest.fn();
+    const channelSection = (field: UserPropertyField): TargetSection[] => [{party: 'channel', available: [field], unavailable: []}];
 
     afterEach(() => {
         jest.clearAllMocks();
@@ -71,7 +73,7 @@ describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', 
                     disabled={false}
                     updateValues={updateValues}
                     options={selectOptions}
-                    channelFields={[owningTeam]}
+                    targetSections={channelSection(owningTeam)}
                     onSelectTarget={onSelectTarget}
                 />,
             );
@@ -99,7 +101,7 @@ describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', 
             renderIt(baseRow());
 
             fireEvent.click(screen.getByText('Owning team'));
-            expect(onSelectTarget).toHaveBeenCalledWith('owningTeam');
+            expect(onSelectTarget).toHaveBeenCalledWith('channel', owningTeam);
         });
 
         test('in target mode the button shows the channel attribute label', () => {
@@ -109,7 +111,7 @@ describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', 
                     disabled={false}
                     updateValues={updateValues}
                     options={selectOptions}
-                    channelFields={[owningTeam]}
+                    targetSections={channelSection(owningTeam)}
                     onSelectTarget={onSelectTarget}
                 />,
             );
@@ -130,7 +132,7 @@ describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', 
                     disabled={false}
                     updateValues={updateValues}
                     options={[]}
-                    channelFields={[owningTeamText]}
+                    targetSections={channelSection(owningTeamText)}
                     onSelectTarget={onSelectTarget}
                 />,
             );
@@ -199,7 +201,7 @@ describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', 
                     disabled={false}
                     updateValues={updateValues}
                     options={selectOptions}
-                    channelFields={[programs]}
+                    targetSections={channelSection(programs)}
                     onSelectTarget={onSelectTarget}
                 />,
             );
@@ -213,7 +215,7 @@ describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', 
             expect(screen.getByText('Channel programs')).toBeInTheDocument();
 
             fireEvent.click(screen.getByText('Channel programs'));
-            expect(onSelectTarget).toHaveBeenCalledWith('channelPrograms');
+            expect(onSelectTarget).toHaveBeenCalledWith('channel', programs);
         });
 
         test('in target mode the multiselect button shows the channel attribute label', () => {

@@ -2094,3 +2094,66 @@ describe('TableEditor picker filter and help text', () => {
         expect(await screen.findByText('Select a user attribute and values to create a rule')).toBeInTheDocument();
     });
 });
+
+describe('TableEditor party switch', () => {
+    const getVisualAST = jest.fn();
+    const emailCondition = {attribute: 'user.attributes.email', operator: '==', value: 'a@b.com', value_type: 0, attribute_type: 'text'};
+
+    test('moving a row to the recipient keeps its values and regenerates the expression', async () => {
+        getVisualAST.mockResolvedValue({data: {conditions: [emailCondition]}});
+        const onChange = jest.fn();
+        const onValidate = jest.fn();
+
+        renderWithContext(
+            <TableEditor
+                value='user.attributes.email == "a@b.com"'
+                onChange={onChange}
+                onValidate={onValidate}
+                userAttributes={[cpaEmail]}
+                enableUserManagedAttributes={false}
+                enableRecipientAttributes={true}
+                onParseError={jest.fn()}
+                actions={{getVisualAST}}
+            />,
+        );
+
+        await userEvent.click(await screen.findByTestId('attributeSelectorMenuButton'));
+        await userEvent.click(document.getElementById('attribute-recipient')!);
+        await userEvent.click(await waitFor(() => {
+            const item = document.getElementById(`recipient-attribute-${cpaEmail.id}`);
+            expect(item).toBeInTheDocument();
+            return item!;
+        }));
+
+        await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('context.other_user.attributes.email == "a@b.com"'));
+        expect(onValidate).toHaveBeenLastCalledWith(true);
+    });
+
+    test('picking a literal on a native boolean row that compared against the recipient keeps it unquoted', async () => {
+        getVisualAST.mockResolvedValue({data: {conditions: [
+            {attribute: 'user.verified', operator: '==', value: 'context.other_user.verified', value_type: 1, attribute_type: 'select'},
+        ]}});
+        const onChange = jest.fn();
+
+        renderWithContext(
+            <TableEditor
+                value='user.verified == context.other_user.verified'
+                onChange={onChange}
+                userAttributes={[nativeVerified]}
+                enableUserManagedAttributes={false}
+                enableRecipientAttributes={true}
+                onParseError={jest.fn()}
+                actions={{getVisualAST}}
+            />,
+        );
+
+        await userEvent.click(await screen.findByTestId('valueSelectorMenuButton'));
+        await userEvent.click(await waitFor(() => {
+            const item = document.getElementById('value-option-true');
+            expect(item).toBeInTheDocument();
+            return item!;
+        }));
+
+        await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('user.verified == true'));
+    });
+});

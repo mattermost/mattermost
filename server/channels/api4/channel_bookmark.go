@@ -129,6 +129,11 @@ func createChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		// Bookmarks are conversation content, so changing them is a write.
+		if !requireChannelWriteAccess(c, channel) {
+			return
+		}
+
 	default:
 		c.Err = model.NewAppError("createChannelBookmark", "api.channel.bookmark.create_channel_bookmark.forbidden.app_error", nil, "", http.StatusForbidden)
 		return
@@ -224,6 +229,11 @@ func updateChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		// Bookmarks are conversation content, so changing them is a write.
+		if !requireChannelWriteAccess(c, channel) {
+			return
+		}
+
 	default:
 		c.Err = model.NewAppError("updateChannelBookmark", "api.channel.bookmark.update_channel_bookmark.forbidden.app_error", nil, "", http.StatusForbidden)
 		return
@@ -265,6 +275,11 @@ func updateChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 		updateChannelBookmarkResponse.Deleted,
 	})
 	updateChannelBookmarkResponse.Updated, updateChannelBookmarkResponse.Deleted = strippedResponse[0], strippedResponse[1]
+	// Write doesn't need Read, so a member denied Read gets the bookmark without its content.
+	if !sessionCanReadChannel(c, c.Params.ChannelId) {
+		updateChannelBookmarkResponse.Updated = bookmarkWithoutContent(updateChannelBookmarkResponse.Updated)
+		updateChannelBookmarkResponse.Deleted = bookmarkWithoutContent(updateChannelBookmarkResponse.Deleted)
+	}
 
 	if err := json.NewEncoder(w).Encode(updateChannelBookmarkResponse); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
@@ -342,6 +357,11 @@ func updateChannelBookmarkSortOrder(c *Context, w http.ResponseWriter, r *http.R
 
 		if user.IsGuest() {
 			c.Err = model.NewAppError("updateChannelBookmarkSortOrder", "api.channel.bookmark.update_channel_bookmark_sort_order.direct_or_group_channels_by_guests.forbidden.app_error", nil, "", http.StatusForbidden)
+			return
+		}
+
+		// Bookmarks are conversation content, so changing them is a write.
+		if !requireChannelWriteAccess(c, channel) {
 			return
 		}
 
@@ -445,6 +465,11 @@ func deleteChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		// Bookmarks are conversation content, so changing them is a write.
+		if !requireChannelWriteAccess(c, channel) {
+			return
+		}
+
 	default:
 		c.Err = model.NewAppError("deleteChannelBookmark", "api.channel.bookmark.delete_channel_bookmark.forbidden.app_error", nil, "", http.StatusForbidden)
 		return
@@ -478,6 +503,10 @@ func deleteChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.LogAudit("bookmark=" + bookmark.DisplayName)
 
 	strippedBookmarks := stripBookmarkFileInfoIfDenied(c, c.Params.ChannelId, []*model.ChannelBookmarkWithFileInfo{bookmark})
+	// Write doesn't need Read, so a member denied Read gets the bookmark without its content.
+	if !sessionCanReadChannel(c, c.Params.ChannelId) {
+		strippedBookmarks[0] = bookmarkWithoutContent(strippedBookmarks[0])
+	}
 
 	if err := json.NewEncoder(w).Encode(strippedBookmarks[0]); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
