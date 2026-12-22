@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"slices"
+	"strings"
 )
 
 type PostList struct {
@@ -183,9 +184,13 @@ func (o *PostList) Extend(other *PostList) {
 	o.UniqueOrder()
 }
 
+// SortByCreateAt orders newest first, breaking CreateAt ties by Id, descending.
 func (o *PostList) SortByCreateAt() {
 	slices.SortFunc(o.Order, func(a, b string) int {
-		return cmp.Compare(o.Posts[b].CreateAt, o.Posts[a].CreateAt)
+		return cmp.Or(
+			cmp.Compare(o.Posts[b].CreateAt, o.Posts[a].CreateAt),
+			strings.Compare(b, a),
+		)
 	})
 }
 

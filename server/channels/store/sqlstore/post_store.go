@@ -3269,12 +3269,7 @@ func (s *SqlPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*model.
 
 	// Same order as the query: CreateAt, then Id, both descending, so every request
 	// orders the same rows the same way and no post moves between pages.
-	slices.SortFunc(posts.Order, func(a, b string) int {
-		return cmp.Or(
-			cmp.Compare(posts.Posts[b].CreateAt, posts.Posts[a].CreateAt),
-			strings.Compare(b, a),
-		)
-	})
+	posts.SortByCreateAt()
 	if len(posts.Order) > searchPostsLimit {
 		posts.Truncated = true
 		for _, id := range posts.Order[searchPostsLimit:] {

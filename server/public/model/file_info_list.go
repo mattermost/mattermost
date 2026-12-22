@@ -6,6 +6,7 @@ package model
 import (
 	"cmp"
 	"slices"
+	"strings"
 )
 
 type FileInfoList struct {
@@ -102,9 +103,13 @@ func (o *FileInfoList) Extend(other *FileInfoList) {
 	o.UniqueOrder()
 }
 
+// SortByCreateAt orders newest first, breaking CreateAt ties by Id, descending.
 func (o *FileInfoList) SortByCreateAt() {
 	slices.SortFunc(o.Order, func(a, b string) int {
-		return cmp.Compare(o.FileInfos[b].CreateAt, o.FileInfos[a].CreateAt)
+		return cmp.Or(
+			cmp.Compare(o.FileInfos[b].CreateAt, o.FileInfos[a].CreateAt),
+			strings.Compare(b, a),
+		)
 	})
 }
 

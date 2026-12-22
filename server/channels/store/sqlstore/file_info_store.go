@@ -9,7 +9,6 @@ import (
 	"database/sql"
 	"fmt"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -571,8 +570,6 @@ const searchFilesLimit = 100
 // returns all of them, marked unpaged: unlike the search engines, the database
 // doesn't page, and the app filters the whole list before it cuts the page, so page
 // and perPage are unused.
-//
-//nolint:unparam
 func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchParams, userId, teamId string, page, perPage int) (*model.FileInfoList, error) {
 	if err := model.IsSearchParamsListValid(paramsList); err != nil {
 		return nil, err
@@ -743,15 +740,14 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 			list.Truncated = true
 			items = items[:searchFilesLimit]
 		}
-		// The query orders by CreateAt, then Id, so a search without a user, which can
-		// match a file once per channel member, returns the repeats side by side.
-		items = slices.CompactFunc(items, func(a, b fileInfoWithChannelID) bool { return a.Id == b.Id })
 		for _, item := range items {
 			info := item.ToModel()
 			list.AddFileInfo(info)
 			list.AddOrder(info.Id)
 		}
 	}
+	// A search without a user can match a file once per channel member.
+	list.UniqueOrder()
 	list.MarkUnpaged()
 	list.MakeNonNil()
 	return list, nil

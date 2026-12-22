@@ -1489,6 +1489,12 @@ func (a *App) SearchFilesInTeamForUser(rctx request.CTX, terms string, userId st
 			return nil, false, model.AsAppError(nextErr)
 		}
 
+		// As for posts: an unpaged database fallback doesn't continue this page.
+		if next.IsUnpaged() {
+			fileInfoSearchResults.HasNext = model.NewPointer(false)
+			break
+		}
+
 		fileInfoSearchResults.Extend(next)
 		// HasNext describes the last page fetched; Truncated sticks once any page was.
 		fileInfoSearchResults.HasNext = next.HasNext

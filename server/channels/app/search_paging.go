@@ -25,15 +25,21 @@ func searchPageBounds(total, page, perPage int) (start, end int, hasNext bool) {
 	return start, end, end < total
 }
 
+// pageByOrder cuts page out of order and keeps only the entries of items it names.
+func pageByOrder[T any](order []string, items map[string]T, page, perPage int) (pageOrder []string, pageItems map[string]T, hasNext bool) {
+	start, end, hasNext := searchPageBounds(len(order), page, perPage)
+	pageOrder = order[start:end]
+	pageItems = make(map[string]T, len(pageOrder))
+	for _, id := range pageOrder {
+		pageItems[id] = items[id]
+	}
+	return pageOrder, pageItems, hasNext
+}
+
 // pageFilteredPostSearchResults cuts page out of an unpaged search result that has
 // already been through every filter, and sets HasNext from what remains after it.
 func pageFilteredPostSearchResults(results *model.PostSearchResults, page, perPage int) {
-	start, end, hasNext := searchPageBounds(len(results.Order), page, perPage)
-	order := results.Order[start:end]
-	posts := make(map[string]*model.Post, len(order))
-	for _, id := range order {
-		posts[id] = results.Posts[id]
-	}
+	order, posts, hasNext := pageByOrder(results.Order, results.Posts, page, perPage)
 	for id := range results.BurnOnReadPosts {
 		if _, ok := posts[id]; !ok {
 			delete(results.BurnOnReadPosts, id)
@@ -52,12 +58,7 @@ func pageFilteredPostSearchResults(results *model.PostSearchResults, page, perPa
 
 // pageFilteredFileSearchResults is pageFilteredPostSearchResults for files.
 func pageFilteredFileSearchResults(results *model.FileInfoList, page, perPage int) {
-	start, end, hasNext := searchPageBounds(len(results.Order), page, perPage)
-	order := results.Order[start:end]
-	fileInfos := make(map[string]*model.FileInfo, len(order))
-	for _, id := range order {
-		fileInfos[id] = results.FileInfos[id]
-	}
+	order, fileInfos, hasNext := pageByOrder(results.Order, results.FileInfos, page, perPage)
 	results.Order = order
 	results.FileInfos = fileInfos
 	results.HasNext = model.NewPointer(hasNext)

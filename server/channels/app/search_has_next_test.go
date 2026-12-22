@@ -226,6 +226,18 @@ func TestSearchTopUpReportsHasNextAndTruncated(t *testing.T) {
 				require.Equal(t, []int{0, 1}, got.calls)
 			})
 
+			t.Run("a database fallback during the top-up ends it", func(t *testing.T) {
+				f.script(
+					searchPage{ids: []string{f.allowed1, f.deny}, hasNext: model.NewPointer(true)},
+					searchPage{ids: []string{f.allowed2, f.allowed1}, unpaged: true},
+				)
+				got := search(t)
+				require.Equal(t, []string{f.allowed1}, got.order, "the database's order doesn't continue the engine page")
+				require.Equal(t, []int{0, 1}, got.calls)
+				require.NotNil(t, got.hasNext)
+				require.False(t, *got.hasNext)
+			})
+
 			t.Run("a reported end stops the top-up after a full raw page", func(t *testing.T) {
 				f.script(
 					searchPage{ids: []string{f.allowed1, f.deny}, hasNext: model.NewPointer(false), truncated: true},

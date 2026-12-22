@@ -2735,8 +2735,15 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 			return nil, false, model.AsAppError(nextErr)
 		}
 
-		// Extend calls UniqueOrder, so an overlapping page dedupes and the original
-		// ordering - CreateAt on the database path, relevance on the engine path - holds.
+		// The engine failed and the search layer fell back to the whole database
+		// result, whose order doesn't continue this page: stop here.
+		if next.IsUnpaged() {
+			postSearchResults.HasNext = model.NewPointer(false)
+			break
+		}
+
+		// Extend calls UniqueOrder, so an overlapping engine page dedupes and relevance
+		// order holds.
 		postSearchResults.PostList.Extend(next.PostList)
 		for postID, matches := range next.Matches {
 			if postSearchResults.Matches == nil {
@@ -2772,10 +2779,9 @@ func (a *App) searchPostsForUserPage(rctx request.CTX, finalParamsList []*model.
 	if filterErr := a.filterInaccessiblePosts(postSearchResults.PostList, filterPostOptions{assumeSortedCreatedAt: true}); filterErr != nil {
 		return nil, false, filterErr
 	}
-	if postSearchResults.FirstInaccessiblePostTime > 0 {
+	if postSearchResults.FirstInaccessiblePostTime > 0 && !postSearchResults.IsUnpaged() {
 		// Results run newest first, so once the post history limit cuts into an engine
-		// page, every later page is past it too. An unpaged result sets HasNext when
-		// the page is cut.
+		// page, every later page is past it too.
 		postSearchResults.HasNext = model.NewPointer(false)
 	}
 
