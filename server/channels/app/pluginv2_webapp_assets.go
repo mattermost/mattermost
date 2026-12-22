@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/assets"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 )
@@ -38,14 +39,22 @@ func (s *Server) PluginV2WebappAssetStore() *assets.Store {
 	}
 	st, err := assets.NewStore(db, coreFileStoreAssetBackend{s.FileBackend()})
 	if err != nil {
+		s.Log().Error("The webapp files of remote plugins are not available", mlog.Err(err))
 		return nil
 	}
 	s.pluginV2AssetStore = st
 	return st
 }
 
+// activatePluginV2WebappAssetOnRegister does not fail the registration: the plugin works without its
+// new webapp files, and the next replica to register tries again.
 func (s *Server) activatePluginV2WebappAssetOnRegister(ctx context.Context, pluginID, version string) {
-	if st := s.PluginV2WebappAssetStore(); st != nil && version != "" {
-		_, _ = st.ActivateOnReplicaRegister(ctx, pluginID, version)
+	st := s.PluginV2WebappAssetStore()
+	if st == nil || version == "" {
+		return
+	}
+	if _, err := st.ActivateOnReplicaRegister(ctx, pluginID, version); err != nil {
+		s.Log().Warn("Could not switch to the webapp files of the registered plugin version",
+			mlog.String("plugin_id", pluginID), mlog.String("version", version), mlog.Err(err))
 	}
 }
