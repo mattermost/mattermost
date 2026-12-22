@@ -10,20 +10,19 @@ import (
 	"testing"
 
 	"github.com/lib/pq"
+	"github.com/lib/pq/pqerror"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestPrivilegedGrantLivePG_OwnerRoleOnlyAndAudited(t *testing.T) {
-	adminDB, err := sql.Open("postgres", "postgres://mmuser:mostest_password@127.0.0.1:5432/mattermost_test?sslmode=disable")
-	require.NoError(t, err)
-	defer adminDB.Close()
-	if err := adminDB.Ping(); err != nil {
-		t.Skipf("local Docker PG 16 not reachable: %v", err)
-	}
+	adminDB := openAdminPG(t)
+	t.Cleanup(func() {
+		_, _ = adminDB.ExecContext(context.Background(), `UPDATE mm_provision.settings SET ns_mode = 'fixed', fixed_ns = 'mm', core_role = 'mmuser'`)
+	})
 
 	ctx := context.Background()
-	_, err = adminDB.ExecContext(ctx, ProductionMMProvisionSQL)
+	_, err := adminDB.ExecContext(ctx, ProductionMMProvisionSQL)
 	require.NoError(t, err)
 	_, err = adminDB.ExecContext(ctx, `GRANT mm_provision_callers, mm_provision_privileged_callers TO mmuser`)
 	require.NoError(t, err)
@@ -36,7 +35,7 @@ func TestPrivilegedGrantLivePG_OwnerRoleOnlyAndAudited(t *testing.T) {
 	`)
 	require.NoError(t, err)
 
-	// The only DB tiers are none, own schema and privileged, so no view-grant function is installed.
+	// No view-grant function is installed.
 	var viewFnCount int
 	require.NoError(t, adminDB.QueryRowContext(ctx, `
 		SELECT count(*) FROM pg_proc
@@ -78,7 +77,7 @@ func TestPrivilegedGrantLivePG_OwnerRoleOnlyAndAudited(t *testing.T) {
 	_, err = noPrivDB.ExecContext(ctx, `SELECT mm_provision.plugin_grant_privileged('lh_priv')`)
 	require.Error(t, err)
 	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+	require.Equal(t, pqerror.Code("42501"), pqErr.Code)
 
 	// The privileged grant is rejected in session_user mode even for privileged callers.
 	_, err = adminDB.ExecContext(ctx, `UPDATE mm_provision.settings SET ns_mode = 'session_user'`)
@@ -86,7 +85,7 @@ func TestPrivilegedGrantLivePG_OwnerRoleOnlyAndAudited(t *testing.T) {
 	_, err = adminDB.ExecContext(ctx, `SELECT mm_provision.plugin_grant_privileged('lh_priv')`)
 	require.Error(t, err)
 	require.ErrorAs(t, err, &pqErr)
-	require.Equal(t, pq.ErrorCode("42501"), pqErr.Code)
+	require.Equal(t, pqerror.Code("42501"), pqErr.Code)
 	_, err = adminDB.ExecContext(ctx, `UPDATE mm_provision.settings SET ns_mode = 'fixed', fixed_ns = 'mm', core_role = 'mmuser'`)
 	require.NoError(t, err)
 
