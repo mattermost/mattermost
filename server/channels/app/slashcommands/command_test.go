@@ -19,6 +19,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
@@ -858,5 +859,19 @@ func TestMentionsToPublicChannels(t *testing.T) {
 	for _, data := range fixture {
 		actualMap := th.App.MentionsToPublicChannels(th.Context, data.message, data.inTeam)
 		require.Equal(t, actualMap, data.expectedMap)
+	}
+}
+
+func TestV2PluginCommandRejectsBuiltInCollisions(t *testing.T) {
+	th := setup(t).initBasic(t)
+
+	const pluginID = "com.example.collision"
+	for _, trigger := range []string{"logout", "LOGOUT", "help", "Help", "code", "away", "dnd"} {
+		err := th.App.RegisterPluginCommandWithOwner(pluginID, app.PluginCommandOwnerV2, &model.Command{
+			TeamId:  th.BasicTeam.Id,
+			Trigger: trigger,
+		})
+		require.Error(t, err, "expected built-in trigger %q to be rejected", trigger)
+		require.Contains(t, err.Error(), "collides with a built-in command")
 	}
 }

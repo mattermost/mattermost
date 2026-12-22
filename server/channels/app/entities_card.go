@@ -218,7 +218,7 @@ func (a *App) lookupEntityProvider(rctx request.CTX, remote *entities.Remote, ty
 	if env == nil || remote == nil {
 		return nil
 	}
-	hooks, err := env.HooksForPlugin(remote.Provider.Owner)
+	hooks, err := a.ch.HooksForPlugin(remote.Provider.Owner)
 	if err != nil {
 		return nil
 	}

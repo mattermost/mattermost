@@ -58,6 +58,22 @@ func ScopeTier(scope string) RiskTier {
 	return TierElevated
 }
 
+// messageHooks receive the content of messages.
+var messageHooks = []string{
+	"MessageWillBePosted", "MessageWillBeUpdated", "MessageHasBeenPosted", "MessageHasBeenUpdated", "MessageHasBeenDeleted",
+	"MessagesWillBeConsumed", "MessagesWillBeConsumedWithContext", "ValidateMessage",
+	"ScheduledPostWillBeCreated", "DraftWillBeUpserted", "NotificationWillBePushed", "EmailNotificationWillBeSent",
+	"OnSharedChannelsSyncMsg", "OnSharedChannelsAttachmentSyncMsg",
+}
+
+// HookScope returns the scope a v2 plugin needs before Core calls hook, or "" if it needs none.
+func HookScope(hook string) string {
+	if slices.Contains(messageHooks, hook) {
+		return "posts:read"
+	}
+	return ""
+}
+
 func maxTier(a, b RiskTier) RiskTier {
 	if tierRank(b) > tierRank(a) {
 		return b

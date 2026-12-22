@@ -396,25 +396,19 @@ func (ch *Channels) RunMultiHookWithRPCErr(hookRunnerFunc func(hooks plugin.Hook
 }
 
 func (ch *Channels) HooksForPlugin(id string) (plugin.Hooks, error) {
-	env := ch.GetPluginsEnvironment()
-	if env == nil {
+	rt := ch.GetPluginRuntime()
+	if ch.GetPluginsEnvironment() == nil || rt == nil {
 		return nil, errors.New("plugins are not initialized")
 	}
-
-	hooks, err := env.HooksForPlugin(id)
-	if err != nil {
-		return nil, err
-	}
-
-	return hooks, nil
+	return rt.HooksForPlugin(id)
 }
 
 // HooksForPluginWithRPCErr returns the full *WithRPCErr hook surface for the named plugin.
 // Returns an error if the plugin environment is unavailable, the plugin is not found, or not active.
 func (ch *Channels) HooksForPluginWithRPCErr(id string) (plugin.HooksWithRPCErr, error) {
-	env := ch.GetPluginsEnvironment()
-	if env == nil {
+	rt := ch.GetPluginRuntime()
+	if ch.GetPluginsEnvironment() == nil || rt == nil {
 		return nil, errors.New("plugin environment not available")
 	}
-	return env.HooksForPluginWithRPCErr(id)
+	return rt.HooksForPluginWithRPCErr(id)
 }

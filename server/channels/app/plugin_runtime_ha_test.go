@@ -79,6 +79,7 @@ func startMode4HTTPReplica(t *testing.T, name string, srvReloader *mtls.CertRelo
 // from a dead replica (eps[0]) to a healthy replica (eps[1]) instead of returning 502.
 func TestPluginRuntime_Mode4ProxyFailover(t *testing.T) {
 	th := Setup(t)
+	enablePluginV2Mode3(th)
 	th.InitBasic(t)
 
 	pluginID := "com.example.mode4.failover"
@@ -127,7 +128,7 @@ func TestPluginRuntime_Mode4ProxyFailover(t *testing.T) {
 	require.NoError(t, srvA.Drain(context.Background()))
 
 	// Every request must succeed via failover to replica B.
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, "/ping", nil)
 		require.NoError(t, rt.V2().ServeHTTP(pluginID, &plugin.Context{RequestId: model.NewId()}, rec, req))
@@ -142,6 +143,7 @@ func TestPluginRuntime_Mode4ProxyFailover(t *testing.T) {
 // during a rolling pod update without any registry reload or dropped requests.
 func TestPluginRuntime_Mode4EndpointSliceInformerRollout(t *testing.T) {
 	th := Setup(t)
+	enablePluginV2Mode3(th)
 	th.InitBasic(t)
 
 	pluginID := "com.example.mode4.rollout"
@@ -286,7 +288,7 @@ func TestPluginRuntime_Mode4EndpointSliceInformerRollout(t *testing.T) {
 	require.NoError(t, srvA.Drain(context.Background()))
 
 	// Step 3: all subsequent requests land on replica B with 0 hits to replica A and 0 errors.
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		rec = httptest.NewRecorder()
 		require.NoError(t, rt.V2().ServeHTTP(pluginID, &plugin.Context{RequestId: model.NewId()}, rec, httptest.NewRequest(http.MethodGet, "/ping", nil)))
 		require.Equal(t, http.StatusOK, rec.Code)
@@ -317,7 +319,7 @@ func TestPluginV2_FilterStoreReplicaBroadcastSync(t *testing.T) {
 		lastTopic.Store(topic)
 		cp := append([]byte(nil), payload...)
 		lastPayload.Store(cp)
-		applied, err := filters.HandleReplicaFilterSync(peerStore, topic, payload)
+		applied, err := filters.HandleReplicaFilterSync(peerStore, pluginID, topic, payload)
 		require.NoError(t, err)
 		require.True(t, applied)
 		return nil
@@ -407,6 +409,7 @@ func TestPluginRuntime_V2ParallelSyncHooksAndChainBudget(t *testing.T) {
 	t.Cleanup(func() { _ = txSrv.Drain(context.Background()) })
 	require.NoError(t, rt.V2().AttachExternalUDSPlugin(&model.Manifest{
 		Id: txID, Name: "TX", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native",
+		Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}},
 	}, txSock))
 
 	// 2. Three parallel ValidateMessage validators, each sleeping 120ms.
@@ -416,7 +419,7 @@ func TestPluginRuntime_V2ParallelSyncHooksAndChainBudget(t *testing.T) {
 		valCalls    atomic.Int64
 		rejectNext  atomic.Bool
 	)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		valID := fmt.Sprintf("com.example.v%d.validator", i)
 		idx := i
 		valSrv := sdk.NewServer(nil)
@@ -451,6 +454,7 @@ func TestPluginRuntime_V2ParallelSyncHooksAndChainBudget(t *testing.T) {
 		t.Cleanup(func() { _ = valSrv.Drain(context.Background()) })
 		require.NoError(t, rt.V2().AttachExternalUDSPlugin(&model.Manifest{
 			Id: valID, Name: valID, Version: "1.0.0", ProtocolVersion: 2, Runtime: "native",
+			Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}},
 		}, sock))
 	}
 
@@ -458,7 +462,7 @@ func TestPluginRuntime_V2ParallelSyncHooksAndChainBudget(t *testing.T) {
 	post := &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "hello"}
 	res, _, _, appErr := rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, post)
 	elapsed := time.Since(start)
-	require.Nil(t, appErr)
+	require.NoError(t, appErr)
 	require.Equal(t, "hello [tx]", res.Message)
 	require.Equal(t, int64(3), valCalls.Load(), "all 3 ValidateMessage validators must be dispatched")
 	require.GreaterOrEqual(t, maxInFlight.Load(), int64(2), "validators must execute in parallel")
@@ -469,8 +473,8 @@ func TestPluginRuntime_V2ParallelSyncHooksAndChainBudget(t *testing.T) {
 	_, reason, _, appErr := rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, &model.Post{
 		ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "hello",
 	})
-	require.NotNil(t, appErr)
-	require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+	require.Error(t, appErr)
+	require.Equal(t, http.StatusBadRequest, model.AsAppError(appErr).StatusCode)
 	require.Equal(t, "blocked by validator-1", reason)
 
 	// 3. Verify default chain budget is 12s and single shared budget caps total latency.
@@ -495,6 +499,7 @@ func TestPluginRuntime_V2ParallelSyncHooksAndChainBudget(t *testing.T) {
 	t.Cleanup(func() { _ = slowSrv.Drain(context.Background()) })
 	require.NoError(t, rt.V2().AttachExternalUDSPlugin(&model.Manifest{
 		Id: slowTxID, Name: "SlowTX", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native",
+		Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}},
 	}, slowSock))
 
 	rt.V2().SetSyncChainBudget(160 * time.Millisecond)
@@ -505,7 +510,7 @@ func TestPluginRuntime_V2ParallelSyncHooksAndChainBudget(t *testing.T) {
 		ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "hello",
 	})
 	budgetElapsed := time.Since(budgetStart)
-	require.Nil(t, appErr)
+	require.NoError(t, appErr)
 	require.Equal(t, "hello [tx]", res.Message)
 	require.Less(t, budgetElapsed, 240*time.Millisecond, "shared chain budget must cap total sync dispatch time")
 
@@ -520,7 +525,7 @@ func TestPluginRuntime_V2ParallelSyncHooksAndChainBudget(t *testing.T) {
 	_, _, _, appErr = rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, &model.Post{
 		ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "hello",
 	})
-	require.NotNil(t, appErr)
-	require.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
-	require.Equal(t, "app.plugin.guard_hook_failed.app_error", appErr.Id)
+	require.Error(t, appErr)
+	require.Equal(t, http.StatusServiceUnavailable, model.AsAppError(appErr).StatusCode)
+	require.Equal(t, "app.plugin.guard_hook_failed.app_error", model.AsAppError(appErr).Id)
 }

@@ -332,6 +332,7 @@ func main() {
 	v2Manifest := &model.Manifest{
 		Id:              v2ID,
 		Name:            "Parity V2",
+		Permissions:     &model.ManifestPermissions{APIScopes: []string{"posts:read"}},
 		Version:         "1.0.0",
 		ProtocolVersion: 2,
 		Runtime:         "native",
@@ -389,16 +390,16 @@ func main() {
 
 			require.Equal(t, reason1, reason2)
 			if tc.expectReject {
-				require.NotNil(t, err1)
-				require.NotNil(t, err2)
-				require.Equal(t, err1.StatusCode, err2.StatusCode)
-				require.Equal(t, tc.expectErrID, err1.Id)
-				require.Equal(t, tc.expectErrID, err2.Id)
+				require.Error(t, err1)
+				require.Error(t, err2)
+				require.Equal(t, model.AsAppError(err1).StatusCode, model.AsAppError(err2).StatusCode)
+				require.Equal(t, tc.expectErrID, model.AsAppError(err1).Id)
+				require.Equal(t, tc.expectErrID, model.AsAppError(err2).Id)
 				require.Nil(t, res1)
 				require.Nil(t, res2)
 			} else {
-				require.Nil(t, err1)
-				require.Nil(t, err2)
+				require.NoError(t, err1)
+				require.NoError(t, err2)
 				require.Equal(t, tc.expectMsg, res1.Message)
 				require.Equal(t, tc.expectMsg, res2.Message)
 				if tc.expectProp != "" {
@@ -417,8 +418,8 @@ func main() {
 
 		r1, _, _, e1 := rt.V1().DispatchMessageWillBeUpdated(context.Background(), pctx, mod1, oldPost)
 		r2, _, _, e2 := rt.V2().DispatchMessageWillBeUpdated(context.Background(), pctx, mod2, oldPost)
-		require.Nil(t, e1)
-		require.Nil(t, e2)
+		require.NoError(t, e1)
+		require.NoError(t, e2)
 		require.Equal(t, r1.Message, r2.Message)
 		require.Equal(t, "MODIFY_UPDATE [edited]", r2.Message)
 
@@ -426,10 +427,10 @@ func main() {
 		rej2 := rej1.Clone()
 		_, _, _, re1 := rt.V1().DispatchMessageWillBeUpdated(context.Background(), pctx, rej1, oldPost)
 		_, _, _, re2 := rt.V2().DispatchMessageWillBeUpdated(context.Background(), pctx, rej2, oldPost)
-		require.NotNil(t, re1)
-		require.NotNil(t, re2)
-		require.Equal(t, re1.Id, re2.Id)
-		require.Equal(t, re1.StatusCode, re2.StatusCode)
+		require.Error(t, re1)
+		require.Error(t, re2)
+		require.Equal(t, model.AsAppError(re1).Id, model.AsAppError(re2).Id)
+		require.Equal(t, model.AsAppError(re1).StatusCode, model.AsAppError(re2).StatusCode)
 	})
 
 	// 4. MessageHasBeenPosted parity.
@@ -454,8 +455,8 @@ func main() {
 	}
 	cmdResp1, cmdErr1 := rt.ExecuteCommand(context.Background(), PluginCommandOwnerV1, v1ID, pctx, cmdArgs)
 	cmdResp2, cmdErr2 := rt.ExecuteCommand(context.Background(), PluginCommandOwnerV2, v2ID, pctx, cmdArgs)
-	require.Nil(t, cmdErr1)
-	require.Nil(t, cmdErr2)
+	require.NoError(t, cmdErr1)
+	require.NoError(t, cmdErr2)
 	require.Equal(t, cmdResp1.ResponseType, cmdResp2.ResponseType)
 	require.Equal(t, cmdResp1.Text, cmdResp2.Text)
 	require.Equal(t, cmdResp1.Username, cmdResp2.Username)
@@ -562,7 +563,7 @@ func TestPluginRuntime_V2FilterStoreAndFailPolicies(t *testing.T) {
 	require.NoError(t, srv.Activate(context.Background()))
 	t.Cleanup(func() { _ = srv.Drain(context.Background()) })
 
-	manifest := &model.Manifest{Id: pluginID, Name: "Filtered V2", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native"}
+	manifest := &model.Manifest{Id: pluginID, Name: "Filtered V2", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native", Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}}}
 	require.NoError(t, rt.V2().AttachExternalUDSPlugin(manifest, sock))
 
 	fs := th.Server.PluginV2FilterStore()
@@ -578,14 +579,14 @@ func TestPluginRuntime_V2FilterStoreAndFailPolicies(t *testing.T) {
 	// 1. Non-matching channel short-circuits with ZERO RPCs.
 	postOther := &model.Post{ChannelId: otherChannel, UserId: th.BasicUser.Id, Message: "hi"}
 	res, _, _, appErr := rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, postOther)
-	require.Nil(t, appErr)
+	require.NoError(t, appErr)
 	require.Equal(t, "hi", res.Message)
 	require.Equal(t, int64(0), rpcCalls.Load(), "FilterStore must short-circuit non-matching channels with 0 RPCs")
 
 	// 2. Matching channel invokes the plugin.
 	postGuarded := &model.Post{ChannelId: guardedChannel, UserId: th.BasicUser.Id, Message: "hi"}
 	res, _, _, appErr = rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, postGuarded)
-	require.Nil(t, appErr)
+	require.NoError(t, appErr)
 	require.Equal(t, "hi [guarded]", res.Message)
 	require.Equal(t, int64(1), rpcCalls.Load())
 
@@ -593,14 +594,14 @@ func TestPluginRuntime_V2FilterStoreAndFailPolicies(t *testing.T) {
 	sleepHook.Store(true)
 	rt.V2().SetHookTimeoutOverride(pluginID, 40*time.Millisecond)
 	_, _, _, appErr = rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, postGuarded)
-	require.NotNil(t, appErr)
-	require.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
-	require.Equal(t, "app.plugin.guard_hook_failed.app_error", appErr.Id)
+	require.Error(t, appErr)
+	require.Equal(t, http.StatusServiceUnavailable, model.AsAppError(appErr).StatusCode)
+	require.Equal(t, "app.plugin.guard_hook_failed.app_error", model.AsAppError(appErr).Id)
 
 	// 4. Timeout with FailOpen passes post through without error.
 	fs.DeleteForPlugin(pluginID)
 	res, _, _, appErr = rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, postGuarded)
-	require.Nil(t, appErr)
+	require.NoError(t, appErr)
 	require.Equal(t, "hi", res.Message)
 }
 
@@ -608,8 +609,18 @@ func TestPluginRuntime_V2FilterStoreAndFailPolicies(t *testing.T) {
 // Go binary via V2PluginRuntime Mode 3 (direct exec over 0600 Linux UDS, NO go-plugin)
 // and proves end-to-end outbound UDS Gateway RPCs, inbound hooks, ServeHTTP, commands,
 // statuses, and explicit OnDeactivate on deactivation.
+func enablePluginV2Mode3(th *TestHelper) {
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.PluginSettings.Enable = true
+		*cfg.PluginSettings.EnablePluginV2 = true
+		*cfg.PluginSettings.EnablePluginV2Mode3 = true
+		*cfg.PluginSettings.AllowPrivilegedPlugins = true
+	})
+}
+
 func TestPluginRuntime_Mode3RealChildProcess(t *testing.T) {
 	th := Setup(t)
+	enablePluginV2Mode3(th)
 	th.InitBasic(t)
 
 	pluginDir := t.TempDir()
@@ -690,7 +701,7 @@ func main() {
 		Runtime:         "native",
 		Server:          &model.ManifestServer{Executable: "plugin-v2"},
 		Permissions: &model.ManifestPermissions{
-			APIScopes: []string{"kv:own", "posts:write", "commands:register"},
+			APIScopes: []string{"kv:own", "posts:read", "posts:write", "commands:register"},
 		},
 	}
 	mpPerms := ManifestPermissionsFromModel(manifest)
@@ -755,7 +766,7 @@ func main() {
 		UserId:    th.BasicUser.Id,
 		Message:   "hello",
 	})
-	require.Nil(t, appErr)
+	require.NoError(t, appErr)
 	require.Equal(t, "hello [mode3]", modPost.Message)
 
 	_, _, _, rejErr := rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, &model.Post{
@@ -763,8 +774,8 @@ func main() {
 		UserId:    th.BasicUser.Id,
 		Message:   "block",
 	})
-	require.NotNil(t, rejErr)
-	require.Equal(t, http.StatusBadRequest, rejErr.StatusCode)
+	require.Error(t, rejErr)
+	require.Equal(t, http.StatusBadRequest, model.AsAppError(rejErr).StatusCode)
 
 	// Verify ExecuteCommand via PluginCommandOwnerV2 routing.
 	cmdResp, cmdErr := rt.ExecuteCommand(context.Background(), PluginCommandOwnerV2, pluginID, &plugin.Context{}, &model.CommandArgs{
@@ -773,7 +784,7 @@ func main() {
 		UserId:    th.BasicUser.Id,
 		Command:   "/m3 hi",
 	})
-	require.Nil(t, cmdErr)
+	require.NoError(t, cmdErr)
 	require.Equal(t, "mode3-cmd:/m3 hi", cmdResp.Text)
 
 	// Verify Mode 3 UDS trust hardening:
@@ -863,7 +874,7 @@ func TestPluginRuntime_V2HotPathFilterMatrix(t *testing.T) {
 	require.NoError(t, srv.Activate(context.Background()))
 	t.Cleanup(func() { _ = srv.Drain(context.Background()) })
 
-	manifest := &model.Manifest{Id: pluginID, Name: "Filter Matrix", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native"}
+	manifest := &model.Manifest{Id: pluginID, Name: "Filter Matrix", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native", Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}}}
 	require.NoError(t, rt.V2().AttachExternalUDSPlugin(manifest, sock))
 
 	fs := th.Server.PluginV2FilterStore()
@@ -980,9 +991,9 @@ func TestPluginRuntime_V2HotPathFilterMatrix(t *testing.T) {
 			hasPostedCalls.Store(0)
 
 			_, _, _, appErr := rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, tc.post)
-			require.Nil(t, appErr)
+			require.NoError(t, appErr)
 			_, _, _, appErr = rt.V2().DispatchMessageWillBeUpdated(context.Background(), &plugin.Context{}, tc.post, tc.post)
-			require.Nil(t, appErr)
+			require.NoError(t, appErr)
 			rt.V2().DispatchMessageHasBeenPosted(context.Background(), &plugin.Context{}, tc.post)
 
 			want := int64(0)
@@ -992,6 +1003,44 @@ func TestPluginRuntime_V2HotPathFilterMatrix(t *testing.T) {
 			require.Equal(t, want, willPostCalls.Load(), "MessageWillBePosted RPC count")
 			require.Equal(t, want, willUpdateCalls.Load(), "MessageWillBeUpdated RPC count")
 			require.Equal(t, want, hasPostedCalls.Load(), "MessageHasBeenPosted RPC count")
+		})
+	}
+
+	// Filters the plugin sets at runtime, on the two fields that need the post's channel.
+	private := string(model.ChannelTypePrivate)
+	for name, tc := range map[string]struct {
+		dynamic    registry.StaticFilter
+		wantCalled bool
+	}{
+		"team_id matches":            {registry.StaticFilter{TeamIDs: []string{th.BasicTeam.Id}}, true},
+		"team_id does not match":     {registry.StaticFilter{TeamIDs: []string{model.NewId()}}, false},
+		"channel_type matches":       {registry.StaticFilter{ChannelTypes: []string{string(th.BasicChannel.Type)}}, true},
+		"channel_type doesn't match": {registry.StaticFilter{ChannelTypes: []string{private}}, false},
+	} {
+		t.Run("Dynamic/"+name, func(t *testing.T) {
+			fs.DeleteForPlugin(pluginID)
+			for _, hook := range []string{sdk.HookMessageWillBePosted, sdk.HookMessageWillBeUpdated, sdk.HookMessageHasBeenPosted} {
+				_, err := fs.UpdateHookFilter(context.Background(), pluginID, hook, 0, nil, filters.FailOpen, &tc.dynamic, nil)
+				require.NoError(t, err)
+			}
+			willPostCalls.Store(0)
+			willUpdateCalls.Store(0)
+			hasPostedCalls.Store(0)
+
+			post := &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "hello"}
+			_, _, _, appErr := rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, post)
+			require.NoError(t, appErr)
+			_, _, _, appErr = rt.V2().DispatchMessageWillBeUpdated(context.Background(), &plugin.Context{}, post, post)
+			require.NoError(t, appErr)
+			rt.V2().DispatchMessageHasBeenPosted(context.Background(), &plugin.Context{}, post)
+
+			want := int64(0)
+			if tc.wantCalled {
+				want = 1
+			}
+			require.Equal(t, want, willPostCalls.Load(), "MessageWillBePosted")
+			require.Equal(t, want, willUpdateCalls.Load(), "MessageWillBeUpdated")
+			require.Equal(t, want, hasPostedCalls.Load(), "MessageHasBeenPosted")
 		})
 	}
 
@@ -1028,9 +1077,9 @@ func TestPluginRuntime_V2HotPathFilterMatrix(t *testing.T) {
 			hasPostedCalls.Store(0)
 
 			_, _, _, appErr := rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, tc.post)
-			require.Nil(t, appErr)
+			require.NoError(t, appErr)
 			_, _, _, appErr = rt.V2().DispatchMessageWillBeUpdated(context.Background(), &plugin.Context{}, tc.post, tc.post)
-			require.Nil(t, appErr)
+			require.NoError(t, appErr)
 			rt.V2().DispatchMessageHasBeenPosted(context.Background(), &plugin.Context{}, tc.post)
 
 			want := int64(0)

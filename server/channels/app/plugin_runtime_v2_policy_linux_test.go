@@ -1,0 +1,360 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+//go:build linux
+
+package app
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strconv"
+	"sync"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/plugin/utils"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
+)
+
+// policyPlugin is a Mode 3 plugin that leaves a file named after its process ID on every start.
+type policyPlugin struct {
+	th       *TestHelper
+	bundle   *model.BundleInfo
+	pidDir   string
+	approval contract.ApprovalRecord
+}
+
+func setupPolicyPlugin(t *testing.T, th *TestHelper, perms *model.ManifestPermissions, hooks ...string) *policyPlugin {
+	t.Helper()
+	enablePluginV2Mode3(th)
+
+	pluginDir := t.TempDir()
+	p := &policyPlugin{th: th, pidDir: t.TempDir()}
+	manifest := &model.Manifest{
+		Id:              "com.example.policy",
+		Name:            "Policy",
+		Version:         "1.0.0",
+		ProtocolVersion: 2,
+		Runtime:         "native",
+		Server:          &model.ManifestServer{Executable: "plugin-v2"},
+		Permissions:     perms,
+		Hooks:           hooks,
+	}
+	bundleDir := filepath.Join(pluginDir, manifest.Id)
+	require.NoError(t, os.MkdirAll(bundleDir, 0755))
+	utils.CompileGo(t, `package main
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strconv"
+
+	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
+)
+
+type policy struct{}
+
+func (policy) OnActivate(context.Context) error {
+	return os.WriteFile(filepath.Join(`+strconv.Quote(p.pidDir)+`, strconv.Itoa(os.Getpid())), nil, 0600)
+}
+
+func (policy) MessageWillBePosted(_ context.Context, req *sdk.MessageHookRequest) (*sdk.MessageHookResponse, error) {
+	if req.Message == "block" {
+		return &sdk.MessageHookResponse{RejectReason: "blocked by v2"}, nil
+	}
+	return &sdk.MessageHookResponse{ModifiedMessage: req.Message + " [v2]"}, nil
+}
+
+func main() {
+	if err := sdk.Run(context.Background(), policy{}, sdk.WithDBDSNFile("")); err != nil {
+		os.Exit(1)
+	}
+}
+`, filepath.Join(bundleDir, "plugin-v2"))
+	raw, err := json.Marshal(manifest)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(bundleDir, "plugin.json"), raw, 0600))
+
+	env, err := plugin.NewEnvironment(
+		func(m *model.Manifest) plugin.API { return th.App.NewPluginAPI(th.Context, m) },
+		NewDriverImpl(th.App.Srv()), pluginDir, t.TempDir(), th.App.Log(), nil,
+	)
+	require.NoError(t, err)
+	th.App.ch.SetPluginsEnvironment(env)
+	t.Cleanup(th.App.ch.GetPluginRuntime().Shutdown)
+	th.Server.SetOnPluginV2ApprovalRevoked(th.App.ch.stopDisallowedV2Plugins)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.PluginSettings.PluginStates[manifest.Id] = &model.PluginState{Enable: true}
+	})
+
+	p.bundle = &model.BundleInfo{Path: bundleDir, Manifest: manifest}
+	mp := ManifestPermissionsFromModel(manifest)
+	p.approval = contract.ApprovalRecord{
+		PluginID: manifest.Id, PermissionsSHA256: mp.PermissionsSHA256(), Tier: contract.ClassifyRiskTier(mp),
+		IsolationLevel: mp.IsolationLevel, ApprovedBy: "admin", PrivilegedAcknowledged: true,
+	}
+	return p
+}
+
+func (p *policyPlugin) approve(t *testing.T) {
+	t.Helper()
+	require.NoError(t, p.th.Server.ApprovePluginV2Permissions(p.approval))
+}
+
+func (p *policyPlugin) activate() (bool, error) {
+	_, activated, err := p.th.App.ch.GetPluginRuntime().ActivateBundle(p.bundle)
+	return activated, err
+}
+
+func (p *policyPlugin) starts(t *testing.T) int {
+	t.Helper()
+	entries, err := os.ReadDir(p.pidDir)
+	require.NoError(t, err)
+	return len(entries)
+}
+
+func (p *policyPlugin) running(t *testing.T) int {
+	t.Helper()
+	entries, err := os.ReadDir(p.pidDir)
+	require.NoError(t, err)
+	n := 0
+	for _, e := range entries {
+		pid, err := strconv.Atoi(e.Name())
+		require.NoError(t, err)
+		if !errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) {
+			n++
+		}
+	}
+	return n
+}
+
+func (p *policyPlugin) requireRunning(t *testing.T, want int) {
+	t.Helper()
+	require.Eventually(t, func() bool { return p.running(t) == want }, 10*time.Second, 50*time.Millisecond)
+}
+
+func (p *policyPlugin) status(t *testing.T) *model.PluginStatus {
+	t.Helper()
+	st, appErr := p.th.App.GetPluginStatus(p.bundle.Manifest.Id)
+	require.Nil(t, appErr)
+	return st
+}
+
+func TestV2PluginHasOneProcess(t *testing.T) {
+	th := Setup(t)
+	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"posts:read"}})
+	p.approve(t)
+
+	var wg sync.WaitGroup
+	for range 6 {
+		wg.Go(func() {
+			_, err := p.activate()
+			assert.NoError(t, err)
+		})
+	}
+	wg.Wait()
+	require.Equal(t, 1, p.starts(t))
+	p.requireRunning(t, 1)
+	require.Equal(t, model.PluginStateRunning, p.status(t).State)
+
+	require.NoError(t, th.Server.RevokePluginV2Permissions(p.bundle.Manifest.Id, ""))
+	p.requireRunning(t, 0)
+	require.False(t, th.App.ch.GetPluginRuntime().IsActive(p.bundle.Manifest.Id))
+
+	p.approve(t)
+	for range 6 {
+		wg.Go(func() { _, _ = p.activate() })
+		wg.Go(func() { th.App.ch.GetPluginRuntime().Deactivate(p.bundle.Manifest.Id) })
+	}
+	wg.Wait()
+	th.App.ch.GetPluginRuntime().Deactivate(p.bundle.Manifest.Id)
+	p.requireRunning(t, 0)
+}
+
+func TestV2PluginNeedsApprovalToRun(t *testing.T) {
+	for name, perms := range map[string]*model.ManifestPermissions{
+		"elevated":   {APIScopes: []string{"posts:read"}},
+		"scope only": {APIScopes: []string{"files:read_all_bypass_membership"}},
+		"all_tables": {DatabaseAccess: "all_tables"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			th := Setup(t)
+			p := setupPolicyPlugin(t, th, perms)
+			refused := func(reason string) {
+				t.Helper()
+				_, err := p.activate()
+				require.ErrorContains(t, err, reason)
+				require.Zero(t, p.starts(t))
+				require.Equal(t, model.PluginStateFailedToStart, p.status(t).State)
+				require.Contains(t, p.status(t).Error, reason)
+			}
+
+			refused("missing valid admin approval")
+			if p.approval.Tier == contract.TierPrivileged {
+				p.approval.PrivilegedAcknowledged = false
+				p.approve(t)
+				refused(contract.ReasonPrivilegedNotAcknowledged)
+				p.approval.PrivilegedAcknowledged = true
+			}
+			p.approve(t)
+			activated, err := p.activate()
+			require.NoError(t, err)
+			require.True(t, activated)
+			p.requireRunning(t, 1)
+		})
+	}
+}
+
+func TestV2PluginStopsWhenASettingIsTurnedOff(t *testing.T) {
+	allowPrivileged := func(cfg *model.Config, on bool) { *cfg.PluginSettings.AllowPrivilegedPlugins = on }
+	for name, tc := range map[string]struct {
+		perms  *model.ManifestPermissions
+		set    func(*model.Config, bool)
+		reason string
+		stays  bool
+	}{
+		"AllowPrivilegedPlugins, scope only": {perms: &model.ManifestPermissions{APIScopes: []string{"files:read_all_bypass_membership"}}, set: allowPrivileged, reason: contract.ReasonPrivilegedDisabled},
+		"AllowPrivilegedPlugins, all_tables": {perms: &model.ManifestPermissions{DatabaseAccess: "all_tables"}, set: allowPrivileged, reason: contract.ReasonPrivilegedDisabled},
+		"AllowPrivilegedPlugins, elevated":   {perms: &model.ManifestPermissions{APIScopes: []string{"posts:read"}}, set: allowPrivileged, stays: true},
+		"EnablePluginV2":                     {perms: &model.ManifestPermissions{APIScopes: []string{"posts:read"}}, set: func(cfg *model.Config, on bool) { *cfg.PluginSettings.EnablePluginV2 = on }, reason: errPluginV2Off.Error()},
+		"EnablePluginV2Mode3":                {perms: &model.ManifestPermissions{APIScopes: []string{"posts:read"}}, set: func(cfg *model.Config, on bool) { *cfg.PluginSettings.EnablePluginV2Mode3 = on }, reason: errPluginV2Mode3Off.Error()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			th := Setup(t)
+			p := setupPolicyPlugin(t, th, tc.perms)
+			p.approve(t)
+			th.App.ch.syncPluginsActiveState()
+			p.requireRunning(t, 1)
+
+			th.App.UpdateConfig(func(cfg *model.Config) { tc.set(cfg, false) })
+			th.App.ch.syncPluginsActiveState()
+			if tc.stays {
+				p.requireRunning(t, 1)
+				require.Equal(t, 1, p.starts(t))
+				return
+			}
+			p.requireRunning(t, 0)
+			require.Contains(t, p.status(t).Error, tc.reason)
+
+			th.App.UpdateConfig(func(cfg *model.Config) { tc.set(cfg, true) })
+			th.App.ch.syncPluginsActiveState()
+			p.requireRunning(t, 1)
+		})
+	}
+}
+
+func TestOwnTablesIsRefusedOnTheMattermostServer(t *testing.T) {
+	th := Setup(t)
+	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{DatabaseAccess: "own_tables"})
+	p.approve(t)
+	_, err := p.activate()
+	require.ErrorContains(t, err, "own_tables needs a plugin running in its own pod (Mode 4)")
+	require.Zero(t, p.starts(t))
+}
+
+func TestCreatePostReachesAV2Plugin(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"posts:read", "posts:write"}})
+	p.approve(t)
+	_, err := p.activate()
+	require.NoError(t, err)
+
+	create := func(message string) (*model.Post, *model.AppError) {
+		post, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+			UserId: th.BasicUser.Id, ChannelId: th.BasicChannel.Id, Message: message,
+		}, th.BasicChannel, model.CreatePostFlags{})
+		return post, appErr
+	}
+	post, appErr := create("hello")
+	require.Nil(t, appErr)
+	require.Equal(t, "hello [v2]", post.Message)
+	_, appErr = create("block")
+	require.NotNil(t, appErr)
+}
+
+func TestChannelGuardOnAV2Plugin(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"posts:read", "posts:write"}})
+	p.approve(t)
+	_, err := p.activate()
+	require.NoError(t, err)
+	require.Nil(t, th.App.RegisterChannelGuard(th.Context, th.BasicChannel.Id, p.bundle.Manifest.Id))
+
+	create := func(message string) (*model.Post, *model.AppError) {
+		post, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+			UserId: th.BasicUser.Id, ChannelId: th.BasicChannel.Id, Message: message,
+		}, th.BasicChannel, model.CreatePostFlags{})
+		return post, appErr
+	}
+	post, appErr := create("hello")
+	require.Nil(t, appErr)
+	require.Equal(t, "hello [v2]", post.Message, "the guard must be called exactly once")
+	_, appErr = create("block")
+	require.NotNil(t, appErr)
+
+	require.True(t, th.App.ch.GetPluginRuntime().Deactivate(p.bundle.Manifest.Id))
+	_, appErr = create("hello")
+	require.NotNil(t, appErr, "a guarded channel must refuse posts while its guard is stopped")
+}
+
+func TestV2PluginEnabledEvent(t *testing.T) {
+	cluster := &testlib.FakeClusterInterface{}
+	th := SetupWithClusterMock(t, cluster)
+	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"posts:read"}})
+	p.bundle.Manifest.Webapp = &model.ManifestWebapp{BundlePath: "main.js"}
+	p.approve(t)
+	events := func() int {
+		return len(cluster.SelectMessages(func(m *model.ClusterMessage) bool {
+			return bytes.Contains(m.Data, []byte(model.WebsocketEventPluginEnabled))
+		}))
+	}
+
+	require.NoError(t, th.App.ch.notifyPluginEnabled(p.bundle.Manifest))
+	require.Zero(t, events())
+	_, err := p.activate()
+	require.NoError(t, err)
+	require.NoError(t, th.App.ch.notifyPluginEnabled(p.bundle.Manifest))
+	require.Equal(t, 1, events())
+}
+
+func TestDisableARemoteV2PluginWithoutALocalBundle(t *testing.T) {
+	th := Setup(t)
+	setupPolicyPlugin(t, th, nil)
+	const id = "com.example.remote"
+	reg := registry.NewOperatorRegistry()
+	require.NoError(t, reg.Upsert(registry.PluginEntry{
+		PluginID: id, Placement: registry.PlacementRemote, Runtime: registry.RuntimeNative,
+		ProtocolVersion: 2, Namespace: "mm", ServiceName: "remote",
+	}))
+	th.Server.pluginV2Mu.Lock()
+	th.Server.pluginV2Registry = reg
+	th.Server.pluginV2Mu.Unlock()
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.PluginSettings.PluginStates[id] = &model.PluginState{Enable: true}
+	})
+
+	require.Nil(t, th.App.DisablePlugin(id))
+	require.False(t, th.App.Config().PluginSettings.PluginStates[id].Enable)
+}
+
+func TestDeclaredMessageHookNeedsPostsRead(t *testing.T) {
+	th := Setup(t)
+	p := setupPolicyPlugin(t, th, nil, "MessageHasBeenPosted")
+	p.approve(t)
+	_, err := p.activate()
+	require.ErrorContains(t, err, "the hook MessageHasBeenPosted needs the scope posts:read")
+	require.Zero(t, p.starts(t))
+}

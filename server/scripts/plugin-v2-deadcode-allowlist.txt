@@ -1,6 +1,5 @@
 # Plugin v2 code that scripts/plugin-v2-deadcode.sh accepts as unreachable.
 # One "<file> <function>  # reason" or "package <path>  # reason" per line.
-package platform/services/pluginv2/transport  # the runtime manager (branch 12) imports it
 platform/services/pluginv2/gateway/consent.go MemoryConsentStore.Approve  # consent store for the gateway and runner tests
 platform/services/pluginv2/gateway/consent.go MemoryConsentStore.Check  # consent store for the gateway and runner tests
 platform/services/pluginv2/gateway/consent.go MemoryConsentStore.Revoke  # consent store for the gateway and runner tests
@@ -10,8 +9,13 @@ platform/services/pluginv2/gateway/gateway.go Client.Close  # the plugin runner 
 platform/services/pluginv2/gateway/gateway.go Client.RelayPluginHTTP  # the plugin runner (branch 13) uses the client
 platform/services/pluginv2/gateway/gateway.go NewClient  # the plugin runner (branch 13) uses the client
 platform/services/pluginv2/gateway/gateway.go NewMode3V2GatewayGRPCServer  # gateway without a spawn token, for tests in several packages
-platform/services/pluginv2/gateway/gateway.go NewMode3V2GatewayGRPCServerWithToken  # the runtime manager (branch 12) calls it
 platform/services/pluginv2/gateway/gateway.go normalizeTarget  # the plugin runner (branch 13) uses the client
 platform/services/pluginv2/mtls/mtls.go GenerateInternalCA  # test CA for packages that need mTLS
 platform/services/pluginv2/mtls/mtls.go InternalCA.IssueLeafCert  # test CA for packages that need mTLS
 platform/services/pluginv2/mtls/mtls.go WriteCertDir  # test CA for packages that need mTLS
+platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.Call  # the plugin runner (branch 13) serves the bridge
+platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.enter  # the plugin runner (branch 13) serves the bridge
+platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.Implemented  # the plugin runner (branch 13) serves the bridge
+platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.leave  # the plugin runner (branch 13) serves the bridge
+platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.ServeHTTP  # the plugin runner (branch 13) serves the bridge
+platform/services/pluginv2/transport/bridge.go NewBridgeGRPCService  # the plugin runner (branch 13) serves the bridge

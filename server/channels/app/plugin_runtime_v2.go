@@ -5,6 +5,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -19,7 +20,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
-	"sort"
 	"strings"
 	"sync"
 	"syscall"
@@ -32,7 +32,9 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
+	sdkcontract "github.com/mattermost/mattermost/server/public/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
@@ -147,7 +149,7 @@ func (p *mode4ClientPool) close() {
 
 func (p *mode4ClientPool) call(ctx context.Context, fn func(cli *sdk.UDSClient) error) error {
 	var lastErr error
-	for attempt := 0; attempt < 2; attempt++ {
+	for range 2 {
 		eps, err := p.resolver.NextEndpoints()
 		if err != nil {
 			return err
@@ -179,6 +181,9 @@ func (p *mode4ClientPool) call(ctx context.Context, fn func(cli *sdk.UDSClient) 
 	}
 	return lastErr
 }
+
+// remoteBundlePrefix starts the path of a remote plugin that has no bundle on this node.
+const remoteBundlePrefix = "remote://"
 
 type managedV2Plugin struct {
 	pluginID    string
@@ -214,6 +219,10 @@ type managedV2Plugin struct {
 	mode2HooksErr plugin.HooksWithRPCErr
 	mode2Closer   io.Closer
 
+	// Answers for a channel guard; see HooksForPluginWithRPCErr.
+	unsupportedHooks  plugin.HooksWithRPCErr
+	unsupportedCloser io.Closer
+
 	// Optional hook timeout override (used by tests to exercise fail-open/fail-closed fast).
 	hookTimeoutOverride time.Duration
 }
@@ -228,6 +237,7 @@ type V2PluginRuntime struct {
 	ch  *Channels
 	env *plugin.Environment
 
+	locks           sync.Map // pluginID -> *sync.Mutex; see lockPlugin
 	mu              sync.RWMutex
 	plugins         map[string]*managedV2Plugin
 	runDir          string
@@ -332,7 +342,7 @@ func (r *V2PluginRuntime) Activate(pluginID string) (*model.Manifest, bool, erro
 	mode := ResolvePluginPlacement(manifest, regEntry)
 	if bundle == nil && regEntry != nil {
 		bundle = &model.BundleInfo{
-			Path:     "remote://" + pluginID,
+			Path:     remoteBundlePrefix + pluginID,
 			Manifest: remoteRegistryManifest(pluginID, regEntry),
 		}
 	}
@@ -347,21 +357,23 @@ func (r *V2PluginRuntime) ActivateWithBundle(bundle *model.BundleInfo, mode Plug
 		return nil, false, errors.New("pluginv2 runtime: nil bundle or manifest")
 	}
 	pluginID := bundle.Manifest.Id
+	defer r.lockPlugin(pluginID)()
 
-	r.mu.RLock()
-	existing, ok := r.plugins[pluginID]
-	if ok && existing.state == model.PluginStateRunning && existing.mode == mode {
-		m := existing.manifest
-		r.mu.RUnlock()
-		return m, false, nil
+	if existing, err := r.activePlugin(pluginID); err == nil && existing.mode == mode {
+		return existing.manifest, false, nil
 	}
-	r.mu.RUnlock()
+	// Whatever is left of an earlier run, in another mode or crashed, is stopped first.
+	r.deactivateLocked(pluginID)
 
 	if r.ch != nil && r.ch.srv != nil {
 		if err := r.ch.srv.ensurePluginV2Services(); err != nil {
 			return nil, false, fmt.Errorf("pluginv2 runtime: init gateway services: %w", err)
 		}
-		r.ch.srv.SyncPluginV2GrantFromManifest(bundle.Manifest)
+		r.ch.srv.syncPluginV2Grant(bundle)
+	}
+	if err := r.checkAllowed(bundle.Manifest, mode); err != nil {
+		r.setFailed(bundle, mode, err)
+		return nil, false, fmt.Errorf("pluginv2 runtime: %q: %w", pluginID, err)
 	}
 	if fs := r.filterStore(); fs != nil {
 		fs.ReactivateForPlugin(pluginID)
@@ -382,16 +394,7 @@ func (r *V2PluginRuntime) ActivateWithBundle(bundle *model.BundleInfo, mode Plug
 		return nil, false, fmt.Errorf("pluginv2 runtime: unsupported mode %s for %q", mode, pluginID)
 	}
 	if err != nil {
-		r.mu.Lock()
-		r.plugins[pluginID] = &managedV2Plugin{
-			pluginID:  pluginID,
-			mode:      mode,
-			bundle:    bundle,
-			manifest:  bundle.Manifest,
-			state:     model.PluginStateFailedToStart,
-			lastError: err.Error(),
-		}
-		r.mu.Unlock()
+		r.setFailed(bundle, mode, err)
 		return nil, false, err
 	}
 
@@ -412,6 +415,8 @@ func (r *V2PluginRuntime) AttachExternalUDSPlugin(manifest *model.Manifest, plug
 	if manifest == nil || manifest.Id == "" {
 		return errors.New("pluginv2 runtime: manifest with id is required")
 	}
+	defer r.lockPlugin(manifest.Id)()
+	r.deactivateLocked(manifest.Id)
 	if r.ch != nil && r.ch.srv != nil {
 		if err := r.ch.srv.ensurePluginV2Services(); err != nil {
 			return err
@@ -433,6 +438,7 @@ func (r *V2PluginRuntime) AttachExternalUDSPlugin(manifest *model.Manifest, plug
 	mp.httpProxy = r.buildMode3StreamingProxy(cli)
 	mp.hooks = r.newV2PluginHooks(mp)
 	r.discoverV2Implemented(mp)
+	mp.unsupportedHooks, mp.unsupportedCloser = r.newUnsupportedHooks(mp)
 
 	r.mu.Lock()
 	r.plugins[manifest.Id] = mp
@@ -497,7 +503,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 	if err != nil {
 		return nil, fmt.Errorf("pluginv2 mode3: listen gateway UDS %q: %w", gwSock, err)
 	}
-	if err := os.Chmod(gwSock, 0600); err != nil {
+	if err = os.Chmod(gwSock, 0600); err != nil {
 		_ = rawGwLn.Close()
 		_ = os.Remove(gwSock)
 		return nil, fmt.Errorf("pluginv2 mode3: chmod gateway UDS: %w", err)
@@ -553,13 +559,13 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 	}
 
 	var dsnFile string
-	dbTier := strings.ToLower(strings.TrimSpace(mpPerms.DatabaseTier))
-	if dbTier == "own_tables" || dbTier == "privileged" || dbTier == "dedicated" {
+	// checkAllowed has verified the approval and that AllowPrivilegedPlugins is on.
+	if mpPerms.DatabaseAccess == contract.DatabaseAccessAllTables {
 		dsn := r.mode3SQLDSN()
 		if dsn == "" {
 			_ = authR.Close()
 			abortGateway()
-			return nil, fmt.Errorf("pluginv2 mode3: plugin %q requests database_tier %q but Core SQL DataSource is unavailable", pluginID, dbTier)
+			return nil, fmt.Errorf("pluginv2 mode3: plugin %q requests all_tables but Core SQL DataSource is unavailable", pluginID)
 		}
 		dsnFile = filepath.Join(runDir, fmt.Sprintf("%s-%s.dsn", slug, spawnID))
 		if err := sdk.WriteDSNFile0600(dsnFile, dsn); err != nil {
@@ -568,7 +574,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 			return nil, fmt.Errorf("pluginv2 mode3: write DSN file for %q: %w", pluginID, err)
 		}
 		childEnvVars["MM_PLUGIN_DB_DSN_FILE"] = dsnFile
-		childEnvVars["MM_PLUGIN_DB_TIER"] = dbTier
+		childEnvVars[sdkcontract.EnvDBAccess] = mpPerms.DatabaseAccess
 		childEnvVars["MM_PLUGIN_DB_ISOLATION"] = string(mpPerms.IsolationLevel)
 	}
 
@@ -659,6 +665,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(bundle *model.BundleInfo) (*mana
 	}
 	mp.hooks = r.newV2PluginHooks(mp)
 	r.discoverV2Implemented(mp)
+	mp.unsupportedHooks, mp.unsupportedCloser = r.newUnsupportedHooks(mp)
 	return mp, nil
 }
 
@@ -747,6 +754,7 @@ func (r *V2PluginRuntime) activateMode4RemoteV2(bundle *model.BundleInfo) (*mana
 	mp.hooks = r.newV2PluginHooks(mp)
 
 	r.discoverV2Implemented(mp)
+	mp.unsupportedHooks, mp.unsupportedCloser = r.newUnsupportedHooks(mp)
 	return mp, nil
 }
 
@@ -910,10 +918,20 @@ func (r *V2PluginRuntime) discoverV2Implemented(mp *managedV2Plugin) {
 	}
 	for _, h := range hooks {
 		mp.implemented[h] = true
+		if !r.mayCall(mp, h) {
+			r.log().Warn("A plugin registered a hook without the scope it needs; it will not be called",
+				mlog.String("plugin_id", mp.pluginID), mlog.String("hook", h), mlog.String("scope", contract.HookScope(h)))
+		}
 	}
 }
 
+// Deactivate stops pluginID. It waits for a start of the same plugin that is in progress.
 func (r *V2PluginRuntime) Deactivate(pluginID string) bool {
+	defer r.lockPlugin(pluginID)()
+	return r.deactivateLocked(pluginID)
+}
+
+func (r *V2PluginRuntime) deactivateLocked(pluginID string) bool {
 	r.mu.Lock()
 	mp, ok := r.plugins[pluginID]
 	if !ok {
@@ -922,6 +940,14 @@ func (r *V2PluginRuntime) Deactivate(pluginID string) bool {
 	}
 	wasRunning := mp.state == model.PluginStateRunning
 	mp.state = model.PluginStateNotRunning
+	// Keep only what the status needs, so that nothing is stopped twice.
+	r.plugins[pluginID] = &managedV2Plugin{
+		pluginID: pluginID,
+		mode:     mp.mode,
+		bundle:   mp.bundle,
+		manifest: mp.manifest,
+		state:    model.PluginStateNotRunning,
+	}
 	r.mu.Unlock()
 
 	if r.ch != nil {
@@ -948,6 +974,9 @@ func (r *V2PluginRuntime) Deactivate(pluginID string) bool {
 
 	if mp.mode2Closer != nil {
 		_ = mp.mode2Closer.Close()
+	}
+	if mp.unsupportedCloser != nil {
+		_ = mp.unsupportedCloser.Close()
 	}
 	if mp.bridgeClient != nil {
 		_ = mp.bridgeClient.Close()
@@ -1013,22 +1042,16 @@ func (r *V2PluginRuntime) Active() []*model.BundleInfo {
 			out = append(out, mp.bundle)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool {
-		return out[i].Manifest.Id < out[j].Manifest.Id
-	})
+	slices.SortFunc(out, func(a, b *model.BundleInfo) int { return strings.Compare(a.Manifest.Id, b.Manifest.Id) })
 	return out
 }
 
 func (r *V2PluginRuntime) Shutdown() {
-	r.mu.RLock()
-	ids := make([]string, 0, len(r.plugins))
-	for id := range r.plugins {
-		ids = append(ids, id)
-	}
-	r.mu.RUnlock()
-	for _, id := range ids {
-		r.Deactivate(id)
-	}
+	// Every plugin that was ever started has a lock, even one whose start is still in progress.
+	r.locks.Range(func(id, _ any) bool {
+		r.Deactivate(id.(string))
+		return true
+	})
 	r.mu.Lock()
 	runDir := r.runDir
 	r.runDir = ""
@@ -1058,10 +1081,11 @@ func (r *V2PluginRuntime) Statuses() (model.PluginStatuses, error) {
 			State:       mp.state,
 			Name:        name,
 			Version:     mp.manifest.Version,
-			Description: mp.lastError,
+			Description: mp.manifest.Description,
+			Error:       mp.lastError,
 		})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].PluginId < out[j].PluginId })
+	slices.SortFunc(out, func(a, b *model.PluginStatus) int { return strings.Compare(a.PluginId, b.PluginId) })
 	return out, nil
 }
 
@@ -1185,13 +1209,13 @@ func (r *V2PluginRuntime) ServeInternalPluginRequest(userID string, w http.Respo
 	return r.ServeHTTP(targetPluginID, pctx, w, cloned)
 }
 
-func (r *V2PluginRuntime) ExecuteCommand(ctx context.Context, pluginID string, pctx *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, *model.AppError) {
+func (r *V2PluginRuntime) ExecuteCommand(ctx context.Context, pluginID string, pctx *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, error) {
 	mp, err := r.activePlugin(pluginID)
 	if err != nil {
 		return nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command.error.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	if mp.mode2Hooks != nil {
-		return mp.mode2Hooks.ExecuteCommand(pctx, args)
+		return commandResult(mp.mode2Hooks.ExecuteCommand(pctx, args))
 	}
 
 	policy := hookPolicyFor(sdk.HookExecuteCommand)
@@ -1239,8 +1263,9 @@ func (r *V2PluginRuntime) ExecuteCommand(ctx context.Context, pluginID string, p
 // plugins within one shared 12s chain budget.
 // FilterStore entries short-circuit non-matching plugins (0 RPCs) and escalate
 // FailClosed entries to 503 on error, timeout, or chain budget exhaustion.
-func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx *plugin.Context, post *model.Post) (*model.Post, string, []string, *model.AppError) {
-	list := r.snapshotActiveSorted()
+// Plugins in exclude are skipped; channel guards are called on their own.
+func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx *plugin.Context, post *model.Post, exclude ...string) (*model.Post, string, []string, error) {
+	list := withoutPlugins(r.snapshotActiveSorted(), exclude)
 	if len(list) == 0 {
 		return post, "", nil, nil
 	}
@@ -1259,7 +1284,7 @@ func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx 
 
 	// Phase 1: Sequential transformers in deterministic PluginId order.
 	for _, mp := range list {
-		if !mp.implemented[sdk.HookMessageWillBePosted] {
+		if !r.mayCall(mp, sdk.HookMessageWillBePosted) {
 			continue
 		}
 
@@ -1325,17 +1350,17 @@ func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx 
 	}
 
 	// Phase 2: Parallel ValidateMessage validators sharing the remaining chain budget.
-	reason, delivered, appErr := r.dispatchParallelValidators(chainCtx, pctx, cur, nil, "CreatePost", "createPost", list, delivered)
-	if appErr != nil {
-		return nil, reason, delivered, appErr
+	reason, delivered, err := r.dispatchParallelValidators(chainCtx, pctx, cur, nil, "CreatePost", "createPost", list, delivered)
+	if err != nil {
+		return nil, reason, delivered, err
 	}
 	return cur, "", delivered, nil
 }
 
 // DispatchMessageWillBeUpdated runs Phase 1 sequential transformers (MessageWillBeUpdated)
 // followed by Phase 2 parallel validators (ValidateMessage) within one shared 12s chain budget.
-func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx *plugin.Context, newPost, oldPost *model.Post) (*model.Post, string, []string, *model.AppError) {
-	list := r.snapshotActiveSorted()
+func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx *plugin.Context, newPost, oldPost *model.Post, exclude ...string) (*model.Post, string, []string, error) {
+	list := withoutPlugins(r.snapshotActiveSorted(), exclude)
 	if len(list) == 0 {
 		return newPost, "", nil, nil
 	}
@@ -1348,7 +1373,7 @@ func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx
 	policy := hookPolicyFor(sdk.HookMessageWillBeUpdated)
 
 	for _, mp := range list {
-		if !mp.implemented[sdk.HookMessageWillBeUpdated] {
+		if !r.mayCall(mp, sdk.HookMessageWillBeUpdated) {
 			continue
 		}
 
@@ -1406,9 +1431,9 @@ func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx
 		}
 	}
 
-	reason, delivered, appErr := r.dispatchParallelValidators(chainCtx, pctx, cur, oldPost, "UpdatePost", "UpdatePost", list, delivered)
-	if appErr != nil {
-		return nil, reason, delivered, appErr
+	reason, delivered, err := r.dispatchParallelValidators(chainCtx, pctx, cur, oldPost, "UpdatePost", "UpdatePost", list, delivered)
+	if err != nil {
+		return nil, reason, delivered, err
 	}
 	return cur, "", delivered, nil
 }
@@ -1422,7 +1447,7 @@ type validatorOutcome struct {
 	pluginID  string
 	delivered bool
 	reason    string
-	appErr    *model.AppError
+	err       error
 }
 
 func (r *V2PluginRuntime) dispatchParallelValidators(
@@ -1432,11 +1457,11 @@ func (r *V2PluginRuntime) dispatchParallelValidators(
 	errWhere, rejectWhere string,
 	list []*managedV2Plugin,
 	delivered []string,
-) (string, []string, *model.AppError) {
+) (string, []string, error) {
 	valPolicy := hookPolicyFor(sdk.HookValidateMessage)
 	var targets []validatorTarget
 	for _, mp := range list {
-		if !mp.implemented[sdk.HookValidateMessage] || mp.mode == PluginMode2RemoteRunner {
+		if !r.mayCall(mp, sdk.HookValidateMessage) || mp.mode == PluginMode2RemoteRunner {
 			continue
 		}
 		ok, failPolicy := r.shouldDispatchPostHook(mp.pluginID, sdk.HookValidateMessage, post, valPolicy.FailPolicy)
@@ -1461,7 +1486,7 @@ func (r *V2PluginRuntime) dispatchParallelValidators(
 			out.pluginID = tgt.mp.pluginID
 			if chainCtx.Err() != nil {
 				if tgt.failPolicy == filters.FailClosed {
-					out.appErr = appErrHookFailed(tgt.mp.pluginID, errWhere, chainCtx.Err())
+					out.err = appErrHookFailed(tgt.mp.pluginID, errWhere, chainCtx.Err())
 				}
 				return
 			}
@@ -1485,18 +1510,14 @@ func (r *V2PluginRuntime) dispatchParallelValidators(
 					mlog.Err(err),
 				)
 				if tgt.failPolicy == filters.FailClosed {
-					out.appErr = appErrHookFailed(tgt.mp.pluginID, errWhere, err)
+					out.err = appErrHookFailed(tgt.mp.pluginID, errWhere, err)
 					valCancel()
 				}
 				return
 			}
-			if wireResp != nil && (!wireResp.Allow || wireResp.RejectReason != "") {
-				reason := wireResp.RejectReason
-				if reason == "" {
-					reason = "rejected by plugin"
-				}
+			if reason := validationRejectReason(wireResp); reason != "" {
 				out.reason = reason
-				out.appErr = buildRejectAppError(rejectWhere, reason)
+				out.err = buildRejectAppError(rejectWhere, reason)
 				valCancel()
 			}
 		}(target, &outcomes[i])
@@ -1504,14 +1525,14 @@ func (r *V2PluginRuntime) dispatchParallelValidators(
 	wg.Wait()
 
 	var firstReason string
-	var firstErr *model.AppError
+	var firstErr error
 	for _, out := range outcomes {
 		if out.delivered && !slices.Contains(delivered, out.pluginID) {
 			delivered = append(delivered, out.pluginID)
 		}
-		if firstErr == nil && out.appErr != nil {
+		if firstErr == nil && out.err != nil {
 			firstReason = out.reason
-			firstErr = out.appErr
+			firstErr = out.err
 		}
 	}
 	return firstReason, delivered, firstErr
@@ -1532,7 +1553,7 @@ func (r *V2PluginRuntime) DispatchMessageHasBeenPosted(ctx context.Context, pctx
 	policy := hookPolicyFor(sdk.HookMessageHasBeenPosted)
 	var delivered []string
 	for _, mp := range list {
-		if !mp.implemented[sdk.HookMessageHasBeenPosted] {
+		if !r.mayCall(mp, sdk.HookMessageHasBeenPosted) {
 			continue
 		}
 		if ok, _ := r.shouldDispatchPostHook(mp.pluginID, sdk.HookMessageHasBeenPosted, post, policy.FailPolicy); !ok {
@@ -1638,7 +1659,7 @@ func (r *V2PluginRuntime) buildMode4StreamingProxy(pool *mode4ClientPool) http.H
 		}
 
 		var lastErr error
-		for attempt := 0; attempt < 2; attempt++ {
+		for attempt := range 2 {
 			eps, err := pool.resolver.NextEndpoints()
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusBadGateway)
@@ -1714,7 +1735,7 @@ func (r *V2PluginRuntime) snapshotActiveSorted() []*managedV2Plugin {
 		}
 	}
 	r.mu.RUnlock()
-	sort.Slice(out, func(i, j int) bool { return out[i].pluginID < out[j].pluginID })
+	slices.SortFunc(out, func(a, b *managedV2Plugin) int { return strings.Compare(a.pluginID, b.pluginID) })
 	return out
 }
 
@@ -1774,14 +1795,11 @@ func (r *V2PluginRuntime) shouldDispatchPostHook(pluginID, hookName string, post
 		return true, failPolicy
 	}
 
-	needChannel := false
+	needChannel := fsEntry != nil && fsEntry.NeedsChannel()
 	if hasRegFilter {
 		if sf, ok := regEntry.StaticFilters[hookName]; ok && (len(sf.TeamIDs) > 0 || len(sf.ChannelTypes) > 0) {
 			needChannel = true
 		}
-	}
-	if fsEntry != nil && (len(fsEntry.Static.TeamIDs) > 0 || len(fsEntry.Static.ChannelTypes) > 0) {
-		needChannel = true
 	}
 
 	var ch *model.Channel
@@ -1905,7 +1923,7 @@ func applyV2MessageHookResponse(orig *model.Post, resp *sdk.MessageHookResponse)
 	return cloned, ""
 }
 
-func buildRejectAppError(where, reason string) *model.AppError {
+func buildRejectAppError(where, reason string) error {
 	id := "Post rejected by plugin. " + reason
 	if reason == plugin.DismissPostError {
 		id = plugin.DismissPostError
@@ -1956,7 +1974,7 @@ func (h *v2PluginHooks) Implemented() ([]string, error) {
 			out = append(out, name)
 		}
 	}
-	sort.Strings(out)
+	slices.Sort(out)
 	return out, nil
 }
 
@@ -1979,11 +1997,12 @@ func (h *v2PluginHooks) ServeHTTP(c *plugin.Context, w http.ResponseWriter, r *h
 }
 
 func (h *v2PluginHooks) ExecuteCommand(c *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, *model.AppError) {
-	return h.rt.ExecuteCommand(context.Background(), h.mp.pluginID, c, args)
+	resp, err := h.rt.ExecuteCommand(context.Background(), h.mp.pluginID, c, args)
+	return resp, model.AsAppError(err)
 }
 
 func (h *v2PluginHooks) MessageWillBePosted(c *plugin.Context, post *model.Post) (*model.Post, string) {
-	if !h.mp.implemented[sdk.HookMessageWillBePosted] {
+	if !h.rt.mayCall(h.mp, sdk.HookMessageWillBePosted) {
 		return post, ""
 	}
 	if h.mp.mode2Hooks != nil {
@@ -2002,7 +2021,7 @@ func (h *v2PluginHooks) MessageWillBePosted(c *plugin.Context, post *model.Post)
 }
 
 func (h *v2PluginHooks) MessageWillBeUpdated(c *plugin.Context, newPost, oldPost *model.Post) (*model.Post, string) {
-	if !h.mp.implemented[sdk.HookMessageWillBeUpdated] {
+	if !h.rt.mayCall(h.mp, sdk.HookMessageWillBeUpdated) {
 		return newPost, ""
 	}
 	if h.mp.mode2Hooks != nil {
@@ -2021,7 +2040,7 @@ func (h *v2PluginHooks) MessageWillBeUpdated(c *plugin.Context, newPost, oldPost
 }
 
 func (h *v2PluginHooks) MessageHasBeenPosted(c *plugin.Context, post *model.Post) {
-	if !h.mp.implemented[sdk.HookMessageHasBeenPosted] {
+	if !h.rt.mayCall(h.mp, sdk.HookMessageHasBeenPosted) {
 		return
 	}
 	if h.mp.mode2Hooks != nil {
@@ -2034,4 +2053,103 @@ func (h *v2PluginHooks) MessageHasBeenPosted(c *plugin.Context, post *model.Post
 	_ = h.rt.withV2Client(ctx, h.mp, func(cli *sdk.UDSClient) error {
 		return cli.MessageHasBeenPosted(ctx, &wireReq)
 	})
+}
+
+// HooksForPluginWithRPCErr returns the hooks used where a plugin that cannot answer must block the
+// operation, such as a channel guard.
+func (r *V2PluginRuntime) HooksForPluginWithRPCErr(pluginID string) (plugin.HooksWithRPCErr, error) {
+	mp, err := r.activePlugin(pluginID)
+	if err != nil {
+		return nil, err
+	}
+	if mp.mode2HooksErr != nil {
+		return mp.mode2HooksErr, nil
+	}
+	return &v2HooksWithRPCErr{HooksWithRPCErr: mp.unsupportedHooks, rt: r, mp: mp}, nil
+}
+
+// newUnsupportedHooks returns hooks that fail for every hook the plugin declares and have no
+// opinion for the rest, so a guard on a hook that v2 cannot call yet blocks.
+func (r *V2PluginRuntime) newUnsupportedHooks(mp *managedV2Plugin) (plugin.HooksWithRPCErr, io.Closer) {
+	declared := make([]string, 0, len(mp.implemented))
+	for name, ok := range mp.implemented {
+		if ok {
+			declared = append(declared, name)
+		}
+	}
+	_, hooks, closer := plugin.NewRPCClientHooks(func(_ context.Context, method string, _ []byte) ([]byte, error) {
+		return nil, fmt.Errorf("pluginv2 runtime: %s cannot be called on plugin %q", method, mp.pluginID)
+	}, r.serverLogger(), declared)
+	return hooks, closer
+}
+
+type v2HooksWithRPCErr struct {
+	plugin.HooksWithRPCErr
+	rt *V2PluginRuntime
+	mp *managedV2Plugin
+}
+
+func (h *v2HooksWithRPCErr) MessageWillBePostedWithRPCErr(c *plugin.Context, post *model.Post) (*model.Post, string, error) {
+	return h.guardMessage(sdk.HookMessageWillBePosted, c, post, nil)
+}
+
+func (h *v2HooksWithRPCErr) MessageWillBeUpdatedWithRPCErr(c *plugin.Context, newPost, oldPost *model.Post) (*model.Post, string, error) {
+	return h.guardMessage(sdk.HookMessageWillBeUpdated, c, newPost, oldPost)
+}
+
+// guardMessage calls the plugin's transformer and then its validator, and returns the post if the
+// plugin has either.
+func (h *v2HooksWithRPCErr) guardMessage(hookName string, c *plugin.Context, post, oldPost *model.Post) (*model.Post, string, error) {
+	var replacement *model.Post
+	token := h.rt.mintActorTokenForPost(h.mp.pluginID, post, c)
+
+	if h.mp.implemented[hookName] {
+		if !h.rt.mayCall(h.mp, hookName) {
+			return nil, "", fmt.Errorf("plugin %q needs the scope %s for %s", h.mp.pluginID, contract.HookScope(hookName), hookName)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), h.rt.effectiveTimeout(h.mp, hookPolicyFor(hookName).Timeout))
+		defer cancel()
+		req := buildMessageHookRequest(post, oldPost, c, token)
+		resp, err := callV2(ctx, h.rt, h.mp, func(cli *sdk.UDSClient) (*sdk.MessageHookResponse, error) {
+			if hookName == sdk.HookMessageWillBeUpdated {
+				return cli.MessageWillBeUpdated(ctx, &req)
+			}
+			return cli.MessageWillBePosted(ctx, &req)
+		})
+		if err != nil {
+			return nil, "", err
+		}
+		var reason string
+		if replacement, reason = applyV2MessageHookResponse(post, resp); reason != "" {
+			return nil, reason, nil
+		}
+		post = replacement
+	}
+
+	if h.mp.implemented[sdk.HookValidateMessage] {
+		if !h.rt.mayCall(h.mp, sdk.HookValidateMessage) {
+			return nil, "", fmt.Errorf("plugin %q needs the scope %s for %s", h.mp.pluginID, contract.HookScope(sdk.HookValidateMessage), sdk.HookValidateMessage)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), h.rt.effectiveTimeout(h.mp, hookPolicyFor(sdk.HookValidateMessage).Timeout))
+		defer cancel()
+		req := buildMessageHookRequest(post, oldPost, c, token)
+		resp, err := callV2(ctx, h.rt, h.mp, func(cli *sdk.UDSClient) (*sdk.ValidationResponse, error) {
+			return cli.ValidateMessage(ctx, &req)
+		})
+		if err != nil {
+			return nil, "", err
+		}
+		if reason := validationRejectReason(resp); reason != "" {
+			return nil, reason, nil
+		}
+		replacement = post
+	}
+	return replacement, "", nil
+}
+
+func validationRejectReason(resp *sdk.ValidationResponse) string {
+	if resp == nil || (resp.Allow && resp.RejectReason == "") {
+		return ""
+	}
+	return cmp.Or(resp.RejectReason, "rejected by plugin")
 }

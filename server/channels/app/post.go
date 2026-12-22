@@ -5,6 +5,7 @@ package app
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -527,6 +528,12 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 				}
 				return true
 			}, plugin.MessageHasBeenPostedID)
+			if rt := a.ch.GetPluginRuntime(); rt != nil {
+				delivered := rt.V2().DispatchMessageHasBeenPosted(context.WithoutCancel(rctx.Context()), pluginContext, pluginPost)
+				if trackPluginDelivery {
+					pluginIDs = append(pluginIDs, delivered...)
+				}
+			}
 
 			a.RecordPostDeliveryToPlugins(rctx, pluginIDs, pluginPost)
 		})

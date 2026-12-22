@@ -102,6 +102,8 @@ func (ch *Channels) syncPluginsActiveState() {
 	config := ch.cfgSvc.Config().PluginSettings
 
 	if *config.Enable {
+		ch.stopDisallowedV2Plugins("")
+
 		availablePlugins, err := pluginsEnvironment.Available()
 		if err != nil {
 			ch.srv.Log().Error("Unable to get available plugins", mlog.Err(err))
@@ -588,6 +590,12 @@ func (ch *Channels) disablePlugin(id string) error {
 	}
 
 	if manifest == nil {
+		if entry := ch.pluginV2RegistryEntry(id); entry != nil && entry.Placement == registry.PlacementRemote {
+			manifest = remoteRegistryManifest(id, entry)
+		}
+	}
+
+	if manifest == nil {
 		return model.NewAppError("DisablePlugin", "app.plugin.not_installed.app_error", nil, "", http.StatusNotFound)
 	}
 
@@ -921,7 +929,8 @@ func (ch *Channels) notifyPluginEnabled(manifest *model.Manifest) error {
 	if pluginsEnvironment == nil {
 		return errors.New("pluginsEnvironment is nil")
 	}
-	if !manifest.HasClient() || !pluginsEnvironment.IsActive(manifest.Id) {
+	rt := ch.GetPluginRuntime()
+	if !manifest.HasClient() || (!pluginsEnvironment.IsActive(manifest.Id) && (rt == nil || !rt.IsActive(manifest.Id))) {
 		return nil
 	}
 
