@@ -41,7 +41,7 @@ type PluginEntry struct {
 	Privileged          bool                    `yaml:"privileged,omitempty" json:"privileged,omitempty"`
 	PrivilegedApproved  bool                    `yaml:"privileged_approved,omitempty" json:"privileged_approved,omitempty"`
 	ManagedBy           string                  `yaml:"managed_by,omitempty" json:"managed_by,omitempty"` // "gitops" | "console"
-	DatabaseTier        string                  `yaml:"database_tier,omitempty" json:"database_tier,omitempty"`
+	DatabaseAccess      string                  `yaml:"database_access,omitempty" json:"database_access,omitempty"`
 	PermissionsSHA256   string                  `yaml:"permissions_sha256,omitempty" json:"permissions_sha256,omitempty"`
 
 	// Plugin v2 Gateway grant declarations (populated from registry.yaml / MattermostPlugin CR).
@@ -200,7 +200,7 @@ func (r *StaticYAMLRegistry) Reload() error {
 		return fmt.Errorf("read registry yaml %q: %w", r.path, err)
 	}
 	var doc staticYAMLFile
-	if err := yaml.Unmarshal(data, &doc); err != nil {
+	if err = yaml.Unmarshal(data, &doc); err != nil {
 		return fmt.Errorf("parse registry yaml %q: %w", r.path, err)
 	}
 	if doc.SchemaVersion != 0 && doc.SchemaVersion != CurrentSchemaVersion {
@@ -293,12 +293,12 @@ func (r *OperatorRegistry) Upsert(entry PluginEntry) error {
 
 // UpsertFromConsoleInstall applies a Console-driven plugin install to OperatorRegistry.
 // For privileged plugins, it sets privilegedApproved: true ONLY after the admin has
-// explicitly acknowledged the privileged warning and passed the Critical consent gate.
+// explicitly acknowledged the privileged warning and passed the Privileged tier consent gate.
 // GitOps-managed CRs always take precedence over Console mutations.
-func (r *OperatorRegistry) UpsertFromConsoleInstall(entry PluginEntry, criticalConsentAllowed, privilegedAcknowledged bool) error {
+func (r *OperatorRegistry) UpsertFromConsoleInstall(entry PluginEntry, consentAllowed, privilegedAcknowledged bool) error {
 	entry.ManagedBy = "console"
 	if entry.Privileged {
-		if !criticalConsentAllowed || !privilegedAcknowledged {
+		if !consentAllowed || !privilegedAcknowledged {
 			return ErrPrivilegedNotApproved
 		}
 		entry.PrivilegedApproved = true

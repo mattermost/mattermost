@@ -25,7 +25,7 @@ func TestOperatorRegistry_PrivilegedCRGateAndGitOpsPrecedence(t *testing.T) {
 	_, ok := reg.Get("com.mattermost.legal-hold")
 	assert.False(t, ok)
 
-	// 2. Console install path refuses unless BOTH Critical consent AND admin acknowledgement succeeded.
+	// 2. Console install path refuses unless BOTH Privileged tier consent AND admin acknowledgement succeeded.
 	err = reg.UpsertFromConsoleInstall(PluginEntry{
 		PluginID:   "com.mattermost.legal-hold",
 		Placement:  PlacementRemote,
