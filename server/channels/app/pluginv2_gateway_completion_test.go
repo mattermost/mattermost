@@ -41,7 +41,7 @@ func TestExecuteCommand_RequestContextAndTriggerIDReachPlugin(t *testing.T) {
 	rt := NewV2PluginRuntime(nil, nil)
 	defer rt.Shutdown()
 
-	manifest := &model.Manifest{Id: "com.example.cmdctx", Name: "Cmd Ctx", Version: "1.0.0"}
+	manifest := &model.Manifest{Id: "com.example.cmdctx", Name: "Cmd Ctx", Version: "1.0.0", Hooks: []string{"ExecuteCommand"}}
 	require.NoError(t, rt.AttachExternalUDSPlugin(manifest, sock))
 
 	resp, appErr := rt.ExecuteCommand(ctx, manifest.Id, &plugin.Context{
