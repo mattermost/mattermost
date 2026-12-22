@@ -2043,7 +2043,12 @@ func (a *App) AssignAccessControlPolicyToTeams(rctx request.CTX, parentID string
 			// auto-add is owned per resource once it exists.
 			child.SetAutoAddMode(policy.AutoAddMode())
 		}
+		// Inherit validates the child at this version, and v0.3 rejects
+		// permission rules, so a team that has them stays at v0.4.
 		child.Version = model.AccessControlPolicyVersionV0_3
+		if child.HasPermissionRuleAction() {
+			child.Version = model.AccessControlPolicyVersionV0_4
+		}
 
 		appErr := child.Inherit(policy)
 		if appErr != nil {
