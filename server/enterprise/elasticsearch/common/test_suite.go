@@ -181,6 +181,46 @@ func (c *CommonTestSuite) TestSearchPosts() {
 	c.Len(matches, 0)
 }
 
+func (c *CommonTestSuite) TestSearchPostsHighlightsHashtagsAndURLs() {
+	hashtag := "#tag" + model.NewId()
+	host := "host" + model.NewId()
+	post := createPost(c.TH.BasicUser.Id, c.TH.BasicChannel.Id, "deploy notes "+hashtag+" see https://"+host+".example.com/guide")
+	post.Hashtags = hashtag
+	c.Nil(c.ESImpl.IndexPost(post, c.TH.BasicTeam.Id, string(c.TH.BasicChannel.Type)))
+	c.NoError(c.RefreshIndexFn())
+
+	testCases := []struct {
+		Name            string
+		Params          *model.SearchParams
+		ExpectedMatches []string
+	}{
+		{
+			Name:            "hashtag search",
+			Params:          &model.SearchParams{Terms: hashtag, IsHashtag: true},
+			ExpectedMatches: []string{hashtag},
+		},
+		{
+			Name:            "term matching only inside a URL",
+			Params:          &model.SearchParams{Terms: host},
+			ExpectedMatches: []string{host},
+		},
+		{
+			Name:            "plain term matching a hashtag",
+			Params:          &model.SearchParams{Terms: hashtag[1:]},
+			ExpectedMatches: []string{hashtag[1:], hashtag},
+		},
+	}
+
+	for _, tc := range testCases {
+		c.Run(tc.Name, func() {
+			ids, matches, err := c.ESImpl.SearchPosts(model.ChannelList{c.TH.BasicChannel}, []*model.SearchParams{tc.Params}, 0, 20)
+			c.Nil(err)
+			c.Equal([]string{post.Id}, ids)
+			CheckMatchesEqual(c.T(), map[string][]string{post.Id: tc.ExpectedMatches}, matches)
+		})
+	}
+}
+
 func (c *CommonTestSuite) TestSearchPostsURLsInIndexWithCaseSensitiveAnalyzer() {
 	post := createPost(c.TH.BasicUser.Id, c.TH.BasicChannel.Id, "see https://Docs.Example.org/Guides for details")
 
