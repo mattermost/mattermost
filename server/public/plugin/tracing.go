@@ -43,7 +43,7 @@ func ExtractTraceContext(ctx context.Context, pc *Context) context.Context {
 
 func startHookSpan(c *Context, pluginID, hookName string) trace.Span {
 	parentCtx := ExtractTraceContext(context.Background(), c)
-	_, span := otel.GetTracerProvider().Tracer(pluginTracerName).Start(
+	_, span := otel.GetTracerProvider().Tracer(pluginTracerName).Start( //nolint:spancheck // endHookSpan ends it
 		parentCtx,
 		"plugin.hook."+hookName,
 		trace.WithAttributes(
@@ -51,7 +51,7 @@ func startHookSpan(c *Context, pluginID, hookName string) trace.Span {
 			attribute.String("plugin.hook", hookName),
 		),
 	)
-	return span
+	return span //nolint:spancheck // endHookSpan ends it
 }
 
 func endHookSpan(span trace.Span, success bool) {

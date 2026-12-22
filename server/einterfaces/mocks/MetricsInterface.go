@@ -263,6 +263,11 @@ func (_m *MetricsInterface) IncrementPluginEventTimeout(subscriber string, event
 	_m.Called(subscriber, event)
 }
 
+// IncrementPluginHookTimeoutCounter provides a mock function with given fields: pluginID, hookName
+func (_m *MetricsInterface) IncrementPluginHookTimeoutCounter(pluginID string, hookName string) {
+	_m.Called(pluginID, hookName)
+}
+
 // IncrementPostBroadcast provides a mock function with no fields
 func (_m *MetricsInterface) IncrementPostBroadcast() {
 	_m.Called()
@@ -606,11 +611,6 @@ func (_m *MetricsInterface) ObservePluginEventQueueWait(subscriber string, elaps
 // ObservePluginHookDuration provides a mock function with given fields: pluginID, hookName, success, elapsed
 func (_m *MetricsInterface) ObservePluginHookDuration(pluginID string, hookName string, success bool, elapsed float64) {
 	_m.Called(pluginID, hookName, success, elapsed)
-}
-
-// IncrementPluginHookTimeoutCounter provides a mock function with given fields: pluginID, hookName
-func (_m *MetricsInterface) IncrementPluginHookTimeoutCounter(pluginID string, hookName string) {
-	_m.Called(pluginID, hookName)
 }
 
 // ObservePluginMultiHookDuration provides a mock function with given fields: elapsed

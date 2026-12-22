@@ -62,13 +62,14 @@ func Init(cfg model.TracingSettings, opts ...sdktrace.TracerProviderOption) (fun
 
 // StartHTTPSpan extracts any incoming W3C traceparent/tracestate from r.Header
 // and starts a server span carrying only safe request metadata (no content, tokens, or PII).
+// The returned context outlives the request, because handlers start background work with it.
 func StartHTTPSpan(r *http.Request, handlerName, requestID string) (context.Context, trace.Span) {
-	parentCtx := otel.GetTextMapPropagator().Extract(r.Context(), propagation.HeaderCarrier(r.Header))
+	parentCtx := otel.GetTextMapPropagator().Extract(context.Background(), propagation.HeaderCarrier(r.Header))
 	spanName := handlerName
 	if spanName == "" {
 		spanName = r.Method
 	}
-	return otel.GetTracerProvider().Tracer(httpTracerName).Start(
+	return otel.GetTracerProvider().Tracer(httpTracerName).Start( //nolint:spancheck // FinishHTTPSpan ends it
 		parentCtx,
 		"http."+spanName,
 		trace.WithSpanKind(trace.SpanKindServer),
@@ -92,7 +93,7 @@ func FinishHTTPSpan(span trace.Span, statusCode int) {
 
 // StartJobSpan starts a span for a background job execution.
 func StartJobSpan(ctx context.Context, job *model.Job) (context.Context, trace.Span) {
-	return otel.GetTracerProvider().Tracer(jobTracerName).Start(
+	return otel.GetTracerProvider().Tracer(jobTracerName).Start( //nolint:spancheck // the job worker ends it
 		ctx,
 		"job."+job.Type,
 		trace.WithAttributes(

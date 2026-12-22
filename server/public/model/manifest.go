@@ -248,8 +248,10 @@ type ManifestPermissions struct {
 	AllowedFilestorePrefixes []string `json:"allowed_filestore_prefixes,omitempty" yaml:"allowed_filestore_prefixes,omitempty"`
 	DeclaredCommandTriggers  []string `json:"declared_command_triggers,omitempty" yaml:"declared_command_triggers,omitempty"`
 	QPSLimit                 int      `json:"qps_limit,omitempty" yaml:"qps_limit,omitempty"`
-	DatabaseTier             string   `json:"database_tier,omitempty" yaml:"database_tier,omitempty"`
-	Privileged               bool     `json:"privileged,omitempty" yaml:"privileged,omitempty"`
+	// DatabaseAccess is "own_tables" (the plugin's own schema) or "all_tables" (its own schema
+	// and Mattermost's tables). Empty means no direct database access.
+	DatabaseAccess string `json:"database_access,omitempty" yaml:"database_access,omitempty"`
+	Privileged     bool   `json:"privileged,omitempty" yaml:"privileged,omitempty"`
 }
 
 // IsV2 reports whether the manifest declares a native Plugin v2 plugin.
@@ -437,11 +439,11 @@ func (m *Manifest) IsValid() error {
 		}
 	}
 
-	if m.Permissions != nil && m.Permissions.DatabaseTier != "" {
-		switch m.Permissions.DatabaseTier {
-		case "none", "durable_kv", "own_tables", "privileged":
+	if m.Permissions != nil {
+		switch m.Permissions.DatabaseAccess {
+		case "", "own_tables", "all_tables":
 		default:
-			return fmt.Errorf("invalid database_tier %q", m.Permissions.DatabaseTier)
+			return fmt.Errorf("invalid database_access %q", m.Permissions.DatabaseAccess)
 		}
 	}
 

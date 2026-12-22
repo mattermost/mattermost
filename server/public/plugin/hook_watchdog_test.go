@@ -228,25 +228,25 @@ func TestPluginV2SettingsAndFlagDefaults(t *testing.T) {
 	require.Equal(t, 16, model.PluginV2MinimumPostgresMajorVersion)
 }
 
-func TestManifestDatabaseTierValidation(t *testing.T) {
-	for _, tier := range []string{"", "none", "durable_kv", "own_tables", "privileged"} {
+func TestManifestDatabaseAccessValidation(t *testing.T) {
+	for _, access := range []string{"", "own_tables", "all_tables"} {
 		m := &model.Manifest{
 			Id:   "com.example.valid",
 			Name: "Valid Plugin",
 			Permissions: &model.ManifestPermissions{
-				DatabaseTier: tier,
+				DatabaseAccess: access,
 			},
 		}
-		require.NoError(t, m.IsValid(), "expected tier %q to be valid", tier)
+		require.NoError(t, m.IsValid(), "expected %q to be valid", access)
 	}
-	for _, tier := range []string{"dedicated", "all_tables", "unknown"} {
+	for _, access := range []string{"none", "durable_kv", "privileged", "dedicated", "shared_role", "unknown"} {
 		m := &model.Manifest{
 			Id:   "com.example.invalid",
 			Name: "Invalid Plugin",
 			Permissions: &model.ManifestPermissions{
-				DatabaseTier: tier,
+				DatabaseAccess: access,
 			},
 		}
-		require.Error(t, m.IsValid(), "expected tier %q to be rejected", tier)
+		require.Error(t, m.IsValid(), "expected %q to be rejected", access)
 	}
 }

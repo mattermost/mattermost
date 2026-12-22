@@ -293,7 +293,7 @@ const (
 	PluginSettingsHookTimeoutModeLog                = "log"
 	PluginSettingsDefaultHookTimeoutMode            = PluginSettingsHookTimeoutModeLog
 	PluginSettingsDefaultHookTimeoutSeconds         = 30
-	PluginSettingsDefaultOnDeactivateTimeoutSeconds = 30
+	PluginSettingsDefaultOnDeactivateTimeoutSeconds = 10
 	PluginSettingsDefaultV2GatewayListenAddress     = ":8444"
 
 	TracingSettingsDefaultEnable        = false
@@ -3933,7 +3933,7 @@ type PluginSettings struct {
 	EnablePluginV2 *bool `access:"plugins,write_restrictable,cloud_restrictable"`
 	// EnablePluginV2Mode3 enables Mode 3 (local UDS child process) plugin execution when Plugin v2 is on.
 	EnablePluginV2Mode3 *bool `access:"plugins,write_restrictable,cloud_restrictable"`
-	// AllowPrivilegedPlugins allows Critical/privileged Plugin v2 plugins when explicitly approved.
+	// AllowPrivilegedPlugins lets an admin approve Plugin v2 plugins in the Privileged risk tier.
 	AllowPrivilegedPlugins *bool `access:"plugins,write_restrictable,cloud_restrictable"`
 	// AllowedPrivilegedCapabilities restricts which privileged capabilities may be approved.
 	AllowedPrivilegedCapabilities []string `access:"plugins,write_restrictable,cloud_restrictable"` // telemetry: none
