@@ -540,12 +540,12 @@ func TestSessionStoreFailures(t *testing.T) {
 		faults *faultSessionStore
 		oauth  *faultOAuthStore
 		config func(cfg *model.Config)
-		call   func() *model.AppError
+		call   func() error
 		wantId string
 	}{
 		"listing a person's sessions": {
 			faults: &faultSessionStore{getSessionsErr: assert.AnError},
-			call: func() *model.AppError {
+			call: func() error {
 				_, appErr := th.App.GetSessions(th.Context, th.BasicUser.Id)
 				return appErr
 			},
@@ -553,7 +553,7 @@ func TestSessionStoreFailures(t *testing.T) {
 		},
 		"listing least recently used sessions": {
 			faults: &faultSessionStore{lruErr: assert.AnError},
-			call: func() *model.AppError {
+			call: func() error {
 				_, appErr := th.App.GetLRUSessions(th.Context, th.BasicUser.Id, 10, 0)
 				return appErr
 			},
@@ -561,7 +561,7 @@ func TestSessionStoreFailures(t *testing.T) {
 		},
 		"creating a session when the session count can't be read": {
 			faults: &faultSessionStore{lruErr: assert.AnError},
-			call: func() *model.AppError {
+			call: func() error {
 				_, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
 				return appErr
 			},
@@ -569,14 +569,14 @@ func TestSessionStoreFailures(t *testing.T) {
 		},
 		"creating a session when a session over the limit can't be ended": {
 			faults: &faultSessionStore{lru: []*model.Session{{Id: model.NewId(), UserId: th.BasicUser.Id}}, removeErr: assert.AnError},
-			call: func() *model.AppError {
+			call: func() error {
 				_, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
 				return appErr
 			},
 			wantId: "app.session.save.app_error",
 		},
 		"creating a session for a remote user": {
-			call: func() *model.AppError {
+			call: func() error {
 				_, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: remoteUser.Id})
 				return appErr
 			},
@@ -586,7 +586,7 @@ func TestSessionStoreFailures(t *testing.T) {
 			faults: &faultSessionStore{get: func(string) (*model.Session, error) {
 				return &model.Session{Id: model.NewId(), Token: model.NewId(), UserId: th.BasicUser.Id}, nil
 			}},
-			call: func() *model.AppError {
+			call: func() error {
 				_, appErr := th.App.GetSession(model.NewId())
 				return appErr
 			},
@@ -594,73 +594,73 @@ func TestSessionStoreFailures(t *testing.T) {
 		},
 		"ending a session that can't be found": {
 			faults: &faultSessionStore{get: func(string) (*model.Session, error) { return nil, assert.AnError }},
-			call:   func() *model.AppError { return th.App.RevokeSessionById(th.Context, model.NewId()) },
+			call:   func() error { return th.App.RevokeSessionById(th.Context, model.NewId()) },
 			wantId: "app.session.get.app_error",
 		},
 		"ending a session that can't be removed": {
 			faults: &faultSessionStore{removeErr: assert.AnError},
-			call: func() *model.AppError {
+			call: func() error {
 				return th.App.RevokeSession(th.Context, &model.Session{Id: model.NewId(), UserId: th.BasicUser.Id})
 			},
 			wantId: "app.session.remove.app_error",
 		},
 		"ending an OAuth session whose access data is gone": {
-			call:   func() *model.AppError { return th.App.RevokeSession(th.Context, oauthSession()) },
+			call:   func() error { return th.App.RevokeSession(th.Context, oauthSession()) },
 			wantId: "app.session.remove.app_error",
 		},
 		"ending all sessions when they can't be listed": {
 			faults: &faultSessionStore{getSessionsErr: assert.AnError},
-			call:   func() *model.AppError { return th.App.RevokeAllSessions(th.Context, th.BasicUser.Id) },
+			call:   func() error { return th.App.RevokeAllSessions(th.Context, th.BasicUser.Id) },
 			wantId: "app.session.get_sessions.app_error",
 		},
 		"ending all sessions when one can't be removed": {
 			faults: &faultSessionStore{sessions: []*model.Session{{Id: model.NewId(), UserId: th.BasicUser.Id}}, removeErr: assert.AnError},
-			call:   func() *model.AppError { return th.App.RevokeAllSessions(th.Context, th.BasicUser.Id) },
+			call:   func() error { return th.App.RevokeAllSessions(th.Context, th.BasicUser.Id) },
 			wantId: "app.session.remove.app_error",
 		},
 		"ending all sessions when an OAuth one's access data is gone": {
 			faults: &faultSessionStore{sessions: []*model.Session{oauthSession()}},
-			call:   func() *model.AppError { return th.App.RevokeAllSessions(th.Context, th.BasicUser.Id) },
+			call:   func() error { return th.App.RevokeAllSessions(th.Context, th.BasicUser.Id) },
 			wantId: "app.session.remove.app_error",
 		},
 		"ending every session when devices to wipe can't be listed": {
 			faults: &faultSessionStore{activeDevicesErr: assert.AnError},
 			config: func(cfg *model.Config) { cfg.MobileEphemeralModeSettings.Enable = model.NewPointer(true) },
-			call:   func() *model.AppError { return th.App.RevokeSessionsFromAllUsers(th.Context) },
+			call:   func() error { return th.App.RevokeSessionsFromAllUsers(th.Context) },
 			wantId: "app.session.remove_all_sessions_for_team.app_error",
 		},
 		"ending every session when OAuth access data can't be removed": {
 			oauth:  &faultOAuthStore{removeAllAccessDataErr: assert.AnError},
-			call:   func() *model.AppError { return th.App.RevokeSessionsFromAllUsers(th.Context) },
+			call:   func() error { return th.App.RevokeSessionsFromAllUsers(th.Context) },
 			wantId: "app.oauth.remove_access_data.app_error",
 		},
 		"ending every session when sessions can't be removed": {
 			faults: &faultSessionStore{removeAllErr: assert.AnError},
-			call:   func() *model.AppError { return th.App.RevokeSessionsFromAllUsers(th.Context) },
+			call:   func() error { return th.App.RevokeSessionsFromAllUsers(th.Context) },
 			wantId: "app.session.remove_all_sessions_for_team.app_error",
 		},
 		"ending other sessions on an empty device": {
-			call: func() *model.AppError {
+			call: func() error {
 				return th.App.RevokeOtherSessionsForDeviceId(th.Context, th.BasicUser.Id, "", "")
 			},
 			wantId: "app.session.revoke_other_sessions.empty_device_id.app_error",
 		},
 		"ending other sessions on an empty VoIP device": {
-			call: func() *model.AppError {
+			call: func() error {
 				return th.App.RevokeOtherSessionsForVoIPDeviceId(th.Context, th.BasicUser.Id, "", "")
 			},
 			wantId: "app.session.revoke_other_sessions.empty_voip_device_id.app_error",
 		},
 		"attaching a device": {
 			faults: &faultSessionStore{updateDeviceIdErr: assert.AnError},
-			call: func() *model.AppError {
+			call: func() error {
 				return th.App.AttachDeviceId(model.NewId(), "apple_rn:"+model.NewId(), "", model.GetMillis())
 			},
 			wantId: "app.session.update_device_id.app_error",
 		},
 		"saving extra session props": {
 			faults: &faultSessionStore{updatePropsErr: assert.AnError},
-			call: func() *model.AppError {
+			call: func() error {
 				return th.App.SetExtraSessionProps(&model.Session{Id: model.NewId()}, map[string]string{"k": "v"})
 			},
 			wantId: "app.session.set_extra_session_prop.app_error",
@@ -679,9 +679,9 @@ func TestSessionStoreFailures(t *testing.T) {
 			}
 			useFaultStore(t, th, faults)
 
-			appErr := tc.call()
-			require.NotNil(t, appErr)
-			assert.Equal(t, tc.wantId, appErr.Id)
+			err := tc.call()
+			require.Error(t, err)
+			assert.Equal(t, tc.wantId, model.AsAppError(err).Id)
 		})
 	}
 
