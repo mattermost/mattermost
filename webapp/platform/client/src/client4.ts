@@ -115,6 +115,7 @@ import type {
     PluginManifest,
     PluginsResponse,
     PluginStatus,
+    PluginV2ApprovalEvent,
     PluginV2ApprovalStatus,
     PluginV2ApproveRequest,
 } from '@mattermost/types/plugins';
@@ -4588,6 +4589,13 @@ export default class Client4 {
         return this.doFetch<PluginV2ApprovalStatus>(
             `${this.getPluginRoute(pluginId)}/approvals`,
             {method: 'post', body: JSON.stringify(request)},
+        );
+    };
+
+    getPluginV2ApprovalHistory = (pluginId: string, before = '', perPage = PER_PAGE_DEFAULT) => {
+        return this.doFetch<PluginV2ApprovalEvent[]>(
+            `${this.getPluginRoute(pluginId)}/approvals/history${buildQueryString({before: before || undefined, per_page: perPage})}`,
+            {method: 'get'},
         );
     };
 
