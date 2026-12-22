@@ -173,6 +173,7 @@ type Server struct {
 
 	authPolicies         authPolicyCache
 	emergencyAttempts    emergencyAttempts
+	pendingCodeAttempts  pendingCodeAttempts
 	sessionReevaluations reevaluationQueue
 
 	agentsBridgeOverride AgentsBridge

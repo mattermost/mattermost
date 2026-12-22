@@ -10,6 +10,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -21,6 +22,78 @@ import (
 )
 
 const pendingSignInCleanupBatchSize = 1000
+
+// Wrong authenticator codes on a pending sign-in slow the account down across
+// all its pending sign-ins, not only per pending sign-in: starting a new
+// single sign-on sign-in must not buy five fresh guesses. The account is
+// never locked out; attempts just take longer, by more each time, for as
+// long as the failures keep coming. Each node keeps its own count.
+const (
+	pendingCodeFailureWindow = 15 * time.Minute
+	pendingCodeSlowDelay     = 5 * time.Second
+	pendingCodeMaxDelay      = time.Minute
+)
+
+type pendingCodeAttempts struct {
+	mu       sync.Mutex
+	failures map[string]pendingCodeFailures
+	now      func() int64
+	sleep    func(time.Duration)
+}
+
+type pendingCodeFailures struct {
+	count int
+	since int64
+}
+
+func (l *pendingCodeAttempts) millis() int64 {
+	if l.now != nil {
+		return l.now()
+	}
+	return model.GetMillis()
+}
+
+// wait holds an attempt back by the delay the account's failures have earned.
+func (l *pendingCodeAttempts) wait(userID string) {
+	l.mu.Lock()
+	f, ok := l.failures[userID]
+	l.mu.Unlock()
+	if !ok || l.millis()-f.since >= pendingCodeFailureWindow.Milliseconds() {
+		return
+	}
+	if f.count <= model.PendingSignInMaxAttempts {
+		return
+	}
+	delay := min(time.Duration(f.count-model.PendingSignInMaxAttempts)*pendingCodeSlowDelay, pendingCodeMaxDelay)
+	sleep := l.sleep
+	if sleep == nil {
+		sleep = time.Sleep
+	}
+	sleep(delay)
+}
+
+// recordFailure counts one more wrong code against the account.
+func (l *pendingCodeAttempts) recordFailure(userID string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.millis()
+	f, ok := l.failures[userID]
+	if !ok || now-f.since >= pendingCodeFailureWindow.Milliseconds() {
+		f = pendingCodeFailures{since: now}
+	}
+	f.count++
+	if l.failures == nil {
+		l.failures = map[string]pendingCodeFailures{}
+	}
+	l.failures[userID] = f
+}
+
+// clear forgets the account's failures after a code checked out.
+func (l *pendingCodeAttempts) clear(userID string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.failures, userID)
+}
 
 // SecondStepPolicy says what a sign-in that passed its first step still owes
 // before a session may be created: a model.PendingSignInPurpose* value, or
@@ -239,6 +312,10 @@ func (a *App) checkPendingSignInCode(rctx request.CTX, r *http.Request, where st
 		return model.NewAppError(where, "app.pending_sign_in.no_method.app_error", nil, "", http.StatusBadRequest)
 	}
 
+	// Wrong codes made the account wait before, across every pending sign-in
+	// it has, so a fresh single sign-on sign-in buys no quick guesses.
+	a.Srv().pendingCodeAttempts.wait(user.Id)
+
 	// The attempt is counted before the code is checked, so that codes sent
 	// together cannot pass the limit.
 	claimed, err := a.Srv().Store().PendingSignIn().CountAttempt(pending.Id, model.PendingSignInMaxAttempts)
@@ -258,9 +335,11 @@ func (a *App) checkPendingSignInCode(rctx request.CTX, r *http.Request, where st
 		}
 	}
 	if ok {
+		a.Srv().pendingCodeAttempts.clear(user.Id)
 		return nil
 	}
 
+	a.Srv().pendingCodeAttempts.recordFailure(user.Id)
 	record := pending.SignInRecord
 	a.RecordSignInRefusal(rctx, r, SignInRefusal{
 		Reason:   "api.user.check_user_mfa.bad_code.app_error",

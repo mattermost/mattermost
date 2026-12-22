@@ -203,6 +203,48 @@ func TestCompletePendingSignInWeb(t *testing.T) {
 	})
 }
 
+func TestPendingCodeAttemptsSlowDownByAccount(t *testing.T) {
+	now := int64(1_000_000)
+	var waited []time.Duration
+	l := &pendingCodeAttempts{now: func() int64 { return now }, sleep: func(d time.Duration) { waited = append(waited, d) }}
+
+	l.wait("user1")
+	assert.Empty(t, waited)
+
+	for range model.PendingSignInMaxAttempts {
+		l.recordFailure("user1")
+	}
+	l.wait("user1")
+	assert.Empty(t, waited, "the first attempts are not slowed")
+
+	l.recordFailure("user1")
+	l.wait("user1")
+	assert.Equal(t, []time.Duration{pendingCodeSlowDelay}, waited)
+
+	l.recordFailure("user1")
+	l.wait("user1")
+	require.Len(t, waited, 2)
+	assert.Equal(t, 2*pendingCodeSlowDelay, waited[1])
+
+	for range 100 {
+		l.recordFailure("user1")
+	}
+	l.wait("user1")
+	assert.Equal(t, pendingCodeMaxDelay, waited[len(waited)-1], "the delay is capped")
+
+	l.clear("user1")
+	before := len(waited)
+	l.wait("user1")
+	assert.Len(t, waited, before, "a checked-out code clears the failures")
+
+	for range model.PendingSignInMaxAttempts + 1 {
+		l.recordFailure("user1")
+	}
+	now += pendingCodeFailureWindow.Milliseconds()
+	l.wait("user1")
+	assert.Len(t, waited, before, "failures older than the window no longer slow the account")
+}
+
 func TestCompletePendingSignInRefusals(t *testing.T) {
 	th := setupPendingSignIn(t)
 
