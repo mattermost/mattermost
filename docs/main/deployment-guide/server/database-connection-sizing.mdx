@@ -1,0 +1,83 @@
+---
+title: "Size database connections"
+---
+<PlanAvailability slug="all-commercial" />
+
+Every Mattermost process opens its own database connection pools, so the total grows with each pod or server you add. Use this guide to choose [MaxOpenConns](/administration-guide/configure/environment-configuration-settings#maximum-open-connections) for each workload and to check that PostgreSQL can accept the total.
+
+A connection pooler such as PgBouncer is optional. Many deployments only need smaller pools.
+
+## What opens connections
+
+| Source | Connections to the primary database |
+|---|---|
+| Application server | Up to `MaxOpenConns` |
+| [Job server](/administration-guide/manage/command-line-tools#mattermost-jobserver) (`mattermost jobserver`) | Up to 20 by default. See [Set the pool size for each workload](#set-the-pool-size-for-each-workload). |
+| Configuration stored in the database (`MM_CONFIG` is a `postgres://` URL) | Up to 2 more for each application server and job server |
+
+Each entry in `DataSourceReplicas` and `DataSourceSearchReplicas` adds another pool of the same size in every process, and each `ReplicaLagSettings` entry adds one connection. These count against the host each entry points to. If an entry points to the primary, add it to the primary's total.
+
+## Calculate the peak
+
+Add up the most connections the primary can receive at once:
+
+```text
+  (application pods + extra pods during a rollout) x (application MaxOpenConns + 2)
++ (job server pods + extra pods during a rollout)  x (job server MaxOpenConns + 2)
+```
+
+Leave out the `+ 2` if you don't store the configuration in the database.
+
+For example, 4 application pods with `MaxOpenConns` set to 50, 1 extra pod during a rollout, and 1 job server at its default of 20 need up to 5 x 52 + 1 x 22 = 282 connections.
+
+Keep the peak below about 70% of the database's `max_connections`. The rest is for replication, monitoring, backups, and administrator sessions. If you scale automatically, use the maximum number of pods, not the usual number.
+
+## Choose a starting point
+
+These values are starting points. Adjust them using the connection metrics from [performance monitoring](/administration-guide/scale/performance-monitoring-metrics).
+
+| Application pods | `MaxOpenConns` | `MaxIdleConns` | Connection pooler |
+|---|---|---|---|
+| 1 | 100 (default) | 50 (default) | Not needed |
+| 2 to 4 | 50 to 75 | 25 to 35 | Not needed |
+| 5 to 7 | 50 | 25 | Usually not needed |
+| 8 or more, or automatic scaling to that size | 50 to 100 | 25 to 50 | Recommended |
+
+If requests wait for a connection while the database has spare capacity, raise `MaxOpenConns` and calculate the peak again.
+
+## Set the pool size for each workload
+
+Set the pool size with environment variables on each workload, so that application pods and job server pods can differ while sharing one configuration:
+
+```yaml
+env:
+  - name: MM_SQLSETTINGS_MAXOPENCONNS
+    value: "50"
+  - name: MM_SQLSETTINGS_MAXIDLECONNS
+    value: "25"
+```
+
+Use the same values on all application pods in a cluster.
+
+A job server runs background jobs and doesn't serve users, so it needs fewer connections. When both settings have their default values (100 and 50), the job server uses 20 open and 10 idle connections instead. If you changed either setting, or set either environment variable on the job server, it uses your values. To give a job server the full 100 connections, set `MM_SQLSETTINGS_MAXOPENCONNS` to `100` on it.
+
+## Decide whether you need a connection pooler
+
+Consider a pooler when any of these apply:
+
+- The peak is 400 connections or more, or is above 70% of `max_connections`, and you can't lower `MaxOpenConns` further.
+- You run 8 or more application pods, or scale automatically to that size.
+- Other applications share the same database server.
+
+If your database provider offers a pooler, such as the built-in PgBouncer in Azure Database for PostgreSQL or the CloudNativePG pooler, you can use it instead of running your own.
+
+### Configure PgBouncer
+
+Mattermost works with PgBouncer in transaction mode (`pool_mode = transaction`) with these settings:
+
+- **Add `binary_parameters=yes` to every PostgreSQL connection string that goes through PgBouncer**, including `DataSource`, the replicas, and `MM_CONFIG`. Without it, a query can be split across two database connections and fail with errors such as `unnamed prepared statement does not exist`.
+- **Set `max_prepared_statements` above 0**, for example `100`. This requires PgBouncer 1.21 or later. Plugins can use prepared statements, which otherwise fail in transaction mode.
+- **Set `max_client_conn` above the peak you calculated**, and set `default_pool_size` to the number of connections PostgreSQL should receive. PgBouncer applies `default_pool_size` separately to each combination of user and database.
+- **Run schema migrations directly against PostgreSQL.** Before you upgrade, run [mattermost db migrate](/administration-guide/manage/command-line-tools#mattermost-db-migrate) with a `DataSource` that bypasses PgBouncer. Long migrations can exceed PgBouncer timeouts such as `query_timeout`.
+
+Plugins that rely on session state, such as `LISTEN`, session-level advisory locks, or temporary tables that outlive a transaction, don't work in transaction mode. Check any third-party plugins that access the database before you switch.

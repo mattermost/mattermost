@@ -15699,8 +15699,8 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.message",
-    "translation": "With {{.users}} users and `MaxOpenConns={{.max_open}}`, request queueing on the app side is possible under burst load. The current default is 100 (`MaxIdleConns` 50, a 2:1 ratio).",
-    "description": "Health dashboard finding detail when the database connection limit is low for the number of users; {{.users}} and {{.max_open}} are numbers. 'MaxOpenConns' and 'MaxIdleConns' are setting names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+    "translation": "With {{.users}} users and `MaxOpenConns={{.max_open}}` per node (node count: {{.nodes}}), request queueing on the app side is possible under burst load. The current default is 100 (`MaxIdleConns` 50, a 2:1 ratio).",
+    "description": "Health dashboard finding detail when the database connection limit is low for the number of users; {{.users}}, {{.max_open}} and {{.nodes}} are numbers. 'MaxOpenConns' and 'MaxIdleConns' are setting names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",

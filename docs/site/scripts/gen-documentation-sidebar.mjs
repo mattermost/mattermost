@@ -248,6 +248,7 @@ const DEPLOYMENT_GROUPS = {
     landing: 'server/preparations',
     items: [
       'server/prepare-database',
+      'server/database-connection-sizing',
       'server/prepare-file-storage',
       'server/prepare-network',
       'server/setup-nginx-proxy',

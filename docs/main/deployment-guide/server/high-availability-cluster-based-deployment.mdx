@@ -729,6 +729,8 @@ Amazon Aurora PostgreSQL provides managed database service with built-in high av
 
    For example, with one primary and two reader instance entries, each node has 3 data sources. Across a 3-node cluster, at the default `MaxOpenConns` of 100, that's 3 x 3 x 100 = 900 possible connections.
 
+   See [size database connections](/deployment-guide/server/database-connection-sizing) for recommended values and when to use a connection pooler.
+
 4. **Verify database configuration:** Restart Mattermost and check that database connections are healthy:
 
    ```bash

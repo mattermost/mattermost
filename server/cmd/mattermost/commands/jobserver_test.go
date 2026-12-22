@@ -72,3 +72,9 @@ func TestStartJobserverHealthServerInvalidAddress(t *testing.T) {
 	assert.Nil(t, srv)
 	assert.Nil(t, addr)
 }
+
+func TestJobserverPoolOptions(t *testing.T) {
+	assert.Len(t, jobserverPoolOptions(map[string]string{"MM_SQLSETTINGS_DATASOURCE": "postgres://"}), 1)
+	assert.Empty(t, jobserverPoolOptions(map[string]string{"MM_SQLSETTINGS_MAXOPENCONNS": "100"}))
+	assert.Empty(t, jobserverPoolOptions(map[string]string{"MM_SQLSETTINGS_MAXIDLECONNS": "50"}))
+}

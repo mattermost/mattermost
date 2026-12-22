@@ -7,6 +7,9 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
 )
@@ -163,17 +166,30 @@ func TestDBMaxOpenConnsLow(t *testing.T) {
 	atThreshold := defaultConfig()
 	atThreshold.SqlSettings.MaxOpenConns = new(75)
 
+	clusterUnset := clusterConfig(74, primaryDSN)
+	clusterUnset.ClusterSettings.Enable = nil
+
+	firing := firingWant("health.rule.db_max_open_conns_low.message")
+
 	testCases := []struct {
 		name     string
 		snapshot *healthcheck.Snapshot
 		want     want
 	}{
 		{"config absent", newSnapshot(nil, withStats(5000, 0), nil), unknownConfigWant},
-		{"low at 1000 users", newSnapshot(low, withStats(1000, 0), nil), firingWant("health.rule.db_max_open_conns_low.message").withValue(1000)},
+		{"low at 1000 users", newSnapshot(low, withStats(1000, 0), nil), firing.withValue(1000)},
 		{"low below 1000 users", newSnapshot(low, withStats(999, 0), nil), resolvedWant.withValue(999)},
 		{"at 75", newSnapshot(atThreshold, withStats(5000, 0), nil), resolvedWant},
 		{"default with stats absent", newSnapshot(defaultConfig(), nil, nil), resolvedWant},
 		{"low with stats absent", newSnapshot(low, nil, nil), unknownStatsWant},
+		{"six nodes at 50", newSnapshot(clusterConfig(50, primaryDSN), withStats(5000, 0), clusterDiag(new(6))), resolvedWant.withValue(5000)},
+		{"cluster total at 75", newSnapshot(clusterConfig(25, primaryDSN), withStats(5000, 0), clusterDiag(new(3))), resolvedWant.withValue(5000)},
+		{"cluster total below 75", newSnapshot(clusterConfig(24, primaryDSN), withStats(5000, 0), clusterDiag(new(3))), firing.withValue(5000)},
+		{"single node cluster", newSnapshot(clusterConfig(50, primaryDSN), withStats(5000, 0), clusterDiag(new(1))), firing.withValue(5000)},
+		{"cluster setting unreadable", newSnapshot(clusterUnset, withStats(5000, 0), clusterDiag(new(3))), unknownConfigWant},
+		{"node count not collected", newSnapshot(clusterConfig(50, primaryDSN), withStats(5000, 0), clusterDiag(nil)), unknownDiagWant},
+		{"cluster section failed", failSection(newSnapshot(clusterConfig(50, primaryDSN), withStats(5000, 0), clusterDiag(new(6))), model.SectionCluster), unknownDiagWant.withError("boom")},
+		{"at 75 without node count", newSnapshot(clusterConfig(75, primaryDSN), withStats(5000, 0), clusterDiag(nil)), resolvedWant},
 	}
 
 	for _, tc := range testCases {
@@ -182,6 +198,14 @@ func TestDBMaxOpenConnsLow(t *testing.T) {
 			assertResult(t, dbMaxOpenConnsLow, tc.snapshot, tc.want)
 		})
 	}
+}
+
+func TestDBMaxOpenConnsLowDetails(t *testing.T) {
+	t.Parallel()
+
+	results := dbMaxOpenConnsLow.Eval(newSnapshot(clusterConfig(24, primaryDSN), withStats(5000, 0), clusterDiag(new(3))))
+	require.Len(t, results, 1)
+	assert.Equal(t, map[string]string{"users": "5000", "max_open": "24", "nodes": "3"}, results[0].Details)
 }
 
 func TestDBQueryTimeoutHigh(t *testing.T) {

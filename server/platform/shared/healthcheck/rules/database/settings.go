@@ -199,9 +199,27 @@ func evalDBMaxOpenConnsLow(s *healthcheck.Snapshot) healthcheck.Result {
 		return healthcheck.Resolved().WithValue(float64(users))
 	}
 
+	clustered, ok := s.ClusterEnabled()
+	if !ok {
+		return unknownConfig()
+	}
+	nodes := 1
+	if clustered {
+		diag, ok := s.LeaderDiag(model.SectionCluster)
+		if !ok || diag.Cluster.NumberOfNodes == nil {
+			return s.LeaderUnavailable(model.SectionCluster)
+		}
+		nodes = *diag.Cluster.NumberOfNodes
+	}
+	// Load is spread across the nodes, so small per-node pools are fine when they add up.
+	if maxOpen*nodes >= lowMaxOpenConns {
+		return healthcheck.Resolved().WithValue(float64(users))
+	}
+
 	return healthcheck.Firing(healthcheck.TranslationId("health.rule.db_max_open_conns_low.message")).
 		WithDetail("users", strconv.FormatInt(users, 10)).
 		WithDetail("max_open", strconv.Itoa(maxOpen)).
+		WithDetail("nodes", strconv.Itoa(nodes)).
 		WithValue(float64(users))
 }
 

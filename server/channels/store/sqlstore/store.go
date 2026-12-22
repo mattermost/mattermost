@@ -174,6 +174,20 @@ func SkipMigrations() Option {
 	}
 }
 
+// WithDefaultPoolSize sizes the connection pools for a process that needs a different default
+// than the application server. It has no effect if either pool setting was customized.
+func WithDefaultPoolSize(maxOpen, maxIdle int) Option {
+	return func(s *SqlStore) error {
+		var defaults model.SqlSettings
+		defaults.SetDefaults(false)
+		if *s.settings.MaxOpenConns == *defaults.MaxOpenConns && *s.settings.MaxIdleConns == *defaults.MaxIdleConns {
+			s.settings.MaxOpenConns = &maxOpen
+			s.settings.MaxIdleConns = &maxIdle
+		}
+		return nil
+	}
+}
+
 func DisableMorphLogging() Option {
 	return func(s *SqlStore) error {
 		s.disableMorphLogging = true

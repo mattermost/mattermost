@@ -20,7 +20,13 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
+	"github.com/mattermost/mattermost/server/v8/channels/store/sqlstore"
 	"github.com/mattermost/mattermost/server/v8/config"
+)
+
+const (
+	jobserverMaxOpenConns = 20
+	jobserverMaxIdleConns = 10
 )
 
 var JobserverCmd = &cobra.Command{
@@ -44,7 +50,9 @@ func jobserverCmdF(command *cobra.Command, args []string) error {
 	healthAddress, _ := command.Flags().GetString("health-address")
 
 	// Initialize
-	a, err := initDBCommandContext(getConfigDSN(command, config.GetEnvironment()), false, app.StartMetrics)
+	env := config.GetEnvironment()
+	options := append(jobserverPoolOptions(env), app.StartMetrics)
+	a, err := initDBCommandContext(getConfigDSN(command, env), false, options...)
 	if err != nil {
 		return err
 	}
@@ -94,6 +102,17 @@ func jobserverCmdF(command *cobra.Command, args []string) error {
 	rctx.Logger().Info("Stopping Mattermost job server")
 
 	return nil
+}
+
+// jobserverPoolOptions lowers the default pool size, which is meant for application servers.
+// A pool setting in the environment always wins, even when it equals the default.
+func jobserverPoolOptions(env map[string]string) []app.Option {
+	for _, key := range []string{"MM_SQLSETTINGS_MAXOPENCONNS", "MM_SQLSETTINGS_MAXIDLECONNS"} {
+		if _, ok := env[key]; ok {
+			return nil
+		}
+	}
+	return []app.Option{app.StoreOption(sqlstore.WithDefaultPoolSize(jobserverMaxOpenConns, jobserverMaxIdleConns))}
 }
 
 func newJobserverHealthHandler() http.Handler {

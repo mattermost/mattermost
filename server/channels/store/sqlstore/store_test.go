@@ -1114,6 +1114,36 @@ func TestGetAppliedMigrations(t *testing.T) {
 	}
 }
 
+func TestWithDefaultPoolSize(t *testing.T) {
+	for name, tc := range map[string]struct {
+		maxOpen, maxIdle         int
+		wantMaxOpen, wantMaxIdle int
+	}{
+		"defaults":        {100, 50, 20, 10},
+		"custom max open": {200, 50, 200, 50},
+		"custom max idle": {100, 25, 100, 25},
+	} {
+		t.Run(name, func(t *testing.T) {
+			settings := model.SqlSettings{MaxOpenConns: &tc.maxOpen, MaxIdleConns: &tc.maxIdle}
+			ss := &SqlStore{settings: &settings}
+			require.NoError(t, WithDefaultPoolSize(20, 10)(ss))
+
+			assert.Equal(t, tc.wantMaxOpen, *ss.settings.MaxOpenConns)
+			assert.Equal(t, tc.wantMaxIdle, *ss.settings.MaxIdleConns)
+		})
+	}
+
+	t.Run("leaves the shared config alone", func(t *testing.T) {
+		cfg := &model.Config{}
+		cfg.SetDefaults()
+		settings := cfg.SqlSettings
+		require.NoError(t, WithDefaultPoolSize(20, 10)(&SqlStore{settings: &settings}))
+
+		assert.Equal(t, 100, *cfg.SqlSettings.MaxOpenConns)
+		assert.Equal(t, 50, *cfg.SqlSettings.MaxIdleConns)
+	})
+}
+
 func TestSkipMigrationsOption(t *testing.T) {
 	if enableFullyParallelTests {
 		t.Parallel()

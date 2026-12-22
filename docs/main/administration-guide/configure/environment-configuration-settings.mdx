@@ -866,6 +866,8 @@ To size `max_connections` on the database (or any connection-pooling proxy in fr
 
 For example, in a 3-node HA cluster where each node is configured with 1 read replica and 1 search replica, at the default `MaxOpenConns` of 100, each node has 3 data sources, so that's 3 x 3 x 100 = 900 possible connections across the cluster.
 
+See [size database connections](/deployment-guide/server/database-connection-sizing) for how to choose a value for each workload, including job servers, which use a lower default.
+
 </Note>
 
 ### Maximum idle connections

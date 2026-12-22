@@ -384,6 +384,8 @@ bin/mattermost jobserver
 bin/mattermost jobserver --health-address :8068
 ```
 
+The job server opens up to 20 database connections by default, fewer than an application server. See [size database connections](/deployment-guide/server/database-connection-sizing#set-the-pool-size-for-each-workload) to change this.
+
 ------------------------------------------------------------------------------------------------------------------------
 
 ## mattermost server
