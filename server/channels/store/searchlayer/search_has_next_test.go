@@ -53,37 +53,41 @@ func TestSearchLayerReportsHasNext(t *testing.T) {
 	}
 	params := func() []*model.SearchParams { return []*model.SearchParams{{Terms: "x"}} }
 
-	for _, hasNext := range []bool{true, false} {
-		t.Run(fmt.Sprintf("posts: engine hasNext=%v is reported", hasNext), func(t *testing.T) {
+	for _, pageInfo := range []searchengine.SearchPageInfo{
+		{HasNext: true},
+		{},
+		{Truncated: true},
+	} {
+		t.Run(fmt.Sprintf("posts: engine %+v is reported", pageInfo), func(t *testing.T) {
 			layer, _, _, es := setup(t)
 			es.On("SearchPosts", model.ChannelList{channel}, mock.Anything, 1, 20).
-				Return([]string{post.Id}, model.PostSearchMatches{}, hasNext, nil)
+				Return([]string{post.Id}, model.PostSearchMatches{}, pageInfo, nil)
 
 			results, err := layer.Post().SearchPostsForUser(request.TestContext(t), params(), userID, "", 1, 20)
 			require.NoError(t, err)
 			require.Equal(t, []string{post.Id}, results.Order)
 			require.NotNil(t, results.HasNext)
-			require.Equal(t, hasNext, *results.HasNext)
-			require.False(t, results.Truncated, "engines never truncate")
+			require.Equal(t, pageInfo.HasNext, *results.HasNext)
+			require.Equal(t, pageInfo.Truncated, results.Truncated)
 		})
 
-		t.Run(fmt.Sprintf("files: engine hasNext=%v is reported", hasNext), func(t *testing.T) {
+		t.Run(fmt.Sprintf("files: engine %+v is reported", pageInfo), func(t *testing.T) {
 			layer, _, _, es := setup(t)
 			es.On("SearchFiles", model.ChannelList{channel}, mock.Anything, 1, 20).
-				Return([]string{file.Id}, hasNext, nil)
+				Return([]string{file.Id}, pageInfo, nil)
 
 			results, err := layer.FileInfo().Search(request.TestContext(t), params(), userID, "", 1, 20)
 			require.NoError(t, err)
 			require.Equal(t, []string{file.Id}, results.Order)
 			require.NotNil(t, results.HasNext)
-			require.Equal(t, hasNext, *results.HasNext)
-			require.False(t, results.Truncated, "engines never truncate")
+			require.Equal(t, pageInfo.HasNext, *results.HasNext)
+			require.Equal(t, pageInfo.Truncated, results.Truncated)
 		})
 	}
 
 	t.Run("posts: an engine error falls back to the database result as is", func(t *testing.T) {
 		layer, postStore, _, es := setup(t)
-		es.On("SearchPosts", mock.Anything, mock.Anything, 0, 20).Return(nil, nil, false, &model.AppError{})
+		es.On("SearchPosts", mock.Anything, mock.Anything, 0, 20).Return(nil, nil, searchengine.SearchPageInfo{}, &model.AppError{})
 		dbList := model.NewPostList()
 		dbList.HasNext = model.NewPointer(false)
 		dbResults := model.MakePostSearchResults(dbList, nil)
@@ -97,7 +101,7 @@ func TestSearchLayerReportsHasNext(t *testing.T) {
 
 	t.Run("files: an engine error falls back to the database result as is", func(t *testing.T) {
 		layer, _, fileStore, es := setup(t)
-		es.On("SearchFiles", mock.Anything, mock.Anything, 0, 20).Return(nil, false, &model.AppError{})
+		es.On("SearchFiles", mock.Anything, mock.Anything, 0, 20).Return(nil, searchengine.SearchPageInfo{}, &model.AppError{})
 		dbList := model.NewFileInfoList()
 		dbList.HasNext = model.NewPointer(false)
 		dbList.Truncated = true

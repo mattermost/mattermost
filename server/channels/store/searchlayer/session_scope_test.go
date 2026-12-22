@@ -64,7 +64,7 @@ func TestScopedSearchUsesScopeChannels(t *testing.T) {
 		var searched model.ChannelList
 		es.On("SearchPosts", mock.Anything, mock.Anything, 0, 20).Run(func(args mock.Arguments) {
 			searched = args.Get(0).(model.ChannelList)
-		}).Return([]string{}, model.PostSearchMatches{}, false, nil)
+		}).Return([]string{}, model.PostSearchMatches{}, searchengine.SearchPageInfo{}, nil)
 
 		params := &model.SearchParams{Terms: "x", ScopedChannels: scoped}
 		_, err := layer.Post().SearchPostsForUser(request.TestContext(t), []*model.SearchParams{params}, model.NewId(), teamID, 0, 20)
@@ -80,7 +80,7 @@ func TestScopedSearchUsesScopeChannels(t *testing.T) {
 		var searched model.ChannelList
 		es.On("SearchFiles", mock.Anything, mock.Anything, 0, 20).Run(func(args mock.Arguments) {
 			searched = args.Get(0).(model.ChannelList)
-		}).Return([]string{}, false, nil)
+		}).Return([]string{}, searchengine.SearchPageInfo{}, nil)
 
 		params := &model.SearchParams{Terms: "x", ScopedChannels: scoped}
 		_, err := layer.FileInfo().Search(request.TestContext(t), []*model.SearchParams{params}, model.NewId(), "", 0, 20)
@@ -93,7 +93,7 @@ func TestScopedSearchUsesScopeChannels(t *testing.T) {
 		userID := model.NewId()
 		member := &model.Channel{Id: listed}
 		channelStore.On("GetChannels", "", userID, mock.Anything).Return(model.ChannelList{member}, nil)
-		es.On("SearchPosts", model.ChannelList{member}, mock.Anything, 0, 20).Return([]string{}, model.PostSearchMatches{}, false, nil)
+		es.On("SearchPosts", model.ChannelList{member}, mock.Anything, 0, 20).Return([]string{}, model.PostSearchMatches{}, searchengine.SearchPageInfo{}, nil)
 
 		_, err := layer.Post().SearchPostsForUser(request.TestContext(t), []*model.SearchParams{{Terms: "x"}}, userID, "", 0, 20)
 		require.NoError(t, err)

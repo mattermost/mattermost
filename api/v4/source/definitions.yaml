@@ -1129,8 +1129,11 @@ components:
         truncated:
           type: boolean
           description: >
-            Returned by file search when database search stopped at its row
-            limit, so older matches were left out. Omitted when false.
+            Returned by file search when more files matched than paging can
+            reach, so older matches can't be fetched on any page. Database
+            search stops at 100 results; Elasticsearch and OpenSearch stop at
+            the cluster's result window (10,000 results by default). Omitted
+            when false.
     PostList:
       type: object
       properties:
@@ -1189,9 +1192,11 @@ components:
         truncated:
           type: boolean
           description: >
-            Set when database search stopped at its row limit, so older matches
-            were left out. Never set when searching with Elasticsearch or
-            OpenSearch. Omitted when false.
+            Set by post search when more posts matched than paging can reach,
+            so older matches can't be fetched on any page. Database search
+            stops at 100 results; Elasticsearch and OpenSearch stop at the
+            cluster's result window (10,000 results by default). Omitted when
+            false.
     PostMetadata:
       type: object
       description: Additional information used to display a post.

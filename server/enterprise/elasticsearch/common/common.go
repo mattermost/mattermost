@@ -354,6 +354,28 @@ func SearchPageHits(hits, perPage int) (keep int, hasNext bool) {
 	return min(hits, perPage), hits > perPage
 }
 
+// SearchPageTruncated reports whether a page fetched with SearchPageWindow at
+// offset from leaves matches that no page can reach. That is the case when the
+// page reaches MaxResultWindow, so no later page can be requested, and the
+// response's hits.total (total, relation) says more matches exist than the
+// from+hits read so far. Without track_total_hits the engines count exactly up to
+// MaxResultWindow and report relation "gte" past it, so no extra request is needed.
+func SearchPageTruncated(from, perPage, hits int, total int64, relation string) bool {
+	if perPage <= 0 || from < MaxResultWindow-perPage {
+		return false
+	}
+	return relation == "gte" || int64(from+hits) < total
+}
+
+// SearchPageResult describes the page a SearchPageWindow request at offset from
+// returned: how many of its hits belong to the page, per SearchPageHits, and what
+// lies past it, per SearchPageHits and SearchPageTruncated.
+func SearchPageResult(from, perPage, hits int, total int64, relation string) (keep int, pageInfo searchengine.SearchPageInfo) {
+	keep, pageInfo.HasNext = SearchPageHits(hits, perPage)
+	pageInfo.Truncated = SearchPageTruncated(from, perPage, hits, total, relation)
+	return keep, pageInfo
+}
+
 // SearchIndexName returns the index pattern to search for a given index name.
 func SearchIndexName(settings model.ElasticsearchSettings, name string) string {
 	if *settings.GlobalSearchPrefix == "" {

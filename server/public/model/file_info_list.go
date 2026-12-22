@@ -18,8 +18,9 @@ type FileInfoList struct {
 	// HasNext tells a search client whether a later page has more results. It is
 	// nil when unknown, including on every endpoint other than file search.
 	HasNext *bool `json:"has_next,omitempty"`
-	// Truncated is set when database file search stopped at its row limit, so
-	// matches older than the last one returned were left out.
+	// Truncated is set by file search when more files matched than paging can
+	// reach: database search stops at its row limit, Elasticsearch and OpenSearch
+	// at the cluster's result window. Older matches can't be fetched on any page.
 	Truncated bool `json:"truncated,omitempty"`
 }
 

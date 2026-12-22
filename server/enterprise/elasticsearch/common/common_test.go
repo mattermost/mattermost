@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine"
 )
 
 func TestElasticsearchBuildPostIndexName(t *testing.T) {
@@ -794,4 +795,40 @@ func TestSearchPageHits(t *testing.T) {
 			assert.Equal(t, tc.wantHasNext, hasNext)
 		})
 	}
+}
+
+func TestSearchPageTruncated(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		from, perPage int
+		hits          int
+		total         int64
+		relation      string
+		wantTruncated bool
+	}{
+		{"before the window, many matches", 60, 20, 21, MaxResultWindow, "gte", false},
+		{"last page that fits the extra hit", 9960, 20, 21, MaxResultWindow, "gte", false},
+		{"window edge, total is a lower bound", 9980, 20, 20, MaxResultWindow, "gte", true},
+		{"window edge, exact total past the page", 9980, 20, 20, 10050, "eq", true},
+		{"window edge, exact total reached", 9980, 20, 20, MaxResultWindow, "eq", false},
+		{"window edge, short last page", 9980, 20, 7, 9987, "eq", false},
+		{"page partly past the window, more matches", 9960, 60, 40, MaxResultWindow, "gte", true},
+		{"page partly past the window, all read", 9960, 60, 30, 9990, "eq", false},
+		{"no total in the response", 9980, 20, 20, 0, "", false},
+		{"zero perPage", 9980, 0, 0, MaxResultWindow, "gte", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.wantTruncated, SearchPageTruncated(tc.from, tc.perPage, tc.hits, tc.total, tc.relation))
+		})
+	}
+}
+
+func TestSearchPageResult(t *testing.T) {
+	keep, pageInfo := SearchPageResult(0, 20, 21, 21, "eq")
+	assert.Equal(t, 20, keep)
+	assert.Equal(t, searchengine.SearchPageInfo{HasNext: true}, pageInfo)
+
+	keep, pageInfo = SearchPageResult(9980, 20, 20, MaxResultWindow, "gte")
+	assert.Equal(t, 20, keep)
+	assert.Equal(t, searchengine.SearchPageInfo{Truncated: true}, pageInfo)
 }

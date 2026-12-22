@@ -169,49 +169,58 @@ func (r *ClusterRecorder) ResetSearches() {
 
 // CheckSearchPagesReportHasNext checks that a started engine, talking to a fake
 // cluster that answers searches through recorder, asks for one hit past the page
-// and turns it into hasNext.
+// and turns it into hasNext, and that a page at the result window reports
+// truncated when hits.total says more matches exist.
 func CheckSearchPagesReportHasNext(t *testing.T, engine searchengine.SearchEngineInterface, recorder *ClusterRecorder) {
 	ids := []string{model.NewId(), model.NewId(), model.NewId()}
-	respond := func(n int) {
+	respond := func(n, total int, relation string) {
 		hits := make([]string, n)
 		for i := range n {
 			hits[i] = fmt.Sprintf(`{"_index":"x","_id":%[1]q,"_score":1,"_source":{"id":%[1]q},"highlight":{"message":["<em>deployment</em>"]}}`, ids[i])
 		}
-		recorder.SetSearchResponse(fmt.Sprintf(`{"took":1,"timed_out":false,"_shards":{"total":1,"successful":1,"skipped":0,"failed":0},"hits":{"total":{"value":%d,"relation":"eq"},"max_score":1,"hits":[%s]}}`, n, strings.Join(hits, ",")))
+		recorder.SetSearchResponse(fmt.Sprintf(`{"took":1,"timed_out":false,"_shards":{"total":1,"successful":1,"skipped":0,"failed":0},"hits":{"total":{"value":%d,"relation":%q},"max_score":1,"hits":[%s]}}`, total, relation, strings.Join(hits, ",")))
 	}
 	t.Cleanup(func() { recorder.SetSearchResponse("") })
 
 	channels := model.ChannelList{{Id: model.NewId(), TeamId: model.NewId(), Type: model.ChannelTypeOpen}}
-	search := map[string]func() ([]string, bool, *model.AppError){
-		"posts": func() ([]string, bool, *model.AppError) {
-			postIDs, matches, hasNext, appErr := engine.SearchPosts(channels, model.ParseSearchParams("deployment", 0), 1, 2)
+	search := map[string]func(page int) ([]string, searchengine.SearchPageInfo, *model.AppError){
+		"posts": func(page int) ([]string, searchengine.SearchPageInfo, *model.AppError) {
+			postIDs, matches, pageInfo, appErr := engine.SearchPosts(channels, model.ParseSearchParams("deployment", 0), page, 2)
 			assert.Len(t, matches, len(postIDs), "only the posts on the page carry matches")
-			return postIDs, hasNext, appErr
+			return postIDs, pageInfo, appErr
 		},
-		"files": func() ([]string, bool, *model.AppError) {
-			return engine.SearchFiles(channels, model.ParseSearchParams("deployment", 0), 1, 2)
+		"files": func(page int) ([]string, searchengine.SearchPageInfo, *model.AppError) {
+			return engine.SearchFiles(channels, model.ParseSearchParams("deployment", 0), page, 2)
 		},
 	}
 
+	lastPage := MaxResultWindow/2 - 1
 	for _, tc := range []struct {
-		name        string
-		hits        int
-		wantHasNext bool
+		name         string
+		page         int
+		hits, total  int
+		relation     string
+		wantFrom     string
+		wantSize     string
+		wantPageInfo searchengine.SearchPageInfo
 	}{
-		{"more than a page", 3, true},
-		{"last page", 2, false},
+		{"more than a page", 1, 3, 3, "eq", "2", "3", searchengine.SearchPageInfo{HasNext: true}},
+		{"last page", 1, 2, 4, "eq", "2", "3", searchengine.SearchPageInfo{}},
+		{"many matches before the window", 1, 3, MaxResultWindow, "gte", "2", "3", searchengine.SearchPageInfo{HasNext: true}},
+		{"window edge with more matches", lastPage, 2, MaxResultWindow, "gte", "9998", "2", searchengine.SearchPageInfo{Truncated: true}},
+		{"window edge with no more matches", lastPage, 2, MaxResultWindow, "eq", "9998", "2", searchengine.SearchPageInfo{}},
 	} {
 		for kind, run := range search {
 			t.Run(kind+", "+tc.name, func(t *testing.T) {
-				respond(tc.hits)
-				got, hasNext, appErr := run()
+				respond(tc.hits, tc.total, tc.relation)
+				got, pageInfo, appErr := run(tc.page)
 				require.Nil(t, appErr)
 
 				from, size := recorder.LastSearchWindow(t)
-				assert.Equal(t, "2", from, "the offset stays page*perPage")
-				assert.Equal(t, "3", size, "one hit past the page is fetched to detect a next page")
+				assert.Equal(t, tc.wantFrom, from, "the offset stays page*perPage")
+				assert.Equal(t, tc.wantSize, size, "one hit past the page is fetched to detect a next page, within the window")
 				assert.Equal(t, ids[:2], got)
-				assert.Equal(t, tc.wantHasNext, hasNext)
+				assert.Equal(t, tc.wantPageInfo, pageInfo)
 			})
 		}
 	}

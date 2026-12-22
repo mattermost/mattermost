@@ -17,8 +17,9 @@ type PostList struct {
 	PrevPostId string           `json:"prev_post_id"`
 	// HasNext indicates whether there are more items to be fetched or not.
 	HasNext *bool `json:"has_next,omitempty"`
-	// Truncated is set when database search stopped at its row limit, so matches
-	// older than the last one returned were left out. Search engines never set it.
+	// Truncated is set by search when more posts matched than paging can reach:
+	// database search stops at its row limit, Elasticsearch and OpenSearch at the
+	// cluster's result window. Older matches can't be fetched on any page.
 	Truncated bool `json:"truncated,omitempty"`
 	// If there are inaccessible posts, FirstInaccessiblePostTime is the time of the latest inaccessible post
 	FirstInaccessiblePostTime int64 `json:"first_inaccessible_post_time"`
