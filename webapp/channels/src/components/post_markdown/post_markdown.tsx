@@ -4,7 +4,7 @@
 import memoize from 'memoize-one';
 import React from 'react';
 
-import type {Post} from '@mattermost/types/posts';
+import type {Post, PostMetadata} from '@mattermost/types/posts';
 
 import {Posts} from 'mattermost-redux/constants';
 
@@ -65,13 +65,14 @@ export default class PostMarkdown extends React.PureComponent<Props> {
     };
 
     getOptions = memoize(
-        (options?: TextFormattingOptions, disableGroupHighlight?: boolean, mentionHighlight?: boolean, editedAt?: number, renderEmoticonsAsEmoji?: boolean) => {
+        (options?: TextFormattingOptions, disableGroupHighlight?: boolean, mentionHighlight?: boolean, editedAt?: number, renderEmoticonsAsEmoji?: boolean, entities?: PostMetadata['entities']) => {
             return {
                 ...options,
                 disableGroupHighlight,
                 mentionHighlight,
                 editedAt,
                 renderEmoticonsAsEmoji,
+                entities,
             };
         });
 
@@ -142,16 +143,14 @@ export default class PostMarkdown extends React.PureComponent<Props> {
             undefined;
         const integrationFormat = mmBlocksActionsCookie ? 'mm_block' : undefined;
 
-        const options = {
-            ...this.getOptions(
-                this.props.options,
-                this.props.post?.props?.disable_group_highlight === true,
-                mentionHighlight,
-                this.props.post?.edit_at,
-                this.props?.renderEmoticonsAsEmoji,
-            ),
-            entities: this.props.post && message === this.props.post.message ? this.props.post.metadata?.entities : undefined,
-        };
+        const options = this.getOptions(
+            this.props.options,
+            this.props.post?.props?.disable_group_highlight === true,
+            mentionHighlight,
+            this.props.post?.edit_at,
+            this.props?.renderEmoticonsAsEmoji,
+            this.props.post && message === this.props.post.message ? this.props.post.metadata?.entities : undefined,
+        );
 
         let highlightKeys;
         if (!this.props.isEnterpriseOrSKUStarterFree && this.props.isEnterpriseReady) {

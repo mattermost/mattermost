@@ -6,6 +6,8 @@
 import memoizeOne from 'memoize-one';
 import {createElement, PureComponent, type JSX} from 'react';
 
+import {getPreviousPostId} from 'utils/post_utils';
+
 import {roundItemHeight} from './item_height';
 import ListItem from './list_item';
 
@@ -43,9 +45,19 @@ export type OnItemsRenderedArgs = {
     visibleStopIndex: number;
 };
 
+// A row is only re-rendered when these or the children function change, so children must not read anything else
+// that can change. children is called as a function rather than rendered as a component, so it must not use hooks.
+// itemData is ordered newest first, so the previous item is the older one.
 export interface DynamicVirtualizedChildProps {
-    data: string[];
     itemId: string;
+    previousItemId: string;
+    nextItemId: string;
+    previousPostId: string;
+}
+
+interface RenderedItem extends DynamicVirtualizedChildProps {
+    children: DynamicVirtualizedListProps['children'];
+    element: JSX.Element;
 }
 
 export interface DynamicVirtualizedListProps {
@@ -119,6 +131,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
     };
 
     private _itemStyleCache: Partial<Record<string, unknown>> = {};
+    private _renderedItems = new Map<string, RenderedItem>();
     private _innerRef: HTMLDivElement | null = null;
     private _outerRef: HTMLDivElement | null = null;
     private _scrollCorrectionInProgress = false;
@@ -957,12 +970,8 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         }, recenterDebounceMs);
     };
 
-    _onItemRowUnmount = (itemId: string, index: number) => {
-        const {props} = this;
-        if (props.itemData[index] === itemId) {
-            return;
-        }
-        const doesItemExist = props.itemData.includes(itemId);
+    _onItemRowUnmount = (itemId: string) => {
+        const doesItemExist = this.props.itemData.includes(itemId);
         if (!doesItemExist) {
             delete this._listMetaData.itemSizeMap[itemId];
             delete this._listMetaData.itemOffsetMap[itemId];
@@ -1047,11 +1056,34 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         }
     };
 
+    _renderItem = (index: number, renderedItems: Map<string, RenderedItem>) => {
+        const {children, itemData} = this.props;
+        const itemId = itemData[index];
+        const previousItemId = itemData[index + 1] ?? '';
+        const nextItemId = index > 0 ? itemData[index - 1] : '';
+        const previousPostId = getPreviousPostId(itemData, index);
+
+        let renderedItem = this._renderedItems.get(itemId);
+        if (
+            renderedItem?.children !== children ||
+            renderedItem.previousItemId !== previousItemId ||
+            renderedItem.nextItemId !== nextItemId ||
+            renderedItem.previousPostId !== previousPostId
+        ) {
+            const childProps = {itemId, previousItemId, nextItemId, previousPostId};
+            renderedItem = {...childProps, children, element: children(childProps)};
+        }
+
+        renderedItems.set(itemId, renderedItem);
+        return renderedItem.element;
+    };
+
     _renderItems = () => {
         const width = this._innerRef?.clientWidth;
         const [startIndex, stopIndex] = this._getRangeToRender();
         const itemCount = this.props.itemData.length;
         const items = [];
+        const renderedItems = new Map<string, RenderedItem>();
         if (itemCount > 0) {
             for (let index = itemCount - 1; index >= 0; index--) {
                 const {size} = getItemMetadata(
@@ -1081,16 +1113,12 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
                     isItemInLocalPosts ||
                     isLoader
                 ) {
-                    const item = createElement(this.props.children, {
-                        data: this.props.itemData,
-                        itemId,
-                    });
+                    const item = this._renderItem(index, renderedItems);
 
                     // Always wrap children in a ItemRow to detect changes in size.
                     items.push(
                         createElement(ListItem, {
                             key: itemId,
-                            index,
                             item,
                             itemId,
                             height: size,
@@ -1109,6 +1137,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
                 }
             }
         }
+        this._renderedItems = renderedItems;
         return items;
     };
 
