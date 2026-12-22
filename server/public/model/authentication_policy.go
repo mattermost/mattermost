@@ -240,14 +240,6 @@ func (p *AuthenticationPolicy) Auditable() map[string]any {
 	}
 }
 
-// RequiresMfa reports whether the policy, or any of its extra conditions, can
-// ask for MFA.
-func (p *AuthenticationPolicy) RequiresMfa() bool {
-	return p.MfaRequired || slices.ContainsFunc(p.ExtraConditions, func(c AuthenticationPolicyCondition) bool {
-		return c.Outcome == AuthenticationPolicyOutcomeRequireMfa
-	})
-}
-
 // OnlyTurnsOff reports whether p is old with its mode changed to off and
 // nothing else, which an expired or lower license still allows.
 func (p *AuthenticationPolicy) OnlyTurnsOff(old *AuthenticationPolicy) bool {

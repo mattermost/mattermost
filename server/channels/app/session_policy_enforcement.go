@@ -221,24 +221,15 @@ func (a *App) accessTokenPolicies(rctx request.CTX, user *model.User) (string, *
 		return "", nil, err
 	}
 	authPolicyID, sessionPolicyID := "", ""
-	checker := a.Srv().AuthenticationPolicy
 	switch {
-	case checker != nil:
-		subject, subjectErr := a.authenticationPolicySubject(rctx, user)
-		if subjectErr != nil {
-			return "", nil, subjectErr
+	case a.Srv().AuthenticationPolicy != nil:
+		verdict, verdictErr := a.accountVerdict(rctx, a.policiesForEvaluation(policies), user)
+		if verdictErr != nil {
+			return "", nil, verdictErr
 		}
-		sim, simErr := checker.Simulate(a.policiesForEvaluation(policies), []model.AuthenticationPolicySimulationUser{{
-			Subject:    subject,
-			ProviderId: model.SignInProviderOfAccount(user),
-		}}, nil, a.Srv().License())
-		if simErr != nil {
-			return "", nil, simErr
-		}
-		if len(sim.Users) != 1 || sim.Users[0].Verdict == nil {
+		if verdict == nil {
 			return "", nil, errors.New("the authentication policies decided nothing about the account")
 		}
-		verdict := sim.Users[0].Verdict
 		if !a.isEmergencyAccessPolicy(verdict.PolicyId) {
 			authPolicyID, sessionPolicyID = verdict.PolicyId, verdict.SessionPolicyId
 		}
@@ -282,7 +273,7 @@ func (a *App) createSignInSession(rctx request.CTX, r *http.Request, user *model
 		return created, nil
 	}
 
-	if user != nil && user.IsRemote() {
+	if user.IsRemote() {
 		return nil, model.NewAppError("login", "api.user.login.remote_users.login.error", nil, "", http.StatusUnauthorized)
 	}
 

@@ -567,8 +567,7 @@ func (a *App) GetSessionLengthInMillis(session *model.Session) int64 {
 // SetSessionExpireInHours sets the session's expiry the specified number of hours
 // relative to either the session creation date or the current time, depending
 // on the `ExtendSessionOnActivity` config setting.
-// SetSessionExpireInHours leaves an emergency access session as it is: its
-// length is fixed.
+// An emergency access session keeps its fixed length.
 func (a *App) SetSessionExpireInHours(session *model.Session, hours int) {
 	if isEmergencyAccessSession(session) {
 		return

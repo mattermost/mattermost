@@ -19,7 +19,7 @@ func TestSessionStore(t *testing.T) {
 	StoreTest(t, storetest.TestSessionStore)
 }
 
-func TestGetActiveSignInSessionsReadsFromMaster(t *testing.T) {
+func TestSaveWithinLimitCountsOnMaster(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode")
 	}
@@ -63,8 +63,8 @@ func TestGetActiveSignInSessionsReadsFromMaster(t *testing.T) {
 	require.NoError(t, ss.GetReplica().Get(&replicaCount, "SELECT COUNT(*) FROM Sessions"))
 	require.Zero(t, replicaCount)
 
-	active, err := ss.Session().GetActiveSignInSessions(userID)
+	_, ended, err := ss.Session().SaveWithinLimit(rctx, &model.Session{UserId: userID, ExpiresAt: saved.ExpiresAt}, 1, false)
 	require.NoError(t, err)
-	require.Len(t, active, 1)
-	require.Equal(t, saved.Id, active[0].Id)
+	require.Len(t, ended, 1)
+	require.Equal(t, saved.Id, ended[0].Id)
 }

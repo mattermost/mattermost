@@ -1389,7 +1389,6 @@ func (a *App) getAddSysconsolePasskeysPermissionsMigration() (permissionsMap, er
 	}, nil
 }
 
-// DoPermissionsMigrations execute all the permissions migrations need by the current version.
 // getAddAuthenticationPolicyPermissionsMigration grants the Authentication
 // Policies, Session Policies and Sign-in Log permissions to system admins only.
 // Delegated admins keep what the legacy MFA and Session Lengths permissions
@@ -1409,6 +1408,7 @@ func (a *App) getAddAuthenticationPolicyPermissionsMigration() (permissionsMap, 
 	}, nil
 }
 
+// DoPermissionsMigrations execute all the permissions migrations need by the current version.
 func (a *App) DoPermissionsMigrations() error {
 	return a.Srv().doPermissionsMigrations()
 }

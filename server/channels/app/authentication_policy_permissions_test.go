@@ -17,7 +17,6 @@ import (
 // pages, one field per helper.
 type authPolicyAccess struct {
 	readPolicies, writePolicies       bool
-	readDefaultMfa, writeDefaultMfa   bool
 	readBuiltInSession, readSession   bool
 	writeBuiltInSession, writeSession bool
 	writeSessionPolicies              bool
@@ -31,8 +30,6 @@ func authPolicyAccessOf(a *App, session model.Session) authPolicyAccess {
 	return authPolicyAccess{
 		readPolicies:          a.SessionCanReadAuthenticationPolicies(session),
 		writePolicies:         a.SessionCanWriteAuthenticationPolicies(session),
-		readDefaultMfa:        a.SessionCanReadDefaultPolicyMfa(session),
-		writeDefaultMfa:       a.SessionCanWriteDefaultPolicyMfa(session),
 		readBuiltInSession:    a.SessionCanReadSessionPolicy(session, builtIn),
 		readSession:           a.SessionCanReadSessionPolicy(session, custom),
 		writeBuiltInSession:   a.SessionCanWriteSessionPolicy(session, builtIn),
@@ -47,19 +44,19 @@ func TestAuthenticationPolicyPermissionsHeldAlone(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
 
-	everything := authPolicyAccess{true, true, true, true, true, true, true, true, true, true, true}
+	everything := authPolicyAccess{true, true, true, true, true, true, true, true, true}
 
 	tests := []struct {
 		permission *model.Permission
 		want       authPolicyAccess
 	}{
-		{model.PermissionSysconsoleReadAuthenticationPolicies, authPolicyAccess{readPolicies: true, readDefaultMfa: true}},
+		{model.PermissionSysconsoleReadAuthenticationPolicies, authPolicyAccess{readPolicies: true}},
 		{model.PermissionSysconsoleWriteAuthenticationPolicies, authPolicyAccess{writePolicies: true}},
 		{model.PermissionSysconsoleReadAuthenticationSessionPolicies, authPolicyAccess{readBuiltInSession: true, readSession: true}},
 		{model.PermissionSysconsoleWriteAuthenticationSessionPolicies, authPolicyAccess{writeBuiltInSession: true, writeSession: true, writeSessionPolicies: true}},
 		{model.PermissionSysconsoleReadAuthenticationSignInLog, authPolicyAccess{readSignInLog: true}},
-		{model.PermissionSysconsoleReadAuthenticationMfa, authPolicyAccess{readDefaultMfa: true}},
-		{model.PermissionSysconsoleWriteAuthenticationMfa, authPolicyAccess{writeDefaultMfa: true}},
+		{model.PermissionSysconsoleReadAuthenticationMfa, authPolicyAccess{}},
+		{model.PermissionSysconsoleWriteAuthenticationMfa, authPolicyAccess{}},
 		{model.PermissionSysconsoleReadEnvironmentSessionLengths, authPolicyAccess{readBuiltInSession: true}},
 		{model.PermissionSysconsoleWriteEnvironmentSessionLengths, authPolicyAccess{writeBuiltInSession: true}},
 		{model.PermissionManageSystem, authPolicyAccess{manageEmergencyAccess: true}},
@@ -92,10 +89,10 @@ func TestAuthenticationPolicyPermissionsHeldAlone(t *testing.T) {
 
 	t.Run("delegated admin roles", func(t *testing.T) {
 		manager := authPolicyAccessOf(th.App, model.Session{UserId: model.NewId(), Roles: model.SystemUserRoleId + " " + model.SystemManagerRoleId})
-		assert.Equal(t, authPolicyAccess{readDefaultMfa: true, readBuiltInSession: true, writeBuiltInSession: true}, manager)
+		assert.Equal(t, authPolicyAccess{readBuiltInSession: true, writeBuiltInSession: true}, manager)
 
 		readOnly := authPolicyAccessOf(th.App, model.Session{UserId: model.NewId(), Roles: model.SystemUserRoleId + " " + model.SystemReadOnlyAdminRoleId})
-		assert.Equal(t, authPolicyAccess{readDefaultMfa: true, readBuiltInSession: true}, readOnly)
+		assert.Equal(t, authPolicyAccess{readBuiltInSession: true}, readOnly)
 
 		member := authPolicyAccessOf(th.App, model.Session{UserId: model.NewId(), Roles: model.SystemUserRoleId})
 		assert.Equal(t, authPolicyAccess{}, member)

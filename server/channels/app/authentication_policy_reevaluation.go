@@ -56,29 +56,24 @@ func (a *App) requestSessionReevaluation(rctx request.CTX, userIDs []string) {
 		exempt = session.Id
 	}
 	if len(userIDs) == 0 {
-		data := map[string]string{}
-		if exempt != "" {
-			data[reevaluationExemptSession] = exempt
-		}
-		srv.createSessionReevaluationJob(data)
+		srv.createSessionReevaluationJob(map[string]string{}, exempt)
 		return
 	}
-	srv.sessionReevaluations.add(exempt, userIDs, func() { srv.flushSessionReevaluations() })
+	srv.sessionReevaluations.add(exempt, userIDs, srv.flushSessionReevaluations)
 }
 
 func (s *Server) flushSessionReevaluations() {
 	for exempt, userIDs := range s.sessionReevaluations.take() {
 		for chunk := range slices.Chunk(userIDs, reevaluationUsersPerJob) {
-			data := map[string]string{reevaluationUserIDs: strings.Join(chunk, ",")}
-			if exempt != "" {
-				data[reevaluationExemptSession] = exempt
-			}
-			s.createSessionReevaluationJob(data)
+			s.createSessionReevaluationJob(map[string]string{reevaluationUserIDs: strings.Join(chunk, ",")}, exempt)
 		}
 	}
 }
 
-func (s *Server) createSessionReevaluationJob(data map[string]string) {
+func (s *Server) createSessionReevaluationJob(data map[string]string, exempt string) {
+	if exempt != "" {
+		data[reevaluationExemptSession] = exempt
+	}
 	if _, appErr := s.Jobs.CreateJob(request.EmptyContext(s.Log()), model.JobTypeAuthSessionReevaluation, data); appErr != nil {
 		s.Log().Error("Failed to ask for sessions to be re-evaluated against the authentication policies", mlog.Err(appErr))
 	}

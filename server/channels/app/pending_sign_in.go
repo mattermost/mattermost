@@ -79,6 +79,15 @@ func (a *App) secondStepOfPolicies(rctx request.CTX, user *model.User, signIn *m
 	return purpose, nil
 }
 
+// newSignInToken returns size random bytes as a URL-safe token.
+func newSignInToken(size int) (string, error) {
+	raw := make([]byte, size)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(raw), nil
+}
+
 // StartPendingSignIn holds a sign-in that owes a second step and returns the
 // raw token for the browser's cookie. clientToken is the desktop app's token
 // when the desktop app started the sign-in.
@@ -90,11 +99,10 @@ func (a *App) StartPendingSignIn(rctx request.CTX, user *model.User, signIn *mod
 		return "", model.NewAppError("StartPendingSignIn", "app.pending_sign_in.save.app_error", nil, "no sign-in record", http.StatusInternalServerError)
 	}
 
-	raw := make([]byte, model.PendingSignInTokenBytes)
-	if _, err := rand.Read(raw); err != nil {
+	token, err := newSignInToken(model.PendingSignInTokenBytes)
+	if err != nil {
 		return "", model.NewAppError("StartPendingSignIn", "app.pending_sign_in.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	token := base64.RawURLEncoding.EncodeToString(raw)
 
 	record := *signIn
 	record.SignedInAt = 0

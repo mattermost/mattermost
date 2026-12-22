@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"slices"
 )
 
 // SettingsCopyRelease1A names the Release 1A copy of the MFA and Session
@@ -102,7 +103,7 @@ func NewRelease1ASettingsCopy(storedCfg *Config) *SettingsCopy {
 	return &SettingsCopy{
 		Record: &SettingsCopyRecord{
 			Id:           SettingsCopyRelease1A,
-			CopiedKeys:   append([]string(nil), Release1ACopiedSettings...),
+			CopiedKeys:   slices.Clone(Release1ACopiedSettings),
 			Fingerprints: fingerprints,
 			CreateAt:     GetMillis(),
 		},

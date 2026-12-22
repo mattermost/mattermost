@@ -97,14 +97,20 @@ func (a *App) ReloadAuthSettings() error {
 		return err
 	}
 	a.Srv().refreshAuthenticationPolicies()
-	if a.Cluster() != nil {
-		a.Cluster().SendClusterMessage(&model.ClusterMessage{
+	a.Srv().broadcastAuthSettingsChanged()
+	return nil
+}
+
+// broadcastAuthSettingsChanged tells the other nodes to read the built-in
+// policies and the ordered policies again.
+func (s *Server) broadcastAuthSettingsChanged() {
+	if cluster := s.platform.Cluster(); cluster != nil {
+		cluster.SendClusterMessage(&model.ClusterMessage{
 			Event:            model.ClusterEventAuthSettingsChanged,
 			SendType:         model.ClusterSendReliable,
 			WaitForAllToSend: true,
 		})
 	}
-	return nil
 }
 
 // clusterAuthSettingsChangedHandler keeps the overlay this node has if the
@@ -138,13 +144,7 @@ func (w *copiedSettingsWriter) OverlayWritten(changes config.Overlay) {
 	keys := slices.Sorted(maps.Keys(changes))
 	w.srv.Log().Info("Saved settings copied into the built-in policies; config keeps its values", mlog.Array("keys", keys))
 	w.srv.refreshAuthenticationPolicies()
-	if cluster := w.srv.platform.Cluster(); cluster != nil {
-		cluster.SendClusterMessage(&model.ClusterMessage{
-			Event:            model.ClusterEventAuthSettingsChanged,
-			SendType:         model.ClusterSendReliable,
-			WaitForAllToSend: true,
-		})
-	}
+	w.srv.broadcastAuthSettingsChanged()
 }
 
 const copiedSettingsDriftWarning = "Config holds values for settings copied into the database that differ from the database; they have no effect. Import them with mmctl or write the database values back to config."

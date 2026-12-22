@@ -3,9 +3,7 @@
 
 package app
 
-import (
-	"github.com/mattermost/mattermost/server/public/model"
-)
+import "github.com/mattermost/mattermost/server/public/model"
 
 // The Authentication Policies, Session Policies and Sign-in Log pages have their
 // own permissions. Delegated admins keep what the legacy page permissions gave
@@ -18,27 +16,11 @@ func (a *App) SessionCanReadAuthenticationPolicies(session model.Session) bool {
 	return a.SessionHasPermissionTo(session, model.PermissionSysconsoleReadAuthenticationPolicies)
 }
 
-// SessionCanWriteAuthenticationPolicies reports whether session may create,
-// change, reorder and delete authentication policies. It never covers the
-// Emergency access policy (SessionCanManageEmergencyAccess) or the Default
-// policy's MFA section (SessionCanWriteDefaultPolicyMfa).
+// SessionCanWriteAuthenticationPolicies never covers the Emergency access
+// policy (SessionCanManageEmergencyAccess) or the Default policy's MFA section,
+// which the MFA page's permission covers.
 func (a *App) SessionCanWriteAuthenticationPolicies(session model.Session) bool {
 	return a.SessionHasPermissionTo(session, model.PermissionSysconsoleWriteAuthenticationPolicies)
-}
-
-// SessionCanReadDefaultPolicyMfa reports whether session may read the MFA
-// section of the Default authentication policy, shown on the MFA page.
-func (a *App) SessionCanReadDefaultPolicyMfa(session model.Session) bool {
-	return a.SessionHasPermissionToAny(session, []*model.Permission{
-		model.PermissionSysconsoleReadAuthenticationMfa,
-		model.PermissionSysconsoleReadAuthenticationPolicies,
-	})
-}
-
-// SessionCanWriteDefaultPolicyMfa reports whether session may change the MFA
-// section of the Default authentication policy. Only the MFA page edits it.
-func (a *App) SessionCanWriteDefaultPolicyMfa(session model.Session) bool {
-	return a.SessionHasPermissionTo(session, model.PermissionSysconsoleWriteAuthenticationMfa)
 }
 
 // SessionCanReadSessionPolicy reports whether session may read policy: any

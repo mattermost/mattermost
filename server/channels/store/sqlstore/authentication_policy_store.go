@@ -43,6 +43,11 @@ type authenticationPolicyRow struct {
 	UpdateAt           int64
 }
 
+var authenticationPolicyColumns = []string{
+	"Id", "Name", "Position", "Mode", "BuiltIn", "Who", "NamedAccountIds", "ExtraConditions", "MfaRequired",
+	"MfaMethods", "IfNoMethod", "AllowedProviderIds", "SessionPolicyId", "Settings", "CreateAt", "UpdateAt",
+}
+
 var sessionPolicyColumns = []string{
 	"Id", "Name", "BuiltIn", "MaxLengthWebHours", "MaxLengthDesktopHours", "MaxLengthMobileHours", "IdleTimeoutMinutes",
 	"ExtendWithActivity", "TerminateOnPasswordChange", "MaxAgeHours", "MaxConcurrentSessions", "WhenLimitReached",
@@ -119,8 +124,7 @@ func (s *SqlAuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model.Authen
 		}
 		query := s.getQueryBuilder().
 			Insert("AuthenticationPolicies").
-			Columns("Id", "Name", "Position", "Mode", "BuiltIn", "Who", "NamedAccountIds", "ExtraConditions", "MfaRequired",
-				"MfaMethods", "IfNoMethod", "AllowedProviderIds", "SessionPolicyId", "Settings", "CreateAt", "UpdateAt").
+			Columns(authenticationPolicyColumns...).
 			Values(p.Id, p.Name, p.Position, p.Mode, p.BuiltIn, p.Who, stringList(p.NamedAccountIds), conditions,
 				p.MfaRequired, stringList(p.MfaMethods), p.IfNoMethod, stringList(p.AllowedProviderIds), p.SessionPolicyId, settings,
 				p.CreateAt, p.UpdateAt).
@@ -278,8 +282,7 @@ func (s *SqlAuthenticationPolicyStore) Save(policy *model.AuthenticationPolicy) 
 	}
 	insert := s.getQueryBuilder().
 		Insert("AuthenticationPolicies").
-		Columns("Id", "Name", "Position", "Mode", "BuiltIn", "Who", "NamedAccountIds", "ExtraConditions", "MfaRequired",
-			"MfaMethods", "IfNoMethod", "AllowedProviderIds", "SessionPolicyId", "Settings", "CreateAt", "UpdateAt").
+		Columns(authenticationPolicyColumns...).
 		Values(policy.Id, policy.Name, len(order.custom)+1, policy.Mode, "", policy.Who, stringList(policy.NamedAccountIds), conditions,
 			policy.MfaRequired, stringList(policy.MfaMethods), policy.IfNoMethod, stringList(policy.AllowedProviderIds),
 			policy.SessionPolicyId, "{}", policy.CreateAt, policy.UpdateAt)
@@ -435,8 +438,6 @@ func (s *SqlAuthenticationPolicyStore) GetBuiltInSessionPolicy(builtIn string) (
 	return &policy, nil
 }
 
-// GetAllSessionPolicies returns every session policy: Default, then Single
-// sign-on, then the ones admins created, oldest first.
 func (s *SqlAuthenticationPolicyStore) GetAllSessionPolicies() ([]*model.SessionPolicy, error) {
 	query := s.getQueryBuilder().
 		Select(sessionPolicyColumns...).
@@ -464,8 +465,6 @@ func (s *SqlAuthenticationPolicyStore) SaveSessionPolicy(policy *model.SessionPo
 	return s.GetSessionPolicy(policy.Id)
 }
 
-// UpdateSessionPolicy changes the name and limits of any session policy,
-// built-in ones included. It never changes which built-in policy a row is.
 func (s *SqlAuthenticationPolicyStore) UpdateSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error) {
 	update := s.getQueryBuilder().Update("SessionPolicies").
 		Set("Name", policy.Name).
@@ -493,8 +492,6 @@ func (s *SqlAuthenticationPolicyStore) UpdateSessionPolicy(policy *model.Session
 	return s.GetSessionPolicy(policy.Id)
 }
 
-// DeleteSessionPolicy removes a session policy an admin created. One that an
-// authentication policy attaches is not removed: it returns ErrConflict.
 func (s *SqlAuthenticationPolicyStore) DeleteSessionPolicy(id string) (err error) {
 	tx, err := s.GetMaster().Begin()
 	if err != nil {
@@ -636,8 +633,7 @@ func (s *SqlAuthenticationPolicyStore) sessionPolicyCopy(builtIn string, p *mode
 		Where(sq.Eq{"BuiltIn": builtIn})
 }
 
-// SaveCopiedSettings writes a change to copied settings into the built-in
-// policies, and its fingerprints into the copy record, in one transaction.
+// SaveCopiedSettings writes the change in one transaction.
 // A new web length moves the desktop length with it while the two are equal,
 // as config has a single web length for both.
 func (s *SqlAuthenticationPolicyStore) SaveCopiedSettings(id string, change *model.CopiedSettingsChange) (err error) {

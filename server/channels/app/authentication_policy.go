@@ -5,6 +5,7 @@ package app
 
 import (
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -137,6 +138,14 @@ func (s *Server) authenticationPolicies() ([]*model.AuthenticationPolicy, error)
 		return nil, errors.Wrap(ErrAuthenticationPoliciesUnavailable, err.Error())
 	}
 	return s.authPolicies.get(), nil
+}
+
+func findPolicy(policies []*model.AuthenticationPolicy, id string) *model.AuthenticationPolicy {
+	i := slices.IndexFunc(policies, func(p *model.AuthenticationPolicy) bool { return p.Id == id })
+	if i < 0 {
+		return nil
+	}
+	return policies[i]
 }
 
 func isStoreErr[T error](err error) bool {
@@ -324,11 +333,5 @@ func (a *App) ReorderAuthenticationPolicies(rctx request.CTX, ids []string) ([]*
 func (a *App) authenticationPoliciesChanged(rctx request.CTX) {
 	a.Srv().refreshAuthenticationPolicies()
 	a.requestSessionReevaluation(rctx, nil)
-	if a.Cluster() != nil {
-		a.Cluster().SendClusterMessage(&model.ClusterMessage{
-			Event:            model.ClusterEventAuthSettingsChanged,
-			SendType:         model.ClusterSendReliable,
-			WaitForAllToSend: true,
-		})
-	}
+	a.Srv().broadcastAuthSettingsChanged()
 }

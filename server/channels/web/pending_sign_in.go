@@ -5,6 +5,7 @@ package web
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
@@ -21,6 +22,15 @@ func signInClient(r *http.Request, resume model.PendingSignInResume) string {
 		return model.SignInClientMobile
 	}
 	return app.SignInClientOfUserAgent(r.UserAgent(), false)
+}
+
+func desktopPendingSignInResume(c *Context, desktopToken, redirectTo string) model.PendingSignInResume {
+	return model.PendingSignInResume{
+		Flow:              model.PendingSignInFlowDesktop,
+		RedirectURL:       c.GetSiteURLHeader() + "/login/desktop",
+		DesktopRedirectTo: redirectTo,
+		IsDesktopDev:      strings.HasPrefix(desktopToken, "dev-"),
+	}
 }
 
 // pauseForSecondStep holds a single sign-on sign-in that still owes a second

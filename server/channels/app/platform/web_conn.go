@@ -499,10 +499,11 @@ func (wc *WebConn) GetSession() *model.Session {
 	return nil
 }
 
+// webConnSessionMeta outlives InvalidateCache, so the hub can still match the
+// connection to its session and session policy.
 type webConnSessionMeta struct {
 	sessionID       string
 	sessionPolicyID string
-	signedInAt      int64
 }
 
 // SetSession sets the session of the connection.
@@ -519,14 +520,9 @@ func (wc *WebConn) SetSession(s *model.Session) {
 		logger = wc.Platform.logger
 	}
 
-	signedInAt := s.SignedInAt
-	if signedInAt == 0 {
-		signedInAt = s.CreateAt
-	}
 	wc.sessionMeta.Store(&webConnSessionMeta{
 		sessionID:       s.Id,
 		sessionPolicyID: s.SessionPolicyId,
-		signedInAt:      signedInAt,
 	})
 
 	wc.session.Store(&webConnSession{
@@ -548,17 +544,6 @@ func (wc *WebConn) SessionPolicyID() string {
 		return m.sessionPolicyID
 	}
 	return ""
-}
-
-func (wc *WebConn) SignedInAt() int64 {
-	if m := wc.sessionMeta.Load(); m != nil {
-		return m.signedInAt
-	}
-	return 0
-}
-
-func (wc *WebConn) SetCloseCode(code int) {
-	wc.closeCode.Store(int32(code))
 }
 
 // getSessionRoles returns the role names of the connection's session, parsed once at SetSession time.

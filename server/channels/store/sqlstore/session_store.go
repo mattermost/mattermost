@@ -125,11 +125,8 @@ func (me SqlSessionStore) SaveWithinLimit(rctx request.CTX, session *model.Sessi
 	return session, ended, nil
 }
 
-func (me SqlSessionStore) GetActiveSignInSessions(userID string) ([]*model.Session, error) {
-	return me.activeSignInSessions(me.GetMaster(), userID)
-}
-
-// activeSignInSessions reads the sessions a concurrent session limit counts.
+// activeSignInSessions reads the sessions a concurrent session limit counts,
+// least recently used first.
 // Token and emergency access sessions are told apart by their props.
 func (me SqlSessionStore) activeSignInSessions(db sqlxExecutor, userID string) ([]*model.Session, error) {
 	query := me.sessionSelectQuery.

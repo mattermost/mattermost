@@ -35,6 +35,11 @@ func initSessionPolicyRoutes(root *mux.Router, handler func(handlerFunc, ...APIH
 	root.Handle("/session_policies/{policy_id:[A-Za-z0-9]+}", handler(deleteSessionPolicy)).Methods(http.MethodDelete)
 }
 
+var sessionPolicyReadPermissions = []*model.Permission{
+	model.PermissionSysconsoleReadAuthenticationSessionPolicies,
+	model.PermissionSysconsoleReadEnvironmentSessionLengths,
+}
+
 func shownSessionPolicy(c *Context, policy *model.SessionPolicy) *model.SessionPolicy {
 	if c.App.SessionPoliciesHideBuiltInLimits(*c.AppContext.Session()) {
 		return sessionpolicy.HideBuiltInLimits(policy)
@@ -44,10 +49,7 @@ func shownSessionPolicy(c *Context, policy *model.SessionPolicy) *model.SessionP
 
 func getSessionPolicies(c *Context, w http.ResponseWriter, r *http.Request) {
 	session := *c.AppContext.Session()
-	if !c.App.SessionHasPermissionToAny(session, []*model.Permission{
-		model.PermissionSysconsoleReadAuthenticationSessionPolicies,
-		model.PermissionSysconsoleReadEnvironmentSessionLengths,
-	}) {
+	if !c.App.SessionHasPermissionToAny(session, sessionPolicyReadPermissions) {
 		c.SetPermissionError(model.PermissionSysconsoleReadAuthenticationSessionPolicies)
 		return
 	}
@@ -72,10 +74,7 @@ func getSessionPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 	if c.Err != nil {
 		return
 	}
-	if !c.App.SessionHasPermissionToAny(*c.AppContext.Session(), []*model.Permission{
-		model.PermissionSysconsoleReadAuthenticationSessionPolicies,
-		model.PermissionSysconsoleReadEnvironmentSessionLengths,
-	}) {
+	if !c.App.SessionHasPermissionToAny(*c.AppContext.Session(), sessionPolicyReadPermissions) {
 		c.SetPermissionError(model.PermissionSysconsoleReadAuthenticationSessionPolicies)
 		return
 	}

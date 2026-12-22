@@ -645,15 +645,11 @@ type SessionStore interface {
 	Save(rctx request.CTX, session *model.Session) (*model.Session, error)
 	GetSessions(rctx request.CTX, userID string) ([]*model.Session, error)
 	GetLRUSessions(rctx request.CTX, userID string, limit uint64, offset uint64) ([]*model.Session, error)
-	// GetActiveSignInSessions returns, from the primary database and least
-	// recently used first, the sessions a concurrent session limit counts:
-	// unexpired sign-in sessions, without token, OAuth or emergency access
-	// sessions. They carry no team members.
-	GetActiveSignInSessions(userID string) ([]*model.Session, error)
 	// SaveWithinLimit saves a sign-in session while no other one of the same
 	// person is saved this way. At limit active sign-in sessions it refuses
 	// with ErrLimitExceeded when refuseAtLimit, and otherwise ends the least
-	// recently used ones to make room and returns them.
+	// recently used ones to make room and returns them. Expired, token, OAuth
+	// and emergency access sessions are neither counted nor ended.
 	SaveWithinLimit(rctx request.CTX, session *model.Session, limit int, refuseAtLimit bool) (*model.Session, []*model.Session, error)
 	GetMobileSessionMetadata() ([]*model.MobileSessionMetadata, error)
 	GetSessionsWithActiveDeviceIds(userID string) ([]*model.Session, error)
@@ -903,8 +899,6 @@ type PendingSignInStore interface {
 	DeleteExpired(now int64, limit int) (int64, error)
 }
 
-// AuthenticationPolicyStore keeps authentication policies, session policies
-// and the record of each settings copy into them.
 // EmergencySetupLinkStore keeps one-time emergency setup links by digest.
 type EmergencySetupLinkStore interface {
 	// Save adds link and removes the account's links that were not redeemed.
@@ -921,6 +915,8 @@ type EmergencySetupLinkStore interface {
 	DeleteExpired(now int64, limit int) (int64, error)
 }
 
+// AuthenticationPolicyStore keeps authentication policies, session policies
+// and the record of each settings copy into them.
 type AuthenticationPolicyStore interface {
 	// SeedBuiltIns adds each built-in policy that has no row yet and leaves
 	// existing ones as they are.

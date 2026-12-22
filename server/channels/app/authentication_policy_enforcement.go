@@ -189,13 +189,12 @@ func (a *App) signInOwes(user *model.User, signIn *model.SignInRecord, outcome *
 // allowedProviderNames names the providers the policy lets people sign in
 // with, for its refusal.
 func (a *App) allowedProviderNames(policyID string) string {
-	policies := a.Srv().authPolicies.get()
-	i := slices.IndexFunc(policies, func(p *model.AuthenticationPolicy) bool { return p.Id == policyID })
-	if i < 0 {
+	policy := findPolicy(a.Srv().authPolicies.get(), policyID)
+	if policy == nil {
 		return ""
 	}
-	names := make([]string, 0, len(policies[i].AllowedProviderIds))
-	for _, id := range policies[i].AllowedProviderIds {
+	names := make([]string, 0, len(policy.AllowedProviderIds))
+	for _, id := range policy.AllowedProviderIds {
 		if name, ok := signInProviderNames[id]; ok {
 			names = append(names, name)
 		}
@@ -237,7 +236,7 @@ type signInAdmission struct {
 // up a method still owed restricts the session until one is set up, as with
 // enforced MFA today.
 func (a *App) admitSignIn(rctx request.CTX, r *http.Request, user *model.User, opts model.LoginOptions) (*signInAdmission, error) {
-	client := signInClientType(r, opts.IsMobile)
+	client := SignInClientOfUserAgent(r.UserAgent(), opts.IsMobile)
 	verdict, err := a.decideSignIn(rctx, user, opts.SignIn, client)
 	if err != nil {
 		a.recordSignInDecisionRefusal(rctx, r, user, opts.SignIn, opts.IsMobile, nil, err)
@@ -349,12 +348,31 @@ func (a *App) recordSignInDecisionRefusal(rctx request.CTX, r *http.Request, use
 	a.RecordSignInEvent(rctx, r, isMobile, event)
 }
 
+// accountVerdict is what policies decide about the account's sign-ins on any
+// network and client. It is nil when they decide nothing about the account.
+func (a *App) accountVerdict(rctx request.CTX, policies []*model.AuthenticationPolicy, user *model.User) (*model.AuthenticationPolicyVerdict, error) {
+	subject, err := a.authenticationPolicySubject(rctx, user)
+	if err != nil {
+		return nil, err
+	}
+	sim, err := a.Srv().AuthenticationPolicy.Simulate(policies, []model.AuthenticationPolicySimulationUser{{
+		Subject:    subject,
+		ProviderId: model.SignInProviderOfAccount(user),
+	}}, nil, a.Srv().License())
+	if err != nil {
+		return nil, err
+	}
+	if len(sim.Users) != 1 {
+		return nil, nil
+	}
+	return sim.Users[0].Verdict, nil
+}
+
 // policyCountsAuthenticatorApp reports whether the authentication policy that
 // decides the account's sign-ins, on any network and client, can count an
 // authenticator app, so the account may set one up whatever the MFA page says.
 func (a *App) policyCountsAuthenticatorApp(rctx request.CTX, user *model.User) (bool, error) {
-	checker := a.Srv().AuthenticationPolicy
-	if !a.MultiAuthPolicyEnabled() || checker == nil || user.IsBot {
+	if !a.MultiAuthPolicyEnabled() || a.Srv().AuthenticationPolicy == nil || user.IsBot {
 		return false, nil
 	}
 	policies, err := a.Srv().authenticationPolicies()
@@ -362,26 +380,15 @@ func (a *App) policyCountsAuthenticatorApp(rctx request.CTX, user *model.User) (
 		return false, err
 	}
 	policies = a.policiesForEvaluation(policies)
-	subject, err := a.authenticationPolicySubject(rctx, user)
-	if err != nil {
+	verdict, err := a.accountVerdict(rctx, policies, user)
+	if err != nil || verdict == nil {
 		return false, err
 	}
-	sim, err := checker.Simulate(policies, []model.AuthenticationPolicySimulationUser{{
-		Subject:    subject,
-		ProviderId: model.SignInProviderOfAccount(user),
-	}}, nil, a.Srv().License())
-	if err != nil {
-		return false, err
-	}
-	if len(sim.Users) != 1 || sim.Users[0].Verdict == nil {
-		return false, nil
-	}
-	verdict := sim.Users[0].Verdict
 	if verdict.MfaRequired && slices.Contains(verdict.MfaMethods, model.SignInMfaTOTP) {
 		return true, nil
 	}
-	i := slices.IndexFunc(policies, func(p *model.AuthenticationPolicy) bool { return p.Id == verdict.PolicyId })
-	return i >= 0 && mayCountAuthenticatorApp(policies[i]), nil
+	policy := findPolicy(policies, verdict.PolicyId)
+	return policy != nil && mayCountAuthenticatorApp(policy), nil
 }
 
 // mayCountAuthenticatorApp reports whether a custom policy requires MFA, or

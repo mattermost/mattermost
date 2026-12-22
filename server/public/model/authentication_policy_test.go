@@ -143,20 +143,6 @@ func TestAuthenticationPolicyClone(t *testing.T) {
 	assert.True(t, *p.Settings.EnforceMultifactorAuthentication)
 }
 
-func TestAuthenticationPolicyRequiresMfa(t *testing.T) {
-	p := newValidAuthenticationPolicy()
-	assert.True(t, p.RequiresMfa())
-
-	p.MfaRequired = false
-	assert.False(t, p.RequiresMfa())
-
-	p.ExtraConditions = []AuthenticationPolicyCondition{{Expression: "true", Outcome: AuthenticationPolicyOutcomeRefuse}}
-	assert.False(t, p.RequiresMfa())
-
-	p.ExtraConditions = append(p.ExtraConditions, AuthenticationPolicyCondition{Expression: "true", Outcome: AuthenticationPolicyOutcomeRequireMfa})
-	assert.True(t, p.RequiresMfa(), "a condition can ask for MFA")
-}
-
 func TestAuthenticationPolicyAuditable(t *testing.T) {
 	p := newValidAuthenticationPolicy()
 	a := p.Auditable()

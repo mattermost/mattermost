@@ -30,39 +30,33 @@ func parseSignInLogFilter(r *http.Request) (*model.SignInEventFilter, *model.App
 		ProviderId:   q.Get("provider_id"),
 		IdTokenCheck: q.Get("id_token_check"),
 	}
-	if v := q.Get("since"); v != "" {
+	var page, perPage int64
+	for _, param := range []struct {
+		name    string
+		minimum int64
+		dest    *int64
+	}{
+		{"since", 0, &filter.Since},
+		{"until", 0, &filter.Until},
+		{"page", 0, &page},
+		{"per_page", 1, &perPage},
+	} {
+		v := q.Get(param.name)
+		if v == "" {
+			continue
+		}
 		n, err := strconv.ParseInt(v, 10, 64)
-		if err != nil || n < 0 {
-			return nil, model.NewAppError("parseSignInLogFilter", "api.context.invalid_url_param.app_error", map[string]any{"Name": "since"}, "", http.StatusBadRequest)
+		if err != nil || n < param.minimum {
+			return nil, model.NewAppError("parseSignInLogFilter", "api.context.invalid_url_param.app_error", map[string]any{"Name": param.name}, "", http.StatusBadRequest)
 		}
-		filter.Since = n
+		*param.dest = n
 	}
-	if v := q.Get("until"); v != "" {
-		n, err := strconv.ParseInt(v, 10, 64)
-		if err != nil || n < 0 {
-			return nil, model.NewAppError("parseSignInLogFilter", "api.context.invalid_url_param.app_error", map[string]any{"Name": "until"}, "", http.StatusBadRequest)
-		}
-		filter.Until = n
-	}
-	if v := q.Get("page"); v != "" {
-		n, err := strconv.Atoi(v)
-		if err != nil || n < 0 {
-			return nil, model.NewAppError("parseSignInLogFilter", "api.context.invalid_url_param.app_error", map[string]any{"Name": "page"}, "", http.StatusBadRequest)
-		}
-		filter.Page = n
-	}
-	if v := q.Get("per_page"); v != "" {
-		n, err := strconv.Atoi(v)
-		if err != nil || n < 1 {
-			return nil, model.NewAppError("parseSignInLogFilter", "api.context.invalid_url_param.app_error", map[string]any{"Name": "per_page"}, "", http.StatusBadRequest)
-		}
-		filter.PerPage = n
-	}
+	filter.Page, filter.PerPage = int(page), int(perPage)
 	return filter, nil
 }
 
 func serveSignInLog(c *Context, w http.ResponseWriter, r *http.Request, filter *model.SignInEventFilter) {
-	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleReadAuthenticationSignInLog) {
+	if !c.App.SessionCanReadSignInLog(*c.AppContext.Session()) {
 		c.SetPermissionError(model.PermissionSysconsoleReadAuthenticationSignInLog)
 		return
 	}
@@ -130,9 +124,6 @@ func serveSignInLog(c *Context, w http.ResponseWriter, r *http.Request, filter *
 		return
 	}
 
-	if events == nil {
-		events = []*model.SignInEvent{}
-	}
 	if err := json.NewEncoder(w).Encode(events); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
@@ -162,9 +153,10 @@ func getUserSignInLog(c *Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func getOIDCIDTokenWarnings(c *Context, w http.ResponseWriter, r *http.Request) {
-	session := *c.AppContext.Session()
-	if !c.App.SessionHasPermissionTo(session, model.PermissionSysconsoleReadAuthenticationOpenid) &&
-		!c.App.SessionHasPermissionTo(session, model.PermissionSysconsoleReadAuthenticationSignInLog) {
+	if !c.App.SessionHasPermissionToAny(*c.AppContext.Session(), []*model.Permission{
+		model.PermissionSysconsoleReadAuthenticationOpenid,
+		model.PermissionSysconsoleReadAuthenticationSignInLog,
+	}) {
 		c.SetPermissionError(model.PermissionSysconsoleReadAuthenticationOpenid)
 		return
 	}

@@ -390,12 +390,7 @@ func completeOAuth(c *Context, w http.ResponseWriter, r *http.Request) {
 		resume := model.PendingSignInResume{Flow: model.PendingSignInFlowWeb, RedirectURL: redirectURL, IsMobile: isMobile, IsOAuthUser: user.IsOAuthUser()}
 		switch {
 		case desktopToken != "":
-			resume = model.PendingSignInResume{
-				Flow:              model.PendingSignInFlowDesktop,
-				RedirectURL:       c.GetSiteURLHeader() + "/login/desktop",
-				DesktopRedirectTo: props["redirect_to"],
-				IsDesktopDev:      strings.HasPrefix(desktopToken, "dev-"),
-			}
+			resume = desktopPendingSignInResume(c, desktopToken, props["redirect_to"])
 		case isMobile && hasRedirectURL:
 			resume.Flow = model.PendingSignInFlowMobile
 		}

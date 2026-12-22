@@ -50,7 +50,7 @@ func TestSessionStore(t *testing.T, rctx request.CTX, ss store.Store) {
 	t.Run("SessionGetDoesNotLeakToken", func(t *testing.T) { testSessionGetDoesNotLeakToken(t, rctx, ss) })
 	t.Run("GetForReevaluation", func(t *testing.T) { testSessionGetForReevaluation(t, rctx, ss) })
 	t.Run("UpdateAuthPolicies", func(t *testing.T) { testSessionUpdateAuthPolicies(t, rctx, ss) })
-	t.Run("GetActiveSignInSessions", func(t *testing.T) { testSessionGetActiveSignInSessions(t, rctx, ss) })
+	t.Run("SaveWithinLimitCountsActiveSignInSessions", func(t *testing.T) { testSessionSaveWithinLimitCountsActiveSignInSessions(t, rctx, ss) })
 	t.Run("SaveWithinLimit", func(t *testing.T) { testSessionSaveWithinLimit(t, rctx, ss) })
 	t.Run("SaveWithinLimitConcurrently", func(t *testing.T) { testSessionSaveWithinLimitConcurrently(t, rctx, ss) })
 }
@@ -934,7 +934,7 @@ func testSessionUpdateAuthPolicies(t *testing.T, rctx request.CTX, ss store.Stor
 	assert.Equal(t, sessionPolicyID, updated.SessionPolicyId)
 }
 
-func testSessionGetActiveSignInSessions(t *testing.T, rctx request.CTX, ss store.Store) {
+func testSessionSaveWithinLimitCountsActiveSignInSessions(t *testing.T, rctx request.CTX, ss store.Store) {
 	userID := model.NewId()
 	now := model.GetMillis()
 	future := now + int64(time.Hour/time.Millisecond)
@@ -964,10 +964,10 @@ func testSessionGetActiveSignInSessions(t *testing.T, rctx request.CTX, ss store
 	_, err := ss.Session().Save(rctx, &model.Session{UserId: model.NewId(), ExpiresAt: future})
 	require.NoError(t, err)
 
-	got, err := ss.Session().GetActiveSignInSessions(userID)
+	_, ended, err := ss.Session().SaveWithinLimit(rctx, &model.Session{UserId: userID, ExpiresAt: future}, 1, false)
 	require.NoError(t, err)
-	require.Len(t, got, 3)
-	assert.Equal(t, []string{oldest.Id, neverExpires.Id, newest.Id}, []string{got[0].Id, got[1].Id, got[2].Id})
+	require.Len(t, ended, 3)
+	assert.Equal(t, []string{oldest.Id, neverExpires.Id, newest.Id}, []string{ended[0].Id, ended[1].Id, ended[2].Id})
 }
 
 func testSessionSaveWithinLimit(t *testing.T, rctx request.CTX, ss store.Store) {
@@ -1063,7 +1063,7 @@ func testSessionSaveWithinLimitConcurrently(t *testing.T, rctx request.CTX, ss s
 
 		assert.Equal(t, limit, admitted)
 		assert.Equal(t, attempts-limit, refused)
-		active, err := ss.Session().GetActiveSignInSessions(userID)
+		active, err := ss.Session().GetSessions(rctx, userID)
 		require.NoError(t, err)
 		assert.Len(t, active, limit)
 	})
@@ -1082,7 +1082,7 @@ func testSessionSaveWithinLimitConcurrently(t *testing.T, rctx request.CTX, ss s
 		close(start)
 		wg.Wait()
 
-		active, err := ss.Session().GetActiveSignInSessions(userID)
+		active, err := ss.Session().GetSessions(rctx, userID)
 		require.NoError(t, err)
 		assert.Len(t, active, limit)
 	})

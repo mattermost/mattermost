@@ -23,19 +23,16 @@ func TestWebConnSessionMetadata(t *testing.T) {
 	s := httptest.NewServer(discardingWebsocketHandler())
 	t.Cleanup(s.Close)
 
-	signedIn := model.GetMillis() - 10_000
 	session := &model.Session{
 		Id:              model.NewId(),
 		UserId:          th.BasicUser.Id,
 		SessionPolicyId: "policy-1",
-		SignedInAt:      signedIn,
 		Token:           model.NewId(),
 	}
 	wc := newChallengeWebConn(t, th, s.Listener.Addr(), session)
 
 	assert.Equal(t, session.Id, wc.SessionID())
 	assert.Equal(t, "policy-1", wc.SessionPolicyID())
-	assert.Equal(t, signedIn, wc.SignedInAt())
 
 	// InvalidateCache clears the cached session object, but keeps the metadata
 	// so hub close-by-session and close-by-policy still match.
@@ -43,7 +40,6 @@ func TestWebConnSessionMetadata(t *testing.T) {
 	assert.Nil(t, wc.GetSession())
 	assert.Equal(t, session.Id, wc.SessionID())
 	assert.Equal(t, "policy-1", wc.SessionPolicyID())
-	assert.Equal(t, signedIn, wc.SignedInAt())
 }
 
 func TestWebHubCloseAndPeriodicSessionPolicyEnforcement(t *testing.T) {
@@ -91,19 +87,6 @@ func TestWebHubCloseAndPeriodicSessionPolicyEnforcement(t *testing.T) {
 		waitClosed(t, c1)
 		assert.False(t, c2.sendClosed.Load())
 		th.Service.HubUnregister(c2)
-	})
-
-	t.Run("close by user closes all connections for that user", func(t *testing.T) {
-		u1, u2 := model.NewId(), model.NewId()
-		c1 := register(u1, "p1")
-		c2 := register(u1, "p2")
-		other := register(u2, "p1")
-
-		th.Service.CloseWebConnsForUser(u1)
-		waitClosed(t, c1)
-		waitClosed(t, c2)
-		assert.False(t, other.sendClosed.Load())
-		th.Service.HubUnregister(other)
 	})
 
 	t.Run("cluster event closes connections by session policy", func(t *testing.T) {

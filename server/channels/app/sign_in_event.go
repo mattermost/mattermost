@@ -139,10 +139,6 @@ func (a *App) signInRefusalAccount(rctx request.CTX, id, loginId string) *model.
 	return user
 }
 
-func signInClientType(r *http.Request, isMobile bool) string {
-	return SignInClientOfUserAgent(r.UserAgent(), isMobile)
-}
-
 // SignInClientOfUserAgent is the SignInClient* value of a request's user agent.
 func SignInClientOfUserAgent(ua string, isMobile bool) string {
 	if isMobile {

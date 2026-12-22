@@ -4,8 +4,6 @@
 package app
 
 import (
-	"crypto/rand"
-	"encoding/base64"
 	"errors"
 	"net/http"
 	"net/url"
@@ -150,14 +148,6 @@ func (a *App) checkEmergencyAccounts(rctx request.CTX, where string, ids []strin
 	return nil
 }
 
-func newEmergencyToken() (string, error) {
-	raw := make([]byte, model.EmergencySetupTokenBytes)
-	if _, err := rand.Read(raw); err != nil {
-		return "", err
-	}
-	return base64.RawURLEncoding.EncodeToString(raw), nil
-}
-
 // IssueEmergencySetupLink issues a one-time link that sets up an authenticator
 // app for an account the Emergency access policy names. It replaces the
 // account's links that were not used. The caller checks that the session is a
@@ -188,7 +178,7 @@ func (a *App) IssueEmergencySetupLink(rctx request.CTX, r *http.Request, userID,
 		return nil, model.NewAppError(where, "app.emergency_access.already_set_up.app_error", nil, "", http.StatusBadRequest)
 	}
 
-	token, err := newEmergencyToken()
+	token, err := newSignInToken(model.EmergencySetupTokenBytes)
 	if err != nil {
 		return nil, model.NewAppError(where, "app.emergency_access.issue.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -254,7 +244,7 @@ func (a *App) RedeemEmergencySetupLink(rctx request.CTX, r *http.Request, token 
 	if a.Srv().emergencyAttempts.blocked(ip) {
 		return nil, emergencyTooManyAttempts(where)
 	}
-	confirmToken, err := newEmergencyToken()
+	confirmToken, err := newSignInToken(model.EmergencySetupTokenBytes)
 	if err != nil {
 		return nil, model.NewAppError(where, "app.emergency_access.redeem.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}

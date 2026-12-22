@@ -898,17 +898,13 @@ func (h *Hub) Start() {
 					}
 					return true
 				}
+				conns := maps.Keys(connIndex.All())
 				if req.UserID != "" {
-					for conn := range connIndex.ForUser(req.UserID) {
-						if shouldClose(conn) {
-							toClose = append(toClose, conn)
-						}
-					}
-				} else {
-					for conn := range connIndex.All() {
-						if shouldClose(conn) {
-							toClose = append(toClose, conn)
-						}
+					conns = connIndex.ForUser(req.UserID)
+				}
+				for conn := range conns {
+					if shouldClose(conn) {
+						toClose = append(toClose, conn)
 					}
 				}
 				for _, conn := range toClose {
@@ -1171,7 +1167,7 @@ func closeAndRemoveConn(connIndex *hubConnectionIndex, conn *WebConn) {
 }
 
 func closeConnSessionExpired(connIndex *hubConnectionIndex, conn *WebConn) {
-	conn.SetCloseCode(model.WebSocketCloseSessionExpired)
+	conn.closeCode.Store(model.WebSocketCloseSessionExpired)
 	closeAndRemoveConn(connIndex, conn)
 }
 
@@ -1185,23 +1181,19 @@ func (ps *PlatformService) SetSessionEndChecker(fn func(*model.Session) string) 
 
 func (ps *PlatformService) checkSessionEnd(session *model.Session) string {
 	fn := ps.sessionEndChecker.Load()
-	if fn == nil || *fn == nil {
+	if fn == nil {
 		return ""
 	}
 	return (*fn)(session)
 }
 
 func (ps *PlatformService) SetSessionPolicyClock(clock clockwork.Clock, interval time.Duration) {
-	if clock == nil {
-		ps.sessionPolicyClock.Store(nil)
-	} else {
-		ps.sessionPolicyClock.Store(&clock)
-	}
+	ps.sessionPolicyClock.Store(&clock)
 	ps.sessionPolicyInterval.Store(int64(interval))
 }
 
 func (ps *PlatformService) sessionPolicyClockOrReal() clockwork.Clock {
-	if c := ps.sessionPolicyClock.Load(); c != nil && *c != nil {
+	if c := ps.sessionPolicyClock.Load(); c != nil {
 		return *c
 	}
 	return clockwork.NewRealClock()
@@ -1215,19 +1207,15 @@ func (ps *PlatformService) sessionPolicyCheckPeriod() time.Duration {
 }
 
 func (ps *PlatformService) closeWebConnsLocal(req closeWebConnsMsg) {
+	hubs := ps.hubs
 	if req.UserID != "" {
-		if hub := ps.GetHubForUserId(req.UserID); hub != nil {
-			select {
-			case hub.closeConns <- req:
-			case <-hub.stop:
-			}
-		}
-		return
-	}
-	for _, hub := range ps.hubs {
+		hub := ps.GetHubForUserId(req.UserID)
 		if hub == nil {
-			continue
+			return
 		}
+		hubs = []*Hub{hub}
+	}
+	for _, hub := range hubs {
 		select {
 		case hub.closeConns <- req:
 		case <-hub.stop:
@@ -1258,20 +1246,6 @@ func (ps *PlatformService) CloseWebConnsForSession(userID, sessionID string) {
 		return
 	}
 	ps.broadcastCloseWebConns(closeWebConnsMsg{UserID: userID, SessionID: sessionID})
-}
-
-func (ps *PlatformService) CloseWebConnsForUser(userID string) {
-	if userID == "" {
-		return
-	}
-	ps.broadcastCloseWebConns(closeWebConnsMsg{UserID: userID})
-}
-
-func (ps *PlatformService) CloseWebConnsForSessionPolicy(sessionPolicyID string) {
-	if sessionPolicyID == "" {
-		return
-	}
-	ps.broadcastCloseWebConns(closeWebConnsMsg{SessionPolicyID: sessionPolicyID})
 }
 
 func (ps *PlatformService) RevalidateWebConnsForSessionPolicy(sessionPolicyID string) {

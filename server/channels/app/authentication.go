@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"path"
 	"runtime"
-	"slices"
 	"strings"
 	"sync"
 
@@ -565,8 +564,8 @@ func (a *App) decidedByCustomPolicy(session *model.Session) bool {
 	if policies == nil {
 		return false
 	}
-	i := slices.IndexFunc(policies, func(p *model.AuthenticationPolicy) bool { return p.Id == session.AuthPolicyId })
-	return i < 0 || policies[i].BuiltIn != model.AuthenticationPolicyBuiltInDefault
+	policy := findPolicy(policies, session.AuthPolicyId)
+	return policy == nil || policy.BuiltIn != model.AuthenticationPolicyBuiltInDefault
 }
 
 // mfaSetUpRequired restricts a session whose authentication policy asked the

@@ -164,16 +164,16 @@ type Server struct {
 	joinCluster  bool
 	skipPostInit bool
 
-	Cloud                einterfaces.CloudInterface
-	IPFiltering          einterfaces.IPFilteringInterface
-	AuthenticationPolicy einterfaces.AuthenticationPolicyInterface
-
-	authPolicies            authPolicyCache
-	emergencyAttempts       emergencyAttempts
-	sessionReevaluations    reevaluationQueue
+	Cloud                   einterfaces.CloudInterface
+	IPFiltering             einterfaces.IPFilteringInterface
 	OutgoingOAuthConnection einterfaces.OutgoingOAuthConnectionInterface
 	PushProxy               einterfaces.PushProxyInterface
 	AutoTranslation         einterfaces.AutoTranslationInterface
+	AuthenticationPolicy    einterfaces.AuthenticationPolicyInterface
+
+	authPolicies         authPolicyCache
+	emergencyAttempts    emergencyAttempts
+	sessionReevaluations reevaluationQueue
 
 	agentsBridgeOverride AgentsBridge
 

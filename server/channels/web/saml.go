@@ -114,12 +114,7 @@ func samlPendingSignInResume(c *Context, relayProps map[string]string, redirectU
 	action := relayProps["action"]
 	isMobile := action == model.OAuthActionMobile
 	if desktopToken := relayProps["desktop_token"]; desktopToken != "" {
-		return model.PendingSignInResume{
-			Flow:              model.PendingSignInFlowDesktop,
-			RedirectURL:       c.GetSiteURLHeader() + "/login/desktop",
-			DesktopRedirectTo: relayProps["redirect_to"],
-			IsDesktopDev:      strings.HasPrefix(desktopToken, "dev-"),
-		}
+		return desktopPendingSignInResume(c, desktopToken, relayProps["redirect_to"])
 	}
 	if isMobile && hasRedirectURL {
 		if relayProps["code_challenge"] != "" && c.App.Config().FeatureFlags.MobileSSOCodeExchange {

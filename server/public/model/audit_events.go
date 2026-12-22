@@ -54,13 +54,17 @@ const (
 	AuditEventUpdateSessionPolicy = "updateSessionPolicy" // update session policy
 )
 
+// Sign-in Log
+const (
+	AuditEventExportSignInLog = "exportSignInLog" // export rows of the sign-in log
+)
+
 // Emergency access
 const (
 	AuditEventConfirmEmergencySetup       = "confirmEmergencySetup"       // turn on an emergency account's authenticator app from a setup link
 	AuditEventEmergencyAccessSignIn       = "emergencyAccessSignIn"       // a session the Emergency access policy admitted
 	AuditEventIssueEmergencySetupLink     = "issueEmergencySetupLink"     // issue a one-time setup link for an emergency account
 	AuditEventLoginEmergency              = "loginEmergency"              // sign in at the emergency access link
-	AuditEventExportSignInLog             = "exportSignInLog"             // export rows of the sign-in log
 	AuditEventRedeemEmergencySetupLink    = "redeemEmergencySetupLink"    // use a one-time setup link for an emergency account
 	AuditEventUpdateEmergencyAccessPolicy = "updateEmergencyAccessPolicy" // update the Emergency access policy
 )
