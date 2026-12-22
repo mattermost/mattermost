@@ -1,5 +1,6 @@
 # Plugin v2 code that scripts/plugin-v2-deadcode.sh accepts as unreachable.
 # One "<file> <function>  # reason" or "package <path>  # reason" per line.
+package platform/services/pluginv2/template  # starter plugin that authors copy; compiled and tested, never imported
 platform/services/pluginv2/gateway/consent.go MemoryConsentStore.Approve  # consent store for the gateway and runner tests
 platform/services/pluginv2/gateway/consent.go MemoryConsentStore.Check  # consent store for the gateway and runner tests
 platform/services/pluginv2/gateway/consent.go MemoryConsentStore.Revoke  # consent store for the gateway and runner tests

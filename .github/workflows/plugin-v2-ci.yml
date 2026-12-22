@@ -5,6 +5,9 @@ on:
     paths:
       - 'server/public/pluginv2/**'
       - 'server/platform/services/pluginv2/**'
+      - 'server/cmd/plugin-*/**'
+      - 'server/build/pluginv2/**'
+      - 'server/go.mod'
       - 'server/channels/app/plugin*'
       - 'server/channels/db/migrations/**'
       - 'server/public/plugin/**'
@@ -15,6 +18,9 @@ on:
     paths:
       - 'server/public/pluginv2/**'
       - 'server/platform/services/pluginv2/**'
+      - 'server/cmd/plugin-*/**'
+      - 'server/build/pluginv2/**'
+      - 'server/go.mod'
       - 'server/channels/app/plugin*'
       - 'server/channels/db/migrations/**'
       - 'server/public/plugin/**'
@@ -135,3 +141,11 @@ jobs:
           make setup-go-work
           go test -race -run 'PG|Conformance|AssetStore' ./platform/services/pluginv2/...
           cd public/pluginv2 && GOWORK=off go test -race -run Database .
+
+  images:
+    name: Plugin v2 images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build both images from a clean checkout
+        run: server/build/pluginv2/build-images.sh

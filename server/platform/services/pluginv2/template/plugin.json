@@ -11,15 +11,17 @@
     }
   },
   "permissions": {
-    "database_tier": "none",
     "api_scopes": [
       "config:site",
       "commands:write",
       "posts:read",
       "posts:write"
     ],
-    "commands": [
+    "declared_command_triggers": [
       "starter"
     ]
-  }
+  },
+  "hooks": [
+    "ExecuteCommand"
+  ]
 }
