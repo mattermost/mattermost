@@ -20,6 +20,8 @@ export type WebappPluginBundleOptions = {
     id: string;
     version?: string;
     preAuth?: boolean;
+    /** Manifest fields to add or replace, e.g. for a Plugin v2 manifest. */
+    manifest?: Record<string, unknown>;
 };
 
 /** Test id of the hidden element a test webapp plugin appends to `document.body` once initialized. */
@@ -102,6 +104,7 @@ export function buildWebappPluginBundle({
     id,
     version = testWebappPluginVersion,
     preAuth = false,
+    manifest: manifestOverrides,
 }: WebappPluginBundleOptions): File {
     const manifest = {
         id,
@@ -113,6 +116,7 @@ export function buildWebappPluginBundle({
             bundle_path: 'webapp/main.js',
             ...(preAuth ? {pre_auth: true} : {}),
         },
+        ...manifestOverrides,
     };
 
     const archive = tarFiles([

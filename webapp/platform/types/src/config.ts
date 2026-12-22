@@ -1007,6 +1007,7 @@ export type PluginSettings = {
     Enable: boolean;
     EnableUploads: boolean;
     AllowInsecureDownloadURL: boolean;
+    AllowPrivilegedPlugins: boolean;
     EnableHealthCheck: boolean;
     Directory: string;
     ClientDirectory: string;
