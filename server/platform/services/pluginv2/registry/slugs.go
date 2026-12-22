@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -52,9 +53,9 @@ func PGSlug(pluginID string) string {
 
 	parts := strings.Split(pluginID, ".")
 	seg := ""
-	for i := len(parts) - 1; i >= 0; i-- {
-		if parts[i] != "" {
-			seg = parts[i]
+	for _, part := range slices.Backward(parts) {
+		if part != "" {
+			seg = part
 			break
 		}
 	}
