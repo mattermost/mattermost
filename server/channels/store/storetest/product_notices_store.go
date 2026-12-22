@@ -4,6 +4,8 @@
 package storetest
 
 import (
+	"math/rand"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -17,6 +19,7 @@ func TestProductNoticesStore(t *testing.T, rctx request.CTX, ss store.Store) {
 	t.Run("TestAddViewed", func(t *testing.T) { testAddViewed(t, rctx, ss) })
 	t.Run("TestUpdateViewed", func(t *testing.T) { testUpdateViewed(t, rctx, ss) })
 	t.Run("TestClearOld", func(t *testing.T) { testClearOld(t, rctx, ss) })
+	t.Run("TestConcurrentViewSameUser", func(t *testing.T) { testConcurrentViewSameUser(t, rctx, ss) })
 }
 
 func testAddViewed(t *testing.T, rctx request.CTX, ss store.Store) {
@@ -77,4 +80,45 @@ func testClearOld(t *testing.T, rctx request.CTX, ss store.Store) {
 	res, err := ss.ProductNotices().GetViews("testuser")
 	require.NoError(t, err)
 	require.Len(t, res, 1)
+}
+
+func testConcurrentViewSameUser(t *testing.T, rctx request.CTX, ss store.Store) {
+	const numNotices = 500
+	const numWorkers = 8
+
+	userId := model.NewId()
+	defer func() {
+		require.NoError(t, ss.ProductNotices().PermanentDeleteByUser(userId))
+	}()
+
+	notices := make([]string, numNotices)
+	for i := range notices {
+		notices[i] = model.NewId()
+	}
+
+	var wg sync.WaitGroup
+	errs := make([]error, numWorkers)
+	for i := range numWorkers {
+		shuffled := make([]string, len(notices))
+		copy(shuffled, notices)
+		rand.Shuffle(len(shuffled), func(a, b int) { shuffled[a], shuffled[b] = shuffled[b], shuffled[a] })
+
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs[i] = ss.ProductNotices().View(userId, shuffled)
+		}()
+	}
+	wg.Wait()
+
+	for _, err := range errs {
+		require.NoError(t, err)
+	}
+
+	views, err := ss.ProductNotices().GetViews(userId)
+	require.NoError(t, err)
+	require.Len(t, views, numNotices)
+	for _, view := range views {
+		require.Equal(t, int32(numWorkers), view.Viewed, "notice %s", view.NoticeId)
+	}
 }
