@@ -5,6 +5,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -21,7 +22,6 @@ import (
 	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 	pb "github.com/mattermost/mattermost/server/public/pluginv2/proto/v2"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
-	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/events"
 )
 
@@ -111,8 +111,7 @@ func HookDispatchMatrix() []HookParityEntry {
 		// v2 only.
 		{HookName: sdk.HookValidateMessage, Mode2: HookDispatchUnsupported, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
 		{HookName: sdk.HookDeliverEvent, Mode2: HookDispatchUnsupported, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
-		{HookName: sdk.HookReceiveReplicaEvent, Mode2: HookDispatchUnsupported, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
-		{HookName: sdk.HookOnClusterDisable, Mode2: HookDispatchUnsupported, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: sdk.HookReceiveReplicaEvent, Mode2: HookDispatchUnsupported, Mode3: HookDispatchTypedRPC, Mode4: HookDispatchTypedRPC},
 	}
 }
 
@@ -174,20 +173,6 @@ func (r *V2PluginRuntime) mode2ImplementedHooks(pluginID string, hooks []string)
 	return supported, nil
 }
 
-// hookApproved reports whether Core may call a hook the plugin registered. A hook that makes a
-// plugin Privileged must be in the permissions the administrator approved.
-func (r *V2PluginRuntime) hookApproved(mp *managedV2Plugin, hook string) bool {
-	alone := contract.ManifestPermissions{PluginID: mp.pluginID, StaticHooks: []string{hook}}
-	if contract.ClassifyRiskTier(alone) != contract.TierPrivileged {
-		return true
-	}
-	declared := mp.manifest.Hooks
-	if r.ch != nil && r.ch.srv != nil {
-		declared = r.enforcedPermissions(mp.manifest, mp.mode).StaticHooks
-	}
-	return slices.Contains(declared, hook)
-}
-
 // EventDispatcher returns (and lazily initializes) the runtime's bounded in-memory
 // best-effort events.Dispatcher, delivering events to active v2 plugins via DeliverEvent.
 func (r *V2PluginRuntime) EventDispatcher() *events.Dispatcher {
@@ -210,7 +195,7 @@ func (r *V2PluginRuntime) deliverEventToPlugin(ctx context.Context, pluginID str
 	if !r.mayCall(mp, ev.EventType) {
 		return nil
 	}
-	return r.withV2Client(ctx, mp, func(cli *sdk.UDSClient) error {
+	return r.withV2Client(ctx, mp, ev.EventType, func(cli *sdk.UDSClient) error {
 		resp, callErr := cli.DeliverEvent(ctx, &sdk.DeliverEventRequest{
 			EventID:     ev.ID,
 			EventType:   ev.EventType,
@@ -226,6 +211,39 @@ func (r *V2PluginRuntime) deliverEventToPlugin(ctx context.Context, pluginID str
 		}
 		return nil
 	})
+}
+
+// deliverReplicaEvent passes an event that a plugin broadcast to its replicas. In Mode 3 that is the
+// process on this node; every node calls its own. In Mode 4 it is every replica, also the sender.
+func (r *V2PluginRuntime) deliverReplicaEvent(pluginID string, event *sdk.ReplicaEvent) {
+	mp, err := r.activePlugin(pluginID)
+	if err != nil || !r.mayCall(mp, sdk.HookReceiveReplicaEvent) {
+		return
+	}
+	var clients []*sdk.UDSClient
+	switch {
+	case mp.mode == PluginMode3LocalUDS && mp.pluginClient != nil:
+		clients = append(clients, mp.pluginClient)
+	case mp.mode == PluginMode4RemoteV2 && mp.mode4Pool != nil:
+		for _, endpoint := range mp.mode4Pool.resolver.Endpoints() {
+			clients = append(clients, mp.mode4Pool.get(endpoint))
+		}
+	}
+	timeout := r.effectiveTimeout(mp, hookPolicyFor(sdk.HookReceiveReplicaEvent).Timeout)
+	for _, cli := range clients {
+		// The sender may hold a lock that its own handler needs, so its broadcast must not wait.
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), timeout)
+			defer cancel()
+			start := time.Now()
+			err := cli.ReceiveReplicaEvent(ctx, event)
+			r.observeHook(ctx, pluginID, sdk.HookReceiveReplicaEvent, start, err)
+			if err != nil {
+				r.log().Warn("A replica of a plugin did not receive an event",
+					mlog.String("plugin_id", pluginID), mlog.String("topic", event.Topic), mlog.Err(err))
+			}
+		}()
+	}
 }
 
 // hooksWithOwnDispatch are called by the runtime itself, so the general fan-out must skip them.
@@ -282,6 +300,14 @@ func userForV2Plugin(user *model.User) *model.User {
 	return clean
 }
 
+// userID names the actor of an event that the plugin may receive without users:read.
+func userID(user *model.User) string {
+	if user == nil {
+		return ""
+	}
+	return user.Id
+}
+
 // logHookFailed records a hook that failed and, as in v1, did not stop the operation.
 func (h *v2PluginHooks) logHookFailed(hookName string, err error) {
 	h.rt.log().Warn("Plugin v2 hook failed; continuing without it",
@@ -295,7 +321,7 @@ func (h *v2PluginHooks) invokeRawHook(hookName string, reqPayload any, respOut a
 	}
 	ctx, cancel := h.hookContext(hookName)
 	defer cancel()
-	rawResp, err := callV2(ctx, h.rt, h.mp, func(cli *sdk.UDSClient) ([]byte, error) {
+	rawResp, err := callV2(ctx, h.rt, h.mp, hookName, func(cli *sdk.UDSClient) ([]byte, error) {
 		return cli.Call(ctx, hookName, rawReq)
 	})
 	if err != nil {
@@ -318,7 +344,7 @@ func (h *v2PluginHooks) MessageHasBeenUpdated(c *plugin.Context, newPost, oldPos
 	ctx, cancel := h.hookContext(sdk.HookMessageHasBeenUpdated)
 	defer cancel()
 	wireReq := buildMessageHookRequest(newPost, oldPost, c, h.rt.mintActorTokenForPost(h.mp.pluginID, newPost, c))
-	_ = h.rt.withV2Client(ctx, h.mp, func(cli *sdk.UDSClient) error {
+	_ = h.rt.withV2Client(ctx, h.mp, sdk.HookMessageHasBeenUpdated, func(cli *sdk.UDSClient) error {
 		return cli.MessageHasBeenUpdated(ctx, &wireReq)
 	})
 }
@@ -352,9 +378,12 @@ func (r *V2PluginRuntime) askChannelHook(mp *managedV2Plugin, hookName string, c
 	if !mp.implemented[hookName] || channel == nil {
 		return "", nil
 	}
+	if err := r.checkHookScope(mp, hookName); err != nil {
+		return "", err
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), r.effectiveTimeout(mp, hookPolicyFor(hookName).Timeout))
 	defer cancel()
-	resp, err := callV2(ctx, r, mp, func(cli *sdk.UDSClient) (*sdk.ChannelHookResponse, error) {
+	resp, err := callV2(ctx, r, mp, hookName, func(cli *sdk.UDSClient) (*sdk.ChannelHookResponse, error) {
 		return call(cli, ctx, &sdk.ChannelHookRequest{
 			ChannelID:  channel.Id,
 			TeamID:     channel.TeamId,
@@ -376,7 +405,7 @@ func (h *v2PluginHooks) PropertyValuesHaveBeenUpdated(c *plugin.Context, userID,
 		h.mp.mode2Hooks.PropertyValuesHaveBeenUpdated(c, userID, groupID, targetType, targetID, values, previousValues)
 		return
 	}
-	if !h.mp.implemented[sdk.HookPropertyValuesHaveBeenUpdated] {
+	if !h.rt.mayCall(h.mp, sdk.HookPropertyValuesHaveBeenUpdated) {
 		return
 	}
 	ctx, cancel := h.hookContext(sdk.HookPropertyValuesHaveBeenUpdated)
@@ -388,7 +417,7 @@ func (h *v2PluginHooks) PropertyValuesHaveBeenUpdated(c *plugin.Context, userID,
 			fieldIDs = append(fieldIDs, v.FieldID)
 		}
 	}
-	_ = h.rt.withV2Client(ctx, h.mp, func(cli *sdk.UDSClient) error {
+	_ = h.rt.withV2Client(ctx, h.mp, sdk.HookPropertyValuesHaveBeenUpdated, func(cli *sdk.UDSClient) error {
 		return cli.PropertyValuesHaveBeenUpdated(ctx, &sdk.PropertyValuesUpdatedRequest{
 			GroupID:    groupID,
 			TargetType: targetType,
@@ -403,12 +432,12 @@ func (h *v2PluginHooks) GenerateSupportData(c *plugin.Context) ([]*model.FileDat
 	if h.mp.mode2Hooks != nil {
 		return h.mp.mode2Hooks.GenerateSupportData(c)
 	}
-	if !h.mp.implemented[sdk.HookGenerateSupportData] {
+	if !h.rt.mayCall(h.mp, sdk.HookGenerateSupportData) {
 		return nil, nil
 	}
 	ctx, cancel := h.hookContext(sdk.HookGenerateSupportData)
 	defer cancel()
-	resp, err := callV2(ctx, h.rt, h.mp, func(cli *sdk.UDSClient) (*sdk.SupportDataResponse, error) {
+	resp, err := callV2(ctx, h.rt, h.mp, sdk.HookGenerateSupportData, func(cli *sdk.UDSClient) (*sdk.SupportDataResponse, error) {
 		return cli.GenerateSupportData(ctx)
 	})
 	if err != nil || resp == nil {
@@ -424,15 +453,16 @@ func (h *v2PluginHooks) OnInstall(c *plugin.Context, event model.OnInstallEvent)
 	if h.mp.mode2Hooks != nil {
 		return h.mp.mode2Hooks.OnInstall(c, event)
 	}
-	if !h.mp.implemented[sdk.HookOnInstall] {
+	if !h.rt.mayCall(h.mp, sdk.HookOnInstall) {
 		return nil
 	}
 	ctx, cancel := h.hookContext(sdk.HookOnInstall)
 	defer cancel()
-	return h.rt.withV2Client(ctx, h.mp, func(cli *sdk.UDSClient) error {
+	return h.rt.withV2Client(ctx, h.mp, sdk.HookOnInstall, func(cli *sdk.UDSClient) error {
 		return cli.OnInstall(ctx, &sdk.LifecycleRequest{
 			PluginID: h.mp.pluginID,
 			Version:  h.mp.manifest.Version,
+			UserID:   event.UserId,
 		})
 	})
 }
@@ -441,15 +471,19 @@ func (h *v2PluginHooks) EntityLookup(c *plugin.Context, req *model.EntityLookupR
 	if h.mp.mode2Hooks != nil {
 		return h.mp.mode2Hooks.EntityLookup(c, req)
 	}
-	if !h.mp.implemented[sdk.HookEntityLookup] || req == nil {
+	if !h.rt.mayCall(h.mp, sdk.HookEntityLookup) || req == nil {
 		return nil, nil
 	}
 	ctx, cancel := h.hookContext(sdk.HookEntityLookup)
 	defer cancel()
-	resp, err := callV2(ctx, h.rt, h.mp, func(cli *sdk.UDSClient) (*sdk.EntityLookupResponse, error) {
+	resp, err := callV2(ctx, h.rt, h.mp, sdk.HookEntityLookup, func(cli *sdk.UDSClient) (*sdk.EntityLookupResponse, error) {
 		return cli.EntityLookup(ctx, &sdk.EntityLookupRequest{
 			EntityRef:  req.Value,
+			Provider:   req.Provider,
+			Type:       req.Type,
 			UserID:     req.UserID,
+			PostID:     req.PostID,
+			CreateAtMS: req.CreateAt,
 			ActorToken: h.rt.mintActorToken(h.mp.pluginID, req.UserID, "", requestIDFromPluginCtx(c)),
 		})
 	})
@@ -461,11 +495,12 @@ func (h *v2PluginHooks) EntityLookup(c *plugin.Context, req *model.EntityLookupR
 		Value:   req.Value,
 		Title:   resp.Title,
 		Summary: resp.Subtitle,
+		URL:     resp.URL,
 	}, nil
 }
 
 func (h *v2PluginHooks) FileWillBeUploaded(_ *plugin.Context, info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string) {
-	if !h.mp.implemented[sdk.HookFileWillBeUploaded] || info == nil || file == nil {
+	if !h.rt.mayCall(h.mp, sdk.HookFileWillBeUploaded) || info == nil || file == nil {
 		return info, ""
 	}
 	ctx, cancel := h.hookContext(sdk.HookFileWillBeUploaded)
@@ -483,7 +518,7 @@ func (h *v2PluginHooks) FileWillBeUploaded(_ *plugin.Context, info *model.FileIn
 
 	var replacement bytes.Buffer
 	var rejectReason string
-	err := h.rt.withV2Client(ctx, h.mp, func(cli *sdk.UDSClient) error {
+	err := h.rt.withV2Client(ctx, h.mp, sdk.HookFileWillBeUploaded, func(cli *sdk.UDSClient) error {
 		if input.used {
 			if !canRewind {
 				return errUploadNotRepeatable
@@ -588,6 +623,33 @@ func streamUpload(ctx context.Context, cli *sdk.UDSClient, info *model.FileInfo,
 	}
 }
 
+// Shared channels move their cursor when a sync call returns no error, so a call that did not reach
+// the plugin must return one.
+
+func (h *v2PluginHooks) OnSharedChannelsSyncMsg(msg *model.SyncMsg, rc *model.RemoteCluster) (model.SyncResponse, error) {
+	if h.mp.mode2HooksErr == nil {
+		return h.Hooks.OnSharedChannelsSyncMsg(msg, rc)
+	}
+	resp, err, rpcErr := h.mp.mode2HooksErr.OnSharedChannelsSyncMsgWithRPCErr(msg, rc)
+	return resp, cmp.Or(rpcErr, err)
+}
+
+func (h *v2PluginHooks) OnSharedChannelsAttachmentSyncMsg(fi *model.FileInfo, post *model.Post, rc *model.RemoteCluster) error {
+	if h.mp.mode2HooksErr == nil {
+		return h.Hooks.OnSharedChannelsAttachmentSyncMsg(fi, post, rc)
+	}
+	err, rpcErr := h.mp.mode2HooksErr.OnSharedChannelsAttachmentSyncMsgWithRPCErr(fi, post, rc)
+	return cmp.Or(rpcErr, err)
+}
+
+func (h *v2PluginHooks) OnSharedChannelsProfileImageSyncMsg(user *model.User, rc *model.RemoteCluster) error {
+	if h.mp.mode2HooksErr == nil {
+		return h.Hooks.OnSharedChannelsProfileImageSyncMsg(user, rc)
+	}
+	err, rpcErr := h.mp.mode2HooksErr.OnSharedChannelsProfileImageSyncMsgWithRPCErr(user, rc)
+	return cmp.Or(rpcErr, err)
+}
+
 func (h *v2PluginHooks) UserHasBeenCreated(c *plugin.Context, user *model.User) {
 	if h.mp.mode2Hooks != nil {
 		h.mp.mode2Hooks.UserHasBeenCreated(c, user)
@@ -657,7 +719,7 @@ func (h *v2PluginHooks) UserHasJoinedChannel(c *plugin.Context, channelMember *m
 	if channelMember != nil {
 		key = channelMember.ChannelId
 	}
-	h.enqueueEvent("UserHasJoinedChannel", key, map[string]any{"channel_member": channelMember, "actor": userForV2Plugin(actor)})
+	h.enqueueEvent("UserHasJoinedChannel", key, map[string]any{"channel_member": channelMember, "actor_id": userID(actor)})
 }
 
 func (h *v2PluginHooks) UserHasLeftChannel(c *plugin.Context, channelMember *model.ChannelMember, actor *model.User) {
@@ -669,7 +731,7 @@ func (h *v2PluginHooks) UserHasLeftChannel(c *plugin.Context, channelMember *mod
 	if channelMember != nil {
 		key = channelMember.ChannelId
 	}
-	h.enqueueEvent("UserHasLeftChannel", key, map[string]any{"channel_member": channelMember, "actor": userForV2Plugin(actor)})
+	h.enqueueEvent("UserHasLeftChannel", key, map[string]any{"channel_member": channelMember, "actor_id": userID(actor)})
 }
 
 func (h *v2PluginHooks) UserHasJoinedTeam(c *plugin.Context, teamMember *model.TeamMember, actor *model.User) {
@@ -681,7 +743,7 @@ func (h *v2PluginHooks) UserHasJoinedTeam(c *plugin.Context, teamMember *model.T
 	if teamMember != nil {
 		key = teamMember.TeamId
 	}
-	h.enqueueEvent("UserHasJoinedTeam", key, map[string]any{"team_member": teamMember, "actor": userForV2Plugin(actor)})
+	h.enqueueEvent("UserHasJoinedTeam", key, map[string]any{"team_member": teamMember, "actor_id": userID(actor)})
 }
 
 func (h *v2PluginHooks) UserHasLeftTeam(c *plugin.Context, teamMember *model.TeamMember, actor *model.User) {
@@ -693,7 +755,7 @@ func (h *v2PluginHooks) UserHasLeftTeam(c *plugin.Context, teamMember *model.Tea
 	if teamMember != nil {
 		key = teamMember.TeamId
 	}
-	h.enqueueEvent("UserHasLeftTeam", key, map[string]any{"team_member": teamMember, "actor": userForV2Plugin(actor)})
+	h.enqueueEvent("UserHasLeftTeam", key, map[string]any{"team_member": teamMember, "actor_id": userID(actor)})
 }
 
 func (h *v2PluginHooks) ReactionHasBeenAdded(c *plugin.Context, reaction *model.Reaction) {
@@ -732,7 +794,7 @@ func (h *v2PluginHooks) UserWillLogIn(c *plugin.Context, user *model.User) strin
 	if h.mp.mode2Hooks != nil {
 		return h.mp.mode2Hooks.UserWillLogIn(c, user)
 	}
-	if !h.mp.implemented["UserWillLogIn"] {
+	if !h.rt.mayCall(h.mp, "UserWillLogIn") {
 		return ""
 	}
 	var out struct {
@@ -749,7 +811,7 @@ func (h *v2PluginHooks) OnSAMLLogin(c *plugin.Context, user *model.User, asserti
 	if h.mp.mode2Hooks != nil {
 		return h.mp.mode2Hooks.OnSAMLLogin(c, user, assertion)
 	}
-	if !h.mp.implemented["OnSAMLLogin"] {
+	if !h.rt.mayCall(h.mp, "OnSAMLLogin") {
 		return nil
 	}
 	var out struct {
@@ -769,7 +831,7 @@ func (h *v2PluginHooks) ConfigurationWillBeSaved(newCfg *model.Config) (*model.C
 	if h.mp.mode2Hooks != nil {
 		return h.mp.mode2Hooks.ConfigurationWillBeSaved(newCfg)
 	}
-	if !h.mp.implemented["ConfigurationWillBeSaved"] {
+	if !h.rt.mayCall(h.mp, "ConfigurationWillBeSaved") {
 		return newCfg, nil
 	}
 	var out struct {

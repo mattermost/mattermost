@@ -32,6 +32,8 @@ import (
 
 const probePluginID = "com.example.probe"
 
+var probeScopes = []string{"posts:read", "files:read", "users:read", "channels:read", "teams:read", "reactions:read", "properties:read"}
+
 type hookProbe struct {
 	mu    sync.Mutex
 	calls map[string]int
@@ -104,6 +106,10 @@ func (p *hookProbe) server() *sdk.Server {
 		p.record(sdk.HookOnInstall)
 		return nil
 	})
+	srv.OnReceiveReplicaEvent(func(context.Context, *sdk.ReplicaEvent) error {
+		p.record(sdk.HookReceiveReplicaEvent)
+		return nil
+	})
 	srv.OnDeactivate(func(context.Context) error {
 		p.record(sdk.HookOnDeactivate)
 		return nil
@@ -155,7 +161,7 @@ func attachRemotePlugin(rt *V2PluginRuntime, mp *managedV2Plugin) {
 func attachProbe(t *testing.T, th *TestHelper, mode PluginMode, probe *hookProbe) {
 	t.Helper()
 	rt := th.App.ch.GetPluginRuntime().V2()
-	manifest := &model.Manifest{Id: probePluginID, Name: "Probe", Version: "1.0.0", ProtocolVersion: 2, Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}}}
+	manifest := &model.Manifest{Id: probePluginID, Name: "Probe", Version: "1.0.0", ProtocolVersion: 2, Permissions: &model.ManifestPermissions{APIScopes: probeScopes}}
 	var hooks []string
 	for name := range hookDispatchByName {
 		if hookSupported(name, mode) {
@@ -295,6 +301,9 @@ func probeSteps(t *testing.T, th *TestHelper) map[string]func() {
 		"ServeHTTP": direct(func(h plugin.Hooks) {
 			h.ServeHTTP(&plugin.Context{}, httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
 		}),
+		"ReceiveReplicaEvent": func() {
+			require.NoError(t, th.Server.HandlePluginV2ReplicaEvent(probePluginID, "topic", nil))
+		},
 		"OnSharedChannelsSyncMsg": direct(func(h plugin.Hooks) { _, _ = h.OnSharedChannelsSyncMsg(&model.SyncMsg{}, &model.RemoteCluster{}) }),
 	}
 }
@@ -356,7 +365,7 @@ func TestEverySupportedHookArrivesOnce(t *testing.T) {
 			}
 
 			if mode != PluginMode2RemoteRunner {
-				withoutScope := &model.Manifest{Id: probePluginID, Version: "1.0.0", ProtocolVersion: 2}
+				withoutScope := &model.Manifest{Id: probePluginID, Version: "1.0.0", ProtocolVersion: 2, Permissions: &model.ManifestPermissions{APIScopes: []string{"reactions:read"}}}
 				th.Server.SyncPluginV2GrantFromManifest(withoutScope)
 				probe.reset()
 				for _, hook := range []string{"MessageHasBeenPosted", "MessageHasBeenUpdated", "MessageHasBeenDeleted", "ReactionHasBeenAdded"} {
@@ -365,8 +374,8 @@ func TestEverySupportedHookArrivesOnce(t *testing.T) {
 				// The reaction is queued behind the deleted message.
 				require.Eventually(t, func() bool { return probe.count("ReactionHasBeenAdded") == 1 }, 5*time.Second, 5*time.Millisecond)
 				for hook := range hookDispatchByName {
-					if contract.HookScope(hook) != "" {
-						require.Zero(t, probe.count(hook), "%s arrived without posts:read", hook)
+					if scope := contract.HookScope(hook); scope != "" && scope != "reactions:read" {
+						require.Zero(t, probe.count(hook), "%s arrived without %s", hook, scope)
 					}
 				}
 
@@ -416,7 +425,7 @@ func TestFileWillBeUploadedWhenAReplicaDiesMidFile(t *testing.T) {
 		t.Cleanup(rt.Shutdown)
 		mp := &managedV2Plugin{
 			pluginID: pluginID, mode: PluginMode4RemoteV2, implemented: map[string]bool{},
-			manifest:  &model.Manifest{Id: pluginID, Hooks: []string{sdk.HookFileWillBeUploaded}},
+			manifest:  &model.Manifest{Id: pluginID, Hooks: []string{sdk.HookFileWillBeUploaded}, Permissions: &model.ManifestPermissions{APIScopes: []string{"files:read"}}},
 			mode4Pool: newMode4ClientPool(registry.SANForPlugin(pluginID, "mm"), cliReloader, resolverFor(addrs...)),
 		}
 		attachRemotePlugin(rt, mp)

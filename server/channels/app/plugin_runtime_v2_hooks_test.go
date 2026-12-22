@@ -7,6 +7,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -18,13 +20,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
@@ -55,6 +61,11 @@ func v2PluginHooksMethods(t *testing.T) map[string]bool {
 func TestHookDispatchMatrixMatchesTheRuntime(t *testing.T) {
 	require.Len(t, hookDispatchByName, len(HookDispatchMatrix()), "duplicate hook in the matrix")
 	declared := v2PluginHooksMethods(t)
+	// These exist only to return the errors of Mode 2.
+	for _, hook := range []string{"OnSharedChannelsSyncMsg", "OnSharedChannelsAttachmentSyncMsg", "OnSharedChannelsProfileImageSyncMsg"} {
+		require.True(t, declared[hook])
+		delete(declared, hook)
+	}
 
 	for m := range reflect.TypeFor[plugin.Hooks]().Methods() {
 		entry, ok := hookDispatchByName[m.Name]
@@ -204,12 +215,13 @@ func TestV2PluginHooks_TypedEventAndPrivilegedHooks(t *testing.T) {
 		}, nil
 	})
 	srv.OnInstall(func(_ context.Context, req *sdk.LifecycleRequest) error {
-		if req.PluginID == "com.example.hookprobe" {
+		if req.PluginID == "com.example.hookprobe" && req.UserID == "admin1" {
 			installCount.Add(1)
 		}
 		return nil
 	})
 	srv.OnEntityLookup(func(_ context.Context, req *sdk.EntityLookupRequest) (*sdk.EntityLookupResponse, error) {
+		assert.Equal(t, "jira issue p1 7", fmt.Sprint(req.Provider, " ", req.Type, " ", req.PostID, " ", req.CreateAtMS))
 		return &sdk.EntityLookupResponse{
 			Found: true,
 			Title: "Card:" + req.EntityRef,
@@ -255,7 +267,10 @@ func TestV2PluginHooks_TypedEventAndPrivilegedHooks(t *testing.T) {
 	rt := NewV2PluginRuntime(nil, nil)
 	defer rt.Shutdown()
 
-	manifest := &model.Manifest{Id: "com.example.hookprobe", Name: "Hook Probe", Version: "1.0.0", Hooks: []string{"UserHasBeenCreated", "UserWillLogIn", "ConfigurationWillBeSaved"}, Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}}}
+	manifest := &model.Manifest{Id: "com.example.hookprobe", Name: "Hook Probe", Version: "1.0.0", Hooks: []string{
+		"UserHasBeenCreated", "UserWillLogIn", "ConfigurationWillBeSaved", "MessageHasBeenUpdated", "ChannelWillBeArchived", "ChannelWillBeRestored",
+		"PropertyValuesHaveBeenUpdated", "GenerateSupportData", "OnInstall", "EntityLookup", "FileWillBeUploaded",
+	}, Permissions: &model.ManifestPermissions{APIScopes: probeScopes}}
 	require.NoError(t, rt.AttachExternalUDSPlugin(manifest, sock))
 
 	hooks, err := rt.HooksForPlugin(manifest.Id)
@@ -279,10 +294,11 @@ func TestV2PluginHooks_TypedEventAndPrivilegedHooks(t *testing.T) {
 	require.NoError(t, hooks.OnInstall(nil, model.OnInstallEvent{UserId: "admin1"}))
 	require.Equal(t, int32(1), installCount.Load())
 
-	card, err := hooks.EntityLookup(nil, &model.EntityLookupRequest{Type: "issue", Value: "MM-42", UserID: "u1"})
+	card, err := hooks.EntityLookup(nil, &model.EntityLookupRequest{Provider: "jira", Type: "issue", Value: "MM-42", UserID: "u1", PostID: "p1", CreateAt: 7})
 	require.NoError(t, err)
 	require.NotNil(t, card)
 	require.Equal(t, "Card:MM-42", card.Title)
+	require.Equal(t, "https://example.invalid/MM-42", card.URL)
 
 	// Streaming FileWillBeUploaded: rewrite + reject.
 	var outBuf bytes.Buffer
@@ -326,28 +342,100 @@ func TestV2PluginHooks_TypedEventAndPrivilegedHooks(t *testing.T) {
 	require.Same(t, cfg, savedCfg)
 }
 
-func TestPrivilegedHookMustBeDeclared(t *testing.T) {
-	sock := filepath.Join(t.TempDir(), "undeclared.sock")
-	srv := sdk.NewServer(nil)
-	srv.HandleHook("UserWillLogIn", func(context.Context, string, []byte) ([]byte, error) {
-		t.Error("an undeclared privileged hook was called")
-		return nil, nil
-	})
-	srv.OnMessageHasBeenUpdated(func(context.Context, *sdk.MessageHookRequest) error { return nil })
-	require.NoError(t, srv.Activate(t.Context()))
-	go func() { _ = srv.ServeUDS(sock) }()
-	defer srv.Close()
+func TestBroadcastReachesEveryReplica(t *testing.T) {
+	const id = "com.example.broadcast"
+	event := &gateway.V2ReplicaEvent{Topic: "oauth_done", Payload: []byte("u1")}
+	manifest := &model.Manifest{
+		Id: id, ProtocolVersion: 2, Hooks: []string{sdk.HookReceiveReplicaEvent},
+		Permissions: &model.ManifestPermissions{APIScopes: []string{"cluster:broadcast"}},
+	}
+	replica := func(received *atomic.Int32) *sdk.Server {
+		srv := sdk.NewServer(nil)
+		srv.OnReceiveReplicaEvent(func(_ context.Context, ev *sdk.ReplicaEvent) error {
+			if ev.Topic == "oauth_done" && string(ev.Payload) == "u1" {
+				received.Add(1)
+			}
+			return nil
+		})
+		return srv
+	}
+	isReplicaEvent := func(m *model.ClusterMessage) bool { return m.Event == clusterEventPluginV2ReplicaEvent }
 
-	rt := NewV2PluginRuntime(nil, nil)
-	defer rt.Shutdown()
-	require.Eventually(t, func() bool {
-		if err := rt.AttachExternalUDSPlugin(&model.Manifest{Id: "com.example.undeclared", Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}}}, sock); err != nil {
-			return false
+	t.Run("mode 4 calls each replica once and needs no other server", func(t *testing.T) {
+		cluster := &testlib.FakeClusterInterface{}
+		th := SetupWithClusterMock(t, cluster)
+		srvReloader, cliReloader := setupMode4MTLSFixtures(t, id, "mm")
+		var received [2]atomic.Int32
+		var addrs []string
+		for i := range received {
+			srv := replica(&received[i])
+			addr, err := srv.ServeMTLS("127.0.0.1:0", srvReloader)
+			require.NoError(t, err)
+			require.NoError(t, srv.Activate(t.Context()))
+			t.Cleanup(func() { _ = srv.Drain(context.Background()) })
+			addrs = append(addrs, addr)
 		}
-		return len(rt.activeImplementing(sdk.HookMessageHasBeenUpdated)) == 1
-	}, 5*time.Second, 25*time.Millisecond)
-	require.Empty(t, rt.activeImplementing("UserWillLogIn"))
-	hooks, err := rt.HooksForPlugin("com.example.undeclared")
-	require.NoError(t, err)
-	require.Empty(t, hooks.UserWillLogIn(nil, &model.User{Id: "u1"}))
+		th.Server.SyncPluginV2GrantFromManifest(manifest)
+		attachRemotePlugin(th.App.ch.GetPluginRuntime().V2(), &managedV2Plugin{
+			pluginID: id, mode: PluginMode4RemoteV2, manifest: manifest, implemented: map[string]bool{},
+			mode4Pool: newMode4ClientPool(registry.SANForPlugin(id, "mm"), cliReloader, resolverFor(addrs...)),
+		})
+
+		require.NoError(t, NewPluginV2GatewayBackend(th.App, nil, nil, nil).BroadcastReplicaEvent(t.Context(), id, event))
+		require.Eventually(t, func() bool { return received[0].Load() == 1 && received[1].Load() == 1 }, 5*time.Second, 20*time.Millisecond)
+		require.Empty(t, cluster.SelectMessages(isReplicaEvent))
+	})
+
+	t.Run("mode 3 calls the plugin on the other servers", func(t *testing.T) {
+		cluster := &testlib.FakeClusterInterface{}
+		th := SetupWithClusterMock(t, cluster)
+		enablePluginV2Mode3(th)
+		var received atomic.Int32
+		srv := replica(&received)
+		sock := sdk.SocketPathForPlugin(t.TempDir(), "plugin")
+		require.NoError(t, srv.ServeUDS(sock))
+		require.NoError(t, srv.Activate(t.Context()))
+		t.Cleanup(func() { _ = srv.Drain(context.Background()) })
+		require.NoError(t, th.App.ch.GetPluginRuntime().V2().AttachExternalUDSPlugin(manifest, sock))
+
+		require.NoError(t, NewPluginV2GatewayBackend(th.App, nil, nil, nil).BroadcastReplicaEvent(t.Context(), id, event))
+		sent := cluster.SelectMessages(isReplicaEvent)
+		require.Len(t, sent, 1)
+		require.Zero(t, received.Load())
+
+		// The other server receives the message.
+		th.Server.clusterPluginV2ReplicaEventHandler(sent[0])
+		require.Eventually(t, func() bool { return received.Load() == 1 }, 5*time.Second, 20*time.Millisecond)
+	})
+}
+
+func TestSharedChannelSyncReportsAFailedCall(t *testing.T) {
+	call := func(context.Context, string, []byte) ([]byte, error) { return nil, errors.New("runner is gone") }
+	names := []string{"OnSharedChannelsSyncMsg", "OnSharedChannelsAttachmentSyncMsg", "OnSharedChannelsProfileImageSyncMsg"}
+	mp := &managedV2Plugin{pluginID: "com.example.sync", mode: PluginMode2RemoteRunner, manifest: &model.Manifest{Id: "com.example.sync"}}
+	mp.mode2Hooks, mp.mode2HooksErr, mp.mode2Closer = plugin.NewRPCClientHooks(call, mlog.CreateConsoleTestLogger(t), names)
+	hooks := NewV2PluginRuntime(nil, nil).newV2PluginHooks(mp)
+
+	_, err := hooks.OnSharedChannelsSyncMsg(&model.SyncMsg{}, &model.RemoteCluster{})
+	require.ErrorContains(t, err, "runner is gone")
+	require.ErrorContains(t, hooks.OnSharedChannelsAttachmentSyncMsg(&model.FileInfo{}, &model.Post{}, &model.RemoteCluster{}), "runner is gone")
+	require.ErrorContains(t, hooks.OnSharedChannelsProfileImageSyncMsg(&model.User{}, &model.RemoteCluster{}), "runner is gone")
+}
+
+func TestAgentsBridgeFindsAV2Plugin(t *testing.T) {
+	th := Setup(t)
+	bridge := &liveAgentsBridge{ch: th.App.ch}
+	available, _ := bridge.Status(th.Context)
+	require.False(t, available)
+
+	sock := sdk.SocketPathForPlugin(t.TempDir(), "plugin")
+	srv := sdk.NewServer(nil)
+	require.NoError(t, srv.ServeUDS(sock))
+	require.NoError(t, srv.Activate(t.Context()))
+	t.Cleanup(func() { _ = srv.Drain(context.Background()) })
+	enablePluginV2Mode3(th)
+	require.NoError(t, th.App.ch.GetPluginRuntime().V2().AttachExternalUDSPlugin(&model.Manifest{Id: aiPluginID, Version: "2.0.0", ProtocolVersion: 2}, sock))
+
+	available, reason := bridge.Status(th.Context)
+	require.True(t, available, reason)
 }

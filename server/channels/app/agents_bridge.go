@@ -4,6 +4,8 @@
 package app
 
 import (
+	"slices"
+
 	"github.com/blang/semver/v4"
 
 	agentclient "github.com/mattermost/mattermost-plugin-ai/public/bridgeclient"
@@ -106,15 +108,18 @@ func (b *liveAgentsBridge) getLiveStatus(rctx request.CTX) (bool, string) {
 		return false, "app.agents.bridge.not_available.plugin_env_not_initialized"
 	}
 
-	if !pluginsEnvironment.IsActive(aiPluginID) {
+	active := pluginsEnvironment.Active()
+	if rt := b.ch.GetPluginRuntime(); rt != nil {
+		active = rt.Active()
+	}
+	if !slices.ContainsFunc(active, func(p *model.BundleInfo) bool { return p.Manifest != nil && p.Manifest.Id == aiPluginID }) {
 		rctx.Logger().Debug("AI plugin bridge not available - plugin is not active or not installed",
 			mlog.String("plugin_id", aiPluginID),
 		)
 		return false, "app.agents.bridge.not_available.plugin_not_active"
 	}
 
-	plugins := pluginsEnvironment.Active()
-	for _, plugin := range plugins {
+	for _, plugin := range active {
 		if plugin.Manifest == nil || plugin.Manifest.Id != aiPluginID {
 			continue
 		}

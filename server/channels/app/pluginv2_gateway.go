@@ -27,6 +27,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 	sdkcontract "github.com/mattermost/mattermost/server/public/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
@@ -1688,11 +1689,35 @@ func (s *Server) HandlePluginV2ReplicaEvent(pluginID, topic string, payload []by
 			_, err := filters.HandleReplicaFilterSync(fs, pluginID, topic, payload)
 			return err
 		}
+		return nil
+	}
+	if rt := s.Channels().GetPluginRuntime(); rt != nil {
+		rt.V2().deliverReplicaEvent(pluginID, &sdk.ReplicaEvent{Topic: topic, Payload: payload})
 	}
 	return nil
 }
 
+// remoteRuntime returns the runtime if pluginID runs outside this server (Mode 4).
+func (b *PluginV2GatewayBackend) remoteRuntime(pluginID string) *V2PluginRuntime {
+	if b.app == nil || b.app.Srv() == nil {
+		return nil
+	}
+	rt := b.app.Srv().Channels().GetPluginRuntime()
+	if rt == nil {
+		return nil
+	}
+	if mp, err := rt.V2().activePlugin(pluginID); err != nil || mp.mode != PluginMode4RemoteV2 {
+		return nil
+	}
+	return rt.V2()
+}
+
 func (b *PluginV2GatewayBackend) BroadcastReplicaEvent(ctx context.Context, pluginID string, req *gateway.V2ReplicaEvent) error {
+	// Every Core server reaches every replica of a remote plugin, so only this one delivers.
+	if rt := b.remoteRuntime(pluginID); rt != nil && req.Topic != filters.TopicFilterSync {
+		rt.deliverReplicaEvent(pluginID, &sdk.ReplicaEvent{Topic: req.Topic, Payload: req.Payload})
+		return nil
+	}
 	if b.broadcaster != nil {
 		return b.broadcaster(ctx, pluginID, req.Topic, req.Payload)
 	}

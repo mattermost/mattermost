@@ -320,9 +320,15 @@ func TestFakeGateway_StatefulCRUDStreamingAndFaultInjection(t *testing.T) {
 		HookName:         "MessageWillBePosted",
 		ExpectedRevision: 0,
 		ChannelIDs:       []string{"ch1"},
+		TeamIDs:          []string{"t1"},
+		ChannelTypes:     []string{"O"},
+		PostTypes:        []string{""},
+		MessageContains:  []string{"urgent"},
 		FailPolicy:       "fail_open",
 	})
 	require.NoError(t, err)
+	filter := gw.HookFilters["MessageWillBePosted"]
+	require.Equal(t, [][]string{{"t1"}, {"O"}, {""}, {"urgent"}}, [][]string{filter.TeamIds, filter.ChannelTypes, filter.PostTypes, filter.MessageContains})
 	require.Equal(t, int64(1), rev1)
 	_, err = c.UpdateHookFilter(ctx, &sdk.UpdateHookFilterRequest{
 		HookName:         "MessageWillBePosted",
