@@ -792,4 +792,26 @@ describe('components/PluginManagement', () => {
             expect(row.queryByText(/There are multiple versions of this plugin/)).not.toBeInTheDocument();
         });
     });
+
+    test('links to the approvals page when a plugin needs approval', async () => {
+        const enablePlugin = jest.fn().mockResolvedValue({
+            error: {
+                message: 'Approve the permissions first.',
+                props: {consent_plugin_id: 'plugin_0', consent_plugin_name: 'Plugin 0', consent_plugin_version: '0.1.0'},
+            },
+        });
+        renderWithContext(
+            <PluginManagement
+                {...defaultProps}
+                actions={{...defaultProps.actions, enablePlugin}}
+            />,
+        );
+
+        await userEvent.click((await screen.findAllByText('Enable'))[0]);
+
+        const notice = await screen.findByRole('alert');
+        expect(notice).toHaveTextContent('Plugin 0 0.1.0 needs approval');
+        expect(notice).toHaveTextContent('Approve the permissions first.');
+        expect(within(notice).getByRole('link', {name: 'Review permissions'})).toHaveAttribute('href', '/admin_console/plugins/approvals?plugin=plugin_0');
+    });
 });

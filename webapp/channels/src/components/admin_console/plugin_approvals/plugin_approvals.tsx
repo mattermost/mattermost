@@ -2,24 +2,15 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {useLocation} from 'react-router-dom';
 
-import {
-    AlertOutlineIcon,
-    ChevronDownIcon,
-    ChevronRightIcon,
-    RefreshIcon,
-    ShieldAlertOutlineIcon,
-} from '@mattermost/compass-icons/components';
+import {RefreshIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
-import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
-import {Tag, type TagType} from '@mattermost/compass-ui/components/tag';
-import {GenericModal} from '@mattermost/components';
-import {WithTooltip} from '@mattermost/shared/components/tooltip';
-import type {PluginV2ApprovalState, PluginV2ApprovalStatus, PluginV2DatabaseAccess, PluginV2RiskTier} from '@mattermost/types/plugins';
+import type {PluginV2ApprovalStatus} from '@mattermost/types/plugins';
 
 import {Client4} from 'mattermost-redux/client';
 
@@ -27,176 +18,20 @@ import LoadingScreen from 'components/loading_screen';
 import AdminHeader from 'components/widgets/admin_console/admin_header';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
+import ApproveDialog from './approve_dialog';
+import PluginCard, {groupByPlugin, type ApprovalAction} from './plugin_card';
+import RevokeDialog from './revoke_dialog';
+
 import type {SearchableStrings} from '../types';
 
 import './plugin_approvals.scss';
 
-type Props = {
-    isDisabled?: boolean;
-};
-
-type ModalAction = {
-    kind: 'approve' | 'revoke';
-    plugin: PluginV2ApprovalStatus;
-};
-
 const messages = defineMessages({
-    pageTitle: {
-        id: 'admin.plugin_approvals.page_title',
-        defaultMessage: 'Plugin Approvals',
-    },
-    panelTitle: {
-        id: 'admin.plugin_approvals.panel_title',
-        defaultMessage: 'Plugin v2 permission consent',
-    },
-    panelSubtitle: {
-        id: 'admin.plugin_approvals.panel_subtitle',
-        defaultMessage: 'Review risk tiers, permission hashes, and database access before approving or revoking Plugin v2 consent.',
-    },
-    refresh: {
-        id: 'admin.plugin_approvals.refresh',
-        defaultMessage: 'Refresh',
-    },
-    loadErrorTitle: {
-        id: 'admin.plugin_approvals.load_error.title',
-        defaultMessage: 'Unable to load plugin approvals',
-    },
-    loadErrorDescription: {
-        id: 'admin.plugin_approvals.load_error.description',
-        defaultMessage: 'Check your connection and try refreshing the list.',
-    },
-    actionErrorTitle: {
-        id: 'admin.plugin_approvals.action_error.title',
-        defaultMessage: 'Unable to update plugin approval',
-    },
-    actionErrorDescription: {
-        id: 'admin.plugin_approvals.action_error.description',
-        defaultMessage: 'The server could not save your change. Refresh and try again.',
-    },
-    pluginsDisabledTitle: {
-        id: 'admin.plugin_approvals.plugins_disabled.title',
-        defaultMessage: 'Plugins are disabled',
-    },
-    pluginsDisabledDescription: {
-        id: 'admin.plugin_approvals.plugins_disabled.description',
-        defaultMessage: 'Enable plugins in Plugin Management to review and manage Plugin v2 approvals.',
-    },
-    privilegedSummaryTitle: {
-        id: 'admin.plugin_approvals.privileged_summary.title',
-        defaultMessage: 'Privileged plugins awaiting approval',
-    },
-    privilegedSummaryDescription: {
-        id: 'admin.plugin_approvals.privileged_summary.description',
-        defaultMessage: '{count, plural, one {# plugin requests} other {# plugins request}} Privileged permissions. Review each plugin carefully before approving.',
-    },
-    emptyTitle: {
-        id: 'admin.plugin_approvals.empty.title',
-        defaultMessage: 'No Plugin v2 approvals',
-    },
-    emptyDescription: {
-        id: 'admin.plugin_approvals.empty.description',
-        defaultMessage: 'Installed Plugin v2 bundles and persisted permission approvals will appear here.',
-    },
-    tierStandard: {
-        id: 'admin.plugin_approvals.tier.standard',
-        defaultMessage: 'Standard',
-    },
-    tierElevated: {
-        id: 'admin.plugin_approvals.tier.elevated',
-        defaultMessage: 'Elevated',
-    },
-    tierPrivileged: {
-        id: 'admin.plugin_approvals.tier.privileged',
-        defaultMessage: 'Privileged',
-    },
-    stateApproved: {
-        id: 'admin.plugin_approvals.state.approved',
-        defaultMessage: 'Approved',
-    },
-    stateAutoAllowed: {
-        id: 'admin.plugin_approvals.state.auto_allowed',
-        defaultMessage: 'Auto-allowed',
-    },
-    statePending: {
-        id: 'admin.plugin_approvals.state.pending',
-        defaultMessage: 'Pending approval',
-    },
-    stateRevoked: {
-        id: 'admin.plugin_approvals.state.revoked',
-        defaultMessage: 'Revoked',
-    },
-    stateExpired: {
-        id: 'admin.plugin_approvals.state.expired',
-        defaultMessage: 'Expired',
-    },
-    allTablesWarning: {
-        id: 'admin.plugin_approvals.all_tables_warning',
-        defaultMessage: 'This plugin gets full access to the Mattermost database. It can read, change and delete everything in it, including private messages and user accounts. Approve it only if you trust it completely.',
-    },
-    fullConfigTitle: {
-        id: 'admin.plugin_approvals.full_config.title',
-        defaultMessage: 'Full access to the Mattermost configuration and database',
-    },
-    fullConfigWarning: {
-        id: 'admin.plugin_approvals.full_config.warning',
-        defaultMessage: 'This plugin gets the whole Mattermost configuration, including the database address and password, the S3 keys and all other secrets. It also gets full access to the database: it can read, change and delete everything in it, including private messages and user accounts. Approve it only if you trust it completely.',
-    },
-    acknowledgeFullConfig: {
-        id: 'admin.plugin_approvals.modal.acknowledge_full_config',
-        defaultMessage: 'I understand that this plugin gets the whole Mattermost configuration with all secrets and full access to the database, and I approve this permissions hash',
-    },
-    privilegedWarningTitle: {
-        id: 'admin.plugin_approvals.privileged_warning.title',
-        defaultMessage: 'Privileged permissions',
-    },
-    privilegedWarningDescription: {
-        id: 'admin.plugin_approvals.privileged_warning.description',
-        defaultMessage: 'This plugin requests permissions that bypass Mattermost access checks. Verify its permissions hash before approving.',
-    },
-    databaseAccessAllTables: {
-        id: 'admin.plugin_approvals.database_access.all_tables',
-        defaultMessage: 'Full access to the Mattermost database',
-    },
-    approveAction: {
-        id: 'admin.plugin_approvals.action.approve',
-        defaultMessage: 'Approve',
-    },
-    revokeAction: {
-        id: 'admin.plugin_approvals.action.revoke',
-        defaultMessage: 'Revoke',
-    },
-    detailsAction: {
-        id: 'admin.plugin_approvals.action.details',
-        defaultMessage: 'Permissions details',
-    },
-    approveModalTitle: {
-        id: 'admin.plugin_approvals.modal.approve_title',
-        defaultMessage: 'Approve plugin permissions',
-    },
-    approveModalConfirm: {
-        id: 'admin.plugin_approvals.modal.approve_confirm',
-        defaultMessage: 'Approve permissions',
-    },
-    revokeModalTitle: {
-        id: 'admin.plugin_approvals.modal.revoke_title',
-        defaultMessage: 'Revoke plugin approval',
-    },
-    revokeModalConfirm: {
-        id: 'admin.plugin_approvals.modal.revoke_confirm',
-        defaultMessage: 'Revoke approval',
-    },
-    cancelAction: {
-        id: 'admin.plugin_approvals.modal.cancel',
-        defaultMessage: 'Cancel',
-    },
-    acknowledgeAllTables: {
-        id: 'admin.plugin_approvals.modal.acknowledge_all_tables',
-        defaultMessage: 'I understand that this plugin gets full access to the Mattermost database, and I approve this permissions hash',
-    },
-    acknowledgePrivileged: {
-        id: 'admin.plugin_approvals.modal.acknowledge_privileged',
-        defaultMessage: 'I have reviewed the Privileged permissions and approve this plugin',
-    },
+    pageTitle: {id: 'admin.plugin_approvals.page_title', defaultMessage: 'Plugin Approvals'},
+    panelTitle: {id: 'admin.plugin_approvals.panel_title', defaultMessage: 'Plugin permissions'},
+    panelSubtitle: {id: 'admin.plugin_approvals.panel_subtitle', defaultMessage: 'Review what each plugin can do before it runs.'},
+    approved: {id: 'admin.plugin_approvals.announce.approved', defaultMessage: '{name} {version} approved.'},
+    revoked: {id: 'admin.plugin_approvals.announce.revoked', defaultMessage: 'Approval for {name} {version} revoked.'},
 });
 
 export const searchableStrings: SearchableStrings = [
@@ -205,442 +40,181 @@ export const searchableStrings: SearchableStrings = [
     messages.panelSubtitle,
 ];
 
-function getTierTagType(tier: PluginV2RiskTier): TagType {
-    switch (tier) {
-    case 'privileged':
-        return 'danger';
-    case 'elevated':
-        return 'warning';
-    default:
-        return 'info';
-    }
-}
-
-function getTierIcon(tier: PluginV2RiskTier) {
-    if (tier === 'privileged') {
-        return <Icon glyph={<ShieldAlertOutlineIcon/>}/>;
-    }
-    if (tier === 'elevated') {
-        return <Icon glyph={<AlertOutlineIcon/>}/>;
-    }
-    return undefined;
-}
-
-function getTierLabel(tier: PluginV2RiskTier) {
-    switch (tier) {
-    case 'privileged':
-        return <FormattedMessage {...messages.tierPrivileged}/>;
-    case 'elevated':
-        return <FormattedMessage {...messages.tierElevated}/>;
-    default:
-        return <FormattedMessage {...messages.tierStandard}/>;
-    }
-}
-
-function getStateTagType(state: PluginV2ApprovalState): TagType {
-    switch (state) {
-    case 'approved':
-    case 'auto_allowed':
-        return 'success';
-    case 'pending':
-        return 'warning';
-    default:
-        return 'danger';
-    }
-}
-
-function getStateLabel(state: PluginV2ApprovalState) {
-    switch (state) {
-    case 'approved':
-        return <FormattedMessage {...messages.stateApproved}/>;
-    case 'auto_allowed':
-        return <FormattedMessage {...messages.stateAutoAllowed}/>;
-    case 'pending':
-        return <FormattedMessage {...messages.statePending}/>;
-    case 'revoked':
-        return <FormattedMessage {...messages.stateRevoked}/>;
-    case 'expired':
-        return <FormattedMessage {...messages.stateExpired}/>;
-    default:
-        return state;
-    }
-}
-
-function getDatabaseAccessLabel(access?: PluginV2DatabaseAccess) {
-    switch (access) {
-    case 'all_tables':
-        return <FormattedMessage {...messages.databaseAccessAllTables}/>;
-    default:
-        return undefined;
-    }
-}
-
-function getRiskNotice(plugin: PluginV2ApprovalStatus) {
-    if (plugin.full_config) {
-        return (
-            <SectionNotice
-                type='danger'
-                title={<FormattedMessage {...messages.fullConfigTitle}/>}
-                description={<FormattedMessage {...messages.fullConfigWarning}/>}
-            />
-        );
-    }
-    if (plugin.database_access === 'all_tables') {
-        return (
-            <SectionNotice
-                type='danger'
-                title={<FormattedMessage {...messages.databaseAccessAllTables}/>}
-                description={<FormattedMessage {...messages.allTablesWarning}/>}
-            />
-        );
-    }
-    if (plugin.risk_tier === 'privileged') {
-        return (
-            <SectionNotice
-                type='warning'
-                title={<FormattedMessage {...messages.privilegedWarningTitle}/>}
-                description={<FormattedMessage {...messages.privilegedWarningDescription}/>}
-            />
-        );
-    }
-    return undefined;
-}
-
-function getAcknowledgement(plugin: PluginV2ApprovalStatus) {
-    if (plugin.full_config) {
-        return messages.acknowledgeFullConfig;
-    }
-    return plugin.database_access === 'all_tables' ? messages.acknowledgeAllTables : messages.acknowledgePrivileged;
-}
-
-function truncateSha(sha: string): string {
-    if (!sha || sha.length <= 12) {
-        return sha;
-    }
-    return `${sha.slice(0, 12)}…`;
-}
+type Props = {
+    isDisabled?: boolean;
+};
 
 export default function PluginApprovals({isDisabled = false}: Props) {
-    const [approvals, setApprovals] = useState<PluginV2ApprovalStatus[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [loadFailed, setLoadFailed] = useState(false);
+    const intl = useIntl();
+    const {search} = useLocation();
+    const [approvals, setApprovals] = useState<PluginV2ApprovalStatus[]>();
+    const [loading, setLoading] = useState(false);
+    const [loadError, setLoadError] = useState('');
     const [pluginsDisabled, setPluginsDisabled] = useState(false);
-    const [actionFailed, setActionFailed] = useState(false);
-    const [submitting, setSubmitting] = useState(false);
-    const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
-    const [modalAction, setModalAction] = useState<ModalAction | null>(null);
-    const [acknowledged, setAcknowledged] = useState(false);
-    const requestSeqRef = useRef(0);
+    const [dialog, setDialog] = useState<{action: ApprovalAction; plugin: PluginV2ApprovalStatus}>();
+    const [announcement, setAnnouncement] = useState('');
+    const cards = useRef(new Map<string, HTMLElement>());
+    const linkedPlugin = useRef(new URLSearchParams(search).get('plugin'));
+    const finishedPlugin = useRef<string | undefined>(undefined);
+    const latestRequest = useRef(0);
 
-    const fetchApprovals = useCallback(async () => {
-        const seq = ++requestSeqRef.current;
+    const load = useCallback(async () => {
+        const request = ++latestRequest.current;
         setLoading(true);
-        setLoadFailed(false);
-        setPluginsDisabled(false);
-
         try {
             const data = await Client4.getPluginV2Approvals();
-            if (seq !== requestSeqRef.current) {
-                return;
+            if (request === latestRequest.current) {
+                setApprovals(data);
+                setLoadError('');
+                setPluginsDisabled(false);
             }
-            setApprovals(data);
-        } catch (err: unknown) {
-            if (seq !== requestSeqRef.current) {
-                return;
+            return data;
+        } catch (err) {
+            if (request === latestRequest.current) {
+                const {message, server_error_id: id} = err as {message: string; server_error_id?: string};
+                setPluginsDisabled(id === 'app.plugin.disabled.app_error');
+                setLoadError(message);
             }
-            const serverErrorId = (err as {server_error_id?: string})?.server_error_id;
-            if (serverErrorId === 'app.plugin.disabled.app_error') {
-                setPluginsDisabled(true);
-            } else {
-                setLoadFailed(true);
-            }
+            return undefined;
         } finally {
-            if (seq === requestSeqRef.current) {
+            if (request === latestRequest.current) {
                 setLoading(false);
             }
         }
     }, []);
 
     useEffect(() => {
-        fetchApprovals();
-    }, [fetchApprovals]);
+        load();
+    }, [load]);
 
-    const pendingPrivilegedCount = useMemo(() => {
-        return approvals.filter((item) => (
-            item.risk_tier === 'privileged' &&
-            item.approval_state !== 'approved' &&
-            item.approval_state !== 'auto_allowed'
-        )).length;
+    useEffect(() => {
+        const card = linkedPlugin.current && approvals && cards.current.get(linkedPlugin.current);
+        if (card) {
+            linkedPlugin.current = null;
+            card.scrollIntoView?.({block: 'start'});
+            card.focus({preventScroll: true});
+        }
     }, [approvals]);
 
-    const toggleExpanded = useCallback((key: string) => {
-        setExpandedKeys((prev) => ({...prev, [key]: !prev[key]}));
-    }, []);
+    const groups = useMemo(() => groupByPlugin(approvals ?? []), [approvals]);
+    const waiting = groups.filter((group) => group.versions.some((v) => v.state === 'pending')).length;
 
-    const openApproveModal = useCallback((plugin: PluginV2ApprovalStatus) => {
-        setActionFailed(false);
-        setAcknowledged(false);
-        setModalAction({kind: 'approve', plugin});
-    }, []);
+    const handleReload = async (plugin: PluginV2ApprovalStatus) => {
+        const current = await load();
+        return current?.find((p) => (
+            p.plugin_id === plugin.plugin_id &&
+            p.permissions_sha256 === plugin.permissions_sha256 &&
+            p.state !== 'approved'
+        ));
+    };
 
-    const openRevokeModal = useCallback((plugin: PluginV2ApprovalStatus) => {
-        setActionFailed(false);
-        setAcknowledged(false);
-        setModalAction({kind: 'revoke', plugin});
-    }, []);
+    const handleDone = (plugin: PluginV2ApprovalStatus) => {
+        finishedPlugin.current = plugin.plugin_id;
+        setAnnouncement(intl.formatMessage(
+            dialog?.action === 'approve' ? messages.approved : messages.revoked,
+            {name: plugin.name, version: plugin.version},
+        ));
+        load();
+    };
 
-    const closeModal = useCallback(() => {
-        if (submitting) {
-            return;
+    // The button that opened the dialog is gone after a change, so focus moves to the plugin.
+    const handleExited = () => {
+        setDialog(undefined);
+        if (finishedPlugin.current) {
+            cards.current.get(finishedPlugin.current)?.focus();
+            finishedPlugin.current = undefined;
         }
-        setModalAction(null);
-        setAcknowledged(false);
-    }, [submitting]);
+    };
 
-    const handleConfirmModal = useCallback(async () => {
-        if (!modalAction) {
-            return;
-        }
-        setSubmitting(true);
-        setActionFailed(false);
-
-        try {
-            const {plugin} = modalAction;
-            if (modalAction.kind === 'approve') {
-                await Client4.approvePluginV2Permissions(plugin.plugin_id, {
-                    permissions_sha256: plugin.permissions_sha256,
-                    privileged_acknowledged: plugin.risk_tier === 'privileged' && acknowledged,
-                });
-            } else {
-                await Client4.revokePluginV2Permissions(plugin.plugin_id, plugin.permissions_sha256);
-            }
-            setModalAction(null);
-            setAcknowledged(false);
-            await fetchApprovals();
-        } catch {
-            setActionFailed(true);
-        } finally {
-            setSubmitting(false);
-        }
-    }, [acknowledged, fetchApprovals, modalAction]);
+    const handleAction = (action: ApprovalAction, plugin: PluginV2ApprovalStatus) => {
+        setAnnouncement('');
+        setDialog({action, plugin});
+    };
 
     const renderBody = () => {
-        if (loading) {
-            return <LoadingScreen/>;
-        }
-
         if (pluginsDisabled) {
             return (
-                <div className='PluginApprovals__notice'>
-                    <SectionNotice
-                        type='info'
-                        title={<FormattedMessage {...messages.pluginsDisabledTitle}/>}
-                        description={<FormattedMessage {...messages.pluginsDisabledDescription}/>}
-                    />
-                </div>
-            );
-        }
-
-        if (loadFailed) {
-            return (
-                <div
-                    className='PluginApprovals__notice'
-                    role='alert'
-                >
-                    <SectionNotice
-                        type='danger'
-                        title={<FormattedMessage {...messages.loadErrorTitle}/>}
-                        description={<FormattedMessage {...messages.loadErrorDescription}/>}
-                    />
-                </div>
-            );
-        }
-
-        if (approvals.length === 0) {
-            return (
-                <div className='PluginApprovals__empty'>
-                    <EmptyState
-                        title={<FormattedMessage {...messages.emptyTitle}/>}
-                        description={<FormattedMessage {...messages.emptyDescription}/>}
-                    />
-                </div>
+                <SectionNotice
+                    type='info'
+                    title={
+                        <FormattedMessage
+                            id='admin.plugin_approvals.plugins_disabled.title'
+                            defaultMessage='Plugins are turned off'
+                        />
+                    }
+                    description={
+                        <FormattedMessage
+                            id='admin.plugin_approvals.plugins_disabled.description'
+                            defaultMessage='Turn them on in Plugin Management to review permissions.'
+                        />
+                    }
+                />
             );
         }
 
         return (
-            <div className='PluginApprovals__list'>
-                {pendingPrivilegedCount > 0 && (
-                    <div className='PluginApprovals__notice'>
-                        <SectionNotice
-                            type='warning'
-                            title={<FormattedMessage {...messages.privilegedSummaryTitle}/>}
-                            description={
-                                <FormattedMessage
-                                    {...messages.privilegedSummaryDescription}
-                                    values={{count: pendingPrivilegedCount}}
-                                />
-                            }
-                        />
-                    </div>
+            <>
+                {loadError && (
+                    <SectionNotice
+                        role='alert'
+                        type='danger'
+                        title={
+                            <FormattedMessage
+                                id='admin.plugin_approvals.load_error.title'
+                                defaultMessage='Couldn&apos;t load plugin approvals'
+                            />
+                        }
+                        description={loadError}
+                    />
                 )}
-
-                {approvals.map((item) => {
-                    const rowKey = `${item.plugin_id}:${item.permissions_sha256}`;
-                    const expanded = Boolean(expandedKeys[rowKey]);
-                    const detailsId = `plugin-approval-details-${item.plugin_id}-${item.permissions_sha256.slice(0, 8)}`;
-                    const canApprove = item.approval_state !== 'approved' && item.approval_state !== 'auto_allowed';
-                    const canRevoke = item.approval_state === 'approved';
-                    const tierIcon = getTierIcon(item.risk_tier);
-                    const riskNotice = getRiskNotice(item);
-                    const databaseAccess = getDatabaseAccessLabel(item.database_access);
-
-                    return (
-                        <div
-                            key={rowKey}
-                            className='PluginApprovals__row'
-                            data-testid={`plugin-approval-row-${item.plugin_id}`}
-                        >
-                            <div className='PluginApprovals__rowHeader'>
-                                <div className='PluginApprovals__identity'>
-                                    <div className='PluginApprovals__titleLine'>
-                                        <span className='PluginApprovals__name'>
-                                            {item.name || item.plugin_id}
-                                        </span>
-                                        <Tag
-                                            size='small'
-                                            type={getTierTagType(item.risk_tier)}
-                                            leadingIcon={tierIcon}
-                                            label={getTierLabel(item.risk_tier)}
-                                        />
-                                        <Tag
-                                            size='small'
-                                            type={getStateTagType(item.approval_state)}
-                                            label={getStateLabel(item.approval_state)}
-                                        />
-                                    </div>
-                                    <div className='PluginApprovals__meta'>
-                                        <span>{item.plugin_id}</span>
-                                        {item.version && (
-                                            <span>{`v${item.version}`}</span>
-                                        )}
-                                        <WithTooltip title={item.permissions_sha256}>
-                                            <code
-                                                className='PluginApprovals__sha'
-                                                data-testid={`plugin-approval-sha-${item.plugin_id}`}
-                                            >
-                                                {truncateSha(item.permissions_sha256)}
-                                            </code>
-                                        </WithTooltip>
-                                        {databaseAccess && <span>{databaseAccess}</span>}
-                                    </div>
-                                </div>
-
-                                <div className='PluginApprovals__actions'>
-                                    <Button
-                                        type='button'
-                                        size='small'
-                                        compact={true}
-                                        emphasis='quaternary'
-                                        aria-expanded={expanded}
-                                        aria-controls={detailsId}
-                                        leadingIcon={<Icon glyph={expanded ? <ChevronDownIcon/> : <ChevronRightIcon/>}/>}
-                                        onClick={() => toggleExpanded(rowKey)}
-                                    >
-                                        <FormattedMessage {...messages.detailsAction}/>
-                                    </Button>
-                                    {canApprove && (
-                                        <Button
-                                            type='button'
-                                            size='small'
-                                            compact={true}
-                                            emphasis='tertiary'
-                                            disabled={isDisabled || submitting}
-                                            onClick={() => openApproveModal(item)}
-                                        >
-                                            <FormattedMessage {...messages.approveAction}/>
-                                        </Button>
-                                    )}
-                                    {canRevoke && (
-                                        <Button
-                                            type='button'
-                                            size='small'
-                                            compact={true}
-                                            emphasis='tertiary'
-                                            destructive={true}
-                                            disabled={isDisabled || submitting}
-                                            onClick={() => openRevokeModal(item)}
-                                        >
-                                            <FormattedMessage {...messages.revokeAction}/>
-                                        </Button>
-                                    )}
-                                </div>
-                            </div>
-
-                            {riskNotice && (
-                                <div className='PluginApprovals__rowWarning'>{riskNotice}</div>
-                            )}
-
-                            <div
-                                id={detailsId}
-                                className={expanded ? 'PluginApprovals__details PluginApprovals__details--open' : 'PluginApprovals__details'}
-                                hidden={!expanded}
-                            >
-                                <div className='PluginApprovals__detailsInner'>
-                                    <dl className='PluginApprovals__detailGrid'>
-                                        <dt>
-                                            <FormattedMessage
-                                                id='admin.plugin_approvals.details.sha'
-                                                defaultMessage='Permissions SHA-256'
-                                            />
-                                        </dt>
-                                        <dd>
-                                            <code className='PluginApprovals__shaFull'>{item.permissions_sha256}</code>
-                                        </dd>
-                                        <dt>
-                                            <FormattedMessage
-                                                id='admin.plugin_approvals.details.isolation'
-                                                defaultMessage='Database isolation'
-                                            />
-                                        </dt>
-                                        <dd>{item.isolation_level || 'none'}</dd>
-                                        <dt>
-                                            <FormattedMessage
-                                                id='admin.plugin_approvals.details.scopes'
-                                                defaultMessage='API scopes'
-                                            />
-                                        </dt>
-                                        <dd>
-                                            {item.scopes && item.scopes.length > 0 ? item.scopes.join(', ') : (
-                                                <FormattedMessage
-                                                    id='admin.plugin_approvals.details.no_scopes'
-                                                    defaultMessage='None declared'
-                                                />
-                                            )}
-                                        </dd>
-                                        {item.approved_by && (
-                                            <>
-                                                <dt>
-                                                    <FormattedMessage
-                                                        id='admin.plugin_approvals.details.approved_by'
-                                                        defaultMessage='Approved by'
-                                                    />
-                                                </dt>
-                                                <dd>{item.approved_by}</dd>
-                                            </>
-                                        )}
-                                    </dl>
-                                </div>
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
+                {!approvals && loading && <LoadingScreen/>}
+                {approvals?.length === 0 && (
+                    <EmptyState
+                        titleLevel={3}
+                        title={
+                            <FormattedMessage
+                                id='admin.plugin_approvals.empty.title'
+                                defaultMessage='No plugins to review'
+                            />
+                        }
+                        description={
+                            <FormattedMessage
+                                id='admin.plugin_approvals.empty.description'
+                                defaultMessage='Plugins that ask for permissions appear here after you install them.'
+                            />
+                        }
+                    />
+                )}
+                {waiting > 0 && (
+                    <SectionNotice
+                        type='warning'
+                        title={
+                            <FormattedMessage
+                                id='admin.plugin_approvals.waiting'
+                                defaultMessage='{count, plural, one {# plugin needs} other {# plugins need}} your approval'
+                                values={{count: waiting}}
+                            />
+                        }
+                    />
+                )}
+                {groups.map((group) => (
+                    <PluginCard
+                        key={group.id}
+                        group={group}
+                        canEdit={!isDisabled}
+                        cardRef={(element) => {
+                            if (element) {
+                                cards.current.set(group.id, element);
+                            } else {
+                                cards.current.delete(group.id);
+                            }
+                        }}
+                        onAction={handleAction}
+                    />
+                ))}
+            </>
         );
     };
-
-    const requiresExplicitAck = modalAction?.kind === 'approve' && modalAction.plugin.risk_tier === 'privileged';
-
-    const confirmDisabled = submitting || (requiresExplicitAck && !acknowledged);
 
     return (
         <div
@@ -652,18 +226,12 @@ export default function PluginApprovals({isDisabled = false}: Props) {
             </AdminHeader>
             <div className='admin-console__wrapper'>
                 <div className='admin-console__content'>
-                    {actionFailed && (
-                        <div
-                            className='PluginApprovals__topAlert'
-                            role='alert'
-                        >
-                            <SectionNotice
-                                type='danger'
-                                title={<FormattedMessage {...messages.actionErrorTitle}/>}
-                                description={<FormattedMessage {...messages.actionErrorDescription}/>}
-                            />
-                        </div>
-                    )}
+                    <div
+                        className='sr-only'
+                        role='status'
+                    >
+                        {announcement}
+                    </div>
                     <AdminPanel
                         id='plugin_approvals'
                         title={messages.panelTitle}
@@ -673,97 +241,37 @@ export default function PluginApprovals({isDisabled = false}: Props) {
                                 type='button'
                                 size='small'
                                 emphasis='tertiary'
-                                disabled={loading || submitting}
+                                loading={loading}
                                 leadingIcon={<Icon glyph={<RefreshIcon/>}/>}
-                                onClick={fetchApprovals}
+                                onClick={load}
                             >
-                                <FormattedMessage {...messages.refresh}/>
+                                <FormattedMessage
+                                    id='admin.plugin_approvals.refresh'
+                                    defaultMessage='Refresh'
+                                />
                             </Button>
                         }
                     >
-                        {renderBody()}
+                        <div className='PluginApprovals__body'>
+                            {renderBody()}
+                        </div>
                     </AdminPanel>
                 </div>
             </div>
-
-            {modalAction && (
-                <GenericModal
-                    className='PluginApprovals__modal'
-                    show={true}
-                    onExited={closeModal}
-                    onHide={closeModal}
-                    compassDesign={true}
-                    modalHeaderText={
-                        modalAction.kind === 'approve' ? (
-                            <FormattedMessage {...messages.approveModalTitle}/>
-                        ) : (
-                            <FormattedMessage {...messages.revokeModalTitle}/>
-                        )
-                    }
-                    footerContent={
-                        <div className='PluginApprovals__modalFooter'>
-                            <Button
-                                type='button'
-                                size='small'
-                                emphasis='tertiary'
-                                disabled={submitting}
-                                onClick={closeModal}
-                            >
-                                <FormattedMessage {...messages.cancelAction}/>
-                            </Button>
-                            <Button
-                                type='button'
-                                size='small'
-                                emphasis='primary'
-                                destructive={modalAction.kind === 'revoke'}
-                                loading={submitting}
-                                disabled={confirmDisabled}
-                                onClick={handleConfirmModal}
-                            >
-                                {modalAction.kind === 'approve' ? (
-                                    <FormattedMessage {...messages.approveModalConfirm}/>
-                                ) : (
-                                    <FormattedMessage {...messages.revokeModalConfirm}/>
-                                )}
-                            </Button>
-                        </div>
-                    }
-                >
-                    <div className='PluginApprovals__modalBody'>
-                        {modalAction.kind === 'approve' ? (
-                            <>
-                                <p>
-                                    <FormattedMessage
-                                        id='admin.plugin_approvals.modal.approve_summary'
-                                        defaultMessage='Approving {plugin} grants consent for permissions hash:'
-                                        values={{plugin: <strong>{modalAction.plugin.name || modalAction.plugin.plugin_id}</strong>}}
-                                    />
-                                </p>
-                                <code className='PluginApprovals__shaFull'>
-                                    {modalAction.plugin.permissions_sha256}
-                                </code>
-                                {getRiskNotice(modalAction.plugin)}
-                                {requiresExplicitAck && (
-                                    <Checkbox
-                                        size='medium'
-                                        checked={acknowledged}
-                                        onChange={(e) => setAcknowledged(e.target.checked)}
-                                    >
-                                        <FormattedMessage {...getAcknowledgement(modalAction.plugin)}/>
-                                    </Checkbox>
-                                )}
-                            </>
-                        ) : (
-                            <p>
-                                <FormattedMessage
-                                    id='admin.plugin_approvals.modal.revoke_summary'
-                                    defaultMessage='Revoking approval for {plugin} prevents this permissions hash from being enabled or registering new replicas until approved again.'
-                                    values={{plugin: <strong>{modalAction.plugin.name || modalAction.plugin.plugin_id}</strong>}}
-                                />
-                            </p>
-                        )}
-                    </div>
-                </GenericModal>
+            {dialog?.action === 'approve' && (
+                <ApproveDialog
+                    plugin={dialog.plugin}
+                    onReload={handleReload}
+                    onDone={handleDone}
+                    onExited={handleExited}
+                />
+            )}
+            {dialog?.action === 'revoke' && (
+                <RevokeDialog
+                    plugin={dialog.plugin}
+                    onDone={handleDone}
+                    onExited={handleExited}
+                />
             )}
         </div>
     );

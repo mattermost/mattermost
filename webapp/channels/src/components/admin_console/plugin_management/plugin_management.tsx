@@ -44,6 +44,24 @@ import type {ConsoleAccess} from '../types';
 
 import './plugin_management.scss';
 
+type ApprovalNeeded = {
+    id: string;
+    name: string;
+    version: string;
+};
+
+function pluginErrorState(error: {message: string; props?: Record<string, string>}): {serverError: string; approvalNeeded: ApprovalNeeded | null} {
+    const id = error.props?.consent_plugin_id;
+    return {
+        serverError: error.message,
+        approvalNeeded: id ? {
+            id,
+            name: error.props?.consent_plugin_name || id,
+            version: error.props?.consent_plugin_version || '',
+        } : null,
+    };
+}
+
 const PluginItemState = ({state}: {state: number}) => {
     switch (state) {
     case PluginState.PLUGIN_STATE_NOT_RUNNING:
@@ -601,6 +619,7 @@ type State = BaseState & {
     file: File | null;
     pluginDownloadUrl: string;
     serverError: JSX.Element | string | null;
+    approvalNeeded: ApprovalNeeded | null;
     lastMessage: string | null;
     uploading: boolean;
     installing: boolean;
@@ -639,6 +658,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             file: null,
             pluginDownloadUrl: '',
             serverError: null,
+            approvalNeeded: null,
             lastMessage: null,
             uploading: false,
             installing: false,
@@ -752,6 +772,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
         this.setState({
             lastMessage: null,
             serverError: null,
+            approvalNeeded: null,
             fileSelected: true,
             file,
             overwriteUploadConflict: null,
@@ -835,7 +856,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
     };
 
     helpSubmitUpload = async (file: File, force: boolean) => {
-        this.setState({uploading: true, overwriteUploadConflict: null, serverError: null, lastMessage: null});
+        this.setState({uploading: true, overwriteUploadConflict: null, serverError: null, approvalNeeded: null, lastMessage: null});
         const {data, error} = await this.props.actions.uploadPlugin(file, force);
 
         if (error) {
@@ -860,7 +881,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             } else if (error.server_error_id === 'app.plugin.extract.app_error') {
                 this.setState({serverError: this.props.intl.formatMessage({id: 'admin.plugin.error.extract', defaultMessage: 'Encountered an error when extracting the plugin. Review your plugin file content and try again.'})});
             } else {
-                this.setState({serverError: error.message});
+                this.setState(pluginErrorState(error));
             }
             this.setState({file: null, fileSelected: false});
             return;
@@ -879,6 +900,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             file: null,
             fileSelected: false,
             serverError: null,
+            approvalNeeded: null,
             lastMessage: msg,
             overwritingUpload: false,
             overwriteUploadConflict: null,
@@ -892,6 +914,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             file: null,
             fileSelected: false,
             serverError: null,
+            approvalNeeded: null,
             confirmOverwriteUploadModal: false,
             overwriteUploadConflict: null,
             lastMessage: null,
@@ -919,6 +942,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
         this.setState({
             installing: true,
             serverError: null,
+            approvalNeeded: null,
             lastMessage: null,
         });
         const {error} = await this.props.actions.installPluginFromUrl(pluginDownloadUrl, force);
@@ -936,7 +960,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             if (error.server_error_id === 'app.plugin.extract.app_error') {
                 this.setState({serverError: this.props.intl.formatMessage({id: 'admin.plugin.error.extract', defaultMessage: 'Encountered an error when extracting the plugin. Review your plugin file content and try again.'})});
             } else {
-                this.setState({serverError: error.message});
+                this.setState(pluginErrorState(error));
             }
             return;
         }
@@ -951,6 +975,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
 
         this.setState({
             serverError: null,
+            approvalNeeded: null,
             lastMessage: msg,
             overwritingInstall: false,
             installing: false,
@@ -1018,6 +1043,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             confirmOverwriteInstallModal: false,
             installing: false,
             serverError: null,
+            approvalNeeded: null,
             lastMessage: null,
         });
     };
@@ -1046,7 +1072,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
     };
 
     handleRemove = async () => {
-        this.setState({lastMessage: null, serverError: null});
+        this.setState({lastMessage: null, serverError: null, approvalNeeded: null});
         if (this.state.removing !== null) {
             const {error} = await this.props.actions.removePlugin(this.state.removing);
             this.setState({removing: null});
@@ -1062,25 +1088,25 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
         if (this.props.isDisabled) {
             return;
         }
-        this.setState({lastMessage: null, serverError: null});
+        this.setState({lastMessage: null, serverError: null, approvalNeeded: null});
         const pluginId = e.currentTarget.getAttribute('data-plugin-id');
 
         if (pluginId) {
             const {error} = await this.props.actions.enablePlugin(pluginId);
 
             if (error) {
-                this.setState({serverError: error.message});
+                this.setState(pluginErrorState(error));
             }
         }
     };
 
     handleDisable = async (e: React.KeyboardEvent) => {
-        this.setState({lastMessage: null, serverError: null});
+        this.setState({lastMessage: null, serverError: null, approvalNeeded: null});
         e.preventDefault();
         if (this.props.isDisabled) {
             return;
         }
-        this.setState({lastMessage: null, serverError: null});
+        this.setState({lastMessage: null, serverError: null, approvalNeeded: null});
         const pluginId = e.currentTarget.getAttribute('data-plugin-id');
         if (pluginId) {
             const {error} = await this.props.actions.disablePlugin(pluginId);
@@ -1226,7 +1252,36 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
         const uploadDisabledReason = this.renderUploadDisabledReason(enable, enableUploads, requirePluginSignature);
         const uploadDropzoneDisabled = !enableUploadButton || this.props.isDisabled || this.state.uploading;
 
-        if (this.state.serverError) {
+        const {approvalNeeded} = this.state;
+        if (approvalNeeded) {
+            serverError = (
+                <div className='PluginManagement__uploadNotice'>
+                    <SectionNotice
+                        role='alert'
+                        type='warning'
+                        title={
+                            <FormattedMessage
+                                id='admin.plugin.needs_approval.title'
+                                defaultMessage='{name} {version} needs approval'
+                                values={{name: approvalNeeded.name, version: approvalNeeded.version}}
+                            />
+                        }
+                        description={
+                            <>
+                                {this.state.serverError}
+                                {' '}
+                                <Link to={`/admin_console/plugins/approvals?plugin=${encodeURIComponent(approvalNeeded.id)}`}>
+                                    <FormattedMessage
+                                        id='admin.plugin.needs_approval.link'
+                                        defaultMessage='Review permissions'
+                                    />
+                                </Link>
+                            </>
+                        }
+                    />
+                </div>
+            );
+        } else if (this.state.serverError) {
             serverError = (
                 <div className='PluginManagement__uploadStatus PluginManagement__uploadStatus--error'>
                     <i

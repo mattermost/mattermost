@@ -79,6 +79,10 @@
         white-space: nowrap;
     }
 
+    &__uploadNotice {
+        margin-top: var(--spacing-m);
+    }
+
     &__uploadStatus {
         display: flex;
         align-items: flex-start;

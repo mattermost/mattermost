@@ -191,37 +191,81 @@ export type NewChannelFormResult =
 
 export type PluginV2RiskTier = 'standard' | 'elevated' | 'privileged';
 
-export type PluginV2DatabaseAccess = 'all_tables';
+export type PluginV2ApprovalState = 'approved' | 'pending' | 'revoked' | 'expired';
 
-export type PluginV2ApprovalState = 'approved' | 'pending' | 'revoked' | 'expired' | 'auto_allowed';
+export type PluginV2ApprovalSource = 'admin' | 'local' | 'gitops' | 'automatic' | 'covered' | 'registry';
+
+export type PluginV2Permission = {
+
+    // An API scope, `database_access`, `legacy_full`, `fail_closed` or `hook:<HookName>`.
+    key: string;
+    tier: PluginV2RiskTier;
+
+    // Folders, slash commands or the database access level.
+    values?: string[];
+    justification?: string;
+
+    // The text an admin approved, when the author has changed it since.
+    approved_justification?: string;
+    change?: 'added' | 'removed' | 'changed' | 'unchanged';
+    added_values?: string[];
+    removed_values?: string[];
+};
 
 export type PluginV2ApprovalStatus = {
     plugin_id: string;
-    name?: string;
-    version?: string;
+    name: string;
+    version: string;
     installed: boolean;
+    enabled: boolean;
     active: boolean;
     risk_tier: PluginV2RiskTier;
     permissions_sha256: string;
-    database_access?: PluginV2DatabaseAccess;
-    full_config?: boolean;
     isolation_level?: string;
-    scopes: string[];
-    privileged: boolean;
-    privileged_warning?: string;
-    approval_state: PluginV2ApprovalState;
+    qps_limit?: number;
+    permissions: PluginV2Permission[];
+    compared_to_version?: string;
+    state: PluginV2ApprovalState;
+    state_source?: PluginV2ApprovalSource;
     allowed: boolean;
-    requires_reapproval: boolean;
-    reason?: string;
+    blocked_reason?: 'privileged_disabled';
+    approved_version?: string;
     approved_by?: string;
+    approved_by_username?: string;
     approved_at?: number;
     expires_at?: number;
-    revoked: boolean;
-    privileged_acknowledged: boolean;
+    revoked_by?: string;
+    revoked_by_username?: string;
+    revoked_source?: PluginV2ApprovalSource;
+    revoked_at?: number;
+
+    // Identifies what the admin reviewed. An approval must send it back.
+    review_digest: string;
+    history_count: number;
 };
 
 export type PluginV2ApproveRequest = {
-    permissions_sha256?: string;
-    privileged_acknowledged: boolean;
+    permissions_sha256: string;
+    review_digest: string;
+
+    // Required for the Privileged tier. Must equal the plugin ID.
+    confirm_plugin_id?: string;
     expires_at?: number;
+};
+
+export type PluginV2ApprovalEvent = {
+    id: string;
+    plugin_id: string;
+    name: string;
+    version: string;
+    permissions_sha256: string;
+    event: 'approved' | 'revoked';
+    source?: PluginV2ApprovalSource;
+    sign_off?: 'confirmed' | 'typed_plugin_id' | 'gitops';
+    actor_id?: string;
+    actor_username?: string;
+    created_at: number;
+    expires_at?: number;
+    risk_tier: PluginV2RiskTier;
+    permissions: PluginV2Permission[];
 };
