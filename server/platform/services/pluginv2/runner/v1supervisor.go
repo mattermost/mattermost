@@ -293,7 +293,15 @@ func (s *V1Supervisor) HandleBridgeCall(ctx context.Context, methodID string, pa
 	case "OnDeactivate":
 		return nil, s.OnDeactivate()
 	default:
-		return dispatcher(ctx, method, payload)
+		resp, err := dispatcher(ctx, method, payload)
+		if err != nil {
+			return nil, err
+		}
+		// The plugin's process may have died, but a hook without an error result cannot say so.
+		if err := s.Ping(); err != nil {
+			return nil, fmt.Errorf("v1supervisor: the plugin does not run: %w", err)
+		}
+		return resp, nil
 	}
 }
 
