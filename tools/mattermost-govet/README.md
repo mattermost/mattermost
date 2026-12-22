@@ -21,6 +21,7 @@ This package contains mattermost-specific go-vet rules that are used to maintain
 1. **requestCtxNaming** - check that request.CTX parameters are consistently named 'rctx'
 1. **sortSlices** - check for sort.Strings/sort.Ints/sort.Slice/sort.SliceStable calls, which should use the slices package instead
 1. **appErrorReturn** - check that functions in the app layer return `error` rather than `*model.AppError`, except those on a shrinking baseline (`-appErrorReturn.baseline`), which is regenerated with `-appErrorReturn.list`
+1. **contextErrReturn** - check that API handlers and helpers taking a `*web.Context` return after setting `c.Err`
 
 ## Running Locally
 
