@@ -32,7 +32,6 @@ const (
 	PluginHooksService_ReceiveReplicaEvent_FullMethodName           = "/mattermost.plugin.v2.PluginHooksService/ReceiveReplicaEvent"
 	PluginHooksService_OnConfigurationChange_FullMethodName         = "/mattermost.plugin.v2.PluginHooksService/OnConfigurationChange"
 	PluginHooksService_OnInstall_FullMethodName                     = "/mattermost.plugin.v2.PluginHooksService/OnInstall"
-	PluginHooksService_OnClusterDisable_FullMethodName              = "/mattermost.plugin.v2.PluginHooksService/OnClusterDisable"
 	PluginHooksService_ChannelWillBeArchived_FullMethodName         = "/mattermost.plugin.v2.PluginHooksService/ChannelWillBeArchived"
 	PluginHooksService_ChannelWillBeRestored_FullMethodName         = "/mattermost.plugin.v2.PluginHooksService/ChannelWillBeRestored"
 	PluginHooksService_PropertyValuesHaveBeenUpdated_FullMethodName = "/mattermost.plugin.v2.PluginHooksService/PropertyValuesHaveBeenUpdated"
@@ -68,7 +67,6 @@ type PluginHooksServiceClient interface {
 	ReceiveReplicaEvent(ctx context.Context, in *ReplicaEvent, opts ...grpc.CallOption) (*ReplicaEventAck, error)
 	OnConfigurationChange(ctx context.Context, in *ConfigurationChangeRequest, opts ...grpc.CallOption) (*LifecycleResponse, error)
 	OnInstall(ctx context.Context, in *LifecycleRequest, opts ...grpc.CallOption) (*LifecycleResponse, error)
-	OnClusterDisable(ctx context.Context, in *LifecycleRequest, opts ...grpc.CallOption) (*LifecycleResponse, error)
 	ChannelWillBeArchived(ctx context.Context, in *ChannelHookRequest, opts ...grpc.CallOption) (*ChannelHookResponse, error)
 	ChannelWillBeRestored(ctx context.Context, in *ChannelHookRequest, opts ...grpc.CallOption) (*ChannelHookResponse, error)
 	PropertyValuesHaveBeenUpdated(ctx context.Context, in *PropertyValuesUpdatedRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
@@ -186,16 +184,6 @@ func (c *pluginHooksServiceClient) OnInstall(ctx context.Context, in *LifecycleR
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(LifecycleResponse)
 	err := c.cc.Invoke(ctx, PluginHooksService_OnInstall_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *pluginHooksServiceClient) OnClusterDisable(ctx context.Context, in *LifecycleRequest, opts ...grpc.CallOption) (*LifecycleResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(LifecycleResponse)
-	err := c.cc.Invoke(ctx, PluginHooksService_OnClusterDisable_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -328,7 +316,6 @@ type PluginHooksServiceServer interface {
 	ReceiveReplicaEvent(context.Context, *ReplicaEvent) (*ReplicaEventAck, error)
 	OnConfigurationChange(context.Context, *ConfigurationChangeRequest) (*LifecycleResponse, error)
 	OnInstall(context.Context, *LifecycleRequest) (*LifecycleResponse, error)
-	OnClusterDisable(context.Context, *LifecycleRequest) (*LifecycleResponse, error)
 	ChannelWillBeArchived(context.Context, *ChannelHookRequest) (*ChannelHookResponse, error)
 	ChannelWillBeRestored(context.Context, *ChannelHookRequest) (*ChannelHookResponse, error)
 	PropertyValuesHaveBeenUpdated(context.Context, *PropertyValuesUpdatedRequest) (*EmptyResponse, error)
@@ -378,9 +365,6 @@ func (UnimplementedPluginHooksServiceServer) OnConfigurationChange(context.Conte
 }
 func (UnimplementedPluginHooksServiceServer) OnInstall(context.Context, *LifecycleRequest) (*LifecycleResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method OnInstall not implemented")
-}
-func (UnimplementedPluginHooksServiceServer) OnClusterDisable(context.Context, *LifecycleRequest) (*LifecycleResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method OnClusterDisable not implemented")
 }
 func (UnimplementedPluginHooksServiceServer) ChannelWillBeArchived(context.Context, *ChannelHookRequest) (*ChannelHookResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ChannelWillBeArchived not implemented")
@@ -602,24 +586,6 @@ func _PluginHooksService_OnInstall_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
-func _PluginHooksService_OnClusterDisable_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(LifecycleRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(PluginHooksServiceServer).OnClusterDisable(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: PluginHooksService_OnClusterDisable_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PluginHooksServiceServer).OnClusterDisable(ctx, req.(*LifecycleRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _PluginHooksService_ChannelWillBeArchived_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ChannelHookRequest)
 	if err := dec(in); err != nil {
@@ -831,10 +797,6 @@ var PluginHooksService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "OnInstall",
 			Handler:    _PluginHooksService_OnInstall_Handler,
-		},
-		{
-			MethodName: "OnClusterDisable",
-			Handler:    _PluginHooksService_OnClusterDisable_Handler,
 		},
 		{
 			MethodName: "ChannelWillBeArchived",

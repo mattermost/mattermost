@@ -35,7 +35,6 @@ service PluginHooksService {
 
   rpc OnConfigurationChange(ConfigurationChangeRequest) returns (LifecycleResponse);
   rpc OnInstall(LifecycleRequest) returns (LifecycleResponse);
-  rpc OnClusterDisable(LifecycleRequest) returns (LifecycleResponse);
 
   rpc ChannelWillBeArchived(ChannelHookRequest) returns (ChannelHookResponse);
   rpc ChannelWillBeRestored(ChannelHookRequest) returns (ChannelHookResponse);
@@ -101,9 +100,15 @@ message ExecuteCommandResponse {
 }
 
 message EntityLookupRequest {
+  // The value to describe, such as a ticket number.
   string entity_ref = 1;
   string user_id = 2;
   ActorToken actor_token = 3;
+  string provider = 4;
+  string type = 5;
+  // The post the value was read from. Without it, Core has not checked what the user may read.
+  string post_id = 6;
+  int64 create_at_ms = 7;
 }
 
 message EntityLookupResponse {
@@ -144,6 +149,8 @@ message ReplicaEventAck {}
 message LifecycleRequest {
   string plugin_id = 1;
   string version = 2;
+  // The user who installed the plugin. Only for OnInstall.
+  string user_id = 3;
 }
 
 message LifecycleResponse {

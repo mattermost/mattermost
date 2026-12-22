@@ -485,10 +485,16 @@ func (x *ExecuteCommandResponse) GetGotoLocation() string {
 }
 
 type EntityLookupRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	EntityRef     string                 `protobuf:"bytes,1,opt,name=entity_ref,json=entityRef,proto3" json:"entity_ref,omitempty"`
-	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	ActorToken    *ActorToken            `protobuf:"bytes,3,opt,name=actor_token,json=actorToken,proto3" json:"actor_token,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The value to describe, such as a ticket number.
+	EntityRef  string      `protobuf:"bytes,1,opt,name=entity_ref,json=entityRef,proto3" json:"entity_ref,omitempty"`
+	UserId     string      `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ActorToken *ActorToken `protobuf:"bytes,3,opt,name=actor_token,json=actorToken,proto3" json:"actor_token,omitempty"`
+	Provider   string      `protobuf:"bytes,4,opt,name=provider,proto3" json:"provider,omitempty"`
+	Type       string      `protobuf:"bytes,5,opt,name=type,proto3" json:"type,omitempty"`
+	// The post the value was read from. Without it, Core has not checked what the user may read.
+	PostId        string `protobuf:"bytes,6,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
+	CreateAtMs    int64  `protobuf:"varint,7,opt,name=create_at_ms,json=createAtMs,proto3" json:"create_at_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -542,6 +548,34 @@ func (x *EntityLookupRequest) GetActorToken() *ActorToken {
 		return x.ActorToken
 	}
 	return nil
+}
+
+func (x *EntityLookupRequest) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *EntityLookupRequest) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *EntityLookupRequest) GetPostId() string {
+	if x != nil {
+		return x.PostId
+	}
+	return ""
+}
+
+func (x *EntityLookupRequest) GetCreateAtMs() int64 {
+	if x != nil {
+		return x.CreateAtMs
+	}
+	return 0
 }
 
 type EntityLookupResponse struct {
@@ -905,9 +939,11 @@ func (*ReplicaEventAck) Descriptor() ([]byte, []int) {
 }
 
 type LifecycleRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PluginId      string                 `protobuf:"bytes,1,opt,name=plugin_id,json=pluginId,proto3" json:"plugin_id,omitempty"`
-	Version       string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	PluginId string                 `protobuf:"bytes,1,opt,name=plugin_id,json=pluginId,proto3" json:"plugin_id,omitempty"`
+	Version  string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	// The user who installed the plugin. Only for OnInstall.
+	UserId        string `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -952,6 +988,13 @@ func (x *LifecycleRequest) GetPluginId() string {
 func (x *LifecycleRequest) GetVersion() string {
 	if x != nil {
 		return x.Version
+	}
+	return ""
+}
+
+func (x *LifecycleRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
 	}
 	return ""
 }
@@ -1447,13 +1490,18 @@ const file_hooks_proto_rawDesc = "" +
 	"\x04type\x18\x05 \x01(\tR\x04type\x12\x1d\n" +
 	"\n" +
 	"props_json\x18\x06 \x01(\fR\tpropsJson\x12#\n" +
-	"\rgoto_location\x18\a \x01(\tR\fgotoLocation\"\x90\x01\n" +
+	"\rgoto_location\x18\a \x01(\tR\fgotoLocation\"\xfb\x01\n" +
 	"\x13EntityLookupRequest\x12\x1d\n" +
 	"\n" +
 	"entity_ref\x18\x01 \x01(\tR\tentityRef\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12A\n" +
 	"\vactor_token\x18\x03 \x01(\v2 .mattermost.plugin.v2.ActorTokenR\n" +
-	"actorToken\"p\n" +
+	"actorToken\x12\x1a\n" +
+	"\bprovider\x18\x04 \x01(\tR\bprovider\x12\x12\n" +
+	"\x04type\x18\x05 \x01(\tR\x04type\x12\x17\n" +
+	"\apost_id\x18\x06 \x01(\tR\x06postId\x12 \n" +
+	"\fcreate_at_ms\x18\a \x01(\x03R\n" +
+	"createAtMs\"p\n" +
 	"\x14EntityLookupResponse\x12\x14\n" +
 	"\x05found\x18\x01 \x01(\bR\x05found\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1a\n" +
@@ -1479,10 +1527,11 @@ const file_hooks_proto_rawDesc = "" +
 	"\fReplicaEvent\x12\x14\n" +
 	"\x05topic\x18\x01 \x01(\tR\x05topic\x12\x18\n" +
 	"\apayload\x18\x02 \x01(\fR\apayload\"\x11\n" +
-	"\x0fReplicaEventAck\"I\n" +
+	"\x0fReplicaEventAck\"b\n" +
 	"\x10LifecycleRequest\x12\x1b\n" +
 	"\tplugin_id\x18\x01 \x01(\tR\bpluginId\x12\x18\n" +
-	"\aversion\x18\x02 \x01(\tR\aversion\"8\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\x12\x17\n" +
+	"\auser_id\x18\x03 \x01(\tR\x06userId\"8\n" +
 	"\x11LifecycleResponse\x12#\n" +
 	"\rerror_message\x18\x01 \x01(\tR\ferrorMessage\"Z\n" +
 	"\x1aConfigurationChangeRequest\x12\x1b\n" +
@@ -1513,7 +1562,7 @@ const file_hooks_proto_rawDesc = "" +
 	"\x06method\x18\x01 \x01(\tR\x06method\x12\x18\n" +
 	"\apayload\x18\x02 \x01(\fR\apayload\"+\n" +
 	"\x0fRawHookResponse\x12\x18\n" +
-	"\apayload\x18\x01 \x01(\fR\apayload2\x9a\x11\n" +
+	"\apayload\x18\x01 \x01(\fR\apayload2\xb5\x10\n" +
 	"\x12PluginHooksService\x12j\n" +
 	"\x13MessageWillBePosted\x12(.mattermost.plugin.v2.MessageHookRequest\x1a).mattermost.plugin.v2.MessageHookResponse\x12k\n" +
 	"\x14MessageWillBeUpdated\x12(.mattermost.plugin.v2.MessageHookRequest\x1a).mattermost.plugin.v2.MessageHookResponse\x12e\n" +
@@ -1524,8 +1573,7 @@ const file_hooks_proto_rawDesc = "" +
 	"\fDeliverEvent\x12).mattermost.plugin.v2.DeliverEventRequest\x1a*.mattermost.plugin.v2.DeliverEventResponse\x12`\n" +
 	"\x13ReceiveReplicaEvent\x12\".mattermost.plugin.v2.ReplicaEvent\x1a%.mattermost.plugin.v2.ReplicaEventAck\x12r\n" +
 	"\x15OnConfigurationChange\x120.mattermost.plugin.v2.ConfigurationChangeRequest\x1a'.mattermost.plugin.v2.LifecycleResponse\x12\\\n" +
-	"\tOnInstall\x12&.mattermost.plugin.v2.LifecycleRequest\x1a'.mattermost.plugin.v2.LifecycleResponse\x12c\n" +
-	"\x10OnClusterDisable\x12&.mattermost.plugin.v2.LifecycleRequest\x1a'.mattermost.plugin.v2.LifecycleResponse\x12l\n" +
+	"\tOnInstall\x12&.mattermost.plugin.v2.LifecycleRequest\x1a'.mattermost.plugin.v2.LifecycleResponse\x12l\n" +
 	"\x15ChannelWillBeArchived\x12(.mattermost.plugin.v2.ChannelHookRequest\x1a).mattermost.plugin.v2.ChannelHookResponse\x12l\n" +
 	"\x15ChannelWillBeRestored\x12(.mattermost.plugin.v2.ChannelHookRequest\x1a).mattermost.plugin.v2.ChannelHookResponse\x12x\n" +
 	"\x1dPropertyValuesHaveBeenUpdated\x122.mattermost.plugin.v2.PropertyValuesUpdatedRequest\x1a#.mattermost.plugin.v2.EmptyResponse\x12d\n" +
@@ -1599,40 +1647,38 @@ var file_hooks_proto_depIdxs = []int32{
 	10, // 14: mattermost.plugin.v2.PluginHooksService.ReceiveReplicaEvent:input_type -> mattermost.plugin.v2.ReplicaEvent
 	14, // 15: mattermost.plugin.v2.PluginHooksService.OnConfigurationChange:input_type -> mattermost.plugin.v2.ConfigurationChangeRequest
 	12, // 16: mattermost.plugin.v2.PluginHooksService.OnInstall:input_type -> mattermost.plugin.v2.LifecycleRequest
-	12, // 17: mattermost.plugin.v2.PluginHooksService.OnClusterDisable:input_type -> mattermost.plugin.v2.LifecycleRequest
-	15, // 18: mattermost.plugin.v2.PluginHooksService.ChannelWillBeArchived:input_type -> mattermost.plugin.v2.ChannelHookRequest
-	15, // 19: mattermost.plugin.v2.PluginHooksService.ChannelWillBeRestored:input_type -> mattermost.plugin.v2.ChannelHookRequest
-	17, // 20: mattermost.plugin.v2.PluginHooksService.PropertyValuesHaveBeenUpdated:input_type -> mattermost.plugin.v2.PropertyValuesUpdatedRequest
-	25, // 21: mattermost.plugin.v2.PluginHooksService.GenerateSupportData:input_type -> mattermost.plugin.v2.EmptyRequest
-	0,  // 22: mattermost.plugin.v2.PluginHooksService.MessageHasBeenPosted:input_type -> mattermost.plugin.v2.MessageHookRequest
-	0,  // 23: mattermost.plugin.v2.PluginHooksService.MessageHasBeenUpdated:input_type -> mattermost.plugin.v2.MessageHookRequest
-	12, // 24: mattermost.plugin.v2.PluginHooksService.OnDeactivate:input_type -> mattermost.plugin.v2.LifecycleRequest
-	25, // 25: mattermost.plugin.v2.PluginHooksService.GetImplemented:input_type -> mattermost.plugin.v2.EmptyRequest
-	19, // 26: mattermost.plugin.v2.PluginHooksService.InvokeRawHook:input_type -> mattermost.plugin.v2.RawHookRequest
-	26, // 27: mattermost.plugin.v2.PluginHooksService.ServeHTTP:input_type -> mattermost.plugin.v2.HTTPStreamFrame
-	1,  // 28: mattermost.plugin.v2.PluginHooksService.MessageWillBePosted:output_type -> mattermost.plugin.v2.MessageHookResponse
-	1,  // 29: mattermost.plugin.v2.PluginHooksService.MessageWillBeUpdated:output_type -> mattermost.plugin.v2.MessageHookResponse
-	2,  // 30: mattermost.plugin.v2.PluginHooksService.ValidateMessage:output_type -> mattermost.plugin.v2.ValidationResponse
-	4,  // 31: mattermost.plugin.v2.PluginHooksService.ExecuteCommand:output_type -> mattermost.plugin.v2.ExecuteCommandResponse
-	6,  // 32: mattermost.plugin.v2.PluginHooksService.EntityLookup:output_type -> mattermost.plugin.v2.EntityLookupResponse
-	7,  // 33: mattermost.plugin.v2.PluginHooksService.FileWillBeUploaded:output_type -> mattermost.plugin.v2.FileUploadChunk
-	9,  // 34: mattermost.plugin.v2.PluginHooksService.DeliverEvent:output_type -> mattermost.plugin.v2.DeliverEventResponse
-	11, // 35: mattermost.plugin.v2.PluginHooksService.ReceiveReplicaEvent:output_type -> mattermost.plugin.v2.ReplicaEventAck
-	13, // 36: mattermost.plugin.v2.PluginHooksService.OnConfigurationChange:output_type -> mattermost.plugin.v2.LifecycleResponse
-	13, // 37: mattermost.plugin.v2.PluginHooksService.OnInstall:output_type -> mattermost.plugin.v2.LifecycleResponse
-	13, // 38: mattermost.plugin.v2.PluginHooksService.OnClusterDisable:output_type -> mattermost.plugin.v2.LifecycleResponse
-	16, // 39: mattermost.plugin.v2.PluginHooksService.ChannelWillBeArchived:output_type -> mattermost.plugin.v2.ChannelHookResponse
-	16, // 40: mattermost.plugin.v2.PluginHooksService.ChannelWillBeRestored:output_type -> mattermost.plugin.v2.ChannelHookResponse
-	27, // 41: mattermost.plugin.v2.PluginHooksService.PropertyValuesHaveBeenUpdated:output_type -> mattermost.plugin.v2.EmptyResponse
-	18, // 42: mattermost.plugin.v2.PluginHooksService.GenerateSupportData:output_type -> mattermost.plugin.v2.SupportDataResponse
-	27, // 43: mattermost.plugin.v2.PluginHooksService.MessageHasBeenPosted:output_type -> mattermost.plugin.v2.EmptyResponse
-	27, // 44: mattermost.plugin.v2.PluginHooksService.MessageHasBeenUpdated:output_type -> mattermost.plugin.v2.EmptyResponse
-	13, // 45: mattermost.plugin.v2.PluginHooksService.OnDeactivate:output_type -> mattermost.plugin.v2.LifecycleResponse
-	28, // 46: mattermost.plugin.v2.PluginHooksService.GetImplemented:output_type -> mattermost.plugin.v2.ImplementedResponse
-	20, // 47: mattermost.plugin.v2.PluginHooksService.InvokeRawHook:output_type -> mattermost.plugin.v2.RawHookResponse
-	26, // 48: mattermost.plugin.v2.PluginHooksService.ServeHTTP:output_type -> mattermost.plugin.v2.HTTPStreamFrame
-	28, // [28:49] is the sub-list for method output_type
-	7,  // [7:28] is the sub-list for method input_type
+	15, // 17: mattermost.plugin.v2.PluginHooksService.ChannelWillBeArchived:input_type -> mattermost.plugin.v2.ChannelHookRequest
+	15, // 18: mattermost.plugin.v2.PluginHooksService.ChannelWillBeRestored:input_type -> mattermost.plugin.v2.ChannelHookRequest
+	17, // 19: mattermost.plugin.v2.PluginHooksService.PropertyValuesHaveBeenUpdated:input_type -> mattermost.plugin.v2.PropertyValuesUpdatedRequest
+	25, // 20: mattermost.plugin.v2.PluginHooksService.GenerateSupportData:input_type -> mattermost.plugin.v2.EmptyRequest
+	0,  // 21: mattermost.plugin.v2.PluginHooksService.MessageHasBeenPosted:input_type -> mattermost.plugin.v2.MessageHookRequest
+	0,  // 22: mattermost.plugin.v2.PluginHooksService.MessageHasBeenUpdated:input_type -> mattermost.plugin.v2.MessageHookRequest
+	12, // 23: mattermost.plugin.v2.PluginHooksService.OnDeactivate:input_type -> mattermost.plugin.v2.LifecycleRequest
+	25, // 24: mattermost.plugin.v2.PluginHooksService.GetImplemented:input_type -> mattermost.plugin.v2.EmptyRequest
+	19, // 25: mattermost.plugin.v2.PluginHooksService.InvokeRawHook:input_type -> mattermost.plugin.v2.RawHookRequest
+	26, // 26: mattermost.plugin.v2.PluginHooksService.ServeHTTP:input_type -> mattermost.plugin.v2.HTTPStreamFrame
+	1,  // 27: mattermost.plugin.v2.PluginHooksService.MessageWillBePosted:output_type -> mattermost.plugin.v2.MessageHookResponse
+	1,  // 28: mattermost.plugin.v2.PluginHooksService.MessageWillBeUpdated:output_type -> mattermost.plugin.v2.MessageHookResponse
+	2,  // 29: mattermost.plugin.v2.PluginHooksService.ValidateMessage:output_type -> mattermost.plugin.v2.ValidationResponse
+	4,  // 30: mattermost.plugin.v2.PluginHooksService.ExecuteCommand:output_type -> mattermost.plugin.v2.ExecuteCommandResponse
+	6,  // 31: mattermost.plugin.v2.PluginHooksService.EntityLookup:output_type -> mattermost.plugin.v2.EntityLookupResponse
+	7,  // 32: mattermost.plugin.v2.PluginHooksService.FileWillBeUploaded:output_type -> mattermost.plugin.v2.FileUploadChunk
+	9,  // 33: mattermost.plugin.v2.PluginHooksService.DeliverEvent:output_type -> mattermost.plugin.v2.DeliverEventResponse
+	11, // 34: mattermost.plugin.v2.PluginHooksService.ReceiveReplicaEvent:output_type -> mattermost.plugin.v2.ReplicaEventAck
+	13, // 35: mattermost.plugin.v2.PluginHooksService.OnConfigurationChange:output_type -> mattermost.plugin.v2.LifecycleResponse
+	13, // 36: mattermost.plugin.v2.PluginHooksService.OnInstall:output_type -> mattermost.plugin.v2.LifecycleResponse
+	16, // 37: mattermost.plugin.v2.PluginHooksService.ChannelWillBeArchived:output_type -> mattermost.plugin.v2.ChannelHookResponse
+	16, // 38: mattermost.plugin.v2.PluginHooksService.ChannelWillBeRestored:output_type -> mattermost.plugin.v2.ChannelHookResponse
+	27, // 39: mattermost.plugin.v2.PluginHooksService.PropertyValuesHaveBeenUpdated:output_type -> mattermost.plugin.v2.EmptyResponse
+	18, // 40: mattermost.plugin.v2.PluginHooksService.GenerateSupportData:output_type -> mattermost.plugin.v2.SupportDataResponse
+	27, // 41: mattermost.plugin.v2.PluginHooksService.MessageHasBeenPosted:output_type -> mattermost.plugin.v2.EmptyResponse
+	27, // 42: mattermost.plugin.v2.PluginHooksService.MessageHasBeenUpdated:output_type -> mattermost.plugin.v2.EmptyResponse
+	13, // 43: mattermost.plugin.v2.PluginHooksService.OnDeactivate:output_type -> mattermost.plugin.v2.LifecycleResponse
+	28, // 44: mattermost.plugin.v2.PluginHooksService.GetImplemented:output_type -> mattermost.plugin.v2.ImplementedResponse
+	20, // 45: mattermost.plugin.v2.PluginHooksService.InvokeRawHook:output_type -> mattermost.plugin.v2.RawHookResponse
+	26, // 46: mattermost.plugin.v2.PluginHooksService.ServeHTTP:output_type -> mattermost.plugin.v2.HTTPStreamFrame
+	27, // [27:47] is the sub-list for method output_type
+	7,  // [7:27] is the sub-list for method input_type
 	7,  // [7:7] is the sub-list for extension type_name
 	7,  // [7:7] is the sub-list for extension extendee
 	0,  // [0:7] is the sub-list for field type_name
