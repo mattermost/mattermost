@@ -811,7 +811,7 @@ describe('components/PluginManagement', () => {
 
         const notice = await screen.findByRole('alert');
         expect(notice).toHaveTextContent('Plugin 0 0.1.0 needs approval');
-        expect(notice).toHaveTextContent('Approve the permissions first.');
+        expect(screen.getAllByText(/Approve the permissions first\./)).toHaveLength(1);
         expect(within(notice).getByRole('link', {name: 'Review permissions'})).toHaveAttribute('href', '/admin_console/plugins/approvals?plugin=plugin_0');
     });
 });

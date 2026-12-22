@@ -21,7 +21,6 @@
     &__body {
         display: flex;
         flex-direction: column;
-        padding: var(--spacing-xl) var(--spacing-xxl);
         gap: var(--spacing-xxl);
     }
 
@@ -50,6 +49,10 @@
         flex-wrap: wrap;
         align-items: center;
         gap: var(--spacing-xs);
+    }
+
+    &__cardHeader {
+        align-items: baseline;
     }
 
     h3 {
@@ -82,7 +85,7 @@
 
     &__versionHeader {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
         gap: var(--spacing-m);
     }
@@ -133,6 +136,25 @@
         > .PluginApprovalsPermissions {
             width: 100%;
         }
+    }
+}
+
+// Keeps the title and buttons in view while a long permission list scrolls.
+.PluginApprovals__dialog {
+    .GenericModal__wrapper {
+        display: flex;
+        max-height: 90vh;
+        flex-direction: column;
+    }
+
+    .modal-body {
+        min-height: 0;
+        flex: 0 1 auto;
+    }
+
+    .modal-header,
+    .modal-footer {
+        flex-shrink: 0;
     }
 }
 
