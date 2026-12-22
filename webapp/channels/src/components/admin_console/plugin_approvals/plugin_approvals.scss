@@ -144,6 +144,32 @@
     }
 }
 
+// SimpleBar grows to its content unless each parent can shrink.
+.PluginApprovals__dialogScroll.PluginApprovals__dialogScroll {
+    display: flex;
+    height: auto;
+    flex-flow: column nowrap;
+    align-items: stretch;
+
+    .simplebar-wrapper {
+        min-height: 0;
+    }
+
+    // Focusing the plugin ID field also brings its help or error text into view.
+    .simplebar-content-wrapper {
+        scroll-padding-bottom: var(--spacing-xxxxxl);
+    }
+
+    .simplebar-content-wrapper:focus-visible {
+        outline: 2px solid var(--button-bg);
+        outline-offset: -2px;
+    }
+
+    .PluginApprovals__dialogBody {
+        padding: var(--spacing-xs) var(--spacing-xxxl) var(--spacing-l);
+    }
+}
+
 // Keeps the title and buttons in view while a long permission list scrolls.
 .PluginApprovals__dialog {
     .GenericModal__wrapper {
@@ -153,8 +179,17 @@
     }
 
     .modal-body {
+        display: flex;
+        overflow: hidden;
         min-height: 0;
         flex: 0 1 auto;
+        flex-direction: column;
+    }
+
+    .GenericModal__body {
+        display: flex;
+        min-height: 0;
+        flex-direction: column;
     }
 
     .modal-header,
@@ -174,15 +209,6 @@
         margin: 0;
         list-style: none;
     }
-}
-
-// Stays outside the scrolling list, so the admin always sees what the button waits for.
-.PluginApprovals__dialogConfirm {
-    display: flex;
-    width: 100%;
-    flex-direction: column;
-    gap: var(--spacing-l);
-    text-align: start;
 }
 
 .PluginApprovals__dialogFooter {

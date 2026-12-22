@@ -5,6 +5,7 @@ import React, {useEffect, useId, useRef, useState} from 'react';
 import {FormattedList, FormattedMessage, useIntl} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
+import {Scrollbar} from '@mattermost/compass-ui/components/scrollbar';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {TextInput} from '@mattermost/compass-ui/components/text-input';
 import {GenericModal} from '@mattermost/components';
@@ -23,6 +24,14 @@ type Props = {
     onDone: (plugin: PluginV2ApprovalStatus) => void;
     onExited: () => void;
 };
+
+// Compass takes the scroll area out of the tab order, and SimpleBar names it in English.
+function makeKeyboardScrollable(node: HTMLElement | null) {
+    if (node) {
+        node.tabIndex = 0;
+        node.setAttribute('aria-labelledby', 'genericModalLabel');
+    }
+}
 
 export default function ApproveDialog({plugin: initialPlugin, onReload, onDone, onExited}: Props) {
     const intl = useIntl();
@@ -122,7 +131,8 @@ export default function ApproveDialog({plugin: initialPlugin, onReload, onDone, 
             onHide={handleHide}
             preventClose={submitting}
             compassDesign={true}
-            footerDivider={isPrivileged}
+            bodyPadding={false}
+            footerDivider={true}
             dataTestId='plugin-approve-dialog'
             modalHeaderText={
                 <FormattedMessage
@@ -132,10 +142,104 @@ export default function ApproveDialog({plugin: initialPlugin, onReload, onDone, 
                 />
             }
             footerContent={
-                <div className='PluginApprovals__dialogConfirm'>
+                <div className='PluginApprovals__dialogFooter'>
+                    <Button
+                        type='button'
+                        emphasis='tertiary'
+                        disabled={submitting}
+                        onClick={handleHide}
+                    >
+                        <FormattedMessage
+                            id='admin.plugin_approvals.dialog.cancel'
+                            defaultMessage='Cancel'
+                        />
+                    </Button>
+                    <Button
+                        type='submit'
+                        form={formId}
+                        emphasis='primary'
+                        loading={submitting}
+                        disabled={!canSubmit}
+                    >
+                        <FormattedMessage
+                            id='admin.plugin_approvals.approve_dialog.confirm'
+                            defaultMessage='Approve plugin'
+                        />
+                    </Button>
+                </div>
+            }
+        >
+            <Scrollbar
+                ref={makeKeyboardScrollable}
+                className='PluginApprovals__dialogScroll'
+                alwaysVisible={true}
+                size='wide'
+            >
+                <form
+                    ref={top}
+                    id={formId}
+                    className='PluginApprovals__dialogBody'
+                    onSubmit={handleSubmit}
+                >
+                    {error && (
+                        <SectionNotice
+                            role='alert'
+                            type='danger'
+                            title={
+                                <FormattedMessage
+                                    id='admin.plugin_approvals.approve_dialog.error'
+                                    defaultMessage='{name} isn&apos;t approved'
+                                    values={{name: plugin.name}}
+                                />
+                            }
+                            description={error}
+                        />
+                    )}
+                    {isPrivileged && (givesFullControl(plugin.permissions) ? (
+                        <SectionNotice
+                            type='danger'
+                            title={
+                                <FormattedMessage
+                                    id='admin.plugin_approvals.approve_dialog.full_control.title'
+                                    defaultMessage='This plugin gets full control of the server'
+                                />
+                            }
+                            description={
+                                <FormattedMessage
+                                    id='admin.plugin_approvals.approve_dialog.full_control.description'
+                                    defaultMessage='It can read and change everything in the Mattermost database, including making someone a system admin.'
+                                />
+                            }
+                        />
+                    ) : (
+                        <SectionNotice
+                            type='danger'
+                            title={
+                                <FormattedMessage
+                                    id='admin.plugin_approvals.approve_dialog.privileged.title'
+                                    defaultMessage='This plugin asks for Privileged permissions'
+                                />
+                            }
+                            description={
+                                <FormattedMessage
+                                    id='admin.plugin_approvals.approve_dialog.privileged.description'
+                                    defaultMessage='Approve it only if you trust its author with: {permissions}.'
+                                    values={{permissions: <FormattedList value={privilegedNames}/>}}
+                                />
+                            }
+                        />
+                    ))}
+                    <p>
+                        <FormattedMessage
+                            id='admin.plugin_approvals.approve_dialog.permissions'
+                            defaultMessage='{name} will be able to:'
+                            values={{name: plugin.name}}
+                        />
+                    </p>
+                    <PermissionList permissions={plugin.permissions}/>
+                    <p>{outcome}</p>
                     {isPrivileged && !gone && (
                         <TextInput
-                            form={formId}
                             required={true}
                             autoComplete='off'
                             spellCheck={false}
@@ -168,98 +272,8 @@ export default function ApproveDialog({plugin: initialPlugin, onReload, onDone, 
                             onBlur={() => setLeftField(true)}
                         />
                     )}
-                    <div className='PluginApprovals__dialogFooter'>
-                        <Button
-                            type='button'
-                            emphasis='tertiary'
-                            disabled={submitting}
-                            onClick={handleHide}
-                        >
-                            <FormattedMessage
-                                id='admin.plugin_approvals.dialog.cancel'
-                                defaultMessage='Cancel'
-                            />
-                        </Button>
-                        <Button
-                            type='submit'
-                            form={formId}
-                            emphasis='primary'
-                            loading={submitting}
-                            disabled={!canSubmit}
-                        >
-                            <FormattedMessage
-                                id='admin.plugin_approvals.approve_dialog.confirm'
-                                defaultMessage='Approve plugin'
-                            />
-                        </Button>
-                    </div>
-                </div>
-            }
-        >
-            <form
-                ref={top}
-                id={formId}
-                className='PluginApprovals__dialogBody'
-                onSubmit={handleSubmit}
-            >
-                {error && (
-                    <SectionNotice
-                        role='alert'
-                        type='danger'
-                        title={
-                            <FormattedMessage
-                                id='admin.plugin_approvals.approve_dialog.error'
-                                defaultMessage='{name} isn&apos;t approved'
-                                values={{name: plugin.name}}
-                            />
-                        }
-                        description={error}
-                    />
-                )}
-                {isPrivileged && (givesFullControl(plugin.permissions) ? (
-                    <SectionNotice
-                        type='danger'
-                        title={
-                            <FormattedMessage
-                                id='admin.plugin_approvals.approve_dialog.full_control.title'
-                                defaultMessage='This plugin gets full control of the server'
-                            />
-                        }
-                        description={
-                            <FormattedMessage
-                                id='admin.plugin_approvals.approve_dialog.full_control.description'
-                                defaultMessage='It can read and change everything in the Mattermost database, including making someone a system admin.'
-                            />
-                        }
-                    />
-                ) : (
-                    <SectionNotice
-                        type='danger'
-                        title={
-                            <FormattedMessage
-                                id='admin.plugin_approvals.approve_dialog.privileged.title'
-                                defaultMessage='This plugin asks for Privileged permissions'
-                            />
-                        }
-                        description={
-                            <FormattedMessage
-                                id='admin.plugin_approvals.approve_dialog.privileged.description'
-                                defaultMessage='Approve it only if you trust its author with: {permissions}.'
-                                values={{permissions: <FormattedList value={privilegedNames}/>}}
-                            />
-                        }
-                    />
-                ))}
-                <p>
-                    <FormattedMessage
-                        id='admin.plugin_approvals.approve_dialog.permissions'
-                        defaultMessage='{name} will be able to:'
-                        values={{name: plugin.name}}
-                    />
-                </p>
-                <PermissionList permissions={plugin.permissions}/>
-                <p>{outcome}</p>
-            </form>
+                </form>
+            </Scrollbar>
         </GenericModal>
     );
 }
