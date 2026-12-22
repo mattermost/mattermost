@@ -22,7 +22,17 @@ type FileInfoList struct {
 	// reach: database search stops at its row limit, Elasticsearch and OpenSearch
 	// at the cluster's result window. Older matches can't be fetched on any page.
 	Truncated bool `json:"truncated,omitempty"`
+	// unpaged marks a search result that holds every match the search can reach
+	// rather than one page; the server filters it, then cuts the page itself.
+	// Unexported, so no encoder carries it and plugins can't set it.
+	unpaged bool
 }
+
+// MarkUnpaged records that the list holds every search match rather than one page.
+func (o *FileInfoList) MarkUnpaged() { o.unpaged = true }
+
+// IsUnpaged reports whether MarkUnpaged was called on the list.
+func (o *FileInfoList) IsUnpaged() bool { return o.unpaged }
 
 func NewFileInfoList() *FileInfoList {
 	return &FileInfoList{

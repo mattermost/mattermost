@@ -563,12 +563,16 @@ func (fs SqlFileInfoStore) PermanentDeleteByUser(rctx request.CTX, userId string
 }
 
 // searchFilesLimit caps the rows a database file search returns. Like
-// searchPostsLimit, it stays fixed whatever perPage is, and pages are sliced from
-// the result (MM-53907).
+// searchPostsLimit, it stays fixed whatever perPage is, and the app cuts the page
+// from the filtered result (MM-53907).
 const searchFilesLimit = 100
 
 // Search runs the file search query for the newest searchFilesLimit matches and
-// returns the requested page of those; later pages repeat the same query.
+// returns all of them, marked unpaged: unlike the search engines, the database
+// doesn't page, and the app filters the whole list before it cuts the page, so page
+// and perPage are unused.
+//
+//nolint:unparam
 func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchParams, userId, teamId string, page, perPage int) (*model.FileInfoList, error) {
 	if err := model.IsSearchParamsListValid(paramsList); err != nil {
 		return nil, err
@@ -742,17 +746,13 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 		// The query orders by CreateAt, then Id, so a search without a user, which can
 		// match a file once per channel member, returns the repeats side by side.
 		items = slices.CompactFunc(items, func(a, b fileInfoWithChannelID) bool { return a.Id == b.Id })
-		start, end, hasNext := searchPageBounds(len(items), page, perPage)
-		list.HasNext = model.NewPointer(hasNext)
-		for _, item := range items[start:end] {
+		for _, item := range items {
 			info := item.ToModel()
 			list.AddFileInfo(info)
 			list.AddOrder(info.Id)
 		}
 	}
-	if list.HasNext == nil {
-		list.HasNext = model.NewPointer(false)
-	}
+	list.MarkUnpaged()
 	list.MakeNonNil()
 	return list, nil
 }

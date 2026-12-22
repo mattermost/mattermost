@@ -858,46 +858,19 @@ func TestSanitizePostMetadataForUserDropsMentionsOfDeniedChannels(t *testing.T) 
 	require.NotContains(t, mentions, deniedChannel.Name, "a denied channel's mention must not resolve to its name and link")
 }
 
-// Database search pages, so with every channel allowed each page holds exactly perPage
-// posts, and the top-up never pulls in a later page.
-func TestSearchPostsForUserPagesDatabaseResults(t *testing.T) {
+// Database search returns every match up to its cap; the app filters that list,
+// then pages it. With part of it denied, every page is exact and no page repeats a
+// post another page returned.
+func TestSearchPostsForUserPagesFilteredDatabaseResults(t *testing.T) {
 	h := setupChannelReadAccessTest(t)
 
-	const term = "pagedsearch"
-	const perPage = 5
-	channel := h.th.CreateChannel(t, h.th.BasicTeam)
-	for range perPage * 2 {
-		h.th.CreatePost(t, channel, func(p *model.Post) { p.Message = term })
-	}
-
-	mockACS := h.mockACS(t)
-	governed(mockACS)
-	decides(mockACS, true)
-
-	seen := map[string]bool{}
-	for page, wantHasNext := range []bool{true, false} {
-		results, _, appErr := h.th.App.SearchPostsForUser(h.rctx, term, h.th.BasicUser.Id, h.th.BasicTeam.Id, false, false, 0, page, perPage)
-		require.Nil(t, appErr)
-		require.Len(t, results.Order, perPage, "page %d", page)
-		require.Equal(t, wantHasNext, *results.HasNext, "page %d", page)
-		for _, id := range results.Order {
-			require.False(t, seen[id], "post %s repeated on page %d", id, page)
-			seen[id] = true
-		}
-	}
-}
-
-// When the policy denies part of a database page, the top-up fills it from the store's
-// next page.
-func TestSearchPostsForUserTopsUpADatabasePage(t *testing.T) {
-	h := setupChannelReadAccessTest(t)
-
-	const term = "toppedsearch"
-	const perPage = 4
+	const term = "filteredpages"
+	const perPage = 3
 	allowed := h.th.CreateChannel(t, h.th.BasicTeam)
 	denied := h.th.CreateChannel(t, h.th.BasicTeam)
+	allowedIDs := map[string]bool{}
 	for range perPage * 2 {
-		h.th.CreatePost(t, allowed, func(p *model.Post) { p.Message = term })
+		allowedIDs[h.th.CreatePost(t, allowed, func(p *model.Post) { p.Message = term }).Id] = true
 		h.th.CreatePost(t, denied, func(p *model.Post) { p.Message = term })
 	}
 
@@ -905,13 +878,23 @@ func TestSearchPostsForUserTopsUpADatabasePage(t *testing.T) {
 	governed(mockACS)
 	deniesChannel(mockACS, denied.Id)
 
-	results, _, appErr := h.th.App.SearchPostsForUser(h.rctx, term, h.th.BasicUser.Id, h.th.BasicTeam.Id, false, false, 0, 0, perPage)
-	require.Nil(t, appErr)
-	require.GreaterOrEqual(t, len(results.Order), perPage, "the denied posts' places are filled from the next page")
-	for _, id := range results.Order {
-		require.Equal(t, allowed.Id, results.Posts[id].ChannelId)
+	seen := map[string]bool{}
+	for page, wantHasNext := range []bool{true, false, false} {
+		results, _, appErr := h.th.App.SearchPostsForUser(h.rctx, term, h.th.BasicUser.Id, h.th.BasicTeam.Id, false, false, 0, page, perPage)
+		require.Nil(t, appErr)
+		if page < 2 {
+			require.Len(t, results.Order, perPage, "page %d", page)
+		} else {
+			require.Empty(t, results.Order)
+		}
+		require.Equal(t, wantHasNext, *results.HasNext, "page %d", page)
+		for _, id := range results.Order {
+			require.True(t, allowedIDs[id], "post %s comes from the denied channel", id)
+			require.False(t, seen[id], "post %s repeated on page %d", id, page)
+			seen[id] = true
+		}
 	}
-	require.True(t, *results.HasNext, "allowed posts remain on later pages")
+	require.Len(t, seen, len(allowedIDs), "the pages hold every allowed post")
 }
 
 // Matches is keyed by post id and carries the terms each post matched on, so leaving an

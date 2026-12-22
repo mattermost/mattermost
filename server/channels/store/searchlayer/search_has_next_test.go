@@ -101,7 +101,7 @@ func TestSearchLayerReportsHasNext(t *testing.T) {
 
 	t.Run("posts: an engine error on a later page returns nothing", func(t *testing.T) {
 		layer, postStore, _, es := setup(t)
-		es.On("SearchPosts", mock.Anything, mock.Anything, 1, 20).Return(nil, nil, false, &model.AppError{})
+		es.On("SearchPosts", mock.Anything, mock.Anything, 1, 20).Return(nil, nil, searchengine.SearchPageInfo{}, &model.AppError{})
 
 		results, err := layer.Post().SearchPostsForUser(request.TestContext(t), params(), userID, "", 1, 20)
 		require.NoError(t, err)
@@ -113,7 +113,7 @@ func TestSearchLayerReportsHasNext(t *testing.T) {
 
 	t.Run("files: an engine error on a later page returns nothing", func(t *testing.T) {
 		layer, _, fileStore, es := setup(t)
-		es.On("SearchFiles", mock.Anything, mock.Anything, 1, 20).Return(nil, false, &model.AppError{})
+		es.On("SearchFiles", mock.Anything, mock.Anything, 1, 20).Return(nil, searchengine.SearchPageInfo{}, &model.AppError{})
 
 		results, err := layer.FileInfo().Search(request.TestContext(t), params(), userID, "", 1, 20)
 		require.NoError(t, err)

@@ -19,6 +19,21 @@ type searchPage struct {
 	ids       []string
 	hasNext   *bool
 	truncated bool
+	// unpaged makes the page the store's whole result, served for every page
+	// number and marked unpaged, as the database store does.
+	unpaged bool
+}
+
+// scriptedPage returns the page a scripted store serves for page, and false past
+// the last one.
+func scriptedPage(pages []searchPage, page int) (searchPage, bool) {
+	if len(pages) > 0 && pages[0].unpaged {
+		return pages[0], true
+	}
+	if page >= len(pages) {
+		return searchPage{}, false
+	}
+	return pages[page], true
 }
 
 // scriptedSearchStore serves fixed search pages, so a test controls the HasNext and
@@ -43,16 +58,20 @@ func (s *scriptedPostSearchStore) SearchPostsForUser(_ request.CTX, _ []*model.S
 	s.calls = append(s.calls, page)
 	list := model.NewPostList()
 	results := model.MakePostSearchResults(list, nil)
-	if page >= len(s.pages) {
+	scripted, ok := scriptedPage(s.pages, page)
+	if !ok {
 		list.HasNext = model.NewPointer(false)
 		return results, nil
 	}
-	for _, id := range s.pages[page].ids {
+	for _, id := range scripted.ids {
 		list.AddPost(s.byID[id].Clone())
 		list.AddOrder(id)
 	}
-	list.HasNext = s.pages[page].hasNext
-	results.Truncated = s.pages[page].truncated
+	list.HasNext = scripted.hasNext
+	results.Truncated = scripted.truncated
+	if scripted.unpaged {
+		list.MarkUnpaged()
+	}
 	return results, nil
 }
 
@@ -66,17 +85,21 @@ type scriptedFileSearchStore struct {
 func (s *scriptedFileSearchStore) Search(_ request.CTX, _ []*model.SearchParams, _, _ string, page, _ int) (*model.FileInfoList, error) {
 	s.calls = append(s.calls, page)
 	list := model.NewFileInfoList()
-	if page >= len(s.pages) {
+	scripted, ok := scriptedPage(s.pages, page)
+	if !ok {
 		list.HasNext = model.NewPointer(false)
 		return list, nil
 	}
-	for _, id := range s.pages[page].ids {
+	for _, id := range scripted.ids {
 		info := *s.byID[id]
 		list.AddFileInfo(&info)
 		list.AddOrder(id)
 	}
-	list.HasNext = s.pages[page].hasNext
-	list.Truncated = s.pages[page].truncated
+	list.HasNext = scripted.hasNext
+	list.Truncated = scripted.truncated
+	if scripted.unpaged {
+		list.MarkUnpaged()
+	}
 	return list, nil
 }
 

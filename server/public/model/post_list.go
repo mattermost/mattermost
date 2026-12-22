@@ -26,7 +26,17 @@ type PostList struct {
 	// HasBurnOnRead indicates whether there are any burn on read posts in the list
 	// this is not sent to the client
 	BurnOnReadPosts map[string]*Post `json:"-"`
+	// unpaged marks a search result that holds every match the search can reach
+	// rather than one page; the server filters it, then cuts the page itself.
+	// Unexported, so no encoder carries it and plugins can't set it.
+	unpaged bool
 }
+
+// MarkUnpaged records that the list holds every search match rather than one page.
+func (o *PostList) MarkUnpaged() { o.unpaged = true }
+
+// IsUnpaged reports whether MarkUnpaged was called on the list.
+func (o *PostList) IsUnpaged() bool { return o.unpaged }
 
 func NewPostList() *PostList {
 	return &PostList{
@@ -58,6 +68,7 @@ func (o *PostList) Clone() *PostList {
 		Truncated:                 o.Truncated,
 		FirstInaccessiblePostTime: o.FirstInaccessiblePostTime,
 		BurnOnReadPosts:           burnOnReadPostsCopy,
+		unpaged:                   o.unpaged,
 	}
 }
 

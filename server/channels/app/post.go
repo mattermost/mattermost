@@ -2709,9 +2709,16 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 		return nil, false, model.AsAppError(err)
 	}
 
-	// Top up the page that channel_read_access just shortened, while the store says it
-	// has more. Every store pages by perPage and sets HasNext (the database path up to
-	// its 100-result cap), so each round fetches the next page after the last one.
+	// Database search returns every match up to its cap, which the filters have just
+	// run over, so the page comes straight out of what they left: no top-up, and no
+	// overlap with the next page.
+	if postSearchResults.IsUnpaged() {
+		pageFilteredPostSearchResults(postSearchResults, page, perPage)
+		return postSearchResults, allPostHaveMembership, nil
+	}
+
+	// Top up the page of search engine results that channel_read_access just shortened,
+	// while the engine says it has more. Each round fetches the engine's next page.
 	topUp := a.ChannelAccessEnforcementActive()
 	for round := 0; topUp && len(postSearchResults.Order) < perPage && model.SafeDereference(postSearchResults.HasNext); round++ {
 		if round == putils.FetchUntilMaxRounds {
@@ -2751,7 +2758,8 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 	return postSearchResults, allPostHaveMembership, nil
 }
 
-// searchPostsForUserPage runs one store page through the filters.
+// searchPostsForUserPage runs one store result through the filters: an engine page,
+// or the whole unpaged database result.
 func (a *App) searchPostsForUserPage(rctx request.CTX, finalParamsList []*model.SearchParams, userID, teamID string, page, perPage int) (results *model.PostSearchResults, allPostHaveMembership bool, err error) {
 	postSearchResults, searchErr := a.Srv().Store().Post().SearchPostsForUser(rctx, finalParamsList, userID, teamID, page, perPage)
 	if searchErr != nil {
@@ -2765,8 +2773,9 @@ func (a *App) searchPostsForUserPage(rctx request.CTX, finalParamsList []*model.
 		return nil, false, filterErr
 	}
 	if postSearchResults.FirstInaccessiblePostTime > 0 {
-		// Results run newest first, so once the post history limit cuts into a page,
-		// every later page is past it too.
+		// Results run newest first, so once the post history limit cuts into an engine
+		// page, every later page is past it too. An unpaged result sets HasNext when
+		// the page is cut.
 		postSearchResults.HasNext = model.NewPointer(false)
 	}
 

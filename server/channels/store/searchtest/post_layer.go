@@ -4,9 +4,7 @@
 package searchtest
 
 import (
-	"fmt"
 	"maps"
-	"math"
 	"slices"
 	"testing"
 	"time"
@@ -32,7 +30,7 @@ var searchPostStoreTests = []searchTest{
 	{
 		Name: "Should be able to search posts using pagination",
 		Fn:   testSearchPostsWithPagination,
-		Tags: []string{EnginePostgres, EngineElasticSearch},
+		Tags: []string{EngineElasticSearch},
 	},
 	{
 		Name: "Should report truncated results when database search hits its row limit",
@@ -40,13 +38,13 @@ var searchPostStoreTests = []searchTest{
 		Tags: []string{EnginePostgres},
 	},
 	{
-		Name: "Should page database search results",
-		Fn:   testSearchPostsDatabasePages,
+		Name: "Should return the whole database result whatever the page",
+		Fn:   testSearchPostsDatabaseUnpaged,
 		Tags: []string{EnginePostgres},
 	},
 	{
-		Name: "Should page merged database search results for words and hashtags",
-		Fn:   testSearchPostsDatabasePagesAcrossParams,
+		Name: "Should merge database search results for words and hashtags",
+		Fn:   testSearchPostsDatabaseMergesParams,
 		Tags: []string{EnginePostgres},
 	},
 	{
@@ -439,97 +437,50 @@ func testSearchPostsTruncatedAtDatabaseLimit(t *testing.T, th *SearchTestHelper)
 	require.True(t, results.Truncated, "a match past the limit was left out")
 	require.Contains(t, results.Posts, newest.Id)
 	require.NotContains(t, results.Posts, oldest.Id, "the oldest match is the one left out")
-	require.False(t, *results.HasNext, "nothing past the limit can be paged to")
-
-	t.Run("pages stop at the limit", func(t *testing.T) {
-		params := &model.SearchParams{Terms: "overflow"}
-		for page, want := range []struct {
-			length  int
-			hasNext bool
-		}{{60, true}, {40, false}, {0, false}} {
-			results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, page, 60)
-			require.NoError(t, err)
-			require.Len(t, results.Order, want.length, "page %d", page)
-			require.Len(t, results.Posts, want.length, "page %d", page)
-			require.Equal(t, want.hasNext, *results.HasNext, "page %d", page)
-			require.True(t, results.Truncated, "page %d", page)
-		}
-	})
+	require.True(t, results.IsUnpaged(), "the app cuts the page")
 }
 
-// searchAllPostPages pages through a post search perPage at a time until HasNext is
-// false and returns the posts in order, failing on a page that repeats a post.
-func searchAllPostPages(t *testing.T, th *SearchTestHelper, paramsList []*model.SearchParams, perPage int) []*model.Post {
+// searchAllPosts runs a database post search, which returns every match whatever
+// the page, and returns the posts in order, failing on a repeated post.
+func searchAllPosts(t *testing.T, th *SearchTestHelper, paramsList []*model.SearchParams) []*model.Post {
 	t.Helper()
+	results, err := th.Store.Post().SearchPostsForUser(th.Context, paramsList, th.User.Id, th.Team.Id, 0, 1)
+	require.NoError(t, err)
+	require.True(t, results.IsUnpaged())
+	require.Len(t, results.Posts, len(results.Order), "the map holds exactly the listed posts")
 	var all []*model.Post
 	seen := map[string]bool{}
-	for page := 0; ; page++ {
-		require.Less(t, page, databaseSearchLimit, "paging did not stop")
-		results, err := th.Store.Post().SearchPostsForUser(th.Context, paramsList, th.User.Id, th.Team.Id, page, perPage)
-		require.NoError(t, err)
-		require.LessOrEqual(t, len(results.Order), perPage)
-		require.Len(t, results.Posts, len(results.Order), "the map holds exactly the page's posts")
-		for _, id := range results.Order {
-			require.False(t, seen[id], "post %s repeated on page %d", id, page)
-			seen[id] = true
-			require.Contains(t, results.Posts, id)
-			all = append(all, results.Posts[id])
-		}
-		require.NotNil(t, results.HasNext)
-		if !*results.HasNext {
-			return all
-		}
-		require.Len(t, results.Order, perPage, "only the last page is short")
+	for _, id := range results.Order {
+		require.False(t, seen[id], "post %s repeated", id)
+		seen[id] = true
+		require.Contains(t, results.Posts, id)
+		all = append(all, results.Posts[id])
 	}
+	return all
 }
 
-func testSearchPostsDatabasePages(t *testing.T, th *SearchTestHelper) {
+func testSearchPostsDatabaseUnpaged(t *testing.T, th *SearchTestHelper) {
 	defer th.deleteUserPosts(th.User.Id)
-	var posts []*model.Post
+	var want []string
 	for i := range 5 {
 		post, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "pager", "", model.PostTypeDefault, int64(1000001+i), false)
 		require.NoError(t, err)
-		posts = append(posts, post)
+		want = append([]string{post.Id}, want...)
 	}
 	params := []*model.SearchParams{{Terms: "pager"}}
 
-	for page, want := range []struct {
-		ids     []string
-		hasNext bool
-	}{
-		{[]string{posts[4].Id, posts[3].Id}, true},
-		{[]string{posts[2].Id, posts[1].Id}, true},
-		{[]string{posts[0].Id}, false},
-		{[]string{}, false},
-	} {
-		results, err := th.Store.Post().SearchPostsForUser(th.Context, params, th.User.Id, th.Team.Id, page, 2)
+	for _, tc := range []struct{ page, perPage int }{{0, 2}, {1, 2}, {7, 2}, {0, 0}, {-1, -1}} {
+		results, err := th.Store.Post().SearchPostsForUser(th.Context, params, th.User.Id, th.Team.Id, tc.page, tc.perPage)
 		require.NoError(t, err)
-		require.Equal(t, want.ids, results.Order, "page %d", page)
-		require.Len(t, results.Posts, len(want.ids), "page %d", page)
-		require.NotNil(t, results.HasNext, "page %d", page)
-		require.Equal(t, want.hasNext, *results.HasNext, "page %d", page)
-		require.False(t, results.Truncated, "page %d", page)
+		require.Equal(t, want, results.Order, "page %d perPage %d", tc.page, tc.perPage)
+		require.Len(t, results.Posts, len(want))
+		require.True(t, results.IsUnpaged())
+		require.Nil(t, results.HasNext, "the app sets HasNext when it cuts the page")
+		require.False(t, results.Truncated)
 	}
-
-	t.Run("a page that holds everything has no next page", func(t *testing.T) {
-		results, err := th.Store.Post().SearchPostsForUser(th.Context, params, th.User.Id, th.Team.Id, 0, 5)
-		require.NoError(t, err)
-		require.Len(t, results.Order, 5)
-		require.False(t, *results.HasNext)
-	})
-
-	t.Run("bad paging values return nothing", func(t *testing.T) {
-		for _, tc := range []struct{ page, perPage int }{{0, 0}, {0, -1}, {-1, 2}, {math.MaxInt, math.MaxInt}, {math.MaxInt / 2, 3}} {
-			results, err := th.Store.Post().SearchPostsForUser(th.Context, params, th.User.Id, th.Team.Id, tc.page, tc.perPage)
-			require.NoError(t, err)
-			require.Empty(t, results.Order, "page %d perPage %d", tc.page, tc.perPage)
-			require.Empty(t, results.Posts, "page %d perPage %d", tc.page, tc.perPage)
-			require.False(t, *results.HasNext, "page %d perPage %d", tc.page, tc.perPage)
-		}
-	})
 }
 
-func testSearchPostsDatabasePagesAcrossParams(t *testing.T, th *SearchTestHelper) {
+func testSearchPostsDatabaseMergesParams(t *testing.T, th *SearchTestHelper) {
 	defer th.deleteUserPosts(th.User.Id)
 	create := func(message, hashtags string, createAt int64) string {
 		post, err := th.createPost(th.User.Id, th.ChannelBasic.Id, message, hashtags, model.PostTypeDefault, createAt, false)
@@ -537,7 +488,7 @@ func testSearchPostsDatabasePagesAcrossParams(t *testing.T, th *SearchTestHelper
 		return post.Id
 	}
 	// Word and hashtag matches interleave, one post matches both, and a word match
-	// and a hashtag match share a CreateAt on what becomes a page boundary.
+	// and a hashtag match share a CreateAt.
 	want := map[string]bool{
 		create("pageword one", "", 1000010):                   true,
 		create("tagged #pagetag", "#pagetag", 1000009):        true,
@@ -553,17 +504,14 @@ func testSearchPostsDatabasePagesAcrossParams(t *testing.T, th *SearchTestHelper
 		{Terms: "pageword"},
 		{Terms: "#pagetag", IsHashtag: true},
 	}
-	for _, perPage := range []int{1, 2, 3} {
-		t.Run(fmt.Sprintf("perPage %d", perPage), func(t *testing.T) {
-			got := searchAllPostPages(t, th, paramsList, perPage)
-			require.Len(t, got, len(want))
-			for i, post := range got {
-				require.True(t, want[post.Id], "unexpected post %q", post.Message)
-				if i > 0 {
-					require.LessOrEqual(t, post.CreateAt, got[i-1].CreateAt, "results run newest first")
-				}
-			}
-		})
+	got := searchAllPosts(t, th, paramsList)
+	require.Len(t, got, len(want))
+	for i, post := range got {
+		require.True(t, want[post.Id], "unexpected post %q", post.Message)
+		if i > 0 {
+			require.True(t, post.CreateAt < got[i-1].CreateAt || (post.CreateAt == got[i-1].CreateAt && post.Id < got[i-1].Id),
+				"results run newest first, then by id")
+		}
 	}
 
 	t.Run("the merged results stop at the limit", func(t *testing.T) {
@@ -577,7 +525,7 @@ func testSearchPostsDatabasePagesAcrossParams(t *testing.T, th *SearchTestHelper
 			{Terms: "capword"},
 			{Terms: "#captag", IsHashtag: true},
 		}
-		got := searchAllPostPages(t, th, capParams, 60)
+		got := searchAllPosts(t, th, capParams)
 		require.Len(t, got, databaseSearchLimit)
 		require.Equal(t, newest[59], got[1].Id, "the newest word match follows the newest hashtag match")
 		results, err := th.Store.Post().SearchPostsForUser(th.Context, capParams, th.User.Id, th.Team.Id, 0, 60)
@@ -2892,14 +2840,10 @@ func testSearchPostsDatabaseLimitTies(t *testing.T, th *SearchTestHelper) {
 	slices.Reverse(ids)
 
 	params := []*model.SearchParams{{Terms: "tiecut"}}
-	var paged []string
-	for page := range 2 {
-		results, err := th.Store.Post().SearchPostsForUser(th.Context, params, th.User.Id, th.Team.Id, page, databaseSearchLimit/2)
-		require.NoError(t, err)
-		require.True(t, results.Truncated)
-		paged = append(paged, results.Order...)
-	}
-	require.Equal(t, ids[:databaseSearchLimit], paged, "the highest ids are kept, in id order")
+	results, err := th.Store.Post().SearchPostsForUser(th.Context, params, th.User.Id, th.Team.Id, 0, databaseSearchLimit)
+	require.NoError(t, err)
+	require.True(t, results.Truncated)
+	require.Equal(t, ids[:databaseSearchLimit], results.Order, "the highest ids are kept, in id order")
 }
 
 func testSearchPostsLeavesParamsUnchanged(t *testing.T, th *SearchTestHelper) {
