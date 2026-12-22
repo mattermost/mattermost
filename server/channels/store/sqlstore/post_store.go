@@ -2383,7 +2383,9 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 	).From("Posts q2").
 		Where("q2.DeleteAt = 0").
 		Where(fmt.Sprintf("q2.Type NOT LIKE '%s%%'", model.PostSystemMessagePrefix)).
-		OrderByClause("q2.CreateAt DESC").
+		// Id breaks CreateAt ties so every request keeps the same rows at the LIMIT cut
+		// and pages slice them the same way; idx_posts_create_at_id covers this order.
+		OrderByClause("q2.CreateAt DESC, q2.Id DESC").
 		// One row past the limit tells a truncated result from one of exactly the limit.
 		Limit(searchPostsLimit + 1)
 
@@ -3229,8 +3231,7 @@ func (s *SqlPostStore) GetDirectPostParentsForExportAfter(limit int, afterId str
 // SearchPostsForUser runs every params set's query, merges the results newest first
 // and keeps the newest searchPostsLimit, then returns the requested page of those.
 // Each query's newest searchPostsLimit+1 rows hold every row of the merged newest
-// searchPostsLimit, so the merged list is exact (short of CreateAt ties at a query's
-// cut); later pages repeat the same queries.
+// searchPostsLimit, so the merged list is exact; later pages repeat the same queries.
 func (s *SqlPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*model.SearchParams, userId, teamId string, page, perPage int) (*model.PostSearchResults, error) {
 	if err := model.IsSearchParamsListValid(paramsList); err != nil {
 		return nil, err
@@ -3240,7 +3241,11 @@ func (s *SqlPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*model.
 
 	pchan := make(chan store.StoreResult[*model.PostList], len(paramsList))
 
-	for _, params := range paramsList {
+	for _, callerParams := range paramsList {
+		// Rewrite a copy: callers search again with the same params when they page, and
+		// trimMentionPrefixes is not idempotent.
+		paramsCopy := *callerParams
+		params := &paramsCopy
 		params.Terms = trimMentionPrefixes(params.Terms)
 		params.ExcludedTerms = trimMentionPrefixes(params.ExcludedTerms)
 
@@ -3270,8 +3275,8 @@ func (s *SqlPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*model.
 		posts.Truncated = posts.Truncated || result.Data.Truncated
 	}
 
-	// Break CreateAt ties by Id so every request sorts the same rows the same way and
-	// no post moves between pages.
+	// Same order as the query: CreateAt, then Id, both descending, so no post moves
+	// between pages.
 	slices.SortFunc(posts.Order, func(a, b string) int {
 		return cmp.Or(
 			cmp.Compare(posts.Posts[b].CreateAt, posts.Posts[a].CreateAt),

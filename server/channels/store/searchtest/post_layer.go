@@ -50,6 +50,16 @@ var searchPostStoreTests = []searchTest{
 		Tags: []string{EnginePostgres},
 	},
 	{
+		Name: "Should keep the same posts at the database limit when CreateAt ties",
+		Fn:   testSearchPostsDatabaseLimitTies,
+		Tags: []string{EnginePostgres},
+	},
+	{
+		Name: "Should not change the caller's search params",
+		Fn:   testSearchPostsLeavesParamsUnchanged,
+		Tags: []string{EnginePostgres},
+	},
+	{
 		Name: "Should return pinned and unpinned posts",
 		Fn:   testSearchReturnPinnedAndUnpinned,
 		Tags: []string{EngineAll},
@@ -2866,5 +2876,43 @@ func testSearchURLsPostgres(t *testing.T, th *SearchTestHelper) {
 				th.checkPostInSearchResults(t, id, results.Posts)
 			}
 		})
+	}
+}
+
+func testSearchPostsDatabaseLimitTies(t *testing.T, th *SearchTestHelper) {
+	defer th.deleteUserPosts(th.User.Id)
+	var ids []string
+	for range databaseSearchLimit + 1 {
+		post, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "tiecut", "", model.PostTypeDefault, 1000000, false)
+		require.NoError(t, err)
+		ids = append(ids, post.Id)
+	}
+	// Every post shares one CreateAt, so Id alone decides which 100 are kept.
+	slices.Sort(ids)
+	slices.Reverse(ids)
+
+	params := []*model.SearchParams{{Terms: "tiecut"}}
+	var paged []string
+	for page := range 2 {
+		results, err := th.Store.Post().SearchPostsForUser(th.Context, params, th.User.Id, th.Team.Id, page, databaseSearchLimit/2)
+		require.NoError(t, err)
+		require.True(t, results.Truncated)
+		paged = append(paged, results.Order...)
+	}
+	require.Equal(t, ids[:databaseSearchLimit], paged, "the highest ids are kept, in id order")
+}
+
+func testSearchPostsLeavesParamsUnchanged(t *testing.T, th *SearchTestHelper) {
+	defer th.deleteUserPosts(th.User.Id)
+	post, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "paramcopy", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+
+	params := &model.SearchParams{Terms: "@@paramcopy **", ExcludedTerms: "@@nothing"}
+	want := *params
+	for range 2 {
+		results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		require.NoError(t, err)
+		require.Equal(t, []string{post.Id}, results.Order)
+		require.Equal(t, want, *params)
 	}
 }

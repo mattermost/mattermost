@@ -99,6 +99,51 @@ func TestSearchLayerReportsHasNext(t *testing.T) {
 		require.Same(t, dbResults, results)
 	})
 
+	t.Run("posts: an engine error on a later page returns nothing", func(t *testing.T) {
+		layer, postStore, _, es := setup(t)
+		es.On("SearchPosts", mock.Anything, mock.Anything, 1, 20).Return(nil, nil, false, &model.AppError{})
+
+		results, err := layer.Post().SearchPostsForUser(request.TestContext(t), params(), userID, "", 1, 20)
+		require.NoError(t, err)
+		require.Empty(t, results.Order)
+		require.NotNil(t, results.HasNext)
+		require.False(t, *results.HasNext)
+		postStore.AssertNotCalled(t, "SearchPostsForUser", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("files: an engine error on a later page returns nothing", func(t *testing.T) {
+		layer, _, fileStore, es := setup(t)
+		es.On("SearchFiles", mock.Anything, mock.Anything, 1, 20).Return(nil, false, &model.AppError{})
+
+		results, err := layer.FileInfo().Search(request.TestContext(t), params(), userID, "", 1, 20)
+		require.NoError(t, err)
+		require.Empty(t, results.Order)
+		require.NotNil(t, results.HasNext)
+		require.False(t, *results.HasNext)
+		fileStore.AssertNotCalled(t, "Search", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("without an engine, later database pages are served", func(t *testing.T) {
+		layer, postStore, fileStore, es := setup(t)
+		es.ExpectedCalls = nil
+		es.On("IsActive").Return(false)
+		es.On("IsHealthy").Return(true).Maybe()
+		es.On("IsSearchEnabled").Return(false).Maybe()
+		es.On("GetName").Return("mock").Maybe()
+
+		dbResults := model.MakePostSearchResults(model.NewPostList(), nil)
+		postStore.On("SearchPostsForUser", mock.Anything, mock.Anything, userID, "", 1, 20).Return(dbResults, nil)
+		posts, err := layer.Post().SearchPostsForUser(request.TestContext(t), params(), userID, "", 1, 20)
+		require.NoError(t, err)
+		require.Same(t, dbResults, posts)
+
+		dbFiles := model.NewFileInfoList()
+		fileStore.On("Search", mock.Anything, mock.Anything, userID, "", 1, 20).Return(dbFiles, nil)
+		files, err := layer.FileInfo().Search(request.TestContext(t), params(), userID, "", 1, 20)
+		require.NoError(t, err)
+		require.Same(t, dbFiles, files)
+	})
+
 	t.Run("files: an engine error falls back to the database result as is", func(t *testing.T) {
 		layer, _, fileStore, es := setup(t)
 		es.On("SearchFiles", mock.Anything, mock.Anything, 0, 20).Return(nil, searchengine.SearchPageInfo{}, &model.AppError{})

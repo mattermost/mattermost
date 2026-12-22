@@ -594,7 +594,8 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 			sq.NotEq{"FileInfo.PostId": ""},
 		}).
 		Where(sq.Expr("NOT EXISTS (SELECT 1 FROM TemporaryPosts WHERE TemporaryPosts.PostId = FileInfo.PostId)")).
-		OrderBy("FileInfo.CreateAt DESC").
+		// Id breaks CreateAt ties so every request keeps the same rows at the LIMIT cut.
+		OrderBy("FileInfo.CreateAt DESC", "FileInfo.Id DESC").
 		// One row past the limit tells a truncated result from one of exactly the limit.
 		Limit(searchFilesLimit + 1)
 
@@ -602,7 +603,11 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 		query = query.Where(sq.Or{sq.Eq{"C.TeamId": teamId}, sq.Eq{"C.TeamId": ""}})
 	}
 
-	for _, params := range paramsList {
+	for _, callerParams := range paramsList {
+		// Rewrite a copy: callers search again with the same params when they page, and
+		// trimMentionPrefixes is not idempotent.
+		paramsCopy := *callerParams
+		params := &paramsCopy
 		params.Terms = trimMentionPrefixes(params.Terms)
 		params.ExcludedTerms = trimMentionPrefixes(params.ExcludedTerms)
 		params.Terms = removeNonAlphaNumericUnquotedTerms(params.Terms, " ")
@@ -734,12 +739,8 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 			list.Truncated = true
 			items = items[:searchFilesLimit]
 		}
-		// Break CreateAt ties by Id so every request orders the same rows the same way
-		// and no file moves between pages. A search without a user can match a file
-		// once per channel member, so drop repeats too.
-		slices.SortStableFunc(items, func(a, b fileInfoWithChannelID) int {
-			return cmp.Or(cmp.Compare(b.CreateAt, a.CreateAt), strings.Compare(b.Id, a.Id))
-		})
+		// The query orders by CreateAt, then Id, so a search without a user, which can
+		// match a file once per channel member, returns the repeats side by side.
 		items = slices.CompactFunc(items, func(a, b fileInfoWithChannelID) bool { return a.Id == b.Id })
 		start, end, hasNext := searchPageBounds(len(items), page, perPage)
 		list.HasNext = model.NewPointer(hasNext)

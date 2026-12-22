@@ -706,8 +706,8 @@ func TestSearchFilesInTeamForUser(t *testing.T) {
 		es.AssertExpectations(t)
 	})
 
-	t.Run("should fall back to database paging if ElasticSearch fails on later pages", func(t *testing.T) {
-		th, fileInfos := setup(t, true)
+	t.Run("should return nothing if ElasticSearch fails on later pages", func(t *testing.T) {
+		th, _ := setup(t, true)
 
 		page := 1
 
@@ -726,7 +726,7 @@ func TestSearchFilesInTeamForUser(t *testing.T) {
 		results, allFilesHaveMembership, err := th.App.SearchFilesInTeamForUser(th.Context, searchTerm, th.BasicUser.Id, th.BasicTeam.Id, false, false, 0, page, perPage)
 
 		require.Nil(t, err)
-		assert.Equal(t, []string{fileInfos[1].Id, fileInfos[0].Id}, results.Order)
+		assert.Equal(t, []string{}, results.Order)
 		require.True(t, allFilesHaveMembership)
 		es.AssertExpectations(t)
 	})

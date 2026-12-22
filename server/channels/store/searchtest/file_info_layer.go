@@ -5,6 +5,7 @@ package searchtest
 
 import (
 	"math"
+	"slices"
 	"testing"
 	"time"
 
@@ -39,6 +40,16 @@ var searchFileInfoStoreTests = []searchTest{
 	{
 		Name: "Should page database file search results",
 		Fn:   testFileInfoSearchDatabasePages,
+		Tags: []string{EnginePostgres},
+	},
+	{
+		Name: "Should keep the same files at the database limit when CreateAt ties",
+		Fn:   testFileInfoSearchDatabaseLimitTies,
+		Tags: []string{EnginePostgres},
+	},
+	{
+		Name: "Should not change the caller's file search params",
+		Fn:   testFileInfoSearchLeavesParamsUnchanged,
 		Tags: []string{EnginePostgres},
 	},
 	{
@@ -1926,4 +1937,49 @@ func testFileInfoSearchDatabasePages(t *testing.T, th *SearchTestHelper) {
 			require.False(t, *results.HasNext, "page %d perPage %d", tc.page, tc.perPage)
 		}
 	})
+}
+
+func testFileInfoSearchDatabaseLimitTies(t *testing.T, th *SearchTestHelper) {
+	post, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "files", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	defer th.deleteUserPosts(th.User.Id)
+	defer th.deleteUserFileInfos(th.User.Id)
+
+	var ids []string
+	for range databaseSearchLimit + 1 {
+		file, createErr := th.createFileInfo(th.User.Id, post.Id, post.ChannelId, "tiecut", "", "txt", "text/plain", 1000000, 0)
+		require.NoError(t, createErr)
+		ids = append(ids, file.Id)
+	}
+	// Every file shares one CreateAt, so Id alone decides which 100 are kept.
+	slices.Sort(ids)
+	slices.Reverse(ids)
+
+	params := []*model.SearchParams{{Terms: "tiecut"}}
+	var paged []string
+	for page := range 2 {
+		results, searchErr := th.Store.FileInfo().Search(th.Context, params, th.User.Id, th.Team.Id, page, databaseSearchLimit/2)
+		require.NoError(t, searchErr)
+		require.True(t, results.Truncated)
+		paged = append(paged, results.Order...)
+	}
+	require.Equal(t, ids[:databaseSearchLimit], paged, "the highest ids are kept, in id order")
+}
+
+func testFileInfoSearchLeavesParamsUnchanged(t *testing.T, th *SearchTestHelper) {
+	post, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "files", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	defer th.deleteUserPosts(th.User.Id)
+	defer th.deleteUserFileInfos(th.User.Id)
+	file, err := th.createFileInfo(th.User.Id, post.Id, post.ChannelId, "paramcopy", "", "txt", "text/plain", 0, 0)
+	require.NoError(t, err)
+
+	params := &model.SearchParams{Terms: "@@paramcopy **", ExcludedTerms: "@@nothing"}
+	want := *params
+	for range 2 {
+		results, searchErr := th.Store.FileInfo().Search(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		require.NoError(t, searchErr)
+		require.Equal(t, []string{file.Id}, results.Order)
+		require.Equal(t, want, *params)
+	}
 }
