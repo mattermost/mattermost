@@ -346,9 +346,23 @@
         border: none;
         border-radius: var(--radius-s);
 
-        // Breathes while the response streams; hover takes over so the pointer still gets feedback.
-        animation: stop-generating-pulse 2.4s ease-in-out infinite;
-        background: transparent;
+        // An angled wave sweeps across while the response streams (same motion as the rewrite
+        // overlay); hover takes over so the pointer still gets feedback.
+        animation: stop-generating-wave 2.6s linear infinite;
+
+        // The gradient only adds the crest; the resting tint is the flat background-color below, so
+        // there is no seam where the gradient image ends.
+        background: linear-gradient(
+            125deg,
+            transparent 0%,
+            transparent 25%,
+            color-mix(in srgb, var(--button-bg) 8%, transparent) 50%,
+            transparent 75%,
+            transparent 100%
+        );
+        background-color: color-mix(in srgb, var(--button-bg) 8%, transparent);
+        background-repeat: no-repeat;
+        background-size: 200% 100%;
         color: var(--button-bg);
         cursor: pointer;
 
@@ -447,18 +461,16 @@
     white-space: nowrap;
 }
 
-@keyframes stop-generating-pulse {
+@keyframes stop-generating-wave {
+    // The band is angled, so its corners trail its centerline: it starts far enough left that the
+    // top-left corner is fully clear and ends far enough right that the bottom-right is too.
+    // It is off the button by 46%; the rest of the cycle is the pause.
     0% {
-        background: color-mix(in srgb, var(--button-bg) 4%, transparent);
+        background-position: 210% 0;
     }
 
-    40%,
-    55% {
-        background: color-mix(in srgb, var(--button-bg) 12%, transparent);
-    }
-
-    95%,
+    46%,
     100% {
-        background: color-mix(in srgb, var(--button-bg) 4%, transparent);
+        background-position: -110% 0;
     }
 }
