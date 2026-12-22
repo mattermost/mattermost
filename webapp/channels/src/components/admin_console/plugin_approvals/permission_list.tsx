@@ -191,6 +191,17 @@ export default function PermissionList({permissions}: {permissions: PluginV2Perm
         );
     }
 
+    const standardItems = (
+        <ul className='PluginApprovalsPermissions__standard'>
+            {standard.map((p) => (
+                <PermissionItem
+                    key={p.key}
+                    permission={p}
+                />
+            ))}
+        </ul>
+    );
+
     return (
         <div className='PluginApprovalsPermissions'>
             {([PRIVILEGED_TIER, 'elevated'] as const).map((tier) => {
@@ -212,7 +223,8 @@ export default function PermissionList({permissions}: {permissions: PluginV2Perm
                     </div>
                 );
             })}
-            {standard.length > 0 && (
+            {standard.length === permissions.length && standardItems}
+            {standard.length > 0 && standard.length < permissions.length && (
                 <Collapsible
                     title={
                         <FormattedMessage
@@ -229,14 +241,7 @@ export default function PermissionList({permissions}: {permissions: PluginV2Perm
                         />
                     )}
                 >
-                    <ul className='PluginApprovalsPermissions__standard'>
-                        {standard.map((p) => (
-                            <PermissionItem
-                                key={p.key}
-                                permission={p}
-                            />
-                        ))}
-                    </ul>
+                    {standardItems}
                 </Collapsible>
             )}
             {removed.length > 0 && (

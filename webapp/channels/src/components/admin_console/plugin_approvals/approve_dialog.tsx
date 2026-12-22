@@ -122,6 +122,7 @@ export default function ApproveDialog({plugin: initialPlugin, onReload, onDone, 
             onHide={handleHide}
             preventClose={submitting}
             compassDesign={true}
+            footerDivider={isPrivileged}
             dataTestId='plugin-approve-dialog'
             modalHeaderText={
                 <FormattedMessage
@@ -131,30 +132,67 @@ export default function ApproveDialog({plugin: initialPlugin, onReload, onDone, 
                 />
             }
             footerContent={
-                <div className='PluginApprovals__dialogFooter'>
-                    <Button
-                        type='button'
-                        emphasis='tertiary'
-                        disabled={submitting}
-                        onClick={handleHide}
-                    >
-                        <FormattedMessage
-                            id='admin.plugin_approvals.dialog.cancel'
-                            defaultMessage='Cancel'
+                <div className='PluginApprovals__dialogConfirm'>
+                    {isPrivileged && !gone && (
+                        <TextInput
+                            form={formId}
+                            required={true}
+                            autoComplete='off'
+                            spellCheck={false}
+                            value={typedId}
+                            disabled={submitting}
+                            label={
+                                <FormattedMessage
+                                    id='admin.plugin_approvals.approve_dialog.plugin_id'
+                                    defaultMessage='Plugin ID *'
+                                />
+                            }
+                            messageTone={showMismatch ? 'error' : 'info'}
+                            message={showMismatch ? (
+                                <FormattedMessage
+                                    id='admin.plugin_approvals.approve_dialog.plugin_id_mismatch'
+                                    defaultMessage='The plugin ID doesn&apos;t match. Type {id}.'
+                                    values={{id: plugin.plugin_id}}
+                                />
+                            ) : (
+                                <FormattedMessage
+                                    id='admin.plugin_approvals.approve_dialog.plugin_id_help'
+                                    defaultMessage='Type {id} to approve.'
+                                    values={{id: <strong>{plugin.plugin_id}</strong>}}
+                                />
+                            )}
+                            onChange={(e) => {
+                                setTypedId(e.target.value);
+                                setLeftField(false);
+                            }}
+                            onBlur={() => setLeftField(true)}
                         />
-                    </Button>
-                    <Button
-                        type='submit'
-                        form={formId}
-                        emphasis='primary'
-                        loading={submitting}
-                        disabled={!canSubmit}
-                    >
-                        <FormattedMessage
-                            id='admin.plugin_approvals.approve_dialog.confirm'
-                            defaultMessage='Approve plugin'
-                        />
-                    </Button>
+                    )}
+                    <div className='PluginApprovals__dialogFooter'>
+                        <Button
+                            type='button'
+                            emphasis='tertiary'
+                            disabled={submitting}
+                            onClick={handleHide}
+                        >
+                            <FormattedMessage
+                                id='admin.plugin_approvals.dialog.cancel'
+                                defaultMessage='Cancel'
+                            />
+                        </Button>
+                        <Button
+                            type='submit'
+                            form={formId}
+                            emphasis='primary'
+                            loading={submitting}
+                            disabled={!canSubmit}
+                        >
+                            <FormattedMessage
+                                id='admin.plugin_approvals.approve_dialog.confirm'
+                                defaultMessage='Approve plugin'
+                            />
+                        </Button>
+                    </div>
                 </div>
             }
         >
@@ -221,40 +259,6 @@ export default function ApproveDialog({plugin: initialPlugin, onReload, onDone, 
                 </p>
                 <PermissionList permissions={plugin.permissions}/>
                 <p>{outcome}</p>
-                {isPrivileged && !gone && (
-                    <TextInput
-                        required={true}
-                        autoComplete='off'
-                        spellCheck={false}
-                        value={typedId}
-                        disabled={submitting}
-                        label={
-                            <FormattedMessage
-                                id='admin.plugin_approvals.approve_dialog.plugin_id'
-                                defaultMessage='Plugin ID *'
-                            />
-                        }
-                        messageTone={showMismatch ? 'error' : 'info'}
-                        message={showMismatch ? (
-                            <FormattedMessage
-                                id='admin.plugin_approvals.approve_dialog.plugin_id_mismatch'
-                                defaultMessage='The plugin ID doesn&apos;t match. Type {id}.'
-                                values={{id: plugin.plugin_id}}
-                            />
-                        ) : (
-                            <FormattedMessage
-                                id='admin.plugin_approvals.approve_dialog.plugin_id_help'
-                                defaultMessage='Type {id} to approve.'
-                                values={{id: <strong>{plugin.plugin_id}</strong>}}
-                            />
-                        )}
-                        onChange={(e) => {
-                            setTypedId(e.target.value);
-                            setLeftField(false);
-                        }}
-                        onBlur={() => setLeftField(true)}
-                    />
-                )}
             </form>
         </GenericModal>
     );
