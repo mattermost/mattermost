@@ -267,6 +267,16 @@ type AccessDecisionReason string
 // allow as an explicit grant.
 const AccessDecisionReasonNoPolicy AccessDecisionReason = "no_policy"
 
+// AccessDecisionReasonOtherUserDenied marks a deny by a rule about the other
+// users of a conversation: it applies to those users only, not to the subject
+// everywhere.
+const AccessDecisionReasonOtherUserDenied AccessDecisionReason = "other_user_denied"
+
+// AccessDecisionReasonOtherUsersRequired marks a deny only because a rule reads
+// context.other_user and the request carried no RequestContext. Everything else
+// in the rule allowed, so the answer depends on whom the subject acts with.
+const AccessDecisionReasonOtherUsersRequired AccessDecisionReason = "other_users_required"
+
 // AccessDecisionReasonError marks a deny caused by an evaluation error rather
 // than a policy rule denying access.
 const AccessDecisionReasonError AccessDecisionReason = "error"
@@ -285,6 +295,14 @@ func NewNoPolicyAccessDecision() AccessDecision {
 	return AccessDecision{
 		Decision: true,
 		Context:  map[string]any{AccessDecisionContextKeyReason: string(AccessDecisionReasonNoPolicy)},
+	}
+}
+
+// NewDenyAccessDecision returns a deny tagged with reason.
+func NewDenyAccessDecision(reason AccessDecisionReason) AccessDecision {
+	return AccessDecision{
+		Decision: false,
+		Context:  map[string]any{AccessDecisionContextKeyReason: string(reason)},
 	}
 }
 

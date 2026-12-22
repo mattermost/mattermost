@@ -6,10 +6,12 @@ import React from 'react';
 import type {PropertyFieldOption} from '@mattermost/types/properties';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 
+import type {RowTarget, TargetSection} from './channel_attribute_target';
 import GraphValueCell from './graph_value_cell';
 import MultiValueSelector from './multi_value_selector_menu';
 import SingleValueSelector from './single_value_selector_menu';
 
+import type {Party, TargetParty} from '../recipient';
 import {isMultiValueOperator} from '../shared';
 
 export interface TableRow {
@@ -22,18 +24,35 @@ export interface TableRow {
     attribute_type: string;
     hasMaskedValues: boolean;
 
-    // When set, the right-hand side of the condition is the accessed channel's
-    // attribute (resource.attributes.<targetAttribute>) rather than a literal
-    // value; `values` is then ignored. Only meaningful for comparison operators
-    // and the multiselect list operators (has any of / has all of). The left
-    // side stays the requesting user's attribute.
+    // Whose attribute the left side is: the requesting user's (the default) or,
+    // in a direct and group message policy, the recipient's (context.other_user).
+    party?: Party;
+
+    // When set, the right-hand side of the condition is another attribute
+    // rather than a literal value; `values` is then ignored. By default it is
+    // the accessed channel's (resource.attributes.<targetAttribute>), only
+    // meaningful for comparison operators and the multiselect list operators
+    // (has any of / has all of). targetParty names a person instead: the
+    // recipient's attribute on a user's row, or the user's on a recipient's.
     targetAttribute?: string;
+    targetParty?: TargetParty;
+
+    // A person target that is a built-in attribute (context.other_user.email).
+    targetIsNative?: boolean;
 
     // Native user attributes are referenced as `user.<name>` (vs `user.attributes.<name>`).
     isNative?: boolean;
 
     // Native boolean attributes (e.g. user.verified) emit unquoted true/false literals.
     isBoolean?: boolean;
+}
+
+// The attribute a row compares against, or undefined for literal values.
+export function rowTarget(row: TableRow): RowTarget | undefined {
+    if (!row.targetAttribute) {
+        return undefined;
+    }
+    return {party: row.targetParty ?? 'channel', name: row.targetAttribute, isNative: row.targetIsNative};
 }
 
 export interface ValueSelectorMenuProps {
@@ -44,12 +63,12 @@ export interface ValueSelectorMenuProps {
     allowCreateValue?: boolean;
     placeholder?: string;
 
-    // Comparable channel attributes offered as the right-hand side alongside
-    // literal values (the consolidated VALUES + CHANNEL ATTRIBUTES dropdown).
-    // Empty/undefined when the operator or attribute type has no target. When
-    // one is picked, the row switches to a resource.attributes.<name> target.
-    channelFields?: UserPropertyField[];
-    onSelectTarget?: (name: string) => void;
+    // Attributes offered as the right-hand side alongside literal values (the
+    // consolidated VALUES + CHANNEL / RECIPIENT / USER ATTRIBUTES dropdown), one
+    // section per party. Empty/undefined when the operator or attribute type has
+    // no target. When one is picked, the row switches to that attribute.
+    targetSections?: TargetSection[];
+    onSelectTarget?: (party: TargetParty, field: UserPropertyField) => void;
 
     field?: UserPropertyField;
     rowIndex?: number;
@@ -62,7 +81,7 @@ const ValueSelectorMenu = ({
     options = [],
     allowCreateValue = false,
     placeholder,
-    channelFields = [],
+    targetSections = [],
     onSelectTarget,
     field,
     rowIndex = 0,
@@ -77,7 +96,7 @@ const ValueSelectorMenu = ({
                 disabled={disabled}
                 updateValues={updateValues}
                 placeholder={placeholder}
-                channelFields={channelFields}
+                targetSections={targetSections}
                 onSelectTarget={onSelectTarget}
                 rowIndex={rowIndex}
             />
@@ -94,8 +113,8 @@ const ValueSelectorMenu = ({
                 allowCreateValue={allowCreateValue}
                 placeholder={placeholder}
                 hasMaskedValues={row.hasMaskedValues}
-                channelFields={channelFields}
-                targetAttribute={row.targetAttribute}
+                targetSections={targetSections}
+                target={rowTarget(row)}
                 onSelectTarget={onSelectTarget}
             />
         );
@@ -110,8 +129,8 @@ const ValueSelectorMenu = ({
             allowCreateValue={allowCreateValue}
             placeholder={placeholder}
             hasMaskedValues={row.hasMaskedValues}
-            channelFields={channelFields}
-            targetAttribute={row.targetAttribute}
+            targetSections={targetSections}
+            target={rowTarget(row)}
             onSelectTarget={onSelectTarget}
         />
     );

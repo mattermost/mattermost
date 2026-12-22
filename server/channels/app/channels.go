@@ -25,6 +25,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/jobs"
 	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
+	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 	"github.com/mattermost/mattermost/server/v8/platform/services/imageproxy"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 )
@@ -89,6 +90,13 @@ type Channels struct {
 	AccessControl    einterfaces.AccessControlServiceInterface
 	Intune           einterfaces.IntuneInterface
 
+	// dmGmConversationMembers caches each group message's member ids, which never change.
+	// See conversationOtherUserIDs.
+	dmGmConversationMembers cache.Cache
+	// dmGmSessionReferences caches whether the direct and group message rules reference
+	// session attributes. See dmGmPoliciesReferenceSessionAttributes.
+	dmGmSessionReferences atomic.Pointer[dmGmSessionReferences]
+
 	attributeViewRefreshMut   sync.Mutex
 	attributeViewRefreshLast  time.Time
 	attributeViewNeedsRefresh atomic.Bool
@@ -122,6 +130,11 @@ func NewChannels(s *Server) (*Channels, error) {
 		exportFilestore:   s.ExportFileBackend(),
 		cfgSvc:            s.Platform(),
 		interruptQuitChan: make(chan struct{}),
+		dmGmConversationMembers: cache.NewLRU(&cache.CacheOptions{
+			Name:          "dm_gm_conversation_members",
+			Size:          model.ChannelCacheSize,
+			DefaultExpiry: dmGmConversationMembersTTL,
+		}),
 	}
 	ch.guardCache.Store(&sync.Map{})
 
