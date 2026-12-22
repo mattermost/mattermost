@@ -380,6 +380,29 @@ func TestAccessTokensUnderSessionPolicy(t *testing.T) {
 		assert.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
 	})
 
+	t.Run("a token session made while the flag was off is checked", func(t *testing.T) {
+		decide(tokens.Id)
+		token, appErr := createToken(th.BasicUser.Id)
+		require.Nil(t, appErr)
+		th.App.Srv().platform.SetMultiAuthPolicyEnabled(false)
+		before, appErr := th.App.GetSession(token.Token)
+		th.App.Srv().platform.SetMultiAuthPolicyEnabled(true)
+		require.Nil(t, appErr)
+		require.Empty(t, before.SessionPolicyId)
+
+		decide(noTokens.Id)
+		_, appErr = th.App.GetSession(token.Token)
+		require.NotNil(t, appErr)
+		require.Eventually(t, func() bool { return liveSession(t, th, before.Id) == nil }, 5*time.Second, 20*time.Millisecond)
+		_, appErr = th.App.GetSession(token.Token)
+		require.NotNil(t, appErr)
+
+		decide(tokens.Id)
+		checked, appErr := th.App.GetSession(token.Token)
+		require.Nil(t, appErr)
+		assert.Equal(t, tokens.Id, checked.SessionPolicyId)
+	})
+
 	t.Run("a token stops working once its policy forbids tokens", func(t *testing.T) {
 		decide(tokens.Id)
 		token, appErr := createToken(th.BasicUser.Id)

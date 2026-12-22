@@ -117,9 +117,17 @@ func TestRequestsRecordSessionActivity(t *testing.T) {
 	require.NoError(t, th.App.Srv().Store().Session().UpdateLastActivityAt(session.Id, stale))
 	th.App.ClearSessionCacheForUser(th.BasicUser.Id)
 
-	_, _, err := th.Client.GetMe(context.Background(), "")
+	_, _, err := th.Client.GetUsersStatusesByIds(context.Background(), []string{th.BasicUser.Id})
+	require.NoError(t, err)
+	_, _, err = th.Client.GetPing(context.Background())
 	require.NoError(t, err)
 	got, err := th.App.Srv().Store().Session().Get(th.Context, session.Id)
+	require.NoError(t, err)
+	assert.Equal(t, stale, got.LastActivityAt, "requests clients send by themselves are not activity")
+
+	_, _, err = th.Client.GetMe(context.Background(), "")
+	require.NoError(t, err)
+	got, err = th.App.Srv().Store().Session().Get(th.Context, session.Id)
 	require.NoError(t, err)
 	assert.Greater(t, got.LastActivityAt, stale)
 }

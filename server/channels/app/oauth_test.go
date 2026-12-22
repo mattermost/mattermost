@@ -3054,7 +3054,7 @@ func TestCompleteOAuthDeactivatedUser(t *testing.T) {
 	require.Nil(t, appErr)
 	assert.Zero(t, stored.DeleteAt)
 
-	session, appErr := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, user, model.LoginOptions{IsOAuthUser: true})
+	session, appErr := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, user, model.LoginOptions{IsOAuthUser: true, SignIn: PasswordSignInRecord(user, false)})
 	require.Nil(t, appErr)
 	require.NotNil(t, session)
 	assert.Equal(t, user.Id, session.UserId)

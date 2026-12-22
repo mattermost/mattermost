@@ -251,12 +251,12 @@ func TestAuthenticationPoliciesAPIFlagOff(t *testing.T) {
 
 	_, resp, err := th.SystemAdminClient.GetAuthenticationPolicies(ctx)
 	require.Error(t, err)
-	CheckNotImplementedStatus(t, resp)
+	CheckNotFoundStatus(t, resp)
 	CheckErrorID(t, err, "app.authentication_policy.disabled.app_error")
 
 	_, resp, err = th.SystemAdminClient.CreateAuthenticationPolicy(ctx, newAPITestPolicy("New"))
 	require.Error(t, err)
-	CheckNotImplementedStatus(t, resp)
+	CheckNotFoundStatus(t, resp)
 }
 
 func TestAuthenticationPoliciesAPILicense(t *testing.T) {
@@ -300,7 +300,7 @@ func TestSimulateAuthenticationPoliciesAPI(t *testing.T) {
 		assert.Equal(t, builtInPolicy(t, th, model.AuthenticationPolicyBuiltInDefault).Id, sim.Users[0].Verdict.PolicyId)
 	})
 
-	t.Run("the read permission is enough, and nothing is saved", func(t *testing.T) {
+	t.Run("the read permission is enough for the saved policies, a draft needs write, and nothing is saved", func(t *testing.T) {
 		_, resp, err := th.Client.SimulateAuthenticationPolicies(ctx, request)
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
@@ -308,6 +308,16 @@ func TestSimulateAuthenticationPoliciesAPI(t *testing.T) {
 		th.AddPermissionToRole(t, model.PermissionSysconsoleReadAuthenticationPolicies.Id, model.SystemUserRoleId)
 		t.Cleanup(func() {
 			th.RemovePermissionFromRole(t, model.PermissionSysconsoleReadAuthenticationPolicies.Id, model.SystemUserRoleId)
+		})
+		_, _, err = th.Client.SimulateAuthenticationPolicies(ctx, &model.AuthenticationPolicySimulationRequest{UserIds: request.UserIds})
+		require.NoError(t, err)
+		_, resp, err = th.Client.SimulateAuthenticationPolicies(ctx, request)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		th.AddPermissionToRole(t, model.PermissionSysconsoleWriteAuthenticationPolicies.Id, model.SystemUserRoleId)
+		t.Cleanup(func() {
+			th.RemovePermissionFromRole(t, model.PermissionSysconsoleWriteAuthenticationPolicies.Id, model.SystemUserRoleId)
 		})
 		_, _, err = th.Client.SimulateAuthenticationPolicies(ctx, request)
 		require.NoError(t, err)

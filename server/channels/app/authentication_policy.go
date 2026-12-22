@@ -120,8 +120,6 @@ func (s *Server) loadAuthenticationPolicies() error {
 	return nil
 }
 
-// refreshAuthenticationPolicies is run by the timer and after a change on
-// another node.
 func (s *Server) refreshAuthenticationPolicies() {
 	if err := s.loadAuthenticationPolicies(); err != nil {
 		s.Log().Error("Failed to refresh the authentication policies; keeping the last ones read", mlog.Err(err))
@@ -211,12 +209,16 @@ func (a *App) checkAuthenticationPolicy(where string, policy *model.Authenticati
 	if policy.SessionPolicyId != "" {
 		if _, err := a.Srv().Store().AuthenticationPolicy().GetSessionPolicy(policy.SessionPolicyId); err != nil {
 			if isStoreErr[*store.ErrNotFound](err) {
-				return model.NewAppError(where, "app.authentication_policy.session_policy_not_found.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+				return sessionPolicyNotFound(where, err)
 			}
 			return model.NewAppError(where, "app.authentication_policy.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 	}
 	return nil
+}
+
+func sessionPolicyNotFound(where string, err error) error {
+	return model.NewAppError(where, "app.authentication_policy.session_policy_not_found.app_error", nil, "", http.StatusBadRequest).Wrap(err)
 }
 
 // CreateAuthenticationPolicy adds policy just above the Default policy.
@@ -237,6 +239,9 @@ func (a *App) CreateAuthenticationPolicy(rctx request.CTX, policy *model.Authent
 	}
 	saved, err := a.Srv().Store().AuthenticationPolicy().Save(policy)
 	if err != nil {
+		if isStoreErr[*store.ErrInvalidInput](err) {
+			return nil, sessionPolicyNotFound(where, err)
+		}
 		return nil, model.NewAppError(where, "app.authentication_policy.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	a.authenticationPoliciesChanged(rctx)
@@ -275,6 +280,9 @@ func (a *App) UpdateAuthenticationPolicy(rctx request.CTX, policy *model.Authent
 	if err != nil {
 		if isStoreErr[*store.ErrNotFound](err) {
 			return nil, model.NewAppError(where, "app.authentication_policy.not_found.app_error", nil, "", http.StatusNotFound).Wrap(err)
+		}
+		if isStoreErr[*store.ErrInvalidInput](err) {
+			return nil, sessionPolicyNotFound(where, err)
 		}
 		return nil, model.NewAppError(where, "app.authentication_policy.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -332,6 +340,6 @@ func (a *App) ReorderAuthenticationPolicies(rctx request.CTX, ids []string) ([]*
 // timer.
 func (a *App) authenticationPoliciesChanged(rctx request.CTX) {
 	a.Srv().refreshAuthenticationPolicies()
-	a.requestSessionReevaluation(rctx, nil)
 	a.Srv().broadcastAuthSettingsChanged()
+	a.requestSessionReevaluation(rctx, nil)
 }

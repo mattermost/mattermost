@@ -39,7 +39,7 @@ func (s *Server) setupMultiAuthPolicySettings() error {
 	if err := s.loadAuthenticationPolicies(); err != nil {
 		return err
 	}
-	s.authPolicies.startRefresh(s.refreshAuthenticationPolicies)
+	s.authPolicies.startRefresh(s.refreshAuthSettings)
 	return nil
 }
 
@@ -88,17 +88,25 @@ func (s *Server) loadAuthSettingsOverlay() error {
 }
 
 // ReloadAuthSettings lays the built-in policies over config again on this node
-// and tells the other nodes to do the same, after a change to them.
+// and tells the other nodes to do the same, after a change to them. The other
+// nodes are told even when this one fails to read them.
 func (a *App) ReloadAuthSettings() error {
 	if !a.MultiAuthPolicyEnabled() {
 		return nil
 	}
-	if err := a.Srv().loadAuthSettingsOverlay(); err != nil {
-		return err
-	}
+	err := a.Srv().loadAuthSettingsOverlay()
 	a.Srv().refreshAuthenticationPolicies()
 	a.Srv().broadcastAuthSettingsChanged()
-	return nil
+	return err
+}
+
+// refreshAuthSettings is run by the timer and after a change on another node.
+// What cannot be read stays as it was last read.
+func (s *Server) refreshAuthSettings() {
+	if err := s.loadAuthSettingsOverlay(); err != nil {
+		s.Log().Error("Failed to refresh the authentication settings; keeping the last values read", mlog.Err(err))
+	}
+	s.refreshAuthenticationPolicies()
 }
 
 // broadcastAuthSettingsChanged tells the other nodes to read the built-in
@@ -113,16 +121,11 @@ func (s *Server) broadcastAuthSettingsChanged() {
 	}
 }
 
-// clusterAuthSettingsChangedHandler keeps the overlay this node has if the
-// policies cannot be read, so the node enforces the last values it read.
 func (s *Server) clusterAuthSettingsChangedHandler(_ *model.ClusterMessage) {
 	if !s.platform.MultiAuthPolicyEnabled() {
 		return
 	}
-	if err := s.loadAuthSettingsOverlay(); err != nil {
-		s.Log().Error("Failed to reload the authentication settings after a change on another node; keeping the last values read", mlog.Err(err))
-	}
-	s.refreshAuthenticationPolicies()
+	s.refreshAuthSettings()
 }
 
 // copiedSettingsWriter saves a change to a copied setting, made by saving

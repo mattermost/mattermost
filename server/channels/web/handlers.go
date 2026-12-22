@@ -93,6 +93,10 @@ type Handler struct {
 	// handler rejects them.
 	AllowScopedSession bool
 
+	// Background marks requests clients send by themselves. They do not count
+	// as activity for the idle timeout.
+	Background bool
+
 	cspShaDirective string
 }
 
@@ -287,7 +291,9 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			c.Err = model.NewAppError("ServeHTTP", "api.context.token_provided.app_error", nil, "token_sha256="+tokenDigest(token), http.StatusUnauthorized)
 		} else {
 			c.AppContext = c.AppContext.WithSession(session)
-			c.App.Srv().Platform().RecordSessionActivity(session)
+			if !h.Background {
+				c.App.Srv().Platform().RecordSessionActivity(session)
+			}
 		}
 
 		// Rate limit by UserID

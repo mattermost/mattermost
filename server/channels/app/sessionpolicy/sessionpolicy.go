@@ -121,6 +121,30 @@ func ChangedEnvironmentOverrides(current, policy *model.SessionPolicy) []string 
 	return changed
 }
 
+// KeepStoredValues puts the values stored has back into policy for the limits
+// environment variables override, so that saving does not store the variables'
+// values. A desktop length equal to an overridden web length keeps following
+// it.
+func KeepStoredValues(policy, stored *model.SessionPolicy, overridden []string) {
+	for _, field := range overridden {
+		switch field {
+		case "max_length_web_hours":
+			if model.SafeDereference(policy.MaxLengthDesktopHours) == model.SafeDereference(policy.MaxLengthWebHours) {
+				policy.MaxLengthDesktopHours = stored.MaxLengthWebHours
+			}
+			policy.MaxLengthWebHours = stored.MaxLengthWebHours
+		case "max_length_mobile_hours":
+			policy.MaxLengthMobileHours = stored.MaxLengthMobileHours
+		case "idle_timeout_minutes":
+			policy.IdleTimeoutMinutes = stored.IdleTimeoutMinutes
+		case "extend_with_activity":
+			policy.ExtendWithActivity = stored.ExtendWithActivity
+		case "terminate_on_password_change":
+			policy.TerminateOnPasswordChange = stored.TerminateOnPasswordChange
+		}
+	}
+}
+
 // HideBuiltInLimits clears the limits of a built-in policy, for an admin Cloud
 // keeps Session Lengths from.
 func HideBuiltInLimits(p *model.SessionPolicy) *model.SessionPolicy {

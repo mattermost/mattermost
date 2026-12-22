@@ -137,8 +137,10 @@ func (wr *WebSocketRouter) ServeWebSocket(conn *WebConn, r *model.WebSocketReque
 		return
 	}
 
-	if updated := conn.Platform.RecordSessionActivity(conn.GetSession()); updated != nil {
-		conn.SetSession(updated)
+	if isUserActivity(r) {
+		if updated := conn.Platform.RecordSessionActivity(conn.GetSession()); updated != nil {
+			conn.SetSession(updated)
+		}
 	}
 
 	handler, ok := wr.handlers[r.Action]
@@ -149,6 +151,20 @@ func (wr *WebSocketRouter) ServeWebSocket(conn *WebConn, r *model.WebSocketReque
 	}
 
 	handler.ServeWebSocket(conn, r)
+}
+
+// isUserActivity reports whether a person caused the action. Clients send the
+// others, such as ping, by themselves, and those must not keep a session from
+// its idle timeout.
+func isUserActivity(r *model.WebSocketRequest) bool {
+	switch r.Action {
+	case "user_typing":
+		return true
+	case "user_update_active_status":
+		active, _ := r.Data["user_is_active"].(bool)
+		return active
+	}
+	return false
 }
 
 func returnWebSocketError(ps *PlatformService, conn *WebConn, r *model.WebSocketRequest, err *model.AppError) {

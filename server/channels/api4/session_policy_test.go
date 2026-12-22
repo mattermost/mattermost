@@ -259,13 +259,13 @@ func TestSessionPoliciesAPIFlagOffAndLicense(t *testing.T) {
 		ctx := context.Background()
 		_, resp, err := th.SystemAdminClient.GetSessionPolicies(ctx)
 		require.Error(t, err)
-		CheckNotImplementedStatus(t, resp)
+		CheckNotFoundStatus(t, resp)
 		_, resp, err = th.SystemAdminClient.GetSessionPolicy(ctx, model.NewId())
 		require.Error(t, err)
-		CheckNotImplementedStatus(t, resp)
+		CheckNotFoundStatus(t, resp)
 		_, resp, err = th.SystemAdminClient.CheckSessionPolicy(ctx, newAPITestSessionPolicy("New"))
 		require.Error(t, err)
-		CheckNotImplementedStatus(t, resp)
+		CheckNotFoundStatus(t, resp)
 	})
 
 	t.Run("an expired license still reads and deletes", func(t *testing.T) {

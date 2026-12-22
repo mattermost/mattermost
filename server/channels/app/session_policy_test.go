@@ -213,6 +213,11 @@ func TestSessionPoliciesUnderEnvironmentVariables(t *testing.T) {
 	require.NoError(t, err, "a limit no variable sets is changed")
 	assert.Equal(t, new(9), updated.MaxLengthMobileHours)
 	assert.Equal(t, new(7), updated.MaxLengthWebHours)
+	stored, err := th.App.Srv().Store().AuthenticationPolicy().GetSessionPolicy(defaultSession.Id)
+	require.NoError(t, err)
+	assert.Equal(t, new(100), stored.MaxLengthWebHours, "the variable's value is not stored")
+	assert.Equal(t, new(100), stored.MaxLengthDesktopHours)
+	assert.Equal(t, new(9), stored.MaxLengthMobileHours)
 }
 
 func TestSessionPoliciesHideAndKeepBuiltInLimits(t *testing.T) {

@@ -416,7 +416,7 @@ func TestDoLoginStoreFailures(t *testing.T) {
 		user.Props = model.StringMap{model.UserPropsKeyImportedInactive: "true"}
 		user.Email = "not-an-email"
 
-		session, appErr := th.App.DoLogin(th.Context, w, r, user, model.LoginOptions{})
+		session, appErr := th.App.DoLogin(th.Context, w, r, user, model.LoginOptions{SignIn: PasswordSignInRecord(user, false)})
 		require.Nil(t, appErr)
 		assert.Equal(t, user.Id, session.UserId)
 	})

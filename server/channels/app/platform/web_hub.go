@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/maphash"
 	"iter"
@@ -875,7 +876,7 @@ func (h *Hub) Start() {
 				if h.platform.MultiAuthPolicyEnabled() {
 					var toClose []*WebConn
 					for conn := range connIndex.All() {
-						if sess := conn.GetSession(); sess != nil && h.platform.checkSessionEnd(sess) != "" {
+						if h.platform.connSessionEnded(conn) {
 							toClose = append(toClose, conn)
 						}
 					}
@@ -893,8 +894,7 @@ func (h *Hub) Start() {
 						return false
 					}
 					if req.CheckOnly {
-						sess := conn.GetSession()
-						return sess != nil && h.platform.checkSessionEnd(sess) != ""
+						return h.platform.connSessionEnded(conn)
 					}
 					return true
 				}
@@ -1177,6 +1177,26 @@ func (ps *PlatformService) SetSessionEndChecker(fn func(*model.Session) string) 
 		return
 	}
 	ps.sessionEndChecker.Store(&fn)
+}
+
+// connSessionEnded reports whether the connection's session must end now. The
+// connection's copy misses activity over HTTP or on another node, so a session
+// that looks over is read again first.
+func (ps *PlatformService) connSessionEnded(conn *WebConn) bool {
+	session := conn.GetSession()
+	if session == nil || ps.checkSessionEnd(session) == "" {
+		return false
+	}
+	latest, err := ps.Store.Session().Get(request.EmptyContext(ps.Log()), session.Id)
+	if err != nil {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
+			return true
+		}
+		ps.Log().Warn("Could not read a session that looks over; it is checked again later", mlog.String("session_id", session.Id), mlog.Err(err))
+		return false
+	}
+	conn.SetSession(latest)
+	return ps.checkSessionEnd(latest) != ""
 }
 
 func (ps *PlatformService) checkSessionEnd(session *model.Session) string {

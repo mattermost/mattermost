@@ -5,6 +5,7 @@ package app
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -83,7 +84,7 @@ func (s *Server) createSessionReevaluationJob(data map[string]string, exempt str
 // session exempt from it, until the next flush.
 type reevaluationQueue struct {
 	mu      sync.Mutex
-	pending map[string][]string
+	pending map[string]map[string]struct{}
 	timer   *time.Timer
 	stopped bool
 	delay   time.Duration
@@ -98,12 +99,13 @@ func (q *reevaluationQueue) add(exempt string, userIDs []string, flush func()) {
 		return
 	}
 	if q.pending == nil {
-		q.pending = map[string][]string{}
+		q.pending = map[string]map[string]struct{}{}
+	}
+	if q.pending[exempt] == nil {
+		q.pending[exempt] = map[string]struct{}{}
 	}
 	for _, id := range userIDs {
-		if !slices.Contains(q.pending[exempt], id) {
-			q.pending[exempt] = append(q.pending[exempt], id)
-		}
+		q.pending[exempt][id] = struct{}{}
 	}
 	if q.timer == nil {
 		delay := q.delay
@@ -123,7 +125,11 @@ func (q *reevaluationQueue) take() map[string][]string {
 	if q.stopped {
 		return nil
 	}
-	return pending
+	userIDs := make(map[string][]string, len(pending))
+	for exempt, ids := range pending {
+		userIDs[exempt] = slices.Sorted(maps.Keys(ids))
+	}
+	return userIDs
 }
 
 // stop drops what is still gathered; those sessions are re-evaluated at the
@@ -168,6 +174,15 @@ func (a *App) ReevaluateAuthenticationSessions(rctx request.CTX, data model.Stri
 	if !a.Srv().sessionReevaluationEnabled() {
 		return nil
 	}
+	// The job can run on a node that has not yet heard of the change.
+	if err := a.Srv().loadAuthSettingsOverlay(); err != nil {
+		return err
+	}
+	if err := a.Srv().loadAuthenticationPolicies(); err != nil {
+		return err
+	}
+	a.invalidateAttributeViewCache()
+	a.refreshAttributeViewIfStale(rctx)
 	policies, err := a.Srv().authenticationPolicies()
 	if err != nil {
 		return err

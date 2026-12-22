@@ -4,6 +4,7 @@
 package app
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"sync"
@@ -259,6 +260,23 @@ func TestReloadAuthSettingsTellsTheOtherNodes(t *testing.T) {
 	require.Len(t, sent, 1)
 	assert.Equal(t, model.ClusterSendReliable, sent[0].SendType)
 	assert.True(t, sent[0].WaitForAllToSend)
+}
+
+func TestRefreshAuthSettingsReadsBoth(t *testing.T) {
+	th := Setup(t)
+	setupAuthenticationPolicies(t, th)
+	stored := builtInAuthPolicy(t, th, model.AuthenticationPolicyBuiltInDefault)
+	settings := stored.Settings
+	settings.EnforceMultifactorAuthentication = new(true)
+	settings.EnableMultifactorAuthentication = new(true)
+	raw, err := json.Marshal(settings)
+	require.NoError(t, err)
+	_, err = th.GetSqlStore().GetMaster().Exec("UPDATE AuthenticationPolicies SET Settings = $1 WHERE Id = $2", raw, stored.Id)
+	require.NoError(t, err)
+
+	// As the timer does, after a missed message from another node.
+	th.App.Srv().refreshAuthSettings()
+	assert.True(t, *th.App.Config().ServiceSettings.EnforceMultifactorAuthentication)
 }
 
 func TestMultiAuthPolicySettingsLeaveConfigFileUntouched(t *testing.T) {

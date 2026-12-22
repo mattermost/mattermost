@@ -554,7 +554,7 @@ func TestSessionsLimit(t *testing.T) {
 	r := &http.Request{}
 	w := httptest.NewRecorder()
 	for range maxSessionsLimit {
-		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{})
+		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{SignIn: PasswordSignInRecord(th.BasicUser, false)})
 		require.Nil(t, err)
 		sessions = append(sessions, session)
 		time.Sleep(1 * time.Millisecond)
@@ -571,7 +571,7 @@ func TestSessionsLimit(t *testing.T) {
 
 	// Now add 10 more.
 	for range 10 {
-		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{})
+		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{SignIn: PasswordSignInRecord(th.BasicUser, false)})
 		require.Nil(t, err, "should not have an error creating user sessions")
 
 		// Remove oldest, append newest.
@@ -597,7 +597,7 @@ func TestSetExtraSessionProps(t *testing.T) {
 
 	r := &http.Request{}
 	w := httptest.NewRecorder()
-	session, _ := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{})
+	session, _ := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{SignIn: PasswordSignInRecord(th.BasicUser, false)})
 
 	resetSession := func(session *model.Session) {
 		session.AddProp("testProp", "")

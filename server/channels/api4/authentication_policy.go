@@ -68,8 +68,9 @@ func getAuthenticationPolicy(c *Context, w http.ResponseWriter, r *http.Request)
 	writeAuthenticationPolicy(c, w, policy)
 }
 
-// simulateAuthenticationPolicies is "Test with users". It saves nothing, so
-// the read permission is enough, draft or not.
+// simulateAuthenticationPolicies is "Test with users". A draft can ask about
+// any attribute of the people it names, so it needs the write permission;
+// testing the saved policies needs only read.
 func simulateAuthenticationPolicies(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !c.App.SessionCanReadAuthenticationPolicies(*c.AppContext.Session()) {
 		c.SetPermissionError(model.PermissionSysconsoleReadAuthenticationPolicies)
@@ -78,6 +79,10 @@ func simulateAuthenticationPolicies(c *Context, w http.ResponseWriter, r *http.R
 	var simRequest model.AuthenticationPolicySimulationRequest
 	if err := json.NewDecoder(r.Body).Decode(&simRequest); err != nil {
 		c.SetInvalidParamWithErr("simulation", err)
+		return
+	}
+	if simRequest.Policy != nil && !c.App.SessionCanWriteAuthenticationPolicies(*c.AppContext.Session()) {
+		c.SetPermissionError(model.PermissionSysconsoleWriteAuthenticationPolicies)
 		return
 	}
 	sim, err := c.App.SimulateAuthenticationPolicies(c.AppContext, &simRequest)

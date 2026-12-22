@@ -68,7 +68,7 @@ func (a *App) SimulateAuthenticationPolicies(rctx request.CTX, simRequest *model
 		return nil, model.NewAppError(where, "app.authentication_policy.simulate.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	sim, err := checker.Simulate(policies, users, simRequest.SignIn, a.Srv().License())
+	sim, err := checker.Simulate(a.policiesForEvaluation(policies), users, simRequest.SignIn, a.Srv().License())
 	if err != nil {
 		return nil, model.NewAppError(where, "app.authentication_policy.simulate.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}

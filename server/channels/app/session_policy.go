@@ -150,10 +150,12 @@ func (a *App) UpdateSessionPolicy(rctx request.CTX, policy *model.SessionPolicy)
 	if appErr := policy.IsValid(); appErr != nil {
 		return nil, appErr
 	}
-	if overridden := sessionpolicy.ChangedEnvironmentOverrides(sessionpolicy.WithConfigValues(old, a.Config(), a.Srv().platform.GetEnvironmentOverrides()), policy); len(overridden) > 0 {
+	effective := sessionpolicy.WithConfigValues(old, a.Config(), a.Srv().platform.GetEnvironmentOverrides())
+	if overridden := sessionpolicy.ChangedEnvironmentOverrides(effective, policy); len(overridden) > 0 {
 		return nil, model.NewAppError(where, "app.session_policy.environment_override.app_error",
 			map[string]any{"Settings": strings.Join(overridden, ", ")}, "", http.StatusBadRequest)
 	}
+	sessionpolicy.KeepStoredValues(policy, old, effective.EnvironmentOverrides)
 	updated, err := a.Srv().Store().AuthenticationPolicy().UpdateSessionPolicy(policy)
 	if err != nil {
 		if isStoreErr[*store.ErrNotFound](err) {
@@ -197,7 +199,6 @@ func (a *App) DeleteSessionPolicy(rctx request.CTX, id string) error {
 func (a *App) sessionPoliciesChanged(rctx request.CTX) {
 	if err := a.ReloadAuthSettings(); err != nil {
 		rctx.Logger().Error("Failed to reload the session policies after a change; the timer reads them again", mlog.Err(err))
-		a.Srv().refreshAuthenticationPolicies()
 	}
 }
 

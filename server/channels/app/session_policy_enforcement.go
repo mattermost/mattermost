@@ -143,6 +143,9 @@ func (a *App) sessionPolicyOf(session *model.Session) *model.SessionPolicy {
 // maximum age, its idle timeout on web and desktop, or, for an access token,
 // tokens not being allowed; otherwise Session Lengths' idle timeout.
 func (a *App) sessionEndReason(session *model.Session) string {
+	if a.accessTokenNeverChecked(session) {
+		return "access token not checked by a session policy"
+	}
 	policy := a.sessionPolicyOf(session)
 	if policy == nil {
 		if a.isSessionIdleTimedOut(session) {
@@ -162,6 +165,17 @@ func (a *App) sessionEndReason(session *model.Session) string {
 		return "idle timeout"
 	}
 	return ""
+}
+
+// accessTokenNeverChecked reports whether an access token's session was made
+// while the MultiAuthPolicy flag was off, so no session policy decided it. It
+// lasts for decades, so it is ended and the token's next use is checked.
+func (a *App) accessTokenNeverChecked(session *model.Session) bool {
+	if session == nil || !a.MultiAuthPolicyEnabled() || !session.IsUserAccessToken() || session.IsBotUser() || session.SessionPolicyId != "" {
+		return false
+	}
+	policy, err := a.Srv().builtInSessionPolicy(false)
+	return err == nil && policy != nil
 }
 
 // extendsWithActivity reports whether a session's end moves out with each

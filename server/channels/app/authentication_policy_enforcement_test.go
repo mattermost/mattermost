@@ -131,10 +131,14 @@ func TestDecideSignIn(t *testing.T) {
 			require.NoError(t, appErr)
 			assert.Nil(t, verdict, provider)
 		}
-		verdict, appErr := th.App.decideSignIn(rctx, th.BasicUser, nil, model.SignInClientWeb)
-		require.NoError(t, appErr)
-		assert.Nil(t, verdict)
 		assert.Len(t, checker.evaluations(), before)
+	})
+
+	t.Run("a sign-in without a record is refused", func(t *testing.T) {
+		_, err := th.App.decideSignIn(rctx, th.BasicUser, nil, model.SignInClientWeb)
+		requireAppErrorID(t, err, "app.authentication_policy.evaluate.app_error", http.StatusServiceUnavailable)
+		_, err = th.App.SecondStepOwed(rctx, th.BasicUser, nil, model.SignInClientMobile)
+		require.Error(t, err)
 	})
 
 	t.Run("the Default policy reads the MFA page in effect", func(t *testing.T) {

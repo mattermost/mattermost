@@ -122,11 +122,14 @@ func signInUndecided(err error) error {
 // credentials were verified. A nil verdict decides nothing and leaves today's
 // checks: the MultiAuthPolicy flag is off, the path is not a sign-in
 // provider, or a server without the policy evaluator has only Default to
-// apply. Anything else that keeps the policies from deciding refuses the
-// sign-in.
+// apply. Anything else that keeps the policies from deciding, a missing
+// sign-in record included, refuses the sign-in.
 func (a *App) decideSignIn(rctx request.CTX, user *model.User, signIn *model.SignInRecord, client string) (*model.AuthenticationPolicyVerdict, error) {
-	if !a.MultiAuthPolicyEnabled() || signIn == nil {
+	if !a.MultiAuthPolicyEnabled() {
 		return nil, nil
+	}
+	if signIn == nil {
+		return nil, signInUndecided(errors.New("no sign-in record"))
 	}
 	provider := signInPolicyProvider(user, signIn)
 	if provider == "" {

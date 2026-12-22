@@ -233,9 +233,10 @@ func TestSignInRecordOnSessionCreation(t *testing.T) {
 
 	t.Run("DoLogin without a record with the flag on", func(t *testing.T) {
 		th.App.Srv().Platform().SetMultiAuthPolicyEnabled(true)
-		s, appErr := th.App.DoLogin(th.Context, httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/", nil), th.BasicUser, model.LoginOptions{})
-		require.Nil(t, appErr)
-		assert.False(t, storedSession(t, th, s.Id).HasSignInRecord())
+		before := countSessions(t, th, th.BasicUser.Id)
+		_, appErr := th.App.DoLogin(th.Context, httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/", nil), th.BasicUser, model.LoginOptions{})
+		require.NotNil(t, appErr)
+		assert.Equal(t, before, countSessions(t, th, th.BasicUser.Id))
 	})
 }
 

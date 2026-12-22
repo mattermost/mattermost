@@ -174,8 +174,8 @@ func (a *App) EncodeHandoffSignInRecord(signIn *model.SignInRecord) string {
 }
 
 // DecodeHandoffSignInRecord reads a value EncodeHandoffSignInRecord wrote. A
-// value that does not read leaves the session without a record, which is
-// checked as before Release 1A.
+// value that does not read gives no record, and with the MultiAuthPolicy flag
+// on a sign-in without one is refused.
 func DecodeHandoffSignInRecord(rctx request.CTX, value string) *model.SignInRecord {
 	if value == "" {
 		return nil
