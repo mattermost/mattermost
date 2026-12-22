@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
+import {createIntl} from 'react-intl';
 
 import type {AuthenticationPolicy, SignInEvent} from '@mattermost/types/authentication_policies';
 import type {ClientLicense} from '@mattermost/types/config';
@@ -13,6 +14,7 @@ import {LicenseSkus} from 'utils/constants';
 
 import AuthenticationPoliciesList, {orderPoliciesForDisplay} from './authentication_policies_list';
 import AuthenticationPolicyEditor from './authentication_policy_editor';
+import {concurrentLabel, errorText, minutesLabel, onOffLabel, optionalLimitLabel, sessionLengthLabel} from './labels';
 import {defaultSessionPolicy, testPolicy, testSessionPolicy, testSignInEvent} from './test_data';
 
 import AuthenticationPoliciesPage, {EmergencyAccessPage, isAuthPolicyLicensed, isEnterpriseAdvancedOnly} from './index';
@@ -430,6 +432,53 @@ describe('AuthenticationPoliciesPage & EmergencyAccessPage', () => {
         renderWithContext(<EmergencyAccessPage isCurrentUserSystemAdmin={false}/>);
         await waitFor(() => {
             expect(screen.getByText('boom')).toBeInTheDocument();
+        });
+    });
+
+    test('label helpers format durations, limits and errors', () => {
+        const intl = createIntl({locale: 'en', messages: {}});
+        expect(onOffLabel(intl, null)).toBe('As Default');
+        expect(onOffLabel(intl, true)).toBe('On');
+        expect(onOffLabel(intl, false)).toBe('Off');
+        expect(minutesLabel(intl, 1440)).toBe('1 day');
+        expect(minutesLabel(intl, 120)).toBe('2 hours');
+        expect(minutesLabel(intl, 30)).toBe('30 minutes');
+        expect(sessionLengthLabel(intl, null)).toBe('As Default');
+        expect(sessionLengthLabel(intl, 0)).toBe('Not allowed');
+        expect(optionalLimitLabel(intl, null)).toBe('As Default');
+        expect(optionalLimitLabel(intl, 0)).toBe('Not used');
+        expect(optionalLimitLabel(intl, 45)).toBe('45 minutes');
+        expect(concurrentLabel(intl, null)).toBe('As Default');
+        expect(concurrentLabel(intl, 0)).toBe('No limit');
+        expect(concurrentLabel(intl, 3)).toBe('3');
+        expect(errorText(new Error('failed'), 'fallback')).toBe('failed');
+        expect(errorText('other', 'fallback')).toBe('fallback');
+    });
+
+    test('toggles MFA requirement and methods in the policy editor', async () => {
+        const updateSpy = jest.spyOn(Client4, 'updateAuthenticationPolicy').mockResolvedValue(testPolicy({id: 'p1'}));
+        const onSaved = jest.fn();
+        renderWithContext(
+            <AuthenticationPolicyEditor
+                policy={testPolicy({id: 'p1', name: 'Admins', mfa_required: true, mfa_methods: ['totp']})}
+                sessionPolicies={[defaultSessionPolicy]}
+                licensed={true}
+                enterpriseAdvanced={true}
+                onSaved={onSaved}
+                onCancel={jest.fn()}
+            />,
+        );
+
+        fireEvent.click(screen.getByText('Signing in with a passkey'));
+        fireEvent.click(screen.getByText('Authenticator app'));
+        fireEvent.click(screen.getByText('Authenticator app'));
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+        await waitFor(() => {
+            expect(updateSpy).toHaveBeenCalledWith('p1', expect.objectContaining({
+                mfa_required: true,
+                mfa_methods: expect.arrayContaining(['totp', 'passkey']),
+            }));
         });
     });
 });
