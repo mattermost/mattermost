@@ -125,8 +125,8 @@ func confirmEmergencySetup(c *Context, w http.ResponseWriter, r *http.Request) {
 	ReturnStatusOK(w)
 }
 
-// loginEmergency signs in at the emergency access link. Refusals before the
-// password is verified are all the same.
+// loginEmergency signs in at the emergency access link. Wrong credentials and
+// accounts that cannot use it are all refused the same way.
 func loginEmergency(c *Context, w http.ResponseWriter, r *http.Request) {
 	var signInRequest model.EmergencySignIn
 	if err := json.NewDecoder(r.Body).Decode(&signInRequest); err != nil {
@@ -136,10 +136,13 @@ func loginEmergency(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventLoginEmergency, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "login_id", signInRequest.LoginId)
 	model.AddEventParameterToAuditRec(auditRec, "device_id", model.RedactDeviceId(signInRequest.DeviceId))
 
 	user, signIn, err := c.App.AuthenticateEmergencySignIn(c.AppContext, r, signInRequest.LoginId, signInRequest.Password, signInRequest.Token)
+	if user != nil {
+		// Never the login ID as typed: people type passwords there.
+		auditRec.AddMeta("user_id", user.Id)
+	}
 	if err != nil {
 		c.Err = model.AsAppError(err)
 		return

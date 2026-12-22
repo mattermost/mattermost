@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -109,6 +111,15 @@ func emergencySignIn(th *TestHelper, ip, loginID, password, code string) (*model
 		return nil, appErr
 	}
 	return session, nil
+}
+
+// requireEmergencyRefused checks that the person sees the one refusal there is
+// and that the Sign-in Log has the reason.
+func requireEmergencyRefused(t *testing.T, th *TestHelper, err error, reason string) {
+	t.Helper()
+	requireAppErrorID(t, err, emergencyInvalidCredentials, http.StatusUnauthorized)
+	events := signInEventsOf(t, th, model.SignInEventFilter{Result: model.SignInResultRefused, PerPage: model.SignInEventsPerPageMax})
+	require.True(t, slices.ContainsFunc(events, func(e *model.SignInEvent) bool { return e.Reason == reason }), "no refusal logged with reason %s", reason)
 }
 
 func derefAccounts(accounts []*model.EmergencyAccessAccount) []model.EmergencyAccessAccount {
@@ -341,7 +352,7 @@ func TestEmergencySignIn(t *testing.T) {
 		require.NotNil(t, appErr)
 		assert.Equal(t, "api.user.login.provider_not_allowed.app_error", appErr.Id)
 		_, err := emergencySignIn(th, "198.51.100.3", other.Username, otherPassword, "000000")
-		requireAppErrorID(t, err, "api.user.login.emergency.not_allowed.app_error", http.StatusForbidden)
+		requireEmergencyRefused(t, th, err, "api.user.login.emergency.not_allowed.app_error")
 
 		_, err = emergencySignIn(th, "198.51.100.3", user.Username, password, totpCode(secret))
 		require.NoError(t, err)
@@ -352,19 +363,22 @@ func TestEmergencySignIn(t *testing.T) {
 		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableMultifactorAuthentication = false })
 
 		_, err := emergencySignIn(th, "198.51.100.4", user.Username, password, "")
-		requireAppErrorID(t, err, "mfa.validate_token.authenticate.app_error", http.StatusBadRequest)
+		requireEmergencyRefused(t, th, err, "mfa.validate_token.authenticate.app_error")
 		_, err = emergencySignIn(th, "198.51.100.4", user.Username, password, wrongCode(secret))
-		requireAppErrorID(t, err, "api.user.check_user_mfa.bad_code.app_error", http.StatusUnauthorized)
+		requireEmergencyRefused(t, th, err, "api.user.check_user_mfa.bad_code.app_error")
 		assert.Zero(t, countSessions(t, th, user.Id))
 	})
 
-	t.Run("refusals before the password is verified are all the same", func(t *testing.T) {
-		user, _, secret := emergencyAccount(t, th)
+	t.Run("refusals are all the same, whether the password is right or wrong", func(t *testing.T) {
+		user, password, secret := emergencyAccount(t, th)
 		sso := ssoUser(t, th)
+		other, otherPassword := passwordUser(t, th)
 		for i, attempt := range []struct{ loginID, password string }{
 			{user.Username, "wrong"},
 			{"nobody-" + model.NewId(), "wrong"},
 			{sso.Username, "wrong"},
+			{other.Username, "wrong"},
+			{other.Username, otherPassword},
 			{user.Username, ""},
 			{"", "wrong"},
 		} {
@@ -376,6 +390,10 @@ func TestEmergencySignIn(t *testing.T) {
 		assert.True(t, slices.ContainsFunc(refused, func(e *model.SignInEvent) bool {
 			return e.UserId == model.SignInEventUnknownAccount && e.Reason == "api.user.login.emergency.invalid_credentials.app_error"
 		}), "an unknown account is logged as unknown")
+
+		_, wrongCodeErr := emergencySignIn(th, "198.51.100.40", user.Username, password, wrongCode(secret))
+		_, wrongPasswordErr := emergencySignIn(th, "198.51.100.40", user.Username, "wrong", totpCode(secret))
+		assert.Equal(t, model.AsAppError(wrongPasswordErr).ToJSON(), model.AsAppError(wrongCodeErr).ToJSON())
 		fresh, appErr := th.App.GetUser(th.Context, user.Id)
 		require.Nil(t, appErr)
 		assert.Zero(t, fresh.FailedAttempts, "the account's failed attempts are never counted")
@@ -396,16 +414,16 @@ func TestEmergencySignIn(t *testing.T) {
 		enableEmergencyAccess(t, th, listed.Id)
 
 		_, err := emergencySignIn(th, "198.51.100.6", other.Username, otherPassword, totpCode(otherSecret))
-		requireAppErrorID(t, err, "api.user.login.emergency.not_allowed.app_error", http.StatusForbidden)
+		requireEmergencyRefused(t, th, err, "api.user.login.emergency.not_allowed.app_error")
 		_, err = emergencySignIn(th, "198.51.100.6", listed.Username, listedPassword, "123456")
-		requireAppErrorID(t, err, "api.user.login.mfa_method_missing.app_error", http.StatusForbidden)
+		requireEmergencyRefused(t, th, err, "api.user.login.mfa_method_missing.app_error")
 
 		_, err = th.App.UpdateEmergencyAccessPolicy(th.Context, &model.EmergencyAccessPolicyPatch{
 			Mode: model.AuthenticationPolicyModeOff, NamedAccountIds: []string{listed.Id},
 		})
 		require.NoError(t, err)
 		_, err = emergencySignIn(th, "198.51.100.6", listed.Username, listedPassword, "123456")
-		requireAppErrorID(t, err, "api.user.login.emergency.not_allowed.app_error", http.StatusForbidden)
+		requireEmergencyRefused(t, th, err, "api.user.login.emergency.not_allowed.app_error")
 	})
 
 	t.Run("a deactivated account cannot", func(t *testing.T) {
@@ -413,7 +431,7 @@ func TestEmergencySignIn(t *testing.T) {
 		_, appErr := th.App.UpdateActive(th.Context, user, false)
 		require.Nil(t, appErr)
 		_, err := emergencySignIn(th, "198.51.100.7", user.Username, password, totpCode(secret))
-		requireAppErrorID(t, err, "api.user.login.inactive.app_error", http.StatusUnauthorized)
+		requireEmergencyRefused(t, th, err, "api.user.login.inactive.app_error")
 	})
 
 	t.Run("failures are limited by network address", func(t *testing.T) {
@@ -662,40 +680,72 @@ func TestEmergencyAttempts(t *testing.T) {
 	now := int64(1_000_000)
 	limiter := &emergencyAttempts{now: func() int64 { return now }}
 
-	t.Run("an address is held up after its failures, until the window ends", func(t *testing.T) {
-		for range emergencyMaxFailures - 1 {
-			limiter.fail("192.0.2.1")
+	useUp := func(t *testing.T, l *emergencyAttempts, ip string) {
+		t.Helper()
+		for range emergencyMaxFailures {
+			require.True(t, l.claim(ip))
 		}
-		assert.False(t, limiter.blocked("192.0.2.1"))
-		limiter.fail("192.0.2.1")
-		assert.True(t, limiter.blocked("192.0.2.1"))
-		assert.False(t, limiter.blocked("192.0.2.2"))
+	}
+
+	t.Run("an address is held up after its failures, until the window ends", func(t *testing.T) {
+		useUp(t, limiter, "192.0.2.1")
+		assert.False(t, limiter.claim("192.0.2.1"))
+		assert.True(t, limiter.claim("192.0.2.2"))
 
 		now += emergencyFailureWindow.Milliseconds()
-		assert.False(t, limiter.blocked("192.0.2.1"))
-		limiter.fail("192.0.2.1")
-		assert.False(t, limiter.blocked("192.0.2.1"), "a new window counts from zero")
+		useUp(t, limiter, "192.0.2.1")
+	})
+
+	t.Run("an attempt given back does not count", func(t *testing.T) {
+		for range 2 * emergencyMaxFailures {
+			require.True(t, limiter.claim("192.0.2.4"))
+			limiter.giveBack("192.0.2.4")
+		}
+		assert.NotContains(t, limiter.failures, "192.0.2.4")
+	})
+
+	t.Run("attempts made together cannot pass the limit", func(t *testing.T) {
+		var wg sync.WaitGroup
+		var claimed atomic.Int32
+		for range 10 * emergencyMaxFailures {
+			wg.Go(func() {
+				if limiter.claim("192.0.2.5") {
+					claimed.Add(1)
+				}
+			})
+		}
+		wg.Wait()
+		assert.EqualValues(t, emergencyMaxFailures, claimed.Load())
+	})
+
+	t.Run("an IPv6 network shares one count", func(t *testing.T) {
+		for i := range emergencyMaxFailures {
+			require.True(t, limiter.claim(fmt.Sprintf("2001:db8:1:2::%d", i+1)))
+		}
+		assert.False(t, limiter.claim("2001:db8:1:2:ffff::1"))
+		assert.True(t, limiter.claim("2001:db8:1:3::1"))
+	})
+
+	t.Run("an IPv4 address written as IPv6 is the same address", func(t *testing.T) {
+		useUp(t, limiter, "192.0.2.6")
+		assert.False(t, limiter.claim("::ffff:192.0.2.6"))
 	})
 
 	t.Run("requests without an address share one count", func(t *testing.T) {
-		for range emergencyMaxFailures {
-			limiter.fail("")
-		}
-		assert.True(t, limiter.blocked(""))
+		useUp(t, limiter, "")
+		assert.False(t, limiter.claim(""))
 	})
 
 	t.Run("a full table holds up addresses it does not hold", func(t *testing.T) {
 		full := &emergencyAttempts{now: func() int64 { return now }}
 		for i := range emergencyMaxAddresses {
-			full.fail("10.0." + string(rune('a'+i%26)) + model.NewRandomString(8))
+			require.True(t, full.claim(fmt.Sprintf("10.%d.%d.%d", i>>16, i>>8&0xff, i&0xff)))
 		}
-		assert.True(t, full.blocked("192.0.2.3"))
-		full.fail("192.0.2.3")
+		assert.False(t, full.claim("192.0.2.3"))
 		assert.Len(t, full.failures, emergencyMaxAddresses)
 
 		now += emergencyFailureWindow.Milliseconds()
-		assert.False(t, full.blocked("192.0.2.3"), "addresses whose window ended are dropped")
-		full.fail("192.0.2.3")
+		assert.True(t, full.claim("192.0.2.3"), "addresses whose window ended are dropped")
 		assert.Len(t, full.failures, 1)
 	})
 }

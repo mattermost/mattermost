@@ -241,9 +241,15 @@ func (a *App) RedeemEmergencySetupLink(rctx request.CTX, r *http.Request, token 
 		return nil, err
 	}
 	ip := utils.GetIPAddress(r, a.Config().ServiceSettings.TrustedProxyIPHeader)
-	if a.Srv().emergencyAttempts.blocked(ip) {
+	if !a.Srv().emergencyAttempts.claim(ip) {
 		return nil, emergencyTooManyAttempts(where)
 	}
+	failed := false
+	defer func() {
+		if !failed {
+			a.Srv().emergencyAttempts.giveBack(ip)
+		}
+	}()
 	confirmToken, err := newSignInToken(model.EmergencySetupTokenBytes)
 	if err != nil {
 		return nil, model.NewAppError(where, "app.emergency_access.redeem.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -253,7 +259,7 @@ func (a *App) RedeemEmergencySetupLink(rctx request.CTX, r *http.Request, token 
 	link, err := a.Srv().Store().EmergencySetupLink().Redeem(model.PendingSignInDigest(token), now, model.PendingSignInDigest(confirmToken), confirmExpiresAt)
 	if err != nil {
 		if isStoreErr[*store.ErrNotFound](err) || token == "" {
-			a.Srv().emergencyAttempts.fail(ip)
+			failed = true
 			return nil, emergencySetupLinkInvalid(where)
 		}
 		return nil, model.NewAppError(where, "app.emergency_access.redeem.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -287,14 +293,20 @@ func (a *App) ConfirmEmergencySetup(rctx request.CTX, r *http.Request, confirmTo
 		return err
 	}
 	ip := utils.GetIPAddress(r, a.Config().ServiceSettings.TrustedProxyIPHeader)
-	if a.Srv().emergencyAttempts.blocked(ip) {
+	if !a.Srv().emergencyAttempts.claim(ip) {
 		return emergencyTooManyAttempts(where)
 	}
+	failed := false
+	defer func() {
+		if !failed {
+			a.Srv().emergencyAttempts.giveBack(ip)
+		}
+	}()
 	digest := model.PendingSignInDigest(confirmToken)
 	link, err := a.Srv().Store().EmergencySetupLink().GetByConfirmDigest(digest, model.GetMillis())
 	if err != nil {
 		if isStoreErr[*store.ErrNotFound](err) {
-			a.Srv().emergencyAttempts.fail(ip)
+			failed = true
 			return emergencySetupLinkInvalid(where)
 		}
 		return model.NewAppError(where, "app.emergency_access.redeem.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -305,7 +317,7 @@ func (a *App) ConfirmEmergencySetup(rctx request.CTX, r *http.Request, confirmTo
 	}
 	if err := a.ch.srv.userService.ActivateMfa(user, code); err != nil {
 		if errors.Is(err, mfa.InvalidToken) {
-			a.Srv().emergencyAttempts.fail(ip)
+			failed = true
 			return model.NewAppError(where, "mfa.activate.bad_token.app_error", nil, "", http.StatusUnauthorized)
 		}
 		return model.NewAppError(where, "mfa.activate.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -330,83 +342,89 @@ func (a *App) recordEmergencySetupEvent(rctx request.CTX, r *http.Request, event
 	})
 }
 
-func emergencySignInRefused(where string) error {
-	return model.NewAppError(where, "api.user.login.emergency.invalid_credentials.app_error", nil, "", http.StatusUnauthorized)
-}
+const emergencyInvalidCredentials = "api.user.login.emergency.invalid_credentials.app_error"
 
 // AuthenticateEmergencySignIn checks a sign-in at the emergency access link:
 // the password of an account the enforced Emergency access policy names and
 // a code from its authenticator app, always. It does not read the email and
 // username sign-in settings, the MFA settings or the failed attempts of the
-// account: failures are limited by network address instead. Until the
-// password is verified every refusal is the same.
+// account: failures are limited by network address instead. Every refusal is
+// the same and costs a password check, so it reveals neither which accounts
+// exist nor whether a password is right; the Sign-in Log has the reason. A
+// refusal still returns the account, if found, for the audit record.
 func (a *App) AuthenticateEmergencySignIn(rctx request.CTX, r *http.Request, loginID, password, code string) (*model.User, *model.SignInRecord, error) {
 	const where = "AuthenticateEmergencySignIn"
 	if err := a.checkAuthPoliciesEnabled(where); err != nil {
 		return nil, nil, err
 	}
 	ip := utils.GetIPAddress(r, a.Config().ServiceSettings.TrustedProxyIPHeader)
-	if a.Srv().emergencyAttempts.blocked(ip) {
+	if !a.Srv().emergencyAttempts.claim(ip) {
 		return nil, nil, emergencyTooManyAttempts(where)
+	}
+	failed := false
+	defer func() {
+		if !failed {
+			a.Srv().emergencyAttempts.giveBack(ip)
+		}
+	}()
+
+	policies, err := a.Srv().authenticationPolicies()
+	if err != nil {
+		return nil, nil, signInUndecided(err)
 	}
 
 	var user *model.User
-	refuse := func(err error) (*model.User, *model.SignInRecord, error) {
-		a.Srv().emergencyAttempts.fail(ip)
+	refuse := func(reason string) (*model.User, *model.SignInRecord, error) {
+		failed = true
 		userID := model.SignInEventUnknownAccount
 		if user != nil {
 			userID = user.Id
 		}
 		a.RecordSignInEvent(rctx, r, utils.IsMobileRequest(r), model.SignInEvent{
 			Result:         model.SignInResultRefused,
-			Reason:         model.AsAppError(err).Id,
+			Reason:         reason,
 			UserId:         userID,
 			ProviderId:     model.SignInProviderEmail,
 			CredentialType: model.SignInCredentialPassword,
 		})
-		return nil, nil, err
+		return user, nil, model.NewAppError(where, emergencyInvalidCredentials, nil, "", http.StatusUnauthorized)
 	}
 
 	if loginID == "" || password == "" {
-		return refuse(emergencySignInRefused(where))
+		return refuse(emergencyInvalidCredentials)
 	}
-	found, err := a.emergencySignInAccount(loginID)
+	user, err = a.emergencySignInAccount(loginID)
 	if err != nil {
 		if !isStoreErr[*store.ErrNotFound](err) {
 			return nil, nil, model.NewAppError(where, "app.emergency_access.get_accounts.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
-		return refuse(emergencySignInRefused(where))
+		user = nil
+		checkDecoyPassword(rctx.Logger(), password)
+		return refuse(emergencyInvalidCredentials)
 	}
-	user = found
+	if len(policies) == 0 || !isEmergencyAccount(policies[0], user.Id) || !hasOwnPassword(user) {
+		checkDecoyPassword(rctx.Logger(), password)
+		return refuse("api.user.login.emergency.not_allowed.app_error")
+	}
 	if err = a.checkUserPassword(user, password); err != nil {
 		if model.AsAppError(err).StatusCode == http.StatusInternalServerError {
 			return nil, nil, err
 		}
-		return refuse(emergencySignInRefused(where))
-	}
-	if !hasOwnPassword(user) {
-		return refuse(emergencySignInRefused(where))
-	}
-
-	policies, err := a.Srv().authenticationPolicies()
-	if err != nil {
-		return refuse(signInUndecided(err))
-	}
-	if len(policies) == 0 || !isEmergencyAccount(policies[0], user.Id) {
-		return refuse(model.NewAppError(where, "api.user.login.emergency.not_allowed.app_error", nil, "", http.StatusForbidden))
+		return refuse(emergencyInvalidCredentials)
 	}
 	if user.DeleteAt != 0 {
-		return refuse(model.NewAppError(where, "api.user.login.inactive.app_error", nil, "", http.StatusUnauthorized))
+		return refuse("api.user.login.inactive.app_error")
 	}
 	if !user.MfaActive {
-		return refuse(model.NewAppError(where, "api.user.login.mfa_method_missing.app_error", nil, "", http.StatusForbidden))
+		return refuse("api.user.login.mfa_method_missing.app_error")
 	}
 	ok, err := mfa.New(a.Srv().Store().User()).ValidateToken(user, code)
 	if err != nil {
-		return refuse(model.NewAppError(where, "mfa.validate_token.authenticate.app_error", nil, "", http.StatusBadRequest).Wrap(err))
+		rctx.Logger().Warn("Could not check the authenticator app code of an emergency sign-in", mlog.String("user_id", user.Id), mlog.Err(err))
+		return refuse("mfa.validate_token.authenticate.app_error")
 	}
 	if !ok {
-		return refuse(model.NewAppError(where, "api.user.check_user_mfa.bad_code.app_error", nil, "", http.StatusUnauthorized))
+		return refuse("api.user.check_user_mfa.bad_code.app_error")
 	}
 	return user, PasswordSignInRecord(user, true), nil
 }

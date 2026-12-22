@@ -165,7 +165,7 @@ func TestEmergencyAccessAPI(t *testing.T) {
 		}
 	})
 
-	t.Run("signs in for one hour, telling refusals apart only after the password", func(t *testing.T) {
+	t.Run("signs in for one hour, and refuses everything else the same way", func(t *testing.T) {
 		user, secret := setUpEmergencyAccount(t, th)
 		client := th.CreateClient()
 
@@ -176,8 +176,8 @@ func TestEmergencyAccessAPI(t *testing.T) {
 
 		_, resp, err = client.LoginEmergency(ctx, &model.EmergencySignIn{LoginId: th.BasicUser.Username, Password: th.BasicUser.Password, Token: "000000"})
 		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-		CheckErrorID(t, err, "api.user.login.emergency.not_allowed.app_error")
+		CheckUnauthorizedStatus(t, resp)
+		CheckErrorID(t, err, "api.user.login.emergency.invalid_credentials.app_error")
 
 		signedIn, _, err := client.LoginEmergency(ctx, &model.EmergencySignIn{LoginId: user.Username, Password: user.Password, Token: emergencyCode(secret, 1)})
 		require.NoError(t, err)

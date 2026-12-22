@@ -4,6 +4,7 @@
 package app
 
 import (
+	"net/netip"
 	"sync"
 	"time"
 
@@ -38,42 +39,60 @@ func (l *emergencyAttempts) millis() int64 {
 	return model.GetMillis()
 }
 
+// emergencyAddress is the address failures are counted under. An IPv6 address
+// counts as its /64, the smallest network a single customer is given.
 func emergencyAddress(ip string) string {
-	if ip == "" {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
 		return emergencyUnknownAddress
 	}
-	return ip
-}
-
-// blocked reports whether the address used up its failures in this window.
-// While the table is full of other addresses, an address it does not hold is
-// blocked too, rather than let through uncounted.
-func (l *emergencyAttempts) blocked(ip string) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	now := l.millis()
-	f, ok := l.failures[emergencyAddress(ip)]
-	if !ok {
-		return l.fullLocked(now)
+	addr = addr.Unmap().WithZone("")
+	if addr.Is6() {
+		return netip.PrefixFrom(addr, 64).Masked().String()
 	}
-	return now-f.since < emergencyFailureWindow.Milliseconds() && f.count >= emergencyMaxFailures
+	return addr.String()
 }
 
-func (l *emergencyAttempts) fail(ip string) {
+// claim takes one of the address's attempts in this window before anything is
+// checked, so that attempts made together cannot pass the limit. It reports
+// false when none is left. While the table is full of other addresses, an
+// address it does not hold is refused too, rather than let through uncounted.
+func (l *emergencyAttempts) claim(ip string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.millis()
 	addr := emergencyAddress(ip)
 	f, ok := l.failures[addr]
 	if !ok && l.fullLocked(now) {
-		return
+		return false
 	}
 	if !ok || now-f.since >= emergencyFailureWindow.Milliseconds() {
 		f = emergencyFailures{since: now}
 	}
+	if f.count >= emergencyMaxFailures {
+		return false
+	}
 	f.count++
 	if l.failures == nil {
 		l.failures = map[string]emergencyFailures{}
+	}
+	l.failures[addr] = f
+	return true
+}
+
+// giveBack returns a claimed attempt that did not fail.
+func (l *emergencyAttempts) giveBack(ip string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	addr := emergencyAddress(ip)
+	f, ok := l.failures[addr]
+	if !ok {
+		return
+	}
+	f.count--
+	if f.count <= 0 {
+		delete(l.failures, addr)
+		return
 	}
 	l.failures[addr] = f
 }
