@@ -186,7 +186,6 @@ func (s SearchFileInfoStore) PermanentDeleteByUser(rctx request.CTX, userId stri
 }
 
 func (s SearchFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchParams, userId, teamId string, page, perPage int) (*model.FileInfoList, error) {
-	engineFailed := false
 	for _, engine := range s.rootStore.searchEngine.GetActiveEngines() {
 		if engine.IsSearchEnabled() {
 			userChannels, nErr := s.rootStore.searchChannelsForUser(paramsList, userId, teamId)
@@ -196,7 +195,6 @@ func (s SearchFileInfoStore) Search(rctx request.CTX, paramsList []*model.Search
 			fileIds, pageInfo, appErr := engine.SearchFiles(userChannels, paramsList, page, perPage)
 			if appErr != nil {
 				rctx.Logger().Error("Encountered error on Search.", mlog.String("search_engine", engine.GetName()), mlog.Err(appErr))
-				engineFailed = true
 				continue
 			}
 
@@ -216,14 +214,6 @@ func (s SearchFileInfoStore) Search(rctx request.CTX, paramsList []*model.Search
 			}
 			return filesList, nil
 		}
-	}
-
-	// As for posts, a database fallback serves only the first page: its pages don't
-	// line up with the engine's.
-	if engineFailed && page > 0 {
-		filesList := model.NewFileInfoList()
-		filesList.HasNext = model.NewPointer(false)
-		return filesList, nil
 	}
 
 	if *s.rootStore.getConfig().SqlSettings.DisableDatabaseSearch {

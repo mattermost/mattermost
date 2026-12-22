@@ -183,25 +183,15 @@ func (s SearchPostStore) searchPostsForUserByEngine(engine searchengine.SearchEn
 }
 
 func (s SearchPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*model.SearchParams, userId, teamId string, page, perPage int) (*model.PostSearchResults, error) {
-	engineFailed := false
 	for _, engine := range s.rootStore.searchEngine.GetActiveEngines() {
 		if engine.IsSearchEnabled() {
 			results, err := s.searchPostsForUserByEngine(engine, paramsList, userId, teamId, page, perPage)
 			if err != nil {
 				rctx.Logger().Warn("Encountered error on SearchPostsInTeamForUser.", mlog.String("search_engine", engine.GetName()), mlog.Err(err))
-				engineFailed = true
 				continue
 			}
 			return results, err
 		}
-	}
-
-	// Database pages, ordered by CreateAt, don't line up with the engine's relevance
-	// pages the client already has, so a fallback serves only the first page.
-	if engineFailed && page > 0 {
-		postList := model.NewPostList()
-		postList.HasNext = model.NewPointer(false)
-		return model.MakePostSearchResults(postList, nil), nil
 	}
 
 	if *s.rootStore.getConfig().SqlSettings.DisableDatabaseSearch {
