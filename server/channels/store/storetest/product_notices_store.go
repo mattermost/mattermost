@@ -4,7 +4,7 @@
 package storetest
 
 import (
-	"math/rand"
+	"math/rand/v2"
 	"sync"
 	"testing"
 
@@ -103,11 +103,9 @@ func testConcurrentViewSameUser(t *testing.T, rctx request.CTX, ss store.Store) 
 		copy(shuffled, notices)
 		rand.Shuffle(len(shuffled), func(a, b int) { shuffled[a], shuffled[b] = shuffled[b], shuffled[a] })
 
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			errs[i] = ss.ProductNotices().View(userId, shuffled)
-		}()
+		})
 	}
 	wg.Wait()
 
