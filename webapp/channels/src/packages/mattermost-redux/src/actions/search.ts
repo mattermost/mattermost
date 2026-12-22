@@ -192,8 +192,6 @@ export function searchFilesWithParams(teamId: string, params: SearchParameter): 
         dispatch({
             type: SearchTypes.SEARCH_FILES_REQUEST,
             isGettingMore,
-            teamId,
-            params,
         });
 
         // Reset truncation info for new searches (not pagination)
@@ -214,6 +212,7 @@ export function searchFilesWithParams(teamId: string, params: SearchParameter): 
             await dispatch(getMissingChannelsFromFiles(files.file_infos));
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
+            dispatch({type: SearchTypes.SEARCH_FILES_FAILURE});
             dispatch(logError(error));
             return {error};
         }
@@ -246,8 +245,12 @@ export function searchFilesWithParams(teamId: string, params: SearchParameter): 
 
 export function getMoreFilesForSearch(teamId: string): ActionFuncAsync {
     return async (dispatch, getState) => {
-        const {filesParams, isFilesEnd} = getState().entities.search.current[teamId || 'ALL_TEAMS'];
-        if (!isFilesEnd && filesParams) {
+        const {isSearchingFiles, current} = getState().entities.search;
+        const {filesParams, isFilesEnd} = current[teamId || 'ALL_TEAMS'] || {};
+
+        // Wait for a file search in progress, so that a page is never asked for twice or
+        // asked for from the previous search before the first page of a new one arrives.
+        if (!isFilesEnd && filesParams && !isSearchingFiles) {
             const newParams = Object.assign({}, filesParams);
             newParams.page += 1;
             return dispatch(searchFilesWithParams(teamId, newParams));

@@ -88,6 +88,8 @@ function makeMapStateToProps() {
             isSearchTruncated: Boolean(currentSearch.truncated),
             isSearchFilesTruncated: Boolean(currentSearch.filesTruncated),
             searchPage: currentSearch.params?.page,
+            searchFilesPage: currentSearch.filesParams?.page as number | undefined,
+            isSearchingFiles: state.entities.search.isSearchingFiles,
             currentTeamName,
         };
     };

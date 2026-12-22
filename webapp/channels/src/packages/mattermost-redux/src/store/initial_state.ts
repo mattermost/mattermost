@@ -178,6 +178,7 @@ const state: GlobalState = {
             pinned: {},
             isSearchingTerm: false,
             isSearchGettingMore: false,
+            isSearchingFiles: false,
             isLimitedResults: -1,
         },
         typing: {},

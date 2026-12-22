@@ -430,7 +430,7 @@ describe('Actions.Posts', () => {
             {searchType: '', type: 'UPDATE_RHS_SEARCH_RESULTS_TYPE'},
             {isGettingMore: false, type: 'SEARCH_POSTS_REQUEST'},
             {data: {firstInaccessiblePostTime: 0, searchType: 'posts'}, type: 'RECEIVED_SEARCH_TRUNCATION_INFO'},
-            {isGettingMore: false, type: 'SEARCH_FILES_REQUEST', teamId: 'team-a', params: expect.objectContaining({terms: '', page: 0})},
+            {isGettingMore: false, type: 'SEARCH_FILES_REQUEST'},
             {data: {firstInaccessiblePostTime: 0, searchType: 'files'}, type: 'RECEIVED_SEARCH_TRUNCATION_INFO'},
         ]);
     });

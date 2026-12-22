@@ -118,13 +118,22 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
         if (props.searchPage === 0 && !props.isChannelFiles && !props.isSearchingTerm && typeof props.searchHasNext === 'undefined') {
             setTimeout(() => {
                 props.getMorePostsForSearch();
-                props.getMoreFilesForSearch();
             }, 100);
         }
     }, [props.searchPage, props.searchTerms, props.isSearchingTerm]);
 
+    useEffect(() => {
+        // the same for files, once their first page has arrived
+        if (props.searchFilesPage === 0 && !props.isChannelFiles && !props.isSearchingFiles && typeof props.searchFilesHasNext === 'undefined') {
+            setTimeout(() => {
+                props.getMoreFilesForSearch();
+            }, 100);
+        }
+    }, [props.searchFilesPage, props.searchTerms, props.isSearchingFiles]);
+
     const handleScroll = (): void => {
-        if (canLoadMore && !props.isSearchingTerm && !props.isSearchGettingMore) {
+        const isFetching = isFilesView ? props.isSearchingFiles : props.isSearchingTerm || props.isSearchGettingMore;
+        if (canLoadMore && !isFetching) {
             const scrollHeight = scrollbars.current?.scrollHeight || 0;
             const scrollTop = scrollbars.current?.scrollTop || 0;
             const clientHeight = scrollbars.current?.clientHeight || 0;
@@ -138,13 +147,28 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
         }
     };
 
-    useEffect(() => {
-        // Results too short to fill the panel can't be scrolled, so when the server says more exist, ask for
-        // them now. Skipped until the panel has been laid out.
+    // Results too short to fill the panel can't be scrolled, so when the server says more exist, ask for
+    // them now. Checked after every page, even one that added no rows, and whenever the panel is resized.
+    const loadMoreIfShort = useRef<() => void>(undefined);
+    loadMoreIfShort.current = () => {
         if (hasNextReported && scrollbars.current?.clientHeight) {
             handleScroll();
         }
-    }, [props.results.length, props.fileResults.length, searchType, hasNextReported]);
+    };
+
+    useEffect(() => {
+        loadMoreIfShort.current?.();
+    }, [props.searchPage, props.searchFilesPage, props.isSearchAtEnd, props.isSearchFilesAtEnd, searchType, hasNextReported]);
+
+    useEffect(() => {
+        const el = scrollbars.current;
+        if (!el) {
+            return undefined;
+        }
+        const observer = new ResizeObserver(() => loadMoreIfShort.current?.());
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
 
     const setSearchTeam = (teamId: string): void => {
         props.updateSearchTeam(teamId);
@@ -290,8 +314,8 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
     const formattedTitle = intl.formatMessage(titleDescriptor);
 
     // An older server only reveals that more results exist once a later page has been fetched.
-    const formatCounter = (count: number, atEnd: boolean, hasNext: boolean | undefined): string => {
-        if (atEnd || (typeof hasNext === 'undefined' && props.searchPage === 0)) {
+    const formatCounter = (count: number, atEnd: boolean, hasNext: boolean | undefined, page: number | undefined): string => {
+        if (atEnd || (typeof hasNext === 'undefined' && !page)) {
             return `${count}`;
         }
         return `${count}+`;
@@ -466,8 +490,8 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
                     selected={searchType}
                     selectedFilter={searchFilterType}
                     isFilesTabEnabled={canSearchFiles(config)}
-                    messagesCounter={formatCounter(messagesCount, isSearchAtEnd, props.searchHasNext)}
-                    filesCounter={formatCounter(fileResults.length, isSearchFilesAtEnd, props.searchFilesHasNext)}
+                    messagesCounter={formatCounter(messagesCount, isSearchAtEnd, props.searchHasNext, props.searchPage)}
+                    filesCounter={formatCounter(fileResults.length, isSearchFilesAtEnd, props.searchFilesHasNext, props.searchFilesPage)}
                     onChange={setSearchType}
                     onFilter={setSearchFilterType}
                     onTeamChange={setSearchTeam}

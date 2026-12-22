@@ -202,4 +202,49 @@ describe('Actions.Search', () => {
         expect(current.filesTruncated).toBe(false);
         expect(getState().entities.search.fileResults).toEqual([files[0].id, files[1].id]);
     });
+
+    it('should not ask for more files while a file search is in progress', async () => {
+        const teamId = TestHelper.basicTeam!.id;
+        const filesParams = {terms: 'word', is_or_search: false, include_deleted_channels: false, page: 0, per_page: 1};
+        store = configureStore({
+            entities: {
+                search: {
+                    isSearchingFiles: true,
+                    current: {[teamId]: {filesParams, isFilesEnd: false}},
+                },
+            },
+        });
+        const searchFiles = jest.spyOn(Client4, 'searchFilesWithParams');
+
+        await store.dispatch(Actions.getMoreFilesForSearch(teamId));
+
+        expect(searchFiles).not.toHaveBeenCalled();
+        searchFiles.mockRestore();
+    });
+
+    it('should keep the previous file search when a new one fails', async () => {
+        const {dispatch, getState} = store;
+        const teamId = TestHelper.basicTeam!.id;
+
+        const files = TestHelper.fakeFiles(1);
+        (files[0] as any).channel_id = TestHelper.basicChannel!.id;
+        const filesParams = {terms: 'first', is_or_search: false, include_deleted_channels: false, page: 0, per_page: 1};
+
+        nock(Client4.getTeamsRoute()).
+            post(`/${teamId}/files/search`).
+            reply(200, {order: [files[0].id], file_infos: {[files[0].id]: files[0]}, has_next: true});
+        nock(Client4.getChannelsRoute()).
+            get(`/${TestHelper.basicChannel!.id}/members/me`).
+            reply(201, {user_id: TestHelper.basicUser!.id, channel_id: TestHelper.basicChannel!.id});
+        await dispatch(Actions.searchFilesWithParams(teamId, filesParams));
+
+        nock(Client4.getTeamsRoute()).
+            post(`/${teamId}/files/search`).
+            reply(500, {message: 'failed'});
+        await dispatch(Actions.searchFilesWithParams(teamId, {...filesParams, terms: 'second'}));
+
+        const search = getState().entities.search;
+        expect(search.isSearchingFiles).toBe(false);
+        expect(search.current[teamId].filesParams).toEqual(filesParams);
+    });
 });

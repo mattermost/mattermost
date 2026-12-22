@@ -95,6 +95,8 @@ describe('components/SearchResults', () => {
         fileResults: [],
         matches: {},
         searchPage: 0,
+        searchFilesPage: 0,
+        isSearchingFiles: false,
         searchTerms: 'hello',
         searchSelectedType: 'messages',
         isSearchingTerm: false,
@@ -277,6 +279,20 @@ describe('components/SearchResults', () => {
             expect(counter?.textContent).toBe('1+');
         });
 
+        test('should append "+" to the files counter once a later page of files has been fetched', () => {
+            const fileSearchEnabled = merge({}, baseState, {entities: {general: {config: {EnableFileAttachments: 'true', EnableFileSearch: 'true'}}}});
+            const {container} = renderSearchResults({
+                fileResults: [{...TestHelper.getFileInfoMock({id: 'file1'}), channel_id: channel.id}],
+                searchType: 'files',
+                isSearchFilesAtEnd: false,
+                searchPage: 0,
+                searchFilesPage: 1,
+            }, fileSearchEnabled);
+
+            const counter = container.querySelector('.files-tab .counter');
+            expect(counter?.textContent).toBe('1+');
+        });
+
         test('should append "+" on the first page when the server reports another page', () => {
             const post = TestHelper.getPostMock({id: 'post1', message: 'unique message'});
 
@@ -345,6 +361,56 @@ describe('components/SearchResults', () => {
 
             expect(baseProps.getMoreFilesForSearch).toHaveBeenCalledTimes(1);
             expect(baseProps.getMorePostsForSearch).not.toHaveBeenCalled();
+        });
+
+        test('should not ask for more files while a file page is being fetched', () => {
+            const {container} = renderSearchResults({
+                isChannelFiles: true,
+                searchType: 'files',
+                fileResults,
+                searchFilesHasNext: true,
+                isSearchFilesAtEnd: false,
+                isSearchingFiles: true,
+            });
+
+            fireEvent.scroll(container.querySelector('.simplebar-content-wrapper')!);
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+
+            expect(baseProps.getMoreFilesForSearch).not.toHaveBeenCalled();
+        });
+
+        test('should keep asking for more while the panel is not filled, even after a page adds no rows', () => {
+            // jsdom does no layout, so give the panel a height that its content does not fill.
+            const clientHeight = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500);
+            const props = {
+                isChannelFiles: true,
+                searchType: 'files' as const,
+                fileResults,
+                searchFilesHasNext: true,
+                isSearchFilesAtEnd: false,
+            };
+
+            const {rerender} = renderSearchResults(props);
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+            expect(baseProps.getMoreFilesForSearch).toHaveBeenCalledTimes(1);
+
+            rerender(
+                <SearchResults
+                    {...baseProps}
+                    {...props}
+                    searchFilesPage={1}
+                />,
+            );
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+            expect(baseProps.getMoreFilesForSearch).toHaveBeenCalledTimes(2);
+
+            clientHeight.mockRestore();
         });
 
         test('should not load more channel files when the server does not report has_next', () => {

@@ -364,16 +364,15 @@ describe('reducers.entities.search', () => {
             });
         });
 
-        it('should record the parameters of a new file search when it starts', () => {
+        it('should keep the file search parameters until a new file search succeeds', () => {
             let state = reducer(undefined, {
                 type: SearchTypes.RECEIVED_SEARCH_TERM,
-                data: {teamId: 'team1', filesParams: {...filesParams, page: 3}, isFilesEnd: false},
+                data: {teamId: 'team1', filesParams, isFilesEnd: false},
             });
-            state = reducer(state, {type: SearchTypes.SEARCH_FILES_REQUEST, isGettingMore: false, teamId: 'team1', params: filesParams});
-            expect(state.current.team1.filesParams).toEqual(filesParams);
+            state = reducer(state, {type: SearchTypes.SEARCH_FILES_REQUEST, isGettingMore: false});
+            state = reducer(state, {type: SearchTypes.SEARCH_FILES_FAILURE});
 
-            const next = reducer(state, {type: SearchTypes.SEARCH_FILES_REQUEST, isGettingMore: true, teamId: 'team1', params: {...filesParams, page: 1}});
-            expect(next.current).toBe(state.current);
+            expect(state.current.team1.filesParams).toEqual(filesParams);
         });
 
         it('should keep the file search when other search terms arrive without one', () => {
@@ -390,6 +389,20 @@ describe('reducers.entities.search', () => {
             expect(state.current.team1.filesParams).toEqual(filesParams);
             expect(state.current.team1.isFilesEnd).toBe(false);
             expect(state.current.team1.filesHasNext).toBe(true);
+        });
+    });
+
+    describe('isSearchingFiles', () => {
+        it('should be true while any page of a file search is being fetched', () => {
+            let state = reducer(undefined, {type: SearchTypes.SEARCH_FILES_REQUEST, isGettingMore: true});
+            expect(state.isSearchingFiles).toBe(true);
+
+            state = reducer(state, {type: SearchTypes.SEARCH_FILES_SUCCESS});
+            expect(state.isSearchingFiles).toBe(false);
+
+            state = reducer(state, {type: SearchTypes.SEARCH_FILES_REQUEST, isGettingMore: false});
+            state = reducer(state, {type: SearchTypes.SEARCH_FILES_FAILURE});
+            expect(state.isSearchingFiles).toBe(false);
         });
     });
 
