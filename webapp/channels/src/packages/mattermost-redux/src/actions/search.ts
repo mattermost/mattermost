@@ -20,6 +20,15 @@ import {getMentionsAndStatusesForPosts, receivedPosts} from './posts';
 
 export const WEBAPP_SEARCH_PER_PAGE = 20;
 
+// Servers that report has_next say whether another page exists. Older servers don't, so an empty page is
+// taken as the end.
+function isEndOfResults(hasNext: boolean | undefined, pageLength: number) {
+    if (typeof hasNext === 'boolean') {
+        return !hasNext;
+    }
+    return pageLength === 0;
+}
+
 export function getMissingChannelsFromPosts(posts: PostList['posts']): ThunkActionFunc<unknown> {
     return async (dispatch, getState) => {
         const {
@@ -126,7 +135,9 @@ export function searchPostsWithParams(teamId: string, params: SearchParameter): 
                 data: {
                     teamId,
                     params,
-                    isEnd: posts.order.length === 0,
+                    isEnd: isEndOfResults(posts.has_next, posts.order.length),
+                    hasNext: posts.has_next,
+                    truncated: Boolean(posts.truncated),
                 },
             },
             {
@@ -181,6 +192,8 @@ export function searchFilesWithParams(teamId: string, params: SearchParameter): 
         dispatch({
             type: SearchTypes.SEARCH_FILES_REQUEST,
             isGettingMore,
+            teamId,
+            params,
         });
 
         // Reset truncation info for new searches (not pagination)
@@ -216,8 +229,10 @@ export function searchFilesWithParams(teamId: string, params: SearchParameter): 
                 type: SearchTypes.RECEIVED_SEARCH_TERM,
                 data: {
                     teamId,
-                    params,
-                    isFilesEnd: files.order.length === 0,
+                    filesParams: params,
+                    isFilesEnd: isEndOfResults(files.has_next, files.order.length),
+                    filesHasNext: files.has_next,
+                    filesTruncated: Boolean(files.truncated),
                 },
             },
             {
@@ -231,9 +246,9 @@ export function searchFilesWithParams(teamId: string, params: SearchParameter): 
 
 export function getMoreFilesForSearch(teamId: string): ActionFuncAsync {
     return async (dispatch, getState) => {
-        const {params, isFilesEnd} = getState().entities.search.current[teamId || 'ALL_TEAMS'];
-        if (!isFilesEnd) {
-            const newParams = Object.assign({}, params);
+        const {filesParams, isFilesEnd} = getState().entities.search.current[teamId || 'ALL_TEAMS'];
+        if (!isFilesEnd && filesParams) {
+            const newParams = Object.assign({}, filesParams);
             newParams.page += 1;
             return dispatch(searchFilesWithParams(teamId, newParams));
         }

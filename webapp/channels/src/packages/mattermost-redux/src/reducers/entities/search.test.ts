@@ -338,6 +338,61 @@ describe('reducers.entities.search', () => {
         });
     });
 
+    describe('current', () => {
+        const postParams = {terms: 'hello', page: 0, per_page: 20};
+        const filesParams = {terms: 'hello ext:pdf', page: 0, per_page: 20};
+
+        it('should keep the message and file search parameters apart', () => {
+            let state = reducer(undefined, {
+                type: SearchTypes.RECEIVED_SEARCH_TERM,
+                data: {teamId: 'team1', params: postParams, isEnd: false, hasNext: true, truncated: false},
+            });
+            state = reducer(state, {
+                type: SearchTypes.RECEIVED_SEARCH_TERM,
+                data: {teamId: 'team1', filesParams, isFilesEnd: true, filesHasNext: false, filesTruncated: true},
+            });
+
+            expect(state.current.team1).toEqual({
+                params: postParams,
+                filesParams,
+                isEnd: false,
+                isFilesEnd: true,
+                hasNext: true,
+                filesHasNext: false,
+                truncated: false,
+                filesTruncated: true,
+            });
+        });
+
+        it('should record the parameters of a new file search when it starts', () => {
+            let state = reducer(undefined, {
+                type: SearchTypes.RECEIVED_SEARCH_TERM,
+                data: {teamId: 'team1', filesParams: {...filesParams, page: 3}, isFilesEnd: false},
+            });
+            state = reducer(state, {type: SearchTypes.SEARCH_FILES_REQUEST, isGettingMore: false, teamId: 'team1', params: filesParams});
+            expect(state.current.team1.filesParams).toEqual(filesParams);
+
+            const next = reducer(state, {type: SearchTypes.SEARCH_FILES_REQUEST, isGettingMore: true, teamId: 'team1', params: {...filesParams, page: 1}});
+            expect(next.current).toBe(state.current);
+        });
+
+        it('should keep the file search when other search terms arrive without one', () => {
+            let state = reducer(undefined, {
+                type: SearchTypes.RECEIVED_SEARCH_TERM,
+                data: {teamId: 'team1', filesParams, isFilesEnd: false, filesHasNext: true},
+            });
+            state = reducer(state, {
+                type: SearchTypes.RECEIVED_SEARCH_TERM,
+                data: {teamId: 'team1', terms: null, isOrSearch: false},
+            });
+
+            expect(state.current.team1.params).toBeUndefined();
+            expect(state.current.team1.filesParams).toEqual(filesParams);
+            expect(state.current.team1.isFilesEnd).toBe(false);
+            expect(state.current.team1.filesHasNext).toBe(true);
+        });
+    });
+
     describe('pinned', () => {
         it('do not show multiples of the same post', () => {
             const inputState = {

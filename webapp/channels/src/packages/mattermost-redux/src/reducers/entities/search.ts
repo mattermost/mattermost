@@ -205,16 +205,42 @@ function pinned(state: Record<string, string[]> = {}, action: MMReduxAction) {
 
 function current(state: any = {}, action: MMReduxAction) {
     switch (action.type) {
+    case SearchTypes.SEARCH_FILES_REQUEST: {
+        if (action.isGettingMore) {
+            return state;
+        }
+
+        // Record the parameters of a new file search as soon as it starts, so that asking for more files
+        // before its first page arrives pages through this search rather than the previous one.
+        const teamId = action.teamId || 'ALL_TEAMS';
+        return {
+            ...state,
+            [teamId]: {
+                ...state[teamId],
+                filesParams: action.params,
+            },
+        };
+    }
     case SearchTypes.RECEIVED_SEARCH_TERM: {
         const nextState = {...state};
-        const {params, isEnd, isFilesEnd} = action.data;
         const teamId = action.data.teamId || 'ALL_TEAMS';
+        const previous = state[teamId];
+        const keepIfUndefined = (key: string) => (typeof action.data[key] === 'undefined' && previous ? previous[key] : action.data[key]);
+
+        // A file search page carries filesParams and leaves the message search parameters alone. Any other
+        // search term replaces them, even when it has none.
+        const isFileSearch = typeof action.data.filesParams !== 'undefined';
         return {
             ...nextState,
             [teamId]: {
-                params,
-                isEnd: typeof isEnd === 'undefined' && state[teamId] ? state[teamId].isEnd : isEnd,
-                isFilesEnd: typeof isFilesEnd === 'undefined' && state[teamId] ? state[teamId].isFilesEnd : isFilesEnd,
+                params: isFileSearch ? previous?.params : action.data.params,
+                filesParams: keepIfUndefined('filesParams'),
+                isEnd: keepIfUndefined('isEnd'),
+                isFilesEnd: keepIfUndefined('isFilesEnd'),
+                hasNext: keepIfUndefined('hasNext'),
+                filesHasNext: keepIfUndefined('filesHasNext'),
+                truncated: keepIfUndefined('truncated'),
+                filesTruncated: keepIfUndefined('filesTruncated'),
             },
         };
     }

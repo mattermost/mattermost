@@ -83,6 +83,10 @@ function makeMapStateToProps() {
             isSearchGettingMore: getIsSearchGettingMore(state),
             isSearchAtEnd: currentSearch.isEnd,
             isSearchFilesAtEnd: currentSearch.isFilesEnd,
+            searchHasNext: currentSearch.hasNext as boolean | undefined,
+            searchFilesHasNext: currentSearch.filesHasNext as boolean | undefined,
+            isSearchTruncated: Boolean(currentSearch.truncated),
+            isSearchFilesTruncated: Boolean(currentSearch.filesTruncated),
             searchPage: currentSearch.params?.page,
             currentTeamName,
         };

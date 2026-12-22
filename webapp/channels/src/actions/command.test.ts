@@ -165,7 +165,7 @@ describe('executeCommand', () => {
                 {type: 'UPDATE_RHS_SEARCH_RESULTS_TYPE', searchType: ''},
                 {type: 'SEARCH_POSTS_REQUEST', isGettingMore: false},
                 {data: {firstInaccessiblePostTime: 0, searchType: 'posts'}, type: 'RECEIVED_SEARCH_TRUNCATION_INFO'},
-                {type: 'SEARCH_FILES_REQUEST', isGettingMore: false},
+                {type: 'SEARCH_FILES_REQUEST', isGettingMore: false, teamId: expect.any(String), params: expect.objectContaining({page: 0})},
                 {data: {firstInaccessiblePostTime: 0, searchType: 'files'}, type: 'RECEIVED_SEARCH_TRUNCATION_INFO'},
             ]);
         });

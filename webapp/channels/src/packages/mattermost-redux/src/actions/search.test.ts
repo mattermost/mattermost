@@ -120,4 +120,86 @@ describe('Actions.Search', () => {
         expect(fileResults.length).toEqual(1);
         expect(current.isFilesEnd).toBeTruthy();
     });
+
+    it('should use has_next and truncated from the server', async () => {
+        const {dispatch, getState} = store;
+
+        const post = {...TestHelper.fakePostWithId(TestHelper.basicChannel!.id)};
+        const params = {terms: 'word', is_or_search: false, include_deleted_channels: false, page: 0, per_page: 1};
+
+        nock(Client4.getTeamsRoute()).
+            post(`/${TestHelper.basicTeam!.id}/posts/search`).
+            reply(200, {order: [post.id], posts: {[post.id]: post}, has_next: false, truncated: true});
+        nock(Client4.getChannelsRoute()).
+            get(`/${TestHelper.basicChannel!.id}/members/me`).
+            times(2).
+            reply(201, {user_id: TestHelper.basicUser!.id, channel_id: TestHelper.basicChannel!.id});
+
+        await dispatch(Actions.searchPostsWithParams(TestHelper.basicTeam!.id, params));
+
+        let current = getState().entities.search.current[TestHelper.basicTeam!.id];
+        expect(current.isEnd).toBe(true);
+        expect(current.hasNext).toBe(false);
+        expect(current.truncated).toBe(true);
+
+        // A full page doesn't end the search while the server says another page exists.
+        nock(Client4.getTeamsRoute()).
+            post(`/${TestHelper.basicTeam!.id}/posts/search`).
+            reply(200, {order: [post.id], posts: {[post.id]: post}, has_next: true});
+
+        await dispatch(Actions.searchPostsWithParams(TestHelper.basicTeam!.id, params));
+
+        current = getState().entities.search.current[TestHelper.basicTeam!.id];
+        expect(current.isEnd).toBe(false);
+        expect(current.truncated).toBe(false);
+    });
+
+    it('should page file search results with the file search parameters', async () => {
+        const {dispatch, getState} = store;
+
+        const files = TestHelper.fakeFiles(2);
+        (files[0] as any).channel_id = TestHelper.basicChannel!.id;
+        (files[1] as any).channel_id = TestHelper.basicChannel!.id;
+
+        const teamId = TestHelper.basicTeam!.id;
+        const postParams = {terms: 'channel:abc', is_or_search: false, include_deleted_channels: true, page: 0, per_page: 1};
+        const filesParams = {...postParams, terms: 'channel:abc ext:pdf'};
+
+        nock(Client4.getTeamsRoute()).
+            post(`/${teamId}/files/search`).
+            reply(200, {order: [files[0].id], file_infos: {[files[0].id]: files[0]}, has_next: true, truncated: true});
+        nock(Client4.getChannelsRoute()).
+            get(`/${TestHelper.basicChannel!.id}/members/me`).
+            times(3).
+            reply(201, {user_id: TestHelper.basicUser!.id, channel_id: TestHelper.basicChannel!.id});
+
+        await dispatch(Actions.searchFilesWithParams(teamId, filesParams));
+
+        nock(Client4.getTeamsRoute()).
+            post(`/${teamId}/posts/search`).
+            reply(200, {order: [], posts: {}, has_next: false});
+
+        await dispatch(Actions.searchPostsWithParams(teamId, postParams));
+
+        let current = getState().entities.search.current[teamId];
+        expect(current.isFilesEnd).toBe(false);
+        expect(current.filesTruncated).toBe(true);
+        expect(current.params).toEqual(postParams);
+
+        let requestBody: any;
+        nock(Client4.getTeamsRoute()).
+            post(`/${teamId}/files/search`, (body) => {
+                requestBody = body;
+                return true;
+            }).
+            reply(200, {order: [files[1].id], file_infos: {[files[1].id]: files[1]}, has_next: false});
+
+        await dispatch(Actions.getMoreFilesForSearch(teamId));
+
+        expect(requestBody).toMatchObject({terms: 'channel:abc ext:pdf', page: 1});
+        current = getState().entities.search.current[teamId];
+        expect(current.isFilesEnd).toBe(true);
+        expect(current.filesTruncated).toBe(false);
+        expect(getState().entities.search.fileResults).toEqual([files[0].id, files[1].id]);
+    });
 });
