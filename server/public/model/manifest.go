@@ -8,10 +8,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/Masterminds/semver/v3"
 	"github.com/goccy/go-yaml"
@@ -257,6 +260,10 @@ type ManifestPermissions struct {
 	// plugin does not answer: "fail_closed" (the default) blocks the login or the save, "fail_open"
 	// lets it through.
 	HookFailPolicies map[string]string `json:"hook_fail_policies,omitempty" yaml:"hook_fail_policies,omitempty"`
+
+	// Justifications explains why the plugin needs each permission. System admins read it before approving.
+	// Keys are an API scope, "database_access", "fail_closed" or "hook:<HookName>".
+	Justifications map[string]string `json:"justifications,omitempty" yaml:"justifications,omitempty"`
 }
 
 const (
@@ -280,6 +287,36 @@ func ValidateHookFailPolicies(policies map[string]string, hooks []string) error 
 		}
 		if !slices.Contains(hooks, hook) {
 			return fmt.Errorf("hook_fail_policies: %s is not in hooks", hook)
+		}
+	}
+	return nil
+}
+
+const (
+	PluginJustificationMinRunes = 10
+	PluginJustificationMaxRunes = 300
+)
+
+// ValidateJustifications checks the format of each justification. It does not know which
+// permissions need one, because that depends on the server's risk registry.
+func (p *ManifestPermissions) ValidateJustifications() error {
+	if p == nil {
+		return nil
+	}
+	for _, key := range slices.Sorted(maps.Keys(p.Justifications)) {
+		text := strings.TrimSpace(p.Justifications[key])
+		if !utf8.ValidString(text) {
+			return fmt.Errorf("justification for %q is not valid UTF-8", key)
+		}
+		if n := utf8.RuneCountInString(text); n < PluginJustificationMinRunes || n > PluginJustificationMaxRunes {
+			return fmt.Errorf("justification for %q must have %d to %d characters", key, PluginJustificationMinRunes, PluginJustificationMaxRunes)
+		}
+		// Control and format characters (line breaks, zero-width, text direction) can make
+		// the text an admin reads differ from the text that is stored.
+		if i := strings.IndexFunc(text, func(r rune) bool {
+			return unicode.In(r, unicode.Cc, unicode.Cf, unicode.Zl, unicode.Zp)
+		}); i >= 0 {
+			return fmt.Errorf("justification for %q must be one line of plain text", key)
 		}
 	}
 	return nil
