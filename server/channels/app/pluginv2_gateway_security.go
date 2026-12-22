@@ -110,52 +110,6 @@ func (s *Server) validatePluginV2Config(newCfg *model.Config) error {
 	return s.checkPluginV2PostgresVersion()
 }
 
-// ValidateCoreVersionSkew checks whether the running Core version satisfies a plugin's
-// declared min_server_version (major.minor.patch comparison).
-func ValidateCoreVersionSkew(coreVersion, minServerVersion string) error {
-	minV := strings.TrimSpace(minServerVersion)
-	if minV == "" {
-		return nil
-	}
-	coreParts, err := parseSemverParts(coreVersion)
-	if err != nil {
-		return fmt.Errorf("invalid core version %q: %w", coreVersion, err)
-	}
-	minParts, err := parseSemverParts(minV)
-	if err != nil {
-		return fmt.Errorf("invalid min_server_version %q: %w", minV, err)
-	}
-	for i := range 3 {
-		if coreParts[i] > minParts[i] {
-			return nil
-		}
-		if coreParts[i] < minParts[i] {
-			return fmt.Errorf("plugin requires Mattermost Core >= %s (running %s)", minV, coreVersion)
-		}
-	}
-	return nil
-}
-
-func parseSemverParts(v string) ([3]int, error) {
-	var parts [3]int
-	s := strings.TrimPrefix(strings.TrimSpace(v), "v")
-	if idx := strings.IndexAny(s, "-+"); idx >= 0 {
-		s = s[:idx]
-	}
-	raw := strings.Split(s, ".")
-	if raw[0] == "" {
-		return parts, fmt.Errorf("empty semver")
-	}
-	for i := 0; i < len(raw) && i < 3; i++ {
-		n, err := strconv.Atoi(raw[i])
-		if err != nil || n < 0 {
-			return parts, fmt.Errorf("invalid semver component %q", raw[i])
-		}
-		parts[i] = n
-	}
-	return parts, nil
-}
-
 // SanitizeLegacyBridgeConfig returns a deep copy of cfg with all Core credentials
 // (database DSNs, file store keys, SMTP passwords, Redis/cluster secrets, salts) stripped
 // so the legacy bridge can never leak Core credentials to a plugin.
