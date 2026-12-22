@@ -25,20 +25,24 @@ type countingApprovalStore struct {
 	onReply func() // runs after the rows were read and before they are returned
 }
 
-func (s *countingApprovalStore) SaveApproval(_ context.Context, rec ApprovalRecord) error {
+func (s *countingApprovalStore) UpdateApproval(_ context.Context, _, _ string, fn func(*ApprovalRecord) (ApprovalRecord, error)) (ApprovalRecord, *ApprovalEvent, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	rec, err := fn(nil)
+	if err = errors.Join(err, s.err); err != nil {
+		return ApprovalRecord{}, nil, err
+	}
 	s.recs = append(s.recs, rec)
-	return s.err
+	return rec, &ApprovalEvent{}, nil
 }
 
-func (s *countingApprovalStore) RevokeApproval(context.Context, string, string) error {
+func (s *countingApprovalStore) RevokeApproval(context.Context, string, string, ApprovalActor) ([]ApprovalEvent, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i := range s.recs {
 		s.recs[i].Revoked = true
 	}
-	return s.err
+	return nil, s.err
 }
 
 func (s *countingApprovalStore) ListApprovals(context.Context, string) ([]ApprovalRecord, error) {
@@ -239,7 +243,7 @@ func TestGatewayCallsDuringADatabaseOutage(t *testing.T) {
 	t.Run("a plugin that was not checked before is refused", func(t *testing.T) {
 		store := &countingApprovalStore{}
 		node := newConsentNode(t, store, m)
-		require.NoError(t, store.SaveApproval(t.Context(), approvalFor(m)))
+		store.recs = []ApprovalRecord{approvalFor(m)}
 		store.setErr(outage)
 		require.ErrorIs(t, node.call(), ErrScopeDenied)
 	})

@@ -4,11 +4,9 @@
 package contract
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -112,12 +110,25 @@ type ApprovalRecord struct {
 	ExpiresAt                time.Time // Zero means non-expiring.
 	Revoked                  bool
 	PrivilegedAcknowledged   bool
-	GrantedScopes            []string
 	AcknowledgedCapabilities []string
 	ApprovalSource           string
 	BundleOrImageDigest      string
 	SignatureVerified        bool
-	Reason                   string
+
+	PluginName     string
+	PluginVersion  string
+	Permissions    ManifestPermissions
+	Justifications map[string]string
+	RequestedAt    time.Time // Set while a refused install of this version waits for approval.
+
+	// Written to the history only.
+	ApprovedByUsername string
+	SignOff            string
+}
+
+// Snapshot returns the plugin version that this record is about.
+func (a ApprovalRecord) Snapshot() PermissionSnapshot {
+	return PermissionSnapshot{Name: a.PluginName, Version: a.PluginVersion, Permissions: a.Permissions, Justifications: a.Justifications}
 }
 
 func (a ApprovalRecord) IsValidAt(now time.Time) bool {
@@ -147,13 +158,14 @@ type ConsentDecision struct {
 // ConsentEvaluator evaluates install, upgrade, rollback, and RegisterReplica decisions
 // identically across all install surfaces.
 type ConsentEvaluator struct {
-	mu        sync.RWMutex
-	approvals map[string][]ApprovalRecord // pluginID -> historical approvals
-	active    map[string]ManifestPermissions
-	nowFn     func() time.Time
-	auditLog  []PrivilegedAuditEvent
-	auditSink func(PrivilegedAuditEvent)
-	store     ApprovalStore
+	mu     sync.RWMutex
+	active map[string]ManifestPermissions
+	// activeGeneration changes with every write to active.
+	activeGeneration uint64
+	nowFn            func() time.Time
+	auditLog         []PrivilegedAuditEvent
+	auditSink        func(PrivilegedAuditEvent)
+	store            ApprovalStore
 
 	privilegedAllowed func() bool // nil allows
 
@@ -166,40 +178,37 @@ type ConsentEvaluator struct {
 const maxAuditLog = 1000
 
 func NewConsentEvaluator() *ConsentEvaluator {
-	return &ConsentEvaluator{
-		approvals: make(map[string][]ApprovalRecord),
-		active:    make(map[string]ManifestPermissions),
-		nowFn:     time.Now,
+	e := &ConsentEvaluator{
+		active: make(map[string]ManifestPermissions),
+		nowFn:  time.Now,
 
 		installAudited: make(map[string]time.Time),
 	}
+	e.store = newMemoryApprovalStore(e.clock)
+	return e
 }
 
-// SetStore attaches a durable ApprovalStore (e.g. PGApprovalStore) and loads existing approvals.
+const approvalStoreTimeout = 5 * time.Second
+
+// Store returns the approval store. Without a database it keeps approvals in memory.
+func (e *ConsentEvaluator) Store() ApprovalStore {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	return e.store
+}
+
+// SetStore attaches a durable ApprovalStore (e.g. PGApprovalStore) after checking that it can be read.
 func (e *ConsentEvaluator) SetStore(ctx context.Context, store ApprovalStore) error {
 	if store == nil {
-		e.mu.Lock()
-		e.store = nil
-		e.mu.Unlock()
-		return nil
+		store = newMemoryApprovalStore(e.clock)
 	}
-	recs, err := store.ListAllApprovals(ctx)
-	if err != nil {
+	if _, err := store.ListAllApprovals(ctx); err != nil {
 		return err
 	}
 	e.mu.Lock()
 	e.store = store
-	e.approvals = groupByPlugin(recs)
 	e.mu.Unlock()
 	return nil
-}
-
-func groupByPlugin(recs []ApprovalRecord) map[string][]ApprovalRecord {
-	byPlugin := make(map[string][]ApprovalRecord)
-	for _, rec := range recs {
-		byPlugin[rec.PluginID] = append(byPlugin[rec.PluginID], rec)
-	}
-	return byPlugin
 }
 
 func (e *ConsentEvaluator) SetClock(fn func() time.Time) {
@@ -266,43 +275,24 @@ func (e *ConsentEvaluator) RecordPrivilegedUse(pluginID, actor, details string) 
 	})
 }
 
+// RecordApproval stores rec, replacing any record with the same plugin and hash.
 func (e *ConsentEvaluator) RecordApproval(rec ApprovalRecord) error {
-	defer e.InvalidateDecisions(rec.PluginID)
-	if rec.PluginID == "" || rec.PermissionsSHA256 == "" {
-		return errors.New("contract: plugin_id and permissions_sha256 are required")
-	}
-	e.mu.RLock()
-	nowFn := e.nowFn
-	store := e.store
-	e.mu.RUnlock()
+	_, _, err := e.UpdateApproval(context.Background(), rec.PluginID, rec.PermissionsSHA256, func(*ApprovalRecord) (ApprovalRecord, error) {
+		return rec, nil
+	})
+	return err
+}
 
-	if rec.ApprovedAt.IsZero() {
-		rec.ApprovedAt = nowFn().UTC()
+// UpdateApproval changes one approval. See ApprovalStore.UpdateApproval.
+func (e *ConsentEvaluator) UpdateApproval(ctx context.Context, pluginID, sha string, fn func(current *ApprovalRecord) (ApprovalRecord, error)) (ApprovalRecord, *ApprovalEvent, error) {
+	defer e.InvalidateDecisions(pluginID)
+	ctx, cancel := context.WithTimeout(ctx, approvalStoreTimeout)
+	defer cancel()
+	rec, event, err := e.Store().UpdateApproval(ctx, pluginID, sha, fn)
+	if err != nil {
+		return ApprovalRecord{}, nil, err
 	}
-	if store != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		err := store.SaveApproval(ctx, rec)
-		cancel()
-		if err != nil {
-			return err
-		}
-	}
-	e.mu.Lock()
-	recs := e.approvals[rec.PluginID]
-	replaced := false
-	for i := range recs {
-		if recs[i].PermissionsSHA256 == rec.PermissionsSHA256 {
-			recs[i] = rec
-			replaced = true
-			break
-		}
-	}
-	if !replaced {
-		recs = append(recs, rec)
-	}
-	e.approvals[rec.PluginID] = recs
-	e.mu.Unlock()
-	if rec.PrivilegedAcknowledged {
+	if event != nil && rec.PrivilegedAcknowledged {
 		e.emitPrivilegedAudit(PrivilegedAuditEvent{
 			EventType:         "privileged_grant",
 			PluginID:          rec.PluginID,
@@ -311,7 +301,7 @@ func (e *ConsentEvaluator) RecordApproval(rec ApprovalRecord) error {
 			Details:           "admin acknowledged a privileged grant",
 		})
 	}
-	return nil
+	return rec, event, nil
 }
 
 func (e *ConsentEvaluator) RevokeApproval(pluginID, sha string) {
@@ -319,96 +309,37 @@ func (e *ConsentEvaluator) RevokeApproval(pluginID, sha string) {
 }
 
 func (e *ConsentEvaluator) RevokeApprovalContext(ctx context.Context, pluginID, sha string) error {
+	_, err := e.RevokeApprovalBy(ctx, pluginID, sha, ApprovalActor{})
+	return err
+}
+
+// RevokeApprovalBy revokes one or all approvals of a plugin and returns the history events it added.
+func (e *ConsentEvaluator) RevokeApprovalBy(ctx context.Context, pluginID, sha string, actor ApprovalActor) ([]ApprovalEvent, error) {
 	defer e.InvalidateDecisions(pluginID)
-	e.mu.RLock()
-	store := e.store
-	e.mu.RUnlock()
-
-	if store != nil {
-		qctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		err := store.RevokeApproval(qctx, pluginID, sha)
-		cancel()
-		if err != nil {
-			return err
-		}
-	}
-
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	recs := e.approvals[pluginID]
-	for i := range recs {
-		if sha == "" || recs[i].PermissionsSHA256 == sha {
-			recs[i].Revoked = true
-		}
-	}
-	return nil
+	ctx, cancel := context.WithTimeout(ctx, approvalStoreTimeout)
+	defer cancel()
+	return e.Store().RevokeApproval(ctx, pluginID, sha, actor)
 }
 
 func (e *ConsentEvaluator) SetActiveManifest(m ManifestPermissions) {
 	e.mu.Lock()
 	e.active[m.PluginID] = m
+	e.activeGeneration++
 	e.mu.Unlock()
 }
 
-// ListApprovals returns all recorded approvals for pluginID, reading fresh state from the
-// attached ApprovalStore when configured.
+// ListApprovals returns all recorded approvals for pluginID.
 func (e *ConsentEvaluator) ListApprovals(ctx context.Context, pluginID string) ([]ApprovalRecord, error) {
-	e.mu.RLock()
-	store := e.store
-	e.mu.RUnlock()
-
-	if store != nil {
-		qctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		fresh, err := store.ListApprovals(qctx, pluginID)
-		cancel()
-		if err != nil {
-			return nil, err
-		}
-		e.mu.Lock()
-		e.approvals[pluginID] = append([]ApprovalRecord(nil), fresh...)
-		e.mu.Unlock()
-		return fresh, nil
-	}
-
-	e.mu.RLock()
-	defer e.mu.RUnlock()
-	return append([]ApprovalRecord(nil), e.approvals[pluginID]...), nil
+	ctx, cancel := context.WithTimeout(ctx, approvalStoreTimeout)
+	defer cancel()
+	return e.Store().ListApprovals(ctx, pluginID)
 }
 
-// ListAllApprovals returns all recorded approvals across all plugins, reading fresh state
-// from the attached ApprovalStore when configured.
+// ListAllApprovals returns all recorded approvals across all plugins.
 func (e *ConsentEvaluator) ListAllApprovals(ctx context.Context) ([]ApprovalRecord, error) {
-	e.mu.RLock()
-	store := e.store
-	e.mu.RUnlock()
-
-	if store != nil {
-		qctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		fresh, err := store.ListAllApprovals(qctx)
-		cancel()
-		if err != nil {
-			return nil, err
-		}
-		e.mu.Lock()
-		e.approvals = groupByPlugin(fresh)
-		e.mu.Unlock()
-		return fresh, nil
-	}
-
-	e.mu.RLock()
-	defer e.mu.RUnlock()
-	var out []ApprovalRecord
-	for _, recs := range e.approvals {
-		out = append(out, recs...)
-	}
-	slices.SortFunc(out, func(a, b ApprovalRecord) int {
-		return cmp.Or(
-			strings.Compare(a.PluginID, b.PluginID),
-			a.ApprovedAt.Compare(b.ApprovedAt),
-			strings.Compare(a.PermissionsSHA256, b.PermissionsSHA256),
-		)
-	})
-	return out, nil
+	ctx, cancel := context.WithTimeout(ctx, approvalStoreTimeout)
+	defer cancel()
+	return e.Store().ListAllApprovals(ctx)
 }
 
 type consentSnapshot struct {
@@ -418,31 +349,31 @@ type consentSnapshot struct {
 	approvals []ApprovalRecord
 }
 
-// snapshot reads the active manifest and the approvals under one lock, so a decision never
-// pairs a manifest with approvals from a different moment. With a store attached, the
-// approvals come from the store.
+const maxSnapshotReads = 10
+
+// snapshot reads the active manifest and the approvals as they were at one moment, so a decision
+// never pairs a manifest with approvals from another time. It reads again if the manifest changed.
 func (e *ConsentEvaluator) snapshot(pluginID string) (consentSnapshot, error) {
-	e.mu.RLock()
-	hasStore := e.store != nil
-	e.mu.RUnlock()
+	for range maxSnapshotReads {
+		e.mu.RLock()
+		generation := e.activeGeneration
+		snap := consentSnapshot{now: e.nowFn()}
+		snap.active, snap.hasActive = e.active[pluginID]
+		e.mu.RUnlock()
 
-	var snap consentSnapshot
-	if hasStore {
-		recs, err := e.ListApprovals(context.Background(), pluginID)
-		if err != nil {
-			return snap, err
+		var err error
+		if snap.approvals, err = e.ListApprovals(context.Background(), pluginID); err != nil {
+			return consentSnapshot{}, err
 		}
-		snap.approvals = recs
-	}
 
-	e.mu.RLock()
-	defer e.mu.RUnlock()
-	snap.now = e.nowFn()
-	snap.active, snap.hasActive = e.active[pluginID]
-	if !hasStore {
-		snap.approvals = append([]ApprovalRecord(nil), e.approvals[pluginID]...)
+		e.mu.RLock()
+		unchanged := generation == e.activeGeneration
+		e.mu.RUnlock()
+		if unchanged {
+			return snap, nil
+		}
 	}
-	return snap, nil
+	return consentSnapshot{}, errors.New("contract: the active manifest keeps changing")
 }
 
 // Evaluate applies the consent and upgrade-diff rules, which are the same on every surface:
@@ -454,6 +385,13 @@ func (e *ConsentEvaluator) snapshot(pluginID string) (consentSnapshot, error) {
 //   - A permissions_sha256 whose approval is expired or revoked is rejected, so rollback
 //     cannot revive it.
 func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPermissions) ConsentDecision {
+	return e.EvaluateSnapshot(surface, PermissionSnapshot{Permissions: candidate})
+}
+
+// EvaluateSnapshot is Evaluate for a known plugin version. An approval that the system gives
+// itself then has the name, version and justifications in the history.
+func (e *ConsentEvaluator) EvaluateSnapshot(surface InstallSurface, snapshot PermissionSnapshot) ConsentDecision {
+	candidate := snapshot.Permissions
 	tier := ClassifyRiskTier(candidate)
 	sha := candidate.PermissionsSHA256()
 	warning := ""
@@ -543,18 +481,7 @@ func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPe
 	// Standard tier is approved by the system and persisted, so every later evaluation
 	// (enable, RegisterReplica, AuthorizeRPC) takes the same-hash path above.
 	if tier == TierStandard {
-		rec := ApprovalRecord{
-			PluginID:          candidate.PluginID,
-			PermissionsSHA256: sha,
-			State:             ApprovalStateApproved,
-			Tier:              tier,
-			IsolationLevel:    candidate.IsolationLevel,
-			ApprovedBy:        ApproverAutoStandard,
-			ApprovedAt:        now.UTC(),
-			GrantedScopes:     append([]string(nil), candidate.Scopes...),
-			ApprovalSource:    "auto_standard",
-		}
-		if err := e.RecordApproval(rec); err != nil {
+		if err := e.recordSystemApproval(snapshot, tier, ApprovalSourceAutomatic, ApproverAutoStandard, time.Time{}); err != nil {
 			return ConsentDecision{
 				Allowed:            false,
 				RequiredTier:       tier,
@@ -575,6 +502,14 @@ func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPe
 		prevSHA, prevTier := snap.active.PermissionsSHA256(), ClassifyRiskTier(snap.active)
 		for _, r := range recs {
 			if r.coversTier(prevSHA, prevTier, now) && (prevTier != TierPrivileged || r.PrivilegedAcknowledged) {
+				if err := e.recordSystemApproval(snapshot, tier, ApprovalSourceCovered, r.ApprovedBy, r.ExpiresAt); err != nil {
+					return ConsentDecision{
+						Allowed:            false,
+						RequiredTier:       tier,
+						RequiresReapproval: true,
+						Reason:             "failed to record the narrowed approval",
+					}
+				}
 				return ConsentDecision{
 					Allowed:            true,
 					RequiredTier:       tier,
@@ -599,6 +534,41 @@ func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPe
 // the hash really has does not count.
 func (a ApprovalRecord) coversTier(sha string, tier RiskTier, now time.Time) bool {
 	return a.PermissionsSHA256 == sha && a.IsValidAt(now) && tierRank(a.Tier) >= tierRank(tier)
+}
+
+var errApprovalNotAllowed = errors.New("contract: this version was revoked")
+
+// recordSystemApproval stores an approval that needs no admin. It never replaces a revoked or expired one.
+func (e *ConsentEvaluator) recordSystemApproval(snapshot PermissionSnapshot, tier RiskTier, source, approvedBy string, expiresAt time.Time) error {
+	m := snapshot.Permissions
+	sha := m.PermissionsSHA256()
+	now := e.clock().UTC()
+	_, _, err := e.UpdateApproval(context.Background(), m.PluginID, sha, func(current *ApprovalRecord) (ApprovalRecord, error) {
+		if current != nil && current.State != ApprovalStatePending {
+			if !current.IsValidAt(now) {
+				return ApprovalRecord{}, errApprovalNotAllowed
+			}
+			if current.coversTier(sha, tier, now) {
+				return *current, nil
+			}
+		}
+		return ApprovalRecord{
+			PluginID:          m.PluginID,
+			PermissionsSHA256: sha,
+			State:             ApprovalStateApproved,
+			Tier:              tier,
+			IsolationLevel:    m.IsolationLevel,
+			ApprovedBy:        approvedBy,
+			ApprovedAt:        now,
+			ExpiresAt:         expiresAt,
+			ApprovalSource:    source,
+			PluginName:        snapshot.Name,
+			PluginVersion:     snapshot.Version,
+			Permissions:       m,
+			Justifications:    snapshot.Justifications,
+		}, nil
+	})
+	return err
 }
 
 func tierRank(t RiskTier) int {

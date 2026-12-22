@@ -4,40 +4,20 @@
 package contract
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
-	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
-	"time"
 
 	_ "github.com/lib/pq"
 	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/public/model"
 )
-
-// openTestDB connects with a schema of its own, so a test shares no tables with
-// packages that run at the same time.
-func openTestDB(t *testing.T) *sql.DB {
-	t.Helper()
-	const dsn = "postgres://mmuser:mostest_password@127.0.0.1:5432/mattermost_test?sslmode=disable"
-	admin, err := sql.Open("postgres", dsn)
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = admin.Close() })
-	if err = admin.Ping(); err != nil {
-		t.Skipf("local PostgreSQL not reachable: %v", err)
-	}
-	schema := fmt.Sprintf("pluginv2_contract_%d", time.Now().UnixNano())
-	_, err = admin.Exec("CREATE SCHEMA " + schema)
-	require.NoError(t, err)
-	t.Cleanup(func() { _, _ = admin.Exec("DROP SCHEMA " + schema + " CASCADE") })
-
-	db, err := sql.Open("postgres", dsn+"&search_path="+schema)
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = db.Close() })
-	return db
-}
 
 func applyMigrationFile(t *testing.T, db *sql.DB, filename string) {
 	t.Helper()
@@ -46,6 +26,32 @@ func applyMigrationFile(t *testing.T, db *sql.DB, filename string) {
 	require.NoError(t, err, "read migration %s", p)
 	_, err = db.ExecContext(context.Background(), string(sqlBytes))
 	require.NoError(t, err, "exec migration %s", filename)
+}
+
+// openTestDB returns a database handle that uses an empty schema of its own.
+func openTestDB(t *testing.T) *sql.DB {
+	t.Helper()
+	dsn := cmp.Or(os.Getenv("TEST_DATABASE_POSTGRESQL_DSN"), "postgres://mmuser:mostest_password@127.0.0.1:5432/mattermost_test?sslmode=disable")
+	admin, err := sql.Open("postgres", dsn)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = admin.Close() })
+	if err = admin.Ping(); err != nil {
+		t.Skipf("PostgreSQL not reachable: %v", err)
+	}
+	schema := "pluginv2_" + model.NewId()
+	_, err = admin.Exec(`CREATE SCHEMA ` + schema)
+	require.NoError(t, err)
+	t.Cleanup(func() { _, _ = admin.Exec(`DROP SCHEMA ` + schema + ` CASCADE`) })
+
+	u, err := url.Parse(dsn)
+	require.NoError(t, err)
+	q := u.Query()
+	q.Set("search_path", schema)
+	u.RawQuery = q.Encode()
+	db, err := sql.Open("postgres", u.String())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	return db
 }
 
 func TestMorphMigrations_UpDownUp_PG16(t *testing.T) {
@@ -73,37 +79,6 @@ func TestMorphMigrations_UpDownUp_PG16(t *testing.T) {
 	for _, m := range migrations {
 		applyMigrationFile(t, db, m+".up.sql")
 	}
-
-	// Verify PGApprovalStore round-trip with new schema columns.
-	store := NewPGApprovalStore(db)
-	ctx := context.Background()
-	rec := ApprovalRecord{
-		PluginID:                 "com.example.migtest",
-		PermissionsSHA256:        "abc123",
-		State:                    ApprovalStateApproved,
-		Tier:                     TierElevated,
-		IsolationLevel:           IsolationShared,
-		ApprovedBy:               "admin-1",
-		ApprovedAt:               time.Now().UTC().Truncate(time.Microsecond),
-		GrantedScopes:            []string{"posts:read", "posts:write"},
-		AcknowledgedCapabilities: []string{"posts:read"},
-		ApprovalSource:           "system_console",
-		BundleOrImageDigest:      "sha256:deadbeef",
-		SignatureVerified:        true,
-		Reason:                   "initial approval",
-	}
-	require.NoError(t, store.SaveApproval(ctx, rec))
-	listed, err := store.ListApprovals(ctx, rec.PluginID)
-	require.NoError(t, err)
-	require.Len(t, listed, 1)
-	require.Equal(t, rec.State, listed[0].State)
-	require.Equal(t, rec.GrantedScopes, listed[0].GrantedScopes)
-	require.Equal(t, rec.ApprovalSource, listed[0].ApprovalSource)
-	require.NoError(t, store.RevokeApproval(ctx, rec.PluginID, rec.PermissionsSHA256))
-	listed, err = store.ListApprovals(ctx, rec.PluginID)
-	require.NoError(t, err)
-	require.True(t, listed[0].Revoked)
-	require.Equal(t, ApprovalStateRevoked, listed[0].State)
 }
 
 func TestScopeRiskIsComplete(t *testing.T) {

@@ -130,7 +130,6 @@ func TestGC1_RedTeamActorTokenPayloadProjectionAndQuotas(t *testing.T) {
 		IsolationLevel:    manifest.IsolationLevel,
 		ApprovedBy:        "sysadmin-1",
 		ApprovedAt:        time.Now().UTC(),
-		GrantedScopes:     manifest.Scopes,
 	}))
 	gw.RegisterGrant(PluginGrant{
 		PluginID: manifest.PluginID,
@@ -372,7 +371,8 @@ func TestConsentEvaluator_SnapshotIsConsistent(t *testing.T) {
 	e.SetActiveManifest(parent)
 	require.NoError(t, e.RecordApproval(ApprovalRecord{PluginID: parent.PluginID, PermissionsSHA256: parentSHA}))
 	require.True(t, e.Evaluate(SurfaceMMCTL, candidate).Allowed, "an approved, active parent covers the candidate")
-	e.RevokeApproval(parent.PluginID, parentSHA)
+	// Forget the approval that this stored for the candidate itself.
+	require.NoError(t, e.SetStore(context.Background(), nil))
 
 	done := make(chan struct{})
 	go func() {
