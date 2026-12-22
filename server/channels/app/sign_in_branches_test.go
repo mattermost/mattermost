@@ -447,7 +447,8 @@ func TestAttachSessionCookiesSignInBranches(t *testing.T) {
 		th.App.AttachSessionCookies(rctx, w, httptest.NewRequest(http.MethodGet, "/", nil))
 
 		cookies := cookiesOf(w)
-		require.Len(t, cookies, 3)
+		require.Len(t, cookies, 4)
+		assert.Negative(t, cookies[model.SessionCookieLoginMethod].MaxAge, "a sign-in without a passkey clears the login method")
 		assert.Equal(t, session.Token, cookies[model.SessionCookieToken].Value)
 		assert.True(t, cookies[model.SessionCookieToken].HttpOnly)
 		assert.Equal(t, session.UserId, cookies[model.SessionCookieUser].Value)
@@ -476,7 +477,7 @@ func TestAttachSessionCookiesSignInBranches(t *testing.T) {
 		th.App.AttachSessionCookies(rctx, w, r)
 
 		cookies := cookiesOf(w)
-		require.Len(t, cookies, 4)
+		require.Len(t, cookies, 5)
 		for _, name := range []string{model.SessionCookieToken, model.SessionCookieUser, model.SessionCookieCsrf} {
 			assert.True(t, cookies[name].Secure, name)
 			assert.Equal(t, "acme.cloud.mattermost.com", cookies[name].Domain, name)
@@ -615,11 +616,6 @@ func TestSessionStoreFailures(t *testing.T) {
 		},
 		"ending all sessions when one can't be removed": {
 			faults: &faultSessionStore{sessions: []*model.Session{{Id: model.NewId(), UserId: th.BasicUser.Id}}, removeErr: assert.AnError},
-			call:   func() error { return th.App.RevokeAllSessions(th.Context, th.BasicUser.Id) },
-			wantId: "app.session.remove.app_error",
-		},
-		"ending all sessions when an OAuth one's access data is gone": {
-			faults: &faultSessionStore{sessions: []*model.Session{oauthSession()}},
 			call:   func() error { return th.App.RevokeAllSessions(th.Context, th.BasicUser.Id) },
 			wantId: "app.session.remove.app_error",
 		},

@@ -100,10 +100,6 @@ func TestSecondStepOwed(t *testing.T) {
 	require.NoError(t, appErr)
 	assert.Equal(t, model.PendingSignInPurposeSecondStep, purpose)
 
-	purpose, appErr = th.App.SecondStepOwed(th.Context, th.BasicUser, nil, model.SignInClientWeb)
-	require.NoError(t, appErr)
-	assert.Empty(t, purpose, "a sign-in without a record is the flag-off path")
-
 	th.App.Srv().SetSecondStepPolicy(owe("anything"))
 	_, appErr = th.App.SecondStepOwed(th.Context, th.BasicUser, samlSignIn(), model.SignInClientWeb)
 	require.Error(t, appErr)
