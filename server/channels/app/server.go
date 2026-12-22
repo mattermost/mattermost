@@ -136,6 +136,7 @@ type Server struct {
 	pluginV2FilterStore            *filters.FilterStore
 	pluginV2Consent                *contract.ConsentEvaluator
 	pluginV2GrantEntries           map[string]registeredEntry
+	pluginV2ApprovalChangeMu       sync.Mutex
 	pluginV2GatewayBackend         *PluginV2GatewayBackend
 
 	didFinishListen chan struct{}
@@ -1320,7 +1321,6 @@ func (s *Server) Start() error {
 		return errors.Wrap(err, "Unable to start channels")
 	}
 
-	s.SetOnPluginV2ApprovalRevoked(s.Channels().stopDisallowedV2Plugins)
 	if rt := s.Channels().GetPluginRuntime(); rt != nil {
 		if pluginV2Enabled(s.Config()) && model.SafeDereference(s.Config().PluginSettings.Enable) {
 			rt.SyncRemoteRegistryPlugins()

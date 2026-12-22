@@ -7,6 +7,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -113,7 +114,6 @@ func main() {
 	require.NoError(t, err)
 	th.App.ch.SetPluginsEnvironment(env)
 	t.Cleanup(th.App.ch.GetPluginRuntime().Shutdown)
-	th.Server.SetOnPluginV2ApprovalRevoked(th.App.ch.stopDisallowedV2Plugins)
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		cfg.PluginSettings.PluginStates[manifest.Id] = &model.PluginState{Enable: true}
 	})
@@ -249,7 +249,8 @@ func TestV2PluginHasOneProcess(t *testing.T) {
 	p.requireRunning(t, 1)
 	require.Equal(t, model.PluginStateRunning, p.status(t).State)
 
-	require.NoError(t, th.Server.RevokePluginV2Permissions(p.bundle.Manifest.Id, ""))
+	_, err := th.Server.RevokePluginV2Permissions(context.Background(), p.bundle.Manifest.Id, "", contract.ApprovalActor{})
+	require.NoError(t, err)
 	p.requireRunning(t, 0)
 	require.False(t, th.App.ch.GetPluginRuntime().IsActive(p.bundle.Manifest.Id))
 

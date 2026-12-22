@@ -11,6 +11,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
@@ -282,6 +283,27 @@ func (m *PluginRuntimeManager) Active() []*model.BundleInfo {
 func (m *PluginRuntimeManager) Shutdown() {
 	m.v2.Shutdown()
 	m.v1.Shutdown()
+}
+
+func (m *PluginRuntimeManager) installedBundle(pluginID string) *model.BundleInfo {
+	return m.installedBundles()[pluginID]
+}
+
+func (m *PluginRuntimeManager) installedBundles() map[string]*model.BundleInfo {
+	if m.v1.env == nil {
+		return nil
+	}
+	bundles, err := m.v1.env.Available()
+	if err != nil {
+		m.v2.log().Error("Could not list the installed plugins", mlog.Err(err))
+	}
+	byID := make(map[string]*model.BundleInfo, len(bundles))
+	for _, b := range bundles {
+		if b.Manifest != nil {
+			byID[b.Manifest.Id] = b
+		}
+	}
+	return byID
 }
 
 // SyncRemoteRegistryPlugins synchronizes Mode 2 / Mode 4 plugins declared in PluginV2Registry()

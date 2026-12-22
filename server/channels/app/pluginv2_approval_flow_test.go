@@ -12,13 +12,16 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin/utils"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 )
 
@@ -351,4 +354,97 @@ func TestListPluginV2ApprovalsDoesNotWrite(t *testing.T) {
 	records, err := th.Server.PluginV2ConsentEvaluator().ListAllApprovals(context.Background())
 	require.NoError(t, err)
 	assert.Empty(t, records)
+}
+
+// Approving again restarts the plugin on the node that got the request and on the others.
+func TestPluginV2ApprovalStartsAndStopsPlugin(t *testing.T) {
+	th := setupPluginV2Approvals(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.PluginSettings.EnablePluginV2 = new(true)
+		cfg.PluginSettings.EnablePluginV2Mode3 = new(true)
+	})
+	ctx := context.Background()
+
+	startsPath := filepath.Join(t.TempDir(), "starts")
+	m := approvalTestManifest("1.0.0", "posts:read")
+	m.Runtime = "native"
+	m.Server = &model.ManifestServer{Executable: "plugin-v2"}
+	require.Nil(t, installApprovalTestPlugin(t, th, m))
+	utils.CompileGo(t, `package main
+
+import (
+	"context"
+	"os"
+
+	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
+)
+
+type plugin struct{}
+
+func (p *plugin) OnActivate(_ context.Context) error {
+	f, err := os.OpenFile(`+strconv.Quote(startsPath)+`, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	_, err = f.WriteString("x")
+	return err
+}
+
+func main() {
+	if err := sdk.Run(context.Background(), &plugin{}); err != nil {
+		os.Exit(1)
+	}
+}
+`, filepath.Join(*th.App.Config().PluginSettings.Directory, m.Id, "plugin-v2"))
+
+	starts := func() int {
+		b, _ := os.ReadFile(startsPath)
+		return len(b)
+	}
+	active := func() bool { return approvalStatus(t, th, "1.0.0").Active }
+	sha := approvalStatus(t, th, "1.0.0").PermissionsSHA256
+
+	approve := func() {
+		t.Helper()
+		_, _, appErr := approveTestPlugin(th, approveRequest(approvalStatus(t, th, "1.0.0")))
+		require.Nil(t, appErr)
+	}
+
+	approve()
+	assert.Zero(t, starts(), "approving must not start a plugin that is not enabled")
+
+	setPluginEnabled(th, m.Id, true)
+	require.Nil(t, th.App.EnablePlugin(m.Id))
+	require.Eventually(t, func() bool { return active() && starts() > 0 }, 20*time.Second, 50*time.Millisecond)
+
+	_, err := th.Server.RevokePluginV2Permissions(ctx, m.Id, sha, approvalTestAdmin)
+	require.NoError(t, err)
+	assert.False(t, active())
+	pluginStatuses, statusErr := th.App.ch.GetPluginRuntime().Statuses()
+	require.NoError(t, statusErr)
+	i := slices.IndexFunc(pluginStatuses, func(ps *model.PluginStatus) bool { return ps.PluginId == m.Id })
+	require.GreaterOrEqual(t, i, 0)
+	assert.Equal(t, model.PluginStateFailedToStart, pluginStatuses[i].State)
+	assert.NotEmpty(t, pluginStatuses[i].Error)
+
+	before := starts()
+	approve()
+	assert.True(t, active())
+	assert.Equal(t, before+1, starts())
+
+	msg := &model.ClusterMessage{Props: map[string]string{"plugin_id": m.Id, "permissions_sha256": sha}}
+
+	// Another node revoked the approval in the shared store.
+	_, err = th.Server.PluginV2ConsentEvaluator().Store().RevokeApproval(ctx, m.Id, sha, approvalTestAdmin)
+	require.NoError(t, err)
+	th.Server.clusterPluginV2ApprovalChangedHandler(msg)
+	require.Eventually(t, func() bool { return !active() }, 10*time.Second, 50*time.Millisecond)
+
+	// An event for a version that this node does not run changes nothing.
+	approve()
+	before = starts()
+	th.Server.applyPluginV2ApprovalChange(m.Id, strings.Repeat("a", 64))
+	assert.True(t, active())
+	assert.Equal(t, before, starts())
 }
