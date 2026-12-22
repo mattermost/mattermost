@@ -194,9 +194,7 @@ func (s SearchPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*mode
 	}
 
 	if *s.rootStore.getConfig().SqlSettings.DisableDatabaseSearch {
-		postList := model.NewPostList()
-		postList.HasNext = model.NewPointer(false)
-		return &model.PostSearchResults{PostList: postList, Matches: model.PostSearchMatches{}}, nil
+		return &model.PostSearchResults{PostList: model.NewPostList(), Matches: model.PostSearchMatches{}}, nil
 	}
 
 	return s.PostStore.SearchPostsForUser(rctx, paramsList, userId, teamId, page, perPage)

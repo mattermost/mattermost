@@ -351,8 +351,6 @@ func testSearchPostsIncludingDMs(t *testing.T, th *SearchTestHelper) {
 	require.Len(t, results.Posts, 2)
 	th.checkPostInSearchResults(t, p1.Id, results.Posts)
 	th.checkPostInSearchResults(t, p2.Id, results.Posts)
-	require.NotNil(t, results.HasNext)
-	require.False(t, *results.HasNext)
 	require.False(t, results.Truncated)
 }
 
@@ -397,8 +395,6 @@ func testSearchPostsTruncatedAtDatabaseLimit(t *testing.T, th *SearchTestHelper)
 		params := &model.SearchParams{Terms: "overflow"}
 		results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
 		require.NoError(t, err)
-		require.NotNil(t, results.HasNext)
-		require.False(t, *results.HasNext, "database search serves page 0 only")
 		return results
 	}
 

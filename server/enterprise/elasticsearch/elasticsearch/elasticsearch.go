@@ -467,6 +467,10 @@ func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, se
 		return []string{}, nil, false, model.NewAppError("Elasticsearch.SearchPosts", "ent.elasticsearch.search_posts.disabled", map[string]any{"Backend": model.ElasticsearchSettingsESBackend}, "", http.StatusInternalServerError)
 	}
 
+	if perPage <= 0 {
+		return []string{}, nil, false, nil
+	}
+
 	var channelIds []string
 	for _, channel := range channels {
 		channelIds = append(channelIds, channel.Id)
@@ -1853,6 +1857,10 @@ func (es *ElasticsearchInterfaceImpl) SearchFiles(channels model.ChannelList, se
 
 	if es.ready.Load() == 0 {
 		return []string{}, false, model.NewAppError("Elasticsearch.SearchPosts", "ent.elasticsearch.search_files.disabled", map[string]any{"Backend": model.ElasticsearchSettingsESBackend}, "", http.StatusInternalServerError)
+	}
+
+	if perPage <= 0 {
+		return []string{}, false, nil
 	}
 
 	var channelIds []string

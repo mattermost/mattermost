@@ -5696,14 +5696,12 @@ func TestSearchPostsReportsTruncated(t *testing.T) {
 	th.LoginBasic(t)
 
 	term := "trunc" + model.NewId()[:8]
-	for range 101 {
-		_, err := th.App.Srv().Store().Post().Save(th.Context, &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			UserId:    th.BasicUser.Id,
-			Message:   term,
-		})
-		require.NoError(t, err)
+	posts := make([]*model.Post, 101)
+	for i := range posts {
+		posts[i] = &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: term}
 	}
+	_, _, err := th.App.Srv().Store().Post().SaveMultiple(th.Context, posts)
+	require.NoError(t, err)
 
 	searchParams := model.SearchParameter{Terms: &term}
 	resp, err := th.Client.DoAPIPostJSON(context.Background(), "/teams/"+th.BasicTeam.Id+"/posts/search", searchParams)

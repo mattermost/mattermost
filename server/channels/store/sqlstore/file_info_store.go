@@ -567,9 +567,7 @@ const searchFilesLimit = 100
 func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchParams, userId, teamId string, page, perPage int) (*model.FileInfoList, error) {
 	// Since we don't support paging for DB search, we just return nothing for later pages
 	if page > 0 {
-		list := model.NewFileInfoList()
-		list.HasNext = model.NewPointer(false)
-		return list, nil
+		return model.NewFileInfoList(), nil
 	}
 	if err := model.IsSearchParamsListValid(paramsList); err != nil {
 		return nil, err
@@ -723,8 +721,6 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 	}
 
 	list := model.NewFileInfoList()
-	// Database search serves page 0 only, so there is never a next page.
-	list.HasNext = model.NewPointer(false)
 
 	items := []fileInfoWithChannelID{}
 	err = fs.GetSearchReplicaX().Select(&items, queryString, args...)

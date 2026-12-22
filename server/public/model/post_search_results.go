@@ -13,15 +13,12 @@ type PostSearchMatches map[string][]string
 type PostSearchResults struct {
 	*PostList
 	Matches PostSearchMatches `json:"matches"`
-	// Truncated is set when database search stopped at its row limit, so matches
-	// older than the last one returned were left out. Search engines never set it.
-	Truncated bool `json:"truncated,omitempty"`
 }
 
 func MakePostSearchResults(posts *PostList, matches PostSearchMatches) *PostSearchResults {
 	return &PostSearchResults{
-		PostList: posts,
-		Matches:  matches,
+		posts,
+		matches,
 	}
 }
 

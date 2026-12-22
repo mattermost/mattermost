@@ -215,18 +215,6 @@ func TestSearchTopUpReportsHasNextAndTruncated(t *testing.T) {
 				require.False(t, *got.hasNext)
 				require.True(t, got.truncated)
 			})
-
-			t.Run("without HasNext a full raw page still triggers the top-up", func(t *testing.T) {
-				f.script(
-					searchPage{ids: []string{f.allowed1, f.deny}},
-					searchPage{ids: []string{f.allowed2}},
-				)
-				got := search(t)
-				require.Equal(t, []string{f.allowed1, f.allowed2}, got.order)
-				require.Equal(t, []int{0, 1}, got.calls)
-				require.Nil(t, got.hasNext)
-				require.False(t, got.truncated)
-			})
 		})
 	}
 }

@@ -1154,7 +1154,10 @@ func searchPosts(c *Context, w http.ResponseWriter, r *http.Request, teamId stri
 		}
 	}
 
-	results = &model.PostSearchResults{PostList: clientPostList, Matches: results.Matches, Truncated: results.Truncated}
+	// Copy the results and swap the list, so every other field carries over.
+	clientResults := *results
+	clientResults.PostList = clientPostList
+	results = &clientResults
 	model.AddEventParameterAuditableToAuditRec(auditRec, "search_results", results)
 	auditRec.Success()
 

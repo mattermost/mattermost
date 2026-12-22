@@ -1828,8 +1828,6 @@ func testFileInfoSearchTruncatedAtDatabaseLimit(t *testing.T, th *SearchTestHelp
 		params := &model.SearchParams{Terms: "overflow"}
 		results, searchErr := th.Store.FileInfo().Search(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
 		require.NoError(t, searchErr)
-		require.NotNil(t, results.HasNext)
-		require.False(t, *results.HasNext, "database search serves page 0 only")
 		return results
 	}
 

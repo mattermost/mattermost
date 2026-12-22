@@ -434,6 +434,10 @@ func (os *OpensearchInterfaceImpl) SearchPosts(channels model.ChannelList, searc
 		return []string{}, nil, false, model.NewAppError("Opensearch.SearchPosts", "ent.elasticsearch.search_posts.disabled", map[string]any{"Backend": model.ElasticsearchSettingsOSBackend}, "", http.StatusInternalServerError)
 	}
 
+	if perPage <= 0 {
+		return []string{}, nil, false, nil
+	}
+
 	var channelIds []string
 	for _, channel := range channels {
 		channelIds = append(channelIds, channel.Id)
@@ -1938,6 +1942,10 @@ func (os *OpensearchInterfaceImpl) SearchFiles(channels model.ChannelList, searc
 
 	if os.ready.Load() == 0 {
 		return []string{}, false, model.NewAppError("Opensearch.SearchPosts", "ent.elasticsearch.search_files.disabled", map[string]any{"Backend": model.ElasticsearchSettingsOSBackend}, "", http.StatusInternalServerError)
+	}
+
+	if perPage <= 0 {
+		return []string{}, false, nil
 	}
 
 	var channelIds []string

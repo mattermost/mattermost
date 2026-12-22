@@ -320,7 +320,6 @@ func ESUserFromUserForIndexing(userForIndexing *model.UserForIndexing) *ESUser {
 	return ESUserFromUserAndTeams(user, userForIndexing.TeamsIds, userForIndexing.ChannelsIds)
 }
 
-// SearchIndexName returns the index pattern to search for a given index name.
 // MaxResultWindow is the default index.max_result_window of Elasticsearch and
 // OpenSearch: a search may not read past from+size = 10000 hits. Mattermost does
 // not change the setting on the indexes it creates.
@@ -338,14 +337,10 @@ func SearchPageWindow(page, perPage int) (from, size int) {
 		return 0, 0
 	}
 	page = max(page, 0)
-	if page >= MaxResultWindow/perPage+1 {
-		// Past the window; also keeps page*perPage from overflowing.
+	if page > (MaxResultWindow-1)/perPage {
 		return MaxResultWindow, perPage
 	}
 	from = page * perPage
-	if from >= MaxResultWindow {
-		return from, perPage
-	}
 	return from, min(perPage+1, MaxResultWindow-from)
 }
 
@@ -359,6 +354,7 @@ func SearchPageHits(hits, perPage int) (keep int, hasNext bool) {
 	return min(hits, perPage), hits > perPage
 }
 
+// SearchIndexName returns the index pattern to search for a given index name.
 func SearchIndexName(settings model.ElasticsearchSettings, name string) string {
 	if *settings.GlobalSearchPrefix == "" {
 		return *settings.IndexPrefix + name

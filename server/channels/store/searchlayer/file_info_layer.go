@@ -216,9 +216,7 @@ func (s SearchFileInfoStore) Search(rctx request.CTX, paramsList []*model.Search
 	}
 
 	if *s.rootStore.getConfig().SqlSettings.DisableDatabaseSearch {
-		filesList := model.NewFileInfoList()
-		filesList.HasNext = model.NewPointer(false)
-		return filesList, nil
+		return model.NewFileInfoList(), nil
 	}
 
 	return s.FileInfoStore.Search(rctx, paramsList, userId, teamId, page, perPage)

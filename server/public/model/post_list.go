@@ -17,6 +17,9 @@ type PostList struct {
 	PrevPostId string           `json:"prev_post_id"`
 	// HasNext indicates whether there are more items to be fetched or not.
 	HasNext *bool `json:"has_next,omitempty"`
+	// Truncated is set when database search stopped at its row limit, so matches
+	// older than the last one returned were left out. Search engines never set it.
+	Truncated bool `json:"truncated,omitempty"`
 	// If there are inaccessible posts, FirstInaccessiblePostTime is the time of the latest inaccessible post
 	FirstInaccessiblePostTime int64 `json:"first_inaccessible_post_time"`
 	// HasBurnOnRead indicates whether there are any burn on read posts in the list
@@ -51,6 +54,7 @@ func (o *PostList) Clone() *PostList {
 		NextPostId:                o.NextPostId,
 		PrevPostId:                o.PrevPostId,
 		HasNext:                   o.HasNext,
+		Truncated:                 o.Truncated,
 		FirstInaccessiblePostTime: o.FirstInaccessiblePostTime,
 		BurnOnReadPosts:           burnOnReadPostsCopy,
 	}
