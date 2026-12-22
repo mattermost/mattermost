@@ -45,20 +45,25 @@ import type {ConsoleAccess} from '../types';
 import './plugin_management.scss';
 
 type ApprovalNeeded = {
+    message: string;
     id: string;
     name: string;
     version: string;
 };
 
-function pluginErrorState(error: {message: string; props?: Record<string, string>}): {serverError: string; approvalNeeded: ApprovalNeeded | null} {
+function pluginErrorState(error: {message: string; props?: Record<string, string>}): {serverError: string | null; approvalNeeded: ApprovalNeeded | null} {
     const id = error.props?.consent_plugin_id;
+    if (!id) {
+        return {serverError: error.message, approvalNeeded: null};
+    }
     return {
-        serverError: error.message,
-        approvalNeeded: id ? {
+        serverError: null,
+        approvalNeeded: {
+            message: error.message,
             id,
             name: error.props?.consent_plugin_name || id,
             version: error.props?.consent_plugin_version || '',
-        } : null,
+        },
     };
 }
 
@@ -1268,7 +1273,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                         }
                         description={
                             <>
-                                {this.state.serverError}
+                                {approvalNeeded.message}
                                 {' '}
                                 <Link to={`/admin_console/plugins/approvals?plugin=${encodeURIComponent(approvalNeeded.id)}`}>
                                     <FormattedMessage

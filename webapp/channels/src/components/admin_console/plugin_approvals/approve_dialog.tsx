@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useId, useState} from 'react';
+import React, {useEffect, useId, useRef, useState} from 'react';
 import {FormattedList, FormattedMessage, useIntl} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -34,6 +34,14 @@ export default function ApproveDialog({plugin: initialPlugin, onReload, onDone, 
     const [gone, setGone] = useState(false);
     const [typedId, setTypedId] = useState('');
     const [leftField, setLeftField] = useState(false);
+
+    // The admin may have scrolled past the top of a long list.
+    const top = useRef<HTMLFormElement>(null);
+    useEffect(() => {
+        if (error) {
+            top.current?.scrollIntoView?.({block: 'start'});
+        }
+    }, [error]);
 
     const isPrivileged = plugin.risk_tier === PRIVILEGED_TIER;
     const matches = typedId === plugin.plugin_id;
@@ -151,6 +159,7 @@ export default function ApproveDialog({plugin: initialPlugin, onReload, onDone, 
             }
         >
             <form
+                ref={top}
                 id={formId}
                 className='PluginApprovals__dialogBody'
                 onSubmit={handleSubmit}
