@@ -83,6 +83,10 @@ func (h *hookRunner) HooksForPlugin(id string) (plugin.Hooks, error) {
 	return nil, errors.New("not implemented")
 }
 
+func (h *hookRunner) HasPluginImplementing(int) bool {
+	return false
+}
+
 func (h *hookRunner) GetPluginsEnvironment() *plugin.Environment {
 	return nil
 }

@@ -57,6 +57,7 @@ var V2HookPolicies = map[string]HookPolicy{
 	sdk.HookMessageWillBeUpdated:  {Timeout: filters.CapClass1Transformer, FailPolicy: filters.FailOpen},
 	sdk.HookValidateMessage:       {Timeout: filters.CapClass2Validator, FailPolicy: filters.FailOpen},
 	sdk.HookMessageHasBeenPosted:  {Timeout: 3 * time.Second, FailPolicy: filters.FailOpen},
+	sdk.HookFileWillBeUploaded:    {Timeout: time.Minute, FailPolicy: filters.FailOpen},
 	sdk.HookExecuteCommand:        {Timeout: filters.CapClass3Interactive, FailPolicy: filters.FailClosed},
 	sdk.HookOnConfigurationChange: {Timeout: filters.CapClass4Lifecycle, FailPolicy: filters.FailOpen},
 	"OnActivate":                  {Timeout: filters.CapClass4Lifecycle, FailPolicy: filters.FailClosed},
@@ -436,7 +437,11 @@ func (r *V2PluginRuntime) activate(bundle *model.BundleInfo, mode PluginMode, fa
 		}
 		r.ch.srv.syncPluginV2Grant(bundle)
 	}
-	if err := r.checkAllowed(bundle.Manifest, mode); err != nil {
+	err := r.checkAllowed(bundle.Manifest, mode)
+	if err == nil {
+		err = checkDeclaredHooks(bundle.Manifest, mode)
+	}
+	if err != nil {
 		r.setFailed(bundle, mode, err)
 		return nil, false, fmt.Errorf("pluginv2 runtime: %q: %w", pluginID, err)
 	}
@@ -452,10 +457,7 @@ func (r *V2PluginRuntime) activate(bundle *model.BundleInfo, mode PluginMode, fa
 		fs.ReactivateForPlugin(pluginID)
 	}
 
-	var (
-		mp  *managedV2Plugin
-		err error
-	)
+	var mp *managedV2Plugin
 	switch mode {
 	case PluginMode3LocalUDS:
 		mp, err = r.activateMode3LocalUDS(ctx, bundle)
@@ -782,6 +784,11 @@ func (r *V2PluginRuntime) activateMode2RemoteRunner(ctx context.Context, bundle 
 		_ = bridgeClient.Close()
 		stopEndpointDiscovery(resolver, informer)
 		return nil, fmt.Errorf("pluginv2 mode2: query Implemented for %q: %w", pluginID, err)
+	}
+	if implList, err = r.mode2ImplementedHooks(pluginID, implList); err != nil {
+		_ = bridgeClient.Close()
+		stopEndpointDiscovery(resolver, informer)
+		return nil, err
 	}
 
 	implMap := make(map[string]bool, len(implList))
@@ -2238,10 +2245,14 @@ func (r *V2PluginRuntime) HooksForPluginWithRPCErr(pluginID string) (plugin.Hook
 	if err != nil {
 		return nil, err
 	}
+	return r.hooksWithRPCErr(mp), nil
+}
+
+func (r *V2PluginRuntime) hooksWithRPCErr(mp *managedV2Plugin) plugin.HooksWithRPCErr {
 	if mp.mode2HooksErr != nil {
-		return mp.mode2HooksErr, nil
+		return mp.mode2HooksErr
 	}
-	return &v2HooksWithRPCErr{HooksWithRPCErr: mp.unsupportedHooks, rt: r, mp: mp}, nil
+	return &v2HooksWithRPCErr{HooksWithRPCErr: mp.unsupportedHooks, rt: r, mp: mp}
 }
 
 // newUnsupportedHooks returns hooks that fail for every hook the plugin declares and have no

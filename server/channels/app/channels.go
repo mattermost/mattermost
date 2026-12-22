@@ -370,16 +370,50 @@ func (ch *Channels) RemoveConfigListener(id string) {
 }
 
 func (ch *Channels) RunMultiHook(hookRunnerFunc func(hooks plugin.Hooks, manifest *model.Manifest) bool, hookId int) {
-	if env := ch.GetPluginsEnvironment(); env != nil {
-		env.RunMultiPluginHook(hookRunnerFunc, hookId)
+	ch.RunMultiHookExcluding(nil, hookRunnerFunc, hookId)
+}
+
+// HasPluginImplementing reports whether an active v1 or v2 plugin implements hookId.
+func (ch *Channels) HasPluginImplementing(hookId int) bool {
+	env := ch.GetPluginsEnvironment()
+	if env == nil {
+		return false
 	}
+	if env.HasPluginImplementing(hookId) {
+		return true
+	}
+	rt := ch.GetPluginRuntime()
+	return rt != nil && len(rt.V2().activeImplementing(plugin.HookName(hookId))) > 0
+}
+
+// v2FanOut returns the v2 runtime and the hook's name, or nil if hookId needs no fan-out to v2.
+func (ch *Channels) v2FanOut(hookId int) (*V2PluginRuntime, string) {
+	name := plugin.HookName(hookId)
+	rt := ch.GetPluginRuntime()
+	if rt == nil || hooksWithOwnDispatch[name] {
+		return nil, ""
+	}
+	return rt.V2(), name
 }
 
 // RunMultiHookExcluding is like RunMultiHook but skips plugins whose IDs appear in excludePluginIDs.
 // Fail-open semantics are preserved.
 func (ch *Channels) RunMultiHookExcluding(excludePluginIDs []string, hookRunnerFunc func(plugin.Hooks, *model.Manifest) bool, hookId int) {
-	if env := ch.GetPluginsEnvironment(); env != nil {
-		env.RunMultiPluginHookExcluding(excludePluginIDs, hookRunnerFunc, hookId)
+	env := ch.GetPluginsEnvironment()
+	if env == nil {
+		return
+	}
+	proceed := true
+	run := func(hooks plugin.Hooks, manifest *model.Manifest) bool {
+		proceed = hookRunnerFunc(hooks, manifest)
+		return proceed
+	}
+	env.RunMultiPluginHookExcluding(excludePluginIDs, run, hookId)
+	if !proceed {
+		return
+	}
+	if v2, name := ch.v2FanOut(hookId); v2 != nil {
+		v2.DispatchHookToActive(name, excludePluginIDs, run)
 	}
 }
 
@@ -390,8 +424,27 @@ func (ch *Channels) RunMultiHookExcluding(excludePluginIDs []string, hookRunnerF
 // fail-closed semantics on case (a) must check `ch.GetPluginsEnvironment() != nil` at the call site
 // before invoking — the right policy when plugins are disabled by config is caller-specific.
 func (ch *Channels) RunMultiHookWithRPCErr(hookRunnerFunc func(hooks plugin.HooksWithRPCErr, manifest *model.Manifest) (bool, error), hookId int) error {
-	if env := ch.GetPluginsEnvironment(); env != nil {
-		return env.RunMultiPluginHookWithRPCErr(hookRunnerFunc, hookId)
+	env := ch.GetPluginsEnvironment()
+	if env == nil {
+		return nil
+	}
+	proceed := true
+	run := func(hooks plugin.HooksWithRPCErr, manifest *model.Manifest) (bool, error) {
+		var err error
+		proceed, err = hookRunnerFunc(hooks, manifest)
+		return proceed, err
+	}
+	if err := env.RunMultiPluginHookWithRPCErr(run, hookId); err != nil || !proceed {
+		return err
+	}
+	v2, name := ch.v2FanOut(hookId)
+	if v2 == nil {
+		return nil
+	}
+	for _, mp := range v2.activeImplementing(name) {
+		if cont, err := run(v2.hooksWithRPCErr(mp), mp.manifest); err != nil || !cont {
+			return err
+		}
 	}
 	return nil
 }

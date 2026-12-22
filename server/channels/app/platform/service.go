@@ -183,6 +183,7 @@ func (ps *PlatformService) SetLogRootPathOverride(v string) {
 
 type HookRunner interface {
 	RunMultiHook(hookRunnerFunc func(hooks plugin.Hooks, _ *model.Manifest) bool, hookId int)
+	HasPluginImplementing(hookId int) bool
 	GetPluginsEnvironment() *plugin.Environment
 }
 

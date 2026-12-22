@@ -584,10 +584,7 @@ func (a *grpcHooksAdapter) FileWillBeUploaded(stream pb.PluginHooksService_FileW
 	}
 	const chunkSize = 64 * 1024
 	for off := 0; off < len(resp.Data); off += chunkSize {
-		end := off + chunkSize
-		if end > len(resp.Data) {
-			end = len(resp.Data)
-		}
+		end := min(off+chunkSize, len(resp.Data))
 		if err := stream.Send(&pb.FileUploadChunk{
 			FileId:    fileID,
 			ChannelId: channelID,

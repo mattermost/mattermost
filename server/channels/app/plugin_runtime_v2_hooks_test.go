@@ -7,6 +7,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -24,35 +28,71 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
-func TestHookDispatchMatrix_CoversEveryPluginHooksMethod(t *testing.T) {
-	matrix := HookDispatchMatrix()
-	byName := make(map[string]HookParityEntry, len(matrix))
-	for _, entry := range matrix {
-		require.NotEmpty(t, entry.HookName)
-		require.NotEmpty(t, entry.Mode2, "hook %s missing Mode2 dispatch", entry.HookName)
-		require.NotEmpty(t, entry.Mode3, "hook %s missing Mode3 dispatch", entry.HookName)
-		require.NotEmpty(t, entry.Mode4, "hook %s missing Mode4 dispatch", entry.HookName)
-		_, dup := byName[entry.HookName]
-		require.False(t, dup, "duplicate hook in matrix: %s", entry.HookName)
-		byName[entry.HookName] = entry
-	}
+// The test helper changes the working directory, so the source directory is read first.
+var packageDir, _ = os.Getwd()
 
-	hooksType := reflect.TypeOf((*plugin.Hooks)(nil)).Elem()
-	for i := 0; i < hooksType.NumMethod(); i++ {
-		m := hooksType.Method(i)
-		_, ok := byName[m.Name]
-		require.True(t, ok, "plugin.Hooks method %q missing from HookDispatchMatrix()", m.Name)
+// v2PluginHooksMethods returns the methods v2PluginHooks declares itself, leaving out those it only
+// gets from the embedded no-op hooks.
+func v2PluginHooksMethods(t *testing.T) map[string]bool {
+	t.Helper()
+	methods := map[string]bool{}
+	for _, file := range []string{"plugin_runtime_v2.go", "plugin_runtime_v2_hooks.go"} {
+		f, err := parser.ParseFile(token.NewFileSet(), filepath.Join(packageDir, file), nil, 0)
+		require.NoError(t, err)
+		for _, decl := range f.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Recv == nil {
+				continue
+			}
+			if star, ok := fn.Recv.List[0].Type.(*ast.StarExpr); ok && star.X.(*ast.Ident).Name == "v2PluginHooks" {
+				methods[fn.Name.Name] = true
+			}
+		}
+	}
+	return methods
+}
+
+func TestHookDispatchMatrixMatchesTheRuntime(t *testing.T) {
+	require.Len(t, hookDispatchByName, len(HookDispatchMatrix()), "duplicate hook in the matrix")
+	declared := v2PluginHooksMethods(t)
+
+	for m := range reflect.TypeFor[plugin.Hooks]().Methods() {
+		entry, ok := hookDispatchByName[m.Name]
+		require.True(t, ok, "%s is missing from the matrix", m.Name)
+		// The runtime calls OnDeactivate itself when it stops a plugin.
+		if m.Name == "OnDeactivate" {
+			continue
+		}
+		require.Equal(t, declared[m.Name], entry.Mode3 != HookDispatchUnsupported, "%s in Mode 3", m.Name)
+		require.Equal(t, declared[m.Name], entry.Mode4 != HookDispatchUnsupported, "%s in Mode 4", m.Name)
 	}
 }
 
-func TestCriticalLoginAndConfigHooks_TierRules94(t *testing.T) {
+func TestCheckDeclaredHooks(t *testing.T) {
+	manifest := func(hooks ...string) *model.Manifest { return &model.Manifest{Id: "p", Hooks: hooks} }
+	require.NoError(t, checkDeclaredHooks(manifest("MessageWillBePosted", "UserHasBeenCreated", "DeliverEvent"), PluginMode4RemoteV2))
+	for _, mode := range []PluginMode{PluginMode3LocalUDS, PluginMode4RemoteV2} {
+		require.ErrorContains(t, checkDeclaredHooks(manifest("MessageWillBePosted", "FileWillBeDownloaded"), mode), "FileWillBeDownloaded")
+		require.ErrorContains(t, checkDeclaredHooks(manifest("NoSuchHook"), mode), "NoSuchHook")
+	}
+
+	rt := NewV2PluginRuntime(nil, nil)
+	defer rt.Shutdown()
+	hooks, err := rt.mode2ImplementedHooks("p", []string{"OnActivate", "ServeMetrics", "FileWillBeDownloaded"})
+	require.NoError(t, err)
+	require.Equal(t, []string{"OnActivate", "FileWillBeDownloaded"}, hooks)
+	_, err = rt.mode2ImplementedHooks("p", []string{"FileWillBeUploaded"})
+	require.ErrorContains(t, err, "FileWillBeUploaded")
+}
+
+func TestLoginAndConfigHooksArePrivileged(t *testing.T) {
 	for _, hookName := range []string{"UserWillLogIn", "OnSAMLLogin", "ConfigurationWillBeSaved"} {
 		t.Run(hookName, func(t *testing.T) {
 			tier := contract.ClassifyRiskTier(contract.ManifestPermissions{
 				PluginID:    "com.example.authhook",
 				StaticHooks: []string{hookName},
 			})
-			require.Equal(t, contract.TierCritical, tier, "hook %s must be Critical per Section 9.4", hookName)
+			require.Equal(t, contract.TierPrivileged, tier)
 		})
 	}
 }
@@ -69,7 +109,7 @@ func TestUpdateHookFilter_DynamicPredicatesAndStaticAND(t *testing.T) {
 		FailPolicy: filters.FailOpen,
 	})
 
-	rev, err := fs.UpdateHookFilterWithPredicates(
+	rev, err := fs.UpdateHookFilter(
 		context.Background(),
 		"com.example.pred",
 		"MessageWillBePosted",
@@ -111,7 +151,7 @@ func TestUpdateHookFilter_DynamicPredicatesAndStaticAND(t *testing.T) {
 	}))
 
 	// Non-privileged plugin cannot widen static filter.
-	_, err = fs.UpdateHookFilterWithPredicates(
+	_, err = fs.UpdateHookFilter(
 		context.Background(),
 		"com.example.pred",
 		"MessageWillBePosted",
@@ -124,7 +164,7 @@ func TestUpdateHookFilter_DynamicPredicatesAndStaticAND(t *testing.T) {
 	require.ErrorIs(t, err, filters.ErrStaticWidenDenied)
 }
 
-func TestV2PluginHooks_TypedEventAndCriticalHookParity(t *testing.T) {
+func TestV2PluginHooks_TypedEventAndPrivilegedHooks(t *testing.T) {
 	sock := filepath.Join(t.TempDir(), "hook-probe.sock")
 
 	var updatedCount atomic.Int32
@@ -177,7 +217,7 @@ func TestV2PluginHooks_TypedEventAndCriticalHookParity(t *testing.T) {
 		}, nil
 	})
 	srv.OnDeliverEvent(func(_ context.Context, req *sdk.DeliverEventRequest) (*sdk.DeliverEventResponse, error) {
-		if req.EventType == "UserHasBeenCreated" || req.EventType == "custom.event" {
+		if req.EventType == "UserHasBeenCreated" && !bytes.Contains(req.PayloadJSON, []byte("secret-hash")) {
 			eventCount.Add(1)
 		}
 		return &sdk.DeliverEventResponse{Ack: true}, nil
@@ -215,7 +255,7 @@ func TestV2PluginHooks_TypedEventAndCriticalHookParity(t *testing.T) {
 	rt := NewV2PluginRuntime(nil, nil)
 	defer rt.Shutdown()
 
-	manifest := &model.Manifest{Id: "com.example.hookprobe", Name: "Hook Probe", Version: "1.0.0"}
+	manifest := &model.Manifest{Id: "com.example.hookprobe", Name: "Hook Probe", Version: "1.0.0", Hooks: []string{"UserHasBeenCreated", "UserWillLogIn", "ConfigurationWillBeSaved"}, Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}}}
 	require.NoError(t, rt.AttachExternalUDSPlugin(manifest, sock))
 
 	hooks, err := rt.HooksForPlugin(manifest.Id)
@@ -254,14 +294,12 @@ func TestV2PluginHooks_TypedEventAndCriticalHookParity(t *testing.T) {
 	_, rejectReason := hooks.FileWillBeUploaded(nil, &model.FileInfo{Id: "f2", Name: "blocked.exe"}, strings.NewReader("mz"), &bytes.Buffer{})
 	require.Equal(t, "executable blocked", rejectReason)
 
-	// OnEvent + async events.Dispatcher hook.
-	require.NoError(t, hooks.OnEvent(nil, &model.EventDelivery{ID: "ev1", Event: "custom.event"}))
-	hooks.UserHasBeenCreated(nil, &model.User{Id: "u42", Username: "alice"})
+	hooks.UserHasBeenCreated(nil, &model.User{Id: "u42", Username: "alice", Password: "secret-hash"})
 	require.Eventually(t, func() bool {
-		return eventCount.Load() >= 2
+		return eventCount.Load() == 1
 	}, 3*time.Second, 20*time.Millisecond)
 
-	// Critical sync hooks.
+	// Privileged sync hooks.
 	require.Equal(t, "mfa required", hooks.UserWillLogIn(nil, &model.User{Id: "u42"}))
 	savedCfg, err := hooks.ConfigurationWillBeSaved(&model.Config{})
 	require.NoError(t, err)
@@ -269,9 +307,47 @@ func TestV2PluginHooks_TypedEventAndCriticalHookParity(t *testing.T) {
 
 	// Multi-plugin fan-out.
 	var fanned []string
-	rt.DispatchHookToActive(sdk.HookChannelWillBeArchived, func(_ plugin.Hooks, m *model.Manifest) bool {
+	rt.DispatchHookToActive(sdk.HookChannelWillBeArchived, nil, func(_ plugin.Hooks, m *model.Manifest) bool {
 		fanned = append(fanned, m.Id)
 		return true
 	})
 	require.Equal(t, []string{manifest.Id}, fanned)
+	rt.DispatchHookToActive(sdk.HookChannelWillBeArchived, []string{manifest.Id}, func(plugin.Hooks, *model.Manifest) bool {
+		t.Error("an excluded plugin was called")
+		return true
+	})
+
+	// A plugin that stops answering must not block logins or saving the config.
+	srv.Close()
+	require.Empty(t, hooks.UserWillLogIn(nil, &model.User{Id: "u42"}))
+	cfg := &model.Config{}
+	savedCfg, err = hooks.ConfigurationWillBeSaved(cfg)
+	require.NoError(t, err)
+	require.Same(t, cfg, savedCfg)
+}
+
+func TestPrivilegedHookMustBeDeclared(t *testing.T) {
+	sock := filepath.Join(t.TempDir(), "undeclared.sock")
+	srv := sdk.NewServer(nil)
+	srv.HandleHook("UserWillLogIn", func(context.Context, string, []byte) ([]byte, error) {
+		t.Error("an undeclared privileged hook was called")
+		return nil, nil
+	})
+	srv.OnMessageHasBeenUpdated(func(context.Context, *sdk.MessageHookRequest) error { return nil })
+	require.NoError(t, srv.Activate(t.Context()))
+	go func() { _ = srv.ServeUDS(sock) }()
+	defer srv.Close()
+
+	rt := NewV2PluginRuntime(nil, nil)
+	defer rt.Shutdown()
+	require.Eventually(t, func() bool {
+		if err := rt.AttachExternalUDSPlugin(&model.Manifest{Id: "com.example.undeclared", Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}}}, sock); err != nil {
+			return false
+		}
+		return len(rt.activeImplementing(sdk.HookMessageHasBeenUpdated)) == 1
+	}, 5*time.Second, 25*time.Millisecond)
+	require.Empty(t, rt.activeImplementing("UserWillLogIn"))
+	hooks, err := rt.HooksForPlugin("com.example.undeclared")
+	require.NoError(t, err)
+	require.Empty(t, hooks.UserWillLogIn(nil, &model.User{Id: "u1"}))
 }

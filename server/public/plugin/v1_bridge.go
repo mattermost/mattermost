@@ -143,6 +143,16 @@ func (b *BundleSupervisor) Shutdown() {
 	b.sup.Shutdown()
 }
 
+// HookName returns the name of the hook with the given ID, or "" if there is none.
+func HookName(hookID int) string {
+	for name, id := range hookNameToId {
+		if id == hookID {
+			return name
+		}
+	}
+	return ""
+}
+
 type bridgeRPCResult struct {
 	seq     uint64
 	method  string
