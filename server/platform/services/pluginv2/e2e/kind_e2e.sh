@@ -18,7 +18,9 @@ fi
 
 echo "==> [3/5] Approve Elevated permissions with one confirmation and enable"
 if [[ -n "${PLUGIN_ID:-}" && -n "${PLUGIN_PERM_SHA:-}" ]]; then
-  "${MMCTL}" plugin approvals approve "${PLUGIN_ID}" --hash "${PLUGIN_PERM_SHA}"
+  digest="$("${MMCTL}" plugin approvals list --json | jq -er --arg id "${PLUGIN_ID}" --arg sha "${PLUGIN_PERM_SHA}" \
+    '[.. | objects | select(.plugin_id == $id and .permissions_sha256 == $sha) | .review_digest][0]')"
+  "${MMCTL}" plugin approvals approve "${PLUGIN_ID}" --hash "${PLUGIN_PERM_SHA}" --review-digest "${digest}"
   "${MMCTL}" plugin enable "${PLUGIN_ID}"
   "${MMCTL}" plugin v2 status "${PLUGIN_ID}" --json
 fi
