@@ -55,12 +55,12 @@ Start is evaluated only for the user who is starting the conversation. Conversat
 
 - **Their direct and group messages disappear** from the sidebar, the **Direct Messages** category, the channel switcher, and every list and search, including conversations with bots.
 - **Content events stop**: new and edited posts, reactions, and other content updates for conversations aren't delivered to the user's sessions.
-- **The push notification badge** leaves out DM and GM mentions when the user is denied every conversation. Mentions in conversations hidden by a [recipient rule](#recipient-rules) still count.
-- **Marking all direct and group messages as read** is rejected when the user is denied every conversation. Under a recipient rule, only the conversations the user can read are marked.
+- **The push notification badge** leaves out DM and GM mentions when a rule that checks only the user denies them. Mentions in conversations hidden by a [recipient rule](#recipient-rules) still count, even when it hides every one.
+- **Marking all direct and group messages as read** is rejected when a rule that checks only the user denies them. Under a recipient rule, only the conversations the user can read are marked.
 
 Read rules that check only the user deny every conversation at once. A [recipient rule](#recipient-rules) decides each conversation by its other members instead, so a user loses only the conversations whose members don't meet it.
 
-In the web and desktop apps, the **Direct Messages** category is removed from the sidebar, and message and call buttons for other users are hidden. If a DM or GM is open when read access is lost, a **No longer available** dialog says **You no longer have access to direct and group messages. They will reappear if access is restored.** and the user is returned to their default team.
+In the web and desktop apps, the **Direct Messages** category is removed from the sidebar, and message and call buttons for other users are hidden. If a DM or GM is open when read access is lost, a **No longer available** dialog says **You no longer have access to direct and group messages. They will reappear if access is restored.** and the user is returned to their default team. When a recipient rule denies only the open conversation, the dialog says **You no longer have access to this conversation. It will reappear if access is restored.** instead.
 
 Two further rules apply while any policy governs Read:
 

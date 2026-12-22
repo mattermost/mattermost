@@ -124,7 +124,7 @@ describe('reconcileChannelReadAccess', () => {
 
         expect(droppedIds(dispatch)).toEqual([dm.id]);
         expect(hideDirectAndGroupChannels).not.toHaveBeenCalled();
-        expect(openModal).toHaveBeenCalledWith(expect.objectContaining({dialogProps: {isConversation: true}}));
+        expect(openModal).toHaveBeenCalledWith(expect.objectContaining({dialogProps: {conversations: 'one'}}));
     });
 
     it('keeps a DM missing from the response while permission policies are off', async () => {

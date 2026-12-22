@@ -5220,13 +5220,16 @@ components:
           type: array
           items:
             type: string
-            enum: [membership, upload_file_attachment, download_file_attachment, create_burn_on_read_post]
+            enum: [membership, upload_file_attachment, download_file_attachment, create_burn_on_read_post, dm_gm_start, dm_gm_read_access, dm_gm_write_access]
           description: >
             The actions the rule governs: `membership` (who can be a member;
             alone in its rule in a `channel` policy), or
             `upload_file_attachment`, `download_file_attachment`, and
             `create_burn_on_read_post` (who can send burn-on-read posts;
-            requires server version 12.1 or later).
+            requires server version 12.1 or later). `dm_gm_start`,
+            `dm_gm_read_access` and `dm_gm_write_access` govern direct and
+            group messages; they are allowed only in `permission` policies
+            and require server version 12.3 or later.
         expression:
           type: string
           description: >
@@ -5280,11 +5283,11 @@ components:
           type: array
           items:
             type: string
-            enum: [membership, upload_file_attachment, download_file_attachment, create_burn_on_read_post]
+            enum: [membership, upload_file_attachment, download_file_attachment, create_burn_on_read_post, dm_gm_start, dm_gm_read_access, dm_gm_write_access]
           description: >
             Returns only policies with a rule for at least one of these
             actions. `create_burn_on_read_post` requires server version 12.1
-            or later.
+            or later, and the `dm_gm_*` actions 12.3 or later.
         team_id:
           type: string
           description: >
@@ -6179,11 +6182,16 @@ components:
       properties:
         type:
           type: string
-          enum: [channel]
-          description: The resource type.
+          enum: [channel, permission]
+          description: >
+            The resource type. `permission` is the system permission resource
+            the direct and group message actions are evaluated against
+            (server version 12.3 or later).
         id:
           type: string
-          description: The resource identifier, such as a channel ID. Must be a valid ID.
+          description: >
+            The resource identifier, such as a channel ID. Must be a valid ID,
+            except for the `permission` resource, whose ID is empty.
     RenderPermissionDecision:
       type: object
       description: |
@@ -6206,6 +6214,13 @@ components:
             `restricted_by_policy` when the server couldn't evaluate the
             action and denied it to be safe; empty on an ordinary deny. Never
             names policies, expressions or attribute values.
+        depends_on_other_users:
+          type: boolean
+          description: >
+            Set when a rule for the action reads `context.other_user` and the
+            request named no one in `context`. `allowed` then reflects the
+            rest of the rule; ask again with `context` for a particular
+            conversation or set of people.
     ActionSearchResult:
       type: object
       required:
@@ -6263,11 +6278,33 @@ components:
           maxItems: 16
           items:
             type: string
-            enum: [upload_file_attachment, download_file_attachment, create_burn_on_read_post]
+            enum: [upload_file_attachment, download_file_attachment, create_burn_on_read_post, dm_gm_start, dm_gm_read_access, dm_gm_write_access]
+        context:
+          $ref: "#/components/schemas/ActionSearchContext"
         subject:
           $ref: "#/components/schemas/ActionSearchSubject"
         page:
           $ref: "#/components/schemas/ActionSearchPage"
+    ActionSearchContext:
+      type: object
+      description: >
+        Whom the session user would act with, for the direct and group message
+        actions, whose rules can read `context.other_user`. Only the
+        `permission` resource accepts it. Set exactly one of the two fields.
+      properties:
+        other_user_ids:
+          type: array
+          maxItems: 7
+          items:
+            type: string
+          description: >
+            The other people in a conversation not started yet. Each must be a
+            user the session user can see.
+        channel_id:
+          type: string
+          description: >
+            An existing direct or group message. The session user must be able
+            to read it.
     ActionSearchResponse:
       type: object
       description: Response from the Action Search render-decision endpoint.

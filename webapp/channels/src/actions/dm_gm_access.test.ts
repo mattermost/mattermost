@@ -161,7 +161,7 @@ describe('hideDirectAndGroupChannels', () => {
 
         expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
             modalId: ModalIdentifiers.CHANNEL_ACCESS_DENIED,
-            dialogProps: {isConversation: true},
+            dialogProps: {conversations: 'all'},
         }));
         expect(redirectUserToDefaultTeam).toHaveBeenCalledTimes(1);
     });

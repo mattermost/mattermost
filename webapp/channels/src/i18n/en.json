@@ -20563,6 +20563,10 @@
     "defaultMessage": "You no longer have access to direct and group messages. They will reappear if access is restored.",
     "description": "Body of the modal shown when a permission policy stops the user reading direct and group messages while one is open; they are hidden, not left."
   },
+  "channel_access_denied.dm_gm.conversation_body": {
+    "defaultMessage": "You no longer have access to this conversation. It will reappear if access is restored.",
+    "description": "Body of the modal shown when a permission policy rule about the other members of the open direct or group message stops the user reading that one conversation; their other direct and group messages stay. The conversation is hidden, not left."
+  },
   "channel_access_denied.okay": {
     "defaultMessage": "Okay",
     "description": "Only button of the dialog telling an end user that they lost access to a channel; acknowledges the message and closes the dialog."

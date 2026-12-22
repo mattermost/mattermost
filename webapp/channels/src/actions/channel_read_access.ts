@@ -42,7 +42,9 @@ function isGoverned(channel: Channel): boolean {
  * posts and unread counts all survive on the server, so the channels reappear intact once
  * access returns.
  */
-export function dropChannelsLocally(channelIds: string[], {conversation = false} = {}): ThunkActionFunc<void> {
+// conversations says which direct and group messages were lost, for the dialog: 'all' when the
+// session's Read decision hides every one, 'one' when a rule about their members denies these.
+export function dropChannelsLocally(channelIds: string[], {conversations}: {conversations?: 'all' | 'one'} = {}): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {
         if (channelIds.length === 0) {
             return;
@@ -69,7 +71,7 @@ export function dropChannelsLocally(channelIds: string[], {conversation = false}
             doDispatch(openModal({
                 modalId: ModalIdentifiers.CHANNEL_ACCESS_DENIED,
                 dialogType: ChannelReadAccessDeniedModal,
-                dialogProps: conversation ? {isConversation: true} : {channelName: state.entities.channels.channels[currentChannelId]?.display_name},
+                dialogProps: conversations ? {conversations} : {channelName: state.entities.channels.channels[currentChannelId]?.display_name},
             }));
             redirectUserToDefaultTeam();
         }
@@ -141,7 +143,7 @@ async function reconcile(doDispatch: DispatchFunc, doGetState: GetStateFunc) {
         doDispatch(hideDirectAndGroupChannels());
     } else if (isPermissionPoliciesEnabled(doGetState())) {
         const deniedConversations = missing.filter((channelId) => isConversation(after.entities.channels.channels[channelId]));
-        doDispatch(dropChannelsLocally(deniedConversations, {conversation: true}));
+        doDispatch(dropChannelsLocally(deniedConversations, {conversations: 'one'}));
     }
 }
 

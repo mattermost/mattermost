@@ -24,12 +24,25 @@ describe('components/channel_read_access_denied_modal', () => {
         renderWithContext(
             <ChannelReadAccessDeniedModal
                 onExited={jest.fn()}
-                isConversation={true}
+                conversations='all'
             />,
         );
 
         expect(screen.getByRole('heading', {name: 'No longer available'})).toBeVisible();
         expect(screen.getByText('You no longer have access to direct and group messages. They will reappear if access is restored.')).toBeVisible();
+        expect(screen.queryByText(/this channel/)).not.toBeInTheDocument();
+    });
+
+    it('should explain that only the open conversation was lost', () => {
+        renderWithContext(
+            <ChannelReadAccessDeniedModal
+                onExited={jest.fn()}
+                conversations='one'
+            />,
+        );
+
+        expect(screen.getByText('You no longer have access to this conversation. It will reappear if access is restored.')).toBeVisible();
+        expect(screen.queryByText(/direct and group messages/)).not.toBeInTheDocument();
         expect(screen.queryByText(/this channel/)).not.toBeInTheDocument();
     });
 });

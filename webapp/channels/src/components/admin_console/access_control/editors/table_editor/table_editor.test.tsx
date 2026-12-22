@@ -2129,6 +2129,36 @@ describe('TableEditor party switch', () => {
         expect(onValidate).toHaveBeenLastCalledWith(true);
     });
 
+    test('moving a custom attribute row to the recipient\'s built-in field of the same name is an attribute change', async () => {
+        getVisualAST.mockResolvedValue({data: {conditions: [emailCondition]}});
+        const onChange = jest.fn();
+
+        renderWithContext(
+            <TableEditor
+                value='user.attributes.email == "a@b.com"'
+                onChange={onChange}
+                userAttributes={[cpaEmail, nativeEmail]}
+                enableUserManagedAttributes={false}
+                enableRecipientAttributes={true}
+                onParseError={jest.fn()}
+                actions={{getVisualAST}}
+            />,
+        );
+
+        await userEvent.click(await screen.findByTestId('attributeSelectorMenuButton'));
+        await userEvent.click(document.getElementById('attribute-recipient')!);
+        await userEvent.click(await waitFor(() => {
+            const item = document.getElementById(`recipient-attribute-${nativeEmail.id}`);
+            expect(item).toBeInTheDocument();
+            return item!;
+        }));
+
+        // The custom attribute's values don't carry over to the built-in field, and the
+        // rule must never read the recipient's custom attribute instead.
+        expect(await screen.findByText('Select value')).toBeInTheDocument();
+        expect(onChange).not.toHaveBeenCalledWith('context.other_user.attributes.email == "a@b.com"');
+    });
+
     test('picking a literal on a native boolean row that compared against the recipient keeps it unquoted', async () => {
         getVisualAST.mockResolvedValue({data: {conditions: [
             {attribute: 'user.verified', operator: '==', value: 'context.other_user.verified', value_type: 1, attribute_type: 'select'},

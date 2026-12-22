@@ -60,7 +60,7 @@ export function hideDirectAndGroupChannels(): ThunkActionFunc<void> {
         const channelIds = Array.from(getDirectChannelsSet(getState()));
 
         dispatch({type: ActionTypes.SET_DM_GM_HIDDEN, data: true});
-        dispatch(dropChannelsLocally(channelIds, {conversation: true}));
+        dispatch(dropChannelsLocally(channelIds, {conversations: 'all'}));
     };
 }
 

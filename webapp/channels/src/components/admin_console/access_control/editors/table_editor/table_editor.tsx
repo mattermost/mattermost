@@ -752,8 +752,12 @@ function TableEditor({
 
         const newRows = [...rows];
         const current = newRows[index];
+
+        // A custom attribute can share its name with a built-in field (e.g. email),
+        // so whether the field is built-in is part of its identity too.
         const attributeChanged = current.attribute !== newAttribute ||
-            (current.attribute_object_type || 'user') !== newObjectType;
+            (current.attribute_object_type || 'user') !== newObjectType ||
+            (current.isNative === true) !== isNativeField(newAttributeObj);
         const partyChanged = (current.party ?? 'user') !== party;
         newRows[index] = {...current, attribute: newAttribute, party: party === 'recipient' ? 'recipient' : undefined};
 
