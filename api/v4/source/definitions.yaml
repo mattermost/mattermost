@@ -3778,6 +3778,72 @@ components:
             - Stopping
 
 
+    PluginV2ApprovalStatus:
+      type: object
+      properties:
+        plugin_id:
+          type: string
+        name:
+          type: string
+        version:
+          type: string
+        installed:
+          type: boolean
+        active:
+          type: boolean
+        risk_tier:
+          type: string
+          enum:
+            - standard
+            - elevated
+            - privileged
+        permissions_sha256:
+          description: The hash of the permissions this entry is about
+          type: string
+        database_access:
+          description: The database access the plugin asks for. Not set if it asks for none.
+          type: string
+          enum:
+            - own_tables
+            - all_tables
+        isolation_level:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        privileged:
+          type: boolean
+        privileged_warning:
+          type: string
+        approval_state:
+          type: string
+          enum:
+            - approved
+            - pending
+            - revoked
+            - expired
+            - auto_allowed
+        allowed:
+          description: Whether the plugin may run with these permissions
+          type: boolean
+        requires_reapproval:
+          type: boolean
+        reason:
+          type: string
+        approved_by:
+          description: The ID of the user who approved the permissions, or the name of another source of the approval
+          type: string
+        approved_at:
+          type: integer
+          format: int64
+        expires_at:
+          type: integer
+          format: int64
+        revoked:
+          type: boolean
+        privileged_acknowledged:
+          type: boolean
     PluginManifestWebapp:
       type: object
       properties:
