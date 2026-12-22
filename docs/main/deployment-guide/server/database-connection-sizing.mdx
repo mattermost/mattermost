@@ -1,32 +1,35 @@
 ---
 title: "Size database connections"
 ---
-<PlanAvailability slug="all-commercial" />
+Every Mattermost process opens its own database connection pools, so the total grows with each pod or server you add. Use this guide to choose [MaxOpenConns](/administration-guide/configure/environment-configuration-settings#maximum-open-connections) and to check that PostgreSQL can accept the total.
 
-Every Mattermost process opens its own database connection pools, so the total grows with each pod or server you add. Use this guide to choose [MaxOpenConns](/administration-guide/configure/environment-configuration-settings#maximum-open-connections) for each workload and to check that PostgreSQL can accept the total.
+`MaxOpenConns` is a limit, not a reservation. Mattermost opens connections when it needs them and closes idle ones after 5 minutes by default. Plan for the limit, because a burst of traffic can reach it.
 
 ## What opens connections
 
 | Source | Connections to the primary database |
 |---|---|
 | Application server | Up to `MaxOpenConns` |
-| [Job server](/administration-guide/manage/command-line-tools#mattermost-jobserver) (`mattermost jobserver`) | Up to 20 by default. See [Set the pool size for each workload](#set-the-pool-size-for-each-workload). |
+| Dedicated [job server](/administration-guide/manage/command-line-tools#mattermost-jobserver) (`mattermost jobserver`) | Up to `MaxOpenConns` |
+| Calls plugin | Up to a tenth of `MaxOpenConns`, but at least 10, on each application server. To change this, set `MM_CALLS_MAX_OPEN_CONNS`. |
 | Configuration stored in the database (`MM_CONFIG` is a `postgres://` URL) | Up to 2 more for each application server and job server |
 
-Each entry in `DataSourceReplicas` and `DataSourceSearchReplicas` adds another pool of the same size in every process, and each `ReplicaLagSettings` entry adds one connection. These count against the host each entry points to. If an entry points to the primary, add it to the primary's total.
+Each entry in `DataSourceReplicas` and `DataSourceSearchReplicas` adds another pool of up to `MaxOpenConns` in every application server and job server, and each `ReplicaLagSettings` entry adds one connection. These count against the host each entry points to. If an entry points to the primary, add it to the primary's total.
+
+Other plugins can also open their own connections. Check any third-party plugins that connect to the database directly.
 
 ## Calculate the peak
 
 Add up the most connections the primary can receive at once:
 
 ```text
-  (application pods + extra pods during a rollout) x (application MaxOpenConns + 2)
+  (application pods + extra pods during a rollout) x (MaxOpenConns + Calls + 2)
 + (job server pods + extra pods during a rollout)  x (job server MaxOpenConns + 2)
 ```
 
-Leave out the `+ 2` if you don't store the configuration in the database.
+Leave out `Calls` if the plugin is disabled, and the `+ 2` if you don't store the configuration in the database.
 
-For example, 4 application pods with `MaxOpenConns` set to 50, 1 extra pod during a rollout, and 1 job server at its default of 20 need up to 5 x 52 + 1 x 22 = 282 connections.
+For example, a cluster has 4 application pods, 1 job server, and `MaxOpenConns` set to 50 everywhere. It uses Calls, stores its configuration in the database, and adds 1 extra pod of each type during a rollout. It needs up to 5 x (50 + 10 + 2) + 2 x (50 + 2) = 414 connections.
 
 Keep the peak below about 70% of the database's `max_connections`. The rest is for replication, monitoring, backups, and administrator sessions. If you scale automatically, use the maximum number of pods, not the usual number.
 
@@ -38,15 +41,16 @@ These values are starting points. Adjust them using the connection metrics from 
 |---|---|---|
 | 1 | 100 (default) | 50 (default) |
 | 2 to 4 | 50 to 75 | 25 to 35 |
-| 5 or more | 50 | 25 |
+| 5 or 6 | 50 | 25 |
+| 7 or more | Less than 400 divided by the number of pods, but at least 20 | Half of `MaxOpenConns` |
 
-If the peak is above 70% of `max_connections`, lower `MaxOpenConns` or raise `max_connections`.
+The last row keeps the application pools below 400 connections in total. At 400 or more, the health dashboard warns that a database failover could overload the new primary.
 
-If requests wait for a connection while the database has spare capacity, raise `MaxOpenConns` and calculate the peak again.
+If the peak is above 70% of `max_connections`, lower `MaxOpenConns` or raise `max_connections`. If requests wait for a connection while the database has spare capacity, raise `MaxOpenConns` and calculate the peak again.
 
-## Set the pool size for each workload
+## Apply the settings
 
-Set the pool size with environment variables on each workload, so that application pods and job server pods can differ while sharing one configuration:
+Use the same values on all application servers in a cluster. Set them in the System Console, in the configuration file, or with environment variables:
 
 ```yaml
 env:
@@ -56,6 +60,15 @@ env:
     value: "25"
 ```
 
-Use the same values on all application pods in a cluster.
+Restart every application server and job server after a change. Reloading the configuration doesn't resize the pools.
 
-A job server runs background jobs and doesn't serve users, so it needs fewer connections. When both settings have their default values (100 and 50), the job server uses 20 open and 10 idle connections instead. If you changed either setting, or set either environment variable on the job server, it uses your values. To give a job server the full 100 connections, set `MM_SQLSETTINGS_MAXOPENCONNS` to `100` on it.
+### Use a different limit on a job server
+
+A job server uses the same settings as the application servers unless you set these environment variables on it. Set both, so that `MaxIdleConns` doesn't end up higher than `MaxOpenConns`.
+
+Don't set the limit too low if you run bulk imports. An import uses one worker for each CPU by default, and a worker can need two connections at once. If the limit is too low, the workers can block each other until the import fails. Allow at least twice as many connections as import workers. In a container, Mattermost can count all the CPUs of the host, not only the container's CPU limit.
+
+### Kubernetes
+
+- **Mattermost Operator:** `spec.mattermostEnv` applies to both the application pods and the dedicated job server, so you can't give the job server its own limit. The Operator runs one job server, and by default adds a second one during a rollout. Count both in the peak.
+- **`mattermost-enterprise-edition` Helm chart:** set environment variables for the job server only in `global.features.jobserver.extraEnv`. By default, the chart stops the old job server before it starts the new one, so a rollout doesn't add an extra job server pod.
