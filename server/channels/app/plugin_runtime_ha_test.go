@@ -97,6 +97,7 @@ func TestPluginRuntime_Mode4ProxyFailover(t *testing.T) {
 		Placement:       registry.PlacementRemote,
 		Runtime:         registry.RuntimeNative,
 		ProtocolVersion: 2,
+		Hooks:           []string{"ServeHTTP"},
 		Namespace:       namespace,
 		ServiceName:     "mm-plugin-failover",
 		Endpoints:       []string{addrA, addrB},
@@ -214,6 +215,7 @@ func TestPluginRuntime_Mode4EndpointSliceInformerRollout(t *testing.T) {
 		Placement:       registry.PlacementRemote,
 		Runtime:         registry.RuntimeNative,
 		ProtocolVersion: 2,
+		Hooks:           []string{"ServeHTTP"},
 		Namespace:       namespace,
 		ServiceName:     serviceName,
 		ConsentApproved: true,
@@ -408,8 +410,8 @@ func TestPluginRuntime_V2ParallelSyncHooksAndChainBudget(t *testing.T) {
 	require.NoError(t, txSrv.Activate(context.Background()))
 	t.Cleanup(func() { _ = txSrv.Drain(context.Background()) })
 	require.NoError(t, rt.V2().AttachExternalUDSPlugin(&model.Manifest{
-		Id: txID, Name: "TX", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native",
-		Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}},
+		Id: txID, Name: "TX", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native", Hooks: []string{sdk.HookMessageWillBePosted},
+		Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read", "posts:write"}},
 	}, txSock))
 
 	// 2. Three parallel ValidateMessage validators, each sleeping 120ms.
@@ -453,7 +455,7 @@ func TestPluginRuntime_V2ParallelSyncHooksAndChainBudget(t *testing.T) {
 		require.NoError(t, valSrv.Activate(context.Background()))
 		t.Cleanup(func() { _ = valSrv.Drain(context.Background()) })
 		require.NoError(t, rt.V2().AttachExternalUDSPlugin(&model.Manifest{
-			Id: valID, Name: valID, Version: "1.0.0", ProtocolVersion: 2, Runtime: "native",
+			Id: valID, Name: valID, Version: "1.0.0", ProtocolVersion: 2, Runtime: "native", Hooks: []string{sdk.HookValidateMessage},
 			Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}},
 		}, sock))
 	}
@@ -498,7 +500,7 @@ func TestPluginRuntime_V2ParallelSyncHooksAndChainBudget(t *testing.T) {
 	require.NoError(t, slowSrv.Activate(context.Background()))
 	t.Cleanup(func() { _ = slowSrv.Drain(context.Background()) })
 	require.NoError(t, rt.V2().AttachExternalUDSPlugin(&model.Manifest{
-		Id: slowTxID, Name: "SlowTX", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native",
+		Id: slowTxID, Name: "SlowTX", Version: "1.0.0", ProtocolVersion: 2, Runtime: "native", Hooks: []string{sdk.HookMessageWillBePosted},
 		Permissions: &model.ManifestPermissions{APIScopes: []string{"posts:read"}},
 	}, slowSock))
 

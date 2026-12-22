@@ -136,6 +136,7 @@ func TestPluginRuntime_ServeHTTP_BoundedMemoryAndGoroutines(t *testing.T) {
 	require.NoError(t, rt.V2().AttachExternalUDSPlugin(&model.Manifest{
 		Id:              mode3ID,
 		Name:            "Mode 3 Leak Test",
+		Hooks:           []string{"ServeHTTP"},
 		Version:         "1.0.0",
 		ProtocolVersion: 2,
 		Runtime:         "native",
@@ -155,6 +156,7 @@ func TestPluginRuntime_ServeHTTP_BoundedMemoryAndGoroutines(t *testing.T) {
 		ProtocolVersion: 2,
 		Namespace:       namespace,
 		ServiceName:     "mm-plugin-leak-m4",
+		Hooks:           []string{"ServeHTTP"},
 		Endpoints:       []string{mode4Addr},
 		ConsentApproved: true,
 	}))

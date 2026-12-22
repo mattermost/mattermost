@@ -521,7 +521,8 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 		}
 	}
 
-	if manifest == nil {
+	installed := manifest != nil
+	if !installed {
 		if entry := ch.pluginV2RegistryEntry(id); entry != nil && entry.Placement == registry.PlacementRemote {
 			manifest = remoteRegistryManifest(id, entry)
 		}
@@ -538,7 +539,16 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 		return model.NewAppError("EnablePlugin", "app.plugin.addon_not_licensed.app_error", map[string]any{"AddOn": addOn}, "", http.StatusForbidden)
 	}
 
-	if err := ch.checkPluginV2Consent(manifest, nil, "EnablePlugin"); err != nil {
+	// The registry has the permissions of a plugin in the runner and of one without a bundle here.
+	entry := ch.pluginV2RegistryEntry(id)
+	if entry != nil && (!installed || ResolvePluginPlacement(manifest, entry) == PluginMode2RemoteRunner) {
+		snapshot := pluginV2SnapshotFromManifest(manifest)
+		snapshot.Permissions = manifestPermissionsFromRegistryEntry(entry)
+		err = ch.checkPluginV2Permissions(snapshot, nil, "EnablePlugin")
+	} else {
+		err = ch.checkPluginV2Consent(manifest, nil, "EnablePlugin")
+	}
+	if err != nil {
 		return model.AsAppError(err)
 	}
 

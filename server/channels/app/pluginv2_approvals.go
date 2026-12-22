@@ -28,10 +28,14 @@ type pluginV2Target struct {
 }
 
 // pluginV2SnapshotForReview returns the permissions an admin decides about. ok is false for a v1
-// plugin.
+// plugin, unless the Operator runs it.
 func (ch *Channels) pluginV2SnapshotForReview(manifest *model.Manifest) (snapshot contract.PermissionSnapshot, ok bool) {
 	snapshot = pluginV2SnapshotFromManifest(manifest)
-	return snapshot, usesPluginV2Permissions(manifest)
+	permissions, needsApproval := ch.installedPluginV2Permissions(manifest)
+	if needsApproval {
+		snapshot.Permissions = permissions
+	}
+	return snapshot, needsApproval
 }
 
 func (a *App) pluginV2Targets() (map[string]pluginV2Target, error) {

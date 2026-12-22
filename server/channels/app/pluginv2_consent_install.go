@@ -31,6 +31,18 @@ func pluginV2SnapshotFromManifest(manifest *model.Manifest) contract.PermissionS
 	return snapshot
 }
 
+// installedPluginV2Permissions returns what an installed plugin may do. ok is false for a v1 plugin
+// that needs no approval.
+func (ch *Channels) installedPluginV2Permissions(manifest *model.Manifest) (permissions contract.ManifestPermissions, ok bool) {
+	if entry := ch.pluginV2RegistryEntry(manifest.Id); entry != nil && entry.IsRunner() {
+		return manifestPermissionsFromRegistryEntry(entry), true
+	}
+	if usesPluginV2Permissions(manifest) {
+		return ManifestPermissionsFromModel(manifest), true
+	}
+	return contract.ManifestPermissions{}, false
+}
+
 // validatePluginV2Justifications refuses a v2 manifest that does not say why it needs its permissions.
 func validatePluginV2Justifications(manifest *model.Manifest) error {
 	if !manifest.IsV2() {

@@ -4,10 +4,12 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"slices"
 	"sync"
+	"sync/atomic"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
@@ -18,16 +20,42 @@ var (
 	errPluginsOff       = errors.New("plugins are turned off (PluginSettings.Enable)")
 	errPluginV2Off      = errors.New("Plugin v2 is turned off (PluginSettings.EnablePluginV2)")
 	errPluginV2Mode3Off = errors.New("running Plugin v2 plugins on the Mattermost server is turned off (PluginSettings.EnablePluginV2Mode3)")
+	errPluginStartEnded = errors.New("the plugin was stopped while it started")
 	errOwnTablesMode3   = errors.New("own_tables needs a plugin running in its own pod (Mode 4)")
 	errOwnTablesMode2   = errors.New("own_tables is not available to v1 plugins; a v1 plugin has all_tables or no database access")
 )
 
-// lockPlugin serializes starting and stopping pluginID, so that it never has two processes.
+// pluginLock serializes starting and stopping a plugin, so that it never has two processes.
+type pluginLock struct {
+	sync.Mutex
+	start atomic.Pointer[pluginStart] // set while a start is in progress
+}
+
+type pluginStart struct {
+	bundlePath string
+	version    string
+	mode       PluginMode
+	cancel     context.CancelFunc
+}
+
+func (s *pluginStart) sameAs(bundle *model.BundleInfo, mode PluginMode) bool {
+	return s.bundlePath == bundle.Path && s.version == bundle.Manifest.Version && s.mode == mode
+}
+
+func (r *V2PluginRuntime) pluginLock(pluginID string) *pluginLock {
+	l, _ := r.locks.LoadOrStore(pluginID, &pluginLock{})
+	return l.(*pluginLock)
+}
+
+// lockPlugin ends a start that is in progress and takes the lock. Waiting for the start instead
+// would be a deadlock when the start waits for what the caller does.
 func (r *V2PluginRuntime) lockPlugin(pluginID string) (unlock func()) {
-	l, _ := r.locks.LoadOrStore(pluginID, &sync.Mutex{})
-	mu := l.(*sync.Mutex)
-	mu.Lock()
-	return mu.Unlock
+	l := r.pluginLock(pluginID)
+	if start := l.start.Load(); start != nil {
+		start.cancel()
+	}
+	l.Lock()
+	return l.Unlock
 }
 
 // checkAllowed reports why a plugin may not run, or nil. It reads the settings and the approval
@@ -44,6 +72,14 @@ func (r *V2PluginRuntime) checkAllowed(manifest *model.Manifest, mode PluginMode
 		return errPluginV2Off
 	case mode == PluginMode3LocalUDS && !model.SafeDereference(cfg.PluginSettings.EnablePluginV2Mode3):
 		return errPluginV2Mode3Off
+	}
+
+	if manifest.MinServerVersion != "" {
+		if met, err := manifest.MeetMinServerVersion(model.CurrentVersion); err != nil {
+			return err
+		} else if !met {
+			return fmt.Errorf("plugin requires Mattermost %s", manifest.MinServerVersion)
+		}
 	}
 
 	mp := r.enforcedPermissions(manifest, mode)
@@ -101,13 +137,15 @@ func hasHookScope(mp contract.ManifestPermissions, mode PluginMode, hook string)
 // mayCall reports whether Core may call a hook of a running plugin. It reads the scopes fresh, so
 // a scope that is taken away applies at once.
 func (r *V2PluginRuntime) mayCall(mp *managedV2Plugin, hook string) bool {
-	if !mp.implemented[hook] {
-		return false
+	return mp.implemented[hook] && r.checkHookScope(mp, hook) == nil
+}
+
+func (r *V2PluginRuntime) checkHookScope(mp *managedV2Plugin, hook string) error {
+	scope := contract.HookScope(hook)
+	if scope == "" || mp.mode == PluginMode2RemoteRunner || hasHookScope(r.enforcedPermissions(mp.manifest, mp.mode), mp.mode, hook) {
+		return nil
 	}
-	if contract.HookScope(hook) == "" || mp.mode == PluginMode2RemoteRunner {
-		return true
-	}
-	return hasHookScope(r.enforcedPermissions(mp.manifest, mp.mode), mp.mode, hook)
+	return fmt.Errorf("plugin %q needs the scope %s for %s", mp.pluginID, scope, hook)
 }
 
 // StopDisallowed stops every running plugin, or only pluginID if it is set, that the settings or

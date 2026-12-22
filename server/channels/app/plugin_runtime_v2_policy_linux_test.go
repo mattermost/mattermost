@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"testing"
@@ -30,10 +31,11 @@ import (
 
 // policyPlugin is a Mode 3 plugin that leaves a file named after its process ID on every start.
 type policyPlugin struct {
-	th       *TestHelper
-	bundle   *model.BundleInfo
-	pidDir   string
-	approval contract.ApprovalRecord
+	th        *TestHelper
+	bundle    *model.BundleInfo
+	pidDir    string
+	webappDir string
+	approval  contract.ApprovalRecord
 }
 
 func setupPolicyPlugin(t *testing.T, th *TestHelper, perms *model.ManifestPermissions, hooks ...string) *policyPlugin {
@@ -41,7 +43,7 @@ func setupPolicyPlugin(t *testing.T, th *TestHelper, perms *model.ManifestPermis
 	enablePluginV2Mode3(th)
 
 	pluginDir := t.TempDir()
-	p := &policyPlugin{th: th, pidDir: t.TempDir()}
+	p := &policyPlugin{th: th, pidDir: t.TempDir(), webappDir: t.TempDir()}
 	manifest := &model.Manifest{
 		Id:              "com.example.policy",
 		Name:            "Policy",
@@ -65,13 +67,17 @@ import (
 	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 )
 
-type policy struct{}
+type policy struct{ gw *sdk.GatewayClient }
 
-func (policy) OnActivate(context.Context) error {
+func (p *policy) SetRuntime(rt *sdk.Runtime) { p.gw = rt.Gateway }
+
+func (p *policy) OnActivate(ctx context.Context) error {
+	// Refused unless the test grants config:own.
+	_ = p.gw.SavePluginConfig(ctx, map[string]any{"started": true})
 	return os.WriteFile(filepath.Join(`+strconv.Quote(p.pidDir)+`, strconv.Itoa(os.Getpid())), nil, 0600)
 }
 
-func (policy) MessageWillBePosted(_ context.Context, req *sdk.MessageHookRequest) (*sdk.MessageHookResponse, error) {
+func (*policy) MessageWillBePosted(_ context.Context, req *sdk.MessageHookRequest) (*sdk.MessageHookResponse, error) {
 	if req.Message == "block" {
 		return &sdk.MessageHookResponse{RejectReason: "blocked by v2"}, nil
 	}
@@ -79,7 +85,7 @@ func (policy) MessageWillBePosted(_ context.Context, req *sdk.MessageHookRequest
 }
 
 func main() {
-	if err := sdk.Run(context.Background(), policy{}, sdk.WithDBDSNFile("")); err != nil {
+	if err := sdk.Run(context.Background(), &policy{}, sdk.WithDBDSNFile("")); err != nil {
 		os.Exit(1)
 	}
 }
@@ -90,7 +96,7 @@ func main() {
 
 	env, err := plugin.NewEnvironment(
 		func(m *model.Manifest) plugin.API { return th.App.NewPluginAPI(th.Context, m) },
-		NewDriverImpl(th.App.Srv()), pluginDir, t.TempDir(), th.App.Log(), nil,
+		NewDriverImpl(th.App.Srv()), pluginDir, p.webappDir, th.App.Log(), nil,
 	)
 	require.NoError(t, err)
 	th.App.ch.SetPluginsEnvironment(env)
@@ -151,6 +157,47 @@ func (p *policyPlugin) status(t *testing.T) *model.PluginStatus {
 	st, appErr := p.th.App.GetPluginStatus(p.bundle.Manifest.Id)
 	require.Nil(t, appErr)
 	return st
+}
+
+func TestV2PluginSavesItsSettingsWhileItStarts(t *testing.T) {
+	th := Setup(t)
+	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"config:own", "posts:read"}})
+	p.approve(t)
+
+	require.Zero(t, p.starts(t))
+	start := time.Now()
+	_, err := p.activate()
+	require.NoError(t, err)
+	require.Less(t, time.Since(start), 8*time.Second, "the save waited for the start")
+	require.Equal(t, true, th.App.Config().PluginSettings.Plugins[p.bundle.Manifest.Id]["started"])
+	require.Equal(t, 1, p.starts(t))
+	p.requireRunning(t, 1)
+}
+
+func TestV2PluginNeedsItsMinimumServerVersion(t *testing.T) {
+	th := Setup(t)
+	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"posts:read"}})
+	p.approve(t)
+	p.bundle.Manifest.MinServerVersion = "999.0.0"
+
+	_, err := p.activate()
+	require.ErrorContains(t, err, "requires Mattermost 999.0.0")
+	require.Zero(t, p.starts(t))
+}
+
+func TestV2PluginDisabledWhileItStarts(t *testing.T) {
+	th := Setup(t)
+	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"config:own", "posts:read"}})
+	p.approve(t)
+	require.Zero(t, p.starts(t))
+	th.App.ch.AddConfigListener(func(_, _ *model.Config) {
+		th.App.ch.GetPluginRuntime().Deactivate(p.bundle.Manifest.Id)
+	})
+
+	_, err := p.activate()
+	require.ErrorIs(t, err, errPluginStartEnded)
+	p.requireRunning(t, 0)
+	require.False(t, th.App.ch.GetPluginRuntime().IsActive(p.bundle.Manifest.Id))
 }
 
 func TestV2PluginHasOneProcess(t *testing.T) {
@@ -267,7 +314,7 @@ func TestOwnTablesIsRefusedOnTheMattermostServer(t *testing.T) {
 
 func TestCreatePostReachesAV2Plugin(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"posts:read", "posts:write"}})
+	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"posts:read", "posts:write"}}, "MessageWillBePosted")
 	p.approve(t)
 	_, err := p.activate()
 	require.NoError(t, err)
@@ -287,7 +334,7 @@ func TestCreatePostReachesAV2Plugin(t *testing.T) {
 
 func TestChannelGuardOnAV2Plugin(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"posts:read", "posts:write"}})
+	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"posts:read", "posts:write"}}, "MessageWillBePosted")
 	p.approve(t)
 	_, err := p.activate()
 	require.NoError(t, err)
@@ -314,7 +361,12 @@ func TestV2PluginEnabledEvent(t *testing.T) {
 	cluster := &testlib.FakeClusterInterface{}
 	th := SetupWithClusterMock(t, cluster)
 	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"posts:read"}})
-	p.bundle.Manifest.Webapp = &model.ManifestWebapp{BundlePath: "main.js"}
+	p.bundle.Manifest.Webapp = &model.ManifestWebapp{BundlePath: "webapp/main.js"}
+	raw, err := json.Marshal(p.bundle.Manifest)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(p.bundle.Path, "plugin.json"), raw, 0600))
+	require.NoError(t, os.MkdirAll(filepath.Join(p.bundle.Path, "webapp"), 0700))
+	require.NoError(t, os.WriteFile(filepath.Join(p.bundle.Path, "webapp", "main.js"), []byte("// webapp"), 0600))
 	p.approve(t)
 	events := func() int {
 		return len(cluster.SelectMessages(func(m *model.ClusterMessage) bool {
@@ -324,10 +376,19 @@ func TestV2PluginEnabledEvent(t *testing.T) {
 
 	require.NoError(t, th.App.ch.notifyPluginEnabled(p.bundle.Manifest))
 	require.Zero(t, events())
-	_, err := p.activate()
+	updated, _, err := th.App.ch.GetPluginRuntime().ActivateBundle(p.bundle)
 	require.NoError(t, err)
-	require.NoError(t, th.App.ch.notifyPluginEnabled(p.bundle.Manifest))
+	require.NoError(t, th.App.ch.notifyPluginEnabled(updated))
 	require.Equal(t, 1, events())
+
+	// The event and the list of active plugins must name a file that exists.
+	active, err := th.App.GetActivePluginManifests()
+	require.NoError(t, err)
+	require.Len(t, active, 1)
+	for _, m := range []*model.Manifest{updated, active[0]} {
+		require.NotEmpty(t, m.Webapp.BundleHash)
+		require.FileExists(t, filepath.Join(p.webappDir, strings.TrimPrefix(m.ClientManifest().Webapp.BundlePath, "/static/")))
+	}
 }
 
 func TestDisableARemoteV2PluginWithoutALocalBundle(t *testing.T) {
