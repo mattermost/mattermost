@@ -39,6 +39,21 @@ jobs:
           buf generate
           git diff --exit-code
 
+  deadcode:
+    name: Plugin v2 unreachable code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+      - name: Check that every Plugin v2 function is reachable from a server binary
+        working-directory: server
+        run: |
+          go install golang.org/x/tools/cmd/deadcode@v0.54.0
+          make setup-go-work
+          scripts/plugin-v2-deadcode.sh
+
   sdk:
     name: Plugin v2 SDK standalone (GOWORK=off)
     runs-on: ubuntu-latest

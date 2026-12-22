@@ -1,0 +1,2 @@
+# Plugin v2 code that scripts/plugin-v2-deadcode.sh accepts as unreachable.
+# One "<file> <function>  # reason" or "package <path>  # reason" per line.
