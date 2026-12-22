@@ -15,7 +15,7 @@ Rules for these actions can reference the same values as any permission policy: 
 
 <Note>
 
-Direct and group message permission actions are controlled by the same `ChannelPermissionActions` feature flag (`MM_FEATUREFLAGS_CHANNELPERMISSIONACTIONS`) as the channel permission actions, which is enabled by default. If the flag is disabled, the actions aren't offered in the System Console, saving a policy that uses one is rejected, and rules already saved aren't enforced.
+Direct and group message permission actions are controlled by the same `ChannelPermissionActions` feature flag (`MM_FEATUREFLAGS_CHANNELPERMISSIONACTIONS`) as the channel permission actions, which is enabled by default. Like every permission policy, they also require the `PermissionPolicies` feature flag (`MM_FEATUREFLAGS_PERMISSIONPOLICIES`), which is also enabled by default. If either flag is disabled, the actions aren't offered in the System Console, saving a policy that uses one is rejected, and rules already saved aren't enforced.
 
 </Note>
 
@@ -37,7 +37,7 @@ A user who doesn't match a rule is denied the action that rule governs. An actio
 
 - **Creating a DM or GM** is blocked, whether from the web, desktop, or mobile app, or through the REST API.
 - **`/msg` and `/groupmsg`** can't open a conversation that doesn't exist yet.
-- **Searching with `in:@username`** for someone the user has no DM with yet is rejected, because that search would create the DM.
+- **Searching with `in:@username`** for someone the user has no DM with yet returns no results, because that search would otherwise create the DM.
 
 Adding people to a GM creates a new GM, so it's also a Start. While starting is denied, users can still reopen the DMs and GMs they already have.
 
@@ -55,8 +55,8 @@ Start is evaluated only for the user who is starting the conversation. Conversat
 
 - **Their direct and group messages disappear** from the sidebar, the **Direct Messages** category, the channel switcher, and every list and search, including conversations with bots.
 - **Content events stop**: new and edited posts, reactions, and other content updates for conversations aren't delivered to the user's sessions.
-- **The push notification badge** leaves out DM and GM mentions.
-- **Marking all direct and group messages as read** is rejected.
+- **The push notification badge** leaves out DM and GM mentions when the user is denied every conversation. Mentions in conversations hidden by a [recipient rule](#recipient-rules) still count.
+- **Marking all direct and group messages as read** is rejected when the user is denied every conversation. Under a recipient rule, only the conversations the user can read are marked.
 
 Read rules that check only the user deny every conversation at once. A [recipient rule](#recipient-rules) decides each conversation by its other members instead, so a user loses only the conversations whose members don't meet it.
 
@@ -81,16 +81,16 @@ A rule that uses `context.other_user` is checked against the other people in the
 
 Recipient rules are evaluated as follows:
 
-- **In a DM**, the rule is checked against the other person. In a DM with yourself, it's checked against you.
+- **In a DM**, the rule is checked against the other person, even if they're deactivated. In a DM with yourself, it's checked against you.
 - **In a GM, every other member must meet the recipient conditions.** If any one of them doesn't, the action is denied for the whole conversation. Deactivated members are left out, and a GM whose other members are all deactivated is denied.
-- **Conditions that don't mention the other person** are checked once, for the user alone. If the user fails them, every conversation is denied, whoever it's with.
+- **Rules that don't mention the other person** are checked once, for the user alone. If the user fails them, every conversation is denied, whoever it's with. A rule that mentions both the user and the other person is checked once for each other member.
 - **The check runs from the acting user's side.** Start checks the user starting the conversation against the people they pick, Write checks the user posting against the other members, and Read checks the user reading against the other members. So a rule isn't necessarily symmetric: with a Write rule of `context.other_user.attributes.Clearance >= user.attributes.Clearance`, a *Confidential* user can message a *Secret* user, but the *Secret* user can't reply.
 - **Users from a connected workspace** are checked against the attribute values stored on this server. Attribute values aren't synced between workspaces, so a recipient condition usually denies them.
 
 The policy editor enforces the following:
 
-- **Recipient attributes work only with the three direct and group message permissions.** If a policy's rules use them, any other permission is listed under **Not available** in the **Add permission** menu with **Can't be used with rules about the recipient**. If the policy already has another permission, the editor shows **This policy can't be saved** until you remove it or the recipient attributes.
-- **Channel attributes can't be used.** DMs and GMs are never checked against a channel, so a rule for these actions that uses `resource.attributes.<name>` is rejected with **Rules for direct and group messages can't use channel attributes.**
+- **Recipient attributes work only with the three direct and group message permissions.** If a policy's rules use them, any other permission is listed under **Not available**, followed by a count, in the **Add permission** menu with **Can't be used with rules about the recipient**. If the policy already has another permission, the editor shows **This policy can't be saved** until you remove it or the recipient attributes.
+- **Channel attributes can't be used.** DMs and GMs are never checked against a channel. If a policy's rules use `resource.attributes.<name>`, the editor shows **Channel attributes don't apply to direct and group message permissions**, and the three direct and group message permissions are listed under **Not available** with **Can't be used with rules about channel attributes**. Saving such a policy through the API is rejected with **Rules for direct and group messages can't use channel attributes. Remove the channel attributes from this rule before saving.**
 
 When a policy's rules use recipient attributes, the editor shows **Recipient rules check everyone in the conversation** as a reminder of how GMs are evaluated.
 
@@ -189,7 +189,7 @@ The rule references a session attribute, such as IP address or user agent. Sessi
 
 ### Why don't push notifications for direct messages show the message?
 
-A **Read Direct and Group Messages** policy exists. Push notifications are sent without the user's session, so Mattermost withholds content from every recipient. The mobile app fetches the message with the device's own session when the user opens the notification.
+A **Read Direct and Group Messages** policy exists. Push notifications are sent without the user's session, so Mattermost withholds content from every recipient. The mobile app fetches the message with the device's own session when the notification arrives, before showing it.
 
 ### Why can a user still receive email notifications for messages they can't read?
 
@@ -197,4 +197,4 @@ Email notifications aren't governed by these actions. To keep message content ou
 
 ### Why isn't anything being enforced?
 
-Enforcement requires an Entry or Enterprise Advanced license, **Attribute-Based Access** enabled in **System Console \> System Attributes \> Attribute-Based Access**, and the `ChannelPermissionActions` feature flag. The feature flag is enabled by default, so check that it hasn't been disabled.
+Enforcement requires an Entry or Enterprise Advanced license, **Attribute-Based Access** enabled in **System Console \> System Attributes \> Attribute-Based Access**, and the `PermissionPolicies` and `ChannelPermissionActions` feature flags. Both feature flags are enabled by default, so check that neither has been disabled.
