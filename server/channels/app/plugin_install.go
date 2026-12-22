@@ -87,7 +87,6 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/utils"
-	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 )
 
@@ -210,6 +209,8 @@ func (ch *Channels) installPlugin(bundle, signature io.ReadSeeker, installationS
 	if appErr != nil {
 		return nil, appErr
 	}
+
+	ch.clearPluginV2ApprovalRequests(manifest.Id)
 
 	if err := ch.notifyPluginEnabled(manifest); err != nil {
 		logger.Warn("Failed to notify plugin enabled", mlog.Err(err))
@@ -464,6 +465,10 @@ func extractPlugin(bundle io.ReadSeeker, extractDir string) (*model.Manifest, st
 		return nil, "", model.NewAppError("extractPlugin", "app.plugin.invalid_id.app_error", map[string]any{"Min": model.MinIdLength, "Max": model.MaxIdLength, "Regex": model.ValidIdRegex}, "", http.StatusBadRequest)
 	}
 
+	if err := validatePluginV2Justifications(manifest); err != nil {
+		return nil, "", model.AsAppError(err)
+	}
+
 	return manifest, extractDir, nil
 }
 
@@ -502,8 +507,8 @@ func (ch *Channels) installExtractedPlugin(manifest *model.Manifest, fromPluginD
 	existingState := ch.cfgSvc.Config().PluginSettings.PluginStates[manifest.Id]
 	isAlreadyEnabled := existingManifest != nil && existingState != nil && existingState.Enable
 	if isAlreadyEnabled {
-		if err = ch.checkPluginV2Consent(manifest, "installExtractedPlugin"); err != nil {
-			ch.recordPendingPluginV2Approval(manifest)
+		if err = ch.checkPluginV2Consent(manifest, existingManifest, "installExtractedPlugin"); err != nil {
+			ch.requestPluginV2Approval(manifest)
 			return nil, model.AsAppError(err)
 		}
 	}
@@ -584,55 +589,6 @@ func usesPluginV2Permissions(manifest *model.Manifest) bool {
 	return manifest != nil && (manifest.IsV2() || manifest.Permissions != nil)
 }
 
-// recordPendingPluginV2Approval records a pending approval entry so System Console
-// and mmctl show the awaiting-approval permissions_sha256 for an upgraded plugin.
-func (ch *Channels) recordPendingPluginV2Approval(manifest *model.Manifest) {
-	eval := ch.srv.PluginV2ConsentEvaluator()
-	if eval == nil {
-		return
-	}
-	mp := ManifestPermissionsFromModel(manifest)
-	_ = eval.RecordApproval(contract.ApprovalRecord{
-		PluginID:          manifest.Id,
-		PermissionsSHA256: mp.PermissionsSHA256(),
-		State:             contract.ApprovalStatePending,
-		Tier:              contract.ClassifyRiskTier(mp),
-		IsolationLevel:    mp.IsolationLevel,
-		GrantedScopes:     mp.Scopes,
-		ApprovalSource:    "system_console",
-	})
-}
-
-// checkPluginV2Consent evaluates Plugin v2 risk tier and persisted approval before
-// enabling a Plugin v2 manifest or upgrading an already-enabled plugin.
-func (ch *Channels) checkPluginV2Consent(manifest *model.Manifest, where string) error {
-	if !usesPluginV2Permissions(manifest) {
-		return nil
-	}
-	dec := ch.srv.EvaluatePluginV2Consent(contract.SurfaceSystemConsole, manifest)
-	if dec.Allowed {
-		return nil
-	}
-	mp := ManifestPermissionsFromModel(manifest)
-	tier := contract.ClassifyRiskTier(mp)
-	if dec.Reason == contract.ReasonPrivilegedDisabled {
-		return model.NewAppError(where, "api.plugin.approval.privileged_disabled.app_error",
-			map[string]any{"Id": manifest.Id}, "", http.StatusForbidden)
-	}
-	sha := mp.PermissionsSHA256()
-	details := fmt.Sprintf("plugin %q requires %s tier consent approval (permissions_sha256=%s): %s",
-		manifest.Id, tier, sha, dec.Reason)
-	if dec.PrivilegedWarning != "" {
-		details += "; " + dec.PrivilegedWarning
-	}
-	return model.NewAppError(where, "app.plugin.consent_required.app_error", map[string]any{
-		"Id":                manifest.Id,
-		"RiskTier":          string(tier),
-		"PermissionsSHA256": sha,
-		"PrivilegedWarning": dec.PrivilegedWarning,
-	}, details, http.StatusForbidden)
-}
-
 // RemovePlugin removes a plugin from all servers.
 func (ch *Channels) RemovePlugin(id string) *model.AppError {
 	logger := ch.srv.Log().With(mlog.String("plugin_id", id))
@@ -646,6 +602,8 @@ func (ch *Channels) RemovePlugin(id string) *model.AppError {
 	if err := ch.removePluginLocally(id); err != nil {
 		return err
 	}
+
+	ch.clearPluginV2ApprovalRequests(id)
 
 	// Remove bundle from the file store.
 	bundlePath := getBundleStorePath(id)

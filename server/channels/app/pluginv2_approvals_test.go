@@ -146,15 +146,6 @@ func TestConsentMatrix_108Cases(t *testing.T) {
 	require.Equal(t, 108, totalCases)
 }
 
-func TestRevokingAnApprovalStopsThePlugin(t *testing.T) {
-	th := Setup(t)
-
-	var revokedID string
-	th.Server.SetOnPluginV2ApprovalRevoked(func(pluginID string) { revokedID = pluginID })
-	require.NoError(t, th.Server.RevokePluginV2Permissions("com.example.p", ""))
-	require.Equal(t, "com.example.p", revokedID)
-}
-
 func TestApprovalStatusOfAnUnacknowledgedPrivilegedPlugin(t *testing.T) {
 	now := time.Now().UTC()
 	for name, mp := range map[string]contract.ManifestPermissions{
@@ -166,7 +157,7 @@ func TestApprovalStatusOfAnUnacknowledgedPrivilegedPlugin(t *testing.T) {
 			ev := contract.NewConsentEvaluator()
 			rec := contract.ApprovalRecord{
 				PluginID: "p1", PermissionsSHA256: mp.PermissionsSHA256(), State: contract.ApprovalStateApproved,
-				Tier: contract.TierPrivileged, IsolationLevel: mp.IsolationLevel, ApprovedBy: "admin", ApprovedAt: now,
+				Tier: contract.TierPrivileged, IsolationLevel: mp.IsolationLevel, ApprovedBy: "admin", ApprovedAt: now, Permissions: mp,
 			}
 			for acknowledged, want := range map[bool]string{
 				false: model.PluginV2ApprovalStatePending,
@@ -174,25 +165,15 @@ func TestApprovalStatusOfAnUnacknowledgedPrivilegedPlugin(t *testing.T) {
 			} {
 				rec.PrivilegedAcknowledged = acknowledged
 				require.NoError(t, ev.RecordApproval(rec))
+				b := pluginV2StatusBuilder{eval: ev, now: now, allowPrivileged: true, recordsByPluginID: map[string][]contract.ApprovalRecord{"p1": {rec}}}
 				for _, st := range []*model.PluginV2ApprovalStatus{
-					buildPluginV2ApprovalStatus(ev, mp, "p1", "1.0.0", true, false, []contract.ApprovalRecord{rec}, now),
-					buildOrphanedApprovalStatus(rec, now),
+					b.installed("p1", pluginV2Target{snapshot: rec.Snapshot(), sha: rec.PermissionsSHA256}),
+					b.other(rec, pluginV2Target{}),
 				} {
-					require.Equal(t, want, st.ApprovalState)
+					require.Equal(t, want, st.State)
 					require.Equal(t, acknowledged, st.Allowed)
-					require.True(t, st.Privileged)
 				}
 			}
 		})
 	}
-}
-
-func TestApprovalStatusShowsHookFailPolicies(t *testing.T) {
-	status := func(policies map[string]string, hooks ...string) map[string]string {
-		mp := contract.ManifestPermissions{PluginID: "com.example.saml", StaticHooks: hooks, HookFailPolicies: policies}
-		return buildPluginV2ApprovalStatus(contract.NewConsentEvaluator(), mp, "SAML", "1.0.0", true, false, nil, time.Now()).HookFailPolicies
-	}
-	require.Empty(t, status(nil, "MessageWillBePosted"))
-	require.Equal(t, map[string]string{"OnSAMLLogin": "fail_closed", "ConfigurationWillBeSaved": "fail_open"},
-		status(map[string]string{"ConfigurationWillBeSaved": "fail_open"}, "OnSAMLLogin", "ConfigurationWillBeSaved", "MessageWillBePosted"))
 }

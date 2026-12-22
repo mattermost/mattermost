@@ -285,36 +285,6 @@ func (s *Server) ApprovePluginV2Permissions(rec contract.ApprovalRecord) error {
 	return eval.RecordApproval(rec)
 }
 
-// SetOnPluginV2ApprovalRevoked registers a callback invoked after a plugin's permissions
-// approval is revoked, so the plugin runtime can deactivate the plugin.
-func (s *Server) SetOnPluginV2ApprovalRevoked(fn func(pluginID string)) {
-	s.pluginV2Mu.Lock()
-	s.pluginV2OnApprovalRevoked = fn
-	s.pluginV2Mu.Unlock()
-}
-
-// RevokePluginV2Permissions revokes a persisted approval for pluginID (and optional permissions_sha256).
-func (s *Server) RevokePluginV2Permissions(pluginID, permissionsSHA256 string) error {
-	if err := s.ensurePluginV2Services(); err != nil {
-		return err
-	}
-	eval := s.PluginV2ConsentEvaluator()
-	if eval == nil {
-		return errors.New("pluginv2: consent evaluator not initialized")
-	}
-	if err := eval.RevokeApprovalContext(context.Background(), pluginID, permissionsSHA256); err != nil {
-		return err
-	}
-	s.InvalidatePluginV2ConsentCache(pluginID, true)
-	s.pluginV2Mu.Lock()
-	cb := s.pluginV2OnApprovalRevoked
-	s.pluginV2Mu.Unlock()
-	if cb != nil {
-		cb(pluginID)
-	}
-	return nil
-}
-
 // EvaluatePluginV2Consent evaluates consent for a manifest on the given surface.
 func (a *App) EvaluatePluginV2Consent(surface contract.InstallSurface, manifest *model.Manifest) contract.ConsentDecision {
 	return a.Srv().EvaluatePluginV2Consent(surface, manifest)
@@ -535,7 +505,7 @@ func (s *Server) ensurePluginV2ServicesLocked() error {
 	})
 	s.platform.AddConfigListener(func(oldCfg, newCfg *model.Config) {
 		if model.SafeDereference(oldCfg.PluginSettings.AllowPrivilegedPlugins) != model.SafeDereference(newCfg.PluginSettings.AllowPrivilegedPlugins) {
-			s.InvalidatePluginV2ConsentCache("", false)
+			s.InvalidatePluginV2ConsentCache("")
 			s.pluginV2Mu.Lock()
 			s.pluginV2GrantEntries = nil // the registry may approve Privileged plugins now
 			s.pluginV2Mu.Unlock()

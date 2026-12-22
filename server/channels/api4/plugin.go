@@ -35,6 +35,7 @@ func (api *API) InitPlugin() {
 	api.BaseRoutes.PluginsV2.Handle("/approvals", api.APISessionRequired(getPluginV2Approvals)).Methods(http.MethodGet)
 	api.BaseRoutes.Plugin.Handle("/approvals", api.APISessionRequired(approvePluginV2Permissions)).Methods(http.MethodPost)
 	api.BaseRoutes.Plugin.Handle("/approvals", api.APISessionRequired(revokePluginV2Permissions)).Methods(http.MethodDelete)
+	api.BaseRoutes.Plugin.Handle("/approvals/history", api.APISessionRequired(getPluginV2ApprovalHistory)).Methods(http.MethodGet)
 	api.BaseRoutes.Plugin.Handle("/enable", api.APISessionRequired(enablePlugin)).Methods(http.MethodPost)
 	api.BaseRoutes.Plugin.Handle("/disable", api.APISessionRequired(disablePlugin)).Methods(http.MethodPost)
 
