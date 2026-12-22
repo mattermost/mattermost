@@ -113,7 +113,6 @@ func TestOperatorDesiredPluginsAndBundlesMTLS(t *testing.T) {
 		PermissionsSHA256:  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 		ConsentApproved:    true,
 		ProtocolVersion:    1,
-		DatabaseTier:       "none",
 		PrivilegedApproved: false,
 		Replicas:           2,
 		MaxReplicas:        4,
@@ -133,7 +132,7 @@ func TestOperatorDesiredPluginsAndBundlesMTLS(t *testing.T) {
 		PermissionsSHA256:  "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
 		ConsentApproved:    true,
 		Runtime:            "native",
-		DatabaseTier:       "privileged",
+		DatabaseAccess:     "all_tables",
 		PrivilegedApproved: true,
 		Replicas:           1,
 		MaxReplicas:        3,
@@ -142,12 +141,11 @@ func TestOperatorDesiredPluginsAndBundlesMTLS(t *testing.T) {
 	require.Equal(t, int64(2), ociPlugin.Revision)
 	require.Equal(t, 2, ociPlugin.ProtocolVersion)
 
-	// compliance_views and all_tables are not database tiers.
-	for _, badTier := range []string{"compliance_views", "all_tables", "invalid_tier"} {
+	for _, bad := range []string{"none", "privileged", "dedicated", "own_tables,all_tables"} {
 		_, badErr := store.UpsertPlugin(ctx, gateway.DesiredPlugin{
-			PluginID:     "com.example.badtier",
-			Source:       gateway.SourceOCI,
-			DatabaseTier: badTier,
+			PluginID:       "com.example.badaccess",
+			Source:         gateway.SourceOCI,
+			DatabaseAccess: bad,
 		}, nil)
 		require.ErrorIs(t, badErr, gateway.ErrInvalidInput)
 	}
@@ -169,7 +167,7 @@ func TestOperatorDesiredPluginsAndBundlesMTLS(t *testing.T) {
 	require.True(t, desired.Plugins[0].ConsentApproved)
 	require.Equal(t, 1, desired.Plugins[0].ProtocolVersion)
 	require.Equal(t, "runner", desired.Plugins[0].Runtime)
-	require.Equal(t, "none", desired.Plugins[0].DatabaseTier)
+	require.Equal(t, "", desired.Plugins[0].DatabaseAccess)
 	require.False(t, desired.Plugins[0].PrivilegedApproved)
 	require.Equal(t, int32(2), desired.Plugins[0].Replicas)
 	require.Equal(t, int32(4), desired.Plugins[0].MaxReplicas)
@@ -178,7 +176,7 @@ func TestOperatorDesiredPluginsAndBundlesMTLS(t *testing.T) {
 	require.Equal(t, ociPlugin.Image, desired.Plugins[1].Image)
 	require.Equal(t, 2, desired.Plugins[1].ProtocolVersion)
 	require.Equal(t, "native", desired.Plugins[1].Runtime)
-	require.Equal(t, "privileged", desired.Plugins[1].DatabaseTier)
+	require.Equal(t, "all_tables", desired.Plugins[1].DatabaseAccess)
 	require.True(t, desired.Plugins[1].PrivilegedApproved)
 	require.Equal(t, int32(1), desired.Plugins[1].Replicas)
 	require.Equal(t, int32(3), desired.Plugins[1].MaxReplicas)
@@ -217,7 +215,7 @@ func TestOperatorDesiredPluginsAndBundlesMTLS(t *testing.T) {
 		require.Equal(t, int64(3), woke.Revision)
 		require.Equal(t, "1.2.4", woke.Plugins[0].Version)
 	case <-time.After(2 * time.Second):
-		t.Fatal("long-poll did not wake on revision update")
+		require.Fail(t, "long-poll did not wake on revision update")
 	}
 
 	bundleURL := srv.URL + alpha.BundleURL
@@ -289,7 +287,7 @@ func TestMultiplexedServerGRPCAndOperatorHTTP(t *testing.T) {
 		Source:             gateway.SourceBundle,
 		ProtocolVersion:    1,
 		Runtime:            "runner",
-		DatabaseTier:       "own_tables",
+		DatabaseAccess:     "own_tables",
 		PrivilegedApproved: false,
 		Replicas:           2,
 		MaxReplicas:        5,
@@ -326,7 +324,7 @@ func TestMultiplexedServerGRPCAndOperatorHTTP(t *testing.T) {
 	require.Len(t, desired.Plugins, 1)
 	require.Equal(t, "runner", desired.Plugins[0].Runtime)
 	require.Equal(t, 1, desired.Plugins[0].ProtocolVersion)
-	require.Equal(t, "own_tables", desired.Plugins[0].DatabaseTier)
+	require.Equal(t, "own_tables", desired.Plugins[0].DatabaseAccess)
 	require.Equal(t, int32(2), desired.Plugins[0].Replicas)
 	require.Equal(t, int32(5), desired.Plugins[0].MaxReplicas)
 

@@ -2,5 +2,7 @@
 # One "<file> <function>  # reason" or "package <path>  # reason" per line.
 package platform/services/pluginv2/contract  # Core imports it from branch 10
 package platform/services/pluginv2/filters  # Core imports it from branch 10
+package platform/services/pluginv2/gateway  # Core imports it from branch 10
 package platform/services/pluginv2/mtls  # the gateway (branch 09) imports it
 package platform/services/pluginv2/registry  # the gateway (branch 09) imports it
+package platform/services/pluginv2/transport  # the runtime manager (branch 12) imports it

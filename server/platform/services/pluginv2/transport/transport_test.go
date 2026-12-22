@@ -131,12 +131,10 @@ func TestBridgeV1SchemaSkewExcludedHooksAndHeaderRule(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []byte("ok:MessageWillBePosted:still-good"), out)
 
-	proxy := NewPluginReverseProxy(
-		pluginSAN,
-		cliReloader,
-		resolver,
+	proxy := NewGRPCBridgeHTTPProxy(
+		client,
 		func(auth string) bool { return auth == "Bearer mm-session-secret" },
-		func(_ *http.Request) string { return "user-123" },
+		func(_ *http.Request) AuditContext { return AuditContext{UserID: "user-123"} },
 	)
 
 	// A non-session Bearer is preserved; the MMAUTHTOKEN cookie is stripped.
@@ -202,10 +200,10 @@ func TestPluginReverseProxy_AuditContextForwarding(t *testing.T) {
 	defer resolver.Close()
 	resolver.UpdateEndpoints([]string{ln.Addr().String()})
 
-	proxy := NewPluginReverseProxyWithAuditContext(
-		pluginSAN,
-		cliReloader,
-		resolver,
+	client := NewBridgeClient("", pluginSAN, cliReloader, resolver)
+	defer func() { _ = client.Close() }()
+	proxy := NewGRPCBridgeHTTPProxy(
+		client,
 		nil,
 		func(_ *http.Request) AuditContext {
 			return AuditContext{
@@ -226,15 +224,4 @@ func TestPluginReverseProxy_AuditContextForwarding(t *testing.T) {
 	proxy.ServeHTTP(rec, req)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "uid=u-real|sid=sess-trusted-42|rid=req-trusted-99|rip=203.0.113.7|xff=203.0.113.7, 198.51.100.2", rec.Body.String())
-
-	// Default NewPluginReverseProxy also forwards SessionId, RequestId, and RemoteAddr IP.
-	defaultProxy := NewPluginReverseProxy(pluginSAN, cliReloader, resolver, nil, func(_ *http.Request) string { return "u-def" })
-	req2 := httptest.NewRequest(http.MethodGet, "http://core/audit-echo", nil)
-	req2.RemoteAddr = "198.51.100.9:12345"
-	req2.Header.Set(HeaderMattermostSessionID, "sess-def")
-	req2.Header.Set(HeaderRequestID, "req-def")
-	rec2 := httptest.NewRecorder()
-	defaultProxy.ServeHTTP(rec2, req2)
-	require.Equal(t, http.StatusOK, rec2.Code)
-	require.Equal(t, "uid=u-def|sid=sess-def|rid=req-def|rip=198.51.100.9|xff=198.51.100.9", rec2.Body.String())
 }

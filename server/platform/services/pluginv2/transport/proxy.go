@@ -7,8 +7,6 @@ import (
 	"net"
 	"net/http"
 	"strings"
-
-	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 )
 
 const (
@@ -126,49 +124,6 @@ func remoteHostIP(r *http.Request) string {
 		return host
 	}
 	return ""
-}
-
-// NewPluginReverseProxy builds a single-port :8443 mTLS gRPC streaming HTTP proxy
-// targeting a Mode 2 plugin's EndpointResolver. It takes the audit SessionID, RequestID,
-// and client IP from the incoming request and the UserID from extractUserID.
-func NewPluginReverseProxy(
-	serverSAN string,
-	reloader *mtls.CertReloader,
-	resolver *EndpointResolver,
-	isSessionToken SessionTokenChecker,
-	extractUserID func(r *http.Request) string,
-) http.Handler {
-	return NewPluginReverseProxyWithAuditContext(
-		serverSAN,
-		reloader,
-		resolver,
-		isSessionToken,
-		func(r *http.Request) AuditContext {
-			ac := AuditContext{
-				SessionID: strings.TrimSpace(r.Header.Get(HeaderMattermostSessionID)),
-				RequestID: strings.TrimSpace(r.Header.Get(HeaderRequestID)),
-				ClientIP:  clientIPFromRequest(r),
-			}
-			if extractUserID != nil {
-				ac.UserID = extractUserID(r)
-			}
-			return ac
-		},
-	)
-}
-
-// NewPluginReverseProxyWithAuditContext builds a single-port :8443 mTLS gRPC streaming
-// HTTP proxy that uses extractAudit to supply Core-trusted UserID, SessionID, RequestID,
-// and ClientIP.
-func NewPluginReverseProxyWithAuditContext(
-	serverSAN string,
-	reloader *mtls.CertReloader,
-	resolver *EndpointResolver,
-	isSessionToken SessionTokenChecker,
-	extractAudit AuditContextExtractor,
-) http.Handler {
-	bridgeClient := NewBridgeClient("", serverSAN, reloader, resolver)
-	return NewGRPCBridgeHTTPProxy(bridgeClient, isSessionToken, extractAudit)
 }
 
 // NewGRPCBridgeHTTPProxy builds an http.Handler backed by an existing pooled BridgeClient

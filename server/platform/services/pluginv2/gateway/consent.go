@@ -10,11 +10,11 @@ import (
 )
 
 var (
-	ErrConsentRequired         = errors.New("pluginv2/gateway: admin Critical consent required for Mode 2 legacy-full plugin")
+	ErrConsentRequired         = errors.New("pluginv2/gateway: admin consent required for Mode 2 legacy-full plugin")
 	ErrSharedDBConsentRequired = errors.New("pluginv2/gateway: explicit admin consent required for legacySharedDBOptIn")
 )
 
-// ConsentRecord records admin approval for a Mode 2 plugin's Critical permissions.
+// ConsentRecord records admin approval for a Mode 2 plugin's Privileged permissions.
 type ConsentRecord struct {
 	PluginID            string
 	ApprovedByUserID    string
@@ -23,7 +23,7 @@ type ConsentRecord struct {
 	LegacySharedDBOptIn bool
 }
 
-// ConsentStore tracks the Critical consent admins grant to Mode 2 legacy-full plugins.
+// ConsentStore tracks the consent admins grant to Mode 2 legacy-full plugins.
 type ConsentStore interface {
 	Approve(rec ConsentRecord) error
 	Revoke(pluginID string) error

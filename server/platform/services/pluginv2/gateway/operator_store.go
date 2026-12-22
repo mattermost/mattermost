@@ -13,9 +13,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
+
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 )
 
 type BundleSource string
@@ -46,7 +48,7 @@ type DesiredPlugin struct {
 	Revision           int64        `json:"revision"`
 	ProtocolVersion    int          `json:"protocol_version,omitempty"`
 	Runtime            string       `json:"runtime,omitempty"`
-	DatabaseTier       string       `json:"database_tier,omitempty"`
+	DatabaseAccess     string       `json:"database_access,omitempty"`
 	PrivilegedApproved bool         `json:"privileged_approved,omitempty"`
 	Replicas           int32        `json:"replicas,omitempty"`
 	MaxReplicas        int32        `json:"max_replicas,omitempty"`
@@ -146,9 +148,7 @@ func (s *LocalOperatorBundleStore) snapshotLocked() DesiredPluginsResponse {
 	for _, p := range s.plugins {
 		out = append(out, p)
 	}
-	sort.Slice(out, func(i, j int) bool {
-		return out[i].PluginID < out[j].PluginID
-	})
+	slices.SortFunc(out, func(a, b DesiredPlugin) int { return strings.Compare(a.PluginID, b.PluginID) })
 	return DesiredPluginsResponse{
 		Revision: s.revision,
 		Plugins:  out,
@@ -187,7 +187,8 @@ func (s *LocalOperatorBundleStore) WaitForRevision(ctx context.Context, sinceRev
 	}
 }
 
-func (s *LocalOperatorBundleStore) UpsertPlugin(_ context.Context, plugin DesiredPlugin, bundleBytes []byte) (DesiredPlugin, error) {
+// normalizeDesiredPlugin validates plugin and fills in the fields derived from others.
+func normalizeDesiredPlugin(plugin DesiredPlugin, bundleBytes []byte) (DesiredPlugin, error) {
 	if err := validatePluginID(plugin.PluginID); err != nil {
 		return DesiredPlugin{}, err
 	}
@@ -219,8 +220,8 @@ func (s *LocalOperatorBundleStore) UpsertPlugin(_ context.Context, plugin Desire
 			plugin.ProtocolVersion = 2
 		}
 	}
-	if plugin.DatabaseTier != "" && plugin.DatabaseTier != "none" && plugin.DatabaseTier != "own_tables" && plugin.DatabaseTier != "privileged" {
-		return DesiredPlugin{}, fmt.Errorf("%w: unsupported database_tier %q", ErrInvalidInput, plugin.DatabaseTier)
+	if a := plugin.DatabaseAccess; a != "" && a != contract.DatabaseAccessOwnTables && a != contract.DatabaseAccessAllTables {
+		return DesiredPlugin{}, fmt.Errorf("%w: unsupported database_access %q", ErrInvalidInput, plugin.DatabaseAccess)
 	}
 	if plugin.Replicas < 0 || plugin.MaxReplicas < 0 {
 		return DesiredPlugin{}, fmt.Errorf("%w: replicas and max_replicas must be non-negative", ErrInvalidInput)
@@ -241,20 +242,34 @@ func (s *LocalOperatorBundleStore) UpsertPlugin(_ context.Context, plugin Desire
 			return DesiredPlugin{}, err
 		}
 	}
+	return plugin, nil
+}
 
+func writeBundleFile(bundleDir, pluginID, sha256Hex string, bundleBytes []byte) error {
+	dir := filepath.Join(bundleDir, pluginID)
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return fmt.Errorf("create plugin bundle dir: %w", err)
+	}
+	dst := bundleFilePath(bundleDir, pluginID, sha256Hex)
+	tmp := dst + ".tmp"
+	if err := os.WriteFile(tmp, bundleBytes, 0600); err != nil {
+		return fmt.Errorf("write temp bundle: %w", err)
+	}
+	if err := os.Rename(tmp, dst); err != nil {
+		_ = os.Remove(tmp)
+		return fmt.Errorf("rename bundle: %w", err)
+	}
+	return nil
+}
+
+func (s *LocalOperatorBundleStore) UpsertPlugin(_ context.Context, plugin DesiredPlugin, bundleBytes []byte) (DesiredPlugin, error) {
+	plugin, err := normalizeDesiredPlugin(plugin, bundleBytes)
+	if err != nil {
+		return DesiredPlugin{}, err
+	}
 	if len(bundleBytes) > 0 && s.bundleDir != "" {
-		dir := filepath.Join(s.bundleDir, plugin.PluginID)
-		if err := os.MkdirAll(dir, 0700); err != nil {
-			return DesiredPlugin{}, fmt.Errorf("create plugin bundle dir: %w", err)
-		}
-		dst := bundleFilePath(s.bundleDir, plugin.PluginID, plugin.BundleSHA256)
-		tmp := dst + ".tmp"
-		if err := os.WriteFile(tmp, bundleBytes, 0600); err != nil {
-			return DesiredPlugin{}, fmt.Errorf("write temp bundle: %w", err)
-		}
-		if err := os.Rename(tmp, dst); err != nil {
-			_ = os.Remove(tmp)
-			return DesiredPlugin{}, fmt.Errorf("rename bundle: %w", err)
+		if err := writeBundleFile(s.bundleDir, plugin.PluginID, plugin.BundleSHA256, bundleBytes); err != nil {
+			return DesiredPlugin{}, err
 		}
 	}
 

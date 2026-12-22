@@ -249,14 +249,14 @@ func TestGatewayV2RPCs_MTLSAndMode3UDS_All21RPCsAndScopeEnforcement(t *testing.T
 	manifest := contract.ManifestPermissions{
 		PluginID:       pluginID,
 		Scopes:         scopeList,
-		DatabaseTier:   "none",
 		IsolationLevel: contract.IsolationNone,
 	}
 	require.NoError(t, consentEval.RecordApproval(contract.ApprovalRecord{
-		PluginID:          pluginID,
-		PermissionsSHA256: manifest.PermissionsSHA256(),
-		Tier:              contract.ClassifyRiskTier(manifest),
-		ApprovedBy:        "admin-1",
+		PluginID:               pluginID,
+		PermissionsSHA256:      manifest.PermissionsSHA256(),
+		Tier:                   contract.ClassifyRiskTier(manifest),
+		ApprovedBy:             "admin-1",
+		PrivilegedAcknowledged: true,
 	}))
 
 	scoped := contract.NewScopedGateway(nil, consentEval, nil, nil)
