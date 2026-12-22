@@ -46,7 +46,8 @@ export type OnItemsRenderedArgs = {
 };
 
 // A row is only re-rendered when these or the children function change, so children must not read anything else
-// that can change. itemData is ordered newest first, so the previous item is the older one.
+// that can change. children is called as a function rather than rendered as a component, so it must not use hooks.
+// itemData is ordered newest first, so the previous item is the older one.
 export interface DynamicVirtualizedChildProps {
     itemId: string;
     previousItemId: string;
