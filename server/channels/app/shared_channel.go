@@ -502,17 +502,17 @@ func (a *App) ReceiveSharedChannelProfileImageSyncMsg(rctx request.CTX, pluginID
 
 var ErrPluginUnavailable = errors.New("plugin unavailable")
 
-func getPluginHooks(env *plugin.Environment, pluginID string) (plugin.Hooks, error) {
-	if env == nil {
+func (a *App) getPluginHooks(pluginID string) (plugin.Hooks, error) {
+	if a.GetPluginsEnvironment() == nil {
 		return nil, ErrPluginUnavailable
 	}
-	return env.HooksForPlugin(pluginID)
+	return a.ch.HooksForPlugin(pluginID)
 }
 
 // OnSharedChannelsSyncMsg is called by the Shared Channels service for a registered plugin when there is new content
 // that needs to be synchronized.
 func (a *App) OnSharedChannelsSyncMsg(msg *model.SyncMsg, rc *model.RemoteCluster) (model.SyncResponse, error) {
-	pluginHooks, err := getPluginHooks(a.GetPluginsEnvironment(), rc.PluginID)
+	pluginHooks, err := a.getPluginHooks(rc.PluginID)
 	if err != nil {
 		return model.SyncResponse{}, fmt.Errorf("cannot deliver sync msg to plugin %s: %w", rc.PluginID, err)
 	}
@@ -523,7 +523,7 @@ func (a *App) OnSharedChannelsSyncMsg(msg *model.SyncMsg, rc *model.RemoteCluste
 // OnSharedChannelsPing is called by the Shared Channels service for a registered plugin to check that the plugin
 // is still responding and has a connection to any upstream services it needs (e.g. MS Graph API).
 func (a *App) OnSharedChannelsPing(rc *model.RemoteCluster) bool {
-	pluginHooks, err := getPluginHooks(a.GetPluginsEnvironment(), rc.PluginID)
+	pluginHooks, err := a.getPluginHooks(rc.PluginID)
 	if err != nil {
 		// plugin was likely uninstalled. Issue a warning once per hour, with instructions how to clean up if this is
 		// intentional.
@@ -544,7 +544,7 @@ func (a *App) OnSharedChannelsPing(rc *model.RemoteCluster) bool {
 // OnSharedChannelsAttachmentSyncMsg is called by the Shared Channels service for a registered plugin when a file attachment
 // needs to be synchronized.
 func (a *App) OnSharedChannelsAttachmentSyncMsg(fi *model.FileInfo, post *model.Post, rc *model.RemoteCluster) error {
-	pluginHooks, err := getPluginHooks(a.GetPluginsEnvironment(), rc.PluginID)
+	pluginHooks, err := a.getPluginHooks(rc.PluginID)
 	if err != nil {
 		return fmt.Errorf("cannot deliver file attachment sync msg to plugin %s: %w", rc.PluginID, err)
 	}
@@ -555,7 +555,7 @@ func (a *App) OnSharedChannelsAttachmentSyncMsg(fi *model.FileInfo, post *model.
 // OnSharedChannelsProfileImageSyncMsg is called by the Shared Channels service for a registered plugin when a user's
 // profile image needs to be synchronized.
 func (a *App) OnSharedChannelsProfileImageSyncMsg(user *model.User, rc *model.RemoteCluster) error {
-	pluginHooks, err := getPluginHooks(a.GetPluginsEnvironment(), rc.PluginID)
+	pluginHooks, err := a.getPluginHooks(rc.PluginID)
 	if err != nil {
 		return fmt.Errorf("cannot deliver user profile image sync msg to plugin %s: %w", rc.PluginID, err)
 	}

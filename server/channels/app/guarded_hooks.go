@@ -49,9 +49,10 @@ func (a *App) resolveGuards(rctx request.CTX, channelID, callerName string) (gua
 		// channel. Operator action: flip PluginSettings.Enable on, or remove the guards.
 		return sorted, logAndErrPluginsDisabled(rctx, channelID, callerName)
 	}
+	rt := ch.GetPluginRuntime()
 	var inactive []string
 	for _, g := range sorted {
-		if !env.IsActive(g.PluginId) {
+		if !env.IsActive(g.PluginId) && (rt == nil || !rt.V2().IsActive(g.PluginId)) {
 			inactive = append(inactive, g.PluginId)
 		}
 	}
@@ -153,6 +154,16 @@ func (a *App) runGuardedMessageWillBePosted(rctx request.CTX, post *model.Post) 
 	if rejectionError != nil {
 		return nil, nil, rejectionError
 	}
+	if rt := a.ch.GetPluginRuntime(); rt != nil {
+		v2Post, _, delivered, err := rt.V2().DispatchMessageWillBePosted(rctx.Context(), pCtx, post, pluginIDsOf(guards)...)
+		if trackPluginDelivery {
+			deliveredPluginIDs = append(deliveredPluginIDs, delivered...)
+		}
+		if err != nil {
+			return nil, nil, model.AsAppError(err)
+		}
+		post = v2Post
+	}
 
 	// Phase B: call each guard claimant in PluginId-sorted order, fail-closed.
 	for _, g := range guards {
@@ -237,6 +248,16 @@ func (a *App) runGuardedMessageWillBeUpdated(rctx request.CTX, newPost, oldPost 
 	}, plugin.MessageWillBeUpdatedID)
 	if newPost == nil {
 		return nil, buildUpdateRejectionErr(rejectionReason)
+	}
+	if rt := a.ch.GetPluginRuntime(); rt != nil {
+		v2Post, _, delivered, err := rt.V2().DispatchMessageWillBeUpdated(rctx.Context(), pCtx, newPost, oldPost, pluginIDsOf(guards)...)
+		if trackPluginDelivery {
+			deliveredPluginIDs = append(deliveredPluginIDs, delivered...)
+		}
+		if err != nil {
+			return nil, model.AsAppError(err)
+		}
+		newPost = v2Post
 	}
 
 	// Phase B: call each guard claimant in PluginId-sorted order, fail-closed.

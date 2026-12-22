@@ -46,7 +46,7 @@ func readProcVmRSSBytes() int64 {
 	if err != nil {
 		return -1
 	}
-	for _, line := range strings.Split(string(raw), "\n") {
+	for line := range strings.SplitSeq(string(raw), "\n") {
 		if strings.HasPrefix(line, "VmRSS:") {
 			fields := strings.Fields(line)
 			if len(fields) >= 2 {
@@ -108,6 +108,7 @@ func startMode4EchoServer(t *testing.T, name string, srvReloader sdk.ServerTLSPr
 // not leak heap memory, RSS, or goroutines.
 func TestPluginRuntime_ServeHTTP_BoundedMemoryAndGoroutines(t *testing.T) {
 	th := Setup(t)
+	enablePluginV2Mode3(th)
 	th.InitBasic(t)
 
 	session, appErr := th.App.CreateSession(th.Context, &model.Session{
@@ -182,7 +183,7 @@ func TestPluginRuntime_ServeHTTP_BoundedMemoryAndGoroutines(t *testing.T) {
 		t.Helper()
 
 		// Warm up caches, connections, and gRPC pools.
-		for i := 0; i < 50; i++ {
+		for range 50 {
 			require.NoError(t, invoke())
 		}
 
@@ -194,16 +195,16 @@ func TestPluginRuntime_ServeHTTP_BoundedMemoryAndGoroutines(t *testing.T) {
 		rssBefore := readProcVmRSSBytes()
 
 		if concurrency <= 1 {
-			for i := 0; i < n; i++ {
+			for range n {
 				require.NoError(t, invoke())
 			}
 		} else {
 			perWorker := n / concurrency
 			var firstErr atomic.Pointer[error]
 			var wg sync.WaitGroup
-			for w := 0; w < concurrency; w++ {
+			for range concurrency {
 				wg.Go(func() {
-					for i := 0; i < perWorker; i++ {
+					for range perWorker {
 						if err := invoke(); err != nil {
 							errCopy := err
 							firstErr.CompareAndSwap(nil, &errCopy)

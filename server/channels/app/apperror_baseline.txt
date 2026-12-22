@@ -1160,6 +1160,7 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*Server).writeFile
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).writeFileContext
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).zipReader
 github.com/mattermost/mattermost/server/v8/channels/app.(*UploadFileTask).preprocessImage
+github.com/mattermost/mattermost/server/v8/channels/app.(*v2PluginHooks).ExecuteCommand
 github.com/mattermost/mattermost/server/v8/channels/app.PostBurnOnReadCheckWithApp
 github.com/mattermost/mattermost/server/v8/channels/app.PostPriorityCheckWithApp
 github.com/mattermost/mattermost/server/v8/channels/app.UploadFileTask.newAppError

@@ -1321,10 +1321,8 @@ func (s *Server) Start() error {
 		return errors.Wrap(err, "Unable to start channels")
 	}
 
+	s.SetOnPluginV2ApprovalRevoked(s.Channels().stopDisallowedV2Plugins)
 	if rt := s.Channels().GetPluginRuntime(); rt != nil {
-		s.SetOnPluginV2ApprovalRevoked(func(pluginID string) {
-			rt.Deactivate(pluginID)
-		})
 		if pluginV2Enabled(s.Config()) && model.SafeDereference(s.Config().PluginSettings.Enable) {
 			rt.SyncRemoteRegistryPlugins()
 		}

@@ -7,7 +7,15 @@ import (
 	"net/http"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin"
 )
+
+func (ch *Channels) localPluginStatuses(env *plugin.Environment) (model.PluginStatuses, error) {
+	if rt := ch.GetPluginRuntime(); rt != nil {
+		return rt.Statuses()
+	}
+	return env.Statuses()
+}
 
 // GetPluginStatus returns the status for a plugin installed on this server.
 func (ch *Channels) GetPluginStatus(id string) (*model.PluginStatus, *model.AppError) {
@@ -16,7 +24,7 @@ func (ch *Channels) GetPluginStatus(id string) (*model.PluginStatus, *model.AppE
 		return nil, model.NewAppError("GetPluginStatus", "app.plugin.disabled.app_error", nil, "", http.StatusNotImplemented)
 	}
 
-	pluginStatuses, err := pluginsEnvironment.Statuses()
+	pluginStatuses, err := ch.localPluginStatuses(pluginsEnvironment)
 	if err != nil {
 		return nil, model.NewAppError("GetPluginStatus", "app.plugin.get_statuses.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -56,7 +64,7 @@ func (ch *Channels) GetPluginStatuses() (model.PluginStatuses, *model.AppError) 
 		return nil, model.NewAppError("GetPluginStatuses", "app.plugin.disabled.app_error", nil, "", http.StatusNotImplemented)
 	}
 
-	pluginStatuses, err := pluginsEnvironment.Statuses()
+	pluginStatuses, err := ch.localPluginStatuses(pluginsEnvironment)
 	if err != nil {
 		return nil, model.NewAppError("GetPluginStatuses", "app.plugin.get_statuses.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}

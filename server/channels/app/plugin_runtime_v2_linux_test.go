@@ -30,6 +30,7 @@ func TestPluginRuntime_Mode3LinuxHardening_PdeathsigAndSQLDSNFile(t *testing.T) 
 
 	// 2. Verify Mode 3 SQL plugin receives 0600 MM_PLUGIN_DB_DSN_FILE and no MM_SQLSETTINGS_DATASOURCE.
 	th := Setup(t)
+	enablePluginV2Mode3(th)
 
 	pluginDir := t.TempDir()
 	webappDir := t.TempDir()
@@ -64,7 +65,7 @@ func (p *sqlProbePlugin) OnActivate(_ context.Context) error {
 		"dsn_file":          dsnFile,
 		"dsn_mode":          uint32(info.Mode().Perm()),
 		"dsn_non_empty":     len(raw) > 0,
-		"db_tier":           os.Getenv("MM_PLUGIN_DB_TIER"),
+		"db_access":         os.Getenv("MM_PLUGIN_DB_ACCESS"),
 		"db_isolation":      os.Getenv("MM_PLUGIN_DB_ISOLATION"),
 		"leaked_core_ds":    os.Getenv("MM_SQLSETTINGS_DATASOURCE"),
 		"permissions_sha":   os.Getenv("MM_PLUGIN_PERMISSIONS_SHA256"),
@@ -92,8 +93,8 @@ func main() {
 		Runtime:         "native",
 		Server:          &model.ManifestServer{Executable: "plugin-v2"},
 		Permissions: &model.ManifestPermissions{
-			APIScopes:    []string{"kv:own"},
-			DatabaseTier: "own_tables",
+			APIScopes:      []string{"kv:own"},
+			DatabaseAccess: "all_tables",
 		},
 	}
 	mpPerms := ManifestPermissionsFromModel(manifest)
@@ -103,6 +104,8 @@ func main() {
 		Tier:              contract.ClassifyRiskTier(mpPerms),
 		IsolationLevel:    mpPerms.IsolationLevel,
 		ApprovedBy:        "test-admin",
+
+		PrivilegedAcknowledged: true,
 	}))
 	rawManifest, err := json.Marshal(manifest)
 	require.NoError(t, err)
@@ -136,8 +139,8 @@ func main() {
 	require.NotEmpty(t, dsnFile)
 	require.Equal(t, float64(0600), report["dsn_mode"])
 	require.Equal(t, true, report["dsn_non_empty"])
-	require.Equal(t, "own_tables", report["db_tier"])
-	require.Equal(t, "isolated", report["db_isolation"])
+	require.Equal(t, "all_tables", report["db_access"])
+	require.Equal(t, "shared", report["db_isolation"])
 	require.Empty(t, report["leaked_core_ds"])
 	require.Equal(t, mpPerms.PermissionsSHA256(), report["permissions_sha"])
 

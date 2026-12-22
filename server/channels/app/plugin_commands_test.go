@@ -443,3 +443,107 @@ func TestPluginCommand(t *testing.T) {
 		require.Equal(t, 500, err.StatusCode)
 	})
 }
+
+func TestPluginCommandCollisionAndOwnership(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	const (
+		pluginA = "com.example.plugin-a"
+		pluginB = "com.example.plugin-b"
+	)
+	teamA := th.BasicTeam.Id
+	teamB := model.NewId()
+
+	t.Run("rejects cross-plugin collision and enforces owner on unregister", func(t *testing.T) {
+		trigger := "phaseacmd"
+		require.NoError(t, th.App.RegisterPluginCommandWithOwner(pluginA, PluginCommandOwnerV2, &model.Command{
+			TeamId:      teamA,
+			Trigger:     trigger,
+			DisplayName: "Plugin A Command",
+		}))
+		t.Cleanup(func() { th.App.UnregisterPluginCommand(pluginA, teamA, trigger) })
+
+		// Same plugin can update its own command in place.
+		require.NoError(t, th.App.RegisterPluginCommandWithOwner(pluginA, PluginCommandOwnerV2, &model.Command{
+			TeamId:      teamA,
+			Trigger:     trigger,
+			DisplayName: "Plugin A Updated",
+		}))
+
+		// Different plugin cannot register same trigger on same team.
+		err := th.App.RegisterPluginCommandWithOwner(pluginB, PluginCommandOwnerV2, &model.Command{
+			TeamId:  teamA,
+			Trigger: trigger,
+		})
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "already registered by plugin")
+
+		// Different plugin cannot register same trigger globally while team-scoped exists.
+		err = th.App.RegisterPluginCommandWithOwner(pluginB, PluginCommandOwnerV2, &model.Command{
+			TeamId:  "",
+			Trigger: trigger,
+		})
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "already registered by plugin")
+
+		// Different plugin can register same trigger on a different non-global team.
+		require.NoError(t, th.App.RegisterPluginCommandWithOwner(pluginB, PluginCommandOwnerV2, &model.Command{
+			TeamId:  teamB,
+			Trigger: trigger,
+		}))
+		t.Cleanup(func() { th.App.UnregisterPluginCommand(pluginB, teamB, trigger) })
+
+		// Plugin B cannot unregister Plugin A's command.
+		th.App.UnregisterPluginCommand(pluginB, teamA, trigger)
+		foundA := false
+		for _, c := range th.App.CommandsForTeam(teamA) {
+			if c.Trigger == trigger && c.DisplayName == "Plugin A Updated" {
+				foundA = true
+			}
+		}
+		require.True(t, foundA, "plugin B must not unregister plugin A's command")
+
+		// Plugin A can unregister its own command.
+		th.App.UnregisterPluginCommand(pluginA, teamA, trigger)
+		for _, c := range th.App.CommandsForTeam(teamA) {
+			require.NotEqual(t, trigger, c.Trigger)
+		}
+	})
+
+	t.Run("global plugin command blocks team-scoped registration by another plugin", func(t *testing.T) {
+		trigger := "phaseaglobal"
+		require.NoError(t, th.App.RegisterPluginCommandWithOwner(pluginA, PluginCommandOwnerV2, &model.Command{
+			TeamId:  "",
+			Trigger: trigger,
+		}))
+		t.Cleanup(func() { th.App.UnregisterPluginCommand(pluginA, "", trigger) })
+
+		err := th.App.RegisterPluginCommandWithOwner(pluginB, PluginCommandOwnerV2, &model.Command{
+			TeamId:  teamA,
+			Trigger: trigger,
+		})
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "already registered by plugin")
+	})
+
+	t.Run("a v1 and a v2 plugin cannot share a trigger, two v1 plugins can", func(t *testing.T) {
+		for _, tc := range []struct {
+			first, second PluginCommandOwner
+			wantErr       bool
+		}{
+			{PluginCommandOwnerV1, PluginCommandOwnerV1, false},
+			{PluginCommandOwnerV1, PluginCommandOwnerV2, true},
+			{PluginCommandOwnerV2, PluginCommandOwnerV1, true},
+		} {
+			trigger := "shared" + string(tc.first) + string(tc.second)
+			require.NoError(t, th.App.RegisterPluginCommandWithOwner(pluginA, tc.first, &model.Command{Trigger: trigger}))
+			err := th.App.RegisterPluginCommandWithOwner(pluginB, tc.second, &model.Command{Trigger: trigger})
+			if tc.wantErr {
+				require.ErrorContains(t, err, "already registered by plugin")
+			} else {
+				require.NoError(t, err)
+			}
+		}
+	})
+}

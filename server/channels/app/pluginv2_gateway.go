@@ -572,6 +572,23 @@ func (s *Server) ensurePluginV2ServicesLocked() error {
 	return nil
 }
 
+// syncPluginV2Grant updates the grant of a plugin that is about to start. A remote plugin without
+// a bundle on this node gets it from its registry entry.
+func (s *Server) syncPluginV2Grant(bundle *model.BundleInfo) {
+	if !strings.HasPrefix(bundle.Path, remoteBundlePrefix) {
+		s.SyncPluginV2GrantFromManifest(bundle.Manifest)
+		return
+	}
+	s.pluginV2Mu.Lock()
+	defer s.pluginV2Mu.Unlock()
+	if s.pluginV2Registry == nil {
+		return
+	}
+	if entry, ok := s.pluginV2Registry.Get(bundle.Manifest.Id); ok {
+		s.registerGrantFromRegistryEntryLocked(entry)
+	}
+}
+
 func (s *Server) startPluginV2Gateway() error {
 	if s.platform == nil || s.platform.Config() == nil || !pluginV2Enabled(s.platform.Config()) {
 		return nil

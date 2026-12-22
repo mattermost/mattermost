@@ -35,6 +35,8 @@ func (a *App) RegisterPluginCommand(pluginID string, command *model.Command) err
 	return a.RegisterPluginCommandWithOwner(pluginID, PluginCommandOwnerV1, command)
 }
 
+// RegisterPluginCommandWithOwner refuses a trigger that is already taken when a v2 plugin is
+// involved. Between v1 plugins it is allowed, and a v1 plugin may override a built-in command.
 func (a *App) RegisterPluginCommandWithOwner(pluginID string, owner PluginCommandOwner, command *model.Command) error {
 	if owner == "" {
 		owner = PluginCommandOwnerV1
@@ -62,9 +64,11 @@ func (a *App) RegisterPluginCommandWithOwner(pluginID string, owner PluginComman
 	}
 
 	trigger := strings.ToLower(command.Trigger)
-	for _, builtInProvider := range commandProviders {
-		if strings.ToLower(builtInProvider.GetTrigger()) == trigger {
-			return fmt.Errorf("command trigger %q collides with a built-in command", trigger)
+	if owner == PluginCommandOwnerV2 {
+		for _, builtIn := range commandProviders {
+			if strings.ToLower(builtIn.GetTrigger()) == trigger {
+				return fmt.Errorf("command trigger %q collides with a built-in command", trigger)
+			}
 		}
 	}
 
@@ -91,7 +95,8 @@ func (a *App) RegisterPluginCommandWithOwner(pluginID string, owner PluginComman
 			pc.Owner = owner
 			return nil
 		}
-		if pc.PluginId != pluginID && (pc.Command.TeamId == "" || command.TeamId == "" || pc.Command.TeamId == command.TeamId) {
+		involvesV2 := owner == PluginCommandOwnerV2 || pc.Owner == PluginCommandOwnerV2
+		if involvesV2 && pc.PluginId != pluginID && (pc.Command.TeamId == "" || command.TeamId == "" || pc.Command.TeamId == command.TeamId) {
 			return fmt.Errorf("command trigger %q is already registered by plugin %q", command.Trigger, pc.PluginId)
 		}
 	}
@@ -187,7 +192,8 @@ func (a *App) tryExecutePluginCommand(rctx request.CTX, args *model.CommandArgs)
 		if err := rt.PerformHealthCheck(matched.PluginId, matched.Owner); err != nil {
 			return matched.Command, nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command_error.error.app_error", map[string]any{"Command": trigger}, "err= Plugin has recently crashed: "+matched.PluginId, http.StatusInternalServerError).Wrap(err)
 		}
-		response, appErr := rt.ExecuteCommand(rctx.Context(), matched.Owner, matched.PluginId, pluginContext(rctx), args)
+		response, err := rt.ExecuteCommand(rctx.Context(), matched.Owner, matched.PluginId, pluginContext(rctx), args)
+		appErr := model.AsAppError(err)
 		if err := rt.PerformHealthCheck(matched.PluginId, matched.Owner); err != nil {
 			errMessage := fmt.Sprintf("err= Plugin %s crashed due to /%s command", matched.PluginId, trigger)
 			return matched.Command, nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command_crash.error.app_error", map[string]any{"Command": trigger, "PluginId": matched.PluginId}, errMessage, http.StatusInternalServerError)

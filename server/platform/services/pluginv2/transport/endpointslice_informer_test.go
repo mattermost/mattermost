@@ -130,7 +130,7 @@ func TestEndpointSliceInformer_ListWatchDrainAndRelist(t *testing.T) {
 	select {
 	case <-inf.Synced():
 	case <-time.After(2 * time.Second):
-		t.Fatal("timed out waiting for EndpointSliceInformer initial sync")
+		require.Fail(t, "timed out waiting for EndpointSliceInformer initial sync")
 	}
 
 	// Only ready & non-terminating endpoints from both slices should be active.

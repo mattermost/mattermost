@@ -89,11 +89,11 @@ type PluginRuntime interface {
 	HooksForPlugin(pluginID string) (plugin.Hooks, error)
 	ServeHTTP(pluginID string, pctx *plugin.Context, w http.ResponseWriter, r *http.Request) error
 	ServeInternalPluginRequest(userID string, w http.ResponseWriter, r *http.Request, sourcePluginID, targetPluginID string) error
-	ExecuteCommand(ctx context.Context, pluginID string, pctx *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, *model.AppError)
+	ExecuteCommand(ctx context.Context, pluginID string, pctx *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, error)
 
 	// Ordered sync interceptors.
-	DispatchMessageWillBePosted(ctx context.Context, pctx *plugin.Context, post *model.Post) (*model.Post, string, []string, *model.AppError)
-	DispatchMessageWillBeUpdated(ctx context.Context, pctx *plugin.Context, newPost, oldPost *model.Post) (*model.Post, string, []string, *model.AppError)
+	DispatchMessageWillBePosted(ctx context.Context, pctx *plugin.Context, post *model.Post, exclude ...string) (*model.Post, string, []string, error)
+	DispatchMessageWillBeUpdated(ctx context.Context, pctx *plugin.Context, newPost, oldPost *model.Post, exclude ...string) (*model.Post, string, []string, error)
 
 	// Async notifications (best-effort in-memory for v2).
 	DispatchMessageHasBeenPosted(ctx context.Context, pctx *plugin.Context, post *model.Post) []string
@@ -216,22 +216,30 @@ func (r *V1PluginRuntime) ServeInternalPluginRequest(userID string, w http.Respo
 	return nil
 }
 
-func (r *V1PluginRuntime) ExecuteCommand(_ context.Context, pluginID string, pctx *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, *model.AppError) {
+func (r *V1PluginRuntime) ExecuteCommand(_ context.Context, pluginID string, pctx *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, error) {
 	hooks, err := r.HooksForPlugin(pluginID)
 	if err != nil {
 		return nil, model.NewAppError("ExecutePluginCommand", "model.plugin_command.error.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	return hooks.ExecuteCommand(pctx, args)
+	return commandResult(hooks.ExecuteCommand(pctx, args))
 }
 
-func (r *V1PluginRuntime) DispatchMessageWillBePosted(_ context.Context, pctx *plugin.Context, post *model.Post) (*model.Post, string, []string, *model.AppError) {
+// commandResult returns a nil *model.AppError as a nil error.
+func commandResult(resp *model.CommandResponse, appErr *model.AppError) (*model.CommandResponse, error) {
+	if appErr != nil {
+		return resp, appErr
+	}
+	return resp, nil
+}
+
+func (r *V1PluginRuntime) DispatchMessageWillBePosted(_ context.Context, pctx *plugin.Context, post *model.Post, exclude ...string) (*model.Post, string, []string, error) {
 	if r.env == nil {
 		return post, "", nil, nil
 	}
 	var rejectionReason string
 	var delivered []string
 	cur := post
-	r.env.RunMultiPluginHook(func(hooks plugin.Hooks, manifest *model.Manifest) bool {
+	r.env.RunMultiPluginHookExcluding(exclude, func(hooks plugin.Hooks, manifest *model.Manifest) bool {
 		replacement, reason := hooks.MessageWillBePosted(pctx, cur.ForPlugin())
 		if manifest != nil {
 			delivered = append(delivered, manifest.Id)
@@ -251,14 +259,14 @@ func (r *V1PluginRuntime) DispatchMessageWillBePosted(_ context.Context, pctx *p
 	return cur, "", delivered, nil
 }
 
-func (r *V1PluginRuntime) DispatchMessageWillBeUpdated(_ context.Context, pctx *plugin.Context, newPost, oldPost *model.Post) (*model.Post, string, []string, *model.AppError) {
+func (r *V1PluginRuntime) DispatchMessageWillBeUpdated(_ context.Context, pctx *plugin.Context, newPost, oldPost *model.Post, exclude ...string) (*model.Post, string, []string, error) {
 	if r.env == nil {
 		return newPost, "", nil, nil
 	}
 	var rejectionReason string
 	var delivered []string
 	cur := newPost
-	r.env.RunMultiPluginHook(func(hooks plugin.Hooks, manifest *model.Manifest) bool {
+	r.env.RunMultiPluginHookExcluding(exclude, func(hooks plugin.Hooks, manifest *model.Manifest) bool {
 		replacement, reason := hooks.MessageWillBeUpdated(pctx, cur.ForPlugin(), oldPost.ForPlugin())
 		if replacement != nil && manifest != nil {
 			delivered = append(delivered, manifest.Id)
@@ -352,15 +360,20 @@ func (m *PluginRuntimeManager) ActivateBundle(bundle *model.BundleInfo) (*model.
 	if bundle == nil || bundle.Manifest == nil {
 		return nil, false, fmt.Errorf("plugin runtime: nil bundle or manifest")
 	}
-	mode := m.ResolveMode(bundle.Manifest.Id, bundle.Manifest)
+	id := bundle.Manifest.Id
+	mode := m.ResolveMode(id, bundle.Manifest)
 	if mode == PluginMode1InProcessV1 {
-		return m.v1.Activate(bundle.Manifest.Id)
+		if m.v2.HasPlugin(id) {
+			m.v2.Remove(id)
+		}
+		return m.v1.Activate(id)
 	}
+	m.v1.Deactivate(id)
 	return m.v2.ActivateWithBundle(bundle, mode)
 }
 
 func (m *PluginRuntimeManager) Deactivate(pluginID string) bool {
-	if m.v2.HasPlugin(pluginID) && m.v2.Deactivate(pluginID) {
+	if m.v2.Deactivate(pluginID) {
 		return true
 	}
 	return m.v1.Deactivate(pluginID)
@@ -458,11 +471,21 @@ func (m *PluginRuntimeManager) HooksForPlugin(pluginID string) (plugin.Hooks, er
 	return m.v1.HooksForPlugin(pluginID)
 }
 
+func (m *PluginRuntimeManager) HooksForPluginWithRPCErr(pluginID string) (plugin.HooksWithRPCErr, error) {
+	if m.v2.IsActive(pluginID) {
+		return m.v2.HooksForPluginWithRPCErr(pluginID)
+	}
+	if m.v1.env == nil {
+		return nil, ErrPluginNotManagedByRuntime
+	}
+	return m.v1.env.HooksForPluginWithRPCErr(pluginID)
+}
+
 func (m *PluginRuntimeManager) OnConfigurationChange(ctx context.Context) {
 	m.v2.OnConfigurationChange(ctx)
 }
 
-func (m *PluginRuntimeManager) ExecuteCommand(ctx context.Context, owner PluginCommandOwner, pluginID string, pctx *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, *model.AppError) {
+func (m *PluginRuntimeManager) ExecuteCommand(ctx context.Context, owner PluginCommandOwner, pluginID string, pctx *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, error) {
 	if owner == PluginCommandOwnerV2 || m.v2.IsActive(pluginID) {
 		return m.v2.ExecuteCommand(ctx, pluginID, pctx, args)
 	}

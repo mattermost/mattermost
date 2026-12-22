@@ -711,7 +711,7 @@ func (ch *Channels) removePluginLocally(id string) *model.AppError {
 	}
 
 	if rt := ch.GetPluginRuntime(); rt != nil {
-		rt.Deactivate(id)
+		rt.V2().Remove(id)
 	}
 	pluginsEnvironment.Deactivate(id)
 	pluginsEnvironment.RemovePlugin(id)
