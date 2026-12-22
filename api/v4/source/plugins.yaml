@@ -530,3 +530,123 @@
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+
+  /api/v4/plugins/v2/approvals:
+    get:
+      tags:
+        - plugins
+      summary: Get the approvals of v2 plugins
+      description: |
+        Get the permissions that installed and remote v2 plugins ask for, and whether an administrator approved them.
+
+        ##### Permissions
+        Must have `sysconsole_read_plugins` permission.
+      operationId: GetPluginV2Approvals
+      responses:
+        "200":
+          description: Approvals retrieval successful
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PluginV2ApprovalStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  "/api/v4/plugins/{plugin_id}/approvals":
+    post:
+      tags:
+        - plugins
+      summary: Approve the permissions of a v2 plugin
+      description: |
+        Approve the permissions that a v2 plugin asks for. An approval applies to one set of permissions: a version that asks for others needs a new one.
+
+        ##### Permissions
+        Must have `sysconsole_write_plugins` permission.
+      operationId: ApprovePluginV2Permissions
+      parameters:
+        - name: plugin_id
+          in: path
+          description: The ID of the plugin
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                permissions_sha256:
+                  description: The hash of the permissions to approve. If it is empty, the permissions of the installed version are approved.
+                  type: string
+                privileged_acknowledged:
+                  description: Confirms that the administrator accepts the risk. Required for a plugin whose risk tier is `privileged`.
+                  type: boolean
+                expires_at:
+                  description: The time in milliseconds at which the approval ends. Without it, the approval has no end.
+                  type: integer
+                  format: int64
+      responses:
+        "200":
+          description: Approval successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PluginV2ApprovalStatus"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+    delete:
+      tags:
+        - plugins
+      summary: Revoke the approval of a v2 plugin
+      description: |
+        Revoke one approval of a v2 plugin, or all of them. A plugin that needs a revoked approval stops.
+
+        ##### Permissions
+        Must have `sysconsole_write_plugins` permission.
+      operationId: RevokePluginV2Permissions
+      parameters:
+        - name: plugin_id
+          in: path
+          description: The ID of the plugin
+          required: true
+          schema:
+            type: string
+        - name: permissions_sha256
+          in: query
+          description: The hash of the approved permissions. If it is empty, all approvals of the plugin are revoked.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Revocation successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
