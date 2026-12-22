@@ -387,7 +387,8 @@ func (a *App) AuthenticateEmergencySignIn(rctx request.CTX, r *http.Request, log
 			ProviderId:     model.SignInProviderEmail,
 			CredentialType: model.SignInCredentialPassword,
 		})
-		return user, nil, model.NewAppError(where, emergencyInvalidCredentials, nil, "", http.StatusUnauthorized)
+		// The error ID is a literal here so i18n extraction keeps its catalog entry.
+		return user, nil, model.NewAppError(where, "api.user.login.emergency.invalid_credentials.app_error", nil, "", http.StatusUnauthorized)
 	}
 
 	if loginID == "" || password == "" {
