@@ -562,9 +562,11 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 
 	// An installed v1 plugin runs in Mode 1 until it is approved for its pod.
 	if !installed {
-		err = ch.checkPluginV2Permissions(manifestPermissionsFromRegistryEntry(ch.pluginV2RegistryEntry(id)), "EnablePlugin")
+		snapshot := pluginV2SnapshotFromManifest(manifest)
+		snapshot.Permissions = manifestPermissionsFromRegistryEntry(ch.pluginV2RegistryEntry(id))
+		err = ch.checkPluginV2Permissions(snapshot, nil, "EnablePlugin")
 	} else {
-		err = ch.checkPluginV2Consent(manifest, "EnablePlugin")
+		err = ch.checkPluginV2Consent(manifest, nil, "EnablePlugin")
 	}
 	if err != nil {
 		return model.AsAppError(err)

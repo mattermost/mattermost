@@ -3839,9 +3839,29 @@
     "description": "Generic API error returned when a request body sent to the server cannot be parsed; 'payload' is the request body, audience is API clients/developers."
   },
   {
+    "id": "api.plugin.approval.changed.app_error",
+    "translation": "This plugin changed while you were reviewing it. Review it again.",
+    "description": "Error shown to a system admin in System Console > Plugins > Plugin Approvals when the plugin was replaced after the approval dialog opened."
+  },
+  {
+    "id": "api.plugin.approval.confirm_mismatch.app_error",
+    "translation": "The plugin ID doesn't match. Type {{.Id}}.",
+    "description": "Error shown to a system admin in System Console > Plugins > Plugin Approvals when the typed plugin ID is wrong. {{.Id}} is the plugin ID, for example com.example.plugin."
+  },
+  {
+    "id": "api.plugin.approval.invalid_expiry.app_error",
+    "translation": "The expiry date must be in the future.",
+    "description": "API error returned when approving a plugin with an expiry date in the past."
+  },
+  {
     "id": "api.plugin.approval.invalid_sha.app_error",
     "translation": "A valid 64-character hex permissions SHA-256 digest is required.",
     "description": "API error returned to a system admin when approving Plugin v2 permissions with a missing or malformed permissions_sha256 digest."
+  },
+  {
+    "id": "api.plugin.approval.justification_missing.app_error",
+    "translation": "The plugin author didn't explain why {{.Name}} needs these permissions: {{.Keys}}. Ask the author for an updated version.",
+    "description": "Error shown to a system admin in System Console > Plugins > Plugin Approvals when the plugin manifest lacks a justification. {{.Name}} is the plugin name and {{.Keys}} is a comma-separated list of permission keys such as posts:read."
   },
   {
     "id": "api.plugin.approval.missing_plugin_id.app_error",
@@ -3849,19 +3869,19 @@
     "description": "API error returned to a system admin when approving Plugin v2 permissions without specifying a plugin ID."
   },
   {
-    "id": "api.plugin.approval.privileged_ack_required.app_error",
-    "translation": "Explicit administrator acknowledgement is required before approving a Privileged plugin.",
-    "description": "API error returned to a system admin who attempts to approve a plugin in the Privileged risk tier without ticking the acknowledgement checkbox."
+    "id": "api.plugin.approval.missing_review_digest.app_error",
+    "translation": "The approval must include the review_digest of the reviewed version.",
+    "description": "API error returned when an approval request lacks the review_digest field. review_digest is a field name."
+  },
+  {
+    "id": "api.plugin.approval.not_waiting.app_error",
+    "translation": "This version is no longer waiting for approval.",
+    "description": "Error shown to a system admin in System Console > Plugins > Plugin Approvals when the version is neither installed nor waiting for approval."
   },
   {
     "id": "api.plugin.approval.privileged_disabled.app_error",
-    "translation": "Privileged plugins are turned off on this server.",
-    "description": "API error returned to a system admin who approves, enables or upgrades a plugin in the Privileged risk tier while the AllowPrivilegedPlugins setting is off."
-  },
-  {
-    "id": "api.plugin.approval.unknown_sha.app_error",
-    "translation": "This server has no plugin or pending approval with that permissions hash.",
-    "description": "API error returned to a system admin who approves a permissions hash that matches neither the installed plugin nor a version that was uploaded and is waiting for approval."
+    "translation": "Privileged plugins are turned off on this server. To use this plugin, set PluginSettings.AllowPrivilegedPlugins to true.",
+    "description": "Error shown to a system admin who approves, enables or upgrades a plugin in System Console > Plugins when the server does not allow plugins in the Privileged risk tier. PluginSettings.AllowPrivilegedPlugins is a configuration setting name."
   },
   {
     "id": "api.plugin.install.check_directory.app_error",
@@ -11026,6 +11046,11 @@
     "description": "Error shown to an admin trying to enable a plugin that requires a separately purchased license add-on. {{.AddOn}} is the add-on's internal name from the license; it is not translated."
   },
   {
+    "id": "app.plugin.approvals.history.app_error",
+    "translation": "Unable to load the approval history.",
+    "description": "Error shown to a system admin in System Console > Plugins > Plugin Approvals when the approval history of a plugin cannot be read."
+  },
+  {
     "id": "app.plugin.approvals.list.app_error",
     "translation": "Unable to load plugin approvals.",
     "description": "API error returned to a system admin when querying persisted Plugin v2 consent approvals fails."
@@ -11057,8 +11082,13 @@
   },
   {
     "id": "app.plugin.consent_required.app_error",
-    "translation": "A system admin must approve this plugin's permissions before it can run.",
-    "description": "API error returned to a system admin who enables or upgrades a plugin whose permissions have not been approved. Permissions are approved on the Plugin Approvals page of the System Console."
+    "translation": "Approve the permissions of {{.Name}} {{.Version}} before you enable it.",
+    "description": "Error shown to a system admin in System Console > Plugins > Plugin Management when enabling a plugin whose permissions are not approved. {{.Name}} is the plugin name and {{.Version}} its version."
+  },
+  {
+    "id": "app.plugin.consent_required_upgrade.app_error",
+    "translation": "{{.Name}} {{.Version}} asks for permissions that aren't approved. Version {{.InstalledVersion}} is still installed. Approve the new permissions, then install version {{.Version}} again.",
+    "description": "Error shown to a system admin in System Console > Plugins > Plugin Management when a plugin upgrade needs approval. {{.Name}} is the plugin name, {{.Version}} the new version and {{.InstalledVersion}} the installed version."
   },
   {
     "id": "app.plugin.deactivate.app_error",
@@ -11144,6 +11174,21 @@
     "id": "app.plugin.invalid_version.app_error",
     "translation": "Plugin version could not be parsed.",
     "description": "Admin console error when a plugin's version string in its manifest cannot be parsed."
+  },
+  {
+    "id": "app.plugin.justification_invalid.app_error",
+    "translation": "Each justification in the plugin manifest must be one line of plain text with {{.Min}} to {{.Max}} characters.",
+    "description": "Error shown when installing a plugin whose manifest is incomplete. permissions.justifications is a field in the plugin manifest. {{.Min}} and {{.Max}} are numbers of characters."
+  },
+  {
+    "id": "app.plugin.justification_missing.app_error",
+    "translation": "The plugin manifest must explain why the plugin needs: {{.Keys}}. Add the reasons under permissions.justifications.",
+    "description": "Error shown when installing a plugin whose manifest is incomplete. permissions.justifications is a field in the plugin manifest. {{.Keys}} is a comma-separated list of permission keys such as posts:read."
+  },
+  {
+    "id": "app.plugin.justification_unknown.app_error",
+    "translation": "The plugin manifest has justifications for permissions it doesn't ask for: {{.Keys}}.",
+    "description": "Error shown when installing a plugin whose manifest is incomplete. permissions.justifications is a field in the plugin manifest. {{.Keys}} is a comma-separated list of permission keys such as posts:read."
   },
   {
     "id": "app.plugin.manifest.app_error",

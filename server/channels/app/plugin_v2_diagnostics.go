@@ -38,7 +38,7 @@ func pluginStateName(state int) string {
 
 // pluginDatabaseAccess returns what a plugin may do with the database. approval is nil if the plugin
 // needs none.
-func pluginDatabaseAccess(manifest *model.Manifest, regEntry *registry.PluginEntry, approval *model.PluginV2ApprovalStatus) (access string, isolation string, privileged bool, privilegedApproved bool) {
+func pluginDatabaseAccess(manifest *model.Manifest, regEntry *registry.PluginEntry, approval *contract.ConsentDecision) (access string, isolation string, privileged bool, privilegedApproved bool) {
 	if regEntry != nil {
 		access = regEntry.DatabaseAccess
 		privileged = regEntry.Privileged
@@ -50,15 +50,15 @@ func pluginDatabaseAccess(manifest *model.Manifest, regEntry *registry.PluginEnt
 	privileged = privileged || access == contract.DatabaseAccessAllTables
 	isolation = string(databaseIsolation(access, privileged))
 	if approval != nil {
-		privileged = privileged || approval.RiskTier == string(contract.TierPrivileged)
+		privileged = privileged || isPrivilegedTier(approval.RequiredTier)
 		privilegedApproved = privileged && approval.Allowed
 	}
 	return access, isolation, privileged, privilegedApproved
 }
 
-// pluginV2Approval returns the approval of the permissions a plugin has now, as the System Console
-// shows it, or nil if the plugin needs none.
-func (a *App) pluginV2Approval(ctx context.Context, e *pluginCatalogEntry) (*model.PluginV2ApprovalStatus, error) {
+// pluginV2Approval reports whether the approvals allow the permissions a plugin has now. It returns nil
+// if the plugin needs no approval.
+func (a *App) pluginV2Approval(e *pluginCatalogEntry) (*contract.ConsentDecision, error) {
 	var mp contract.ManifestPermissions
 	mode2 := ResolvePluginPlacement(e.manifest, e.regEntry) == PluginMode2RemoteRunner
 	switch {
@@ -72,12 +72,8 @@ func (a *App) pluginV2Approval(ctx context.Context, e *pluginCatalogEntry) (*mod
 	if err := a.Srv().ensurePluginV2Services(); err != nil {
 		return nil, err
 	}
-	eval := a.Srv().PluginV2ConsentEvaluator()
-	recs, err := eval.ListApprovals(ctx, mp.PluginID)
-	if err != nil {
-		return nil, err
-	}
-	return buildPluginV2ApprovalStatus(eval, mp, "", "", true, false, recs, time.Now().UTC()), nil
+	decision := a.Srv().PluginV2ConsentEvaluator().Preview(mp)
+	return &decision, nil
 }
 
 // SuspendPluginFiltersLocal immediately suspends active fail-closed hook filters for pluginID.
@@ -394,7 +390,7 @@ func (a *App) GetPluginV2Diagnostics(pluginID string) ([]*model.PluginV2Diagnost
 			health = "starting"
 		}
 
-		approval, err := a.pluginV2Approval(context.Background(), e)
+		approval, err := a.pluginV2Approval(e)
 		if err != nil {
 			return nil, err
 		}

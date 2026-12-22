@@ -180,7 +180,7 @@ func TestPluginV2BuildOperatorDesiredPlugin(t *testing.T) {
 			}
 			if tc.approve {
 				perms := th.App.ch.operatorPermissions(tc.manifest)
-				require.NoError(t, th.App.ApprovePluginV2Permissions(contract.ApprovalRecord{
+				require.NoError(t, th.Server.ApprovePluginV2Permissions(contract.ApprovalRecord{
 					PluginID:               tc.manifest.Id,
 					PermissionsSHA256:      perms.PermissionsSHA256(),
 					State:                  contract.ApprovalStateApproved,
@@ -244,7 +244,7 @@ func TestOperatorGetsOnlyACurrentApproval(t *testing.T) {
 	manifest := &model.Manifest{Id: id, Version: "1.0.0", Hooks: []string{"MessageHasBeenPosted"}}
 	desired := func() gateway.DesiredPlugin { return th.App.ch.buildOperatorDesiredPlugin(manifest, true, nil, false) }
 	approve := func(sha string, expires time.Time) {
-		require.NoError(t, th.App.ApprovePluginV2Permissions(contract.ApprovalRecord{
+		require.NoError(t, th.Server.ApprovePluginV2Permissions(contract.ApprovalRecord{
 			PluginID: id, PermissionsSHA256: sha, State: contract.ApprovalStateApproved, Tier: contract.TierPrivileged,
 			ApprovedBy: "admin", ExpiresAt: expires, PrivilegedAcknowledged: true,
 		}))
@@ -281,7 +281,8 @@ func TestOperatorGetsOnlyACurrentApproval(t *testing.T) {
 	approve(second.PermissionsSHA256, time.Time{})
 	requireApproved(true)
 
-	require.NoError(t, th.Server.RevokePluginV2Permissions(id, second.PermissionsSHA256))
+	_, err := th.Server.RevokePluginV2Permissions(t.Context(), id, second.PermissionsSHA256, contract.ApprovalActor{ID: "admin"})
+	require.NoError(t, err)
 	requireApproved(false)
 }
 
@@ -446,9 +447,20 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 			}
 			cfg.PluginSettings.AllowPrivilegedPlugins = new(true)
 		})
-		_, approveErr := th.App.ApprovePluginV2PermissionsFromAPI(context.Background(), v1ID, "sysadmin", &model.PluginV2ApproveRequest{
-			PermissionsSHA256:      p.PermissionsSHA256,
-			PrivilegedAcknowledged: true,
+		// The Operator runs this v1 plugin, so an admin has to review it like a v2 plugin.
+		statuses, listErr := th.App.ListPluginV2Approvals(context.Background())
+		require.NoError(t, listErr)
+		require.Len(t, statuses, 1)
+		require.Equal(t, p.PermissionsSHA256, statuses[0].PermissionsSHA256)
+		var keys []string
+		for _, permission := range statuses[0].Permissions {
+			keys = append(keys, permission.Key)
+		}
+		require.ElementsMatch(t, []string{contract.PermissionLegacyFull, contract.PermissionDatabaseAccess}, keys)
+		_, _, approveErr := th.App.ApprovePluginV2PermissionsFromAPI(context.Background(), v1ID, contract.ApprovalActor{ID: "sysadmin", Source: contract.ApprovalSourceAdmin}, &model.PluginV2ApproveRequest{
+			PermissionsSHA256: p.PermissionsSHA256,
+			ReviewDigest:      statuses[0].ReviewDigest,
+			ConfirmPluginID:   v1ID,
 		})
 		require.NoError(t, approveErr)
 		require.Nil(t, th.App.EnablePlugin(v1ID))
@@ -515,7 +527,8 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 			ProtocolVersion: 2,
 			Runtime:         "native",
 			Permissions: &model.ManifestPermissions{
-				APIScopes: []string{"posts:read"},
+				APIScopes:      []string{"posts:read"},
+				Justifications: map[string]string{"posts:read": "Looks up a message for an issue."},
 			},
 			Props: map[string]any{
 				"replicas":     2,
@@ -537,6 +550,7 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 			Permissions: &model.ManifestPermissions{
 				DatabaseAccess: "all_tables",
 				Privileged:     true,
+				Justifications: map[string]string{"database_access": "Builds reports from message history."},
 			},
 		}
 		privBytes := buildTestPluginBundleBytes(t, privManifest)
@@ -589,10 +603,11 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 		require.NotNil(t, th.App.EnablePlugin(privID))
 
 		// Admin approves the privileged plugin via System Console approvals API, which immediately updates desired state.
-		privPerms := ManifestPermissionsFromModel(privManifest)
-		_, approveErr := th.App.ApprovePluginV2PermissionsFromAPI(context.Background(), privID, "sysadmin", &model.PluginV2ApproveRequest{
-			PermissionsSHA256:      privPerms.PermissionsSHA256(),
-			PrivilegedAcknowledged: true,
+		privSnapshot := pluginV2SnapshotFromManifest(privManifest)
+		_, _, approveErr := th.App.ApprovePluginV2PermissionsFromAPI(context.Background(), privID, contract.ApprovalActor{ID: "sysadmin", Source: contract.ApprovalSourceAdmin}, &model.PluginV2ApproveRequest{
+			PermissionsSHA256: privSnapshot.Permissions.PermissionsSHA256(),
+			ReviewDigest:      privSnapshot.ReviewDigest(),
+			ConfirmPluginID:   privID,
 		})
 		require.NoError(t, approveErr)
 
@@ -617,13 +632,14 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 		assert.Equal(t, int32(1), privGot.Replicas)
 		assert.Equal(t, int32(3), privGot.MaxReplicas)
 
-		require.NoError(t, th.App.RevokePluginV2Permissions(privID, ""))
+		// Revoking the approval also updates the desired state.
+		_, revokeErr := th.Server.RevokePluginV2Permissions(context.Background(), privID, "", contract.ApprovalActor{Source: contract.ApprovalSourceAdmin})
+		require.NoError(t, revokeErr)
 		for _, p := range fetchDesired(t).Plugins {
-			if p.PluginID == privID {
-				assert.False(t, p.ConsentApproved, "a revoke must reach the Operator")
-				assert.False(t, p.PrivilegedApproved)
-			}
+			byID[p.PluginID] = p
 		}
+		assert.False(t, byID[privID].ConsentApproved)
+		assert.False(t, byID[privID].PrivilegedApproved)
 
 		require.Nil(t, th.App.ch.RemovePlugin(v2ID))
 		require.Nil(t, th.App.ch.RemovePlugin(privID))

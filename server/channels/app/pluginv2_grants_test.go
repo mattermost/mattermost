@@ -114,6 +114,10 @@ func TestRegistryApprovalIsBoundToTheHashAndNeverOverridesAnAdmin(t *testing.T) 
 			PluginID: id, PermissionsSHA256: sha, Tier: contract.TierPrivileged, ApprovedBy: "admin", PrivilegedAcknowledged: true,
 		}))
 	}
+	revoke := func(id string) error {
+		_, err := s.RevokePluginV2Permissions(t.Context(), id, "", contract.ApprovalActor{ID: "admin"})
+		return err
+	}
 	allowPrivileged(true)
 
 	t.Run("hash", func(t *testing.T) {
@@ -143,7 +147,7 @@ func TestRegistryApprovalIsBoundToTheHashAndNeverOverridesAnAdmin(t *testing.T) 
 		e := native("com.example.revoked", "users:read_email")
 		e.PermissionsSHA256 = hash(e)
 		require.NoError(t, call(e))
-		require.NoError(t, s.RevokePluginV2Permissions(e.PluginID, ""))
+		require.NoError(t, revoke(e.PluginID))
 		require.ErrorIs(t, store.Check(e.PluginID), gateway.ErrConsentRequired)
 		s.pluginV2GrantEntries = nil // as after a restart
 		require.ErrorIs(t, call(e), gateway.ErrConsentRequired)
@@ -199,10 +203,11 @@ func TestRevokeReachesOtherNodesThroughTheClusterMessage(t *testing.T) {
 	require.NoError(t, node1.RecordApproval(contract.ApprovalRecord{PluginID: mp.PluginID, PermissionsSHA256: sha, Tier: contract.ClassifyRiskTier(mp), ApprovedBy: "admin"}))
 	require.True(t, node2.pluginV2Consent.EvaluateCall(mp, sha).Allowed)
 
-	require.NoError(t, th.Server.RevokePluginV2Permissions(mp.PluginID, sha))
+	_, err := th.Server.RevokePluginV2Permissions(t.Context(), mp.PluginID, sha, contract.ApprovalActor{ID: "admin"})
+	require.NoError(t, err)
 	require.False(t, node1.EvaluateCall(mp, sha).Allowed)
-	node2.clusterPluginV2ConsentInvalidateHandler(&model.ClusterMessage{
-		Event: clusterEventPluginV2ConsentInvalidate, Props: map[string]string{"plugin_id": mp.PluginID},
+	node2.clusterPluginV2ApprovalChangedHandler(&model.ClusterMessage{
+		Event: clusterEventPluginV2ApprovalChanged, Props: map[string]string{"plugin_id": mp.PluginID},
 	})
 	require.False(t, node2.pluginV2Consent.EvaluateCall(mp, sha).Allowed)
 }

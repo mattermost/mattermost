@@ -8,7 +8,6 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
-	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
@@ -27,9 +26,6 @@ func (s *Server) pluginV2ApprovalChanged(pluginID, sha, action string) {
 				"action":             action,
 			},
 		})
-	}
-	if rt := s.Channels().GetPluginRuntime(); rt != nil && action == contract.ApprovalEventApproved {
-		rt.V2().runners.allowAnotherSwitch(pluginID)
 	}
 	s.applyPluginV2ApprovalChange(pluginID, sha)
 	s.Channels().syncPluginV2OperatorOnApprovalChange(pluginID)

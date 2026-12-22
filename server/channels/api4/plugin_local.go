@@ -24,6 +24,7 @@ func (api *API) InitPluginLocal() {
 	api.BaseRoutes.PluginsV2.Handle("/approvals", api.APILocal(getPluginV2Approvals)).Methods(http.MethodGet)
 	api.BaseRoutes.Plugin.Handle("/approvals", api.APILocal(approvePluginV2Permissions)).Methods(http.MethodPost)
 	api.BaseRoutes.Plugin.Handle("/approvals", api.APILocal(revokePluginV2Permissions)).Methods(http.MethodDelete)
+	api.BaseRoutes.Plugin.Handle("/approvals/history", api.APILocal(getPluginV2ApprovalHistory)).Methods(http.MethodGet)
 	api.BaseRoutes.Plugin.Handle("/enable", api.APILocal(enablePlugin)).Methods(http.MethodPost)
 	api.BaseRoutes.Plugin.Handle("/disable", api.APILocal(localDisablePlugin)).Methods(http.MethodPost)
 	api.BaseRoutes.Plugin.Handle("/filters/suspend", api.APILocal(localSuspendPluginFilters)).Methods(http.MethodPost)

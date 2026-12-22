@@ -83,7 +83,6 @@ func setupRequiredHooks(t *testing.T) *requiredHooksTest {
 	require.NoError(t, err)
 	th.App.ch.SetPluginsEnvironment(env)
 	t.Cleanup(th.App.ch.GetPluginRuntime().Shutdown)
-	th.Server.SetOnPluginV2ApprovalRevoked(th.App.ch.stopDisallowedV2Plugins)
 	require.NoError(t, th.Server.ensurePluginV2Services())
 	th.Server.pluginV2Mu.Lock()
 	th.Server.pluginV2Registry = th.registry
@@ -292,7 +291,8 @@ func TestRequiredHooksOfAPluginThatShouldNotRun(t *testing.T) {
 
 			// The admin revokes the approval of the broken plugin.
 			p.set(hang)
-			require.NoError(t, th.Server.RevokePluginV2Permissions(p.id, ""))
+			_, err := th.Server.RevokePluginV2Permissions(t.Context(), p.id, "", contract.ApprovalActor{ID: "admin"})
+			require.NoError(t, err)
 			requireAppError(t, "", th.login())
 			requireAppError(t, "", th.save())
 		})

@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
@@ -18,7 +19,7 @@ func TestPluginDatabaseAccess(t *testing.T) {
 		name           string
 		manifest       *model.Manifest
 		regEntry       *registry.PluginEntry
-		approval       *model.PluginV2ApprovalStatus
+		approval       *contract.ConsentDecision
 		wantAccess     string
 		wantIsolation  string
 		wantPrivileged bool
@@ -35,7 +36,7 @@ func TestPluginDatabaseAccess(t *testing.T) {
 		{
 			name:           "privileged in the registry does not mean database access",
 			regEntry:       &registry.PluginEntry{Privileged: true},
-			approval:       &model.PluginV2ApprovalStatus{Allowed: true},
+			approval:       &contract.ConsentDecision{Allowed: true},
 			wantIsolation:  "shared",
 			wantPrivileged: true,
 			wantApproved:   true,
@@ -43,7 +44,7 @@ func TestPluginDatabaseAccess(t *testing.T) {
 		{
 			name:           "a hook can make a plugin Privileged",
 			manifest:       permissions(model.ManifestPermissions{}),
-			approval:       &model.PluginV2ApprovalStatus{RiskTier: "privileged"},
+			approval:       &contract.ConsentDecision{RequiredTier: contract.TierPrivileged},
 			wantIsolation:  "none",
 			wantPrivileged: true,
 		},

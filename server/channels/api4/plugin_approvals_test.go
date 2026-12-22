@@ -9,15 +9,16 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
-	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 )
 
@@ -33,6 +34,10 @@ func TestPluginV2ApprovalsPermissions(t *testing.T) {
 
 	t.Run("basic user is denied on all endpoints", func(t *testing.T) {
 		_, resp, err := th.Client.GetPluginV2Approvals(ctx)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = th.Client.GetPluginV2ApprovalHistory(ctx, "com.example.v2", "", 10)
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
 
@@ -57,6 +62,11 @@ func TestPluginV2ApprovalsPermissions(t *testing.T) {
 		CheckOKStatus(t, resp)
 		assert.NotNil(t, list)
 
+		history, resp, err := th.SystemManagerClient.GetPluginV2ApprovalHistory(ctx, "com.example.v2", "", 10)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.NotNil(t, history)
+
 		_, resp, err = th.SystemManagerClient.ApprovePluginV2Permissions(ctx, "com.example.v2", &model.PluginV2ApproveRequest{
 			PermissionsSHA256: validSHA,
 		})
@@ -80,6 +90,10 @@ func TestPluginV2ApprovalsPermissions(t *testing.T) {
 		require.Error(t, err)
 		CheckNotImplementedStatus(t, resp)
 
+		_, resp, err = th.SystemAdminClient.GetPluginV2ApprovalHistory(ctx, "com.example.v2", "", 10)
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+
 		_, resp, err = th.SystemAdminClient.ApprovePluginV2Permissions(ctx, "com.example.v2", &model.PluginV2ApproveRequest{
 			PermissionsSHA256: validSHA,
 		})
@@ -93,123 +107,12 @@ func TestPluginV2ApprovalsPermissions(t *testing.T) {
 }
 
 func TestPluginV2ApprovalsLifecycle(t *testing.T) {
-	th := Setup(t)
-
-	th.App.UpdateConfig(func(cfg *model.Config) {
-		*cfg.PluginSettings.Enable = true
-		cfg.PluginSettings.AllowPrivilegedPlugins = model.NewPointer(true)
-	})
-
-	ctx := context.Background()
-	recordPending := func(t *testing.T, pluginID, sha string, tier contract.RiskTier, isolation contract.IsolationLevel) {
-		require.NoError(t, th.Server.ApprovePluginV2Permissions(contract.ApprovalRecord{
-			PluginID: pluginID, PermissionsSHA256: sha, State: contract.ApprovalStatePending, Tier: tier, IsolationLevel: isolation,
-		}))
-	}
-
-	t.Run("validation errors", func(t *testing.T) {
-		// Uninstalled plugin without SHA fails with 400.
-		_, resp, err := th.SystemAdminClient.ApprovePluginV2Permissions(ctx, "com.example.missing", &model.PluginV2ApproveRequest{})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-
-		// Invalid SHA length fails with 400.
-		_, resp, err = th.SystemAdminClient.ApprovePluginV2Permissions(ctx, "com.example.missing", &model.PluginV2ApproveRequest{
-			PermissionsSHA256: "not-a-sha",
-		})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-
-		// A hash the server has never seen fails with 404.
-		_, resp, err = th.SystemAdminClient.ApprovePluginV2Permissions(ctx, "com.example.missing", &model.PluginV2ApproveRequest{
-			PermissionsSHA256: strings.Repeat("b", 64),
-		})
-		CheckErrorID(t, err, "api.plugin.approval.unknown_sha.app_error")
-		CheckNotFoundStatus(t, resp)
-
-		// Privileged without acknowledgement fails with 400.
-		recordPending(t, "com.example.unacked", strings.Repeat("c", 64), contract.TierPrivileged, contract.IsolationShared)
-		_, resp, err = th.SystemAdminClient.ApprovePluginV2Permissions(ctx, "com.example.unacked", &model.PluginV2ApproveRequest{
-			PermissionsSHA256:      strings.Repeat("c", 64),
-			PrivilegedAcknowledged: false,
-		})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-	})
-
-	t.Run("pre-approve elevated and privileged plugins then revoke", func(t *testing.T) {
-		elevatedSHA := strings.Repeat("1", 64)
-		privSHA := strings.Repeat("2", 64)
-		recordPending(t, "com.example.elevated", elevatedSHA, contract.TierElevated, contract.IsolationNone)
-		recordPending(t, "com.example.priv", privSHA, contract.TierPrivileged, contract.IsolationShared)
-
-		st, resp, err := th.SystemAdminClient.ApprovePluginV2Permissions(ctx, "com.example.elevated", &model.PluginV2ApproveRequest{
-			PermissionsSHA256: elevatedSHA,
-		})
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-		assert.Equal(t, "com.example.elevated", st.PluginID)
-		assert.Equal(t, elevatedSHA, st.PermissionsSHA256)
-		assert.Equal(t, string(contract.TierElevated), st.RiskTier)
-		assert.Equal(t, model.PluginV2ApprovalStateApproved, st.ApprovalState)
-		assert.True(t, st.Allowed)
-		assert.Equal(t, th.SystemAdminUser.Id, st.ApprovedBy)
-
-		privSt, resp, err := th.SystemAdminClient.ApprovePluginV2Permissions(ctx, "com.example.priv", &model.PluginV2ApproveRequest{
-			PermissionsSHA256:      privSHA,
-			PrivilegedAcknowledged: true,
-		})
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-		assert.True(t, privSt.Privileged)
-		assert.True(t, privSt.PrivilegedAcknowledged)
-		assert.Equal(t, contract.PrivilegedConsentWarning, privSt.PrivilegedWarning)
-		assert.Equal(t, model.PluginV2ApprovalStateApproved, privSt.ApprovalState)
-
-		list, resp, err := th.SystemAdminClient.GetPluginV2Approvals(ctx)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-
-		byID := make(map[string]*model.PluginV2ApprovalStatus)
-		for _, item := range list {
-			byID[item.PluginID] = item
-		}
-		require.Contains(t, byID, "com.example.elevated")
-		require.Contains(t, byID, "com.example.priv")
-		assert.Equal(t, model.PluginV2ApprovalStateApproved, byID["com.example.elevated"].ApprovalState)
-		assert.Equal(t, model.PluginV2ApprovalStateApproved, byID["com.example.priv"].ApprovalState)
-		assert.Equal(t, model.PluginV2ApprovalStatePending, byID["com.example.unacked"].ApprovalState)
-
-		// Revoke elevated plugin approval.
-		resp, err = th.SystemAdminClient.RevokePluginV2Permissions(ctx, "com.example.elevated", elevatedSHA)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-
-		list, resp, err = th.SystemAdminClient.GetPluginV2Approvals(ctx)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-		for _, item := range list {
-			if item.PluginID == "com.example.elevated" {
-				assert.Equal(t, model.PluginV2ApprovalStateRevoked, item.ApprovalState)
-				assert.True(t, item.Revoked)
-				assert.False(t, item.Allowed)
-			}
-			if item.PluginID == "com.example.priv" {
-				assert.Equal(t, model.PluginV2ApprovalStateApproved, item.ApprovalState)
-			}
-		}
-	})
-}
-
-func TestPluginV2ApprovalsWithInstalledManifestAndRace(t *testing.T) {
 	pluginDir := t.TempDir()
-	clientDir := t.TempDir()
-
 	th := SetupConfig(t, func(cfg *model.Config) {
 		*cfg.PluginSettings.Enable = true
 		*cfg.PluginSettings.Directory = pluginDir
-		*cfg.PluginSettings.ClientDirectory = clientDir
-	})
+		*cfg.PluginSettings.ClientDirectory = t.TempDir()
+	}).InitBasic(t)
 
 	manifest := &model.Manifest{
 		Id:              "com.example.installed-priv-v2",
@@ -221,9 +124,9 @@ func TestPluginV2ApprovalsWithInstalledManifestAndRace(t *testing.T) {
 			APIScopes:      []string{"posts:read"},
 			DatabaseAccess: contract.DatabaseAccessAllTables,
 			Privileged:     true,
+			Justifications: map[string]string{"posts:read": "Looks up a message for an issue.", "database_access": "Builds reports from message history."},
 		},
 	}
-
 	bundleDir := filepath.Join(pluginDir, manifest.Id)
 	require.NoError(t, os.MkdirAll(bundleDir, 0o755))
 	manifestBytes, err := json.Marshal(manifest)
@@ -231,91 +134,98 @@ func TestPluginV2ApprovalsWithInstalledManifestAndRace(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(bundleDir, "plugin.json"), manifestBytes, 0o600))
 
 	ctx := context.Background()
-	expectedSHA := app.ManifestPermissionsFromModel(manifest).PermissionsSHA256()
-
-	// Installed manifest appears in GET /api/v4/plugins/v2/approvals as pending and Privileged.
-	list, resp, err := th.SystemAdminClient.GetPluginV2Approvals(ctx)
-	require.NoError(t, err)
-	CheckOKStatus(t, resp)
-
-	var found *model.PluginV2ApprovalStatus
-	for _, item := range list {
-		if item.PluginID == manifest.Id {
-			found = item
-			break
-		}
+	status := func(t *testing.T) *model.PluginV2ApprovalStatus {
+		t.Helper()
+		list, resp, listErr := th.SystemAdminClient.GetPluginV2Approvals(ctx)
+		require.NoError(t, listErr)
+		CheckOKStatus(t, resp)
+		require.Len(t, list, 1)
+		return list[0]
 	}
-	require.NotNil(t, found, "installed v2 plugin should appear in approvals list")
-	assert.True(t, found.Installed)
-	assert.Equal(t, manifest.Name, found.Name)
-	assert.Equal(t, expectedSHA, found.PermissionsSHA256)
-	assert.Equal(t, string(contract.TierPrivileged), found.RiskTier)
-	assert.True(t, found.Privileged)
-	assert.Equal(t, contract.PrivilegedConsentWarning, found.PrivilegedWarning)
-	assert.Equal(t, model.PluginV2ApprovalStatePending, found.ApprovalState)
-	assert.False(t, found.Allowed)
 
-	// EnablePlugin is blocked by consent before approval.
-	resp, err = th.SystemAdminClient.EnablePlugin(ctx, manifest.Id)
+	pending := status(t)
+	assert.True(t, pending.Installed)
+	assert.Equal(t, manifest.Name, pending.Name)
+	assert.Equal(t, string(contract.TierPrivileged), pending.RiskTier)
+	assert.Equal(t, model.PluginV2ApprovalStatePending, pending.State)
+	assert.Equal(t, model.PluginV2BlockedPrivilegedDisabled, pending.BlockedReason)
+	require.Len(t, pending.Permissions, 2)
+	assert.Equal(t, "database_access", pending.Permissions[0].Key)
+	assert.Equal(t, []string{contract.DatabaseAccessAllTables}, pending.Permissions[0].Values)
+	assert.Equal(t, "Builds reports from message history.", pending.Permissions[0].Justification)
+
+	resp, err := th.SystemAdminClient.EnablePlugin(ctx, manifest.Id)
+	CheckErrorID(t, err, "api.plugin.approval.privileged_disabled.app_error")
+	CheckForbiddenStatus(t, resp)
+
+	req := &model.PluginV2ApproveRequest{PermissionsSHA256: pending.PermissionsSHA256, ReviewDigest: pending.ReviewDigest, ConfirmPluginID: manifest.Id}
+	_, resp, err = th.SystemAdminClient.ApprovePluginV2Permissions(ctx, manifest.Id, req)
 	require.Error(t, err)
 	CheckForbiddenStatus(t, resp)
 
-	// Privileged approval is blocked with 403 while AllowPrivilegedPlugins is false.
-	_, resp, err = th.SystemAdminClient.ApprovePluginV2Permissions(ctx, manifest.Id, &model.PluginV2ApproveRequest{
-		PrivilegedAcknowledged: true,
-	})
-	require.Error(t, err)
-	CheckForbiddenStatus(t, resp)
-
-	// Enable AllowPrivilegedPlugins policy so explicit-ack tests proceed.
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		cfg.PluginSettings.AllowPrivilegedPlugins = model.NewPointer(true)
 	})
 
-	// Approving without PrivilegedAcknowledged fails with 400.
-	_, resp, err = th.SystemAdminClient.ApprovePluginV2Permissions(ctx, manifest.Id, &model.PluginV2ApproveRequest{
-		PrivilegedAcknowledged: false,
-	})
+	resp, err = th.SystemAdminClient.EnablePlugin(ctx, manifest.Id)
+	require.Error(t, err)
+	CheckForbiddenStatus(t, resp)
+	appErr, ok := err.(*model.AppError)
+	require.True(t, ok)
+	assert.Equal(t, manifest.Id, appErr.Props[model.PluginConsentPropPluginID])
+
+	withoutID := *req
+	withoutID.ConfirmPluginID = ""
+	_, resp, err = th.SystemAdminClient.ApprovePluginV2Permissions(ctx, manifest.Id, &withoutID)
 	require.Error(t, err)
 	CheckBadRequestStatus(t, resp)
 
-	// Approving with PrivilegedAcknowledged derives SHA from manifest and transitions to approved.
-	approved, resp, err := th.SystemAdminClient.ApprovePluginV2Permissions(ctx, manifest.Id, &model.PluginV2ApproveRequest{
-		PrivilegedAcknowledged: true,
-	})
-	require.NoError(t, err)
-	CheckOKStatus(t, resp)
-	assert.Equal(t, expectedSHA, approved.PermissionsSHA256)
-	assert.Equal(t, model.PluginV2ApprovalStateApproved, approved.ApprovalState)
-	assert.True(t, approved.Allowed)
-	assert.True(t, approved.PrivilegedAcknowledged)
-
-	// Concurrent reads and approval writes should be race-free.
+	// Concurrent approvals of the same version count as one decision.
 	var wg sync.WaitGroup
-	for i := range 6 {
-		wg.Add(1)
-		go func(idx int) {
-			defer wg.Done()
-			if idx%2 == 0 {
-				_, _, _ = th.SystemAdminClient.GetPluginV2Approvals(ctx)
-			} else {
-				_, _, _ = th.SystemAdminClient.ApprovePluginV2Permissions(ctx, manifest.Id, &model.PluginV2ApproveRequest{
-					PermissionsSHA256:      expectedSHA,
-					PrivilegedAcknowledged: true,
-				})
-			}
-		}(i)
+	for range 4 {
+		wg.Go(func() {
+			_, _, approveErr := th.SystemAdminClient.ApprovePluginV2Permissions(ctx, manifest.Id, req)
+			assert.NoError(t, approveErr)
+		})
+		wg.Go(func() {
+			_, _, listErr := th.SystemAdminClient.GetPluginV2Approvals(ctx)
+			assert.NoError(t, listErr)
+		})
 	}
 	wg.Wait()
 
-	// Revoking transitions state to revoked and blocks EnablePlugin again.
+	approved := status(t)
+	assert.Equal(t, model.PluginV2ApprovalStateApproved, approved.State)
+	assert.True(t, approved.Allowed)
+	assert.Equal(t, th.SystemAdminUser.Username, approved.ApprovedByUsername)
+	assert.Equal(t, 1, approved.HistoryCount)
+
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.PluginSettings.AllowPrivilegedPlugins = model.NewPointer(false) })
+	turnedOff := status(t)
+	assert.Equal(t, model.PluginV2ApprovalStateApproved, turnedOff.State, "the setting does not take the approval away")
+	assert.Equal(t, model.PluginV2BlockedPrivilegedDisabled, turnedOff.BlockedReason)
+	assert.False(t, turnedOff.Allowed)
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.PluginSettings.AllowPrivilegedPlugins = model.NewPointer(true) })
+
 	resp, err = th.SystemAdminClient.RevokePluginV2Permissions(ctx, manifest.Id, "")
 	require.NoError(t, err)
 	CheckOKStatus(t, resp)
+	revoked := status(t)
+	assert.Equal(t, model.PluginV2ApprovalStateRevoked, revoked.State)
+	assert.Equal(t, th.SystemAdminUser.Username, revoked.RevokedByUsername)
 
 	resp, err = th.SystemAdminClient.EnablePlugin(ctx, manifest.Id)
 	require.Error(t, err)
 	CheckForbiddenStatus(t, resp)
+
+	history, resp, err := th.SystemAdminClient.GetPluginV2ApprovalHistory(ctx, manifest.Id, "", 10)
+	require.NoError(t, err)
+	CheckOKStatus(t, resp)
+	require.Len(t, history, 2)
+	assert.Equal(t, contract.ApprovalEventRevoked, history[0].Event)
+	assert.Equal(t, contract.ApprovalEventApproved, history[1].Event)
+	assert.Equal(t, contract.SignOffTypedPluginID, history[1].SignOff)
+	assert.Equal(t, "Builds reports from message history.", history[1].Permissions[0].Justification)
 }
 
 func TestPluginV2PrivilegedPluginsTurnedOff(t *testing.T) {
@@ -331,8 +241,14 @@ func TestPluginV2PrivilegedPluginsTurnedOff(t *testing.T) {
 	}
 
 	for id, perms := range map[string]*model.ManifestPermissions{
-		"com.example.scope-only": {APIScopes: []string{"files:read_all_bypass_membership"}},
-		"com.example.all-tables": {DatabaseAccess: contract.DatabaseAccessAllTables},
+		"com.example.scope-only": {
+			APIScopes:      []string{"files:read_all_bypass_membership"},
+			Justifications: map[string]string{"files:read_all_bypass_membership": "Exports every file for legal review."},
+		},
+		"com.example.all-tables": {
+			DatabaseAccess: contract.DatabaseAccessAllTables,
+			Justifications: map[string]string{"database_access": "Builds reports from message history."},
+		},
 	} {
 		t.Run(id, func(t *testing.T) {
 			manifest := &model.Manifest{Id: id, Name: id, Version: "1.0.0", ProtocolVersion: 2, Runtime: "native", Permissions: perms}
@@ -340,18 +256,24 @@ func TestPluginV2PrivilegedPluginsTurnedOff(t *testing.T) {
 			raw, err := json.Marshal(manifest)
 			require.NoError(t, err)
 			require.NoError(t, os.WriteFile(filepath.Join(pluginDir, id, "plugin.json"), raw, 0o600))
-			ack := &model.PluginV2ApproveRequest{PrivilegedAcknowledged: true}
+			list, _, err := th.SystemAdminClient.GetPluginV2Approvals(ctx)
+			require.NoError(t, err)
+			i := slices.IndexFunc(list, func(st *model.PluginV2ApprovalStatus) bool { return st.PluginID == id })
+			require.GreaterOrEqual(t, i, 0)
+			unconfirmed := &model.PluginV2ApproveRequest{PermissionsSHA256: list[i].PermissionsSHA256, ReviewDigest: list[i].ReviewDigest}
+			confirmed := *unconfirmed
+			confirmed.ConfirmPluginID = id
 
 			allow(false)
-			_, resp, err := th.SystemAdminClient.ApprovePluginV2Permissions(ctx, id, ack)
+			_, resp, err := th.SystemAdminClient.ApprovePluginV2Permissions(ctx, id, &confirmed)
 			CheckErrorID(t, err, "api.plugin.approval.privileged_disabled.app_error")
 			CheckForbiddenStatus(t, resp)
 
 			allow(true)
-			_, resp, err = th.SystemAdminClient.ApprovePluginV2Permissions(ctx, id, &model.PluginV2ApproveRequest{})
-			CheckErrorID(t, err, "api.plugin.approval.privileged_ack_required.app_error")
+			_, resp, err = th.SystemAdminClient.ApprovePluginV2Permissions(ctx, id, unconfirmed)
+			CheckErrorID(t, err, "api.plugin.approval.confirm_mismatch.app_error")
 			CheckBadRequestStatus(t, resp)
-			_, _, err = th.SystemAdminClient.ApprovePluginV2Permissions(ctx, id, ack)
+			_, _, err = th.SystemAdminClient.ApprovePluginV2Permissions(ctx, id, &confirmed)
 			require.NoError(t, err)
 
 			allow(false)
@@ -377,10 +299,16 @@ func TestPluginV2ApproveUsesTheRecordedTier(t *testing.T) {
 		PermissionsSHA256: mp.PermissionsSHA256(),
 		State:             contract.ApprovalStatePending,
 		Tier:              contract.ClassifyRiskTier(mp),
+		Permissions:       mp,
+		Justifications:    map[string]string{"files:read_all_bypass_membership": "Exports every file for legal review."},
+		RequestedAt:       time.Now().UTC(),
 	}))
+	list, _, err := th.SystemAdminClient.GetPluginV2Approvals(ctx)
+	require.NoError(t, err)
+	require.Len(t, list, 1)
 
-	approve := func(acknowledged bool) error {
-		body := fmt.Sprintf(`{"permissions_sha256":%q,"tier":"elevated","isolation_level":"none","privileged_acknowledged":%t}`, mp.PermissionsSHA256(), acknowledged)
+	approve := func(confirmID string) error {
+		body := fmt.Sprintf(`{"permissions_sha256":%q,"review_digest":%q,"confirm_plugin_id":%q,"tier":"elevated","isolation_level":"none","privileged_acknowledged":true}`, mp.PermissionsSHA256(), list[0].ReviewDigest, confirmID)
 		r, err := th.SystemAdminClient.DoAPIPost(ctx, "/plugins/"+pluginID+"/approvals", body)
 		if r != nil {
 			_ = r.Body.Close()
@@ -388,11 +316,11 @@ func TestPluginV2ApproveUsesTheRecordedTier(t *testing.T) {
 		return err
 	}
 
-	CheckErrorID(t, approve(true), "api.plugin.approval.privileged_disabled.app_error")
+	CheckErrorID(t, approve(pluginID), "api.plugin.approval.privileged_disabled.app_error")
 	th.App.UpdateConfig(func(cfg *model.Config) { cfg.PluginSettings.AllowPrivilegedPlugins = model.NewPointer(true) })
-	CheckErrorID(t, approve(false), "api.plugin.approval.privileged_ack_required.app_error")
+	CheckErrorID(t, approve(""), "api.plugin.approval.confirm_mismatch.app_error")
 	require.False(t, th.Server.PluginV2ConsentEvaluator().Evaluate(contract.SurfaceSystemConsole, mp).Allowed)
 
-	require.NoError(t, approve(true))
+	require.NoError(t, approve(pluginID))
 	require.True(t, th.Server.PluginV2ConsentEvaluator().Evaluate(contract.SurfaceSystemConsole, mp).Allowed)
 }

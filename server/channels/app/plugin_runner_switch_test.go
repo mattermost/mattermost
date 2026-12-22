@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin/utils"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
@@ -115,7 +117,13 @@ func (h *runnerSwitchHelper) runtime() *PluginRuntimeManager { return h.App.ch.G
 
 func (h *runnerSwitchHelper) approve() {
 	h.t.Helper()
-	_, err := h.App.ApprovePluginV2PermissionsFromAPI(h.t.Context(), h.pluginID, "admin", &model.PluginV2ApproveRequest{PrivilegedAcknowledged: true})
+	list, err := h.App.ListPluginV2Approvals(h.t.Context())
+	require.NoError(h.t, err)
+	i := slices.IndexFunc(list, func(st *model.PluginV2ApprovalStatus) bool { return st.PluginID == h.pluginID })
+	require.GreaterOrEqual(h.t, i, 0)
+	_, _, err = h.App.ApprovePluginV2PermissionsFromAPI(h.t.Context(), h.pluginID, contract.ApprovalActor{ID: "admin", Source: contract.ApprovalSourceAdmin}, &model.PluginV2ApproveRequest{
+		PermissionsSHA256: list[i].PermissionsSHA256, ReviewDigest: list[i].ReviewDigest, ConfirmPluginID: h.pluginID,
+	})
 	require.NoError(h.t, err)
 }
 
