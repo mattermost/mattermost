@@ -175,7 +175,7 @@ func (w *grpcStreamResponseWriter) writeHeaderLocked(statusCode int) {
 		statusCode = http.StatusOK
 	}
 	for _, tr := range w.header.Values("Trailer") {
-		for _, part := range strings.Split(tr, ",") {
+		for part := range strings.SplitSeq(tr, ",") {
 			if name := http.CanonicalHeaderKey(strings.TrimSpace(part)); name != "" {
 				w.announcedTr = append(w.announcedTr, name)
 			}
@@ -219,10 +219,7 @@ func (w *grpcStreamResponseWriter) Write(p []byte) (int, error) {
 
 	written := 0
 	for len(p) > 0 {
-		n := len(p)
-		if n > httpStreamChunkSize {
-			n = httpStreamChunkSize
-		}
+		n := min(len(p), httpStreamChunkSize)
 		chunk := make([]byte, n)
 		copy(chunk, p[:n])
 		if err := w.stream.Send(&pb.HTTPStreamFrame{
@@ -265,8 +262,8 @@ func (w *grpcStreamResponseWriter) finish() error {
 
 	trailers := make(http.Header)
 	for k, vals := range w.header {
-		if strings.HasPrefix(k, http.TrailerPrefix) {
-			name := strings.TrimPrefix(k, http.TrailerPrefix)
+		if after, ok := strings.CutPrefix(k, http.TrailerPrefix); ok {
+			name := after
 			trailers[name] = append([]string(nil), vals...)
 		}
 	}

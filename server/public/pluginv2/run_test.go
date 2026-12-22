@@ -192,7 +192,7 @@ func TestRun_UDS_FullLifecycle_FromEnv(t *testing.T) {
 	errCh := make(chan error, 1)
 	go func() {
 		errCh <- Run(ctx, plugin,
-			WithLogger(slog.New(slog.NewTextHandler(io.Discard, nil))),
+			WithLogger(slog.New(slog.DiscardHandler)),
 			WithOnReady(func(rt *Runtime) { readyCh <- rt }),
 		)
 	}()
@@ -270,7 +270,7 @@ func TestRun_SIGTERM_DoesNotCallOnDeactivate_OnlyExplicitDeactivateDoes(t *testi
 	errCh := make(chan error, 1)
 	go func() {
 		errCh <- Run(ctx, plugin,
-			WithLogger(slog.New(slog.NewTextHandler(io.Discard, nil))),
+			WithLogger(slog.New(slog.DiscardHandler)),
 			WithOnReady(func(rt *Runtime) { readyCh <- rt }),
 		)
 	}()
@@ -410,7 +410,7 @@ func TestRun_MTLS_AutoConfigAndServe(t *testing.T) {
 				TLSDir:     serverDir,
 				ListenAddr: "127.0.0.1:0",
 				ProbeAddr:  "disabled",
-				Logger:     slog.New(slog.NewTextHandler(io.Discard, nil)),
+				Logger:     slog.New(slog.DiscardHandler),
 				OnReady:    func(rt *Runtime) { readyCh <- rt },
 			}),
 		)
@@ -487,7 +487,7 @@ func TestRun_RegisterReplica_BeforeReadyAndRejectsMismatch(t *testing.T) {
 				ProbeAddr:         "127.0.0.1:0",
 				GatewayURL:        "http://" + gwAddr,
 				DBIsolation:       "isolated",
-				Logger:            slog.New(slog.NewTextHandler(io.Discard, nil)),
+				Logger:            slog.New(slog.DiscardHandler),
 				OnReady: func(rt *Runtime) {
 					eventsMu.Lock()
 					events = append(events, "OnReady")
@@ -540,7 +540,7 @@ func TestRun_RegisterReplica_BeforeReadyAndRejectsMismatch(t *testing.T) {
 			SocketPath:        SocketPathForPlugin(t.TempDir(), "reg-fail"),
 			ProbeAddr:         "disabled",
 			GatewayURL:        "http://" + rejectAddr,
-			Logger:            slog.New(slog.NewTextHandler(io.Discard, nil)),
+			Logger:            slog.New(slog.DiscardHandler),
 			OnReady:           func(*Runtime) { onReadyCalled = true },
 		}),
 	)
@@ -550,4 +550,11 @@ func TestRun_RegisterReplica_BeforeReadyAndRejectsMismatch(t *testing.T) {
 	rejectedPlugin.mu.Lock()
 	require.Empty(t, rejectedPlugin.events, "OnActivate must not run when RegisterReplica is rejected")
 	rejectedPlugin.mu.Unlock()
+}
+
+func TestRunConfigFromEnv_DatabaseIsolation(t *testing.T) {
+	for access, want := range map[string]string{"": DefaultDBIsolation, "own_tables": "isolated", "all_tables": "shared"} {
+		t.Setenv("MM_PLUGIN_DB_ACCESS", access)
+		require.Equal(t, want, RunConfigFromEnv().DBIsolation, access)
+	}
 }

@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net"
 	"sort"
 	"strings"
@@ -403,9 +404,7 @@ func cloneStringMap(m map[string]string) map[string]string {
 		return nil
 	}
 	out := make(map[string]string, len(m))
-	for k, v := range m {
-		out[k] = v
-	}
+	maps.Copy(out, m)
 	return out
 }
 
@@ -1051,10 +1050,7 @@ func (fg *FakeGateway) FilesReadContent(req *pb.FilesReadContentRequest, stream 
 		return stream.Send(&pb.FileContentChunk{})
 	}
 	for off := 0; off < len(data); off += fileChunkSize {
-		end := off + fileChunkSize
-		if end > len(data) {
-			end = len(data)
-		}
+		end := min(off+fileChunkSize, len(data))
 		if err := stream.Send(&pb.FileContentChunk{Data: data[off:end]}); err != nil {
 			return err
 		}
@@ -1234,10 +1230,7 @@ func (fg *FakeGateway) KVList(ctx context.Context, req *pb.KVListRequest) (*pb.K
 	if start >= len(keys) {
 		return &pb.KVListResponse{}, nil
 	}
-	end := start + perPage
-	if end > len(keys) {
-		end = len(keys)
-	}
+	end := min(start+perPage, len(keys))
 	return &pb.KVListResponse{Keys: keys[start:end]}, nil
 }
 

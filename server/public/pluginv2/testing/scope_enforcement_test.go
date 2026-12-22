@@ -24,6 +24,9 @@ func TestHarness_RejectsUndeclaredScope(t *testing.T) {
 	_, err := h.Runtime.Gateway.GetServerVersion(context.Background())
 	require.NoError(t, err)
 
+	_, _, err = h.Runtime.Gateway.KVGet(context.Background(), "k")
+	require.NoError(t, err, "KV needs no declared scope")
+
 	// Undeclared scope (posts:read) is rejected with PermissionDenied.
 	_, err = h.Runtime.Gateway.GetPost(context.Background(), "", "p1")
 	require.Error(t, err)

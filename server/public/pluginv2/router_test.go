@@ -320,3 +320,29 @@ func TestServer_TypedMethods_FallbackAndErrors(t *testing.T) {
 	require.Error(t, err)
 	require.Equal(t, codes.Unimplemented, status.Code(err))
 }
+
+func TestServer_TypedHookPanicThroughRawCall(t *testing.T) {
+	srv := NewServer(nil)
+	srv.OnMessageWillBePosted(func(_ context.Context, req *MessageHookRequest) (*MessageHookResponse, error) {
+		if req.Message == "boom" {
+			panic("boom")
+		}
+		return &MessageHookResponse{ModifiedMessage: req.Message}, nil
+	})
+	udsPath := SocketPathForPlugin(t.TempDir(), "raw-panic")
+	require.NoError(t, srv.ServeUDS(udsPath))
+	defer func() { _ = srv.Close() }()
+	cli := NewUDSClient(udsPath)
+	defer func() { _ = cli.Close() }()
+
+	_, err := cli.Call(context.Background(), HookMessageWillBePosted, []byte(`{"message":"boom"}`))
+	require.Equal(t, codes.Internal, status.Code(err))
+	require.Equal(t, int64(1), srv.Metrics().PanicCount(""))
+
+	_, err = cli.Call(context.Background(), HookMessageWillBePosted, []byte(`{"message":"ok"}`))
+	require.NoError(t, err)
+	require.Equal(t, int64(1), srv.Metrics().PanicCount(""))
+
+	// Registering a hook takes the write lock, which hangs if the read lock was left unbalanced.
+	srv.OnMessageWillBePosted(nil)
+}
