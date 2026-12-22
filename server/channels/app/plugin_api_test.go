@@ -3800,7 +3800,8 @@ func TestInterpluginPluginHTTPStreaming(t *testing.T) {
 	mainHelper.Parallel(t)
 
 	t.Run("large payload streaming", func(t *testing.T) {
-		th := Setup(t)
+		option, _ := newTracingRecorder(t)
+		th := Setup(t, option)
 
 		setupMultiPluginAPITest(t,
 			[]string{
@@ -3920,7 +3921,8 @@ func TestInterpluginPluginHTTPStreaming(t *testing.T) {
 	})
 
 	t.Run("incremental delivery", func(t *testing.T) {
-		th := Setup(t)
+		option, _ := newTracingRecorder(t)
+		th := Setup(t, option)
 
 		setupMultiPluginAPITest(t,
 			[]string{
@@ -4195,8 +4197,23 @@ func TestPluginAPIGetPostsForChannel(t *testing.T) {
 
 func TestPluginHTTPConnHijack(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := Setup(t)
 
+	t.Run("tracing off", func(t *testing.T) {
+		testPluginHTTPConnHijack(t, Setup(t))
+	})
+
+	t.Run("tracing on", func(t *testing.T) {
+		option, recorder := newTracingRecorder(t)
+		testPluginHTTPConnHijack(t, Setup(t, option))
+
+		spans := recorder.Spans()
+		require.Len(t, spans, 1)
+		assert.NotContains(t, spans[0].Attributes, "http.response.status_code")
+		assert.False(t, spans[0].Error)
+	})
+}
+
+func testPluginHTTPConnHijack(t *testing.T, th *TestHelper) {
 	fullPath := filepath.Join(server.GetPackagePath(), "channels", "app", "plugin_api_tests", "manual.test_http_hijack_plugin", "main.go")
 
 	pluginCode, err := os.ReadFile(fullPath)
@@ -4313,8 +4330,23 @@ func TestPluginMFAEnforcement(t *testing.T) {
 
 func TestPluginHTTPUpgradeWebSocket(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := Setup(t)
 
+	t.Run("tracing off", func(t *testing.T) {
+		testPluginHTTPUpgradeWebSocket(t, Setup(t))
+	})
+
+	t.Run("tracing on", func(t *testing.T) {
+		option, recorder := newTracingRecorder(t)
+		testPluginHTTPUpgradeWebSocket(t, Setup(t, option))
+
+		spans := recorder.Spans()
+		require.Len(t, spans, 1)
+		assert.NotContains(t, spans[0].Attributes, "http.response.status_code")
+		assert.False(t, spans[0].Error)
+	})
+}
+
+func testPluginHTTPUpgradeWebSocket(t *testing.T, th *TestHelper) {
 	fullPath := filepath.Join(server.GetPackagePath(), "channels", "app", "plugin_api_tests", "manual.test_http_upgrade_websocket_plugin", "main.go")
 
 	pluginCode, err := os.ReadFile(fullPath)

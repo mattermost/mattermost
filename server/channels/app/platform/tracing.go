@@ -28,6 +28,9 @@ func (ps *PlatformService) Tracing() *tracing.Service {
 
 // initTracing starts tracing if it is enabled and licensed, and follows later license changes.
 func (ps *PlatformService) initTracing() {
+	if ps.tracing != nil {
+		return
+	}
 	settings := ps.Config().TracingSettings
 
 	hostname, err := os.Hostname()

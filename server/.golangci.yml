@@ -87,6 +87,13 @@ linters:
           deny:
             - pkg: "math/rand$"
               desc: "use math/rand/v2 instead"
+        tracing:
+          files:
+            - "$all"
+            - "!**/platform/services/tracing/*.go"
+          deny:
+            - pkg: "go.opentelemetry.io/otel"
+              desc: "use platform/services/tracing, which keeps private data out of traces"
     govet:
       disable:
         - fieldalignment

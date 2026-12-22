@@ -807,7 +807,7 @@ func TestScopedSessionIsUnauthenticatedOnPluginRoutes(t *testing.T) {
 			setAuth(req)
 
 			handlerCalled := false
-			th.App.ch.servePluginRequest(httptest.NewRecorder(), req, func(ctx *plugin.Context, w http.ResponseWriter, r *http.Request) {
+			th.App.ch.servePluginRequest(newPluginResponseWriter(httptest.NewRecorder(), nil, nil), req, model.NewId(), func(ctx *plugin.Context, w http.ResponseWriter, r *http.Request) {
 				handlerCalled = true
 				assert.Empty(t, r.Header.Get("Mattermost-User-Id"))
 				assert.Empty(t, ctx.SessionId)

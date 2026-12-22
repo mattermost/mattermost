@@ -185,7 +185,7 @@ func TestUnauthRequestsMFAWarningFix(t *testing.T) {
 	}
 
 	// Call servePluginRequest directly
-	th.App.ch.servePluginRequest(nil, unauthReq, handler)
+	th.App.ch.servePluginRequest(newPluginResponseWriter(nil, nil, nil), unauthReq, model.NewId(), handler)
 
 	// Verify the handler was actually called
 	require.True(t, handlerCalled, "Plugin request handler should be called")
@@ -238,7 +238,7 @@ func TestServePluginRequest(t *testing.T) {
 			assert.NotEmpty(t, ctx.RequestId)
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 
@@ -255,13 +255,13 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Equal(t, session.Id, ctx.SessionId)
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 
 		// Test again with lower case header prefix
 		handlerCalled = false
 		req.Header.Set(model.HeaderAuth, "bearer "+session.Token)
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 
@@ -278,13 +278,13 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Equal(t, session.Id, ctx.SessionId)
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 
 		// Test again with upper case header prefix
 		handlerCalled = false
 		req.Header.Set(model.HeaderAuth, "TOKEN "+session.Token)
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 
@@ -304,7 +304,7 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Equal(t, session.Id, ctx.SessionId)
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 
@@ -322,7 +322,7 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Empty(t, r.URL.Query().Get("access_token"))
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 
@@ -345,7 +345,7 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Empty(t, ctx.SessionId)
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 
 		err = th.TestLogger.Flush()
@@ -390,7 +390,7 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Empty(t, ctx.SessionId)
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 
@@ -429,7 +429,7 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Contains(t, cookieNames, "another_cookie")
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 
@@ -445,7 +445,7 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Equal(t, "/some/deep/path", r.URL.Path)
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 
@@ -468,7 +468,7 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Equal(t, session.Id, ctx.SessionId)
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 
@@ -485,7 +485,7 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Equal(t, connectionId, ctx.ConnectionId)
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 
@@ -500,7 +500,7 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Empty(t, ctx.ConnectionId)
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 
@@ -522,7 +522,7 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Equal(t, "/endpoint", r.URL.Path)
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 
@@ -543,7 +543,7 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Equal(t, session.Id, ctx.SessionId)
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 
@@ -565,7 +565,7 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Empty(t, ctx.SessionId)
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 
@@ -589,7 +589,7 @@ func TestServePluginRequest(t *testing.T) {
 			handlerCalled = true
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		assert.Equal(t, http.StatusRequestEntityTooLarge, rr.Code)
 		assert.False(t, handlerCalled)
 	})
@@ -606,7 +606,7 @@ func TestServePluginRequest(t *testing.T) {
 			assert.Equal(t, "Bearer 3rd-party-token", r.Header.Get(model.HeaderAuth))
 		}
 
-		th.App.ch.servePluginRequest(rr, req, mockHandler)
+		th.App.ch.servePluginRequest(newPluginResponseWriter(rr, nil, nil), req, model.NewId(), mockHandler)
 		require.True(t, handlerCalled)
 	})
 }

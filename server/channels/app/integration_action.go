@@ -37,6 +37,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
+	"github.com/mattermost/mattermost/server/v8/platform/services/tracing"
 )
 
 func (a *App) DoPostActionWithCookie(rctx request.CTX, postID, actionId, userID, selectedOption string, legacyCookie *model.PostActionCookie, mmBlocksCookie *model.MmBlocksActionCookie, clientQuery map[string]string, integrationFormat string) (string, string, *model.AppError) {
@@ -83,7 +84,7 @@ func (a *App) DoPostActionWithCookie(rctx request.CTX, postID, actionId, userID,
 		mlog.String("team_id", upstreamRequest.TeamId),
 	)
 
-	ctx, cancel := context.WithTimeout(a.Srv().Platform().GoContext(), time.Duration(*a.Config().ServiceSettings.OutgoingIntegrationRequestsTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(tracing.CopySpan(a.Srv().Platform().GoContext(), rctx.Context()), time.Duration(*a.Config().ServiceSettings.OutgoingIntegrationRequestsTimeout)*time.Second)
 	defer cancel()
 	resp, appErr := a.DoActionRequest(rctx.WithContext(ctx), setup.upstreamURL, requestJSON)
 	if appErr != nil {
@@ -332,7 +333,7 @@ func (ch *Channels) doPluginRequest(rctx request.CTX, method, rawURL string, val
 	params["plugin_id"] = pluginID
 	r = mux.SetURLVars(r, params)
 
-	ch.ServePluginRequest(w, r)
+	ch.serveActionPluginRequest(rctx.Context(), w, r)
 
 	resp := &http.Response{
 		StatusCode: w.status,
@@ -545,7 +546,7 @@ func (a *App) SubmitInteractiveDialog(rctx request.CTX, request model.SubmitDial
 		mlog.Bool("cancelled", request.Cancelled),
 	)
 
-	ctx, cancel := context.WithTimeout(a.Srv().Platform().GoContext(), time.Duration(*a.Config().ServiceSettings.OutgoingIntegrationRequestsTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(tracing.CopySpan(a.Srv().Platform().GoContext(), rctx.Context()), time.Duration(*a.Config().ServiceSettings.OutgoingIntegrationRequestsTimeout)*time.Second)
 	defer cancel()
 	resp, appErr := a.DoActionRequest(rctx.WithContext(ctx), url, b)
 	if appErr != nil {
@@ -642,7 +643,7 @@ func (a *App) ExecuteDialogAction(rctx request.CTX, userID string, req model.Exe
 		mlog.String("team_id", req.TeamId),
 	)
 
-	timeoutCtx, cancel := context.WithTimeout(a.Srv().Platform().GoContext(), time.Duration(*a.Config().ServiceSettings.OutgoingIntegrationRequestsTimeout)*time.Second)
+	timeoutCtx, cancel := context.WithTimeout(tracing.CopySpan(a.Srv().Platform().GoContext(), rctx.Context()), time.Duration(*a.Config().ServiceSettings.OutgoingIntegrationRequestsTimeout)*time.Second)
 	defer cancel()
 	resp, appErr := a.DoActionRequest(rctx.WithContext(timeoutCtx), req.URL, requestJSON)
 	if appErr != nil {
@@ -703,7 +704,7 @@ func (a *App) LookupInteractiveDialog(rctx request.CTX, request model.SubmitDial
 		mlog.String("team_id", request.TeamId),
 	)
 
-	ctx, cancel := context.WithTimeout(a.Srv().Platform().GoContext(), time.Duration(*a.Config().ServiceSettings.OutgoingIntegrationRequestsTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(tracing.CopySpan(a.Srv().Platform().GoContext(), rctx.Context()), time.Duration(*a.Config().ServiceSettings.OutgoingIntegrationRequestsTimeout)*time.Second)
 	defer cancel()
 	resp, appErr := a.DoActionRequest(rctx.WithContext(ctx), url, b)
 	if appErr != nil {

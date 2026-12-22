@@ -13,7 +13,8 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
-	"github.com/mattermost/mattermost/server/v8/channels/web"
+	"github.com/mattermost/mattermost/server/v8/channels/utils"
+	"github.com/mattermost/mattermost/server/v8/platform/services/tracing"
 )
 
 const (
@@ -73,7 +74,14 @@ func connectWebSocket(c *Context, w http.ResponseWriter, r *http.Request) {
 		CheckOrigin:     c.App.OriginChecker(),
 	}
 
-	ws, err := upgrader.Upgrade(w, r, nil)
+	// The upgrade writes only the headers that it is given.
+	span := tracing.SpanFromContext(c.AppContext.Context())
+	var upgradeHeader http.Header
+	if span.Sampled() {
+		upgradeHeader = http.Header{tracing.HeaderTraceID: {span.TraceID()}}
+	}
+
+	ws, err := upgrader.Upgrade(w, r, upgradeHeader)
 	if err != nil {
 		params := map[string]any{
 			"BlockedOrigin": r.Header.Get("Origin"),
@@ -81,6 +89,7 @@ func connectWebSocket(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.Err = model.NewAppError("connect", "api.web_socket.connect.upgrade.app_error", params, "", http.StatusBadRequest).Wrap(err)
 		return
 	}
+	span.SetHTTPStatus(http.StatusSwitchingProtocols)
 
 	// We initialize webconn with all the necessary data.
 	// If the queues are empty, they are initialized in the constructor.
@@ -111,7 +120,7 @@ func connectWebSocket(c *Context, w http.ResponseWriter, r *http.Request) {
 	if c.AppContext.Session().IsMobileApp() {
 		cfg.OriginClient = "mobile"
 	} else {
-		cfg.OriginClient = string(web.GetOriginClient(r))
+		cfg.OriginClient = string(utils.GetOriginClient(r))
 	}
 
 	cfg.ConnectionID = r.URL.Query().Get(connectionIDParam)
@@ -139,5 +148,7 @@ func connectWebSocket(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Pump returns when the connection closes, which can take days.
+	span.End()
 	wc.Pump()
 }

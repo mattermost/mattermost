@@ -23,6 +23,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
+	"github.com/mattermost/mattermost/server/v8/platform/services/tracing"
 )
 
 // tokenDigest returns a stable, non-reversible identifier for a token, usable for correlation.
@@ -166,8 +167,20 @@ func generateDevCSP(c Context) string {
 }
 
 func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	w = newWrappedWriter(w)
+	wrapped := newWrappedWriter(w)
+	requestID := model.NewId()
+
+	ctx, span := h.startSpan(r, requestID)
+	completed := false
+	defer func() { endSpan(span, wrapped, completed) }()
+
+	h.serve(ctx, wrapped, r, requestID)
+	completed = true
+}
+
+func (h Handler) serve(ctx context.Context, w http.ResponseWriter, r *http.Request, requestID string) {
 	now := time.Now()
+	span := tracing.SpanFromContext(ctx)
 
 	appInstance := app.New(app.ServerConnector(h.Srv.Channels()))
 
@@ -176,7 +189,6 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		App:        appInstance,
 	}
 
-	requestID := model.NewId()
 	var rateLimitExceeded bool
 	defer func() {
 		responseLogFields := []mlog.Field{
@@ -184,6 +196,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			mlog.String("url", r.URL.Path),
 			mlog.String("request_id", requestID),
 		}
+		responseLogFields = append(responseLogFields, span.LogFields()...)
 		// if there is a valid session and userID then include the user_id
 		if c.AppContext.Session() != nil && c.AppContext.Session().UserId != "" {
 			responseLogFields = append(responseLogFields, mlog.String("user_id", c.AppContext.Session().UserId))
@@ -208,7 +221,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	t, _ := i18n.GetTranslationsAndLocaleFromRequest(r)
 	c.AppContext = request.NewContext(
-		context.Background(),
+		ctx,
 		requestID,
 		utils.GetIPAddress(r, c.App.Config().ServiceSettings.TrustedProxyIPHeader),
 		r.Header.Get("X-Forwarded-For"),
@@ -224,6 +237,10 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	c.Params = ParamsFromRequest(r)
 	c.Logger = c.App.Log()
+	if span.Sampled() {
+		c.Logger = c.App.Log().With(span.LogFields()...)
+		w.Header().Set(tracing.HeaderTraceID, span.TraceID())
+	}
 
 	// We add a buffer of bytes.MinRead so that sizes close to the limit
 	// do not get cut off.
@@ -340,6 +357,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		loggerFields = append(loggerFields, mlog.String("user_access_token_id", c.AppContext.Session().Props[model.SessionPropUserAccessTokenId]))
 	}
 	loggerFields = append(loggerFields, scopedSessionLogFields(c.AppContext.Session())...)
+	loggerFields = append(loggerFields, span.LogFields()...)
 	c.Logger = c.App.Log().With(loggerFields...)
 	c.AppContext = c.AppContext.WithLogger(c.Logger)
 	// Nothing reads the memo while the gates are inert, so don't allocate it.
@@ -418,12 +436,7 @@ func (h Handler) recordMetrics(c *Context, r *http.Request, now time.Time, statu
 		if r.URL.Path != model.APIURLSuffix+"/websocket" {
 			elapsed := float64(time.Since(now)) / float64(time.Second)
 
-			pageLoadContext := r.Header.Get("X-Page-Load-Context")
-			if pageLoadContext != "page_load" && pageLoadContext != "reconnect" {
-				pageLoadContext = ""
-			}
-
-			c.App.Metrics().ObserveAPIEndpointDuration(h.HandlerName, r.Method, statusCode, string(GetOriginClient(r)), pageLoadContext, elapsed)
+			c.App.Metrics().ObserveAPIEndpointDuration(h.HandlerName, r.Method, statusCode, string(utils.GetOriginClient(r)), utils.GetPageLoadContext(r), elapsed)
 		}
 	}
 }
@@ -458,6 +471,8 @@ func (h Handler) handleContextError(c *Context, w http.ResponseWriter, r *http.R
 		)
 		c.Err.StatusCode = http.StatusInternalServerError
 	}
+
+	tracing.SpanFromContext(c.AppContext.Context()).SetAttributes(tracing.ErrorID(c.Err.Id))
 
 	c.Err.RequestId = c.AppContext.RequestId()
 	c.LogErrorByCode(c.Err)
@@ -496,48 +511,6 @@ func (h Handler) handleContextError(c *Context, w http.ResponseWriter, r *http.R
 	if c.App.Metrics() != nil {
 		c.App.Metrics().IncrementHTTPError()
 	}
-}
-
-type OriginClient string
-
-const (
-	OriginClientUnknown OriginClient = "unknown"
-	OriginClientWeb     OriginClient = "web"
-	OriginClientMobile  OriginClient = "mobile"
-	OriginClientDesktop OriginClient = "desktop"
-)
-
-// GetOriginClient returns the device from which the provided request was issued. The algorithm roughly looks like:
-// - If the URL contains the query mobilev2=true, then it's mobile
-// - If the first field of the user agent starts with either "rnbeta" or "Mattermost", then it's mobile
-// - If the last field of the user agent starts with "Mattermost", then it's desktop
-// - Otherwise, it's web
-func GetOriginClient(r *http.Request) OriginClient {
-	userAgent := r.Header.Get("User-Agent")
-	fields := strings.Fields(userAgent)
-	if len(fields) < 1 {
-		return OriginClientUnknown
-	}
-
-	// Is mobile post v2?
-	queryParam := r.URL.Query().Get("mobilev2")
-	if queryParam == "true" {
-		return OriginClientMobile
-	}
-
-	// Is mobile pre v2?
-	clientAgent := fields[0]
-	if strings.HasPrefix(clientAgent, "rnbeta") || strings.HasPrefix(clientAgent, "Mattermost") {
-		return OriginClientMobile
-	}
-
-	// Is desktop?
-	if strings.HasPrefix(fields[len(fields)-1], "Mattermost") {
-		return OriginClientDesktop
-	}
-
-	// Default to web
-	return OriginClientWeb
 }
 
 // checkCSRFToken performs a CSRF check on the provided request with the given CSRF token. Returns whether

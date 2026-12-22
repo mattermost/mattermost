@@ -11,6 +11,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/store/sqlstore"
 	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
+	"github.com/mattermost/mattermost/server/v8/platform/services/tracing"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 )
 
@@ -103,6 +104,14 @@ func StartMetrics(s *Server) error {
 func ProcessRole(role string) Option {
 	return func(s *Server) error {
 		s.platformOptions = append(s.platformOptions, platform.ProcessRole(role))
+		return nil
+	}
+}
+
+// WithTracing replaces the tracing service that the settings describe. It is for tests.
+func WithTracing(service *tracing.Service) Option {
+	return func(s *Server) error {
+		s.platformOptions = append(s.platformOptions, platform.WithTracing(service))
 		return nil
 	}
 }

@@ -5,6 +5,8 @@ package app
 
 import (
 	"bytes"
+	"cmp"
+	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -19,16 +21,53 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
+	"github.com/mattermost/mattermost/server/v8/platform/services/tracing"
 )
 
+// pluginRoute stands for every path of a plugin, in the names and attributes of spans.
+const pluginRoute = "/plugins/{plugin_id}"
+
+// ServePluginRequest handles requests to plugins from outside the server.
 func (ch *Channels) ServePluginRequest(w http.ResponseWriter, r *http.Request) {
+	requestID := model.NewId()
+	// The span's context must not reach the plugin, so it isn't put on the request.
+	_, span := ch.srv.Platform().Tracing().StartRequestSpan(context.Background(), tracing.SitePluginHTTP, pluginRoute, r.Header)
+	ch.tracePluginRequest(newPluginResponseWriter(w, span, networkResponseHeaders(requestID, span)), r, requestID)
+}
+
+// serveActionPluginRequest handles requests that the server makes for a user, such as a click on a
+// message button. Their span is a child of the one in ctx.
+func (ch *Channels) serveActionPluginRequest(ctx context.Context, w http.ResponseWriter, r *http.Request) {
+	_, span := ch.srv.Platform().Tracing().StartSpan(ctx, tracing.SitePluginHTTP, pluginRoute)
+	ch.tracePluginRequest(newPluginResponseWriter(w, span, nil), r, model.NewId())
+}
+
+func (ch *Channels) tracePluginRequest(w *pluginResponseWriter, r *http.Request, requestID string) {
+	if w.span.Sampled() {
+		w.span.SetName(tracing.HTTPSpanName(r.Method, pluginRoute))
+		w.span.SetAttributes(
+			tracing.HTTPMethod(r.Method),
+			tracing.HTTPRoute(pluginRoute),
+			tracing.HandlerName("ServePluginRequest"),
+			tracing.RequestID(requestID),
+			tracing.OriginClient(string(utils.GetOriginClient(r))),
+		)
+	}
+
+	returned := false
+	defer func() { w.finish(r.Context(), returned) }()
+	ch.routePluginRequest(w, r, requestID)
+	returned = true
+}
+
+func (ch *Channels) routePluginRequest(w *pluginResponseWriter, r *http.Request, requestID string) {
 	params := mux.Vars(r)
 	pluginID := params["plugin_id"]
 
 	pluginsEnvironment := ch.GetPluginsEnvironment()
 	if pluginsEnvironment == nil {
 		appErr := model.NewAppError("ServePluginRequest", "app.plugin.disabled.app_error", nil, "Enable plugins to serve plugin requests", http.StatusNotImplemented)
-		mlog.Error(appErr.Error())
+		mlog.Error(appErr.Error(), w.span.LogFields()...)
 		w.WriteHeader(appErr.StatusCode)
 		w.Header().Set("Content-Type", "application/json")
 		if _, err := w.Write([]byte(appErr.ToJSON())); err != nil {
@@ -40,7 +79,7 @@ func (ch *Channels) ServePluginRequest(w http.ResponseWriter, r *http.Request) {
 	hooks, err := pluginsEnvironment.HooksForPlugin(pluginID)
 	if err != nil {
 		// Log the path only; the query string can carry an access_token.
-		ch.srv.Log().Debug("Access to route for non-existent plugin",
+		ch.srv.Log().With(w.span.LogFields()...).Debug("Access to route for non-existent plugin",
 			mlog.String("missing_plugin_id", pluginID),
 			mlog.String("url", r.URL.Path),
 			mlog.Err(err))
@@ -48,7 +87,8 @@ func (ch *Channels) ServePluginRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ch.servePluginRequest(w, r, hooks.ServeHTTP)
+	w.span.SetAttributes(tracing.PluginID(pluginID))
+	ch.servePluginRequest(w, r, requestID, hooks.ServeHTTP)
 }
 
 // ServeInternalPluginRequest handles internal requests to plugins from either core server or other plugins.
@@ -61,6 +101,28 @@ func (ch *Channels) ServePluginRequest(w http.ResponseWriter, r *http.Request) {
 //   - sourcePluginID: ID of calling plugin (empty string if from core)
 //   - targetPluginID: ID of target plugin to call
 func (a *App) ServeInternalPluginRequest(userID string, w http.ResponseWriter, r *http.Request, sourcePluginID, targetPluginID string) {
+	const name = "ServeInternalPluginRequest"
+	requestID := model.NewId()
+	// The span ignores a traceparent header, because a plugin isn't a trusted proxy.
+	_, span := a.Srv().Platform().Tracing().StartSpan(r.Context(), tracing.SitePluginInternalHTTP, name)
+	if span.Sampled() {
+		span.SetName(tracing.HTTPSpanName(r.Method, name))
+		span.SetAttributes(
+			tracing.HTTPMethod(r.Method),
+			tracing.HandlerName(name),
+			tracing.RequestID(requestID),
+			tracing.SourcePluginID(cmp.Or(sourcePluginID, model.CoreServerPluginID)),
+		)
+	}
+
+	wrapped := newPluginResponseWriter(w, span, nil)
+	returned := false
+	defer func() { wrapped.finish(r.Context(), returned) }()
+	a.routeInternalPluginRequest(userID, wrapped, r, requestID, sourcePluginID, targetPluginID)
+	returned = true
+}
+
+func (a *App) routeInternalPluginRequest(userID string, w *pluginResponseWriter, r *http.Request, requestID, sourcePluginID, targetPluginID string) {
 	pluginsEnvironment := a.ch.GetPluginsEnvironment()
 	if pluginsEnvironment == nil {
 		appErr := model.NewAppError("ServeInternalPluginRequest", "app.plugin.disabled.app_error", nil, "Plugin environment not found.", http.StatusNotImplemented)
@@ -80,6 +142,7 @@ func (a *App) ServeInternalPluginRequest(userID string, w http.ResponseWriter, r
 			mlog.String("target_plugin_id", targetPluginID),
 			mlog.String("url", r.URL.Path),
 		)
+		w.span.SetAttributes(tracing.PluginID(targetPluginID))
 		http.Error(w, "plugin is starting", http.StatusServiceUnavailable)
 		return
 	}
@@ -95,8 +158,10 @@ func (a *App) ServeInternalPluginRequest(userID string, w http.ResponseWriter, r
 		return
 	}
 
+	w.span.SetAttributes(tracing.PluginID(targetPluginID))
+
 	context := &plugin.Context{
-		RequestId: model.NewId(),
+		RequestId: requestID,
 		UserAgent: r.UserAgent(),
 	}
 
@@ -165,14 +230,14 @@ func (ch *Channels) ServePluginPublicRequest(w http.ResponseWriter, r *http.Requ
 	http.ServeFile(w, r, publicFile)
 }
 
-func (ch *Channels) servePluginRequest(w http.ResponseWriter, r *http.Request, handler func(*plugin.Context, http.ResponseWriter, *http.Request)) {
+func (ch *Channels) servePluginRequest(w *pluginResponseWriter, r *http.Request, requestID string, handler func(*plugin.Context, http.ResponseWriter, *http.Request)) {
 	handleInternalServerError := func(rctx request.CTX, logMsg string, err error) {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		rctx.Logger().Error(logMsg, mlog.Err(err))
 	}
 
 	context := &plugin.Context{
-		RequestId:      model.NewId(),
+		RequestId:      requestID,
 		IPAddress:      utils.GetIPAddress(r, ch.cfgSvc.Config().ServiceSettings.TrustedProxyIPHeader),
 		AcceptLanguage: r.Header.Get("Accept-Language"),
 		UserAgent:      r.UserAgent(),
@@ -225,7 +290,7 @@ func (ch *Channels) servePluginRequest(w http.ResponseWriter, r *http.Request, h
 			mlog.String("method", r.Method),
 			mlog.String("request_id", context.RequestId),
 			mlog.String("ip_addr", utils.GetIPAddress(r, app.Config().ServiceSettings.TrustedProxyIPHeader)),
-		),
+		).With(w.span.LogFields()...),
 	).WithPath(r.URL.Path)
 
 	subpath, err := utils.GetSubpathFromConfig(ch.cfgSvc.Config())
@@ -288,7 +353,7 @@ func (ch *Channels) servePluginRequest(w http.ResponseWriter, r *http.Request, h
 	}
 
 	maxBodyBytes := *ch.cfgSvc.Config().ServiceSettings.MaximumPayloadSizeBytes + bytes.MinRead
-	csrfValid, err := validateCSRFForPluginRequest(rctx, w, r, session, cookieAuth, *ch.cfgSvc.Config().ServiceSettings.ExperimentalStrictCSRFEnforcement, maxBodyBytes)
+	csrfValid, err := validateCSRFForPluginRequest(rctx, w.Unwrap(), r, session, cookieAuth, *ch.cfgSvc.Config().ServiceSettings.ExperimentalStrictCSRFEnforcement, maxBodyBytes)
 	if err != nil {
 		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			http.Error(w, http.StatusText(http.StatusRequestEntityTooLarge), http.StatusRequestEntityTooLarge)

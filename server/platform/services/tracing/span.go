@@ -10,10 +10,16 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/propagation"
+	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
 	"go.opentelemetry.io/otel/trace"
+
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
-// Site is a place in the code that creates spans. Every Site is declared here.
+// HeaderTraceID is the response header that returns the trace ID of a sampled request.
+const HeaderTraceID = "X-Trace-Id"
+
+// Site is a place in the code that creates spans. Every Site is declared here, and listed in Sites.
 type Site struct {
 	name string
 	kind trace.SpanKind
@@ -22,7 +28,26 @@ type Site struct {
 // siteKey is the attribute that names a span's Site.
 const siteKey = attribute.Key("mattermost.span.site")
 
-var siteStartup = Site{"startup", trace.SpanKindInternal}
+var (
+	siteStartup = Site{"startup", trace.SpanKindInternal}
+
+	// SiteAPI is a request to the API or to a page of the web app, and includes the WebSocket upgrade.
+	SiteAPI = Site{"http.api", trace.SpanKindServer}
+	// SitePluginHTTP is a request to a plugin from outside the server, or from a message action.
+	SitePluginHTTP = Site{"http.plugin", trace.SpanKindServer}
+	// SitePluginInternalHTTP is a request to a plugin from another plugin or from the server.
+	SitePluginInternalHTTP = Site{"http.plugin_internal", trace.SpanKindServer}
+)
+
+// Sites returns the names of all sites, as recorded in the mattermost.span.site attribute.
+func Sites() []string {
+	return []string{
+		siteStartup.name,
+		SiteAPI.name,
+		SitePluginHTTP.name,
+		SitePluginInternalHTTP.name,
+	}
+}
 
 // Attribute is a span attribute. Only the functions in this package create one, so that nothing
 // private can be recorded by accident.
@@ -36,9 +61,23 @@ type Span struct {
 	span trace.Span
 }
 
+// SpanFromContext returns the span that StartSpan and similar functions put in ctx, or nil.
+func SpanFromContext(ctx context.Context) *Span {
+	span := trace.SpanFromContext(ctx)
+	if !span.SpanContext().IsValid() {
+		return nil
+	}
+	return &Span{span: span}
+}
+
+// CopySpan returns ctx with the span that from holds, and nothing else from it.
+func CopySpan(ctx, from context.Context) context.Context {
+	return trace.ContextWithSpan(ctx, trace.SpanFromContext(from))
+}
+
 // Sampled reports whether the span will be exported.
 func (s *Span) Sampled() bool {
-	return s != nil && s.span.IsRecording()
+	return s != nil && s.span.SpanContext().IsSampled()
 }
 
 // TraceID returns the ID of the span's trace, or an empty string unless the span is sampled.
@@ -76,11 +115,27 @@ func (s *Span) SetAttributes(attributes ...Attribute) {
 	s.span.SetAttributes(kvs...)
 }
 
+// SetHTTPStatus records the status of the response, and marks the span as failed if it is a server error.
+func (s *Span) SetHTTPStatus(code int) {
+	s.SetAttributes(Attribute{semconv.HTTPResponseStatusCode(code)})
+	if code >= http.StatusInternalServerError {
+		s.SetError()
+	}
+}
+
 // SetError marks the span as failed. It takes no message, because error text can hold private data.
 func (s *Span) SetError() {
 	if s.Sampled() {
 		s.span.SetStatus(codes.Error, "")
 	}
+}
+
+// LogFields returns the fields that link a log line to the span, or nothing unless it is sampled.
+func (s *Span) LogFields() []mlog.Field {
+	if !s.Sampled() {
+		return nil
+	}
+	return []mlog.Field{mlog.String("trace_id", s.TraceID()), mlog.String("span_id", s.SpanID())}
 }
 
 // End finishes the span. Later calls do nothing.

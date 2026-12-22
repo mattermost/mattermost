@@ -14,6 +14,7 @@ type responseWriterWrapper struct {
 	http.ResponseWriter
 	statusCode        int
 	statusCodeWritten bool
+	hijacked          bool
 	hijacker          http.Hijacker
 	flusher           http.Flusher
 }
@@ -52,7 +53,9 @@ func (rw *responseWriterWrapper) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 	if rw.hijacker == nil {
 		return nil, nil, errors.New("Hijacker interface not supported by the wrapped ResponseWriter")
 	}
-	return rw.hijacker.Hijack()
+	conn, buf, err := rw.hijacker.Hijack()
+	rw.hijacked = rw.hijacked || err == nil
+	return conn, buf, err
 }
 
 func (rw *responseWriterWrapper) Flush() {
