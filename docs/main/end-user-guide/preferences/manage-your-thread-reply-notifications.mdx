@@ -9,7 +9,7 @@ You're [notified](/end-user-guide/preferences/manage-your-notifications) in a [w
 
 - Mattermost auto-follows you on all direct and group messages, any thread you start, as well as any thread where you've been [@mentioned](/end-user-guide/collaborate/mention-people) directly.
 - You can choose to [follow or unfollow any thread](/end-user-guide/collaborate/organize-conversations#follow-threads-and-messages) at any time.
-- You can also [follow threads automatically](#choose-when-to-follow-threads-automatically) when someone uses @channel, @all, or @here, or when you react to a message.
+- By default, Mattermost also follows threads for you when someone uses @channel, @all, or @here, and you can [choose to also follow threads you react to](#choose-when-to-follow-threads-automatically).
 
 </Tip>
 
@@ -23,7 +23,7 @@ For all other messages, a channel appears bolded to indicate unread messages.
 
 From Mattermost v12.4, go to **Settings \> Notifications \> Automatically follow threads** to choose what else makes you follow a thread, besides starting it, replying to it, or being @mentioned in it:
 
-- **When someone uses @channel, @all, or @here**: Follow a thread when a message in it mentions everyone in the channel. This option is selected by default.
+- **When someone uses @channel, @all, or @here**: Follow a thread when a message in it uses @channel, @all, or @here and that mention applies to you. It doesn't apply if you've cleared the channel-wide mentions option under **Keywords that trigger notifications**, or if the channel ignores channel-wide mentions, and @here doesn't apply while you're offline. This option is selected by default.
 - **When I react to a message**: Follow a thread when you add a reaction to any message in it. This option isn't selected by default.
 
 Followed threads appear in the **Threads** view. Replies notify you based on your notification settings.
@@ -36,7 +36,7 @@ When you follow a thread by reacting:
 - Reacting doesn't follow a thread you've unfollowed.
 - Removing your reaction doesn't unfollow the thread.
 
-In Mattermost v12.3 and earlier, the @channel, @all, and @here option is the **Auto-follow threads on channel-wide mentions** setting, set to **On** or **Off**, and following threads by reacting isn't available.
+Following threads by reacting isn't available before Mattermost v12.4. From Mattermost v11.9 to v12.3, the @channel, @all, and @here option is a separate **Auto-follow threads on channel-wide mentions** setting, set to **On** or **Off**.
 
 ### Follow all threads in channels automatically
 
