@@ -3825,6 +3825,9 @@ components:
           type: array
           items:
             type: string
+        certificate_name:
+          description: The DNS name that the certificate of a remote plugin must have
+          type: string
         health:
           type: string
           enum:
