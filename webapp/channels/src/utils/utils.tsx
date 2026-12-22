@@ -60,7 +60,7 @@ import {getIntl} from 'utils/i18n';
 import * as Keyboard from 'utils/keyboard';
 import {FOCUS_REPLY_POST, isPopoutWindow, sendToParent} from 'utils/popouts/popout_windows';
 
-import {joinPrivateChannelPrompt} from './channel_utils';
+import {handleChannelJoinFailure, joinPrivateChannelPrompt} from './channel_utils';
 
 const CLICKABLE_ELEMENTS = [
     'a',
@@ -1398,7 +1398,11 @@ export async function handleFormattedTextClick(e: React.UIEvent, currentRelative
                                     error = joinTeamResult.error;
                                 }
                                 if (!error) {
-                                    await store.dispatch(joinChannel(user.id, team.id, channel.id, channel.name));
+                                    const joinChannelResult = await store.dispatch(joinChannel(user.id, team.id, channel.id, channel.name));
+                                    if ('error' in joinChannelResult) {
+                                        await store.dispatch(handleChannelJoinFailure(team, joinChannelResult.error, {redirectOnReject: false}));
+                                        return;
+                                    }
                                 }
                             } else {
                                 return;

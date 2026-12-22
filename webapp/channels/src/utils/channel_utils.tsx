@@ -3,9 +3,11 @@
 
 import {ArchiveLockOutlineIcon, ArchiveOutlineIcon, GlobeIcon, LockOutlineIcon} from '@mattermost/compass-icons/components';
 import type {Channel, ChannelType} from '@mattermost/types/channels';
+import type {ServerError} from '@mattermost/types/errors';
 import type {Team} from '@mattermost/types/teams';
 
 import {TeamTypes} from 'mattermost-redux/action_types';
+import {fetchChannelsAndMembers} from 'mattermost-redux/actions/channels';
 import {removeUserFromTeam} from 'mattermost-redux/actions/teams';
 import Permissions from 'mattermost-redux/constants/permissions';
 import {getRedirectChannelNameForTeam} from 'mattermost-redux/selectors/entities/channels';
@@ -15,15 +17,20 @@ import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {openModal} from 'actions/views/modals';
 import LocalStorageStore from 'stores/local_storage_store';
 
+import JoinChannelRejectedModal from 'components/join_channel_rejected_modal';
 import JoinPrivateChannelModal from 'components/join_private_channel_modal';
 
-import Constants, {ModalIdentifiers} from 'utils/constants';
+import Constants, {ErrorPageTypes, ModalIdentifiers} from 'utils/constants';
 import * as Utils from 'utils/utils';
 
 import type {ActionFuncAsync, GlobalState} from 'types/store';
 
 import {getHistory} from './browser_history';
 import {cleanUpUrlable} from './url';
+
+// The server refuses a join with this error id when the user's attribute values
+// do not match the channel's attribute-based access policy.
+const CHANNEL_JOIN_REJECTED_ERROR_ID = 'api.channel.add_user.to.channel.rejected';
 
 export function canManageMembers(state: GlobalState, channel: Channel) {
     if (channel.type === Constants.PRIVATE_CHANNEL) {
@@ -178,6 +185,36 @@ export function joinPrivateChannelPrompt(team: Team, channelDisplayName: string,
             dispatch(openModal(modalData));
         });
         return result;
+    };
+}
+
+/**
+ * Handles a failed attempt by the current user to join a channel of the given team.
+ * When the channel's access policy rejected the user, it moves the user to a channel
+ * they can use and then explains why in a modal. Any other failure shows the
+ * Channel Not Found page.
+ *
+ * Pass redirectOnReject: false to keep the user where they are and only show the modal,
+ * e.g. for a link clicked inside a message.
+ */
+export function handleChannelJoinFailure(team: Team, error: ServerError, {redirectOnReject = true} = {}): ActionFuncAsync {
+    return async (dispatch, getState) => {
+        if (error?.server_error_id === CHANNEL_JOIN_REJECTED_ERROR_ID) {
+            if (redirectOnReject) {
+                const redirectChannelName = getRedirectChannelNameForTeam(getState(), team.id);
+                getHistory().replace(`/${team.name}/channels/${redirectChannelName}`);
+            }
+            dispatch(openModal({
+                modalId: ModalIdentifiers.JOIN_CHANNEL_REJECTED,
+                dialogType: JoinChannelRejectedModal,
+            }));
+            return {data: undefined};
+        }
+
+        await dispatch(fetchChannelsAndMembers(team.id));
+        const redirectChannelName = getRedirectChannelNameForTeam(getState(), team.id);
+        getHistory().push(`/error?type=${ErrorPageTypes.CHANNEL_NOT_FOUND}&returnTo=/${team.name}/channels/${redirectChannelName}`);
+        return {data: undefined};
     };
 }
 

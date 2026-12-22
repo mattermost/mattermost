@@ -8,6 +8,7 @@ import type {match} from 'react-router-dom';
 
 import {CollapsedThreads} from '@mattermost/types/config';
 
+import {joinChannel} from 'mattermost-redux/actions/channels';
 import {getPostThread} from 'mattermost-redux/actions/posts';
 import {Client4} from 'mattermost-redux/client';
 import {Preferences} from 'mattermost-redux/constants';
@@ -20,7 +21,7 @@ import TestHelper from 'packages/mattermost-redux/test/test_helper';
 import {renderWithContext, waitFor} from 'tests/react_testing_utils';
 import mockStore from 'tests/test_store';
 import {getHistory} from 'utils/browser_history';
-import {joinPrivateChannelPrompt} from 'utils/channel_utils';
+import {handleChannelJoinFailure, joinPrivateChannelPrompt} from 'utils/channel_utils';
 import {ErrorPageTypes} from 'utils/constants';
 
 jest.mock('actions/channel_actions', () => ({
@@ -69,7 +70,7 @@ jest.mock('mattermost-redux/actions/users', () => ({
 
 jest.mock('mattermost-redux/actions/channels', () => ({
     selectChannel: (...args: any) => ({type: 'MOCK_SELECT_CHANNEL', args}),
-    joinChannel: (...args: any) => ({type: 'MOCK_JOIN_CHANNEL', args}),
+    joinChannel: jest.fn((...args: any) => ({type: 'MOCK_JOIN_CHANNEL', args})),
     getChannelStats: (...args: any) => ({type: 'MOCK_GET_CHANNEL_STATS', args}),
     getChannel: jest.fn((channelId) => {
         switch (channelId) {
@@ -87,6 +88,7 @@ jest.mock('utils/channel_utils', () => ({
             return {data: {join: false}};
         };
     }),
+    handleChannelJoinFailure: jest.fn(() => ({type: 'MOCK_HANDLE_CHANNEL_JOIN_FAILURE'})),
 }));
 
 describe('components/PermalinkView', () => {
@@ -558,6 +560,38 @@ describe('components/PermalinkView', () => {
                         {type: 'MOCK_LOAD_CHANNELS_FOR_CURRENT_USER'},
                         {type: 'MOCK_GET_CHANNEL_STATS', args: ['privatechannelid']},
                     ]);
+                });
+
+                test('should stop and hand the error to handleChannelJoinFailure when joining the private channel fails', async () => {
+                    const testState = {
+                        ...initialState,
+                        entities: {
+                            ...initialState.entities,
+                            users: {
+                                ...initialState.entities.users,
+                                profiles: {
+                                    ...initialState.entities.users.profiles,
+                                    current_user_id: {
+                                        roles: 'system_admin',
+                                    },
+                                },
+                            },
+                        },
+                    };
+
+                    const error = {server_error_id: 'api.channel.add_user.to.channel.rejected', status_code: 403};
+                    jest.mocked(joinPrivateChannelPrompt).mockReturnValueOnce(async () => ({data: {join: true}}));
+                    jest.mocked(joinChannel).mockReturnValueOnce({type: 'MOCK_JOIN_CHANNEL', error} as any);
+
+                    const postId = 'privatepostid1';
+                    nockInfoForPrivatePost(postId);
+
+                    const testStore = await mockStore(testState);
+                    await testStore.dispatch(focusPost(postId, undefined, baseProps.currentUserId));
+
+                    expect(handleChannelJoinFailure).toHaveBeenCalledWith(expect.objectContaining({id: 'current_team_id'}), error);
+                    expect(getPostThread).not.toHaveBeenCalled();
+                    expect(getHistory().replace).not.toHaveBeenCalled();
                 });
             });
         });

@@ -18,7 +18,7 @@ import {loadNewDMIfNeeded, loadNewGMIfNeeded} from 'actions/user_actions';
 import {selectPostAndHighlight} from 'actions/views/rhs';
 
 import {getHistory} from 'utils/browser_history';
-import {joinPrivateChannelPrompt} from 'utils/channel_utils';
+import {handleChannelJoinFailure, joinPrivateChannelPrompt} from 'utils/channel_utils';
 import {ActionTypes, Constants, ErrorPageTypes} from 'utils/constants';
 import {isComment, getPostURL} from 'utils/post_utils';
 
@@ -118,7 +118,11 @@ export function focusPost(postId: string, returnTo = '', currentUserId: string, 
                     return;
                 }
             }
-            await dispatch(joinChannel(currentUserId, '', postInfo.channel_id));
+            const joinChannelResult = await dispatch(joinChannel(currentUserId, '', postInfo.channel_id));
+            if ('error' in joinChannelResult) {
+                await dispatch(handleChannelJoinFailure(currentTeam, joinChannelResult.error));
+                return;
+            }
         }
 
         const {data: threadData} = await dispatch(getPostThread(postId));

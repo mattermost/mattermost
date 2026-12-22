@@ -3,9 +3,19 @@
 
 import {ArchiveLockOutlineIcon, ArchiveOutlineIcon, GlobeIcon, LockOutlineIcon} from '@mattermost/compass-icons/components';
 import type {Channel} from '@mattermost/types/channels';
+import type {Team} from '@mattermost/types/teams';
 
+import {fetchChannelsAndMembers} from 'mattermost-redux/actions/channels';
+
+import mockStore from 'tests/test_store';
+import {getHistory} from 'utils/browser_history';
 import * as Utils from 'utils/channel_utils';
-import Constants from 'utils/constants';
+import Constants, {ActionTypes, ModalIdentifiers} from 'utils/constants';
+
+jest.mock('mattermost-redux/actions/channels', () => ({
+    ...jest.requireActual('mattermost-redux/actions/channels'),
+    fetchChannelsAndMembers: jest.fn(() => ({type: 'MOCK_FETCH_CHANNELS_AND_MEMBERS'})),
+}));
 
 describe('Channel Utils', () => {
     describe('findNextUnreadChannelId', () => {
@@ -309,6 +319,78 @@ describe('Channel Utils', () => {
             expect(Utils.isChannelAccessControlled(undefined)).toBe(false);
             expect(Utils.isChannelAccessControlled({})).toBe(false);
             expect(Utils.isChannelAccessControlled({policy_enforced: false})).toBe(false);
+        });
+    });
+
+    describe('handleChannelJoinFailure', () => {
+        const team = {id: 'team_id1', name: 'team1'} as Team;
+        const initialState = {
+            entities: {
+                channels: {channels: {}, channelsInTeam: {}, myMembers: {}},
+                teams: {currentTeamId: 'team_id1', teams: {team_id1: team}, myMembers: {team_id1: {}}},
+                users: {currentUserId: 'current_user_id', profiles: {current_user_id: {id: 'current_user_id', locale: 'en'}}},
+                general: {config: {}},
+                preferences: {myPreferences: {}},
+            },
+        };
+
+        test('redirects to a usable channel and then opens the modal when the access policy rejects the user', async () => {
+            const testStore = mockStore(initialState);
+
+            // The redirect must happen before the modal opens, so the modal never sits over the channel being left.
+            jest.mocked(getHistory().replace).mockImplementationOnce(() => {
+                expect(testStore.getActions()).toEqual([]);
+            });
+
+            await testStore.dispatch(Utils.handleChannelJoinFailure(team, {
+                server_error_id: 'api.channel.add_user.to.channel.rejected',
+                status_code: 403,
+                message: 'User does not have required attributes to join the channel.',
+            }));
+
+            expect(getHistory().replace).toHaveBeenCalledWith('/team1/channels/town-square');
+            expect(testStore.getActions()).toEqual([
+                expect.objectContaining({
+                    type: ActionTypes.MODAL_OPEN,
+                    modalId: ModalIdentifiers.JOIN_CHANNEL_REJECTED,
+                }),
+            ]);
+            expect(getHistory().push).not.toHaveBeenCalled();
+            expect(fetchChannelsAndMembers).not.toHaveBeenCalled();
+        });
+
+        test('only opens the modal when told not to redirect', async () => {
+            const testStore = mockStore(initialState);
+
+            await testStore.dispatch(Utils.handleChannelJoinFailure(team, {
+                server_error_id: 'api.channel.add_user.to.channel.rejected',
+                status_code: 403,
+                message: 'User does not have required attributes to join the channel.',
+            }, {redirectOnReject: false}));
+
+            expect(getHistory().replace).not.toHaveBeenCalled();
+            expect(getHistory().push).not.toHaveBeenCalled();
+            expect(testStore.getActions()).toEqual([
+                expect.objectContaining({
+                    type: ActionTypes.MODAL_OPEN,
+                    modalId: ModalIdentifiers.JOIN_CHANNEL_REJECTED,
+                }),
+            ]);
+        });
+
+        test('shows the Channel Not Found page for any other join error', async () => {
+            const testStore = mockStore(initialState);
+
+            await testStore.dispatch(Utils.handleChannelJoinFailure(team, {
+                server_error_id: 'app.channel.add_user.to.channel.rejected_by_plugin',
+                status_code: 403,
+                message: 'rejected by plugin',
+            }));
+
+            expect(fetchChannelsAndMembers).toHaveBeenCalledWith('team_id1');
+            expect(getHistory().push).toHaveBeenCalledWith('/error?type=channel_not_found&returnTo=/team1/channels/town-square');
+            expect(testStore.getActions()).toEqual([{type: 'MOCK_FETCH_CHANNELS_AND_MEMBERS'}]);
+            expect(getHistory().replace).not.toHaveBeenCalled();
         });
     });
 });
