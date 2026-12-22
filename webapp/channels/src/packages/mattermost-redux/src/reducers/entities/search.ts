@@ -221,10 +221,9 @@ function current(state: any = {}, action: MMReduxAction) {
                 filesParams: keepIfUndefined('filesParams'),
                 isEnd: keepIfUndefined('isEnd'),
                 isFilesEnd: keepIfUndefined('isFilesEnd'),
-                hasNext: keepIfUndefined('hasNext'),
-                filesHasNext: keepIfUndefined('filesHasNext'),
-                truncated: keepIfUndefined('truncated'),
-                filesTruncated: keepIfUndefined('filesTruncated'),
+                hasNextReported: keepIfUndefined('hasNextReported'),
+                pagingCapped: keepIfUndefined('pagingCapped'),
+                filesPagingCapped: keepIfUndefined('filesPagingCapped'),
             },
         };
     }
@@ -252,18 +251,6 @@ function isSearchGettingMore(state = false, action: MMReduxAction) {
     case SearchTypes.SEARCH_POSTS_REQUEST:
         return action.isGettingMore;
     case SearchTypes.SEARCH_POSTS_SUCCESS:
-        return false;
-    default:
-        return state;
-    }
-}
-
-function isSearchingFiles(state = false, action: MMReduxAction) {
-    switch (action.type) {
-    case SearchTypes.SEARCH_FILES_REQUEST:
-        return true;
-    case SearchTypes.SEARCH_FILES_SUCCESS:
-    case SearchTypes.SEARCH_FILES_FAILURE:
         return false;
     default:
         return state;
@@ -341,9 +328,6 @@ export default combineReducers({
 
     // Boolean true if we are getting more search results
     isSearchGettingMore,
-
-    // Boolean true while any page of a file search is being fetched
-    isSearchingFiles,
 
     // Boolean true if the search returns results inaccessible because
     // they are beyond a cloud workspace's message limits.

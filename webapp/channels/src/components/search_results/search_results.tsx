@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import classNames from 'classnames';
-import React, {useCallback, useEffect, useRef, useState, type JSX} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState, type JSX} from 'react';
 import {useIntl, FormattedMessage, defineMessage} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -105,35 +105,48 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
     }, [props.isFlaggedPosts, props.isPinnedPosts, props.isMentionSearch]);
 
     // Servers that report has_next say whether another page exists. Older servers don't.
+    const hasNextReported = Boolean(props.hasNextReported);
     const isFilesView = searchType === DataSearchTypes.FILES_SEARCH_TYPE || props.isChannelFiles;
-    const hasNextReported = typeof (isFilesView ? props.searchFilesHasNext : props.searchHasNext) === 'boolean';
+
+    // The `results` prop is typed as `Array<Post | string>`. Strings are
+    // non-Post entries (date separators injected by
+    // makeAddDateSeparatorsForSearchResults), so the messages counter only
+    // counts the non-string entries. Otherwise the count is inflated by one
+    // per date group (see MM-67904).
+    const messagesCount = Array.isArray(props.results) ? props.results.filter((item) => typeof item !== 'string').length : 0;
+    const active = isFilesView ? {
+        isAtEnd: props.isSearchFilesAtEnd,
+        isPagingCapped: props.isFilesPagingCapped,
+        count: props.fileResults.length,
+    } : {
+        isAtEnd: props.isSearchAtEnd,
+        isPagingCapped: props.isPagingCapped,
+        count: messagesCount,
+    };
 
     // Channel files only page when the server reports has_next, since an older server can't say when to stop.
-    const canLoadMore = !props.isFlaggedPosts && !props.isPinnedPosts && (!props.isChannelFiles || typeof props.searchFilesHasNext === 'boolean');
+    const canLoadMore = !props.isFlaggedPosts && !props.isPinnedPosts && (!props.isChannelFiles || hasNextReported);
 
-    useEffect(() => {
-        // after the first page of search results, an older server gives no way to
-        // know if the search has more results to return, so we search
-        // for the second page and stop if it yields no results
-        if (props.searchPage === 0 && !props.isChannelFiles && !props.isSearchingTerm && typeof props.searchHasNext === 'undefined') {
-            setTimeout(() => {
-                props.getMorePostsForSearch();
-            }, 100);
+    // after the first page of search results, an older server gives no way to
+    // know if the search has more results to return, so we search
+    // for the second page and stop if it yields no results
+    const probeSecondPage = (page: number | undefined, isSearching: boolean, getMore: () => void) => {
+        if (page === 0 && !isSearching && !props.isChannelFiles && !hasNextReported) {
+            setTimeout(getMore, 100);
         }
-    }, [props.searchPage, props.searchTerms, props.isSearchingTerm]);
+    };
+    useEffect(() => probeSecondPage(props.searchPage, props.isSearchingTerm, props.getMorePostsForSearch), [props.searchPage, props.searchTerms, props.isSearchingTerm]);
+    useEffect(() => probeSecondPage(props.searchFilesPage, false, props.getMoreFilesForSearch), [props.searchFilesPage, props.searchTerms]);
 
-    useEffect(() => {
-        // the same for files, once their first page has arrived
-        if (props.searchFilesPage === 0 && !props.isChannelFiles && !props.isSearchingFiles && typeof props.searchFilesHasNext === 'undefined') {
-            setTimeout(() => {
-                props.getMoreFilesForSearch();
-            }, 100);
-        }
-    }, [props.searchFilesPage, props.searchTerms, props.isSearchingFiles]);
+    // The thunks skip a page while one is already being fetched, and stable debounces fold the scroll
+    // handler and the check below into one call.
+    const latestProps = useRef(props);
+    latestProps.current = props;
+    const loadMorePosts = useMemo(() => debounce(() => latestProps.current.getMorePostsForSearch(), 100, false, () => {}), []);
+    const loadMoreFiles = useMemo(() => debounce(() => latestProps.current.getMoreFilesForSearch(), 100, false, () => {}), []);
 
     const handleScroll = (): void => {
-        const isFetching = isFilesView ? props.isSearchingFiles : props.isSearchingTerm || props.isSearchGettingMore;
-        if (canLoadMore && !isFetching) {
+        if (canLoadMore) {
             const scrollHeight = scrollbars.current?.scrollHeight || 0;
             const scrollTop = scrollbars.current?.scrollTop || 0;
             const clientHeight = scrollbars.current?.clientHeight || 0;
@@ -165,7 +178,13 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
         if (!el) {
             return undefined;
         }
-        const observer = new ResizeObserver(() => loadMoreIfShort.current?.());
+        let height = -1;
+        const observer = new ResizeObserver(([entry]) => {
+            if (entry.contentRect.height !== height) {
+                height = entry.contentRect.height;
+                loadMoreIfShort.current?.();
+            }
+        });
         observer.observe(el);
         return () => observer.disconnect();
     }, []);
@@ -174,24 +193,6 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
         props.updateSearchTeam(teamId);
     };
 
-    const loadMorePosts = debounce(
-        () => {
-            props.getMorePostsForSearch();
-        },
-        100,
-        false,
-        (): void => {},
-    );
-
-    const loadMoreFiles = debounce(
-        () => {
-            props.getMoreFilesForSearch();
-        },
-        100,
-        false,
-        (): void => {},
-    );
-
     const {
         results,
         fileResults,
@@ -199,8 +200,6 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
         isCard = false,
         isSearchAtEnd,
         isSearchFilesAtEnd,
-        isSearchTruncated,
-        isSearchFilesTruncated,
         isSearchingTerm,
         isFlaggedPosts,
         isSearchingFlaggedPost,
@@ -219,17 +218,9 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
     const noResults = (!results || !Array.isArray(results) || results.length === 0);
     const noFileResults = (!fileResults || !Array.isArray(fileResults) || fileResults.length === 0);
 
-    // The `results` prop is typed as `Array<Post | string>`. Strings are
-    // non-Post entries (date separators injected by
-    // makeAddDateSeparatorsForSearchResults), so the messages counter only
-    // counts the non-string entries. Otherwise the count is inflated by one
-    // per date group (see MM-67904).
-    const messagesCount = Array.isArray(results) ? results.filter((item) => typeof item !== 'string').length : 0;
     const isLoading = isSearchingTerm || isSearchingFlaggedPost || isSearchingPinnedPost || !isOpened;
-    const isAtEnd = (searchType === DataSearchTypes.MESSAGES_SEARCH_TYPE && !isChannelFiles && isSearchAtEnd) || (isFilesView && isSearchFilesAtEnd);
-    const showLoadMore = !isAtEnd && canLoadMore;
-    const isTruncated = isFilesView ? isSearchFilesTruncated : isSearchTruncated;
-    const showTruncatedHint = isAtEnd && isTruncated && !isFlaggedPosts && !isPinnedPosts;
+    const showLoadMore = !active.isAtEnd && canLoadMore;
+    const showTruncatedHint = active.isAtEnd && active.isPagingCapped && !isFlaggedPosts && !isPinnedPosts;
     const isMessagesSearch = (!isFlaggedPosts && !isMentionSearch && !isCard && !isPinnedPosts && !isChannelFiles);
 
     let contentItems;
@@ -314,8 +305,8 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
     const formattedTitle = intl.formatMessage(titleDescriptor);
 
     // An older server only reveals that more results exist once a later page has been fetched.
-    const formatCounter = (count: number, atEnd: boolean, hasNext: boolean | undefined, page: number | undefined): string => {
-        if (atEnd || (typeof hasNext === 'undefined' && !page)) {
+    const formatCounter = (count: number, atEnd: boolean | undefined, page: number | undefined): string => {
+        if (atEnd || (!hasNextReported && !page)) {
             return `${count}`;
         }
         return `${count}+`;
@@ -463,7 +454,7 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
                         id='search_results.truncated'
                         defaultMessage='Showing the first {count, number} results. Refine your search to see more.'
                         description='Shown below the last search result when more results matched than the server can page through. {count} is the number of results shown.'
-                        values={{count: isFilesView ? fileResults.length : messagesCount}}
+                        values={{count: active.count}}
                     />
                 </div>
             );
@@ -490,8 +481,8 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
                     selected={searchType}
                     selectedFilter={searchFilterType}
                     isFilesTabEnabled={canSearchFiles(config)}
-                    messagesCounter={formatCounter(messagesCount, isSearchAtEnd, props.searchHasNext, props.searchPage)}
-                    filesCounter={formatCounter(fileResults.length, isSearchFilesAtEnd, props.searchFilesHasNext, props.searchFilesPage)}
+                    messagesCounter={formatCounter(messagesCount, isSearchAtEnd, props.searchPage)}
+                    filesCounter={formatCounter(fileResults.length, isSearchFilesAtEnd, props.searchFilesPage)}
                     onChange={setSearchType}
                     onFilter={setSearchFilterType}
                     onTeamChange={setSearchTeam}

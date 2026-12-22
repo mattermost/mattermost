@@ -7,6 +7,7 @@ import type {SearchParameter} from '@mattermost/types/search';
 
 import * as Actions from 'mattermost-redux/actions/search';
 import {Client4} from 'mattermost-redux/client';
+import {RequestStatus} from 'mattermost-redux/constants';
 
 import TestHelper from '../../test/test_helper';
 import configureStore from '../../test/test_store';
@@ -139,8 +140,8 @@ describe('Actions.Search', () => {
 
         let current = getState().entities.search.current[TestHelper.basicTeam!.id];
         expect(current.isEnd).toBe(true);
-        expect(current.hasNext).toBe(false);
-        expect(current.truncated).toBe(true);
+        expect(current.hasNextReported).toBe(true);
+        expect(current.pagingCapped).toBe(true);
 
         // A full page doesn't end the search while the server says another page exists.
         nock(Client4.getTeamsRoute()).
@@ -151,7 +152,7 @@ describe('Actions.Search', () => {
 
         current = getState().entities.search.current[TestHelper.basicTeam!.id];
         expect(current.isEnd).toBe(false);
-        expect(current.truncated).toBe(false);
+        expect(current.pagingCapped).toBe(false);
     });
 
     it('should page file search results with the file search parameters', async () => {
@@ -183,7 +184,7 @@ describe('Actions.Search', () => {
 
         let current = getState().entities.search.current[teamId];
         expect(current.isFilesEnd).toBe(false);
-        expect(current.filesTruncated).toBe(true);
+        expect(current.filesPagingCapped).toBe(true);
         expect(current.params).toEqual(postParams);
 
         let requestBody: any;
@@ -199,7 +200,7 @@ describe('Actions.Search', () => {
         expect(requestBody).toMatchObject({terms: 'channel:abc ext:pdf', page: 1});
         current = getState().entities.search.current[teamId];
         expect(current.isFilesEnd).toBe(true);
-        expect(current.filesTruncated).toBe(false);
+        expect(current.filesPagingCapped).toBe(false);
         expect(getState().entities.search.fileResults).toEqual([files[0].id, files[1].id]);
     });
 
@@ -209,8 +210,12 @@ describe('Actions.Search', () => {
         store = configureStore({
             entities: {
                 search: {
-                    isSearchingFiles: true,
                     current: {[teamId]: {filesParams, isFilesEnd: false}},
+                },
+            },
+            requests: {
+                search: {
+                    files: {status: RequestStatus.STARTED, error: null},
                 },
             },
         });
@@ -220,6 +225,25 @@ describe('Actions.Search', () => {
 
         expect(searchFiles).not.toHaveBeenCalled();
         searchFiles.mockRestore();
+    });
+
+    it('should not ask for more posts while a message search is in progress', async () => {
+        const teamId = TestHelper.basicTeam!.id;
+        const params = {terms: 'word', is_or_search: false, include_deleted_channels: false, page: 0, per_page: 1};
+        store = configureStore({
+            entities: {
+                search: {
+                    isSearchGettingMore: true,
+                    current: {[teamId]: {params, isEnd: false}},
+                },
+            },
+        });
+        const searchPosts = jest.spyOn(Client4, 'searchPostsWithParams');
+
+        await store.dispatch(Actions.getMorePostsForSearch(teamId));
+
+        expect(searchPosts).not.toHaveBeenCalled();
+        searchPosts.mockRestore();
     });
 
     it('should keep the previous file search when a new one fails', async () => {
@@ -243,8 +267,7 @@ describe('Actions.Search', () => {
             reply(500, {message: 'failed'});
         await dispatch(Actions.searchFilesWithParams(teamId, {...filesParams, terms: 'second'}));
 
-        const search = getState().entities.search;
-        expect(search.isSearchingFiles).toBe(false);
-        expect(search.current[teamId].filesParams).toEqual(filesParams);
+        expect(getState().requests.search.files.status).toBe(RequestStatus.FAILURE);
+        expect(getState().entities.search.current[teamId].filesParams).toEqual(filesParams);
     });
 });

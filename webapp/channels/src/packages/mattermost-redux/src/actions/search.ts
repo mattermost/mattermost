@@ -9,6 +9,7 @@ import type {SearchParameter} from '@mattermost/types/search';
 
 import {SearchTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
+import {RequestStatus} from 'mattermost-redux/constants';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import type {ActionResult, ActionFuncAsync, ThunkActionFunc} from 'mattermost-redux/types/actions';
 
@@ -136,8 +137,8 @@ export function searchPostsWithParams(teamId: string, params: SearchParameter): 
                     teamId,
                     params,
                     isEnd: isEndOfResults(posts.has_next, posts.order.length),
-                    hasNext: posts.has_next,
-                    truncated: Boolean(posts.truncated),
+                    hasNextReported: typeof posts.has_next === 'boolean',
+                    pagingCapped: Boolean(posts.truncated),
                 },
             },
             {
@@ -167,8 +168,11 @@ export function searchPosts(teamId: string, terms: string, isOrSearch: boolean, 
 
 export function getMorePostsForSearch(teamId: string): ActionFuncAsync {
     return async (dispatch, getState) => {
-        const {params, isEnd} = getState().entities.search.current[teamId || 'ALL_TEAMS'];
-        if (!isEnd) {
+        const {current, isSearchingTerm, isSearchGettingMore} = getState().entities.search;
+        const {params, isEnd} = current[teamId || 'ALL_TEAMS'] || {};
+
+        // Wait for a message search in progress, for the same reasons as getMoreFilesForSearch.
+        if (!isEnd && params && !isSearchingTerm && !isSearchGettingMore) {
             const newParams = Object.assign({}, params);
             newParams.page += 1;
             return dispatch(searchPostsWithParams(teamId, newParams));
@@ -212,7 +216,7 @@ export function searchFilesWithParams(teamId: string, params: SearchParameter): 
             await dispatch(getMissingChannelsFromFiles(files.file_infos));
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
-            dispatch({type: SearchTypes.SEARCH_FILES_FAILURE});
+            dispatch({type: SearchTypes.SEARCH_FILES_FAILURE, error});
             dispatch(logError(error));
             return {error};
         }
@@ -230,8 +234,8 @@ export function searchFilesWithParams(teamId: string, params: SearchParameter): 
                     teamId,
                     filesParams: params,
                     isFilesEnd: isEndOfResults(files.has_next, files.order.length),
-                    filesHasNext: files.has_next,
-                    filesTruncated: Boolean(files.truncated),
+                    hasNextReported: typeof files.has_next === 'boolean',
+                    filesPagingCapped: Boolean(files.truncated),
                 },
             },
             {
@@ -245,11 +249,12 @@ export function searchFilesWithParams(teamId: string, params: SearchParameter): 
 
 export function getMoreFilesForSearch(teamId: string): ActionFuncAsync {
     return async (dispatch, getState) => {
-        const {isSearchingFiles, current} = getState().entities.search;
-        const {filesParams, isFilesEnd} = current[teamId || 'ALL_TEAMS'] || {};
+        const state = getState();
+        const {filesParams, isFilesEnd} = state.entities.search.current[teamId || 'ALL_TEAMS'] || {};
 
         // Wait for a file search in progress, so that a page is never asked for twice or
         // asked for from the previous search before the first page of a new one arrives.
+        const isSearchingFiles = state.requests.search.files.status === RequestStatus.STARTED;
         if (!isFilesEnd && filesParams && !isSearchingFiles) {
             const newParams = Object.assign({}, filesParams);
             newParams.page += 1;

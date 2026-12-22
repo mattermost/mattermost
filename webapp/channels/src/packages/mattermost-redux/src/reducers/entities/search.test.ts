@@ -345,11 +345,11 @@ describe('reducers.entities.search', () => {
         it('should keep the message and file search parameters apart', () => {
             let state = reducer(undefined, {
                 type: SearchTypes.RECEIVED_SEARCH_TERM,
-                data: {teamId: 'team1', params: postParams, isEnd: false, hasNext: true, truncated: false},
+                data: {teamId: 'team1', params: postParams, isEnd: false, hasNextReported: true, pagingCapped: false},
             });
             state = reducer(state, {
                 type: SearchTypes.RECEIVED_SEARCH_TERM,
-                data: {teamId: 'team1', filesParams, isFilesEnd: true, filesHasNext: false, filesTruncated: true},
+                data: {teamId: 'team1', filesParams, isFilesEnd: true, hasNextReported: true, filesPagingCapped: true},
             });
 
             expect(state.current.team1).toEqual({
@@ -357,10 +357,9 @@ describe('reducers.entities.search', () => {
                 filesParams,
                 isEnd: false,
                 isFilesEnd: true,
-                hasNext: true,
-                filesHasNext: false,
-                truncated: false,
-                filesTruncated: true,
+                hasNextReported: true,
+                pagingCapped: false,
+                filesPagingCapped: true,
             });
         });
 
@@ -378,7 +377,7 @@ describe('reducers.entities.search', () => {
         it('should keep the file search when other search terms arrive without one', () => {
             let state = reducer(undefined, {
                 type: SearchTypes.RECEIVED_SEARCH_TERM,
-                data: {teamId: 'team1', filesParams, isFilesEnd: false, filesHasNext: true},
+                data: {teamId: 'team1', filesParams, isFilesEnd: false, hasNextReported: true},
             });
             state = reducer(state, {
                 type: SearchTypes.RECEIVED_SEARCH_TERM,
@@ -388,21 +387,7 @@ describe('reducers.entities.search', () => {
             expect(state.current.team1.params).toBeUndefined();
             expect(state.current.team1.filesParams).toEqual(filesParams);
             expect(state.current.team1.isFilesEnd).toBe(false);
-            expect(state.current.team1.filesHasNext).toBe(true);
-        });
-    });
-
-    describe('isSearchingFiles', () => {
-        it('should be true while any page of a file search is being fetched', () => {
-            let state = reducer(undefined, {type: SearchTypes.SEARCH_FILES_REQUEST, isGettingMore: true});
-            expect(state.isSearchingFiles).toBe(true);
-
-            state = reducer(state, {type: SearchTypes.SEARCH_FILES_SUCCESS});
-            expect(state.isSearchingFiles).toBe(false);
-
-            state = reducer(state, {type: SearchTypes.SEARCH_FILES_REQUEST, isGettingMore: false});
-            state = reducer(state, {type: SearchTypes.SEARCH_FILES_FAILURE});
-            expect(state.isSearchingFiles).toBe(false);
+            expect(state.current.team1.hasNextReported).toBe(true);
         });
     });
 

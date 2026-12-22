@@ -3,6 +3,7 @@
 
 import type {Channel} from '@mattermost/types/channels';
 import type {Post, PostType} from '@mattermost/types/posts';
+import type {CurrentSearch} from '@mattermost/types/search';
 
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {makeGetChannel} from 'mattermost-redux/selectors/entities/channels';
@@ -121,7 +122,7 @@ export const getSelectedPost = createSelector(
     },
 );
 
-export const getCurrentSearchForSearchTeam: (state: GlobalState) => Record<string, any> = createSelector(
+export const getCurrentSearchForSearchTeam: (state: GlobalState) => CurrentSearch | undefined = createSelector(
     'getCurrentSearchForSearchTeam',
     (state: GlobalState) => state.entities.search.current,
     getSearchTeam,

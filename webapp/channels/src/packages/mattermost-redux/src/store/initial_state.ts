@@ -178,7 +178,6 @@ const state: GlobalState = {
             pinned: {},
             isSearchingTerm: false,
             isSearchGettingMore: false,
-            isSearchingFiles: false,
             isLimitedResults: -1,
         },
         typing: {},
@@ -346,6 +345,20 @@ const state: GlobalState = {
                 error: null,
             },
             editRole: {
+                status: 'not_started',
+                error: null,
+            },
+        },
+        search: {
+            flaggedPosts: {
+                status: 'not_started',
+                error: null,
+            },
+            pinnedPosts: {
+                status: 'not_started',
+                error: null,
+            },
+            files: {
                 status: 'not_started',
                 error: null,
             },

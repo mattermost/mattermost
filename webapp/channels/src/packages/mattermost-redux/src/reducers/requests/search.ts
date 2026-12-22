@@ -38,7 +38,18 @@ function pinnedPosts(state: RequestStatusType = initialRequestState(), action: A
     );
 }
 
+function files(state: RequestStatusType = initialRequestState(), action: AnyAction): RequestStatusType {
+    return handleRequest(
+        SearchTypes.SEARCH_FILES_REQUEST,
+        SearchTypes.SEARCH_FILES_SUCCESS,
+        SearchTypes.SEARCH_FILES_FAILURE,
+        state,
+        action,
+    );
+}
+
 export default combineReducers({
     flaggedPosts,
     pinnedPosts,
+    files,
 });

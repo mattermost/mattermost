@@ -96,7 +96,6 @@ describe('components/SearchResults', () => {
         matches: {},
         searchPage: 0,
         searchFilesPage: 0,
-        isSearchingFiles: false,
         searchTerms: 'hello',
         searchSelectedType: 'messages',
         isSearchingTerm: false,
@@ -105,10 +104,9 @@ describe('components/SearchResults', () => {
         isSearchGettingMore: false,
         isSearchAtEnd: true,
         isSearchFilesAtEnd: true,
-        searchHasNext: undefined,
-        searchFilesHasNext: undefined,
-        isSearchTruncated: false,
-        isSearchFilesTruncated: false,
+        hasNextReported: undefined,
+        isPagingCapped: false,
+        isFilesPagingCapped: false,
         currentTeamName: team.name,
         channelDisplayName: '',
         crossTeamSearchEnabled: false,
@@ -300,7 +298,7 @@ describe('components/SearchResults', () => {
                 results: [post],
                 searchType: 'files',
                 isSearchAtEnd: false,
-                searchHasNext: true,
+                hasNextReported: true,
                 searchPage: 0,
             });
 
@@ -335,7 +333,7 @@ describe('components/SearchResults', () => {
         });
 
         test('should not ask for the second page up front when the server reports has_next', () => {
-            renderSearchResults({searchHasNext: true, searchFilesHasNext: true, isSearchAtEnd: false, isSearchFilesAtEnd: false});
+            renderSearchResults({hasNextReported: true, isSearchAtEnd: false, isSearchFilesAtEnd: false});
 
             act(() => {
                 jest.advanceTimersByTime(100);
@@ -350,7 +348,7 @@ describe('components/SearchResults', () => {
                 isChannelFiles: true,
                 searchType: 'files',
                 fileResults,
-                searchFilesHasNext: true,
+                hasNextReported: true,
                 isSearchFilesAtEnd: false,
             });
 
@@ -363,24 +361,6 @@ describe('components/SearchResults', () => {
             expect(baseProps.getMorePostsForSearch).not.toHaveBeenCalled();
         });
 
-        test('should not ask for more files while a file page is being fetched', () => {
-            const {container} = renderSearchResults({
-                isChannelFiles: true,
-                searchType: 'files',
-                fileResults,
-                searchFilesHasNext: true,
-                isSearchFilesAtEnd: false,
-                isSearchingFiles: true,
-            });
-
-            fireEvent.scroll(container.querySelector('.simplebar-content-wrapper')!);
-            act(() => {
-                jest.advanceTimersByTime(100);
-            });
-
-            expect(baseProps.getMoreFilesForSearch).not.toHaveBeenCalled();
-        });
-
         test('should keep asking for more while the panel is not filled, even after a page adds no rows', () => {
             // jsdom does no layout, so give the panel a height that its content does not fill.
             const clientHeight = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500);
@@ -388,7 +368,7 @@ describe('components/SearchResults', () => {
                 isChannelFiles: true,
                 searchType: 'files' as const,
                 fileResults,
-                searchFilesHasNext: true,
+                hasNextReported: true,
                 isSearchFilesAtEnd: false,
             };
 
@@ -433,9 +413,9 @@ describe('components/SearchResults', () => {
             const {container} = renderSearchResults({
                 searchType: 'files',
                 fileResults,
-                searchFilesHasNext: false,
+                hasNextReported: true,
                 isSearchFilesAtEnd: true,
-                isSearchFilesTruncated: true,
+                isFilesPagingCapped: true,
             });
 
             expect(within(container).getByText('Showing the first 2 results. Refine your search to see more.')).toBeInTheDocument();
@@ -445,9 +425,9 @@ describe('components/SearchResults', () => {
             const {container} = renderSearchResults({
                 searchType: 'files',
                 fileResults,
-                searchFilesHasNext: true,
+                hasNextReported: true,
                 isSearchFilesAtEnd: false,
-                isSearchFilesTruncated: true,
+                isFilesPagingCapped: true,
             });
 
             expect(within(container).queryByText(/Refine your search to see more/)).not.toBeInTheDocument();
