@@ -29,6 +29,8 @@ import type {
 
 import {Client4} from 'mattermost-redux/client';
 
+import {formatHours} from 'components/admin_console/session_policies/format_hours';
+
 import './auth_console.scss';
 
 const AVAILABLE_PROVIDERS = [
@@ -66,33 +68,6 @@ type Props = {
     onSaved: (policy: AuthenticationPolicy) => void;
     onCancel: () => void;
 };
-
-function getSessionHours(sp: SessionPolicy, key: 'web' | 'desktop' | 'mobile'): number | undefined {
-    if (key === 'web') {
-        const v = sp.max_length_web_hours ?? sp.web_length_hours;
-        return v === null ? undefined : v;
-    }
-    if (key === 'desktop') {
-        const v = sp.max_length_desktop_hours ?? sp.desktop_length_hours;
-        return v === null ? undefined : v;
-    }
-    const v = sp.max_length_mobile_hours ?? sp.mobile_length_hours;
-    return v === null ? undefined : v;
-}
-
-function formatDurationHours(hours?: number | null): string {
-    if (hours === undefined || hours === null) {
-        return '-';
-    }
-    if (hours === 0) {
-        return 'Not allowed';
-    }
-    if (hours >= 24 && hours % 24 === 0) {
-        const days = hours / 24;
-        return days === 1 ? '1 day' : `${days} days`;
-    }
-    return hours === 1 ? '1 hour' : `${hours} hours`;
-}
 
 function compileWhoExpression(rules: WhoRule[]): string {
     const parts: string[] = [];
@@ -162,7 +137,7 @@ export default function AuthenticationPolicyEditor({
 
     const [name, setName] = useState(policy?.name ?? '');
     const [mode, setMode] = useState<AuthenticationPolicyMode>(policy?.mode ?? 'report_only');
-    const [advancedWho, setAdvancedWho] = useState(Boolean(policy?.who || policy?.attribute_expression));
+    const [advancedWho, setAdvancedWho] = useState(Boolean(policy?.who));
     const [whoRules, setWhoRules] = useState<WhoRule[]>(() => {
         if (policy?.roles?.length) {
             return policy.roles.map((r, i) => ({id: `role-${i}`, field: 'role', operator: 'is', value: r}));
@@ -170,7 +145,7 @@ export default function AuthenticationPolicyEditor({
         return [{id: 'rule-0', field: 'role', operator: 'is', value: ''}];
     });
     const [roles, setRoles] = useState((policy?.roles ?? []).join(', '));
-    const [attributeExpression, setAttributeExpression] = useState(policy?.who ?? policy?.attribute_expression ?? '');
+    const [attributeExpression, setAttributeExpression] = useState(policy?.who ?? '');
     const [extraRows, setExtraRows] = useState<ExtraConditionRow[]>(() => initialExtraRows(policy));
     const [allowedProviders, setAllowedProviders] = useState<string[]>(policy?.allowed_provider_ids ?? ['email']);
     const [showProviderPicker, setShowProviderPicker] = useState(false);
@@ -210,7 +185,6 @@ export default function AuthenticationPolicyEditor({
             mode,
             who: compiledWho || undefined,
             roles: roleList.length > 0 ? roleList : undefined,
-            attribute_expression: enterpriseAdvanced && compiledWho ? compiledWho : undefined,
             extra_conditions: enterpriseAdvanced ? compileExtraConditions(extraRows) : undefined,
             allowed_provider_ids: allowedProviders,
             mfa_required: mfaRequired,
@@ -883,7 +857,7 @@ export default function AuthenticationPolicyEditor({
                                     <Select
                                         aria-label={formatMessage({id: 'admin.auth_policies.editor.if_no_method', defaultMessage: 'If a person has no method'})}
                                         size='small'
-                                        value={ifNoMethod === 'prompt_setup' ? 'set_up' : ifNoMethod}
+                                        value={ifNoMethod}
                                         options={ifNoMethodOptions}
                                         disabled={readOnly}
                                         onChange={(val) => setIfNoMethod(val as AuthenticationPolicyIfNoMethod)}
@@ -961,15 +935,15 @@ export default function AuthenticationPolicyEditor({
                             <tbody>
                                 <tr>
                                     <td>{'Session length, web browser'}</td>
-                                    <td>{formatDurationHours(getSessionHours(selectedSessionPolicy, 'web'))}</td>
+                                    <td>{formatHours(selectedSessionPolicy.max_length_web_hours)}</td>
                                 </tr>
                                 <tr>
                                     <td>{'Session length, desktop app'}</td>
-                                    <td>{formatDurationHours(getSessionHours(selectedSessionPolicy, 'desktop'))}</td>
+                                    <td>{formatHours(selectedSessionPolicy.max_length_desktop_hours)}</td>
                                 </tr>
                                 <tr>
                                     <td>{'Session length, mobile app'}</td>
-                                    <td>{formatDurationHours(getSessionHours(selectedSessionPolicy, 'mobile'))}</td>
+                                    <td>{formatHours(selectedSessionPolicy.max_length_mobile_hours)}</td>
                                 </tr>
                                 <tr>
                                     <td>{'Extend session with activity'}</td>
@@ -977,7 +951,7 @@ export default function AuthenticationPolicyEditor({
                                 </tr>
                                 <tr>
                                     <td>{'Maximum session age'}</td>
-                                    <td>{selectedSessionPolicy.max_age_hours ? formatDurationHours(selectedSessionPolicy.max_age_hours) : 'Not used'}</td>
+                                    <td>{selectedSessionPolicy.max_age_hours ? formatHours(selectedSessionPolicy.max_age_hours) : 'Not used'}</td>
                                 </tr>
                                 <tr>
                                     <td>{'Idle timeout'}</td>

@@ -7,7 +7,7 @@ import {IntlProvider} from 'react-intl';
 
 import {Client4} from 'mattermost-redux/client';
 
-import {AskMfaAfterSsoToggle, ConfigDriftBanner, OidcIdTokenWarningBanner} from './auth_status_banners';
+import {ConfigDriftBanner, OidcIdTokenWarningBanner} from './auth_status_banners';
 import SignInLogPage from './sign_in_log';
 
 const wrap = (ui: React.ReactElement) => (
@@ -134,19 +134,5 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
             expect(alerts[0]).toHaveTextContent('ServiceSettings.SessionLengthWebInHours');
             expect(alerts[1]).toHaveTextContent('3 failed, 1 unverifiable');
         });
-    });
-
-    test('AskMfaAfterSsoToggle respects env-var read-only state', () => {
-        const onChange = jest.fn();
-        render(wrap(
-            <AskMfaAfterSsoToggle
-                value={true}
-                envOverridden={true}
-                onChange={onChange}
-            />,
-        ));
-        const checkbox = screen.getByLabelText('Also ask after a single sign-on sign-in');
-        expect(checkbox).toBeChecked();
-        expect(checkbox).toBeDisabled();
     });
 });

@@ -59,11 +59,11 @@ describe('SessionPoliciesList & SessionPolicyEditor', () => {
         const policy: SessionPolicy = {
             id: 'sp1',
             name: 'Admin sessions',
-            web_length_hours: 12,
+            max_length_web_hours: 12,
             extend_with_activity: true,
-            env_overridden: ['web_length_hours'],
+            environment_overrides: ['max_length_web_hours'],
         };
-        const checkSpy = jest.spyOn(Client4, 'checkSessionPolicy').mockResolvedValue({ends_own_session: true});
+        const checkSpy = jest.spyOn(Client4, 'checkSessionPolicy').mockResolvedValue({warnings: ['ends_own_session']});
         const updateSpy = jest.spyOn(Client4, 'updateSessionPolicy').mockResolvedValue(policy);
         const onSaved = jest.fn();
 
@@ -95,7 +95,7 @@ describe('SessionPoliciesList & SessionPolicyEditor', () => {
 
     test('SessionPoliciesPage switches between list, create, and edit views', async () => {
         const policies: SessionPolicy[] = [
-            {id: 'def', name: 'Default', built_in: 'default', web_length_hours: 720, idle_timeout_minutes: 0},
+            {id: 'def', name: 'Default', built_in: 'default', max_length_web_hours: 720, idle_timeout_minutes: 0},
         ];
         jest.spyOn(Client4, 'getCopiedSettingsStatus').mockResolvedValue({copied_keys: [], drifted_keys: [], copied_at: 0});
         jest.spyOn(Client4, 'getSessionPolicies').mockResolvedValue(policies);
@@ -132,8 +132,8 @@ describe('SessionPoliciesList & SessionPolicyEditor', () => {
 
     test('deletes custom session policies from the list', async () => {
         const policies: SessionPolicy[] = [
-            {id: 'def', name: 'Default', built_in: 'default', web_length_hours: 720, idle_timeout_minutes: 0},
-            {id: 'sp1', name: 'Short sessions', web_length_hours: 8, idle_timeout_minutes: 15},
+            {id: 'def', name: 'Default', built_in: 'default', max_length_web_hours: 720, idle_timeout_minutes: 0},
+            {id: 'sp1', name: 'Short sessions', max_length_web_hours: 8, idle_timeout_minutes: 15},
         ];
         jest.spyOn(Client4, 'getSessionPolicies').mockResolvedValue(policies);
         const deleteSpy = jest.spyOn(Client4, 'deleteSessionPolicy').mockResolvedValue({status: 'OK'});

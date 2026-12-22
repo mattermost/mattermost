@@ -29,7 +29,7 @@ describe('AuthenticationPoliciesList', () => {
         {id: 'p2', name: 'Contractors', mode: 'report_only', position: 2, mfa_required: true, allowed_provider_ids: ['saml'], mfa_methods: ['totp'], session_policy_id: 'sp1', roles: ['guest']},
         {id: 'emerg', name: 'Emergency access', built_in: 'emergency_access', mode: 'enforced', position: 0, mfa_required: true},
         {id: 'p1', name: 'Admins', mode: 'enforced', position: 1, mfa_required: true, named_account_ids: ['u1']},
-        {id: 'p3', name: 'Disabled policy', mode: 'off', position: 3, mfa_required: false, attribute_expression: 'user.attributes.Dept == "Ops"'},
+        {id: 'p3', name: 'Disabled policy', mode: 'off', position: 3, mfa_required: false, who: 'user.attributes.Dept == "Ops"'},
     ];
 
     beforeEach(() => {
@@ -127,7 +127,7 @@ describe('AuthenticationPoliciesList', () => {
 
 describe('AuthenticationPolicyEditor', () => {
     const sessionPolicies: SessionPolicy[] = [
-        {id: 'sp1', name: 'Admin sessions', web_length_hours: 12, mobile_length_hours: 0},
+        {id: 'sp1', name: 'Admin sessions', max_length_web_hours: 12, max_length_mobile_hours: 0},
     ];
 
     test('shows single-provider warning, session policy summary, and Test-with-users simulation', async () => {

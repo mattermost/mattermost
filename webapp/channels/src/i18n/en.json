@@ -11259,10 +11259,6 @@
     "defaultMessage": "Performance Monitoring",
     "description": "Section heading on the System Console > Environment > Performance Monitoring page for the server performance monitoring settings (enable toggle and listen address)."
   },
-  "admin.mfa.ask_after_sso": {
-    "defaultMessage": "Also ask after a single sign-on sign-in",
-    "description": ""
-  },
   "admin.mfa.bannerDesc": {
     "defaultMessage": "<link>Multi-factor authentication</link> is available for accounts with AD/LDAP or email login. If other login methods are used, MFA should be configured with the authentication provider.",
     "description": "Info banner at the top of the Authentication > MFA admin page; <link> wraps the words Multi-factor authentication and points to documentation."

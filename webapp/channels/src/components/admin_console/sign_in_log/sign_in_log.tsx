@@ -58,9 +58,6 @@ function formatResultLabel(result: string): string {
     if (result === 'refused') {
         return 'Refused';
     }
-    if (result === 'setup_link_created') {
-        return 'Setup link created';
-    }
     return result;
 }
 

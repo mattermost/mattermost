@@ -8,30 +8,14 @@ import type {PendingSignInStatus} from '@mattermost/types/authentication_policie
 
 import {Client4} from 'mattermost-redux/client';
 
-export const UNMASKED_SIGN_IN_REFUSALS = new Set([
-    'api.user.login.provider_not_allowed.app_error',
-    'api.user.login.policy_refused.app_error',
-    'api.user.login.mfa_method_missing.app_error',
-    'api.user.login.client_not_allowed.app_error',
-    'api.user.login.session_limit_reached.app_error',
-    'api.user.login.emergency.not_allowed.app_error',
-    'api.channel.access.mfa_required.app_error',
-]);
-
-export function SignInRefusalBanner({errorId, message}: {errorId?: string; message?: string}) {
-    if (!errorId && !message) {
-        return null;
-    }
-    const display = (errorId && UNMASKED_SIGN_IN_REFUSALS.has(errorId) && message) ?
-        message :
-        (message || 'Unable to sign in. Please try again.');
+export function SignInRefusalBanner({message}: {message: string}) {
     return (
         <div
             role='alert'
             className='alert alert-danger'
             data-testid='sign-in-refusal-banner'
         >
-            {display}
+            {message}
         </div>
     );
 }

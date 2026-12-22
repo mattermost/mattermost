@@ -60,9 +60,6 @@ function formatAppliesTo(policy: AuthenticationPolicy): string {
     if (policy.roles?.length) {
         return `Role is ${policy.roles.join(', ')}`;
     }
-    if (policy.attribute_expression) {
-        return policy.attribute_expression;
-    }
     return '-';
 }
 

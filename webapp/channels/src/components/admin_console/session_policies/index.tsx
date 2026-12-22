@@ -1,16 +1,15 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useState} from 'react';
+import React, {useState} from 'react';
 import {Redirect} from 'react-router-dom';
 import type {RouteComponentProps} from 'react-router-dom';
 
 import type {SessionPolicy} from '@mattermost/types/authentication_policies';
 import type {ClientLicense} from '@mattermost/types/config';
 
+import {isAuthPolicyLicensed} from 'components/admin_console/authentication_policies';
 import {ConfigDriftBanner} from 'components/admin_console/sign_in_log/auth_status_banners';
-
-import {getLicenseTier, LicenseSkus} from 'utils/constants';
 
 import SessionPoliciesList from './session_policies_list';
 import SessionPolicyEditor from './session_policy_editor';
@@ -26,19 +25,19 @@ type ViewState =
 
 export default function SessionPoliciesPage({license}: PageProps) {
     const [view, setView] = useState<ViewState>({mode: 'list'});
-    const licensed = license?.IsLicensed === 'true' && getLicenseTier(license.SkuShortName) >= getLicenseTier(LicenseSkus.Enterprise);
+    const licensed = isAuthPolicyLicensed(license);
 
-    const handleCreate = useCallback(() => {
+    const handleCreate = () => {
         setView({mode: 'create'});
-    }, []);
+    };
 
-    const handleEdit = useCallback((policy: SessionPolicy) => {
+    const handleEdit = (policy: SessionPolicy) => {
         setView({mode: 'edit', policy});
-    }, []);
+    };
 
-    const backToList = useCallback(() => {
+    const backToList = () => {
         setView({mode: 'list'});
-    }, []);
+    };
 
     const banner = <ConfigDriftBanner/>;
 

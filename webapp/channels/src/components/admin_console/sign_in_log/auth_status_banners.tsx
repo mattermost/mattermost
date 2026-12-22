@@ -5,7 +5,6 @@ import React, {useEffect, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
-import {Switch} from '@mattermost/compass-ui/components/switch';
 import type {CopiedSettingsStatus, IdTokenCheckStats} from '@mattermost/types/authentication_policies';
 
 import {Client4} from 'mattermost-redux/client';
@@ -77,27 +76,5 @@ export function OidcIdTokenWarningBanner() {
                 }
             />
         </div>
-    );
-}
-
-type AskMfaProps = {
-    value: boolean;
-    envOverridden?: boolean;
-    onChange: (next: boolean) => void;
-};
-
-export function AskMfaAfterSsoToggle({value, envOverridden = false, onChange}: AskMfaProps) {
-    return (
-        <Switch
-            size='small'
-            checked={value}
-            disabled={envOverridden}
-            onChange={(e) => onChange(e.target.checked)}
-        >
-            <FormattedMessage
-                id='admin.mfa.ask_after_sso'
-                defaultMessage='Also ask after a single sign-on sign-in'
-            />
-        </Switch>
     );
 }

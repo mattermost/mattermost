@@ -35,11 +35,11 @@ export default function SessionPolicyEditor({policy, licensed, banner, onSaved, 
     const isNew = !policy;
     const isBuiltIn = Boolean(policy?.built_in);
     const readOnly = !licensed && !isBuiltIn;
-    const envOverridden = new Set([...(policy?.environment_overrides ?? []), ...(policy?.env_overridden ?? [])]);
+    const envOverridden = new Set(policy?.environment_overrides);
 
-    const initialWeb = policy?.max_length_web_hours ?? policy?.web_length_hours ?? 720;
-    const initialDesktop = policy?.max_length_desktop_hours ?? policy?.desktop_length_hours ?? 720;
-    const initialMobile = policy?.max_length_mobile_hours ?? policy?.mobile_length_hours ?? 720;
+    const initialWeb = policy?.max_length_web_hours ?? 720;
+    const initialDesktop = policy?.max_length_desktop_hours ?? 720;
+    const initialMobile = policy?.max_length_mobile_hours ?? 720;
 
     const [name, setName] = useState(policy?.name ?? '');
     const [webHours, setWebHours] = useState(initialWeb);
@@ -74,12 +74,7 @@ export default function SessionPolicyEditor({policy, licensed, banner, onSaved, 
         try {
             if (!checkWarning) {
                 const check = await Client4.checkSessionPolicy(payload);
-                const hasWarnings =
-                    (check.warnings?.length ?? 0) > 0 ||
-                    check.ends_own_session ||
-                    check.blocks_admin_web ||
-                    check.single_session_refuse;
-                if (hasWarnings) {
+                if (check.warnings?.length) {
                     setCheckWarning(check);
                     return;
                 }
@@ -211,7 +206,7 @@ export default function SessionPolicyEditor({policy, licensed, banner, onSaved, 
                                 type='number'
                                 size='small'
                                 value={String(webHours)}
-                                disabled={readOnly || envOverridden.has('max_length_web_hours') || envOverridden.has('web_length_hours')}
+                                disabled={readOnly || envOverridden.has('max_length_web_hours')}
                                 onChange={(e) => setWebHours(Number(e.target.value))}
                             />
                         </div>
@@ -233,7 +228,7 @@ export default function SessionPolicyEditor({policy, licensed, banner, onSaved, 
                                 type='number'
                                 size='small'
                                 value={String(desktopHours)}
-                                disabled={readOnly || envOverridden.has('max_length_desktop_hours') || envOverridden.has('desktop_length_hours')}
+                                disabled={readOnly || envOverridden.has('max_length_desktop_hours')}
                                 onChange={(e) => setDesktopHours(Number(e.target.value))}
                             />
                         </div>
@@ -255,7 +250,7 @@ export default function SessionPolicyEditor({policy, licensed, banner, onSaved, 
                                 type='number'
                                 size='small'
                                 value={String(mobileHours)}
-                                disabled={readOnly || envOverridden.has('max_length_mobile_hours') || envOverridden.has('mobile_length_hours')}
+                                disabled={readOnly || envOverridden.has('max_length_mobile_hours')}
                                 onChange={(e) => setMobileHours(Number(e.target.value))}
                             />
                             <p className='AuthConsoleSetting__help'>

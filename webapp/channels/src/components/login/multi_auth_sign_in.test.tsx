@@ -1,9 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import React from 'react';
 import {IntlProvider} from 'react-intl';
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 
 import {Client4} from 'mattermost-redux/client';
 
@@ -86,12 +86,9 @@ describe('Release 1A sign-in flows', () => {
         });
     });
 
-    test('SignInRefusalBanner renders unmasked refusal message', () => {
+    test('SignInRefusalBanner renders the refusal message', () => {
         render(wrap(
-            <SignInRefusalBanner
-                errorId='api.user.login.session_limit_reached.app_error'
-                message='You have reached the maximum number of active sessions.'
-            />,
+            <SignInRefusalBanner message='You have reached the maximum number of active sessions.'/>,
         ));
         expect(screen.getByTestId('sign-in-refusal-banner')).toHaveTextContent('maximum number of active sessions');
     });

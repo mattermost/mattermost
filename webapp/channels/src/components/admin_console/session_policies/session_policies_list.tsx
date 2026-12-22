@@ -15,6 +15,8 @@ import type {SessionPolicy} from '@mattermost/types/authentication_policies';
 
 import {Client4} from 'mattermost-redux/client';
 
+import {formatHours} from './format_hours';
+
 import '../authentication_policies/auth_console.scss';
 
 type Props = {
@@ -23,20 +25,6 @@ type Props = {
     onEditPolicy: (policy: SessionPolicy) => void;
     onCreatePolicy: () => void;
 };
-
-function formatHours(hours?: number | null, fallback = '-'): string {
-    if (hours === undefined || hours === null) {
-        return fallback;
-    }
-    if (hours === 0) {
-        return 'Not allowed';
-    }
-    if (hours >= 24 && hours % 24 === 0) {
-        const days = hours / 24;
-        return days === 1 ? '1 day' : `${days} days`;
-    }
-    return hours === 1 ? '1 hour' : `${hours} hours`;
-}
 
 function formatIdleTimeout(policy: SessionPolicy): string {
     if (policy.built_in === 'sso' && (policy.idle_timeout_minutes === undefined || policy.idle_timeout_minutes === null)) {
@@ -62,18 +50,6 @@ function formatConcurrent(policy: SessionPolicy): string {
         return 'As Default';
     }
     return policy.max_concurrent_sessions ? String(policy.max_concurrent_sessions) : 'No limit';
-}
-
-function getWebHours(policy: SessionPolicy): number | null | undefined {
-    return policy.max_length_web_hours === undefined ? policy.web_length_hours : policy.max_length_web_hours;
-}
-
-function getDesktopHours(policy: SessionPolicy): number | null | undefined {
-    return policy.max_length_desktop_hours === undefined ? policy.desktop_length_hours : policy.max_length_desktop_hours;
-}
-
-function getMobileHours(policy: SessionPolicy): number | null | undefined {
-    return policy.max_length_mobile_hours === undefined ? policy.mobile_length_hours : policy.max_length_mobile_hours;
 }
 
 function formatUsedBy(policy: SessionPolicy): string {
@@ -259,9 +235,9 @@ export default function SessionPoliciesList({licensed, banner, onEditPolicy, onC
                                                 )}
                                             </span>
                                         </td>
-                                        <td>{formatHours(getWebHours(p))}</td>
-                                        <td>{formatHours(getDesktopHours(p), p.built_in === 'sso' ? 'Same as web' : '-')}</td>
-                                        <td>{formatHours(getMobileHours(p), p.built_in === 'sso' ? 'As Default' : '-')}</td>
+                                        <td>{formatHours(p.max_length_web_hours)}</td>
+                                        <td>{formatHours(p.max_length_desktop_hours, p.built_in === 'sso' ? 'Same as web' : '-')}</td>
+                                        <td>{formatHours(p.max_length_mobile_hours, p.built_in === 'sso' ? 'As Default' : '-')}</td>
                                         <td>{formatIdleTimeout(p)}</td>
                                         <td>{formatConcurrent(p)}</td>
                                         <td>{formatUsedBy(p)}</td>
