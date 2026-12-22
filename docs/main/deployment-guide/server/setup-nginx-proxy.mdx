@@ -169,15 +169,15 @@ resolver <your DNS server>;                                 # DNS server for rea
     proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=mattermost_cache:10m max_size=3g inactive=120m use_temp_path=off;
 
     upstream backend {
-        server 127.0.0.1:8065;                                            # Mattermost Server address and port
-        keepalive 32;                                                     # reuse up to 32 idle connections to Mattermost
-        keepalive_timeout 55s;                                            # close idle ones before Mattermost's 60s limit
+        server 127.0.0.1:8065;                                              # Mattermost Server address and port
+        keepalive 32;                                                       # reuse up to 32 idle connections to Mattermost
+        keepalive_timeout 55s;                                              # close idle ones before Mattermost's 60s limit
     }
 
     server {
-        listen 80;                                                        # plain HTTP on IPv4
-        listen [::]:80;                                                   # plain HTTP on IPv6
-        server_name mattermost.example.com;                               # your domain name
+        listen 80;                                                          # plain HTTP on IPv4
+        listen [::]:80;                                                     # plain HTTP on IPv6
+        server_name mattermost.example.com;                                 # your domain name
 
         # Uncomment this location if Certbot answers Let's Encrypt challenges with its webroot method.
         # See "Use Certbot to obtain and renew certificates" below.
@@ -186,55 +186,57 @@ resolver <your DNS server>;                                 # DNS server for rea
         # }
 
         location / {
-            return 301 https://$host$request_uri;                         # send all HTTP requests to HTTPS
+            return 301 https://$host$request_uri;                           # send all HTTP requests to HTTPS
         }
     }
 
     server {
-        listen 443 ssl http2;                                             # HTTPS and HTTP/2 on IPv4
-        listen [::]:443 ssl http2;                                        # HTTPS and HTTP/2 on IPv6
-        server_name mattermost.example.com;                               # your domain name
+        listen 443 ssl http2;                                               # HTTPS and HTTP/2 on IPv4
+        listen [::]:443 ssl http2;                                          # HTTPS and HTTP/2 on IPv6
+        server_name mattermost.example.com;                                 # your domain name
 
         # -----------------------------------------
         # PASTE THE TLS PROFILE THAT YOU CHOSE HERE
         # -----------------------------------------
 
-        ssl_certificate /etc/ssl/mattermost/fullchain.pem;                # your certificate and its chain
-        ssl_certificate_key /etc/ssl/mattermost/privkey.pem;              # your private key
+        ssl_certificate /etc/ssl/mattermost/fullchain.pem;                  # your certificate and its chain
+        ssl_certificate_key /etc/ssl/mattermost/privkey.pem;                # your private key
 
-        add_header Strict-Transport-Security "max-age=63072000" always;   # browsers must use HTTPS for 2 years
+        add_header Strict-Transport-Security "max-age=63072000" always;     # browsers must use HTTPS for 2 years
 
         location ~ /api/v[0-9]+/websocket/?$ {
-            proxy_http_version 1.1;                                       # WebSocket upgrade needs HTTP/1.1
-            proxy_set_header Upgrade $http_upgrade;                       # forward the WebSocket upgrade request
-            proxy_set_header Connection "upgrade";                        # switch the connection to WebSocket
-            proxy_set_header Host $host;                                  # pass the original host name
-            proxy_set_header X-Real-IP $remote_addr;                      # the user's real IP address
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;  # IP chain of all proxies, can be faked
-            proxy_set_header X-Forwarded-Proto $scheme;                   # tell Mattermost the user used HTTPS
-            proxy_connect_timeout 10s;                                    # give up after 10s, then try the next node
-            proxy_read_timeout 120s;                                      # longer than Mattermost's 60s WebSocket ping
-            proxy_pass http://backend;                                    # forward to Mattermost
+            proxy_http_version 1.1;                                         # WebSocket upgrade needs HTTP/1.1
+            proxy_set_header Upgrade $http_upgrade;                         # forward the WebSocket upgrade request
+            proxy_set_header Connection "upgrade";                          # switch the connection to WebSocket
+            proxy_set_header Host $host;                                    # pass the original host name
+            proxy_set_header X-Real-IP $remote_addr;                        # the user's real IP address
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;    # IP chain of all proxies, can be faked
+            proxy_set_header X-Forwarded-Proto $scheme;                     # tell Mattermost the user used HTTPS
+            proxy_connect_timeout 10s;                                      # give up after 10s, then try the next node
+            proxy_read_timeout 120s;                                        # longer than Mattermost's 60s WebSocket ping
+            proxy_pass http://backend;                                      # forward to Mattermost
         }
 
         location / {
-            proxy_set_header Host $host;                                  # pass the original host name
-            proxy_set_header X-Real-IP $remote_addr;                      # the user's real IP address
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;  # IP chain of all proxies, can be faked
-            proxy_set_header X-Forwarded-Proto $scheme;                   # tell Mattermost the user used HTTPS
-            proxy_set_header Connection "";                               # lets NGINX reuse upstream connections
-            proxy_http_version 1.1;                                       # needed for upstream connection reuse
-            proxy_connect_timeout 10s;                                    # give up after 10s, then try the next node
-            proxy_read_timeout 300s;                                      # Mattermost ends requests after 5 minutes
-            proxy_buffer_size 16k;                                        # fits large OAuth and SAML response headers
-            proxy_buffers 8 16k;                                          # required with a 16k proxy_buffer_size
-            client_max_body_size 101M;                                    # allow uploads up to Mattermost's 100 MiB limit
-            proxy_pass http://backend;                                    # forward to Mattermost
-            proxy_cache mattermost_cache;                                 # cache static files
-            proxy_cache_revalidate on;                                    # refresh stale entries with conditional requests
-            proxy_cache_min_uses 2;                                       # cache a file after its second request
-            proxy_cache_use_stale timeout;                                # serve the cached file if Mattermost times out
-            proxy_cache_lock on;                                          # one request fills the cache for a file
+            proxy_set_header Host $host;                                    # pass the original host name
+            proxy_set_header X-Real-IP $remote_addr;                        # the user's real IP address
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;    # IP chain of all proxies, can be faked
+            proxy_set_header X-Forwarded-Proto $scheme;                     # tell Mattermost the user used HTTPS
+            proxy_set_header Connection "";                                 # lets NGINX reuse upstream connections
+            proxy_http_version 1.1;                                         # needed for upstream connection reuse
+            proxy_connect_timeout 10s;                                      # give up after 10s, then try the next node
+            proxy_read_timeout 300s;                                        # Mattermost ends requests after 5 minutes
+            proxy_buffer_size 16k;                                          # fits large OAuth and SAML response headers
+            proxy_buffers 8 16k;                                            # required with a 16k proxy_buffer_size
+            client_max_body_size 101M;                                      # allow uploads up to Mattermost's 100 MiB limit
+            proxy_pass http://backend;                                      # forward to Mattermost
+            proxy_cache mattermost_cache;                                   # cache static files
+            proxy_cache_revalidate on;                                      # refresh stale entries with conditional requests
+            proxy_cache_min_uses 2;                                         # cache a file after its second request
+            proxy_cache_use_stale timeout;                                  # serve the cached file if Mattermost times out
+            proxy_cache_lock on;                                            # one request fills the cache for a file
+            proxy_cache_convert_head off;                                   # send HEAD to Mattermost as HEAD, not GET
+            proxy_cache_key $scheme$proxy_host$request_method$request_uri;  # separate cache entries per method
         }
     }
     ```
@@ -246,11 +248,15 @@ resolver <your DNS server>;                                 # DNS server for rea
     sudo ln -s /etc/nginx/sites-available/mattermost /etc/nginx/sites-enabled/mattermost
     ```
 
-5.  Test the configuration and restart NGINX. This also starts NGINX if it is stopped:
+5.  If a load balancer or uptime monitor checks an API endpoint such as `/api/v4/system/ping` through NGINX with `HEAD`, switch it to `GET` before you continue. This configuration passes `HEAD` requests to Mattermost as `HEAD`, and Mattermost API endpoints answer `HEAD` with 404. `HEAD` checks against `/` keep working. See [Configure server health check probes](/administration-guide/manage/configure-health-check-probes).
+
+    Then test the configuration and restart NGINX. This also starts NGINX if it is stopped:
 
     ```sh
     sudo nginx -t && sudo systemctl restart nginx
     ```
+
+    If you update an existing configuration instead, add the `proxy_cache_convert_head` and `proxy_cache_key` lines to `location /` of the HTTPS server. Then reload NGINX, so that open connections stay up: `sudo nginx -t && sudo systemctl reload nginx`.
 
     On NGINX 1.25.1 and later, `nginx -t` warns that the `http2` parameter of `listen` is deprecated. The configuration still works. On RHEL/CentOS with SELinux enforcing, also allow NGINX to connect to Mattermost: `sudo setsebool -P httpd_can_network_connect 1`.
 
