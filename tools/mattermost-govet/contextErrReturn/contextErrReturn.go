@@ -184,10 +184,16 @@ func isErrSetter(pass *analysis.Pass, stmt ast.Stmt) bool {
 		sel, ok := call.Fun.(*ast.SelectorExpr)
 		return ok && errSetters[sel.Sel.Name] && isContext(pass, sel.X)
 	case *ast.AssignStmt:
-		for _, lhs := range s.Lhs {
-			if sel, ok := lhs.(*ast.SelectorExpr); ok && sel.Sel.Name == "Err" && isContext(pass, sel.X) {
-				return true
+		for i, lhs := range s.Lhs {
+			sel, ok := lhs.(*ast.SelectorExpr)
+			if !ok || sel.Sel.Name != "Err" || !isContext(pass, sel.X) {
+				continue
 			}
+			// c.Err = nil clears the error rather than setting one.
+			if len(s.Rhs) == len(s.Lhs) && pass.TypesInfo.Types[s.Rhs[i]].IsNil() {
+				continue
+			}
+			return true
 		}
 	}
 	return false

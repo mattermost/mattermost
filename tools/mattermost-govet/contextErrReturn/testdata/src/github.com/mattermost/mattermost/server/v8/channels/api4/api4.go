@@ -203,3 +203,10 @@ func setterInSelect(c *Context, w http.ResponseWriter, r *http.Request, done cha
 	}
 	w.WriteHeader(http.StatusOK)
 }
+
+func errCleared(c *Context, w http.ResponseWriter, r *http.Request) {
+	if r.URL == nil {
+		c.Err = nil
+	}
+	w.WriteHeader(http.StatusOK)
+}
