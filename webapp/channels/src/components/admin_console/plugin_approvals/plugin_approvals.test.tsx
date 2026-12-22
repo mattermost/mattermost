@@ -21,8 +21,6 @@ jest.mock('mattermost-redux/client', () => ({
 
 const mockedClient4 = jest.mocked(Client4);
 
-const privilegedWarningText = 'WARNING: This plugin is privileged and can read and write all Core database tables. Explicit administrator acknowledgement is required before installation.';
-
 const sampleApprovals: PluginV2ApprovalStatus[] = [
     {
         plugin_id: 'com.example.elevated',
@@ -32,7 +30,7 @@ const sampleApprovals: PluginV2ApprovalStatus[] = [
         active: false,
         risk_tier: 'elevated',
         permissions_sha256: '1'.repeat(64),
-        database_tier: 'own_tables',
+        database_access: 'own_tables',
         isolation_level: 'isolated',
         scopes: ['posts:write', 'lifecycle:register'],
         privileged: false,
@@ -48,13 +46,12 @@ const sampleApprovals: PluginV2ApprovalStatus[] = [
         version: '2.0.0',
         installed: true,
         active: false,
-        risk_tier: 'critical',
+        risk_tier: 'privileged',
         permissions_sha256: '2'.repeat(64),
-        database_tier: 'privileged',
+        database_access: 'all_tables',
         isolation_level: 'shared',
         scopes: ['db:privileged', 'lifecycle:register'],
         privileged: true,
-        privileged_warning: privilegedWarningText,
         approval_state: 'pending',
         allowed: false,
         requires_reapproval: true,
@@ -69,7 +66,7 @@ const sampleApprovals: PluginV2ApprovalStatus[] = [
         active: true,
         risk_tier: 'elevated',
         permissions_sha256: '3'.repeat(64),
-        database_tier: 'own_tables',
+        database_access: 'own_tables',
         isolation_level: 'isolated',
         scopes: ['commands:write'],
         privileged: false,
@@ -123,9 +120,9 @@ describe('PluginApprovals', () => {
         expect(screen.getByText('Privileged Plugin')).toBeInTheDocument();
         expect(screen.getByText('Approved Plugin')).toBeInTheDocument();
 
-        expect(screen.getByText('Critical or privileged plugins awaiting approval')).toBeInTheDocument();
-        expect(screen.getByText('Privileged database access')).toBeInTheDocument();
-        expect(screen.getByText(privilegedWarningText)).toBeInTheDocument();
+        expect(screen.getByText('Privileged plugins awaiting approval')).toBeInTheDocument();
+        expect(screen.getAllByText('Database access: All tables')).toHaveLength(2);
+        expect(screen.getByText(/can read and write all Mattermost database tables/)).toBeInTheDocument();
 
         expect(screen.getByTestId('plugin-approval-sha-com.example.elevated')).toHaveTextContent('111111111111…');
         expect(screen.getByTestId('plugin-approval-sha-com.example.privileged')).toHaveTextContent('222222222222…');
@@ -158,10 +155,35 @@ describe('PluginApprovals', () => {
         await waitFor(() => {
             expect(mockedClient4.approvePluginV2Permissions).toHaveBeenCalledWith('com.example.privileged', {
                 permissions_sha256: '2'.repeat(64),
-                tier: 'critical',
-                isolation_level: 'shared',
                 privileged_acknowledged: true,
             });
+        });
+    });
+
+    test('a plugin that is Privileged only by its scopes also needs the acknowledgement', async () => {
+        const scopeOnly: PluginV2ApprovalStatus = {
+            ...sampleApprovals[0],
+            risk_tier: 'privileged',
+            database_access: undefined,
+            scopes: ['files:read_all_bypass_membership'],
+        };
+        mockedClient4.getPluginV2Approvals.mockResolvedValue([scopeOnly]);
+        mockedClient4.approvePluginV2Permissions.mockResolvedValue(scopeOnly);
+
+        renderWithContext(<PluginApprovals/>);
+
+        await userEvent.click(await screen.findByRole('button', {name: 'Approve'}));
+        const confirmBtn = await screen.findByRole('button', {name: 'Approve permissions'});
+        expect(confirmBtn).toBeDisabled();
+
+        await userEvent.click(screen.getByRole('checkbox'));
+        await userEvent.click(confirmBtn);
+
+        await waitFor(() => {
+            expect(mockedClient4.approvePluginV2Permissions).toHaveBeenCalledWith(
+                scopeOnly.plugin_id,
+                expect.objectContaining({privileged_acknowledged: true}),
+            );
         });
     });
 

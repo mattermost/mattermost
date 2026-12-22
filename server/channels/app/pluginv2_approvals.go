@@ -8,7 +8,6 @@ import (
 	"encoding/hex"
 	"net/http"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -18,7 +17,7 @@ import (
 
 // ListPluginV2Approvals returns consent approval status for all installed or registered
 // Plugin v2 plugins as well as any persisted approval records.
-func (a *App) ListPluginV2Approvals(ctx context.Context) ([]*model.PluginV2ApprovalStatus, *model.AppError) {
+func (a *App) ListPluginV2Approvals(ctx context.Context) ([]*model.PluginV2ApprovalStatus, error) {
 	if err := a.Srv().ensurePluginV2Services(); err != nil {
 		return nil, model.NewAppError("ListPluginV2Approvals", "app.plugin.approvals.unavailable.app_error", nil, err.Error(), http.StatusInternalServerError)
 	}
@@ -81,21 +80,24 @@ func (a *App) ListPluginV2Approvals(ctx context.Context) ([]*model.PluginV2Appro
 		out = append(out, buildOrphanedApprovalStatus(rec, now))
 	}
 
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].PluginID != out[j].PluginID {
-			return out[i].PluginID < out[j].PluginID
+	slices.SortFunc(out, func(a, b *model.PluginV2ApprovalStatus) int {
+		if byID := strings.Compare(a.PluginID, b.PluginID); byID != 0 {
+			return byID
 		}
-		if out[i].Installed != out[j].Installed {
-			return out[i].Installed
+		if a.Installed != b.Installed {
+			if a.Installed {
+				return -1
+			}
+			return 1
 		}
-		return out[i].PermissionsSHA256 < out[j].PermissionsSHA256
+		return strings.Compare(a.PermissionsSHA256, b.PermissionsSHA256)
 	})
 
 	return out, nil
 }
 
 // ApprovePluginV2PermissionsFromAPI validates and persists an admin consent approval request.
-func (a *App) ApprovePluginV2PermissionsFromAPI(ctx context.Context, pluginID, approvedBy string, req *model.PluginV2ApproveRequest) (*model.PluginV2ApprovalStatus, *model.AppError) {
+func (a *App) ApprovePluginV2PermissionsFromAPI(ctx context.Context, pluginID, approvedBy string, req *model.PluginV2ApproveRequest) (*model.PluginV2ApprovalStatus, error) {
 	if pluginID == "" {
 		return nil, model.NewAppError("ApprovePluginV2PermissionsFromAPI", "api.plugin.approval.missing_plugin_id.app_error", nil, "", http.StatusBadRequest)
 	}
@@ -141,44 +143,32 @@ func (a *App) ApprovePluginV2PermissionsFromAPI(ctx context.Context, pluginID, a
 
 	sha := strings.TrimSpace(req.PermissionsSHA256)
 	var (
-		tier       contract.RiskTier
-		isolation  contract.IsolationLevel
-		privileged bool
+		tier      contract.RiskTier
+		isolation contract.IsolationLevel
 	)
 
 	if hasManifest && (sha == "" || sha == mp.PermissionsSHA256()) {
 		sha = mp.PermissionsSHA256()
 		tier = contract.ClassifyRiskTier(mp)
 		isolation = mp.IsolationLevel
-		privileged = contract.IsPrivilegedManifest(mp)
 	} else {
 		if !isValidSHA256Hex(sha) {
 			return nil, model.NewAppError("ApprovePluginV2PermissionsFromAPI", "api.plugin.approval.invalid_sha.app_error", nil, "permissions_sha256 must be a valid 64-character hex SHA-256 digest", http.StatusBadRequest)
 		}
-		var err *model.AppError
-		tier, err = parseRiskTier(req.Tier)
+		// The version isn't installed, so its tier comes from the record made when it was uploaded.
+		recs, err := eval.ListApprovals(ctx, pluginID)
 		if err != nil {
-			return nil, err
+			return nil, model.NewAppError("ApprovePluginV2PermissionsFromAPI", "app.plugin.approvals.list.app_error", nil, err.Error(), http.StatusInternalServerError)
 		}
-		isolation, err = parseIsolationLevel(req.IsolationLevel)
-		if err != nil {
-			return nil, err
+		idx := slices.IndexFunc(recs, func(r contract.ApprovalRecord) bool { return r.PermissionsSHA256 == sha })
+		if idx < 0 {
+			return nil, model.NewAppError("ApprovePluginV2PermissionsFromAPI", "api.plugin.approval.unknown_sha.app_error", nil, "plugin_id="+pluginID, http.StatusNotFound)
 		}
-		privileged = tier == contract.TierCritical && isolation == contract.IsolationShared
+		tier, isolation = recs[idx].Tier, recs[idx].IsolationLevel
 	}
 
-	if privileged {
-		if a.Config() != nil && !model.SafeDereference(a.Config().PluginSettings.AllowPrivilegedPlugins) {
-			return nil, model.NewAppError("ApprovePluginV2PermissionsFromAPI", "api.plugin.approval.privileged_disabled.app_error", map[string]any{
-				"Id": pluginID,
-			}, "privileged plugins are disabled by PluginSettings.AllowPrivilegedPlugins", http.StatusForbidden)
-		}
-		if !req.PrivilegedAcknowledged {
-			return nil, model.NewAppError("ApprovePluginV2PermissionsFromAPI", "api.plugin.approval.privileged_ack_required.app_error", map[string]any{
-				"Id":                pluginID,
-				"PrivilegedWarning": contract.PrivilegedConsentWarning,
-			}, contract.PrivilegedConsentWarning, http.StatusBadRequest)
-		}
+	if err := a.checkPrivilegedPluginPolicy("ApprovePluginV2PermissionsFromAPI", pluginID, tier, req.PrivilegedAcknowledged, http.StatusBadRequest); err != nil {
+		return nil, err
 	}
 
 	now := time.Now().UTC()
@@ -235,12 +225,12 @@ func buildPluginV2ApprovalStatus(
 ) *model.PluginV2ApprovalStatus {
 	tier := contract.ClassifyRiskTier(mp)
 	sha := mp.PermissionsSHA256()
-	privileged := contract.IsPrivilegedManifest(mp)
+	privileged := isPrivilegedTier(tier)
 	dec := eval.Evaluate(contract.SurfaceSystemConsole, mp)
 
-	scopes := make([]string, len(mp.Scopes))
-	copy(scopes, mp.Scopes)
-	sort.Strings(scopes)
+	// Every plugin has kv:own, so it is not shown as a request.
+	scopes := slices.DeleteFunc(append([]string{}, mp.Scopes...), func(sc string) bool { return sc == contract.ScopeKVOwn })
+	slices.Sort(scopes)
 
 	st := &model.PluginV2ApprovalStatus{
 		PluginID:           mp.PluginID,
@@ -250,7 +240,7 @@ func buildPluginV2ApprovalStatus(
 		Active:             active,
 		RiskTier:           string(tier),
 		PermissionsSHA256:  sha,
-		DatabaseTier:       mp.DatabaseTier,
+		DatabaseAccess:     mp.DatabaseAccess,
 		IsolationLevel:     string(mp.IsolationLevel),
 		Scopes:             scopes,
 		Privileged:         privileged,
@@ -284,6 +274,8 @@ func buildPluginV2ApprovalStatus(
 		switch {
 		case matched.Revoked:
 			st.ApprovalState = model.PluginV2ApprovalStateRevoked
+		case matched.State == contract.ApprovalStatePending:
+			st.ApprovalState = model.PluginV2ApprovalStatePending
 		case !matched.IsValidAt(now):
 			st.ApprovalState = model.PluginV2ApprovalStateExpired
 		case privileged && !matched.PrivilegedAcknowledged:
@@ -291,7 +283,7 @@ func buildPluginV2ApprovalStatus(
 		default:
 			st.ApprovalState = model.PluginV2ApprovalStateApproved
 		}
-	} else if dec.Allowed && dec.Reason == "standard_tier_auto_allowed" {
+	} else if dec.Allowed && dec.Reason == "standard_tier_auto_approved" {
 		st.ApprovalState = model.PluginV2ApprovalStateAutoAllowed
 	}
 
@@ -299,9 +291,9 @@ func buildPluginV2ApprovalStatus(
 }
 
 func buildOrphanedApprovalStatus(rec contract.ApprovalRecord, now time.Time) *model.PluginV2ApprovalStatus {
-	privileged := rec.Tier == contract.TierCritical && rec.IsolationLevel == contract.IsolationShared
+	privileged := isPrivilegedTier(rec.Tier)
 	warning := ""
-	if privileged {
+	if privileged && rec.IsolationLevel == contract.IsolationShared {
 		warning = contract.PrivilegedConsentWarning
 	}
 
@@ -310,6 +302,9 @@ func buildOrphanedApprovalStatus(rec contract.ApprovalRecord, now time.Time) *mo
 	switch {
 	case rec.Revoked:
 		state = model.PluginV2ApprovalStateRevoked
+		allowed = false
+	case rec.State == contract.ApprovalStatePending:
+		state = model.PluginV2ApprovalStatePending
 		allowed = false
 	case !rec.IsValidAt(now):
 		state = model.PluginV2ApprovalStateExpired
@@ -346,36 +341,32 @@ func buildOrphanedApprovalStatus(rec contract.ApprovalRecord, now time.Time) *mo
 	return st
 }
 
+// isPrivilegedTier counts a tier it does not know as Privileged.
+func isPrivilegedTier(tier contract.RiskTier) bool {
+	return tier != contract.TierStandard && tier != contract.TierElevated
+}
+
+// checkPrivilegedPluginPolicy refuses to approve a Privileged plugin while AllowPrivilegedPlugins is
+// off or without the admin's acknowledgement.
+func (a *App) checkPrivilegedPluginPolicy(where, pluginID string, tier contract.RiskTier, acknowledged bool, notAcknowledgedStatus int) error {
+	if !isPrivilegedTier(tier) {
+		return nil
+	}
+	if !model.SafeDereference(a.Config().PluginSettings.AllowPrivilegedPlugins) {
+		return model.NewAppError(where, "api.plugin.approval.privileged_disabled.app_error",
+			map[string]any{"Id": pluginID}, "", http.StatusForbidden)
+	}
+	if !acknowledged {
+		return model.NewAppError(where, "api.plugin.approval.privileged_ack_required.app_error",
+			map[string]any{"Id": pluginID}, "", notAcknowledgedStatus)
+	}
+	return nil
+}
+
 func isValidSHA256Hex(s string) bool {
 	if len(s) != 64 {
 		return false
 	}
 	_, err := hex.DecodeString(s)
 	return err == nil
-}
-
-func parseRiskTier(raw string) (contract.RiskTier, *model.AppError) {
-	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "", string(contract.TierElevated):
-		return contract.TierElevated, nil
-	case string(contract.TierStandard):
-		return contract.TierStandard, nil
-	case string(contract.TierCritical):
-		return contract.TierCritical, nil
-	default:
-		return "", model.NewAppError("parseRiskTier", "api.plugin.approval.invalid_tier.app_error", nil, "invalid risk tier", http.StatusBadRequest)
-	}
-}
-
-func parseIsolationLevel(raw string) (contract.IsolationLevel, *model.AppError) {
-	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "", string(contract.IsolationNone):
-		return contract.IsolationNone, nil
-	case string(contract.IsolationIsolated):
-		return contract.IsolationIsolated, nil
-	case string(contract.IsolationShared):
-		return contract.IsolationShared, nil
-	default:
-		return "", model.NewAppError("parseIsolationLevel", "api.plugin.approval.invalid_isolation.app_error", nil, "invalid isolation level", http.StatusBadRequest)
-	}
 }

@@ -479,8 +479,8 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 		return model.NewAppError("EnablePlugin", "app.plugin.addon_not_licensed.app_error", map[string]any{"AddOn": addOn}, "", http.StatusForbidden)
 	}
 
-	if appErr := ch.checkPluginV2Consent(manifest, "EnablePlugin"); appErr != nil {
-		return appErr
+	if err := ch.checkPluginV2Consent(manifest, "EnablePlugin"); err != nil {
+		return model.AsAppError(err)
 	}
 
 	ch.cfgSvc.UpdateConfig(func(cfg *model.Config) {

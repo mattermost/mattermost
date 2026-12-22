@@ -17,7 +17,7 @@ import (
 // ApprovePluginV2FromOperatorCR records a "gitops" approval when an Operator
 // CustomResource's spec.permissionsSha256 matches the manifest hash. Core never
 // trusts the CR's hash: it computes the hash from the installed manifest itself.
-func (a *App) ApprovePluginV2FromOperatorCR(_ context.Context, manifest *model.Manifest, crPermissionsSHA256 string, privilegedApproved bool) *model.AppError {
+func (a *App) ApprovePluginV2FromOperatorCR(_ context.Context, manifest *model.Manifest, crPermissionsSHA256 string, privilegedApproved bool) error {
 	if manifest == nil || strings.TrimSpace(manifest.Id) == "" {
 		return model.NewAppError("ApprovePluginV2FromOperatorCR", "api.plugin.approval.missing_plugin_id.app_error", nil, "", http.StatusBadRequest)
 	}
@@ -34,26 +34,16 @@ func (a *App) ApprovePluginV2FromOperatorCR(_ context.Context, manifest *model.M
 		)
 	}
 
-	privileged := contract.IsPrivilegedManifest(mp)
-	if privileged {
-		if a.Config() != nil && !model.SafeDereference(a.Config().PluginSettings.AllowPrivilegedPlugins) {
-			return model.NewAppError("ApprovePluginV2FromOperatorCR", "api.plugin.approval.privileged_disabled.app_error", map[string]any{
-				"Id": manifest.Id,
-			}, "privileged plugins are disabled by PluginSettings.AllowPrivilegedPlugins", http.StatusForbidden)
-		}
-		if !privilegedApproved {
-			return model.NewAppError("ApprovePluginV2FromOperatorCR", "api.plugin.approval.privileged_ack_required.app_error", map[string]any{
-				"Id":                manifest.Id,
-				"PrivilegedWarning": contract.PrivilegedConsentWarning,
-			}, "privileged plugin CR must set spec.privilegedApproved=true", http.StatusForbidden)
-		}
+	tier := contract.ClassifyRiskTier(mp)
+	if err := a.checkPrivilegedPluginPolicy("ApprovePluginV2FromOperatorCR", manifest.Id, tier, privilegedApproved, http.StatusForbidden); err != nil {
+		return err
 	}
 
 	rec := contract.ApprovalRecord{
 		PluginID:               manifest.Id,
 		PermissionsSHA256:      computedSHA,
 		State:                  contract.ApprovalStateApproved,
-		Tier:                   contract.ClassifyRiskTier(mp),
+		Tier:                   tier,
 		IsolationLevel:         mp.IsolationLevel,
 		ApprovedBy:             "gitops-operator",
 		ApprovedAt:             time.Now().UTC(),

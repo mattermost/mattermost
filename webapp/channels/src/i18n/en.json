@@ -13327,20 +13327,16 @@
     "defaultMessage": "Revoke",
     "description": ""
   },
-  "admin.plugin_approvals.critical_summary.description": {
-    "defaultMessage": "{count, plural, one {# plugin requests} other {# plugins request}} Critical or privileged database permissions. Review each plugin carefully before approving.",
+  "admin.plugin_approvals.all_tables_warning": {
+    "defaultMessage": "This plugin can read and write all Mattermost database tables. Explicit administrator acknowledgement is required before approval.",
     "description": ""
   },
-  "admin.plugin_approvals.critical_summary.title": {
-    "defaultMessage": "Critical or privileged plugins awaiting approval",
+  "admin.plugin_approvals.database_access.all_tables": {
+    "defaultMessage": "Database access: All tables",
     "description": ""
   },
-  "admin.plugin_approvals.critical_warning.description": {
-    "defaultMessage": "This plugin requests high-privilege scopes or shared database access. Verify its permissions hash before approving.",
-    "description": ""
-  },
-  "admin.plugin_approvals.critical_warning.title": {
-    "defaultMessage": "Critical risk tier",
+  "admin.plugin_approvals.database_access.own_tables": {
+    "defaultMessage": "Database access: Own tables",
     "description": ""
   },
   "admin.plugin_approvals.details.approved_by": {
@@ -13379,16 +13375,12 @@
     "defaultMessage": "Unable to load plugin approvals",
     "description": ""
   },
-  "admin.plugin_approvals.meta.database_tier": {
-    "defaultMessage": "DB tier: {tier}",
-    "description": ""
-  },
-  "admin.plugin_approvals.modal.acknowledge_critical": {
-    "defaultMessage": "I have reviewed the Critical risk tier permissions and approve this plugin",
+  "admin.plugin_approvals.modal.acknowledge_all_tables": {
+    "defaultMessage": "I understand this plugin can read and write all Mattermost database tables and I approve this permissions hash",
     "description": ""
   },
   "admin.plugin_approvals.modal.acknowledge_privileged": {
-    "defaultMessage": "I understand this plugin can read and write Core database tables and I approve this permissions hash",
+    "defaultMessage": "I have reviewed the Privileged permissions and approve this plugin",
     "description": ""
   },
   "admin.plugin_approvals.modal.approve_confirm": {
@@ -13439,12 +13431,20 @@
     "defaultMessage": "Plugins are disabled",
     "description": ""
   },
-  "admin.plugin_approvals.privileged_warning.fallback": {
-    "defaultMessage": "This plugin can read and write Core database tables. Explicit administrator acknowledgement is required before approval.",
+  "admin.plugin_approvals.privileged_summary.description": {
+    "defaultMessage": "{count, plural, one {# plugin requests} other {# plugins request}} Privileged permissions. Review each plugin carefully before approving.",
+    "description": ""
+  },
+  "admin.plugin_approvals.privileged_summary.title": {
+    "defaultMessage": "Privileged plugins awaiting approval",
+    "description": ""
+  },
+  "admin.plugin_approvals.privileged_warning.description": {
+    "defaultMessage": "This plugin requests permissions that bypass Mattermost access checks. Verify its permissions hash before approving.",
     "description": ""
   },
   "admin.plugin_approvals.privileged_warning.title": {
-    "defaultMessage": "Privileged database access",
+    "defaultMessage": "Privileged permissions",
     "description": ""
   },
   "admin.plugin_approvals.refresh": {
@@ -13471,12 +13471,12 @@
     "defaultMessage": "Revoked",
     "description": ""
   },
-  "admin.plugin_approvals.tier.critical": {
-    "defaultMessage": "Critical",
-    "description": ""
-  },
   "admin.plugin_approvals.tier.elevated": {
     "defaultMessage": "Elevated",
+    "description": ""
+  },
+  "admin.plugin_approvals.tier.privileged": {
+    "defaultMessage": "Privileged",
     "description": ""
   },
   "admin.plugin_approvals.tier.standard": {

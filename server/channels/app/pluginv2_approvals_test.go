@@ -24,7 +24,6 @@ func TestConsentMatrix_108Cases(t *testing.T) {
 			mp: contract.ManifestPermissions{
 				PluginID:       "com.matrix.std",
 				Scopes:         []string{"config:site"},
-				DatabaseTier:   contract.DatabaseTierNone,
 				IsolationLevel: contract.IsolationNone,
 			},
 		},
@@ -33,16 +32,15 @@ func TestConsentMatrix_108Cases(t *testing.T) {
 			mp: contract.ManifestPermissions{
 				PluginID:       "com.matrix.elev",
 				Scopes:         []string{"posts:read", "posts:write"},
-				DatabaseTier:   contract.DatabaseTierNone,
 				IsolationLevel: contract.IsolationNone,
 			},
 		},
 		{
-			name: "critical",
+			name: "privileged",
 			mp: contract.ManifestPermissions{
-				PluginID:       "com.matrix.crit",
+				PluginID:       "com.matrix.priv",
 				Scopes:         []string{"db:privileged"},
-				DatabaseTier:   contract.DatabaseTierPrivileged,
+				DatabaseAccess: contract.DatabaseAccessAllTables,
 				IsolationLevel: contract.IsolationShared,
 			},
 		},
@@ -79,7 +77,7 @@ func TestConsentMatrix_108Cases(t *testing.T) {
 							IsolationLevel:         tc.mp.IsolationLevel,
 							ApprovedBy:             "admin-1",
 							ApprovedAt:             now,
-							PrivilegedAcknowledged: tc.name == "critical",
+							PrivilegedAcknowledged: tc.name == "privileged",
 						}))
 					case "approved_wrong_hash":
 						require.NoError(t, ev.RecordApproval(contract.ApprovalRecord{
@@ -90,7 +88,7 @@ func TestConsentMatrix_108Cases(t *testing.T) {
 							IsolationLevel:         tc.mp.IsolationLevel,
 							ApprovedBy:             "admin-1",
 							ApprovedAt:             now,
-							PrivilegedAcknowledged: tc.name == "critical",
+							PrivilegedAcknowledged: tc.name == "privileged",
 						}))
 					case "revoked":
 						require.NoError(t, ev.RecordApproval(contract.ApprovalRecord{
@@ -101,7 +99,7 @@ func TestConsentMatrix_108Cases(t *testing.T) {
 							IsolationLevel:         tc.mp.IsolationLevel,
 							ApprovedBy:             "admin-1",
 							ApprovedAt:             now,
-							PrivilegedAcknowledged: tc.name == "critical",
+							PrivilegedAcknowledged: tc.name == "privileged",
 						}))
 						ev.RevokeApproval(tc.mp.PluginID, sha)
 					case "expired":
@@ -114,7 +112,7 @@ func TestConsentMatrix_108Cases(t *testing.T) {
 							ApprovedBy:             "admin-1",
 							ApprovedAt:             now.Add(-2 * time.Hour),
 							ExpiresAt:              now.Add(-1 * time.Hour),
-							PrivilegedAcknowledged: tc.name == "critical",
+							PrivilegedAcknowledged: tc.name == "privileged",
 						}))
 					}
 
@@ -164,12 +162,12 @@ func TestApprovePluginV2FromOperatorCR_D7HashCheckAndPrivilegedPolicy(t *testing
 	computedSHA := ManifestPermissionsFromModel(elevatedManifest).PermissionsSHA256()
 
 	// Mismatched CR hash is rejected.
-	appErr := th.App.ApprovePluginV2FromOperatorCR(context.Background(), elevatedManifest, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", false)
+	appErr := model.AsAppError(th.App.ApprovePluginV2FromOperatorCR(context.Background(), elevatedManifest, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", false))
 	require.NotNil(t, appErr)
 	require.Equal(t, 403, appErr.StatusCode)
 
 	// Matching CR hash is accepted and stored as gitops approval.
-	appErr = th.App.ApprovePluginV2FromOperatorCR(context.Background(), elevatedManifest, computedSHA, false)
+	appErr = model.AsAppError(th.App.ApprovePluginV2FromOperatorCR(context.Background(), elevatedManifest, computedSHA, false))
 	require.Nil(t, appErr)
 	recs, err := th.Server.PluginV2ConsentEvaluator().ListApprovals(context.Background(), elevatedManifest.Id)
 	require.NoError(t, err)
@@ -185,17 +183,48 @@ func TestApprovePluginV2FromOperatorCR_D7HashCheckAndPrivilegedPolicy(t *testing
 	require.Equal(t, elevatedManifest.Id, revokedID)
 
 	// Privileged CR rejected while AllowPrivilegedPlugins is false.
-	privManifest := &model.Manifest{
-		Id:      "com.example.privcr",
-		Name:    "Privileged CR",
-		Version: "1.0.0",
-		Permissions: &model.ManifestPermissions{
-			APIScopes:    []string{"db:privileged"},
-			DatabaseTier: "privileged",
-		},
+	for name, perms := range map[string]*model.ManifestPermissions{
+		"all tables": {DatabaseAccess: contract.DatabaseAccessAllTables},
+		"scope only": {APIScopes: []string{"files:read_all_bypass_membership"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := &model.Manifest{Id: "com.example.privcr", Version: "1.0.0", Permissions: perms}
+			sha := ManifestPermissionsFromModel(m).PermissionsSHA256()
+			appErr := model.AsAppError(th.App.ApprovePluginV2FromOperatorCR(context.Background(), m, sha, true))
+			require.NotNil(t, appErr)
+			require.Equal(t, "api.plugin.approval.privileged_disabled.app_error", appErr.Id)
+		})
 	}
-	privSHA := ManifestPermissionsFromModel(privManifest).PermissionsSHA256()
-	appErr = th.App.ApprovePluginV2FromOperatorCR(context.Background(), privManifest, privSHA, true)
-	require.NotNil(t, appErr)
-	require.Equal(t, 403, appErr.StatusCode)
+}
+
+func TestApprovalStatusOfAnUnacknowledgedPrivilegedPlugin(t *testing.T) {
+	now := time.Now().UTC()
+	for name, mp := range map[string]contract.ManifestPermissions{
+		"scope":       {PluginID: "p1", Scopes: []string{"files:read_all_bypass_membership"}},
+		"legacy_full": {PluginID: "p1", LegacyFull: true},
+		"all_tables":  {PluginID: "p1", DatabaseAccess: contract.DatabaseAccessAllTables, IsolationLevel: contract.IsolationShared},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ev := contract.NewConsentEvaluator()
+			rec := contract.ApprovalRecord{
+				PluginID: "p1", PermissionsSHA256: mp.PermissionsSHA256(), State: contract.ApprovalStateApproved,
+				Tier: contract.TierPrivileged, IsolationLevel: mp.IsolationLevel, ApprovedBy: "admin", ApprovedAt: now,
+			}
+			for acknowledged, want := range map[bool]string{
+				false: model.PluginV2ApprovalStatePending,
+				true:  model.PluginV2ApprovalStateApproved,
+			} {
+				rec.PrivilegedAcknowledged = acknowledged
+				require.NoError(t, ev.RecordApproval(rec))
+				for _, st := range []*model.PluginV2ApprovalStatus{
+					buildPluginV2ApprovalStatus(ev, mp, "p1", "1.0.0", true, false, []contract.ApprovalRecord{rec}, now),
+					buildOrphanedApprovalStatus(rec, now),
+				} {
+					require.Equal(t, want, st.ApprovalState)
+					require.Equal(t, acknowledged, st.Allowed)
+					require.True(t, st.Privileged)
+				}
+			}
+		})
+	}
 }

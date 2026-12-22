@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {FormattedMessage, defineMessages, useIntl, type IntlShape} from 'react-intl';
+import {FormattedMessage, defineMessages} from 'react-intl';
 
 import {
     AlertOutlineIcon,
@@ -19,7 +19,7 @@ import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {Tag, type TagType} from '@mattermost/compass-ui/components/tag';
 import {GenericModal} from '@mattermost/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
-import type {PluginV2ApprovalState, PluginV2ApprovalStatus, PluginV2RiskTier} from '@mattermost/types/plugins';
+import type {PluginV2ApprovalState, PluginV2ApprovalStatus, PluginV2DatabaseAccess, PluginV2RiskTier} from '@mattermost/types/plugins';
 
 import {Client4} from 'mattermost-redux/client';
 
@@ -81,13 +81,13 @@ const messages = defineMessages({
         id: 'admin.plugin_approvals.plugins_disabled.description',
         defaultMessage: 'Enable plugins in Plugin Management to review and manage Plugin v2 approvals.',
     },
-    criticalSummaryTitle: {
-        id: 'admin.plugin_approvals.critical_summary.title',
-        defaultMessage: 'Critical or privileged plugins awaiting approval',
+    privilegedSummaryTitle: {
+        id: 'admin.plugin_approvals.privileged_summary.title',
+        defaultMessage: 'Privileged plugins awaiting approval',
     },
-    criticalSummaryDescription: {
-        id: 'admin.plugin_approvals.critical_summary.description',
-        defaultMessage: '{count, plural, one {# plugin requests} other {# plugins request}} Critical or privileged database permissions. Review each plugin carefully before approving.',
+    privilegedSummaryDescription: {
+        id: 'admin.plugin_approvals.privileged_summary.description',
+        defaultMessage: '{count, plural, one {# plugin requests} other {# plugins request}} Privileged permissions. Review each plugin carefully before approving.',
     },
     emptyTitle: {
         id: 'admin.plugin_approvals.empty.title',
@@ -105,9 +105,9 @@ const messages = defineMessages({
         id: 'admin.plugin_approvals.tier.elevated',
         defaultMessage: 'Elevated',
     },
-    tierCritical: {
-        id: 'admin.plugin_approvals.tier.critical',
-        defaultMessage: 'Critical',
+    tierPrivileged: {
+        id: 'admin.plugin_approvals.tier.privileged',
+        defaultMessage: 'Privileged',
     },
     stateApproved: {
         id: 'admin.plugin_approvals.state.approved',
@@ -129,21 +129,25 @@ const messages = defineMessages({
         id: 'admin.plugin_approvals.state.expired',
         defaultMessage: 'Expired',
     },
+    allTablesWarning: {
+        id: 'admin.plugin_approvals.all_tables_warning',
+        defaultMessage: 'This plugin can read and write all Mattermost database tables. Explicit administrator acknowledgement is required before approval.',
+    },
     privilegedWarningTitle: {
         id: 'admin.plugin_approvals.privileged_warning.title',
-        defaultMessage: 'Privileged database access',
+        defaultMessage: 'Privileged permissions',
     },
-    privilegedWarningFallback: {
-        id: 'admin.plugin_approvals.privileged_warning.fallback',
-        defaultMessage: 'This plugin can read and write Core database tables. Explicit administrator acknowledgement is required before approval.',
+    privilegedWarningDescription: {
+        id: 'admin.plugin_approvals.privileged_warning.description',
+        defaultMessage: 'This plugin requests permissions that bypass Mattermost access checks. Verify its permissions hash before approving.',
     },
-    criticalWarningTitle: {
-        id: 'admin.plugin_approvals.critical_warning.title',
-        defaultMessage: 'Critical risk tier',
+    databaseAccessAllTables: {
+        id: 'admin.plugin_approvals.database_access.all_tables',
+        defaultMessage: 'Database access: All tables',
     },
-    criticalWarningDescription: {
-        id: 'admin.plugin_approvals.critical_warning.description',
-        defaultMessage: 'This plugin requests high-privilege scopes or shared database access. Verify its permissions hash before approving.',
+    databaseAccessOwnTables: {
+        id: 'admin.plugin_approvals.database_access.own_tables',
+        defaultMessage: 'Database access: Own tables',
     },
     approveAction: {
         id: 'admin.plugin_approvals.action.approve',
@@ -177,13 +181,13 @@ const messages = defineMessages({
         id: 'admin.plugin_approvals.modal.cancel',
         defaultMessage: 'Cancel',
     },
+    acknowledgeAllTables: {
+        id: 'admin.plugin_approvals.modal.acknowledge_all_tables',
+        defaultMessage: 'I understand this plugin can read and write all Mattermost database tables and I approve this permissions hash',
+    },
     acknowledgePrivileged: {
         id: 'admin.plugin_approvals.modal.acknowledge_privileged',
-        defaultMessage: 'I understand this plugin can read and write Core database tables and I approve this permissions hash',
-    },
-    acknowledgeCritical: {
-        id: 'admin.plugin_approvals.modal.acknowledge_critical',
-        defaultMessage: 'I have reviewed the Critical risk tier permissions and approve this plugin',
+        defaultMessage: 'I have reviewed the Privileged permissions and approve this plugin',
     },
 });
 
@@ -195,7 +199,7 @@ export const searchableStrings: SearchableStrings = [
 
 function getTierTagType(tier: PluginV2RiskTier): TagType {
     switch (tier) {
-    case 'critical':
+    case 'privileged':
         return 'danger';
     case 'elevated':
         return 'warning';
@@ -205,7 +209,7 @@ function getTierTagType(tier: PluginV2RiskTier): TagType {
 }
 
 function getTierIcon(tier: PluginV2RiskTier) {
-    if (tier === 'critical') {
+    if (tier === 'privileged') {
         return <Icon glyph={<ShieldAlertOutlineIcon/>}/>;
     }
     if (tier === 'elevated') {
@@ -216,8 +220,8 @@ function getTierIcon(tier: PluginV2RiskTier) {
 
 function getTierLabel(tier: PluginV2RiskTier) {
     switch (tier) {
-    case 'critical':
-        return <FormattedMessage {...messages.tierCritical}/>;
+    case 'privileged':
+        return <FormattedMessage {...messages.tierPrivileged}/>;
     case 'elevated':
         return <FormattedMessage {...messages.tierElevated}/>;
     default:
@@ -254,22 +258,33 @@ function getStateLabel(state: PluginV2ApprovalState) {
     }
 }
 
-function getRiskNotice(plugin: PluginV2ApprovalStatus, intl: IntlShape) {
-    if (plugin.privileged) {
+function getDatabaseAccessLabel(access?: PluginV2DatabaseAccess) {
+    switch (access) {
+    case 'all_tables':
+        return <FormattedMessage {...messages.databaseAccessAllTables}/>;
+    case 'own_tables':
+        return <FormattedMessage {...messages.databaseAccessOwnTables}/>;
+    default:
+        return undefined;
+    }
+}
+
+function getRiskNotice(plugin: PluginV2ApprovalStatus) {
+    if (plugin.database_access === 'all_tables') {
         return (
             <SectionNotice
                 type='danger'
-                title={<FormattedMessage {...messages.privilegedWarningTitle}/>}
-                description={plugin.privileged_warning || intl.formatMessage(messages.privilegedWarningFallback)}
+                title={<FormattedMessage {...messages.databaseAccessAllTables}/>}
+                description={<FormattedMessage {...messages.allTablesWarning}/>}
             />
         );
     }
-    if (plugin.risk_tier === 'critical') {
+    if (plugin.risk_tier === 'privileged') {
         return (
             <SectionNotice
                 type='warning'
-                title={<FormattedMessage {...messages.criticalWarningTitle}/>}
-                description={<FormattedMessage {...messages.criticalWarningDescription}/>}
+                title={<FormattedMessage {...messages.privilegedWarningTitle}/>}
+                description={<FormattedMessage {...messages.privilegedWarningDescription}/>}
             />
         );
     }
@@ -284,7 +299,6 @@ function truncateSha(sha: string): string {
 }
 
 export default function PluginApprovals({isDisabled = false}: Props) {
-    const intl = useIntl();
     const [approvals, setApprovals] = useState<PluginV2ApprovalStatus[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadFailed, setLoadFailed] = useState(false);
@@ -329,9 +343,9 @@ export default function PluginApprovals({isDisabled = false}: Props) {
         fetchApprovals();
     }, [fetchApprovals]);
 
-    const pendingHighRiskCount = useMemo(() => {
+    const pendingPrivilegedCount = useMemo(() => {
         return approvals.filter((item) => (
-            (item.risk_tier === 'critical' || item.privileged) &&
+            item.risk_tier === 'privileged' &&
             item.approval_state !== 'approved' &&
             item.approval_state !== 'auto_allowed'
         )).length;
@@ -373,9 +387,7 @@ export default function PluginApprovals({isDisabled = false}: Props) {
             if (modalAction.kind === 'approve') {
                 await Client4.approvePluginV2Permissions(plugin.plugin_id, {
                     permissions_sha256: plugin.permissions_sha256,
-                    tier: plugin.risk_tier,
-                    isolation_level: plugin.isolation_level,
-                    privileged_acknowledged: plugin.privileged ? acknowledged : false,
+                    privileged_acknowledged: plugin.risk_tier === 'privileged' && acknowledged,
                 });
             } else {
                 await Client4.revokePluginV2Permissions(plugin.plugin_id, plugin.permissions_sha256);
@@ -435,15 +447,15 @@ export default function PluginApprovals({isDisabled = false}: Props) {
 
         return (
             <div className='PluginApprovals__list'>
-                {pendingHighRiskCount > 0 && (
+                {pendingPrivilegedCount > 0 && (
                     <div className='PluginApprovals__notice'>
                         <SectionNotice
                             type='warning'
-                            title={<FormattedMessage {...messages.criticalSummaryTitle}/>}
+                            title={<FormattedMessage {...messages.privilegedSummaryTitle}/>}
                             description={
                                 <FormattedMessage
-                                    {...messages.criticalSummaryDescription}
-                                    values={{count: pendingHighRiskCount}}
+                                    {...messages.privilegedSummaryDescription}
+                                    values={{count: pendingPrivilegedCount}}
                                 />
                             }
                         />
@@ -457,7 +469,8 @@ export default function PluginApprovals({isDisabled = false}: Props) {
                     const canApprove = item.approval_state !== 'approved' && item.approval_state !== 'auto_allowed';
                     const canRevoke = item.approval_state === 'approved';
                     const tierIcon = getTierIcon(item.risk_tier);
-                    const riskNotice = getRiskNotice(item, intl);
+                    const riskNotice = getRiskNotice(item);
+                    const databaseAccess = getDatabaseAccessLabel(item.database_access);
 
                     return (
                         <div
@@ -496,15 +509,7 @@ export default function PluginApprovals({isDisabled = false}: Props) {
                                                 {truncateSha(item.permissions_sha256)}
                                             </code>
                                         </WithTooltip>
-                                        {item.database_tier && item.database_tier !== 'none' && (
-                                            <span>
-                                                <FormattedMessage
-                                                    id='admin.plugin_approvals.meta.database_tier'
-                                                    defaultMessage='DB tier: {tier}'
-                                                    values={{tier: item.database_tier}}
-                                                />
-                                            </span>
-                                        )}
+                                        {databaseAccess && <span>{databaseAccess}</span>}
                                     </div>
                                 </div>
 
@@ -611,9 +616,7 @@ export default function PluginApprovals({isDisabled = false}: Props) {
         );
     };
 
-    const requiresExplicitAck = modalAction?.kind === 'approve' && (
-        modalAction.plugin.privileged || modalAction.plugin.risk_tier === 'critical'
-    );
+    const requiresExplicitAck = modalAction?.kind === 'approve' && modalAction.plugin.risk_tier === 'privileged';
 
     const confirmDisabled = submitting || (requiresExplicitAck && !acknowledged);
 
@@ -717,17 +720,17 @@ export default function PluginApprovals({isDisabled = false}: Props) {
                                 <code className='PluginApprovals__shaFull'>
                                     {modalAction.plugin.permissions_sha256}
                                 </code>
-                                {getRiskNotice(modalAction.plugin, intl)}
+                                {getRiskNotice(modalAction.plugin)}
                                 {requiresExplicitAck && (
                                     <Checkbox
                                         size='medium'
                                         checked={acknowledged}
                                         onChange={(e) => setAcknowledged(e.target.checked)}
                                     >
-                                        {modalAction.plugin.privileged ? (
-                                            <FormattedMessage {...messages.acknowledgePrivileged}/>
+                                        {modalAction.plugin.database_access === 'all_tables' ? (
+                                            <FormattedMessage {...messages.acknowledgeAllTables}/>
                                         ) : (
-                                            <FormattedMessage {...messages.acknowledgeCritical}/>
+                                            <FormattedMessage {...messages.acknowledgePrivileged}/>
                                         )}
                                     </Checkbox>
                                 )}

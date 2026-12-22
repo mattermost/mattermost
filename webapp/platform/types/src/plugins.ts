@@ -189,7 +189,9 @@ export type NewChannelFormResult =
     {status: 'deferred'} |
     {status: 'error'; message: string};
 
-export type PluginV2RiskTier = 'standard' | 'elevated' | 'critical';
+export type PluginV2RiskTier = 'standard' | 'elevated' | 'privileged';
+
+export type PluginV2DatabaseAccess = 'own_tables' | 'all_tables';
 
 export type PluginV2ApprovalState = 'approved' | 'pending' | 'revoked' | 'expired' | 'auto_allowed';
 
@@ -201,7 +203,7 @@ export type PluginV2ApprovalStatus = {
     active: boolean;
     risk_tier: PluginV2RiskTier;
     permissions_sha256: string;
-    database_tier?: string;
+    database_access?: PluginV2DatabaseAccess;
     isolation_level?: string;
     scopes: string[];
     privileged: boolean;
@@ -219,8 +221,6 @@ export type PluginV2ApprovalStatus = {
 
 export type PluginV2ApproveRequest = {
     permissions_sha256?: string;
-    tier?: PluginV2RiskTier;
-    isolation_level?: string;
     privileged_acknowledged: boolean;
     expires_at?: number;
 };
