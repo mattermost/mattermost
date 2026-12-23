@@ -5,6 +5,7 @@ package sdktest
 
 import (
 	"context"
+	"database/sql"
 	"log/slog"
 	"net"
 	"net/http"
@@ -22,7 +23,7 @@ type harnessConfig struct {
 	pluginID       string
 	pluginConfig   map[string]any
 	logger         *slog.Logger
-	stableDB       *sdk.StableDB
+	db             *sql.DB
 	fakeGateway    *FakeGateway
 	autoActivate   bool
 	enforceScopes  bool
@@ -44,8 +45,8 @@ func WithLogger(logger *slog.Logger) HarnessOption {
 	return func(c *harnessConfig) { c.logger = logger }
 }
 
-func WithStableDB(db *sdk.StableDB) HarnessOption {
-	return func(c *harnessConfig) { c.stableDB = db }
+func WithDB(db *sql.DB) HarnessOption {
+	return func(c *harnessConfig) { c.db = db }
 }
 
 func WithFakeGateway(gw *FakeGateway) HarnessOption {
@@ -128,7 +129,7 @@ func NewHarness(t testing.TB, plugin any, opts ...HarnessOption) *Harness {
 		PluginID: cfg.pluginID,
 		Mode:     sdk.ModeLocal,
 		Gateway:  gw.Client(),
-		DB:       cfg.stableDB,
+		DB:       cfg.db,
 		Logger:   cfg.logger,
 		Server:   srv,
 	}
