@@ -18,7 +18,6 @@ import (
 const (
 	ApprovalSourceAdmin     = "admin"
 	ApprovalSourceLocal     = "local"     // mmctl --local, which has no user
-	ApprovalSourceGitOps    = "gitops"    // the Kubernetes resource
 	ApprovalSourceAutomatic = "automatic" // Standard tier
 	ApprovalSourceCovered   = "covered"   // fewer permissions than the approved version
 	ApprovalSourceRegistry  = "registry"  // consent_approved in the plugin registry file
@@ -30,7 +29,6 @@ const (
 
 	SignOffConfirmed     = "confirmed"
 	SignOffTypedPluginID = "typed_plugin_id"
-	SignOffGitOps        = "gitops"
 )
 
 // ApprovalActor is the person behind a change. Both fields are empty when no user was involved.

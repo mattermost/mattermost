@@ -10,7 +10,7 @@ import {Tag, type TagType} from '@mattermost/compass-ui/components/tag';
 import type {PluginV2Permission, PluginV2RiskTier} from '@mattermost/types/plugins';
 
 import Collapsible from './collapsible';
-import {PRIVILEGED_TIER, getPermissionMessages} from './permission_messages';
+import {PRIVILEGED_TIER, getNoAnswerMessage, getPermissionMessages, isV1Plugin} from './permission_messages';
 
 const tierMessages = defineMessages({
     standard: {id: 'admin.plugin_approvals.tier.standard', defaultMessage: 'Standard'},
@@ -43,9 +43,10 @@ export function permissionName(permission: PluginV2Permission, intl: IntlShape) 
     return messages ? intl.formatMessage(messages.name) : permission.key;
 }
 
-function PermissionItem({permission, compact}: {permission: PluginV2Permission; compact?: boolean}) {
+function PermissionItem({permission, isV1, compact}: {permission: PluginV2Permission; isV1: boolean; compact?: boolean}) {
     const intl = useIntl();
     const messages = getPermissionMessages(permission);
+    const noAnswer = getNoAnswerMessage(permission);
     const needsStatement = permission.tier !== 'standard' && permission.change !== 'removed';
 
     return (
@@ -110,9 +111,15 @@ function PermissionItem({permission, compact}: {permission: PluginV2Permission; 
                             defaultMessage='This version of Mattermost doesn&apos;t have a description for this permission.'
                         />
                     )}
+                    {noAnswer && (
+                        <>
+                            {' '}
+                            <FormattedMessage {...noAnswer}/>
+                        </>
+                    )}
                 </p>
             )}
-            {Boolean(permission.added_values?.length) && (
+            {!noAnswer && Boolean(permission.added_values?.length) && (
                 <p>
                     <FormattedMessage
                         id='admin.plugin_approvals.values.added'
@@ -121,7 +128,7 @@ function PermissionItem({permission, compact}: {permission: PluginV2Permission; 
                     />
                 </p>
             )}
-            {Boolean(permission.removed_values?.length) && (
+            {!noAnswer && Boolean(permission.removed_values?.length) && (
                 <p>
                     <FormattedMessage
                         id='admin.plugin_approvals.values.removed'
@@ -141,7 +148,7 @@ function PermissionItem({permission, compact}: {permission: PluginV2Permission; 
             )}
             {needsStatement && !permission.justification && (
                 <p>
-                    {permission.key === 'legacy_full' ? (
+                    {isV1 ? (
                         <FormattedMessage
                             id='admin.plugin_approvals.statement.v1'
                             defaultMessage='This is a v1 plugin, so its author gives no statement.'
@@ -169,6 +176,7 @@ function PermissionItem({permission, compact}: {permission: PluginV2Permission; 
 
 export default function PermissionList({permissions}: {permissions: PluginV2Permission[]}) {
     const intl = useIntl();
+    const isV1 = isV1Plugin(permissions);
     const isNew = (p: PluginV2Permission) => p.change === 'added' || p.change === 'changed';
     const sorted = [...permissions].sort((a, b) => (
         (Number(isNew(b)) - Number(isNew(a))) ||
@@ -197,6 +205,7 @@ export default function PermissionList({permissions}: {permissions: PluginV2Perm
                 <PermissionItem
                     key={p.key}
                     permission={p}
+                    isV1={isV1}
                 />
             ))}
         </ul>
@@ -217,6 +226,7 @@ export default function PermissionList({permissions}: {permissions: PluginV2Perm
                                 <PermissionItem
                                     key={p.key}
                                     permission={p}
+                                    isV1={isV1}
                                 />
                             ))}
                         </ul>
@@ -257,6 +267,7 @@ export default function PermissionList({permissions}: {permissions: PluginV2Perm
                             <PermissionItem
                                 key={p.key}
                                 permission={p}
+                                isV1={isV1}
                                 compact={true}
                             />
                         ))}

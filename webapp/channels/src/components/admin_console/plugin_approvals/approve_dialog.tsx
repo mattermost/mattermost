@@ -14,7 +14,7 @@ import type {PluginV2ApprovalStatus} from '@mattermost/types/plugins';
 import {Client4} from 'mattermost-redux/client';
 
 import PermissionList, {permissionName} from './permission_list';
-import {PRIVILEGED_TIER, givesFullControl} from './permission_messages';
+import {PRIVILEGED_TIER, givesFullControl, isV1Plugin} from './permission_messages';
 
 type Props = {
     plugin: PluginV2ApprovalStatus;
@@ -195,7 +195,24 @@ export default function ApproveDialog({plugin: initialPlugin, onReload, onDone, 
                             description={error}
                         />
                     )}
-                    {isPrivileged && (givesFullControl(plugin.permissions) ? (
+                    {isPrivileged && isV1Plugin(plugin.permissions) && (
+                        <SectionNotice
+                            type='danger'
+                            title={
+                                <FormattedMessage
+                                    id='admin.plugin_approvals.approve_dialog.full_config.title'
+                                    defaultMessage='This plugin gets all secrets and full control of the server'
+                                />
+                            }
+                            description={
+                                <FormattedMessage
+                                    id='admin.plugin_approvals.approve_dialog.full_config.description'
+                                    defaultMessage='It gets the whole Mattermost configuration, including the database address and password, the S3 keys and all other secrets. It can read, change and delete everything in the database, including private messages and user accounts. Approve it only if you trust it completely.'
+                                />
+                            }
+                        />
+                    )}
+                    {isPrivileged && !isV1Plugin(plugin.permissions) && (givesFullControl(plugin.permissions) ? (
                         <SectionNotice
                             type='danger'
                             title={

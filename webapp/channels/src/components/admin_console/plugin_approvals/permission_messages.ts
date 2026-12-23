@@ -17,13 +17,9 @@ export const permissionMessages: Record<string, PermissionMessages> = {
         name: {id: 'admin.plugin_approvals.permission.all_tables.name', defaultMessage: 'Full control of the server'},
         description: {id: 'admin.plugin_approvals.permission.all_tables.description', defaultMessage: 'Reads and changes every table in the Mattermost database. The plugin can read all messages and can make anyone a system admin.'},
     }),
-    'database_access:own_tables': defineMessages({
-        name: {id: 'admin.plugin_approvals.permission.own_tables.name', defaultMessage: 'Use its own database tables'},
-        description: {id: 'admin.plugin_approvals.permission.own_tables.description', defaultMessage: 'Stores data in tables of its own. It can\'t open Mattermost\'s tables.'},
-    }),
     legacy_full: defineMessages({
-        name: {id: 'admin.plugin_approvals.permission.legacy_full.name', defaultMessage: 'Full v1 plugin access'},
-        description: {id: 'admin.plugin_approvals.permission.legacy_full.description', defaultMessage: 'Uses the complete v1 plugin API without the limits listed here.'},
+        name: {id: 'admin.plugin_approvals.permission.legacy_full.name', defaultMessage: 'Read all settings and secrets'},
+        description: {id: 'admin.plugin_approvals.permission.legacy_full.description', defaultMessage: 'Gets the whole Mattermost configuration, including the database address and password, the S3 keys and all other secrets. As a v1 plugin, it can also use the complete plugin API.'},
     }),
     fail_closed: defineMessages({
         name: {id: 'admin.plugin_approvals.permission.fail_closed.name', defaultMessage: 'Block actions when it\'s down'},
@@ -183,6 +179,18 @@ export const permissionMessages: Record<string, PermissionMessages> = {
     }),
 };
 
+const noAnswerMessages: Record<string, MessageDescriptor> = defineMessages({
+    'hook:OnSAMLLogin:fail_closed': {id: 'admin.plugin_approvals.no_answer.saml_login.fail_closed', defaultMessage: 'If the plugin doesn\'t respond, nobody can log in with SAML.'},
+    'hook:OnSAMLLogin:fail_open': {id: 'admin.plugin_approvals.no_answer.saml_login.fail_open', defaultMessage: 'If the plugin doesn\'t respond, users log in without this check.'},
+    'hook:ConfigurationWillBeSaved:fail_closed': {id: 'admin.plugin_approvals.no_answer.settings.fail_closed', defaultMessage: 'If the plugin doesn\'t respond, server settings can\'t be saved.'},
+    'hook:ConfigurationWillBeSaved:fail_open': {id: 'admin.plugin_approvals.no_answer.settings.fail_open', defaultMessage: 'If the plugin doesn\'t respond, server settings are saved without this check.'},
+});
+
+// getNoAnswerMessage says what happens when a plugin that checks logins or settings is down.
+export function getNoAnswerMessage(permission: PluginV2Permission): MessageDescriptor | undefined {
+    return noAnswerMessages[`${permission.key}:${permission.values?.[0]}`];
+}
+
 export function getPermissionMessages(permission: PluginV2Permission): PermissionMessages | undefined {
     switch (permission.key) {
     case 'database_access':
@@ -196,4 +204,9 @@ export function getPermissionMessages(permission: PluginV2Permission): Permissio
 
 export function givesFullControl(permissions: PluginV2Permission[]) {
     return permissions.some((p) => p.change !== 'removed' && p.key === 'database_access' && p.values?.includes('all_tables'));
+}
+
+// isV1Plugin reports whether a v1 plugin asks to run outside of the server.
+export function isV1Plugin(permissions: PluginV2Permission[]) {
+    return permissions.some((p) => p.change !== 'removed' && p.key === 'legacy_full');
 }
