@@ -9,6 +9,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -107,7 +108,7 @@ func (th *requiredHooksTest) install(mode PluginMode, id, policy string) *checki
 		p.manifest = &model.Manifest{
 			Id: id, Name: id, Version: "1.0.0", ProtocolVersion: 2, Hooks: requiredHooks,
 			Server:      &model.ManifestServer{Executable: "missing"},
-			Permissions: &model.ManifestPermissions{APIScopes: []string{"users:read"}, HookFailPolicies: policies},
+			Permissions: &model.ManifestPermissions{APIScopes: []string{"config:own", "users:read"}, HookFailPolicies: policies},
 		}
 		raw, err := json.Marshal(p.manifest)
 		require.NoError(th.t, err)
@@ -418,4 +419,150 @@ func TestRequiredHooksWithPluginV2Off(t *testing.T) {
 	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.PluginSettings.EnablePluginV2 = false })
 	requireAppError(t, "", th.login())
 	requireAppError(t, "", th.save())
+}
+
+const testSettingValue = "a-setting-value"
+
+// starting makes Core count the plugin as starting, for the first time at firstStart.
+func (th *requiredHooksTest) starting(p *checkingPlugin, firstStart time.Time) {
+	th.fail(p)
+	rt := th.App.ch.GetPluginRuntime().V2()
+	rt.SetHookTimeoutOverride(p.id, 300*time.Millisecond)
+	rt.pluginLock(p.id).start.Store(&pluginStart{cancel: func() {}, firstStart: firstStart})
+}
+
+func (th *requiredHooksTest) saveOwn(p *checkingPlugin) *model.AppError {
+	return th.App.NewPluginAPI(th.Context, p.manifest).SavePluginConfig(map[string]any{"token": testSettingValue})
+}
+
+func TestSaveByAStartingPluginWithoutAnotherStartingPlugin(t *testing.T) {
+	th := setupRequiredHooks(t)
+	saver := th.install(PluginMode4RemoteV2, "com.example.saver", "")
+	other := th.install(PluginMode4RemoteV2, "com.example.other", "")
+	th.starting(saver, time.Now())
+	th.starting(other, time.Now())
+
+	begin := time.Now()
+	requireAppError(t, "", th.saveOwn(saver))
+	require.GreaterOrEqual(t, time.Since(begin), 5*time.Second)
+
+	require.NoError(t, th.TestLogger.Flush())
+	var warnings []string
+	for line := range strings.Lines(th.LogBuffer.String()) {
+		if strings.Contains(line, "both are still starting") {
+			warnings = append(warnings, line)
+		}
+	}
+	require.Len(t, warnings, 1)
+	require.Contains(t, warnings[0], `"level":"warn"`)
+	require.Contains(t, warnings[0], `"saving_plugin_id":"com.example.saver"`)
+	require.Contains(t, warnings[0], `"skipped_plugin_id":"com.example.other"`)
+	require.NotContains(t, warnings[0], testSettingValue)
+
+	// A plugin that is ready in time is asked.
+	th.starting(saver, time.Now())
+	th.starting(other, time.Now())
+	other.set(reject)
+	saved := make(chan *model.AppError, 1)
+	go func() { saved <- th.saveOwn(saver) }()
+	time.Sleep(100 * time.Millisecond)
+	th.start(other)
+	requireAppError(t, configRejected, <-saved)
+}
+
+func TestSavesThatNeedAPluginThatIsNotReady(t *testing.T) {
+	recent := func() time.Time { return time.Now() }
+	longAgo := func() time.Time { return time.Now().Add(-firstStartLimit) }
+	bySaver := (*requiredHooksTest).saveOwn
+
+	for name, tc := range map[string]struct {
+		saver func(th *requiredHooksTest, p *checkingPlugin)
+		other func(th *requiredHooksTest, p *checkingPlugin)
+		save  func(th *requiredHooksTest, saver *checkingPlugin) *model.AppError
+	}{
+		"an admin saves": {
+			saver: func(th *requiredHooksTest, p *checkingPlugin) { th.start(p) },
+			other: func(th *requiredHooksTest, p *checkingPlugin) { th.starting(p, recent()) },
+			save:  func(th *requiredHooksTest, _ *checkingPlugin) *model.AppError { return th.save() },
+		},
+		"an admin enables a starting plugin": {
+			saver: func(th *requiredHooksTest, p *checkingPlugin) { th.starting(p, recent()) },
+			other: func(th *requiredHooksTest, p *checkingPlugin) { th.starting(p, recent()) },
+			save: func(th *requiredHooksTest, saver *checkingPlugin) *model.AppError {
+				return th.App.EnablePlugin(saver.id)
+			},
+		},
+		"a running plugin saves": {
+			saver: func(th *requiredHooksTest, p *checkingPlugin) { th.start(p) },
+			other: func(th *requiredHooksTest, p *checkingPlugin) { th.starting(p, recent()) },
+			save:  bySaver,
+		},
+		"the other plugin failed to start": {
+			saver: func(th *requiredHooksTest, p *checkingPlugin) { th.starting(p, recent()) },
+			other: func(th *requiredHooksTest, p *checkingPlugin) { th.fail(p) },
+			save:  bySaver,
+		},
+		"the other plugin crashed": {
+			saver: func(th *requiredHooksTest, p *checkingPlugin) { th.starting(p, recent()) },
+			other: func(th *requiredHooksTest, p *checkingPlugin) {
+				th.start(p)
+				p.breakIt()
+			},
+			save: bySaver,
+		},
+		"the other plugin does not answer": {
+			saver: func(th *requiredHooksTest, p *checkingPlugin) { th.starting(p, recent()) },
+			other: func(th *requiredHooksTest, p *checkingPlugin) {
+				th.start(p)
+				p.set(hang)
+			},
+			save: bySaver,
+		},
+		"the other plugin keeps restarting": {
+			saver: func(th *requiredHooksTest, p *checkingPlugin) { th.starting(p, recent()) },
+			other: func(th *requiredHooksTest, p *checkingPlugin) { th.starting(p, longAgo()) },
+			save:  bySaver,
+		},
+		"the saving plugin keeps restarting": {
+			saver: func(th *requiredHooksTest, p *checkingPlugin) { th.starting(p, longAgo()) },
+			other: func(th *requiredHooksTest, p *checkingPlugin) { th.starting(p, recent()) },
+			save:  bySaver,
+		},
+		"the server never tried to start the other plugin": {
+			saver: func(th *requiredHooksTest, p *checkingPlugin) { th.starting(p, recent()) },
+			other: func(*requiredHooksTest, *checkingPlugin) {},
+			save:  bySaver,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			th := setupRequiredHooks(t)
+			saver := th.install(PluginMode4RemoteV2, "com.example.saver", "")
+			other := th.install(PluginMode4RemoteV2, "com.example.other", "")
+			tc.saver(th, saver)
+			tc.other(th, other)
+			requireAppError(t, configUnavailable, tc.save(th, saver))
+			require.Empty(t, th.App.Config().PluginSettings.Plugins[saver.id])
+		})
+	}
+}
+
+func TestRestartsDoNotExtendTheFirstStart(t *testing.T) {
+	th := setupRequiredHooks(t)
+	p := th.install(PluginMode3LocalUDS, "com.example.check", "") // its executable is missing
+	rt := th.App.ch.GetPluginRuntime().V2()
+	lock := rt.pluginLock(p.id)
+	start := func() {
+		_, _, err := rt.Activate(p.id)
+		require.Error(t, err)
+	}
+
+	start()
+	first := lock.firstStart
+	require.False(t, first.IsZero())
+	start()
+	require.Equal(t, first, lock.firstStart)
+
+	rt.Deactivate(p.id)
+	start()
+	require.True(t, lock.firstStart.After(first))
 }

@@ -298,6 +298,7 @@ type V2PluginRuntime struct {
 	metrics         func() einterfaces.MetricsInterface
 	eventDisp       *events.Dispatcher
 	runners         *runnerSwitch
+	startingSaves   chan struct{} // held while a starting plugin saves settings
 	sessionUsers    *lru.Cache[string, string]
 }
 
@@ -330,11 +331,12 @@ func (r *V2PluginRuntime) SetSyncChainBudget(d time.Duration) {
 func NewV2PluginRuntime(ch *Channels, env *plugin.Environment) *V2PluginRuntime {
 	sessionUsers, _ := lru.New[string, string](sessionUserCacheSize) // fails only for a size below 1
 	return &V2PluginRuntime{
-		sessionUsers: sessionUsers,
-		runners:      &runnerSwitch{ch: ch},
-		ch:           ch,
-		env:          env,
-		plugins:      make(map[string]*managedV2Plugin),
+		sessionUsers:  sessionUsers,
+		runners:       &runnerSwitch{ch: ch},
+		startingSaves: make(chan struct{}, 1),
+		ch:            ch,
+		env:           env,
+		plugins:       make(map[string]*managedV2Plugin),
 		metrics: func() einterfaces.MetricsInterface {
 			if ch == nil || ch.srv == nil {
 				return nil
@@ -440,7 +442,10 @@ func (r *V2PluginRuntime) activate(bundle *model.BundleInfo, mode PluginMode, fa
 	defer lock.Unlock()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	lock.start.Store(&pluginStart{bundlePath: bundle.Path, version: bundle.Manifest.Version, mode: mode, cancel: cancel})
+	if lock.firstStart.IsZero() {
+		lock.firstStart = time.Now()
+	}
+	lock.start.Store(&pluginStart{bundlePath: bundle.Path, version: bundle.Manifest.Version, mode: mode, cancel: cancel, firstStart: lock.firstStart})
 	defer lock.start.Store(nil)
 
 	stopLimit, everywhere := r.stopLimit(), true
@@ -1083,6 +1088,7 @@ func (r *V2PluginRuntime) discoverV2Implemented(mp *managedV2Plugin) {
 // Deactivate stops pluginID, also when it is still starting.
 func (r *V2PluginRuntime) Deactivate(pluginID string) bool {
 	defer r.lockPlugin(pluginID)()
+	r.pluginLock(pluginID).firstStart = time.Time{}
 	return r.deactivateLocked(pluginID)
 }
 

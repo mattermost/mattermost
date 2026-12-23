@@ -10,6 +10,7 @@ import (
 	"slices"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	sdkcontract "github.com/mattermost/mattermost/server/public/pluginv2/contract"
@@ -28,6 +29,10 @@ var (
 type pluginLock struct {
 	sync.Mutex
 	start atomic.Pointer[pluginStart] // set while a start is in progress
+
+	// firstStart is when Core first tried to start the plugin since it was turned on. Restarts do
+	// not change it.
+	firstStart time.Time
 }
 
 type pluginStart struct {
@@ -35,6 +40,15 @@ type pluginStart struct {
 	version    string
 	mode       PluginMode
 	cancel     context.CancelFunc
+	firstStart time.Time
+}
+
+// firstStartLimit is how long a plugin may count as starting for the exception in
+// beginSaveByPlugin, so that a plugin that keeps restarting does not count forever.
+const firstStartLimit = 2 * time.Minute
+
+func (s *pluginStart) isFirst() bool {
+	return s != nil && time.Since(s.firstStart) < firstStartLimit
 }
 
 func (s *pluginStart) sameAs(bundle *model.BundleInfo, mode PluginMode) bool {
@@ -195,6 +209,7 @@ func (r *V2PluginRuntime) setFailed(bundle *model.BundleInfo, mode PluginMode, e
 // Remove disconnects pluginID and forgets it, so it no longer appears in the statuses.
 func (r *V2PluginRuntime) Remove(pluginID string) {
 	defer r.lockPlugin(pluginID)()
+	r.pluginLock(pluginID).firstStart = time.Time{}
 	r.stopLocked(pluginID, r.stopLimit(), false)
 	r.mu.Lock()
 	delete(r.plugins, pluginID)

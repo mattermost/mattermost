@@ -206,6 +206,48 @@ func TestSettingsChangeDoesNotEndTheStartOfAnAllowedPlugin(t *testing.T) {
 	require.True(t, canceled)
 }
 
+// Both plugins check settings, and neither starts unless its own are saved.
+func TestTwoPluginsThatCheckSettingsSaveTheirsWhileTheyStart(t *testing.T) {
+	th := setupRequiredHooks(t)
+	plugins := []*checkingPlugin{
+		th.install(PluginMode3LocalUDS, "com.example.a", ""),
+		th.install(PluginMode3LocalUDS, "com.example.b", ""),
+	}
+	for _, p := range plugins {
+		utils.CompileGo(t, `package main
+
+import (
+	"context"
+
+	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
+)
+
+type checker struct{ gw *sdk.GatewayClient }
+
+func (c *checker) SetRuntime(rt *sdk.Runtime) {
+	c.gw = rt.Gateway
+	rt.Server.HandleHook("ConfigurationWillBeSaved", func(context.Context, string, []byte) ([]byte, error) { return nil, nil })
+}
+
+func (c *checker) OnActivate(ctx context.Context) error {
+	return c.gw.SavePluginConfig(ctx, map[string]any{"started": true})
+}
+
+func main() {
+	sdk.Main(&checker{})
+}
+`, filepath.Join(th.pluginDir, p.id, p.manifest.Server.Executable))
+	}
+	requireAppError(t, configUnavailable, th.save())
+
+	th.App.ch.syncPluginsActiveState()
+	for _, p := range plugins {
+		require.True(t, th.App.ch.GetPluginRuntime().IsActive(p.id), p.id)
+		require.Equal(t, true, th.App.Config().PluginSettings.Plugins[p.id]["started"])
+	}
+	requireAppError(t, "", th.save())
+}
+
 func TestV2PluginNeedsItsMinimumServerVersion(t *testing.T) {
 	th := Setup(t)
 	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"posts:read"}})
@@ -230,6 +272,12 @@ func TestV2PluginDisabledWhileItStarts(t *testing.T) {
 	require.ErrorIs(t, err, errPluginStartEnded)
 	p.requireRunning(t, 0)
 	require.False(t, th.App.ch.GetPluginRuntime().IsActive(p.bundle.Manifest.Id))
+	// The save outlives the plugin and must not overlap with the end of the test.
+	select {
+	case th.App.ch.GetPluginRuntime().V2().startingSaves <- struct{}{}:
+	case <-time.After(10 * time.Second):
+		require.Fail(t, "the save did not end")
+	}
 }
 
 func TestV2PluginHasOneProcess(t *testing.T) {

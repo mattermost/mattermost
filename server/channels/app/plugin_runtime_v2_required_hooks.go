@@ -31,7 +31,10 @@ const (
 
 // hookCallError is returned by those two hooks when the plugin did not answer, as opposed to the
 // plugin rejecting the login or the save.
-type hookCallError struct{ err error }
+type hookCallError struct {
+	err           error
+	stillStarting bool // see firstStartLimit
+}
 
 func (e *hookCallError) Error() string { return e.err.Error() }
 func (e *hookCallError) Unwrap() error { return e.err }
@@ -44,7 +47,7 @@ func (ch *Channels) RunV2OnSAMLLogin(c *plugin.Context, user *model.User, assert
 	}
 	r := rt.V2()
 	for _, mp := range r.pluginsWithRequiredHook(hookOnSAMLLogin) {
-		running, err := r.waitUntilRunning(mp, hookOnSAMLLogin)
+		running, err := r.waitUntilRunning(mp, r.effectiveTimeout(mp, hookPolicyFor(hookOnSAMLLogin).Timeout))
 		if err == nil {
 			err = running.hooks.OnSAMLLogin(c, user, assertion)
 		}
@@ -63,6 +66,7 @@ func (ch *Channels) RunV2OnSAMLLogin(c *plugin.Context, user *model.User, assert
 
 // RunV2ConfigurationWillBeSaved asks the v2 plugins about new settings and returns the settings to
 // save. It does not ask plugins that the new settings turn off, so that they can always be turned off.
+// See beginSaveByPlugin for the one case in which a save goes ahead without a plugin's answer.
 func (ch *Channels) RunV2ConfigurationWillBeSaved(newCfg *model.Config, opts platform.SaveConfigOptions) (*model.Config, error) {
 	rt := ch.GetPluginRuntime()
 	if ch.GetPluginsEnvironment() == nil || rt == nil {
@@ -74,7 +78,11 @@ func (ch *Channels) RunV2ConfigurationWillBeSaved(newCfg *model.Config, opts pla
 			continue
 		}
 		var cfg *model.Config
-		running, err := r.waitUntilRunning(mp, hookConfigurationWillBeSaved)
+		wait := r.effectiveTimeout(mp, hookPolicyFor(hookConfigurationWillBeSaved).Timeout)
+		if !opts.StartDeadline.IsZero() {
+			wait = time.Until(opts.StartDeadline)
+		}
+		running, err := r.waitUntilRunning(mp, wait)
 		if err == nil {
 			cfg, err = running.hooks.ConfigurationWillBeSaved(newCfg)
 		}
@@ -84,8 +92,14 @@ func (ch *Channels) RunV2ConfigurationWillBeSaved(newCfg *model.Config, opts pla
 			}
 			continue
 		}
-		if _, failed := errors.AsType[*hookCallError](err); !failed {
+		callErr, failed := errors.AsType[*hookCallError](err)
+		if !failed {
 			return nil, err
+		}
+		if callErr.stillStarting && !opts.StartDeadline.IsZero() && r.pluginLock(opts.PluginID).start.Load().isFirst() {
+			r.log().Warn("Saved the settings of a starting plugin without asking a plugin that checks them, because both are still starting",
+				mlog.String("saving_plugin_id", opts.PluginID), mlog.String("skipped_plugin_id", mp.pluginID))
+			continue
 		}
 		if opts.IgnoreFailingPlugins {
 			r.logHookFailed(mp.pluginID, hookConfigurationWillBeSaved, err)
@@ -98,6 +112,41 @@ func (ch *Channels) RunV2ConfigurationWillBeSaved(newCfg *model.Config, opts pla
 	}
 	return newCfg, nil
 }
+
+// beginSaveByPlugin prepares a save of the settings by a plugin. The caller builds the settings after
+// it, and calls done when they are saved.
+//
+// Two plugins that check settings and save theirs while they start would wait for each other until
+// both fail. So if the plugin is starting, this waits for the others first, and the save may then go
+// ahead without those that are still starting.
+func (ch *Channels) beginSaveByPlugin(pluginID string) (opts platform.SaveConfigOptions, done func()) {
+	opts, done = platform.SaveConfigOptions{PluginID: pluginID}, func() {}
+	rt := ch.GetPluginRuntime()
+	if ch.GetPluginsEnvironment() == nil || rt == nil {
+		return opts, done
+	}
+	r := rt.V2()
+	if !r.pluginLock(pluginID).start.Load().isFirst() {
+		return opts, done
+	}
+	opts.StartDeadline = time.Now().Add(hookPolicyFor(hookConfigurationWillBeSaved).Timeout)
+	for _, mp := range r.pluginsWithRequiredHook(hookConfigurationWillBeSaved) {
+		if mp.pluginID != pluginID {
+			_, _ = r.waitUntilRunning(mp, time.Until(opts.StartDeadline))
+		}
+	}
+	// Plugins that waited for each other continue at the same moment. One after another, none
+	// overwrites what another just saved.
+	select {
+	case r.startingSaves <- struct{}{}:
+		return opts, func() { <-r.startingSaves }
+	case <-time.After(startingSavesLimit):
+		return opts, done
+	}
+}
+
+// startingSavesLimit is short because saving can start another plugin that also saves.
+const startingSavesLimit = time.Second
 
 // pluginsWithRequiredHook returns, in plugin ID order, the running plugins with the hook and those
 // that should be running.
@@ -224,18 +273,20 @@ func (r *V2PluginRuntime) shouldRun(mp *managedV2Plugin) bool {
 	return dec.Allowed || dec.Reason == contract.ReasonApprovalsUnavailable
 }
 
-// waitUntilRunning returns the running plugin. A plugin that is starting, or that the server has not
-// tried to start yet, gets as long as the hook itself.
-func (r *V2PluginRuntime) waitUntilRunning(mp *managedV2Plugin, hook string) (*managedV2Plugin, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), r.effectiveTimeout(mp, hookPolicyFor(hook).Timeout))
+// waitUntilRunning returns the running plugin. It waits for a plugin that is starting, or that the
+// server has not tried to start yet.
+func (r *V2PluginRuntime) waitUntilRunning(mp *managedV2Plugin, limit time.Duration) (*managedV2Plugin, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	for {
+		// Read before activePlugin, so that a start that ends in between is not missed.
+		start := r.pluginLock(mp.pluginID).start.Load()
 		if running, err := r.activePlugin(mp.pluginID); err == nil {
 			return running, nil
 		}
-		starting := r.pluginLock(mp.pluginID).start.Load() != nil || !r.HasPlugin(mp.pluginID)
-		if !starting || ctx.Err() != nil {
-			return nil, &hookCallError{r.notRunningError(mp.pluginID)}
+		waiting := start != nil || !r.HasPlugin(mp.pluginID)
+		if !waiting || ctx.Err() != nil {
+			return nil, &hookCallError{err: r.notRunningError(mp.pluginID), stillStarting: start.isFirst()}
 		}
 		select {
 		case <-ctx.Done():
