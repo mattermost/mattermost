@@ -233,6 +233,7 @@ func TestGatewayV2RPCs_MTLSAndMode3UDS_All21RPCsAndScopeEnforcement(t *testing.T
 	require.NoError(t, reg.Upsert(registry.PluginEntry{
 		PluginID:  pluginID,
 		Placement: registry.PlacementRemote,
+		Runtime:   registry.RuntimeNative,
 		Namespace: "mattermost",
 	}))
 
@@ -441,7 +442,7 @@ func TestGatewayV2RPCs_MTLSAndMode3UDS_All21RPCsAndScopeEnforcement(t *testing.T
 	tokPath := sdk.SocketPathForPluginSpawn(t.TempDir(), "gw-tok", sdk.GenerateSpawnID())
 	tokLn, err := net.Listen("unix", tokPath)
 	require.NoError(t, err)
-	tokSrv := gateway.NewMode3V2GatewayGRPCServerWithToken(pluginID, tok, narrowScoped, backend)
+	tokSrv := gateway.NewMode3V2GatewayGRPCServerWithToken(pluginID, tok, narrowScoped, backend, nil)
 	go func() { _ = tokSrv.Serve(tokLn) }()
 	defer tokSrv.Stop()
 

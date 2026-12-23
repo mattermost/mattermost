@@ -21,6 +21,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 )
 
 const (
@@ -2040,6 +2041,8 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 		[]string{"result"},
 	)
 	m.Registry.MustRegister(m.AutoTranslateNormHashCounter)
+
+	m.Registry.MustRegister(gateway.GatewayRPCRequestsTotal, gateway.GatewayRPCDurationSeconds)
 
 	return m
 }
