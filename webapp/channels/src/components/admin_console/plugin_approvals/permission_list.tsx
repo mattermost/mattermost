@@ -108,7 +108,7 @@ function PermissionItem({permission, isV1, compact}: {permission: PluginV2Permis
                     ) : (
                         <FormattedMessage
                             id='admin.plugin_approvals.permission.unknown.description'
-                            defaultMessage='This version of Mattermost doesn&apos;t have a description for this permission.'
+                            defaultMessage={'This version of Mattermost doesn\'t have a description for this permission.'}
                         />
                     )}
                     {noAnswer && (
@@ -141,7 +141,7 @@ function PermissionItem({permission, isV1, compact}: {permission: PluginV2Permis
                 <p className='PluginApprovalsPermission__statement'>
                     <FormattedMessage
                         id='admin.plugin_approvals.statement'
-                        defaultMessage='Plugin author&apos;s statement: “{statement}”'
+                        defaultMessage={'Plugin author\'s statement: “{statement}”'}
                         values={{statement: <bdi>{permission.justification}</bdi>}}
                     />
                 </p>

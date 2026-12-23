@@ -197,7 +197,7 @@ export type PluginV2ApprovalSource = 'admin' | 'local' | 'automatic' | 'covered'
 
 export type PluginV2Permission = {
 
-    // An API scope, `database_access`, `legacy_full`, `fail_closed` or `hook:<HookName>`.
+    // An API scope, `database_access`, `legacy_full`, `egress_hosts`, `core_metrics`, `fail_closed` or `hook:<HookName>`.
     key: string;
     tier: PluginV2RiskTier;
 

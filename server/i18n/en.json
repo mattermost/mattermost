@@ -11101,6 +11101,11 @@
     "description": "API error returned when plugin functionality is invoked while plugins are disabled server-wide; directs admins to the server logs."
   },
   {
+    "id": "app.plugin.egress_hosts_invalid.app_error",
+    "translation": "Each entry of permissions.egress_hosts in the plugin manifest must be a public host name such as api.example.com, *.example.com or *.",
+    "description": "Error shown when installing a plugin whose manifest is wrong. permissions.egress_hosts is a field in the plugin manifest that lists hosts the plugin connects to. Do not translate it or the examples."
+  },
+  {
     "id": "app.plugin.extract.app_error",
     "translation": "An error occurred extracting the plugin bundle.",
     "description": "Admin console error when unpacking an uploaded plugin bundle archive fails."

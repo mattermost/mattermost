@@ -170,6 +170,14 @@ func TestInstallPluginV2RequiresJustifications(t *testing.T) {
 		})
 	}
 
+	t.Run("private host", func(t *testing.T) {
+		m := approvalTestManifest("1.0.0")
+		m.Permissions.EgressHosts = []string{"10.0.0.1"}
+		appErr := installApprovalTestPlugin(t, th, m)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.plugin.egress_hosts_invalid.app_error", appErr.Id)
+	})
+
 	t.Run("Privileged hook", func(t *testing.T) {
 		m := approvalTestManifest("1.0.0", "posts:read")
 		m.Hooks = []string{"MessageHasBeenPosted", "UserWillLogIn"}

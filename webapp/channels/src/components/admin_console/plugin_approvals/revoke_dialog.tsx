@@ -94,7 +94,7 @@ export default function RevokeDialog({plugin, onDone, onExited}: Props) {
                         title={
                             <FormattedMessage
                                 id='admin.plugin_approvals.revoke_dialog.error'
-                                defaultMessage='The approval isn&apos;t revoked'
+                                defaultMessage={'The approval isn\'t revoked'}
                             />
                         }
                         description={error}
@@ -104,13 +104,13 @@ export default function RevokeDialog({plugin, onDone, onExited}: Props) {
                     {plugin.installed ? (
                         <FormattedMessage
                             id='admin.plugin_approvals.revoke_dialog.installed'
-                            defaultMessage='{name} stops on all servers and can&apos;t run until you approve it again.'
+                            defaultMessage={'{name} stops on all servers and can\'t run until you approve it again.'}
                             values={{name: plugin.name}}
                         />
                     ) : (
                         <FormattedMessage
                             id='admin.plugin_approvals.revoke_dialog.not_installed'
-                            defaultMessage='Version {version} can&apos;t run until you approve it again. The installed version isn&apos;t affected.'
+                            defaultMessage={'Version {version} can\'t run until you approve it again. The installed version isn\'t affected.'}
                             values={{version: plugin.version}}
                         />
                     )}

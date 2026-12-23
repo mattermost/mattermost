@@ -110,7 +110,7 @@ export default function ApproveDialog({plugin: initialPlugin, onReload, onDone, 
         outcome = (
             <FormattedMessage
                 id='admin.plugin_approvals.approve_dialog.not_installed'
-                defaultMessage='This doesn&apos;t install the upgrade. Install version {version} again after you approve.'
+                defaultMessage={'This doesn\'t install the upgrade. Install version {version} again after you approve.'}
                 values={{version: plugin.version}}
             />
         );
@@ -188,7 +188,7 @@ export default function ApproveDialog({plugin: initialPlugin, onReload, onDone, 
                             title={
                                 <FormattedMessage
                                     id='admin.plugin_approvals.approve_dialog.error'
-                                    defaultMessage='{name} isn&apos;t approved'
+                                    defaultMessage={'{name} isn\'t approved'}
                                     values={{name: plugin.name}}
                                 />
                             }
@@ -272,7 +272,7 @@ export default function ApproveDialog({plugin: initialPlugin, onReload, onDone, 
                             message={showMismatch ? (
                                 <FormattedMessage
                                     id='admin.plugin_approvals.approve_dialog.plugin_id_mismatch'
-                                    defaultMessage='The plugin ID doesn&apos;t match. Type {id}.'
+                                    defaultMessage={'The plugin ID doesn\'t match. Type {id}.'}
                                     values={{id: plugin.plugin_id}}
                                 />
                             ) : (

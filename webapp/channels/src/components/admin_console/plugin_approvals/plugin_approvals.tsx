@@ -161,7 +161,7 @@ export default function PluginApprovals({isDisabled = false}: Props) {
                         title={
                             <FormattedMessage
                                 id='admin.plugin_approvals.load_error.title'
-                                defaultMessage='Couldn&apos;t load plugin approvals'
+                                defaultMessage={'Couldn\'t load plugin approvals'}
                             />
                         }
                         description={loadError}

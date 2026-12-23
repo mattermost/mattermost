@@ -21,6 +21,18 @@ export const permissionMessages: Record<string, PermissionMessages> = {
         name: {id: 'admin.plugin_approvals.permission.legacy_full.name', defaultMessage: 'Read all settings and secrets'},
         description: {id: 'admin.plugin_approvals.permission.legacy_full.description', defaultMessage: 'Gets the whole Mattermost configuration, including the database address and password, the S3 keys and all other secrets. As a v1 plugin, it can also use the complete plugin API.'},
     }),
+    core_metrics: defineMessages({
+        name: {id: 'admin.plugin_approvals.permission.core_metrics.name', defaultMessage: 'Read server metrics'},
+        description: {id: 'admin.plugin_approvals.permission.core_metrics.description', defaultMessage: 'Reads Mattermost\'s performance metrics. The same address also serves memory dumps, which can contain passwords, keys and messages.'},
+    }),
+    'egress_hosts:any': defineMessages({
+        name: {id: 'admin.plugin_approvals.permission.egress_hosts_any.name', defaultMessage: 'Connect to any public server'},
+        description: {id: 'admin.plugin_approvals.permission.egress_hosts_any.description', defaultMessage: 'Connects to any server on the internet and can send it data.'},
+    }),
+    egress_hosts: defineMessages({
+        name: {id: 'admin.plugin_approvals.permission.egress_hosts.name', defaultMessage: 'Connect to other servers'},
+        description: {id: 'admin.plugin_approvals.permission.egress_hosts.description', defaultMessage: 'Connects to these servers on the internet and can send them data: {values}.'},
+    }),
     fail_closed: defineMessages({
         name: {id: 'admin.plugin_approvals.permission.fail_closed.name', defaultMessage: 'Block actions when it\'s down'},
         description: {id: 'admin.plugin_approvals.permission.fail_closed.description', defaultMessage: 'Actions it checks are blocked while the plugin isn\'t running.'},
@@ -195,6 +207,8 @@ export function getPermissionMessages(permission: PluginV2Permission): Permissio
     switch (permission.key) {
     case 'database_access':
         return permissionMessages[`database_access:${permission.values?.[0]}`];
+    case 'egress_hosts':
+        return permissionMessages[permission.values?.includes('*') ? 'egress_hosts:any' : 'egress_hosts'];
     case 'files:write_prefix':
         return permissionMessages[permission.tier === PRIVILEGED_TIER ? 'files:write_prefix:other' : 'files:write_prefix'];
     default:

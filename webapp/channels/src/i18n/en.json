@@ -13336,7 +13336,7 @@
     "description": "Main button of the dialog that approves the permissions of a plugin."
   },
   "admin.plugin_approvals.approve_dialog.error": {
-    "defaultMessage": "{name} isn&apos;t approved",
+    "defaultMessage": "{name} isn't approved",
     "description": "Title of the error in the approval dialog when the server refuses. {name} is the plugin name. The reason follows below it."
   },
   "admin.plugin_approvals.approve_dialog.full_config.description": {
@@ -13356,7 +13356,7 @@
     "description": "Warning title in the approval dialog for a plugin that asks for access to every database table."
   },
   "admin.plugin_approvals.approve_dialog.not_installed": {
-    "defaultMessage": "This doesn&apos;t install the upgrade. Install version {version} again after you approve.",
+    "defaultMessage": "This doesn't install the upgrade. Install version {version} again after you approve.",
     "description": "Shown in the approval dialog when the version is an upgrade that was refused at installation. {version} is the version number."
   },
   "admin.plugin_approvals.approve_dialog.permissions": {
@@ -13372,7 +13372,7 @@
     "description": "Help text below the plugin ID field. {id} is the exact ID to type and is not translated."
   },
   "admin.plugin_approvals.approve_dialog.plugin_id_mismatch": {
-    "defaultMessage": "The plugin ID doesn&apos;t match. Type {id}.",
+    "defaultMessage": "The plugin ID doesn't match. Type {id}.",
     "description": "Error below the plugin ID field when the typed text is wrong. {id} is the exact ID to type and is not translated."
   },
   "admin.plugin_approvals.approve_dialog.privileged.description": {
@@ -13428,7 +13428,7 @@
     "description": "Shown for a plugin approved in the registry file that lists the plugins of a deployment."
   },
   "admin.plugin_approvals.cannot_run": {
-    "defaultMessage": "The plugin can&apos;t run.",
+    "defaultMessage": "The plugin can't run.",
     "description": "Follows the sentence that says who revoked the approval."
   },
   "admin.plugin_approvals.change.added": {
@@ -13480,7 +13480,7 @@
     "description": "Title shown when no plugin has permissions to review."
   },
   "admin.plugin_approvals.expired": {
-    "defaultMessage": "Approval expired on {date}. The plugin can&apos;t run.",
+    "defaultMessage": "Approval expired on {date}. The plugin can't run.",
     "description": "Shown for an approval whose end date has passed. {date} is a date with time."
   },
   "admin.plugin_approvals.expires": {
@@ -13536,7 +13536,7 @@
     "description": "Shown in a history entry when the admin confirmed the approval by typing the ID of the plugin."
   },
   "admin.plugin_approvals.load_error.title": {
-    "defaultMessage": "Couldn&apos;t load plugin approvals",
+    "defaultMessage": "Couldn't load plugin approvals",
     "description": "Error title when the Plugin Approvals page cannot load. The reason follows below it."
   },
   "admin.plugin_approvals.no_answer.saml_login.fail_closed": {
@@ -13691,12 +13691,36 @@
     "defaultMessage": "Read server details",
     "description": "Name of a permission that a plugin can ask for. Completes the sentence \"The plugin will be able to: …\"."
   },
+  "admin.plugin_approvals.permission.core_metrics.description": {
+    "defaultMessage": "Reads Mattermost's performance metrics. The same address also serves memory dumps, which can contain passwords, keys and messages.",
+    "description": "Explains what a plugin with this permission does. The subject is the plugin."
+  },
+  "admin.plugin_approvals.permission.core_metrics.name": {
+    "defaultMessage": "Read server metrics",
+    "description": "Name of a permission that a plugin can ask for. Completes the sentence \"The plugin will be able to: …\"."
+  },
   "admin.plugin_approvals.permission.dialogs_write.description": {
     "defaultMessage": "Opens a dialog for a user.",
     "description": "Explains what a plugin with this permission does. The subject is the plugin."
   },
   "admin.plugin_approvals.permission.dialogs_write.name": {
     "defaultMessage": "Open dialogs",
+    "description": "Name of a permission that a plugin can ask for. Completes the sentence \"The plugin will be able to: …\"."
+  },
+  "admin.plugin_approvals.permission.egress_hosts_any.description": {
+    "defaultMessage": "Connects to any server on the internet and can send it data.",
+    "description": "Explains what a plugin with this permission does. The subject is the plugin."
+  },
+  "admin.plugin_approvals.permission.egress_hosts_any.name": {
+    "defaultMessage": "Connect to any public server",
+    "description": "Name of a permission that a plugin can ask for. Completes the sentence \"The plugin will be able to: …\"."
+  },
+  "admin.plugin_approvals.permission.egress_hosts.description": {
+    "defaultMessage": "Connects to these servers on the internet and can send them data: {values}.",
+    "description": "Explains what a plugin with this permission does. The subject is the plugin. {values} is a list of host names."
+  },
+  "admin.plugin_approvals.permission.egress_hosts.name": {
+    "defaultMessage": "Connect to other servers",
     "description": "Name of a permission that a plugin can ask for. Completes the sentence \"The plugin will be able to: …\"."
   },
   "admin.plugin_approvals.permission.fail_closed.description": {
@@ -13892,7 +13916,7 @@
     "description": "Name of a permission that a plugin can ask for. Completes the sentence \"The plugin will be able to: …\"."
   },
   "admin.plugin_approvals.permission.unknown.description": {
-    "defaultMessage": "This version of Mattermost doesn&apos;t have a description for this permission.",
+    "defaultMessage": "This version of Mattermost doesn't have a description for this permission.",
     "description": "Shown for a permission that this server version does not know."
   },
   "admin.plugin_approvals.permission.users_read.description": {
@@ -13948,7 +13972,7 @@
     "description": "Title shown when plugins are disabled on the server."
   },
   "admin.plugin_approvals.privileged_disabled.approved": {
-    "defaultMessage": "Privileged plugins are turned off on this server, so this plugin can&apos;t run. It stays approved.",
+    "defaultMessage": "Privileged plugins are turned off on this server, so this plugin can't run. It stays approved.",
     "description": "Shown for an approved plugin when the server setting forbids Privileged plugins. \"Privileged\" is the name of the highest risk level."
   },
   "admin.plugin_approvals.privileged_disabled.description": {
@@ -13968,15 +13992,15 @@
     "description": "Main button of the dialog that withdraws an approval."
   },
   "admin.plugin_approvals.revoke_dialog.error": {
-    "defaultMessage": "The approval isn&apos;t revoked",
+    "defaultMessage": "The approval isn't revoked",
     "description": "Title of the error in the revoke dialog when the server refuses. The reason follows below it."
   },
   "admin.plugin_approvals.revoke_dialog.installed": {
-    "defaultMessage": "{name} stops on all servers and can&apos;t run until you approve it again.",
+    "defaultMessage": "{name} stops on all servers and can't run until you approve it again.",
     "description": "What happens when the admin revokes the approval of an installed plugin. {name} is the plugin name."
   },
   "admin.plugin_approvals.revoke_dialog.not_installed": {
-    "defaultMessage": "Version {version} can&apos;t run until you approve it again. The installed version isn&apos;t affected.",
+    "defaultMessage": "Version {version} can't run until you approve it again. The installed version isn't affected.",
     "description": "What happens when the admin revokes the approval of a version that is not installed. {version} is the version number."
   },
   "admin.plugin_approvals.revoke_dialog.title": {
@@ -13988,7 +14012,7 @@
     "description": "Who revoked an approval and when. {user} is a username and {date} a date with time."
   },
   "admin.plugin_approvals.revoked.other": {
-    "defaultMessage": "Approval revoked from the server&apos;s command line on {date}.",
+    "defaultMessage": "Approval revoked from the server's command line on {date}.",
     "description": "Shown when an approval was withdrawn with a command on the server. {date} is a date with time."
   },
   "admin.plugin_approvals.state.approved": {
@@ -14012,7 +14036,7 @@
     "description": "Tag on a plugin version whose approval was withdrawn."
   },
   "admin.plugin_approvals.statement": {
-    "defaultMessage": "Plugin author&apos;s statement: “{statement}”",
+    "defaultMessage": "Plugin author's statement: “{statement}”",
     "description": "Why the plugin needs a permission, in the words of its author. {statement} is not translated."
   },
   "admin.plugin_approvals.statement.changed": {

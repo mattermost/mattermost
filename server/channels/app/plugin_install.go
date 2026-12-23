@@ -465,6 +465,12 @@ func extractPlugin(bundle io.ReadSeeker, extractDir string) (*model.Manifest, st
 		return nil, "", model.NewAppError("extractPlugin", "app.plugin.invalid_id.app_error", map[string]any{"Min": model.MinIdLength, "Max": model.MaxIdLength, "Regex": model.ValidIdRegex}, "", http.StatusBadRequest)
 	}
 
+	if manifest.Permissions != nil {
+		if err := model.ValidateEgressHosts(manifest.Permissions.EgressHosts); err != nil {
+			return nil, "", model.NewAppError("extractPlugin", "app.plugin.egress_hosts_invalid.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+		}
+	}
+
 	if err := validatePluginV2Justifications(manifest); err != nil {
 		return nil, "", model.AsAppError(err)
 	}

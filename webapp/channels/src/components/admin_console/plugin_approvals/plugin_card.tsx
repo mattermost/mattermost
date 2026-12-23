@@ -61,7 +61,7 @@ function Revocation({plugin}: {plugin: PluginV2ApprovalStatus}) {
     return (
         <FormattedMessage
             id='admin.plugin_approvals.revoked.other'
-            defaultMessage='Approval revoked from the server&apos;s command line on {date}.'
+            defaultMessage={'Approval revoked from the server\'s command line on {date}.'}
             values={{date}}
         />
     );
@@ -114,7 +114,7 @@ function StatusLine({plugin, installed}: {plugin: PluginV2ApprovalStatus; instal
                         {' '}
                         <FormattedMessage
                             id='admin.plugin_approvals.cannot_run'
-                            defaultMessage='The plugin can&apos;t run.'
+                            defaultMessage={'The plugin can\'t run.'}
                         />
                     </>
                 )}
@@ -126,7 +126,7 @@ function StatusLine({plugin, installed}: {plugin: PluginV2ApprovalStatus; instal
         return (
             <FormattedMessage
                 id='admin.plugin_approvals.expired'
-                defaultMessage='Approval expired on {date}. The plugin can&apos;t run.'
+                defaultMessage={'Approval expired on {date}. The plugin can\'t run.'}
                 values={{date: <DateAndTime value={plugin.expires_at ?? 0}/>}}
             />
         );
@@ -303,7 +303,7 @@ function PluginVersion({plugin, installed, canEdit, onAction}: VersionProps) {
                 <p>
                     <FormattedMessage
                         id='admin.plugin_approvals.privileged_disabled.approved'
-                        defaultMessage='Privileged plugins are turned off on this server, so this plugin can&apos;t run. It stays approved.'
+                        defaultMessage={'Privileged plugins are turned off on this server, so this plugin can\'t run. It stays approved.'}
                     />
                 </p>
             )}

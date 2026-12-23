@@ -31,7 +31,8 @@ const (
 
 // PluginV2Permission is one thing a plugin can do, with the author's reason for it.
 type PluginV2Permission struct {
-	// Key is an API scope, "database_access", "legacy_full", "fail_closed" or "hook:<HookName>".
+	// Key is an API scope, "database_access", "legacy_full", "egress_hosts",
+	// "core_metrics", "fail_closed" or "hook:<HookName>".
 	Key  string `json:"key"`
 	Tier string `json:"tier"`
 	// Values holds folders, slash commands or the database access level.

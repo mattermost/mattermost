@@ -3783,7 +3783,8 @@ components:
       properties:
         key:
           description: >
-            A scope, `database_access`, `legacy_full`, `fail_closed` or `hook:` with the name of a hook.
+            A scope, `database_access`, `legacy_full`, `egress_hosts`, `core_metrics`, `fail_closed` or
+            `hook:` with the name of a hook.
             With `legacy_full` the plugin gets the whole configuration of the server, including the
             database address and password, the S3 keys and all other secrets. This is so for every
             plugin with the old plugin API that runs outside of the server.
@@ -3796,7 +3797,7 @@ components:
             - privileged
         values:
           description: >
-            The folders, slash commands or database access that the permission is limited to. For the
+            The folders, slash commands, hosts or database access that the permission is limited to. For the
             hooks `OnSAMLLogin` and `ConfigurationWillBeSaved` it is what happens when the plugin does
             not answer: `fail_closed` blocks the login or the settings change and is the default,
             `fail_open` lets it through.
