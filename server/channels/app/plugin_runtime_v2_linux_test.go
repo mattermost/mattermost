@@ -51,9 +51,14 @@ func (p *probe) OnActivate(ctx context.Context) error {
 	report := map[string]any{"env": strings.Join(os.Environ(), "\n")}
 	if db := p.DB(); db != nil {
 		var users int
+		var applicationName string
 		if err := db.QueryRowContext(ctx, "SELECT count(*) FROM users").Scan(&users); err != nil {
 			return err
 		}
+		if err := db.QueryRowContext(ctx, "SELECT current_setting('application_name')").Scan(&applicationName); err != nil {
+			return err
+		}
+		report["application_name"] = applicationName
 		info, err := os.Stat(os.Getenv("MM_PLUGIN_DB_DSN_FILE"))
 		if err != nil {
 			return err
@@ -113,6 +118,7 @@ func main() { sdk.Main(&probe{}) }
 		report := run(t, "com.example.db", "all_tables")
 		require.EqualValues(t, 0600, report["dsn_mode"])
 		require.EqualValues(t, 3, report["conn_limit"])
+		require.Equal(t, "com.example.db", report["application_name"])
 		require.Contains(t, report["env"], "MM_PLUGIN_DB_ACCESS=all_tables")
 
 		require.True(t, rt.Deactivate("com.example.db"))
