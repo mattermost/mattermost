@@ -14,8 +14,10 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -465,7 +467,103 @@ func TestWriteZipFile(t *testing.T) {
 			require.NoError(t, err)
 		}
 	})
+
+	readZip := func(t *testing.T, buf *bytes.Buffer) (names []string, contents map[string]string) {
+		t.Helper()
+		z, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+		require.NoError(t, err)
+		contents = make(map[string]string)
+		for _, zf := range z.File {
+			fr, err := zf.Open()
+			require.NoError(t, err)
+			content, err := io.ReadAll(fr)
+			require.NoError(t, err)
+			require.NoError(t, fr.Close())
+			names = append(names, zf.Name)
+			contents[zf.Name] = string(content)
+		}
+		return names, contents
+	}
+
+	t.Run("streams a file set with Open and closes it", func(t *testing.T) {
+		closed := false
+		buf := new(bytes.Buffer)
+		err := th.App.WriteZipFile(buf, []model.FileData{{
+			Filename: "mattermost.log",
+			Open: func() (io.ReadCloser, error) {
+				return readCloser{strings.NewReader("streamed log"), func() error { closed = true; return nil }}, nil
+			},
+		}})
+		require.NoError(t, err)
+		assert.True(t, closed)
+
+		names, contents := readZip(t, buf)
+		assert.Equal(t, []string{"mattermost.log"}, names)
+		assert.Equal(t, "streamed log", contents["mattermost.log"])
+	})
+
+	t.Run("a file that cannot be read is reported in the warning file, written last", func(t *testing.T) {
+		buf := new(bytes.Buffer)
+		err := th.App.WriteZipFile(buf, []model.FileData{
+			{Filename: model.SupportPacketErrorFile, Body: []byte("earlier warning")},
+			{
+				Filename: "missing.log",
+				Open:     func() (io.ReadCloser, error) { return nil, errors.New("file is gone") },
+			},
+			{
+				Filename: "truncated.log",
+				Open: func() (io.ReadCloser, error) {
+					return io.NopCloser(io.MultiReader(strings.NewReader("partial"), iotest.ErrReader(errors.New("disk error")))), nil
+				},
+			},
+			{Filename: "after.txt", Body: []byte("still written")},
+		})
+		require.NoError(t, err)
+
+		names, contents := readZip(t, buf)
+		assert.Equal(t, []string{"missing.log", "truncated.log", "after.txt", model.SupportPacketErrorFile}, names)
+		assert.Equal(t, "", contents["missing.log"])
+		assert.Equal(t, "partial", contents["truncated.log"])
+		assert.Equal(t, "still written", contents["after.txt"])
+
+		warnings := contents[model.SupportPacketErrorFile]
+		assert.True(t, strings.HasPrefix(warnings, "earlier warning\n"), warnings)
+		assert.Contains(t, warnings, "failed to read missing.log: file is gone")
+		assert.Contains(t, warnings, "failed to read truncated.log: disk error")
+	})
+
+	t.Run("a read error adds a warning file when there was none", func(t *testing.T) {
+		buf := new(bytes.Buffer)
+		err := th.App.WriteZipFile(buf, []model.FileData{{
+			Filename: "missing.log",
+			Open:     func() (io.ReadCloser, error) { return nil, errors.New("file is gone") },
+		}})
+		require.NoError(t, err)
+
+		names, contents := readZip(t, buf)
+		assert.Equal(t, []string{"missing.log", model.SupportPacketErrorFile}, names)
+		assert.Equal(t, "failed to read missing.log: file is gone", contents[model.SupportPacketErrorFile])
+	})
+
+	t.Run("a failure writing the zip is returned", func(t *testing.T) {
+		err := th.App.WriteZipFile(failingWriter{}, []model.FileData{{
+			Filename: "mattermost.log",
+			Open:     func() (io.ReadCloser, error) { return io.NopCloser(strings.NewReader(strings.Repeat("x", 1<<20))), nil },
+		}})
+		require.Error(t, err)
+	})
 }
+
+type readCloser struct {
+	io.Reader
+	close func() error
+}
+
+func (r readCloser) Close() error { return r.close() }
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("write failed") }
 
 func TestCopyFileInfos(t *testing.T) {
 	mainHelper.Parallel(t)

@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"testing"
@@ -78,7 +79,8 @@ func TestGetMattermostLog(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, fileData)
 	assert.Equal(t, "mattermost.log", fileData.Filename)
-	assert.Positive(t, len(fileData.Body))
+	assert.Nil(t, fileData.Body, "the log file should be streamed, not read into memory")
+	assert.Equal(t, d1, readFileData(t, fileData))
 
 	// Test path validation: FileLocation outside MM_LOG_PATH should be blocked
 	t.Run("path validation prevents reading files outside log directory", func(t *testing.T) {
@@ -297,11 +299,11 @@ func TestGetAdvancedLogs(t *testing.T) {
 		// Check each log file
 		ldapFile := findFile("ldap.log")
 		require.NotNil(t, ldapFile)
-		testlib.AssertLog(t, bytes.NewBuffer(ldapFile.Body), mlog.LvlLDAPInfo.Name, "Some LDAP info")
+		testlib.AssertLog(t, bytes.NewBuffer(readFileData(t, ldapFile)), mlog.LvlLDAPInfo.Name, "Some LDAP info")
 
 		stdFile := findFile("std.log")
 		require.NotNil(t, stdFile)
-		testlib.AssertLog(t, bytes.NewBuffer(stdFile.Body), mlog.LvlError.Name, "Some Error")
+		testlib.AssertLog(t, bytes.NewBuffer(readFileData(t, stdFile)), mlog.LvlError.Name, "Some Error")
 	})
 
 	t.Run("No logs returned when AdvancedLoggingJSON is empty", func(t *testing.T) {
@@ -427,7 +429,7 @@ func TestGetAdvancedLogsPathValidation(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, fileDatas, 1)
 	require.Equal(t, "valid.log", fileDatas[0].Filename)
-	require.Equal(t, []byte("valid log data"), fileDatas[0].Body)
+	require.Equal(t, []byte("valid log data"), readFileData(t, fileDatas[0]))
 }
 
 // newLogPathTestService builds a minimal PlatformService backed by an in-memory config store,
@@ -788,4 +790,15 @@ func TestGetLogsSkipSendSearch(t *testing.T) {
 	lines, appErr = ps.GetLogsSkipSend(request.TestContext(t), 0, 10, &model.LogFilter{Search: "websocket", LogLevels: []string{"error"}})
 	require.Nil(t, appErr)
 	assert.Empty(t, lines)
+}
+
+// readFileData reads a file's contents, whether streamed or held in Body.
+func readFileData(t *testing.T, fileData *model.FileData) []byte {
+	t.Helper()
+	r, err := fileData.Reader()
+	require.NoError(t, err)
+	defer r.Close()
+	b, err := io.ReadAll(r)
+	require.NoError(t, err)
+	return b
 }

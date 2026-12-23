@@ -351,15 +351,52 @@ func (ps *PlatformService) GetLogFile(rctx request.CTX) (*model.FileData, error)
 		return nil, err
 	}
 
-	mattermostLogFileData, err := os.ReadFile(mattermostLog)
+	fileData, err := streamedLogFile(config.LogFilename, mattermostLog)
 	if err != nil {
 		return nil, errors.Wrapf(err, "failed read mattermost log file at path %s", mattermostLog)
 	}
 
+	return fileData, nil
+}
+
+// streamedLogFile returns a FileData named filename that streams the log file at filePath instead
+// of holding it in memory. It checks the file now, so a missing file is reported to the caller, and
+// opens it only when the FileData is read.
+func streamedLogFile(filename, filePath string) (*model.FileData, error) {
+	info, err := os.Stat(filePath)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, errors.Errorf("%s is not a regular file", filePath)
+	}
+
 	return &model.FileData{
-		Filename: config.LogFilename,
-		Body:     mattermostLogFileData,
+		Filename: filename,
+		Open: func() (io.ReadCloser, error) {
+			return openLogFileSnapshot(filePath)
+		},
 	}, nil
+}
+
+// openLogFileSnapshot opens the log file at filePath for reading up to its size when opened. The
+// server keeps writing to the file, so reading to EOF could end in a partly written line.
+func openLogFileSnapshot(filePath string) (io.ReadCloser, error) {
+	file, err := os.Open(filePath)
+	if err != nil {
+		return nil, err
+	}
+
+	info, err := file.Stat()
+	if err != nil {
+		file.Close()
+		return nil, err
+	}
+
+	return struct {
+		io.Reader
+		io.Closer
+	}{io.NewSectionReader(file, 0, info.Size()), file}, nil
 }
 
 // OpenLogFile opens the Mattermost log file for reading, so that it can be streamed rather than
@@ -499,17 +536,13 @@ func (ps *PlatformService) GetAdvancedLogs(rctx request.CTX) ([]*model.FileData,
 				continue
 			}
 
-			data, err := os.ReadFile(fileOption.Filename)
+			fileData, err := streamedLogFile(path.Base(fileOption.Filename), fileOption.Filename)
 			if err != nil {
 				rErr = multierror.Append(rErr, errors.Wrapf(err, "failed to read advanced log file at path %s in %s", fileOption.Filename, name))
 				continue
 			}
 
-			fileName := path.Base(fileOption.Filename)
-			ret = append(ret, &model.FileData{
-				Filename: fileName,
-				Body:     data,
-			})
+			ret = append(ret, fileData)
 		}
 	}
 

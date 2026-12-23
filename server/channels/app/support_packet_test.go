@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,6 +34,25 @@ import (
 // shortCPUProfileDuration keeps GenerateSupportPacket calls fast in tests
 // that don't care about the CPU profile's contents.
 var shortCPUProfileDuration = model.NewPointer(100 * time.Millisecond)
+
+// generateSupportPacket generates a Support Packet and removes what it leaves behind when the test ends.
+func generateSupportPacket(t *testing.T, th *TestHelper, options *model.SupportPacketOptions) []model.FileData {
+	t.Helper()
+	fileDatas, cleanup := th.App.GenerateSupportPacket(th.Context, options)
+	t.Cleanup(cleanup)
+	return fileDatas
+}
+
+// readFileData reads a file's contents, whether streamed or held in Body.
+func readFileData(t *testing.T, fileData *model.FileData) []byte {
+	t.Helper()
+	r, err := fileData.Reader()
+	require.NoError(t, err)
+	defer r.Close()
+	b, err := io.ReadAll(r)
+	require.NoError(t, err)
+	return b
+}
 
 func TestGenerateSupportPacket(t *testing.T) {
 	mainHelper.Parallel(t)
@@ -68,7 +88,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 		var rFileNames []string
 		for _, fileData := range fileDatas {
 			require.NotNil(t, fileData)
-			assert.Positive(t, len(fileData.Body))
+			assert.Positive(t, len(readFileData(t, &fileData)))
 
 			rFileNames = append(rFileNames, fileData.Filename)
 		}
@@ -106,7 +126,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 	expectedFileNamesWithLogs := append(expectedFileNames, "mattermost.log")
 
 	t.Run("generate Support Packet with logs", func(t *testing.T) {
-		fileDatas := th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{
+		fileDatas := generateSupportPacket(t, th, &model.SupportPacketOptions{
 			CPUProfileDuration: shortCPUProfileDuration,
 			IncludeLogs:        true,
 		})
@@ -116,7 +136,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 	})
 
 	t.Run("generate Support Packet without logs", func(t *testing.T) {
-		fileDatas := th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{
+		fileDatas := generateSupportPacket(t, th, &model.SupportPacketOptions{
 			CPUProfileDuration: shortCPUProfileDuration,
 			IncludeLogs:        false,
 		})
@@ -131,7 +151,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 		require.NoError(t, err)
 		t.Cleanup(genMockLogFiles)
 
-		fileDatas := th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{
+		fileDatas := generateSupportPacket(t, th, &model.SupportPacketOptions{
 			CPUProfileDuration: shortCPUProfileDuration,
 			IncludeLogs:        true,
 		})
@@ -180,7 +200,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 		})
 		th.App.Srv().SetStore(&mockStore)
 
-		fileDatas := th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{
+		fileDatas := generateSupportPacket(t, th, &model.SupportPacketOptions{
 			CPUProfileDuration: shortCPUProfileDuration,
 			IncludeLogs:        false,
 		})
@@ -211,7 +231,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 			})
 		})
 
-		fileDatas := th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{
+		fileDatas := generateSupportPacket(t, th, &model.SupportPacketOptions{
 			CPUProfileDuration: shortCPUProfileDuration,
 			IncludeLogs:        false,
 		})
@@ -256,7 +276,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 			require.Nil(t, appErr)
 		})
 
-		fileDatas := th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{
+		fileDatas := generateSupportPacket(t, th, &model.SupportPacketOptions{
 			CPUProfileDuration: shortCPUProfileDuration,
 			IncludeLogs:        false,
 		})
@@ -273,7 +293,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 			require.Nil(t, appErr)
 		})
 
-		fileDatas := th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{
+		fileDatas := generateSupportPacket(t, th, &model.SupportPacketOptions{
 			CPUProfileDuration: shortCPUProfileDuration,
 			IncludeLogs:        false,
 			PluginPackets:      []string{pluginID},
@@ -291,7 +311,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 			require.Nil(t, appErr)
 		})
 
-		fileDatas := th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{
+		fileDatas := generateSupportPacket(t, th, &model.SupportPacketOptions{
 			CPUProfileDuration: shortCPUProfileDuration,
 			IncludeLogs:        false,
 		})
@@ -315,7 +335,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 			}
 		})
 
-		fileDatas := th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{
+		fileDatas := generateSupportPacket(t, th, &model.SupportPacketOptions{
 			CPUProfileDuration: shortCPUProfileDuration,
 			IncludeLogs:        false,
 		})
@@ -355,7 +375,7 @@ func TestGenerateSupportPacketHAEnabledNotRunning(t *testing.T) {
 	var noCPUProfile time.Duration
 	var fileDatas []model.FileData
 	require.NotPanics(t, func() {
-		fileDatas = th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile})
+		fileDatas = generateSupportPacket(t, th, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile})
 	})
 
 	var names []string
@@ -813,7 +833,7 @@ func TestSupportPacketJobSummary(t *testing.T) {
 		t.Helper()
 
 		// The CPU profiler is process-wide, so a parallel test must not start it.
-		files := th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: model.NewPointer(time.Duration(0))})
+		files := generateSupportPacket(t, th, &model.SupportPacketOptions{CPUProfileDuration: model.NewPointer(time.Duration(0))})
 		for _, file := range files {
 			if file.Filename == model.SupportPacketJobsFileName {
 				var jobs model.SupportPacketJobList

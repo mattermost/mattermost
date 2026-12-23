@@ -135,7 +135,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 		var rFileNames []string
 		for _, fileData := range fileDatas {
 			require.NotNil(t, fileData)
-			assert.Positive(t, len(fileData.Body))
+			assert.Positive(t, len(readFileData(t, &fileData)))
 
 			rFileNames = append(rFileNames, fileData.Filename)
 		}
@@ -248,7 +248,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 		found := false
 		for _, fileData := range fileDatas {
 			if fileData.Filename == "ldap.log" {
-				testlib.AssertLog(t, bytes.NewBuffer(fileData.Body), mlog.LvlLDAPInfo.Name, "Some LDAP info")
+				testlib.AssertLog(t, bytes.NewBuffer(readFileData(t, &fileData)), mlog.LvlLDAPInfo.Name, "Some LDAP info")
 				found = true
 				break
 			}
