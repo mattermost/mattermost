@@ -13367,6 +13367,14 @@
     "defaultMessage": "No Plugin v2 approvals",
     "description": ""
   },
+  "admin.plugin_approvals.full_config.title": {
+    "defaultMessage": "Full access to the Mattermost configuration and database",
+    "description": ""
+  },
+  "admin.plugin_approvals.full_config.warning": {
+    "defaultMessage": "This plugin gets the whole Mattermost configuration, including the database address and password, the S3 keys and all other secrets. It also gets full access to the database: it can read, change and delete everything in it, including private messages and user accounts. Approve it only if you trust it completely.",
+    "description": ""
+  },
   "admin.plugin_approvals.load_error.description": {
     "defaultMessage": "Check your connection and try refreshing the list.",
     "description": ""
@@ -13377,6 +13385,10 @@
   },
   "admin.plugin_approvals.modal.acknowledge_all_tables": {
     "defaultMessage": "I understand this plugin can read and write all Mattermost database tables and I approve this permissions hash",
+    "description": ""
+  },
+  "admin.plugin_approvals.modal.acknowledge_full_config": {
+    "defaultMessage": "I understand that this plugin gets the whole Mattermost configuration with all secrets and full access to the database, and I approve this permissions hash",
     "description": ""
   },
   "admin.plugin_approvals.modal.acknowledge_privileged": {

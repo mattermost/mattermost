@@ -3806,6 +3806,9 @@ components:
           enum:
             - own_tables
             - all_tables
+        full_config:
+          description: Whether the plugin gets the whole configuration of the server, including the database address and password, the S3 keys and all other secrets. This is so for every plugin with the old plugin API that runs outside of the server.
+          type: boolean
         isolation_level:
           type: string
         scopes:

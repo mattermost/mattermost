@@ -6284,6 +6284,7 @@ const AdminDefinition: AdminDefinitionType = {
                 url: 'plugins/approvals',
                 title: defineMessage({id: 'admin.plugins.approvals', defaultMessage: 'Plugin Approvals'}),
                 searchableStrings: pluginApprovalsSearchableStrings,
+                isHidden: it.configIsFalse('PluginSettings', 'EnablePluginV2'),
                 isDisabled: it.not(it.userHasWritePermissionOnResource('plugins')),
                 schema: {
                     id: 'PluginApprovals',

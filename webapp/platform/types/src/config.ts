@@ -1012,6 +1012,7 @@ export type PluginSettings = {
     ClientDirectory: string;
     Plugins: Record<string, any>;
     PluginStates: Record<string, {Enable: boolean}>;
+    EnablePluginV2: boolean;
     EnableMarketplace: boolean;
     EnableRemoteMarketplace: boolean;
     AutomaticPrepackagedPlugins: boolean;

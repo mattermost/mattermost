@@ -133,6 +133,18 @@ const messages = defineMessages({
         id: 'admin.plugin_approvals.all_tables_warning',
         defaultMessage: 'This plugin can read and write all Mattermost database tables. Explicit administrator acknowledgement is required before approval.',
     },
+    fullConfigTitle: {
+        id: 'admin.plugin_approvals.full_config.title',
+        defaultMessage: 'Full access to the Mattermost configuration and database',
+    },
+    fullConfigWarning: {
+        id: 'admin.plugin_approvals.full_config.warning',
+        defaultMessage: 'This plugin gets the whole Mattermost configuration, including the database address and password, the S3 keys and all other secrets. It also gets full access to the database: it can read, change and delete everything in it, including private messages and user accounts. Approve it only if you trust it completely.',
+    },
+    acknowledgeFullConfig: {
+        id: 'admin.plugin_approvals.modal.acknowledge_full_config',
+        defaultMessage: 'I understand that this plugin gets the whole Mattermost configuration with all secrets and full access to the database, and I approve this permissions hash',
+    },
     privilegedWarningTitle: {
         id: 'admin.plugin_approvals.privileged_warning.title',
         defaultMessage: 'Privileged permissions',
@@ -270,6 +282,15 @@ function getDatabaseAccessLabel(access?: PluginV2DatabaseAccess) {
 }
 
 function getRiskNotice(plugin: PluginV2ApprovalStatus) {
+    if (plugin.full_config) {
+        return (
+            <SectionNotice
+                type='danger'
+                title={<FormattedMessage {...messages.fullConfigTitle}/>}
+                description={<FormattedMessage {...messages.fullConfigWarning}/>}
+            />
+        );
+    }
     if (plugin.database_access === 'all_tables') {
         return (
             <SectionNotice
@@ -289,6 +310,13 @@ function getRiskNotice(plugin: PluginV2ApprovalStatus) {
         );
     }
     return undefined;
+}
+
+function getAcknowledgement(plugin: PluginV2ApprovalStatus) {
+    if (plugin.full_config) {
+        return messages.acknowledgeFullConfig;
+    }
+    return plugin.database_access === 'all_tables' ? messages.acknowledgeAllTables : messages.acknowledgePrivileged;
 }
 
 function truncateSha(sha: string): string {
@@ -727,11 +755,7 @@ export default function PluginApprovals({isDisabled = false}: Props) {
                                         checked={acknowledged}
                                         onChange={(e) => setAcknowledged(e.target.checked)}
                                     >
-                                        {modalAction.plugin.database_access === 'all_tables' ? (
-                                            <FormattedMessage {...messages.acknowledgeAllTables}/>
-                                        ) : (
-                                            <FormattedMessage {...messages.acknowledgePrivileged}/>
-                                        )}
+                                        <FormattedMessage {...getAcknowledgement(modalAction.plugin)}/>
                                     </Checkbox>
                                 )}
                             </>

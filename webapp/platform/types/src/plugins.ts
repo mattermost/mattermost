@@ -204,6 +204,7 @@ export type PluginV2ApprovalStatus = {
     risk_tier: PluginV2RiskTier;
     permissions_sha256: string;
     database_access?: PluginV2DatabaseAccess;
+    full_config?: boolean;
     isolation_level?: string;
     scopes: string[];
     privileged: boolean;
