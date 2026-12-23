@@ -783,7 +783,7 @@ func (s *SqlPropertyValueStore) deleteForTarget(groupID, targetType, targetID st
 	return nil
 }
 
-func (s *SqlPropertyValueStore) PermanentDeleteForTarget(targetType string, targetID string) error {
+func (s *SqlPropertyValueStore) PermanentDeleteForTarget(groupID string, targetType string, targetID string) error {
 	if targetType == "" || targetID == "" {
 		return store.NewErrInvalidInput("PropertyValue", "target", "type or id empty")
 	}
@@ -791,6 +791,10 @@ func (s *SqlPropertyValueStore) PermanentDeleteForTarget(targetType string, targ
 	builder := s.getQueryBuilder().
 		Delete("PropertyValues").
 		Where(sq.Eq{"TargetType": targetType, "TargetID": targetID})
+
+	if groupID != "" {
+		builder = builder.Where(sq.Eq{"GroupID": groupID})
+	}
 
 	if _, err := s.GetMaster().ExecBuilder(builder); err != nil {
 		return errors.Wrap(err, "property_value_permanent_delete_for_target_exec")

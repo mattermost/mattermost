@@ -12807,11 +12807,11 @@ func (s *RetryLayerPropertyValueStore) ListValuesOutsideOptions(queries []store.
 
 }
 
-func (s *RetryLayerPropertyValueStore) PermanentDeleteForTarget(targetType string, targetID string) error {
+func (s *RetryLayerPropertyValueStore) PermanentDeleteForTarget(groupID string, targetType string, targetID string) error {
 
 	tries := 0
 	for {
-		err := s.PropertyValueStore.PermanentDeleteForTarget(targetType, targetID)
+		err := s.PropertyValueStore.PermanentDeleteForTarget(groupID, targetType, targetID)
 		if err == nil {
 			return nil
 		}
