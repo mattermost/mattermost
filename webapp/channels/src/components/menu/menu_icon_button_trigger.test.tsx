@@ -98,4 +98,14 @@ describe('createMenuIconButtonTrigger', () => {
         const button = screen.getByRole('button', {name: 'More options'});
         expect(button).toHaveTextContent('3');
     });
+
+    test.each([
+        {unreadBadge: true, shown: true},
+        {unreadBadge: false, shown: false},
+    ])('forwards unreadBadge=$unreadBadge to IconButton', ({unreadBadge, shown}) => {
+        renderMenu({unreadBadge});
+
+        const button = screen.getByRole('button', {name: 'More options'});
+        expect(Boolean(button.querySelector('[class*="icon-button__unread-badge"]'))).toBe(shown);
+    });
 });
