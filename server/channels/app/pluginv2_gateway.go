@@ -230,6 +230,7 @@ func ManifestPermissionsFromModel(manifest *model.Manifest) contract.ManifestPer
 		mp.Scopes = trimmedNonEmpty(p.APIScopes)
 		mp.AllowedFilestorePrefixes = trimmedNonEmpty(p.AllowedFilestorePrefixes)
 		mp.DeclaredCommandTriggers = trimmedNonEmpty(p.DeclaredCommandTriggers)
+		mp.HookFailPolicies = maps.Clone(p.HookFailPolicies)
 		mp.DatabaseAccess = strings.TrimSpace(p.DatabaseAccess)
 		mp.IsolationLevel = databaseIsolation(mp.DatabaseAccess, p.Privileged)
 	}
@@ -278,6 +279,7 @@ func manifestPermissionsFromRegistryEntry(entry *registry.PluginEntry) contract.
 		LegacyFull:     entry.Runtime == registry.RuntimeRunner,
 
 		StaticHooks:              trimmedNonEmpty(entry.Hooks),
+		HookFailPolicies:         maps.Clone(entry.HookFailPolicies),
 		AllowedFilestorePrefixes: trimmedNonEmpty(entry.AllowedFilestorePrefixes),
 	}
 }
@@ -646,6 +648,7 @@ func (s *Server) registerGrantFromRegistryEntryLocked(entry *registry.PluginEntr
 		mp.DeclaredCommandTriggers = existing.Manifest.DeclaredCommandTriggers
 		if len(mp.StaticHooks) == 0 {
 			mp.StaticHooks = existing.Manifest.StaticHooks
+			mp.HookFailPolicies = existing.Manifest.HookFailPolicies
 		}
 	}
 	s.pluginV2ScopedGateway.RegisterGrant(contract.PluginGrant{
@@ -1979,6 +1982,9 @@ func (b *PluginV2GatewayBackend) UpdateHookFilter(ctx context.Context, pluginID 
 	}
 	if req.HookName == "" {
 		return nil, errors.New("pluginv2: hook_name is required")
+	}
+	if model.HookFailsClosed(req.HookName) {
+		return nil, fmt.Errorf("pluginv2: %s cannot be filtered; its fail policy is set by hook_fail_policies in the manifest", req.HookName)
 	}
 	newRev, err := b.filterStore.UpdateHookFilter(
 		ctx,
