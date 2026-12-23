@@ -45,18 +45,14 @@ func (m PluginMode) String() string {
 }
 
 // ResolvePluginPlacement picks a plugin's execution mode. A remote registry entry
-// wins over the bundle: it selects Mode 4 if it declares a v2 runtime (or declares
-// no runtime and the manifest is v2), else Mode 2. Without one the plugin runs
-// locally, in Mode 3 if either the manifest or the entry declares v2.
+// wins over the bundle: its runtime selects Mode 2 or Mode 4. Without one the plugin
+// runs locally, in Mode 3 if either the manifest or the entry declares v2.
 func ResolvePluginPlacement(manifest *model.Manifest, regEntry *registry.PluginEntry) PluginMode {
 	if regEntry != nil && regEntry.Placement == registry.PlacementRemote {
-		if regEntry.Runtime == registry.RuntimeNative || regEntry.ProtocolVersion >= 2 {
-			return PluginMode4RemoteV2
+		if regEntry.IsRunner() {
+			return PluginMode2RemoteRunner
 		}
-		if regEntry.Runtime == "" && manifest != nil && manifest.IsV2() {
-			return PluginMode4RemoteV2
-		}
-		return PluginMode2RemoteRunner
+		return PluginMode4RemoteV2
 	}
 
 	if (manifest != nil && manifest.IsV2()) ||

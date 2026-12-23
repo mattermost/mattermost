@@ -112,6 +112,14 @@ func (b *PluginV2GatewayBackend) SetManifest(m *model.Manifest) {
 	b.mu.Unlock()
 }
 
+// RemoveManifest forgets a removed plugin, so that its manifest no longer decides what a registry
+// entry with the same ID may do.
+func (b *PluginV2GatewayBackend) RemoveManifest(pluginID string) {
+	b.mu.Lock()
+	delete(b.manifests, strings.ToLower(pluginID))
+	b.mu.Unlock()
+}
+
 func (b *PluginV2GatewayBackend) manifest(pluginID string) *model.Manifest {
 	b.mu.RLock()
 	defer b.mu.RUnlock()

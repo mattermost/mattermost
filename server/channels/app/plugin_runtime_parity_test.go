@@ -79,12 +79,6 @@ func TestResolvePluginPlacement_Precedence(t *testing.T) {
 			want:     PluginMode3LocalUDS,
 		},
 		{
-			name:     "v2 manifest with remote registry (empty runtime) resolves to Mode 4",
-			manifest: v2ProtoManifest,
-			regEntry: &registry.PluginEntry{PluginID: "com.example.v2p", Placement: registry.PlacementRemote},
-			want:     PluginMode4RemoteV2,
-		},
-		{
 			name:     "remote runner entry explicitly overrides v2 manifest if runtime=runner",
 			manifest: v2ProtoManifest,
 			regEntry: &registry.PluginEntry{PluginID: "com.example.v2p", Placement: registry.PlacementRemote, Runtime: registry.RuntimeRunner, ProtocolVersion: 1},
