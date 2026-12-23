@@ -23,14 +23,12 @@ type ConsentRecord struct {
 	LegacySharedDBOptIn bool
 }
 
-// ConsentStore tracks the consent admins grant to Mode 2 legacy-full plugins.
+// ConsentStore tells whether the permissions of a plugin are approved.
 type ConsentStore interface {
-	Approve(rec ConsentRecord) error
-	Revoke(pluginID string) error
 	Check(pluginID string, needsSharedDB bool) error
 }
 
-// MemoryConsentStore is a thread-safe in-memory ConsentStore.
+// MemoryConsentStore is a ConsentStore for tests.
 type MemoryConsentStore struct {
 	mu      sync.RWMutex
 	records map[string]ConsentRecord
