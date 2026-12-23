@@ -5,6 +5,7 @@ package tracing
 
 import (
 	"context"
+	"math"
 	"sync/atomic"
 
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
@@ -24,6 +25,10 @@ type sampler struct {
 }
 
 func (s *sampler) setRatio(ratio float64) {
+	// TraceIDRatioBased limits other values to its range, but samples every trace for NaN.
+	if math.IsNaN(ratio) {
+		ratio = 0
+	}
 	ratioSampler := sdktrace.TraceIDRatioBased(ratio)
 	s.ratio.Store(&ratioSampler)
 }

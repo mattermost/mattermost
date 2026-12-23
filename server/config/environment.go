@@ -5,6 +5,7 @@ package config
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"reflect"
 	"strconv"
@@ -74,7 +75,8 @@ func applyEnvKey(key, value string, rValueSubject reflect.Value) {
 		}
 	case reflect.Float64:
 		floatVal, err := strconv.ParseFloat(value, 64)
-		if err == nil {
+		// JSON has no NaN or infinity, so they would make the config impossible to save.
+		if err == nil && !math.IsNaN(floatVal) && !math.IsInf(floatVal, 0) {
 			rFieldValue.Set(reflect.ValueOf(floatVal))
 		}
 	case reflect.Slice:

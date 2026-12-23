@@ -189,6 +189,13 @@ func TestTracingLiveSettings(t *testing.T) {
 	ps.UpdateConfig(func(cfg *model.Config) { *cfg.TracingSettings.SamplingRatio = 1 })
 	newTrace, _ = sampled()
 	assert.True(t, newTrace)
+
+	ps.UpdateConfig(func(cfg *model.Config) {
+		*cfg.TracingSettings.Enable = false
+		*cfg.TracingSettings.SamplingRatio = 0
+	})
+	newTrace, _ = sampled()
+	assert.True(t, newTrace, "settings saved together with Enable=false wait for the restart")
 }
 
 func TestTracingOff(t *testing.T) {

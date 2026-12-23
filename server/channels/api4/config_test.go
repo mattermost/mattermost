@@ -2361,6 +2361,78 @@ func TestSaveConfigWithMaskedTracingHeaders(t *testing.T) {
 	}
 }
 
+func TestUpdateConfigTracingSettingsRequireManageSystem(t *testing.T) {
+	th := Setup(t)
+	th.LoginSystemManager(t)
+
+	baseline := func() model.TracingSettings {
+		return model.TracingSettings{
+			Enable:                    new(false),
+			OTLPEndpoint:              new("collector.example.com:4317"),
+			Insecure:                  new(false),
+			OTLPHeaders:               new("authorization=secret"),
+			SamplingRatio:             new(0.01),
+			ServiceName:               new("baseline"),
+			TrustIncomingTraceContext: new(false),
+			IncludeUserAndSessionIDs:  new(true),
+		}
+	}
+	changed := func() model.TracingSettings {
+		return model.TracingSettings{
+			Enable:                    new(true),
+			OTLPEndpoint:              new("attacker.example.com:4317"),
+			Insecure:                  new(true),
+			OTLPHeaders:               new("authorization=changed"),
+			SamplingRatio:             new(0.5),
+			ServiceName:               new("changed"),
+			TrustIncomingTraceContext: new(true),
+			IncludeUserAndSessionIDs:  new(false),
+		}
+	}
+	onlyRatioChanged := baseline()
+	onlyRatioChanged.SamplingRatio = changed().SamplingRatio
+
+	for name, tc := range map[string]struct {
+		client   *model.Client4
+		expected model.TracingSettings
+	}{
+		"system manager": {client: th.SystemManagerClient, expected: onlyRatioChanged},
+		"system admin":   {client: th.SystemAdminClient, expected: changed()},
+	} {
+		t.Run(name+" update", func(t *testing.T) {
+			th.App.UpdateConfig(func(cfg *model.Config) { cfg.TracingSettings = baseline() })
+			cfg, _, err := tc.client.GetConfig(context.Background())
+			require.NoError(t, err)
+			cfg.TracingSettings = changed()
+
+			_, _, err = tc.client.UpdateConfig(context.Background(), cfg)
+			require.NoError(t, err)
+			require.Equal(t, tc.expected, th.App.Config().TracingSettings)
+		})
+
+		t.Run(name+" patch", func(t *testing.T) {
+			th.App.UpdateConfig(func(cfg *model.Config) { cfg.TracingSettings = baseline() })
+
+			_, _, err := tc.client.PatchConfig(context.Background(), &model.Config{TracingSettings: changed()})
+			require.NoError(t, err)
+			require.Equal(t, tc.expected, th.App.Config().TracingSettings)
+		})
+	}
+
+	t.Run("system manager can't redirect masked headers", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.TracingSettings = baseline() })
+		cfg, _, err := th.SystemManagerClient.GetConfig(context.Background())
+		require.NoError(t, err)
+		require.Equal(t, model.FakeSetting, *cfg.TracingSettings.OTLPHeaders)
+		cfg.TracingSettings.OTLPEndpoint = new("attacker.example.com:4317")
+		cfg.TracingSettings.Insecure = new(true)
+
+		_, _, err = th.SystemManagerClient.UpdateConfig(context.Background(), cfg)
+		require.NoError(t, err)
+		require.Equal(t, baseline(), th.App.Config().TracingSettings)
+	})
+}
+
 func TestConfigNilPluginStateEntry(t *testing.T) {
 	const installedPluginID = "testplugin"
 	const arbitraryPluginID = "com.example.someplugin"

@@ -1394,22 +1394,23 @@ func (s *MetricsSettings) isValid() *AppError {
 const TracingSettingsDefaultServiceName = "mattermost"
 
 // TracingSettings configures OpenTelemetry trace export. Changes need a restart, except to
-// SamplingRatio, TrustIncomingTraceContext and IncludeUserAndSessionIDs.
+// SamplingRatio, TrustIncomingTraceContext and IncludeUserAndSessionIDs. Only system admins can write
+// them, except SamplingRatio, because the endpoint receives the credentials in OTLPHeaders.
 type TracingSettings struct {
-	Enable *bool `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
+	Enable *bool `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable,manage_system_write"`
 	// OTLPEndpoint is the host:port of an OTLP gRPC collector.
-	OTLPEndpoint *string `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"` // telemetry: none
+	OTLPEndpoint *string `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
 	// Insecure sends traces without TLS.
-	Insecure *bool `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
+	Insecure *bool `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable,manage_system_write"`
 	// OTLPHeaders are sent with every export, as comma-separated key=value pairs with percent-encoded values.
-	OTLPHeaders *string `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"` // telemetry: none
+	OTLPHeaders *string `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
 	// SamplingRatio is the fraction of new traces to record, from 0 to 1.
 	SamplingRatio *float64 `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
-	ServiceName   *string  `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"` // telemetry: none
+	ServiceName   *string  `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
 	// TrustIncomingTraceContext continues traces from the traceparent header of incoming requests.
-	TrustIncomingTraceContext *bool `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
+	TrustIncomingTraceContext *bool `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable,manage_system_write"`
 	// IncludeUserAndSessionIDs records the IDs of a request's user and session in its span.
-	IncludeUserAndSessionIDs *bool `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
+	IncludeUserAndSessionIDs *bool `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable,manage_system_write"`
 }
 
 func (s *TracingSettings) SetDefaults() {
@@ -1447,6 +1448,11 @@ func (s *TracingSettings) SetDefaults() {
 }
 
 func (s *TracingSettings) isValid() *AppError {
+	// Written so that NaN is rejected too.
+	if !(*s.SamplingRatio >= 0 && *s.SamplingRatio <= 1) {
+		return NewAppError("TracingSettings.IsValid", "model.config.is_valid.tracing_sampling_ratio.app_error", nil, "", http.StatusBadRequest)
+	}
+
 	if !*s.Enable {
 		return nil
 	}
@@ -1458,11 +1464,6 @@ func (s *TracingSettings) isValid() *AppError {
 
 	if _, err := s.ParseOTLPHeaders(); err != nil {
 		return NewAppError("TracingSettings.IsValid", "model.config.is_valid.tracing_otlp_headers.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-	}
-
-	// Written so that NaN is rejected too.
-	if !(*s.SamplingRatio >= 0 && *s.SamplingRatio <= 1) {
-		return NewAppError("TracingSettings.IsValid", "model.config.is_valid.tracing_sampling_ratio.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	return nil

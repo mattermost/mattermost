@@ -100,6 +100,7 @@ type pipeline struct {
 // New creates a Service that is off. It keeps its own copy of settings. Later config changes only
 // affect it through UpdateSettings.
 func New(settings model.TracingSettings, identity Identity, logger mlog.LoggerIFace) *Service {
+	settings.SetDefaults()
 	s := &Service{
 		settings: settings,
 		identity: identity,
@@ -113,6 +114,7 @@ func New(settings model.TracingSettings, identity Identity, logger mlog.LoggerIF
 // UpdateSettings applies the settings that don't need a restart: SamplingRatio and
 // TrustIncomingTraceContext.
 func (s *Service) UpdateSettings(settings model.TracingSettings) {
+	settings.SetDefaults()
 	s.sampler.setRatio(*settings.SamplingRatio)
 	s.trustIncoming.Store(*settings.TrustIncomingTraceContext)
 }

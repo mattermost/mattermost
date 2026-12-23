@@ -71,6 +71,10 @@ func (e *loggingExporter) currentStatus() exportStatus {
 }
 
 func (e *loggingExporter) record(err error, spanCount int) {
+	if spanCount == 0 {
+		return
+	}
+
 	e.mut.Lock()
 	defer e.mut.Unlock()
 

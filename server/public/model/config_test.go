@@ -6070,8 +6070,11 @@ func TestTracingSettingsIsValid(t *testing.T) {
 		"ignored while off": {update: func(s *TracingSettings) {
 			*s.Enable = false
 			*s.OTLPEndpoint = "not an endpoint"
-			*s.SamplingRatio = 5
 		}},
+		"ratio above 1 while off": {update: func(s *TracingSettings) {
+			*s.Enable = false
+			*s.SamplingRatio = 5
+		}, errID: "tracing_sampling_ratio"},
 		"hostname":              {update: func(s *TracingSettings) {}},
 		"IPv4":                  {update: func(s *TracingSettings) { *s.OTLPEndpoint = "10.0.0.1:4317" }},
 		"IPv6":                  {update: func(s *TracingSettings) { *s.OTLPEndpoint = "[::1]:4317" }},

@@ -53,7 +53,10 @@ func (ps *PlatformService) initTracing() {
 	ps.updateTracing()
 
 	ps.AddConfigListener(func(_, newConfig *model.Config) {
-		ps.tracing.UpdateSettings(newConfig.TracingSettings)
+		// Turning tracing off needs a restart. Until then, it keeps its last settings.
+		if *newConfig.TracingSettings.Enable {
+			ps.tracing.UpdateSettings(newConfig.TracingSettings)
+		}
 	})
 	ps.AddLicenseListener(func(_, _ *model.License) {
 		ps.updateTracing()

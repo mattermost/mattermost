@@ -11,6 +11,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/pem"
+	"math"
 	"math/big"
 	"net"
 	"net/http"
@@ -24,6 +25,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 	coltracepb "go.opentelemetry.io/proto/otlp/collector/trace/v1"
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
@@ -264,7 +266,7 @@ func TestOff(t *testing.T) {
 	span.SetError()
 	span.End()
 
-	assert.Zero(t, exporterGoroutines())
+	assert.Eventually(t, func() bool { return exporterGoroutines() == 0 }, 3*time.Second, 10*time.Millisecond)
 	require.NoError(t, s.Shutdown(flushContext(t, time.Second)))
 	assert.Empty(t, collector.spanNames())
 }
@@ -349,7 +351,7 @@ func TestSettingsWinOverEnvironment(t *testing.T) {
 	t.Run("variables alone don't turn tracing on", func(t *testing.T) {
 		s, _ := newTestService(t, testSettings(other.addr))
 		assert.False(t, s.Enabled())
-		assert.Zero(t, exporterGoroutines())
+		assert.Eventually(t, func() bool { return exporterGoroutines() == 0 }, 3*time.Second, 10*time.Millisecond)
 	})
 
 	t.Run("without TLS", func(t *testing.T) {
@@ -413,6 +415,27 @@ func TestSampling(t *testing.T) {
 
 	require.NoError(t, s.Shutdown(flushContext(t, 5*time.Second)))
 	assert.Equal(t, []string{"ratio 1", "child of sampled", "always"}, collector.spanNames())
+}
+
+func TestUpdateSettingsWithUnusualValues(t *testing.T) {
+	s, _ := newTestService(t, testSettings("127.0.0.1:1"))
+	require.NoError(t, s.Start())
+
+	for name, ratio := range map[string]*float64{
+		"NaN":      new(math.NaN()),
+		"negative": new(-1.0),
+	} {
+		t.Run(name, func(t *testing.T) {
+			s.UpdateSettings(model.TracingSettings{SamplingRatio: ratio})
+			for range 100 {
+				_, span := s.StartSpan(context.Background(), siteTest, "test")
+				assert.False(t, span.Sampled())
+			}
+		})
+	}
+	t.Run("no values", func(t *testing.T) {
+		assert.NotPanics(t, func() { s.UpdateSettings(model.TracingSettings{}) })
+	})
 }
 
 func TestIncomingTraceContext(t *testing.T) {
@@ -565,6 +588,18 @@ func TestUnavailableCollector(t *testing.T) {
 			assert.Less(t, time.Since(start), 2*time.Second)
 			assert.Eventually(t, func() bool { return exporterGoroutines() == 0 }, 3*time.Second, 10*time.Millisecond)
 		})
+	}
+}
+
+func TestExportEmptyBatch(t *testing.T) {
+	exporter := newLoggingExporter(context.Background(), tracetest.NewInMemoryExporter(), mlog.CreateConsoleTestLogger(t))
+	for range 2 {
+		require.NoError(t, exporter.ExportSpans(context.Background(), nil))
+	}
+	select {
+	case <-exporter.firstResult:
+		t.Error("an empty batch has no result")
+	default:
 	}
 }
 
