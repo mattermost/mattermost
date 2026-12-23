@@ -50,6 +50,8 @@ type PluginEntry struct {
 	QPSLimit                 int      `yaml:"qps_limit,omitempty" json:"qps_limit,omitempty"`
 	Hooks                    []string `yaml:"hooks,omitempty" json:"hooks,omitempty"`
 	DeclaredSecretKeys       []string `yaml:"declared_secret_keys,omitempty" json:"declared_secret_keys,omitempty"`
+	// HookFailPolicies is permissions.hook_fail_policies of the manifest.
+	HookFailPolicies map[string]string `yaml:"hook_fail_policies,omitempty" json:"hook_fail_policies,omitempty"`
 
 	// Derived canonical identity fields populated on load/upsert.
 	DNSSlug string `yaml:"-" json:"dns_slug"`
