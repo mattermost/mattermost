@@ -31,22 +31,25 @@ This setting is in **System Console > Plugins > Calls > General Settings**.
 
 | Setting | Default | Description |
 |---|---|---|
-| **Enable video calls in direct messages** | On | When on, participants in a direct message call can turn their camera on. When off, camera controls are hidden and participants can't turn their camera on. |
+| **Enable video calls in direct messages** | On. Off in Calls v2.0.15 to v2.0.18. | When on, participants in a direct message call can turn their camera on. When off, camera controls are hidden and participants can't turn their camera on. |
 
 | | |
 |---|---|
 | `config.json` setting | `PluginSettings` > `Plugins` > `com.mattermost.calls_v2` > `enabledmvideo` (`com.mattermost.calls` on Calls v2.0.x) |
 | Environment variable | `MM_CALLS_ENABLE_DM_VIDEO` |
 
+{/* TODO(MM-72725): confirm the first Calls release that includes plugin PR #1474 (video on by default) and update the default's version range if it isn't the release after v2.0.18. */}
+
 ## Turn video off
 
-Set **Enable video calls in direct messages** to off. Camera controls are hidden right away. Participants who join a call after the change can't turn their camera on.
+Set **Enable video calls in direct messages** to off. Within a few seconds, camera controls and video disappear from calls in progress. A camera that is already on keeps sending video to LiveKit until that participant leaves the call. Participants who join a call after the change can't turn their camera on.
 
 ## Migrating from Calls v1
 
 The Calls v1 **Enable video calls in DMs** setting isn't copied when you migrate. Calls v2 uses its own setting, which is on by default. If you kept video off in Calls v1, turn it off in Calls v2 after you migrate.
 
-## Limitations
+If you upgrade from Calls v2.0.x and saved the Calls settings there, the value saved in Calls v2.0.x carries over. That value is off unless you turned video on.
 
-- Call recordings don't include camera video. {/* TODO(MM-72190): once camera video appears in recordings, remove this bullet. */}
-- Multi-party video is not yet available.
+## Recordings
+
+Call recordings include camera video from Calls v2.0.18.
