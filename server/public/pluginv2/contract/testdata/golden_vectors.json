@@ -99,5 +99,42 @@
       ]
     },
     "sha256": "50300b5d999085c6be92c5766656d64558358af343de7c02c8fac3ef575ae143"
+  },
+  {
+    "name": "fail_open_hook",
+    "permissions": {
+      "plugin_id": "com.example.saml",
+      "scopes": [
+        "config:site"
+      ],
+      "isolation_level": "none",
+      "static_hooks": [
+        "ConfigurationWillBeSaved",
+        "OnSAMLLogin"
+      ],
+      "hook_fail_policies": {
+        "ConfigurationWillBeSaved": "fail_closed",
+        "OnSAMLLogin": "fail_open"
+      }
+    },
+    "sha256": "532c0f1bff211a209693a7cae48175f1cb8ada9feedda85d81f31bf8051be66a"
+  },
+  {
+    "name": "fail_closed_hooks_are_the_default",
+    "permissions": {
+      "plugin_id": "com.example.saml",
+      "scopes": [
+        "config:site"
+      ],
+      "isolation_level": "none",
+      "static_hooks": [
+        "ConfigurationWillBeSaved",
+        "OnSAMLLogin"
+      ],
+      "hook_fail_policies": {
+        "ConfigurationWillBeSaved": "fail_closed"
+      }
+    },
+    "sha256": "61449886d69b0840dc367b0cd22809be4e0d1360863b8d3dafd7dbea996cbd8e"
   }
 ]

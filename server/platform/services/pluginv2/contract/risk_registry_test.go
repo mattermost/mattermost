@@ -317,6 +317,19 @@ func TestIsStrictNarrowingComparesLegacyFull(t *testing.T) {
 	require.True(t, isStrictNarrowing(next, prev))
 }
 
+func TestChangedHookFailPolicyNeedsApproval(t *testing.T) {
+	closed := ManifestPermissions{PluginID: "p1", StaticHooks: []string{"OnSAMLLogin"}}
+	open := closed
+	open.HookFailPolicies = map[string]string{"OnSAMLLogin": "fail_open"}
+	require.NotEqual(t, closed.PermissionsSHA256(), open.PermissionsSHA256())
+	require.False(t, isStrictNarrowing(closed, open))
+	require.False(t, isStrictNarrowing(open, closed))
+
+	explicit := closed
+	explicit.HookFailPolicies = map[string]string{"OnSAMLLogin": "fail_closed"}
+	require.Equal(t, closed.PermissionsSHA256(), explicit.PermissionsSHA256())
+}
+
 func TestPrivilegedTierNeedsAcknowledgement(t *testing.T) {
 	for name, m := range map[string]ManifestPermissions{
 		"scope":           {PluginID: "p1", Scopes: []string{"files:read_all_bypass_membership"}},
