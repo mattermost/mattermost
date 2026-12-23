@@ -38,12 +38,13 @@ export const getAllPluginsRegisteringCallButtonAction = createSelector(
 );
 
 // getMattermostCallsRegisteredCallButtonAction is the call button action Mattermost Calls registered, from Calls v1 or v2,
-// whichever is installed.
+// whichever is installed. A registration with no start action counts as none: it has no call to start or join, so every
+// control reads it as Calls not being installed rather than offering a button that can't be used or explained.
 export const getMattermostCallsRegisteredCallButtonAction = createSelector(
     'getMattermostCallsRegisteredCallButtonAction',
     getAllPluginsRegisteringCallButtonAction,
     getCallsPluginId,
-    (actions, callsPluginId) => actions.find((action) => action.pluginId === callsPluginId),
+    (actions, callsPluginId) => actions.find((action) => action.pluginId === callsPluginId && action.startCallAction),
 );
 
 // getOtherPluginsCallButtonAction is what every calling plugin other than Mattermost Calls, v1 or v2, registered through

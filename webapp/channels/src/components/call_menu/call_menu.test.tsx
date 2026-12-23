@@ -253,6 +253,15 @@ describe('CallMenu', () => {
         expect(menuItemNames()).toEqual(['Copy call link', 'Call settings']);
     });
 
+    test('shows no chevron, rather than an "Others" heading with nothing under it, when the only other plugin drew no label', () => {
+        const iconOnly = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', icon: <svg/>, labels: undefined});
+        renderCallMenu(makeState({callButtons: [makeCallButton(false), iconOnly]}));
+
+        expect(screen.getAllByRole('button')).toHaveLength(1);
+        expect(phone('Start call')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Call options'})).not.toBeInTheDocument();
+    });
+
     test('shows no chevron during a call with nothing else to offer, rather than a menu with nothing to do', () => {
         renderCallMenu(makeState({callButtons: [makeCallButton()], ...inCall}));
 
@@ -438,6 +447,21 @@ describe('CallMenu', () => {
         expect(phone('Start call')).toHaveFocus();
     });
 
+    test('moves focus between the phone and the one button shown without Mattermost Calls as Calls goes and returns', () => {
+        const calls = makeCallButton(false);
+        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
+        const {updateStoreState} = renderCallMenu(makeState({callButtons: [calls, zoom]}));
+        act(() => phone('Start call').focus());
+
+        // Calls turned off in the DM, then back on.
+        updateStoreState(makeState({callButtons: [calls, zoom], channels: {[dmChannel.id]: {enabled: false}}}));
+        expect(screen.queryByRole('button', {name: 'Start call'})).not.toBeInTheDocument();
+        expect(phone('Call options')).toHaveFocus();
+
+        updateStoreState(makeState({callButtons: [calls, zoom], channels: {[dmChannel.id]: {enabled: true}}}));
+        expect(phone('Start call')).toHaveFocus();
+    });
+
     test('leaves focus on the control the user moved to while every call option was gone', () => {
         const calls = makeStartMenuCallButton(false);
         const {updateStoreState} = renderCallMenu(makeState({callButtons: [calls]}));
@@ -523,6 +547,24 @@ describe('CallMenu', () => {
 
             expect(container).toBeEmptyDOMElement();
         });
+
+        test('renders nothing, rather than a menu with nothing in it, when the only other plugin drew no label', () => {
+            const iconOnly = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', icon: <svg/>, labels: undefined});
+            const {container} = renderCallMenu(makeState({callButtons: [makeStartMenuCallButton(), iconOnly], ...stateOptions}), props);
+
+            expect(container).toBeEmptyDOMElement();
+        });
+    });
+
+    test('treats a Mattermost Calls registration with no start action as no Mattermost Calls', async () => {
+        const calls = makeStartMenuCallButton(true, {startCallAction: undefined, getCallLink: () => 'link'});
+        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
+        renderCallMenu(makeState({callButtons: [calls, zoom]}));
+
+        expect(screen.getAllByRole('button')).toHaveLength(1);
+        expect(screen.queryByRole('button', {name: 'Start call'})).not.toBeInTheDocument();
+        await openMenu();
+        expect(menuItemNames()).toEqual(['Zoom meeting']);
     });
 
     test('without Mattermost Calls, names the menu button in its tooltip on keyboard focus', async () => {

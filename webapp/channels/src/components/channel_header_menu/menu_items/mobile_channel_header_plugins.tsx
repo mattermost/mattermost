@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {memo, useMemo, type JSX} from 'react';
+import React, {memo, type JSX} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 
@@ -19,13 +19,15 @@ import {canMattermostCallsRunIn, getOtherPluginsCallButtonAction} from 'selector
 import {getChannelMobileHeaderPluginButtons} from 'selectors/plugins';
 
 import CallMenuItemStartJoinMobile from 'components/call_menu/call_menu_item_start_join_mobile';
-import {hasPluginCallRow, PluginCallMenuItem} from 'components/call_menu/call_menu_items_other_plugins';
+import {PluginCallMenuItem, usePluginCallRows} from 'components/call_menu/call_menu_items_other_plugins';
 import * as Menu from 'components/menu';
 
 import {createCallContext} from 'utils/apps';
 
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction, MobileChannelHeaderButtonAction} from 'types/store/plugins';
+
+const NO_CALLING_PLUGINS: CallButtonAction[] = [];
 
 type Props = {
     channel: Channel;
@@ -166,7 +168,7 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
         handleAppResponse(res.data!);
     };
 
-    const callItems = [];
+    const callItems: JSX.Element[] = [];
 
     // Checked here rather than left to the row, which renders nothing where Calls can't run: a pushed row that renders
     // nothing would still take the call branch below and leave its separator with nothing under it.
@@ -185,53 +187,64 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
         );
     }
 
-    const otherCallingPluginsWithRows = useMemo(() => otherCallingPlugins.filter(hasPluginCallRow), [otherCallingPlugins]);
-    if (props.isDropdown) {
-        callItems.push(...otherCallingPluginsWithRows.map((plugin) => (
-            <PluginCallMenuItem
-                key={'mobileChannelHeaderCallItem' + plugin.id}
-                id={'mobileChannelHeaderCallItem' + plugin.id}
-                plugin={plugin}
-                onSelect={startCall}
-            />
-        )));
-    }
+    // Only plugins whose markup has a label get a row, so one with none doesn't leave the separator with nothing under
+    // it. The bar has no plugin call rows, so it reads none.
+    const {portals: pluginPortals, rows: pluginRows} = usePluginCallRows(props.isDropdown ? otherCallingPlugins : NO_CALLING_PLUGINS);
+    callItems.push(...pluginRows.map(({plugin, row}) => (
+        <PluginCallMenuItem
+            key={'mobileChannelHeaderCallItem' + plugin.id}
+            id={'mobileChannelHeaderCallItem' + plugin.id}
+            plugin={plugin}
+            row={row}
+            onSelect={startCall}
+        />
+    )));
 
-    const components = mobileComponents || [];
-    const bindings = getChannelHeaderBindings || [];
+    const renderItems = () => {
+        const components = mobileComponents || [];
+        const bindings = getChannelHeaderBindings || [];
 
-    if (callItems.length) {
+        if (callItems.length) {
+            return (
+                <>
+                    <Menu.Separator/>
+                    {createAppList(bindings)}
+                    {callItems}
+                    {createList(components)}
+                </>
+            );
+        }
+
+        if (components.length === 0 && bindings.length === 0) {
+            return <></>;
+        } else if (components.length === 1 && bindings.length === 0) {
+            return createButton(components[0]);
+        } else if (components.length === 0 && bindings.length === 1) {
+            return createAppButton(bindings[0]);
+        }
+
+        if (!props.isDropdown) {
+            return <></>;
+        }
+
+        const plugItems = createList(components);
+        const appItems = createAppList(bindings);
         return (
             <>
                 <Menu.Separator/>
-                {createAppList(bindings)}
-                {callItems}
-                {createList(components)}
+                {appItems}
+                {plugItems}
             </>
         );
-    }
+    };
 
-    if (components.length === 0 && bindings.length === 0) {
-        return <></>;
-    } else if (components.length === 1 && bindings.length === 0) {
-        return createButton(components[0]);
-    } else if (components.length === 0 && bindings.length === 1) {
-        return createAppButton(bindings[0]);
-    }
-
-    if (!props.isDropdown) {
-        return <></>;
-    }
-
-    const plugItems = createList(components);
-    const appItems = createAppList(bindings);
+    // The plugins' markup stays rendered, at the same place in the tree, whatever else is drawn: their rows are read
+    // from it.
     return (
         <>
-            <Menu.Separator/>
-            {appItems}
-            {plugItems}
+            {pluginPortals}
+            {renderItems()}
         </>
-
     );
 };
 

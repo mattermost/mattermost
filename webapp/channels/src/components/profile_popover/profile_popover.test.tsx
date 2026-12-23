@@ -231,7 +231,7 @@ function getBasePropsAndState(): [Props, DeepPartial<GlobalState>] {
         },
         plugins: {
             components: {
-                CallButton: [{pluginId: 'com.mattermost.calls'}],
+                CallButton: [{pluginId: 'com.mattermost.calls', startCallAction: jest.fn()}],
             },
             plugins: {
                 'com.mattermost.calls': {

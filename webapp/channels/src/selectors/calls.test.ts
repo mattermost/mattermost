@@ -44,7 +44,7 @@ describe('selectors/calls', () => {
         expect(isCallsEnabled(makeState())).toBe(false);
     });
 
-    const action = (pluginId: string) => ({id: `${pluginId}_button`, pluginId} as CallButtonAction);
+    const action = (pluginId: string, extra: Partial<CallButtonAction> = {}) => ({id: `${pluginId}_button`, pluginId, startCallAction: jest.fn(), ...extra} as CallButtonAction);
     const withActions = (state: GlobalState, actions: CallButtonAction[]) => {
         (state.plugins as {components?: object}).components = {CallButton: actions};
         return state;
@@ -72,6 +72,13 @@ describe('selectors/calls', () => {
 
             expect(getMattermostCallsRegisteredCallButtonAction(state)).toBeUndefined();
         });
+
+        test('finds nothing when Calls registered without a start action', () => {
+            const state = withActions(makeState('com.mattermost.calls'), [action('com.mattermost.calls', {startCallAction: undefined})]);
+
+            expect(getMattermostCallsRegisteredCallButtonAction(state)).toBeUndefined();
+            expect(getOtherPluginsCallButtonAction(state)).toEqual([]);
+        });
     });
 
     describe('getOtherPluginsCallButtonAction', () => {
@@ -97,7 +104,7 @@ describe('selectors/calls', () => {
             ['only Mattermost Calls registered one', ['com.mattermost.calls']],
             ['nothing did', []],
         ])('is empty when %s', (_, pluginIds) => {
-            const state = withActions(makeState('com.mattermost.calls'), pluginIds.map(action));
+            const state = withActions(makeState('com.mattermost.calls'), pluginIds.map((pluginId) => action(pluginId)));
 
             expect(getOtherPluginsCallButtonAction(state)).toEqual([]);
         });

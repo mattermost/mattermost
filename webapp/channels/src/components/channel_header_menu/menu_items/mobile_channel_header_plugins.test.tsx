@@ -450,6 +450,14 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
             expect(screen.queryByRole('separator')).not.toBeInTheDocument();
         });
 
+        test('adds no separator for a calling plugin whose markup has no label', () => {
+            const iconOnly = {...meet, icon: <svg/>, labels: undefined};
+            renderMenu(withHeaderButtons(makeState({callButtons: [calls, iconOnly], callsInstalled: false}), pluginState.plugins.components.MobileChannelHeaderButton));
+
+            expect(rowNames()).toEqual(['some dropdown text']);
+            expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+        });
+
         test('leaves out a calling plugin with no start action', () => {
             renderMenu(withHeaderButtons(makeState({callButtons: [calls, {...meet, startCallAction: undefined}]})));
 

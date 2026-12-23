@@ -1,7 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useMemo, useRef, useState} from 'react';
+import React, {createContext, useCallback, useContext, useMemo, useRef, useState} from 'react';
+import type {Ref} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -26,7 +27,7 @@ import type {CallButtonAction} from 'types/store/plugins';
 import {CallLinkCopyToast, callLinkCopyMessages} from './call_link_copy_toast';
 import {getCallMenuItems, getCallMenuListProps} from './call_menu_items';
 import type {CallMenuRows} from './call_menu_items';
-import {getOtherPluginItems} from './call_menu_items_other_plugins';
+import {getOtherPluginItems, usePluginCallRows} from './call_menu_items_other_plugins';
 import useCall from './use_call';
 import usePhoneCall from './use_phone_call';
 import type {DialablePhone} from './use_phone_call';
@@ -34,9 +35,6 @@ import type {DialablePhone} from './use_phone_call';
 import './call_menu.scss';
 
 const SIZE = 'small';
-
-// The one button shown without Mattermost Calls, which opens the menu of other plugins' rows.
-const CallOptionsMenuTrigger = Menu.createMenuIconButtonTrigger({size: SIZE, menu: true});
 
 type Props = {
     menuId: string;
@@ -85,7 +83,9 @@ export const CallMenu = (props: Props) => {
     const {menuId, channel, getDMChannel, dmUserId, onStartCall, closeContainer} = props;
     const {formatMessage} = useIntl();
     const [splitGroup, setSplitGroup] = useState<HTMLDivElement | null>(null);
-    const setPhone = useKeepFocusAcrossRemount();
+
+    // The phone, or without Mattermost Calls the one button, keeps keyboard focus when it is replaced.
+    const keepFocus = useKeepFocusAcrossRemount();
 
     // Mattermost Calls, v1 or v2, fills the "Mattermost Calls" group. Every other calling plugin gets its own row under
     // "Others", even when it is the only one installed.
@@ -116,7 +116,9 @@ export const CallMenu = (props: Props) => {
         onStartCall(button);
     }, [closeContainer, onStartCall]);
 
-    const pluginItems = useMemo(() => getOtherPluginItems(menuId, otherCallingPlugins, handleStartCall), [menuId, otherCallingPlugins, handleStartCall]);
+    // Only plugins whose markup has a label get a row, so the button, the chevron and "Others" count those alone.
+    const {portals: pluginPortals, rows: pluginRows} = usePluginCallRows(otherCallingPlugins);
+    const pluginItems = useMemo(() => getOtherPluginItems(menuId, pluginRows, handleStartCall), [menuId, pluginRows, handleStartCall]);
 
     const handleMattermostCall = useCallback(() => {
         if (mattermostCallsPlugin) {
@@ -182,8 +184,10 @@ export const CallMenu = (props: Props) => {
         handleOpenCallSettings,
     ]);
 
+    // The plugins' markup stays rendered, at the same place in the tree, while nothing else is: their rows are read
+    // from it.
     if (!mattermostCallsPlugin && !pluginItems.length) {
-        return null;
+        return <>{pluginPortals}</>;
     }
 
     const items = getCallMenuItems(menuId, rows);
@@ -204,7 +208,7 @@ export const CallMenu = (props: Props) => {
     const phone = (
         <WithTooltip title={unavailableReason || label}>
             <IconButton
-                ref={setPhone}
+                ref={keepFocus}
                 id={props.buttonId}
                 size={SIZE}
                 aria-label={label}
@@ -266,35 +270,41 @@ export const CallMenu = (props: Props) => {
     }
 
     return (
-        <span
-            ref={setToastAnchor}
-            className='CallMenu'
-        >
-            {callButton}
-            {unavailableReason && (
-                <span
-                    id={reasonId}
-                    hidden={true}
-                >
-                    {unavailableReason}
-                </span>
-            )}
-            {callLinkToast && (
-                <CallLinkCopyToast
-                    key={callLinkToast.id}
-                    anchor={toastAnchor}
-                    copied={callLinkToast.copied}
-                    onHide={hideCallLinkToast}
-                />
-            )}
-        </span>
+        <>
+            {pluginPortals}
+            <span
+                ref={setToastAnchor}
+                className='CallMenu'
+            >
+                <KeepFocusRefContext.Provider value={keepFocus}>
+                    {callButton}
+                </KeepFocusRefContext.Provider>
+                {unavailableReason && (
+                    <span
+                        id={reasonId}
+                        hidden={true}
+                    >
+                        {unavailableReason}
+                    </span>
+                )}
+                {callLinkToast && (
+                    <CallLinkCopyToast
+                        key={callLinkToast.id}
+                        anchor={toastAnchor}
+                        copied={callLinkToast.copied}
+                        onHide={hideCallLinkToast}
+                    />
+                )}
+            </span>
+        </>
     );
 };
 
 /**
- * useKeepFocusAcrossRemount returns a ref for the phone that keeps keyboard focus on it when it moves in or out of the
- * split button as the chevron comes or goes. React then replaces the button: it detaches the old one while it is still
- * on the page and focused, then attaches the new one, which takes focus back. It does so only while focus is still on
+ * useKeepFocusAcrossRemount returns a ref for the call button that keeps keyboard focus on it when it is replaced: the
+ * phone moving in or out of the split button as the chevron comes or goes, or the phone and the one button shown
+ * without Mattermost Calls taking each other's place. Only one of them is on the page at a time. React detaches the old
+ * one while it is still on the page and focused, then attaches the new one, which takes focus back. It does so only while focus is still on
  * the page's body, where the removal dropped it: if the user has moved on while the phone was gone, focus stays put.
  */
 function useKeepFocusAcrossRemount() {
@@ -326,4 +336,36 @@ function CallOptionsTrigger({children, count, ...props}: MenuButtonComponentProp
             open={open}
         />
     );
+}
+
+// The one button shown without Mattermost Calls, which opens the menu of other plugins' rows.
+const CallOptionsMenuIconButton = Menu.createMenuIconButtonTrigger({size: SIZE, menu: true});
+
+// The ref that keeps keyboard focus on the call button when it is replaced, for the trigger the menu renders itself.
+const KeepFocusRefContext = createContext<((node: HTMLButtonElement | null) => void) | undefined>(undefined);
+
+// CallOptionsMenuTrigger is the one button shown without Mattermost Calls. It takes focus over from the phone when
+// Mattermost Calls goes away while the phone has it, and hands it back when Calls returns, as the phone does when the
+// chevron comes or goes.
+function CallOptionsMenuTrigger({ref, ...props}: MenuButtonComponentProps) {
+    const keepFocus = useContext(KeepFocusRefContext);
+    const setRef = useCallback((node: HTMLButtonElement | null) => {
+        setRefValue(ref, node);
+        keepFocus?.(node);
+    }, [ref, keepFocus]);
+
+    return (
+        <CallOptionsMenuIconButton
+            {...props}
+            ref={setRef}
+        />
+    );
+}
+
+function setRefValue<T>(ref: Ref<T> | undefined, value: T | null) {
+    if (typeof ref === 'function') {
+        ref(value);
+    } else if (ref) {
+        ref.current = value;
+    }
 }

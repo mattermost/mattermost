@@ -9,18 +9,52 @@ import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing
 
 import type {CallButtonAction} from 'types/store/plugins';
 
-import {getOtherPluginItems} from './call_menu_items_other_plugins';
+import {getOtherPluginItems, usePluginCallRows} from './call_menu_items_other_plugins';
+import type {PluginCallRow} from './call_menu_items_other_plugins';
 import {makeCallButton} from './call_menu_test_helpers';
+
+// Reads the plugins' rows and hosts them in a plain menu, as the call menu does.
+function PluginRows({buttons, onSelect}: {buttons: CallButtonAction[]; onSelect: (button: CallButtonAction) => void}) {
+    const {portals, rows} = usePluginCallRows(buttons);
+    return (
+        <>
+            {portals}
+            <Menu.Container
+                menuButton={{id: 'callMenuButton', 'aria-label': 'Open call menu', children: 'Open'}}
+                menu={{id: 'callMenu'}}
+            >
+                {getOtherPluginItems('callMenu', rows, onSelect)}
+            </Menu.Container>
+        </>
+    );
+}
+
+// Reports the rows read from the plugins' markup on each render, without a menu.
+function RowsProbe({buttons, onRows}: {buttons: CallButtonAction[]; onRows: (rows: PluginCallRow[]) => void}) {
+    const {portals, rows} = usePluginCallRows(buttons);
+    onRows(rows);
+    return <>{portals}</>;
+}
+
+// The rows read from the plugins' markup, as a menu would count them.
+function readRows(buttons: CallButtonAction[]): PluginCallRow[] {
+    const onRows = jest.fn();
+    renderWithContext(
+        <RowsProbe
+            buttons={buttons}
+            onRows={onRows}
+        />,
+    );
+    return onRows.mock.lastCall[0];
+}
 
 // Hosts the plugins' rows in a plain menu, as the call menu does, and opens it.
 async function openPluginRows(buttons: CallButtonAction[], onSelect = jest.fn()) {
     const view = renderWithContext(
-        <Menu.Container
-            menuButton={{id: 'callMenuButton', 'aria-label': 'Open call menu', children: 'Open'}}
-            menu={{id: 'callMenu'}}
-        >
-            {getOtherPluginItems('callMenu', buttons, onSelect)}
-        </Menu.Container>,
+        <PluginRows
+            buttons={buttons}
+            onSelect={onSelect}
+        />,
     );
     await userEvent.click(screen.getByRole('button', {name: 'Open call menu'}));
     return {onSelect, ...view};
@@ -61,7 +95,7 @@ const MeetDropdownButton = () => (
     </button>
 );
 
-describe('getOtherPluginItems', () => {
+describe('usePluginCallRows and getOtherPluginItems', () => {
     test('draws a plugin\'s row from its markup: the button\'s icon, and the dropdown button\'s label and secondary label', async () => {
         const {container} = await openPluginRows([plugin('meet', {icon: <MeetButton/>, labels: <MeetDropdownButton/>})]);
 
@@ -130,13 +164,20 @@ describe('getOtherPluginItems', () => {
     test('leaves out a plugin with no start action', () => {
         const old = plugin('old', {labels: <span>{'Old meeting'}</span>, startCallAction: undefined});
 
-        expect(getOtherPluginItems('callMenu', [old], jest.fn())).toEqual([]);
+        expect(readRows([old])).toEqual([]);
     });
 
     test('leaves out a plugin that drew nothing', () => {
         const empty = plugin('empty', {icon: undefined, labels: undefined});
 
-        expect(getOtherPluginItems('callMenu', [empty], jest.fn())).toEqual([]);
+        expect(readRows([empty])).toEqual([]);
+    });
+
+    test('reads no row for a plugin whose markup has only an icon, so a menu doesn\'t count it', () => {
+        const zoom = plugin('zoom', {labels: <span>{'Zoom meeting'}</span>});
+        const rows = readRows([plugin('silent', {icon: <svg/>, labels: undefined}), zoom]);
+
+        expect(rows.map(({plugin: {id}, row: {label}}) => ({id, label}))).toEqual([{id: 'zoom', label: 'Zoom meeting'}]);
     });
 
     test('shows no row for a plugin whose markup has no label', async () => {
