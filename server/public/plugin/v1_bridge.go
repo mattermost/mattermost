@@ -419,3 +419,41 @@ func NewHooksDispatcher(hooksImpl Hooks, implemented []string) LegacyCallFunc {
 		return serveBridgeRequest(srv, trimmed, payload)
 	}
 }
+
+// UploadCallFunc sends the encoded arguments of FileWillBeUploaded and the file to a remote plugin,
+// writes the replacement to output while it arrives, and returns the encoded result.
+type UploadCallFunc func(arguments []byte, file io.Reader, output io.Writer) (result []byte, err error)
+
+// CallFileWillBeUploaded runs FileWillBeUploaded of a remote v1 plugin. ServeFileWillBeUploaded is the
+// other end.
+func CallFileWillBeUploaded(call UploadCallFunc, c *Context, info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string, error) {
+	var arguments bytes.Buffer
+	if err := gob.NewEncoder(&arguments).Encode(&Z_FileWillBeUploadedArgs{A: c, B: info}); err != nil {
+		return nil, "", err
+	}
+	result, err := call(arguments.Bytes(), file, output)
+	if err != nil {
+		return nil, "", err
+	}
+	// Decoding into the original keeps fields that the plugin did not return.
+	replaced := *info
+	returns := Z_FileWillBeUploadedReturns{A: &replaced}
+	if err := gob.NewDecoder(bytes.NewReader(result)).Decode(&returns); err != nil {
+		return nil, "", err
+	}
+	return returns.A, returns.B, nil
+}
+
+func ServeFileWillBeUploaded(hooks Hooks, arguments []byte, file io.Reader, output io.Writer) ([]byte, error) {
+	var args Z_FileWillBeUploadedArgs
+	if err := gob.NewDecoder(bytes.NewReader(arguments)).Decode(&args); err != nil {
+		return nil, err
+	}
+	var returns Z_FileWillBeUploadedReturns
+	returns.A, returns.B = hooks.FileWillBeUploaded(args.A, args.B, file, output)
+	var result bytes.Buffer
+	if err := gob.NewEncoder(&result).Encode(&returns); err != nil {
+		return nil, err
+	}
+	return result.Bytes(), nil
+}
