@@ -14,11 +14,14 @@ const (
 	cleanExport = `{"resourceSpans":[{"scopeSpans":[{"spans":[{"name":"GET /api","attributes":[{"key":"mattermost.span.site","value":{"stringValue":"http.api"}},{"key":"id","value":{"stringValue":"canary"}}]}]}]}]}`
 	leakExport  = `{"resourceSpans":[{"scopeSpans":[{"spans":[{"name":"GET /api","attributes":[{"key":"mattermost.span.site","value":{"stringValue":"http.api"}},{"key":"text","value":{"stringValue":"a MARKER b"}}]}]}]}]}`
 	nameExport  = `{"resourceSpans":[{"scopeSpans":[{"spans":[{"name":"GET /marker"}]}]}]}`
+	idExport    = `{"resourceSpans":[{"scopeSpans":[{"spans":[{"name":"GET /api","attributes":[{"key":"mattermost.span.site","value":{"stringValue":"http.api"}},{"key":"id","value":{"stringValue":"canary"}},{"key":"user_id","value":{"stringValue":"the-user"}}]}]}]}]}`
+	wrongExport = `{"resourceSpans":[{"scopeSpans":[{"spans":[{"name":"GET /api","attributes":[{"key":"user_id","value":{"stringValue":"the-user"}},{"key":"text","value":{"stringValue":"the-user"}}],"status":{"message":"the-user"}}]}]}]}`
+	bothExport  = `{"resourceSpans":[{"resource":{"attributes":[{"key":"host","value":{"stringValue":"the-user"}}]},"scopeSpans":[{"spans":[{"name":"GET /api","attributes":[{"key":"user_id","value":{"stringValue":"the-user"}}]}]}]}]}`
 	outerExport = `{"resourceSpans":[{"resource":{"attributes":[{"key":"host","value":{"stringValue":"marker"}}]}}]}`
 )
 
 func TestScan(t *testing.T) {
-	secrets := []secret{{"the message", "marker"}, {"the password", "password"}}
+	secrets := []secret{{label: "the message", value: "marker"}, {label: "the password", value: "password"}}
 	for name, tc := range map[string]struct {
 		traces string
 		leaks  []string
@@ -44,9 +47,40 @@ func TestScan(t *testing.T) {
 	}
 }
 
+func TestScanIDs(t *testing.T) {
+	for name, tc := range map[string]struct {
+		traces     string
+		includeIDs bool
+		leaks      []string
+		missing    []string
+		err        string
+	}{
+		"on, in its attribute":  {traces: idExport, includeIDs: true},
+		"on, missing":           {traces: cleanExport, includeIDs: true, missing: []string{"the user in attribute user_id"}, err: "expected values not in traces: 1"},
+		"on, also elsewhere":    {traces: idExport + "\n" + wrongExport, includeIDs: true, leaks: []string{"the user in attribute text of a unknown span", "the user in field status of a unknown span"}, err: "private data in traces: 2 leaks"},
+		"on, also outside":      {traces: idExport + "\n" + bothExport, includeIDs: true, leaks: []string{"the user outside a span"}, err: "private data in traces: 1 leaks"},
+		"off, absent":           {traces: cleanExport},
+		"off, in its attribute": {traces: idExport, leaks: []string{"the user in attribute user_id of a http.api span"}, err: "private data in traces: 1 leaks"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := &seeder{includeIDs: tc.includeIDs}
+			s.rememberID("the user", "the-user", "user_id")
+			res, err := scan([]byte(tc.traces), s.secrets, "canary")
+			assert.Equal(t, tc.leaks, res.Leaks)
+			assert.Equal(t, tc.missing, res.Missing)
+			if tc.err == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.EqualError(t, err, tc.err)
+		})
+	}
+}
+
 func TestReport(t *testing.T) {
-	report := result{Spans: 1, Sites: map[string]int{"a": 1}}.report([]string{"a", "b"}, nil)
+	report := result{Spans: 1, Sites: map[string]int{"a": 1}}.report([]string{"a", "b"}, true, nil)
 	assert.Contains(t, report, "Passed")
+	assert.Contains(t, report, "`IncludeUserAndSessionIDs`: `true`")
 	assert.Contains(t, report, "| `a` | 1 |")
 	assert.Contains(t, report, "| `b` | **not exercised** |")
 }

@@ -424,8 +424,8 @@ jobs:
       - name: ci/summary
         if: always()
         env:
-          REPORT: ${{ runner.temp }}/tracing-privacy-scan/report.md
-        run: if [ -f "$REPORT" ]; then cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"; fi
+          OUTPUT_DIR: ${{ runner.temp }}/tracing-privacy-scan
+        run: cat "$OUTPUT_DIR"/ids-*/report.md >> "$GITHUB_STEP_SUMMARY" || true
       - name: ci/upload-traces
         if: always()
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0

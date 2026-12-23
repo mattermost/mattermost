@@ -2,7 +2,8 @@
 // See LICENSE.txt for license information.
 
 // Command tracing_privacy_scan sends private data through a running server that records traces, and
-// then fails if any of it is in the traces. run.sh starts what it needs. The server must have an
+// then fails if any of it is in the traces. User and session IDs may be in their own attributes, and
+// must be there, if the server includes them. run.sh starts what it needs. The server must have an
 // empty database.
 package main
 
@@ -34,6 +35,8 @@ const (
 	// The server sends its spans at least this often.
 	flushTime = 10 * time.Second
 	clientIP  = "203.0.113.77"
+	// userAgent is one that the server can parse. The scan adds private data to it.
+	userAgent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Mattermost/6.0.1"
 )
 
 func main() {
@@ -41,19 +44,20 @@ func main() {
 	traces := flag.String("traces", "traces.jsonl", "file that the collector writes")
 	reportFile := flag.String("report", "report.md", "file to write the report to")
 	pluginSource := flag.String("plugin", "scripts/tracing_privacy_scan/plugin/main.go", "source of the test plugin")
+	includeIDs := flag.Bool("include-ids", true, "the server's IncludeUserAndSessionIDs setting")
 	flag.Parse()
 
-	if err := run(*url, *traces, *reportFile, *pluginSource); err != nil {
+	if err := run(*url, *traces, *reportFile, *pluginSource, *includeIDs); err != nil {
 		fmt.Fprintln(os.Stderr, "Tracing privacy scan failed:", err)
 		os.Exit(1)
 	}
 }
 
-func run(url, tracesFile, reportFile, pluginSource string) error {
+func run(url, tracesFile, reportFile, pluginSource string, includeIDs bool) error {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	s := &seeder{ctx: ctx, url: url, client: model.NewAPIv4Client(url)}
+	s := &seeder{ctx: ctx, url: url, client: model.NewAPIv4Client(url), includeIDs: includeIDs}
 	if err := s.seed(pluginSource); err != nil {
 		return fmt.Errorf("failed to send the test data: %w", err)
 	}
@@ -66,7 +70,7 @@ func run(url, tracesFile, reportFile, pluginSource string) error {
 	}
 	res, scanErr := scan(traces, s.secrets, s.canary)
 
-	report := res.report(tracing.Sites(), scanErr)
+	report := res.report(tracing.Sites(), includeIDs, scanErr)
 	fmt.Println(report)
 	return errors.Join(scanErr, os.WriteFile(reportFile, []byte(report), 0600))
 }
@@ -78,6 +82,8 @@ type seeder struct {
 	client  *model.Client4
 	secrets []secret
 	canary  string
+
+	includeIDs bool
 }
 
 // secret returns a new value to look for. It is valid as a name, and unlike anything else.
@@ -88,11 +94,20 @@ func (s *seeder) secret(label string) string {
 }
 
 func (s *seeder) remember(label, value string) {
-	s.secrets = append(s.secrets, secret{label, value})
+	s.secrets = append(s.secrets, secret{label: label, value: value})
+}
+
+// rememberID remembers an ID that only the attribute may have, and only if the server includes IDs.
+func (s *seeder) rememberID(label, value, attribute string) {
+	if !s.includeIDs {
+		attribute = ""
+	}
+	s.secrets = append(s.secrets, secret{label: label, value: value, attribute: attribute})
 }
 
 func (s *seeder) seed(pluginSource string) error {
 	s.remember("a client's IP address", clientIP)
+	s.remember("a raw User-Agent header", userAgent)
 
 	password := s.secret("a password") + "A1!"
 	user, _, err := s.client.CreateUser(s.ctx, &model.User{
@@ -104,7 +119,7 @@ func (s *seeder) seed(pluginSource string) error {
 	if err != nil {
 		return fmt.Errorf("create the admin: %w", err)
 	}
-	s.remember("a user's ID", user.Id)
+	s.rememberID("a user's ID", user.Id, "user_id")
 
 	// The response status of these doesn't matter, because they fail on purpose.
 	_, _, _ = s.client.Login(s.ctx, user.Username, s.secret("a wrong password"))
@@ -117,7 +132,7 @@ func (s *seeder) seed(pluginSource string) error {
 		return fmt.Errorf("get the sessions: %w", err)
 	}
 	for _, session := range sessions {
-		s.remember("a session's ID", session.Id)
+		s.rememberID("a session's ID", session.Id, "session_id")
 	}
 
 	team, _, err := s.client.CreateTeam(s.ctx, &model.Team{
@@ -225,9 +240,10 @@ func (s *seeder) seedRequests() error {
 		if err != nil {
 			return err
 		}
-		for _, name := range []string{"User-Agent", "Referer", "X-Custom", "Tracestate", "Accept-Language", "X-Page-Load-Context", "Connection-Id"} {
+		for _, name := range []string{"Referer", "X-Custom", "Tracestate", "Accept-Language", "X-Page-Load-Context", "Connection-Id"} {
 			req.Header.Set(name, s.secret("a "+name+" header"))
 		}
+		req.Header.Set("User-Agent", userAgent+"-"+s.secret("a User-Agent header"))
 		req.Header.Set("Baggage", "key="+s.secret("a Baggage header"))
 		req.Header.Set("Cookie", "custom="+s.secret("a cookie"))
 		req.Header.Set("X-Forwarded-For", clientIP)
