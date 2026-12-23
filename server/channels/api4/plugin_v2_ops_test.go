@@ -85,7 +85,6 @@ func TestPluginV2BreakGlassAndDiagnosticsAPI(t *testing.T) {
 		_, resp, err := th.Client.GetPluginV2Statuses(ctx, "")
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
-
 	})
 
 	t.Run("system admin and local client can query v2 status", func(t *testing.T) {
@@ -93,6 +92,5 @@ func TestPluginV2BreakGlassAndDiagnosticsAPI(t *testing.T) {
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 		require.NotNil(t, statuses)
-
 	})
 }
