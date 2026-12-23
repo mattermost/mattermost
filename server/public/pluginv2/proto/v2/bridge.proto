@@ -9,7 +9,7 @@ option go_package = "github.com/mattermost/mattermost/server/public/pluginv2/pro
 
 import "common.proto";
 
-// BridgeService is how Core calls a remote v1 plugin (Mode 2) over mTLS gRPC on :8443.
+// BridgeService is how Core calls a remote v1 plugin (Mode 2) over mTLS gRPC on :9443.
 service BridgeService {
   rpc Call(BridgeCallRequest) returns (BridgeCallResponse);
   rpc Implemented(EmptyRequest) returns (ImplementedResponse);
@@ -20,9 +20,8 @@ message BridgeCallRequest {
   string method_id = 1;
   string plugin_id = 2;
   uint32 schema_version = 3;
-  map<string, string> trace_carrier = 4;
-  int64 deadline_ms = 5;
-  bytes payload = 6;
+  int64 deadline_ms = 4;
+  bytes payload = 5;
 }
 
 message BridgeCallResponse {

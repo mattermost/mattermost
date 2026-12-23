@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 
 readonly ALLOWLIST=scripts/plugin-v2-deadcode-allowlist.txt
 readonly MODULE=github.com/mattermost/mattermost/server/v8
-readonly V2_FILES='^(platform/services/pluginv2/|platform/shared/tracing/|channels/(app|api4|web|jobs)/[^ ]*(plugin_?v2|plugin_runtime|plugin_approvals))'
+readonly V2_FILES='^(platform/services/pluginv2/|channels/(app|api4|web|jobs)/[^ ]*(plugin_?v2|plugin_runtime|plugin_approvals))'
 
 binaries=()
 for name in mattermost mmctl plugin-runner plugin-v2-loader; do
