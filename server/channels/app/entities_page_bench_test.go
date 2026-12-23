@@ -14,6 +14,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/entities"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 )
 
@@ -29,7 +30,7 @@ func (s *staticConfigService) AddConfigListener(func(*model.Config, *model.Confi
 }
 func (s *staticConfigService) RemoveConfigListener(string)      {}
 func (s *staticConfigService) UpdateConfig(func(*model.Config)) {}
-func (s *staticConfigService) SaveConfig(*model.Config, bool) (*model.Config, *model.Config, *model.AppError) {
+func (s *staticConfigService) SaveConfigWithOptions(*model.Config, bool, platform.SaveConfigOptions) (*model.Config, *model.Config, error) {
 	return s.cfg, s.cfg, nil
 }
 

@@ -185,6 +185,9 @@ type HookRunner interface {
 	RunMultiHook(hookRunnerFunc func(hooks plugin.Hooks, _ *model.Manifest) bool, hookId int)
 	HasPluginImplementing(hookId int) bool
 	GetPluginsEnvironment() *plugin.Environment
+	// RunV2ConfigurationWillBeSaved returns the settings to save. RunMultiHook does not run this
+	// hook of v2 plugins.
+	RunV2ConfigurationWillBeSaved(newCfg *model.Config, opts SaveConfigOptions) (*model.Config, error)
 }
 
 // New creates a new PlatformService.

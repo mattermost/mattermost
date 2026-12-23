@@ -4,6 +4,7 @@
 package web
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -12,7 +13,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	saml2 "github.com/mattermost/gosaml2"
 	"github.com/stretchr/testify/assert"
@@ -20,6 +23,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin"
+	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
@@ -268,4 +273,49 @@ func TestCompleteSamlUserCreatedAudit(t *testing.T) {
 	res = postCompleteSaml(t, th, "dummy-encoded-xml", relayState)
 	assert.Equal(t, http.StatusFound, res.Code)
 	assert.Equal(t, true, lastUserCreated())
+}
+
+func TestCompleteSamlAsksPluginV2(t *testing.T) {
+	fakeSaml := registerFakeSamlInterface(t)
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.PluginSettings.EnablePluginV2 = true
+		*cfg.PluginSettings.EnablePluginV2Mode3 = true
+		*cfg.PluginSettings.AllowPrivilegedPlugins = true
+	})
+	env, err := plugin.NewEnvironment(nil, app.NewDriverImpl(th.Server), t.TempDir(), t.TempDir(), th.App.Log(), nil)
+	require.NoError(t, err)
+	th.App.Channels().SetPluginsEnvironment(env)
+	t.Cleanup(th.App.Channels().GetPluginRuntime().Shutdown)
+
+	var accept atomic.Bool
+	srv := sdk.NewServer(nil)
+	srv.HandleHook("OnSAMLLogin", func(context.Context, string, []byte) ([]byte, error) {
+		if accept.Load() {
+			return nil, nil
+		}
+		return []byte(`{"error":"not in the allowed group"}`), nil
+	})
+	require.NoError(t, srv.Activate(t.Context()))
+	sock := filepath.Join(t.TempDir(), "p.sock")
+	go func() { _ = srv.ServeUDS(sock) }()
+	t.Cleanup(func() { _ = srv.Close() })
+	require.Eventually(t, func() bool { _, statErr := os.Stat(sock); return statErr == nil }, 5*time.Second, 5*time.Millisecond)
+	require.NoError(t, th.App.Channels().GetPluginRuntime().V2().AttachExternalUDSPlugin(&model.Manifest{
+		Id: "com.example.check", ProtocolVersion: 2, Hooks: []string{"OnSAMLLogin"},
+		Permissions: &model.ManifestPermissions{APIScopes: []string{"users:read"}},
+	}, sock))
+
+	relayState := model.SignSamlRelayState(th.App.SamlRelayStateSigningKey(), map[string]string{"action": model.OAuthActionLogin})
+	fakeSaml.On("DoLogin", mock.Anything, mock.Anything, mock.Anything).
+		Return(th.BasicUser, (*saml2.AssertionInfo)(nil), false, nil)
+
+	res := postCompleteSaml(t, th, "dummy-encoded-xml", relayState)
+	require.Contains(t, res.Header().Get("Location"), "/error?")
+	require.Empty(t, res.Result().Cookies())
+
+	accept.Store(true)
+	res = postCompleteSaml(t, th, "dummy-encoded-xml", relayState)
+	require.NotContains(t, res.Header().Get("Location"), "/error?")
+	require.NotEmpty(t, res.Result().Cookies())
 }

@@ -287,9 +287,10 @@ func probeSteps(t *testing.T, th *TestHelper) map[string]func() {
 		},
 		"GenerateSupportData": func() { th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{}) },
 		"ConfigurationWillBeSaved": func() {
-			_, _, appErr := th.App.SaveConfig(th.App.Config().Clone(), false)
+			_, _, appErr := th.App.SaveConfig(th.App.Config().Clone(), true)
 			ok(appErr)
 		},
+		"OnSAMLLogin": func() { ok(model.AsAppError(th.App.ch.RunV2OnSAMLLogin(&plugin.Context{}, th.BasicUser, nil))) },
 		"OnConfigurationChange": func() {
 			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.TeamSettings.SiteName = model.NewId() })
 		},

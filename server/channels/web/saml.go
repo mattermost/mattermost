@@ -221,6 +221,11 @@ func completeSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := c.App.Channels().RunV2OnSAMLLogin(pluginContext, user, assertion); err != nil {
+		handleError(model.AsAppError(err))
+		return
+	}
+
 	c.LogAuditWithUserId(user.Id, "obtained user")
 
 	desktopToken := relayProps["desktop_token"]

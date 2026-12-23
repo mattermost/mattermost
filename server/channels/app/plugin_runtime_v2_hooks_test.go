@@ -89,11 +89,17 @@ func TestCheckDeclaredHooks(t *testing.T) {
 
 	rt := NewV2PluginRuntime(nil, nil)
 	defer rt.Shutdown()
-	hooks, err := rt.mode2ImplementedHooks("p", []string{"OnActivate", "ServeMetrics", "FileWillBeDownloaded"})
+	hooks, err := rt.mode2ImplementedHooks("p", []string{"OnActivate", "ServeMetrics", "FileWillBeDownloaded"}, nil)
 	require.NoError(t, err)
 	require.Equal(t, []string{"OnActivate", "FileWillBeDownloaded"}, hooks)
-	_, err = rt.mode2ImplementedHooks("p", []string{"FileWillBeUploaded"})
+	_, err = rt.mode2ImplementedHooks("p", []string{"FileWillBeUploaded"}, nil)
 	require.ErrorContains(t, err, "FileWillBeUploaded")
+
+	_, err = rt.mode2ImplementedHooks("p", []string{"OnSAMLLogin"}, []string{"ConfigurationWillBeSaved"})
+	require.ErrorContains(t, err, "OnSAMLLogin")
+	hooks, err = rt.mode2ImplementedHooks("p", []string{"OnSAMLLogin"}, []string{"OnSAMLLogin"})
+	require.NoError(t, err)
+	require.Equal(t, []string{"OnSAMLLogin"}, hooks)
 }
 
 func TestLoginAndConfigHooksArePrivileged(t *testing.T) {
@@ -333,13 +339,12 @@ func TestV2PluginHooks_TypedEventAndPrivilegedHooks(t *testing.T) {
 		return true
 	})
 
-	// A plugin that stops answering must not block logins or saving the config.
+	// A plugin that stops answering must not block other logins, but the caller must know about a save.
 	srv.Close()
 	require.Empty(t, hooks.UserWillLogIn(nil, &model.User{Id: "u42"}))
-	cfg := &model.Config{}
-	savedCfg, err = hooks.ConfigurationWillBeSaved(cfg)
-	require.NoError(t, err)
-	require.Same(t, cfg, savedCfg)
+	_, err = hooks.ConfigurationWillBeSaved(&model.Config{})
+	var failed *hookCallError
+	require.ErrorAs(t, err, &failed)
 }
 
 func TestBroadcastReachesEveryReplica(t *testing.T) {

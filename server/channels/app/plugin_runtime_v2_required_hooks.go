@@ -1,0 +1,266 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	saml2 "github.com/mattermost/gosaml2"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
+)
+
+// OnSAMLLogin and ConfigurationWillBeSaved block the login or the save when a v2 plugin that should
+// check it does not answer, also when the plugin is not running. See model.HookFailsClosed.
+const (
+	hookOnSAMLLogin              = "OnSAMLLogin"
+	hookConfigurationWillBeSaved = "ConfigurationWillBeSaved"
+)
+
+// hookCallError is returned by those two hooks when the plugin did not answer, as opposed to the
+// plugin rejecting the login or the save.
+type hookCallError struct{ err error }
+
+func (e *hookCallError) Error() string { return e.err.Error() }
+func (e *hookCallError) Unwrap() error { return e.err }
+
+// RunV2OnSAMLLogin asks the v2 plugins about a SAML login.
+func (ch *Channels) RunV2OnSAMLLogin(c *plugin.Context, user *model.User, assertion *saml2.AssertionInfo) error {
+	rt := ch.GetPluginRuntime()
+	if ch.GetPluginsEnvironment() == nil || rt == nil {
+		return nil
+	}
+	r := rt.V2()
+	for _, mp := range r.pluginsWithRequiredHook(hookOnSAMLLogin) {
+		running, err := r.waitUntilRunning(mp, hookOnSAMLLogin)
+		if err == nil {
+			err = running.hooks.OnSAMLLogin(c, user, assertion)
+		}
+		if err == nil {
+			continue
+		}
+		if _, failed := errors.AsType[*hookCallError](err); !failed {
+			return model.NewAppError("completeSaml", "api.user.authorize_oauth_user.saml_hook_error.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		if r.failureBlocks(mp, hookOnSAMLLogin, err) {
+			return model.NewAppError("completeSaml", "api.user.authorize_oauth_user.saml_plugin_unavailable.app_error", nil, "", http.StatusServiceUnavailable).Wrap(err)
+		}
+	}
+	return nil
+}
+
+// RunV2ConfigurationWillBeSaved asks the v2 plugins about new settings and returns the settings to
+// save. It does not ask plugins that the new settings turn off, so that they can always be turned off.
+func (ch *Channels) RunV2ConfigurationWillBeSaved(newCfg *model.Config, opts platform.SaveConfigOptions) (*model.Config, error) {
+	rt := ch.GetPluginRuntime()
+	if ch.GetPluginsEnvironment() == nil || rt == nil {
+		return newCfg, nil
+	}
+	r := rt.V2()
+	for _, mp := range r.pluginsWithRequiredHook(hookConfigurationWillBeSaved) {
+		if !r.turnedOn(newCfg, mp) || (mp.pluginID == opts.PluginID && !r.IsActive(mp.pluginID)) {
+			continue
+		}
+		var cfg *model.Config
+		running, err := r.waitUntilRunning(mp, hookConfigurationWillBeSaved)
+		if err == nil {
+			cfg, err = running.hooks.ConfigurationWillBeSaved(newCfg)
+		}
+		if err == nil {
+			if cfg != nil {
+				newCfg = cfg
+			}
+			continue
+		}
+		if _, failed := errors.AsType[*hookCallError](err); !failed {
+			return nil, err
+		}
+		if opts.IgnoreFailingPlugins {
+			r.logHookFailed(mp.pluginID, hookConfigurationWillBeSaved, err)
+			continue
+		}
+		if r.failureBlocks(mp, hookConfigurationWillBeSaved, err) {
+			return nil, model.NewAppError("saveConfig", "app.save_config.plugin_unavailable.app_error",
+				map[string]any{"Plugin": mp.pluginID}, "", http.StatusServiceUnavailable).Wrap(err)
+		}
+	}
+	return newCfg, nil
+}
+
+// pluginsWithRequiredHook returns, in plugin ID order, the running plugins with the hook and those
+// that should be running.
+func (r *V2PluginRuntime) pluginsWithRequiredHook(hook string) []*managedV2Plugin {
+	r.mu.RLock()
+	found := make(map[string]*managedV2Plugin, len(r.plugins))
+	isRunning := make(map[string]bool, len(r.plugins))
+	for id, mp := range r.plugins {
+		found[id] = mp
+		isRunning[id] = mp.state == model.PluginStateRunning
+	}
+	r.mu.RUnlock()
+	if r.ch != nil && r.ch.srv != nil && pluginV2Enabled(r.ch.cfgSvc.Config()) {
+		for _, mp := range r.pluginsNeverStarted(found) {
+			found[mp.pluginID] = mp
+		}
+	}
+
+	var out []*managedV2Plugin
+	for _, mp := range found {
+		if isRunning[mp.pluginID] {
+			if mp.implemented[hook] {
+				out = append(out, mp)
+			}
+		} else if r.declaresHook(mp, hook) && r.shouldRun(mp) {
+			out = append(out, mp)
+		}
+	}
+	slices.SortFunc(out, func(a, b *managedV2Plugin) int { return strings.Compare(a.pluginID, b.pluginID) })
+	return out
+}
+
+// pluginsNeverStarted returns the installed and remote v2 plugins that are not in known, which has
+// every plugin that Core tried to start.
+func (r *V2PluginRuntime) pluginsNeverStarted(known map[string]*managedV2Plugin) []*managedV2Plugin {
+	var bundles []*model.BundleInfo
+	if r.env != nil {
+		installed, err := r.env.Available()
+		if err != nil {
+			r.log().Error("Could not list the installed plugins to find those with a login or settings hook", mlog.Err(err))
+		}
+		bundles = installed
+	}
+	hasBundle := make(map[string]bool, len(bundles))
+	for _, b := range bundles {
+		if b.Manifest != nil {
+			hasBundle[b.Manifest.Id] = true
+		}
+	}
+	if reg := r.ch.srv.PluginV2Registry(); reg != nil {
+		for _, entry := range reg.List() {
+			if entry.Placement == registry.PlacementRemote && !hasBundle[entry.PluginID] {
+				bundles = append(bundles, &model.BundleInfo{Path: remoteBundlePrefix + entry.PluginID, Manifest: remoteRegistryManifest(entry.PluginID, entry)})
+			}
+		}
+	}
+
+	var out []*managedV2Plugin
+	for _, b := range bundles {
+		if b.Manifest == nil || known[b.Manifest.Id] != nil {
+			continue
+		}
+		mode := ResolvePluginPlacement(b.Manifest, r.ch.pluginV2RegistryEntry(b.Manifest.Id))
+		if mode == PluginMode1InProcessV1 {
+			continue
+		}
+		out = append(out, &managedV2Plugin{pluginID: b.Manifest.Id, mode: mode, bundle: b, manifest: b.Manifest, state: model.PluginStateNotRunning})
+	}
+	return out
+}
+
+// declaresHook reports whether a plugin that is not running has the hook. A v1 plugin has no list of
+// its hooks in its manifest, so they come from the registry; see mode2ImplementedHooks.
+func (r *V2PluginRuntime) declaresHook(mp *managedV2Plugin, hook string) bool {
+	if mp.mode != PluginMode2RemoteRunner {
+		return slices.Contains(mp.manifest.Hooks, hook)
+	}
+	entry := r.ch.pluginV2RegistryEntry(mp.pluginID)
+	return entry != nil && slices.Contains(entry.Hooks, hook)
+}
+
+// turnedOn reports whether cfg lets a plugin with one of the two hooks run, approval aside.
+func (r *V2PluginRuntime) turnedOn(cfg *model.Config, mp *managedV2Plugin) bool {
+	s := cfg.PluginSettings
+	isOff := func(setting *bool) bool { return setting != nil && !*setting }
+	if isOff(s.Enable) || isOff(s.EnablePluginV2) || isOff(s.AllowPrivilegedPlugins) ||
+		(mp.mode == PluginMode3LocalUDS && isOff(s.EnablePluginV2Mode3)) {
+		return false
+	}
+	if hasOverride, enabled := r.ch.getPluginStateOverride(mp.manifest); hasOverride {
+		return enabled
+	}
+	if state := s.PluginStates[mp.pluginID]; state != nil {
+		return state.Enable
+	}
+	// SyncRemoteRegistryPlugins starts remote plugins without a state.
+	return mp.mode != PluginMode3LocalUDS
+}
+
+// shouldRun reports whether a plugin is turned on and approved. If its approval cannot be read, it
+// counts as approved.
+func (r *V2PluginRuntime) shouldRun(mp *managedV2Plugin) bool {
+	if r.ch == nil || r.ch.srv == nil {
+		return true
+	}
+	cfg := r.ch.cfgSvc.Config()
+	if !pluginV2Enabled(cfg) || !r.turnedOn(cfg, mp) {
+		return false
+	}
+	if err := r.ch.srv.ensurePluginV2Services(); err != nil {
+		return true
+	}
+	// Without a grant, a plugin that never started would look unapproved.
+	if gw := r.ch.srv.PluginV2ScopedGateway(); gw != nil {
+		if _, ok := gw.GetGrant(mp.pluginID); !ok {
+			r.ch.srv.syncPluginV2Grant(mp.bundle)
+		}
+	}
+	eval := r.ch.srv.PluginV2ConsentEvaluator()
+	if eval == nil {
+		return true
+	}
+	dec := eval.Evaluate(contract.SurfaceConfig, r.enforcedPermissions(mp.manifest, mp.mode))
+	return dec.Allowed || dec.Reason == contract.ReasonApprovalsUnavailable
+}
+
+// waitUntilRunning returns the running plugin. A plugin that is starting, or that the server has not
+// tried to start yet, gets as long as the hook itself.
+func (r *V2PluginRuntime) waitUntilRunning(mp *managedV2Plugin, hook string) (*managedV2Plugin, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), r.effectiveTimeout(mp, hookPolicyFor(hook).Timeout))
+	defer cancel()
+	for {
+		if running, err := r.activePlugin(mp.pluginID); err == nil {
+			return running, nil
+		}
+		starting := r.pluginLock(mp.pluginID).start.Load() != nil || !r.HasPlugin(mp.pluginID)
+		if !starting || ctx.Err() != nil {
+			return nil, &hookCallError{r.notRunningError(mp.pluginID)}
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+}
+
+func (r *V2PluginRuntime) notRunningError(pluginID string) error {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if mp := r.plugins[pluginID]; mp != nil && mp.lastError != "" {
+		return fmt.Errorf("plugin %q is not running: %s", pluginID, mp.lastError)
+	}
+	return fmt.Errorf("plugin %q is not running", pluginID)
+}
+
+// failureBlocks applies the approved fail policy to a hook that failed, and logs it.
+func (r *V2PluginRuntime) failureBlocks(mp *managedV2Plugin, hook string, err error) bool {
+	// The plugin may have been turned off or lost its approval meanwhile.
+	if !r.shouldRun(mp) || slices.Contains(r.enforcedPermissions(mp.manifest, mp.mode).FailOpenHooks(), hook) {
+		r.logHookFailed(mp.pluginID, hook, err)
+		return false
+	}
+	r.log().Error("Blocked a login or a settings change because the plugin that checks it did not answer",
+		mlog.String("plugin_id", mp.pluginID), mlog.String("hook", hook), mlog.Err(err))
+	return true
+}

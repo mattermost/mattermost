@@ -25,6 +25,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/platform/services/marketplace"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
@@ -187,11 +188,11 @@ func (ch *Channels) syncPluginsActiveState() {
 				}
 			}(plugin)
 		}
-		wg.Wait()
-
+		// At the same time, because a plugin that saves settings while it starts waits for those that check them.
 		if rt != nil {
-			rt.SyncRemoteRegistryPlugins()
+			wg.Go(rt.SyncRemoteRegistryPlugins)
 		}
+		wg.Wait()
 
 		if len(disabledPlugins) > 0 {
 			ids := make([]string, 0, len(disabledPlugins))
@@ -567,13 +568,25 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 
 	state := ch.cfgSvc.Config().PluginSettings.PluginStates[id]
 	alreadyEnabled := state != nil && state.Enable
-	ch.cfgSvc.UpdateConfig(func(cfg *model.Config) {
+	enable := func(cfg *model.Config) {
 		cfg.PluginSettings.PluginStates[id] = &model.PluginState{Enable: true}
-	})
+	}
+	// Ask v2 plugins that check settings first, so that a refused change is not applied by half.
+	newCfg := ch.cfgSvc.Config().Clone()
+	enable(newCfg)
+	if _, err = ch.RunV2ConfigurationWillBeSaved(newCfg, platform.SaveConfigOptions{PluginID: id}); err != nil {
+		var appErr *model.AppError
+		if errors.As(err, &appErr) {
+			return appErr
+		}
+		return model.NewAppError("EnablePlugin", "app.plugin.config.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	ch.cfgSvc.UpdateConfig(enable)
 
 	// This call will implicitly invoke SyncPluginsActiveState which will activate enabled plugins.
-	if _, _, err := ch.cfgSvc.SaveConfig(ch.cfgSvc.Config(), true); err != nil {
-		if err.Id == "ent.cluster.save_config.error" {
+	if _, _, err := ch.cfgSvc.SaveConfigWithOptions(ch.cfgSvc.Config(), true, platform.SaveConfigOptions{PluginID: id, IgnoreFailingPlugins: true}); err != nil {
+		if model.AsAppError(err).Id == "ent.cluster.save_config.error" {
 			return model.NewAppError("EnablePlugin", "app.plugin.cluster.save_config.app_error", nil, "", http.StatusInternalServerError)
 		}
 		return model.NewAppError("EnablePlugin", "app.plugin.config.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -633,7 +646,8 @@ func (ch *Channels) disablePlugin(id string) error {
 	})
 
 	// This call will implicitly invoke SyncPluginsActiveState which will deactivate disabled plugins.
-	if _, _, err := ch.cfgSvc.SaveConfig(ch.cfgSvc.Config(), true); err != nil {
+	// Another plugin that does not answer must not keep this one from being disabled.
+	if _, _, err := ch.cfgSvc.SaveConfigWithOptions(ch.cfgSvc.Config(), true, platform.SaveConfigOptions{IgnoreFailingPlugins: true}); err != nil {
 		return model.NewAppError("DisablePlugin", "app.plugin.config.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 

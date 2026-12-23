@@ -22,6 +22,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/entities"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
@@ -145,8 +146,8 @@ func (api *PluginAPI) GetUnsanitizedConfig() *model.Config {
 }
 
 func (api *PluginAPI) SaveConfig(config *model.Config) *model.AppError {
-	_, _, err := api.app.SaveConfig(config, true)
-	return err
+	_, _, err := api.app.Srv().platform.SaveConfigWithOptions(config, true, platform.SaveConfigOptions{PluginID: api.manifest.Id})
+	return model.AsAppError(err)
 }
 
 func (api *runnerAPI) SaveConfig(config *model.Config) *model.AppError {
@@ -165,8 +166,8 @@ func (api *PluginAPI) GetPluginConfig() map[string]any {
 func (api *PluginAPI) SavePluginConfig(pluginConfig map[string]any) *model.AppError {
 	cfg := api.app.Config().Clone()
 	cfg.PluginSettings.Plugins[api.manifest.Id] = pluginConfig
-	_, _, err := api.app.SaveConfig(cfg, true)
-	return err
+	_, _, err := api.app.Srv().platform.SaveConfigWithOptions(cfg, true, platform.SaveConfigOptions{PluginID: api.manifest.Id})
+	return model.AsAppError(err)
 }
 
 func (api *PluginAPI) GetBundlePath() (string, error) {

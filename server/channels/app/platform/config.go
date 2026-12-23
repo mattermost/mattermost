@@ -86,9 +86,23 @@ func (ps *PlatformService) IsConfigReadOnly() bool {
 	return ps.configStore.IsReadOnly()
 }
 
+// SaveConfigOptions changes how v2 plugins that check settings are asked about a save.
+type SaveConfigOptions struct {
+	// PluginID is the plugin that saves its own settings or is being enabled. It is asked only if it
+	// is already running.
+	PluginID string
+	// IgnoreFailingPlugins saves even if a plugin does not answer. A plugin can still reject the save.
+	IgnoreFailingPlugins bool
+}
+
 // SaveConfig replaces the active configuration, optionally notifying cluster peers.
 // It returns both the previous and current configs.
 func (ps *PlatformService) SaveConfig(newCfg *model.Config, sendConfigChangeClusterMessage bool) (*model.Config, *model.Config, *model.AppError) {
+	oldCfg, savedCfg, err := ps.SaveConfigWithOptions(newCfg, sendConfigChangeClusterMessage, SaveConfigOptions{})
+	return oldCfg, savedCfg, model.AsAppError(err)
+}
+
+func (ps *PlatformService) SaveConfigWithOptions(newCfg *model.Config, sendConfigChangeClusterMessage bool, opts SaveConfigOptions) (*model.Config, *model.Config, error) {
 	if ps.pluginEnv != nil {
 		var hookErr error
 		ps.pluginEnv.RunMultiHook(func(hooks plugin.Hooks, _ *model.Manifest) bool {
@@ -99,6 +113,10 @@ func (ps *PlatformService) SaveConfig(newCfg *model.Config, sendConfigChangeClus
 			}
 			return hookErr == nil
 		}, plugin.ConfigurationWillBeSavedID)
+		// Without a cluster message, another server started the save and has already asked.
+		if hookErr == nil && sendConfigChangeClusterMessage {
+			newCfg, hookErr = ps.pluginEnv.RunV2ConfigurationWillBeSaved(newCfg, opts)
+		}
 		if hookErr != nil {
 			if appErr, ok := hookErr.(*model.AppError); ok {
 				return nil, nil, appErr

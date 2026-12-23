@@ -83,6 +83,10 @@ func (h *hookRunner) HooksForPlugin(id string) (plugin.Hooks, error) {
 	return nil, errors.New("not implemented")
 }
 
+func (h *hookRunner) RunV2ConfigurationWillBeSaved(newCfg *model.Config, _ SaveConfigOptions) (*model.Config, error) {
+	return newCfg, nil
+}
+
 func (h *hookRunner) HasPluginImplementing(int) bool {
 	return false
 }
