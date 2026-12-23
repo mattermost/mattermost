@@ -18,6 +18,7 @@ import (
 )
 
 type stubCoreGatewayServer struct {
+	ownConfig string
 	pb.UnimplementedCoreGatewayServiceServer
 	seenRPC   string
 	seenToken string
@@ -37,6 +38,10 @@ func (s *stubCoreGatewayServer) CreatePost(ctx context.Context, req *pb.CreatePo
 		RootId:    req.GetRootId(),
 		FileIds:   req.GetFileIds(),
 	}, nil
+}
+
+func (s *stubCoreGatewayServer) GetOwnPluginConfig(context.Context, *pb.GetOwnPluginConfigRequest) (*pb.GetOwnPluginConfigResponse, error) {
+	return &pb.GetOwnPluginConfigResponse{ConfigJson: []byte(s.ownConfig)}, nil
 }
 
 func (s *stubCoreGatewayServer) DeletePost(_ context.Context, _ *pb.DeletePostRequest) (*pb.EmptyResponse, error) {
@@ -92,4 +97,13 @@ func TestGatewayClient_GRPCAndErrorHandling(t *testing.T) {
 	require.Error(t, err)
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 	require.Contains(t, err.Error(), "scope denied")
+
+	stub.ownConfig = `{"token":"real-value"}`
+	cfg, err := cli.GetOwnPluginConfig(context.Background(), "")
+	require.NoError(t, err)
+	require.Equal(t, map[string]any{"token": "real-value"}, cfg)
+
+	stub.ownConfig = `{"token":"` + maskedSetting + `"}`
+	_, err = cli.GetOwnPluginConfig(context.Background(), "")
+	require.ErrorContains(t, err, `masked value for the setting "token"`)
 }

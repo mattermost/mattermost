@@ -452,6 +452,10 @@ func reactionFromProto(r *pb.ReactionResponse) *Reaction {
 	}
 }
 
+// maskedSetting is what Mattermost shows instead of a secret.
+const maskedSetting = "********************************"
+
+// GetOwnPluginConfig returns the plugin's settings with the real values of its secrets. Never log them.
 func (c *GatewayClient) GetOwnPluginConfig(ctx context.Context, pluginID string) (map[string]any, error) {
 	ctx, err := c.callCtx(ctx, "")
 	if err != nil {
@@ -465,6 +469,11 @@ func (c *GatewayClient) GetOwnPluginConfig(ctx context.Context, pluginID string)
 	if len(resp.GetConfigJson()) > 0 {
 		if err := json.Unmarshal(resp.GetConfigJson(), &out); err != nil {
 			return nil, fmt.Errorf("sdk/gateway: unmarshal own plugin config: %w", err)
+		}
+	}
+	for key, value := range out {
+		if value == maskedSetting {
+			return nil, fmt.Errorf("sdk/gateway: Mattermost returned a masked value for the setting %q", key)
 		}
 	}
 	return out, nil
