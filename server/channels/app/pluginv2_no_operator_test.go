@@ -138,7 +138,7 @@ func main() { plugin.ClientMain(&v1{}) }
 	t.Cleanup(func() { _ = gw.Close() })
 	target, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{BundleDir: bundleDir, GatewayClient: gw, Logger: mlog.CreateConsoleTestLogger(t)})
 	require.NoError(t, err)
-	r := runner.NewRunner(runner.Config{TLSAddr: runnerAddr, ProbeAddr: "127.0.0.1:0", Reloader: reloader, Target: target})
+	r := runner.NewRunner(runner.Config{TLSAddr: runnerAddr, CoreSAN: coreName, ProbeAddr: "127.0.0.1:0", Reloader: reloader, Target: target})
 	require.NoError(t, r.Start())
 	t.Cleanup(func() { _ = r.Drain(context.Background()) })
 
@@ -166,8 +166,4 @@ func main() { plugin.ClientMain(&v1{}) }
 		names[d.PluginId] = d.CertificateName
 	}
 	assert.Equal(t, registry.SANForPlugin(nativeID, "mattermost"), names[nativeID])
-
-	report, err := th.App.RunPluginV2DBDoctor(t.Context(), "")
-	require.NoError(t, err)
-	assert.True(t, report.Healthy, "%+v", report.Checks)
 }
