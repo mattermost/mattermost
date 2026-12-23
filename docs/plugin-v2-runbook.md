@@ -23,7 +23,7 @@ Calls (`com.mattermost.calls`) moves only if `rtcd` is set up: its address in th
 | Tier | Approval Path | Examples |
 | --- | --- | --- |
 | **Standard** | Stored as approved automatically (no prompt) | `config:site`, `websocket:write`, `cluster:read`, `cluster:broadcast`, `commands:write` (declared triggers), `plugins:read`, `plugins:write` |
-| **Elevated** | One System Admin confirmation (or a plugin registry file with a matching `permissions_sha256`) | `posts:read`, `posts:write`, `posts:delete`, `users:write`, the hook `FileWillBeUploaded`, `files:write_prefix` under `plugins/<plugin_id>/`, `hooks:filter`, `commands:register_dynamic`, `egress_hosts`, any unlisted scope |
+| **Elevated** | One System Admin confirmation (or a plugin registry file with a matching `permissions_sha256`) | `posts:read`, `posts:write`, `posts:delete`, `users:write`, `properties:write`, the hook `FileWillBeUploaded`, `files:write_prefix` under `plugins/<plugin_id>/`, `hooks:filter`, `commands:register_dynamic`, `egress_hosts`, any unlisted scope |
 | **Privileged** | `PluginSettings.AllowPrivilegedPlugins = true` and the plugin ID typed as confirmation | `database_access: all_tables`, `"privileged": true`, `core_metrics`, `files:read_all_bypass_membership`, `files:write_prefix` outside `plugins/<plugin_id>/`, every v1 plugin in a runner (Mode 2), `UserWillLogIn`/`OnSAMLLogin`/`ConfigurationWillBeSaved` |
 
 Mattermost calls only the hooks that a v2 plugin declares in its manifest. If the plugin implements a hook that it does not declare, the server log has a warning.
@@ -41,6 +41,12 @@ A hook that receives data needs the scope to read that data. A plugin that decla
 | `properties:read` | `PropertyValuesHaveBeenUpdated` |
 
 A plugin that changes messages in a hook also needs `posts:write`. Without it, a change counts as a failed hook call: the message stays as it was, or is rejected if the plugin's filter is fail-closed. The plugin can still reject a message itself. A v1 plugin in a runner (Mode 2) has no scopes. It is always Privileged, and it gets the whole Mattermost configuration, including the database password, the S3 keys and all other secrets, as it does inside the server.
+
+Some scopes have limits:
+
+- A plugin posts, edits posts and changes profile pictures, usernames and email addresses only as one of its own bots, or as the user of the actor token that it sends. For an edit, the author of the stored post counts.
+- A plugin gets an actor token for a post only if the author sent the post from their own session. A post that a plugin wrote, or that someone else edits, has no token.
+- `properties:read` and `properties:write` do not cover the property group `access_control`, which access policies use.
 
 ### Network access
 
