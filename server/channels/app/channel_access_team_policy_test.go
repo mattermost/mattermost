@@ -4,6 +4,7 @@
 package app
 
 import (
+	"bytes"
 	"net/http"
 	"slices"
 	"sync/atomic"
@@ -13,6 +14,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	eMocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/stretchr/testify/require"
 )
@@ -300,5 +302,164 @@ func TestTeamPolicyBatchPrefetch(t *testing.T) {
 			require.True(t, h.th.App.HasChannelReadAccessByID(recipientCtx(userID), userID, h.th.BasicChannel.Id),
 				"the team role must come from the store cache, not the database")
 		}
+	})
+}
+
+// teamPolicyRules are a team's membership rule and one permission rule, the shape the
+// Team Settings tab saves.
+func teamPolicyRules(permissionExpression string) []model.AccessControlPolicyRule {
+	return []model.AccessControlPolicyRule{
+		{Actions: []string{model.AccessControlPolicyActionMembership}, Expression: "true"},
+		{
+			Name:       "Channel posting",
+			Role:       model.TeamUserRoleId,
+			Actions:    []string{model.AccessControlPolicyActionChannelWriteAccess},
+			Expression: permissionExpression,
+		},
+	}
+}
+
+// publishedPermissionPolicyUpdates returns every permission_policy_updated event the
+// server published since cluster was installed.
+func publishedPermissionPolicyUpdates(t *testing.T, cluster *testlib.FakeClusterInterface) []*model.WebSocketEvent {
+	t.Helper()
+	var published []*model.WebSocketEvent
+	for _, msg := range cluster.SelectMessages(func(msg *model.ClusterMessage) bool {
+		return msg.Event == model.ClusterEventPublish
+	}) {
+		event, err := model.WebSocketEventFromJSON(bytes.NewReader(msg.Data))
+		require.NoError(t, err)
+		if event.EventType() == model.WebsocketEventPermissionPolicyUpdated {
+			published = append(published, event)
+		}
+	}
+	return published
+}
+
+func TestTeamPolicyWebSocketEvent(t *testing.T) {
+	setup := func(t *testing.T) (*TestHelper, *eMocks.AccessControlServiceInterface, *testlib.FakeClusterInterface) {
+		t.Helper()
+		th := SetupConfig(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.PermissionPolicies = true
+			cfg.FeatureFlags.TeamPermissionPolicies = true
+			cfg.FeatureFlags.AttributeValueMasking = false
+		}).InitBasic(t)
+
+		mockACS := &eMocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() { th.App.Srv().ch.AccessControl = nil })
+		// The service stands in for the store write, so the stored row is the previous
+		// version for the next save.
+		mockACS.On("SavePolicy", mock.Anything, mock.Anything).
+			Return(func(rctx request.CTX, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
+				saved, err := th.App.Srv().Store().AccessControlPolicy().Save(rctx, policy)
+				if err != nil {
+					return nil, model.NewAppError("SavePolicy", "save", nil, "", http.StatusInternalServerError).Wrap(err)
+				}
+				return saved, nil
+			})
+		mockACS.On("GetPolicy", mock.Anything, mock.Anything).
+			Return(func(rctx request.CTX, id string) (*model.AccessControlPolicy, *model.AppError) {
+				policy, err := th.App.Srv().Store().AccessControlPolicy().Get(rctx, id)
+				if err != nil {
+					return nil, model.NewAppError("GetPolicy", "get", nil, "", http.StatusNotFound).Wrap(err)
+				}
+				return policy, nil
+			})
+		mockACS.On("DeletePolicy", mock.Anything, mock.Anything).
+			Return(func(rctx request.CTX, id string) *model.AppError {
+				if err := th.App.Srv().Store().AccessControlPolicy().Delete(rctx, id); err != nil {
+					return model.NewAppError("DeletePolicy", "delete", nil, "", http.StatusInternalServerError).Wrap(err)
+				}
+				return nil
+			})
+		mockACS.On("GetPolicyActions", mock.Anything, mock.Anything).Return([]string{}, nil).Maybe()
+
+		cluster := &testlib.FakeClusterInterface{}
+		th.Server.Platform().SetCluster(cluster)
+		return th, mockACS, cluster
+	}
+
+	savePolicy := func(t *testing.T, th *TestHelper, rules []model.AccessControlPolicyRule) {
+		t.Helper()
+		_, appErr := th.App.CreateOrUpdateAccessControlPolicy(th.Context, &model.AccessControlPolicy{
+			ID:       th.BasicTeam.Id,
+			Name:     th.BasicTeam.DisplayName,
+			Type:     model.AccessControlPolicyTypeTeam,
+			Revision: 1,
+			Rules:    rules,
+		})
+		require.Nil(t, appErr)
+	}
+
+	t.Run("saving permission rules notifies that team only", func(t *testing.T) {
+		th, _, cluster := setup(t)
+		savePolicy(t, th, teamPolicyRules(`user.attributes.Clearance == "Secret"`))
+
+		events := publishedPermissionPolicyUpdates(t, cluster)
+		require.Len(t, events, 1)
+		require.Equal(t, th.BasicTeam.Id, events[0].GetBroadcast().TeamId)
+		require.Empty(t, events[0].GetBroadcast().ChannelId)
+		require.Empty(t, events[0].GetBroadcast().UserId)
+		require.Equal(t, th.BasicTeam.Id, events[0].GetData()["team_id"])
+		require.Equal(t, []any{model.AccessControlPolicyActionChannelWriteAccess}, events[0].GetData()["actions"])
+	})
+
+	t.Run("changing a permission rule's expression notifies the team", func(t *testing.T) {
+		th, _, _ := setup(t)
+		savePolicy(t, th, teamPolicyRules(`user.attributes.Clearance == "Secret"`))
+		cluster := &testlib.FakeClusterInterface{}
+		th.Server.Platform().SetCluster(cluster)
+
+		savePolicy(t, th, teamPolicyRules(`user.attributes.Clearance == "Public"`))
+		require.Len(t, publishedPermissionPolicyUpdates(t, cluster), 1)
+	})
+
+	t.Run("saving only the membership rule notifies no one", func(t *testing.T) {
+		th, _, cluster := setup(t)
+		savePolicy(t, th, []model.AccessControlPolicyRule{
+			{Actions: []string{model.AccessControlPolicyActionMembership}, Expression: "true"},
+		})
+		require.Empty(t, publishedPermissionPolicyUpdates(t, cluster))
+
+		rules := teamPolicyRules(`user.attributes.Clearance == "Secret"`)
+		savePolicy(t, th, rules)
+		cluster = &testlib.FakeClusterInterface{}
+		th.Server.Platform().SetCluster(cluster)
+		rules[0].Expression = "false"
+		savePolicy(t, th, rules)
+		require.Empty(t, publishedPermissionPolicyUpdates(t, cluster), "a membership edit beside unchanged permission rules is no permission change")
+	})
+
+	t.Run("deleting a team policy with permission rules notifies the team", func(t *testing.T) {
+		th, _, _ := setup(t)
+		savePolicy(t, th, teamPolicyRules(`user.attributes.Clearance == "Secret"`))
+		cluster := &testlib.FakeClusterInterface{}
+		th.Server.Platform().SetCluster(cluster)
+
+		require.Nil(t, th.App.DeleteAccessControlPolicy(th.Context, th.BasicTeam.Id))
+		events := publishedPermissionPolicyUpdates(t, cluster)
+		require.Len(t, events, 1)
+		require.Equal(t, th.BasicTeam.Id, events[0].GetBroadcast().TeamId)
+	})
+
+	t.Run("a system policy save stays global", func(t *testing.T) {
+		th, _, cluster := setup(t)
+		_, appErr := th.App.CreateOrUpdateAccessControlPolicy(th.Context, &model.AccessControlPolicy{
+			Name:     "System posting " + model.NewId(),
+			Type:     model.AccessControlPolicyTypePermission,
+			Revision: 1,
+			Roles:    []string{model.SystemUserRoleId},
+			Rules: []model.AccessControlPolicyRule{{
+				Actions:    []string{model.AccessControlPolicyActionChannelWriteAccess},
+				Expression: "true",
+			}},
+		})
+		require.Nil(t, appErr)
+
+		events := publishedPermissionPolicyUpdates(t, cluster)
+		require.Len(t, events, 1)
+		require.Empty(t, events[0].GetBroadcast().TeamId)
+		require.NotContains(t, events[0].GetData(), "team_id")
 	})
 }
