@@ -229,6 +229,68 @@ func TestOperatorDesiredPluginHasTheHooks(t *testing.T) {
 	}
 }
 
+// The Operator runs a plugin only with both approvals for the hash that Core sends.
+func TestOperatorGetsOnlyACurrentApproval(t *testing.T) {
+	th := Setup(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.PluginSettings.AllowPrivilegedPlugins = new(true) })
+	require.NoError(t, th.Server.ensurePluginV2Services())
+	reg := registry.NewOperatorRegistry()
+	th.Server.pluginV2Mu.Lock()
+	th.Server.pluginV2Registry = reg
+	th.Server.pluginV2Mu.Unlock()
+
+	const id = "com.example.v1"
+	manifest := &model.Manifest{Id: id, Version: "1.0.0", Hooks: []string{"MessageHasBeenPosted"}}
+	desired := func() gateway.DesiredPlugin { return th.App.ch.buildOperatorDesiredPlugin(manifest, true, nil, false) }
+	approve := func(sha string, expires time.Time) {
+		require.NoError(t, th.App.ApprovePluginV2Permissions(contract.ApprovalRecord{
+			PluginID: id, PermissionsSHA256: sha, State: contract.ApprovalStateApproved, Tier: contract.TierPrivileged,
+			ApprovedBy: "admin", ExpiresAt: expires, PrivilegedAcknowledged: true,
+		}))
+	}
+	requireApproved := func(want bool) gateway.DesiredPlugin {
+		t.Helper()
+		got := desired()
+		require.Equal(t, want, got.ConsentApproved)
+		require.Equal(t, want, got.PrivilegedApproved)
+		require.Len(t, got.PermissionsSHA256, 64)
+		return got
+	}
+
+	first := requireApproved(false)
+	approve(first.PermissionsSHA256, time.Time{})
+	requireApproved(true)
+
+	// The entry that the Operator writes from this has the same hash.
+	entry := registry.PluginEntry{
+		PluginID: id, Placement: registry.PlacementRemote, Runtime: first.Runtime, Hooks: first.Hooks,
+		ConsentApproved: true, PrivilegedApproved: true, PermissionsSHA256: first.PermissionsSHA256,
+	}
+	require.NoError(t, reg.Upsert(entry))
+	require.Equal(t, first.PermissionsSHA256, manifestPermissionsFromRegistryEntry(&entry).PermissionsSHA256())
+	requireApproved(true)
+
+	// An upgrade that adds a hook needs a new approval, although the entry still has the old hooks.
+	manifest = &model.Manifest{Id: id, Version: "1.1.0", Hooks: []string{"MessageHasBeenPosted", "MessageWillBePosted"}}
+	second := requireApproved(false)
+	require.NotEqual(t, first.PermissionsSHA256, second.PermissionsSHA256)
+	require.Equal(t, manifest.Hooks, second.Hooks)
+	approve(second.PermissionsSHA256, time.Now().Add(-time.Minute))
+	requireApproved(false)
+	approve(second.PermissionsSHA256, time.Time{})
+	requireApproved(true)
+
+	// So does access to the database.
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.PluginSettings.Plugins = map[string]map[string]any{id: {"database_access": "all_tables"}}
+	})
+	require.Equal(t, "all_tables", requireApproved(false).DatabaseAccess)
+	th.App.UpdateConfig(func(cfg *model.Config) { delete(cfg.PluginSettings.Plugins, id) })
+
+	require.NoError(t, th.Server.RevokePluginV2Permissions(id, second.PermissionsSHA256))
+	requireApproved(false)
+}
+
 func TestPluginV2OperatorSyncDisabledWhenGatewayOff(t *testing.T) {
 	th := SetupConfig(t, func(cfg *model.Config) {
 		cfg.FeatureFlags.PluginV2Gateway = false

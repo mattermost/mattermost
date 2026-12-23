@@ -4,9 +4,14 @@
 package metrics
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -14,7 +19,9 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/mattermost/mattermost/server/public/model"
+	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8"
 	"github.com/mattermost/mattermost/server/v8/channels/api4"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/audit"
@@ -26,6 +33,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	prometheusModels "github.com/prometheus/client_model/go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -672,5 +680,52 @@ func TestPluginV2GatewayMetricsAreServed(t *testing.T) {
 	for _, c := range []prometheus.Collector{gateway.GatewayRPCRequestsTotal, gateway.GatewayRPCDurationSeconds} {
 		var already prometheus.AlreadyRegisteredError
 		require.ErrorAs(t, mi.Registry.Register(c), &already)
+	}
+}
+
+func TestPluginV2DashboardAndAlertsUseServedMetrics(t *testing.T) {
+	gateway.GatewayRPCRequestsTotal.WithLabelValues("probe", "GetPost", "OK").Inc()
+	gateway.GatewayRPCDurationSeconds.WithLabelValues("probe", "GetPost").Observe(0.01)
+
+	series := regexp.MustCompile(`mattermost_pluginv2_[a-z0-9_]+`)
+	served := map[string]bool{}
+	scrape := func(body string) {
+		for _, name := range series.FindAllString(body, -1) {
+			served[name] = true
+		}
+	}
+
+	// Core's part, which TestPluginV2GatewayMetricsAreServed finds in the server's registry.
+	core := prometheus.NewRegistry()
+	core.MustRegister(gateway.GatewayRPCRequestsTotal, gateway.GatewayRPCDurationSeconds)
+	rec := httptest.NewRecorder()
+	promhttp.HandlerFor(core, promhttp.HandlerOpts{}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	scrape(rec.Body.String())
+
+	// The plugin's /metrics.
+	plugin := sdk.NewServer(nil)
+	plugin.Metrics().ObserveRequest("MessageWillBePosted", "OK", 5*time.Millisecond)
+	plugin.Metrics().ObservePanic("MessageWillBePosted")
+	addr, err := plugin.StartProbeServer("127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = plugin.Close() })
+	resp, err := http.Get("http://" + addr + "/metrics")
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	scrape(string(body))
+
+	for _, file := range []string{"dashboard.json", "alerts.yaml"} {
+		raw, err := os.ReadFile(filepath.Join(server.GetPackagePath(), "platform/services/pluginv2/observability", file))
+		require.NoError(t, err)
+		used := series.FindAllString(string(raw), -1)
+		require.NotEmpty(t, used, file)
+		for _, name := range used {
+			require.True(t, served[name], "%s uses %s, which nothing serves", file, name)
+		}
+		if strings.HasSuffix(file, ".json") {
+			require.True(t, json.Valid(raw))
+		}
 	}
 }

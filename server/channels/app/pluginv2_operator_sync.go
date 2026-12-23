@@ -183,10 +183,6 @@ func (ch *Channels) buildOperatorDesiredPlugin(manifest *model.Manifest, enabled
 		Hooks:              perms.StaticHooks,
 		HookFailPolicies:   perms.HookFailPolicies,
 	}
-	// The registry entry of a v1 plugin may be older than its manifest.
-	if fromManifest := ManifestPermissionsFromModel(manifest); len(fromManifest.StaticHooks) > 0 {
-		desired.Hooks, desired.HookFailPolicies = fromManifest.StaticHooks, fromManifest.HookFailPolicies
-	}
 
 	if hasNewBundle {
 		desired.Source = gateway.SourceBundle
@@ -225,25 +221,25 @@ func (ch *Channels) operatorPluginSettings(manifest *model.Manifest) (*registry.
 	return ch.pluginV2RegistryEntry(pluginID), pluginCfg
 }
 
-// operatorPermissions returns the permissions of a plugin that the Operator runs. A v1 plugin has
-// no scopes, so in the runner it gets the whole API.
+// operatorPermissions returns the permissions of a plugin that the Operator runs, which are those
+// that Core sends to it. A v1 plugin has no scopes, so in the runner it gets the whole API.
 func (ch *Channels) operatorPermissions(manifest *model.Manifest) contract.ManifestPermissions {
 	if manifest.IsV2() {
 		return ManifestPermissionsFromModel(manifest)
 	}
+	entry := registry.PluginEntry{PluginID: strings.ToLower(strings.TrimSpace(manifest.Id)), Runtime: registry.RuntimeRunner}
 	regEntry, pluginCfg := ch.operatorPluginSettings(manifest)
 	if regEntry != nil {
-		return manifestPermissionsFromRegistryEntry(regEntry)
+		entry = *regEntry
 	}
-	access, _ := lookupString(pluginCfg, "database_access")
-	fromManifest := ManifestPermissionsFromModel(manifest)
-	return manifestPermissionsFromRegistryEntry(&registry.PluginEntry{
-		PluginID:         strings.ToLower(strings.TrimSpace(manifest.Id)),
-		Runtime:          registry.RuntimeRunner,
-		DatabaseAccess:   access,
-		Hooks:            fromManifest.StaticHooks,
-		HookFailPolicies: fromManifest.HookFailPolicies,
-	})
+	// The Operator wrote the entry for an earlier version of the plugin or of its settings.
+	if access, ok := lookupString(pluginCfg, "database_access"); ok {
+		entry.DatabaseAccess, entry.LegacySharedDBOptIn = access, false
+	}
+	if fromManifest := ManifestPermissionsFromModel(manifest); len(fromManifest.StaticHooks) > 0 {
+		entry.Hooks, entry.HookFailPolicies = fromManifest.StaticHooks, fromManifest.HookFailPolicies
+	}
+	return manifestPermissionsFromRegistryEntry(&entry)
 }
 
 // syncPluginV2OperatorOnApprovalChange refreshes a plugin's desired state in the
