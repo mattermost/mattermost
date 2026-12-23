@@ -23,6 +23,7 @@ import (
 	"sync"
 	"time"
 
+	lru "github.com/hashicorp/golang-lru/v2"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -32,6 +33,7 @@ import (
 	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 	sdkcontract "github.com/mattermost/mattermost/server/public/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
@@ -250,6 +252,8 @@ type managedV2Plugin struct {
 
 type EndpointSliceInformerFactory func(entry registry.PluginEntry, resolver *transport.EndpointResolver) (*transport.EndpointSliceInformer, error)
 
+const sessionUserCacheSize = 10000
+
 // V2PluginRuntime implements PluginRuntime over protobuf/gRPC (HTTP/2) for:
 //   - Mode 2: v1 plugins hosted remotely behind plugin-runner over mTLS gRPC (:8443 BridgeService)
 //   - Mode 3: native v2 plugins launched locally by Core over 0600 Linux UDS gRPC (no HashiCorp go-plugin)
@@ -266,6 +270,7 @@ type V2PluginRuntime struct {
 	syncChainBudget time.Duration
 	fallbackLog     *mlog.Logger
 	metrics         func() einterfaces.MetricsInterface
+	sessionUsers    *lru.Cache[string, string]
 }
 
 // SetEndpointSliceInformerFactory overrides the Kubernetes EndpointSlice informer
@@ -295,10 +300,12 @@ func (r *V2PluginRuntime) SetSyncChainBudget(d time.Duration) {
 }
 
 func NewV2PluginRuntime(ch *Channels, env *plugin.Environment) *V2PluginRuntime {
+	sessionUsers, _ := lru.New[string, string](sessionUserCacheSize) // fails only for a size below 1
 	return &V2PluginRuntime{
-		ch:      ch,
-		env:     env,
-		plugins: make(map[string]*managedV2Plugin),
+		ch:           ch,
+		env:          env,
+		plugins:      make(map[string]*managedV2Plugin),
+		sessionUsers: sessionUsers,
 		metrics: func() einterfaces.MetricsInterface {
 			if ch == nil || ch.srv == nil {
 				return nil
@@ -1899,17 +1906,32 @@ func (r *V2PluginRuntime) mintActorToken(pluginID, userID, sessionID, requestID 
 	return tok
 }
 
+// mintActorTokenForPost lets the plugin act for the author of a post, but only if the author sent
+// the post. A post that a plugin wrote has no session, and must not hand out its author.
 func (r *V2PluginRuntime) mintActorTokenForPost(pluginID string, post *model.Post, pctx *plugin.Context) string {
-	if post == nil || post.UserId == "" {
+	if post == nil || post.UserId == "" || pctx == nil || r.sessionUser(pctx.SessionId) != post.UserId {
 		return ""
 	}
-	sessionID := ""
-	requestID := ""
-	if pctx != nil {
-		sessionID = pctx.SessionId
-		requestID = pctx.RequestId
+	return r.mintActorToken(pluginID, post.UserId, pctx.SessionId, pctx.RequestId)
+}
+
+// sessionUser returns the user of a session, or "" if it cannot tell. The user of a session never
+// changes, so a cached answer stays right.
+func (r *V2PluginRuntime) sessionUser(sessionID string) string {
+	if sessionID == "" || r.ch == nil || r.ch.srv == nil {
+		return ""
 	}
-	return r.mintActorToken(pluginID, post.UserId, sessionID, requestID)
+	if userID, ok := r.sessionUsers.Get(sessionID); ok {
+		return userID
+	}
+	rctx := RequestContextWithMaster(request.EmptyContext(r.serverLogger()))
+	session, err := r.ch.srv.Store().Session().Get(rctx, sessionID)
+	if err != nil {
+		r.serverLogger().Warn("No actor token for a post: could not read the session", mlog.Err(err))
+		return ""
+	}
+	r.sessionUsers.Add(sessionID, session.UserId)
+	return session.UserId
 }
 
 func (r *V2PluginRuntime) shouldDispatchPostHook(pluginID, hookName string, post *model.Post, defaultFailPolicy filters.FailPolicy) (bool, filters.FailPolicy) {
