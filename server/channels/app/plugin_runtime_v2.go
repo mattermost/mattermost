@@ -635,7 +635,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(ctx context.Context, bundle *mod
 		abortGateway()
 		return nil, fmt.Errorf("pluginv2 mode3: create auth token pipe: %w", err)
 	}
-	if _, err := authW.WriteString(spawnToken + "\n"); err != nil {
+	if _, err = authW.WriteString(spawnToken + "\n"); err != nil {
 		_ = authW.Close()
 		_ = authR.Close()
 		abortGateway()
@@ -665,7 +665,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(ctx context.Context, bundle *mod
 			return nil, fmt.Errorf("pluginv2 mode3: plugin %q requests all_tables but Core SQL DataSource is unavailable", pluginID)
 		}
 		dsnFile = filepath.Join(runDir, fmt.Sprintf("%s-%s.dsn", slug, spawnID))
-		if err := sdk.WriteDSNFile0600(dsnFile, dsn); err != nil {
+		if err = sdk.WriteDSNFile0600(dsnFile, dsn); err != nil {
 			_ = authR.Close()
 			abortGateway()
 			return nil, fmt.Errorf("pluginv2 mode3: write DSN file for %q: %w", pluginID, err)
