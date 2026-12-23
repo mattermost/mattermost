@@ -11,7 +11,6 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
-	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
@@ -67,9 +66,8 @@ func ResolvePluginPlacement(manifest *model.Manifest, regEntry *registry.PluginE
 // V1PluginRuntime (Mode 1 go-plugin) and V2PluginRuntime (Mode 2 plugin-runner,
 // Mode 3 local UDS native v2, and Mode 4 remote mTLS native v2).
 //
-// Scope intentionally covers dispatch, lifecycle state, health/status, and
-// OnConfigurationChange. Upload/manifest parsing, consent, and the outbound
-// Gateway remain outside PluginRuntime.
+// It covers lifecycle, state, health and commands. The hooks of messages, HTTP requests and settings
+// differ per runtime and are called on it directly.
 type PluginRuntime interface {
 	Activate(pluginID string) (*model.Manifest, bool, error)
 	Deactivate(pluginID string) bool
@@ -80,19 +78,8 @@ type PluginRuntime interface {
 	Statuses() (model.PluginStatuses, error)
 	PerformHealthCheck(pluginID string) error
 
-	OnConfigurationChange(ctx context.Context)
-
 	HooksForPlugin(pluginID string) (plugin.Hooks, error)
-	ServeHTTP(pluginID string, pctx *plugin.Context, w http.ResponseWriter, r *http.Request) error
-	ServeInternalPluginRequest(userID string, w http.ResponseWriter, r *http.Request, sourcePluginID, targetPluginID string) error
 	ExecuteCommand(ctx context.Context, pluginID string, pctx *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, error)
-
-	// Ordered sync interceptors.
-	DispatchMessageWillBePosted(ctx context.Context, pctx *plugin.Context, post *model.Post, exclude ...string) (*model.Post, string, []string, error)
-	DispatchMessageWillBeUpdated(ctx context.Context, pctx *plugin.Context, newPost, oldPost *model.Post, exclude ...string) (*model.Post, string, []string, error)
-
-	// Async notifications (best-effort in-memory for v2).
-	DispatchMessageHasBeenPosted(ctx context.Context, pctx *plugin.Context, post *model.Post) []string
 }
 
 var (
@@ -107,14 +94,10 @@ var ErrPluginNotManagedByRuntime = errors.New("plugin not managed by runtime")
 // with zero behavior change for Mode 1 plugins.
 type V1PluginRuntime struct {
 	env *plugin.Environment
-	log mlog.LoggerIFace
 }
 
-func NewV1PluginRuntime(env *plugin.Environment, log mlog.LoggerIFace) *V1PluginRuntime {
-	return &V1PluginRuntime{
-		env: env,
-		log: log,
-	}
+func NewV1PluginRuntime(env *plugin.Environment) *V1PluginRuntime {
+	return &V1PluginRuntime{env: env}
 }
 
 func (r *V1PluginRuntime) Activate(pluginID string) (*model.Manifest, bool, error) {
@@ -165,51 +148,11 @@ func (r *V1PluginRuntime) PerformHealthCheck(pluginID string) error {
 	return r.env.PerformHealthCheck(pluginID)
 }
 
-func (r *V1PluginRuntime) OnConfigurationChange(_ context.Context) {
-	if r.env == nil {
-		return
-	}
-	r.env.RunMultiPluginHook(func(hooks plugin.Hooks, _ *model.Manifest) bool {
-		if err := hooks.OnConfigurationChange(); err != nil && r.log != nil {
-			r.log.Error("Plugin OnConfigurationChange hook failed", mlog.Err(err))
-		}
-		return true
-	}, plugin.OnConfigurationChangeID)
-}
-
 func (r *V1PluginRuntime) HooksForPlugin(pluginID string) (plugin.Hooks, error) {
 	if r.env == nil {
 		return nil, ErrPluginNotManagedByRuntime
 	}
 	return r.env.HooksForPlugin(pluginID)
-}
-
-func (r *V1PluginRuntime) ServeHTTP(pluginID string, pctx *plugin.Context, w http.ResponseWriter, req *http.Request) error {
-	hooks, err := r.HooksForPlugin(pluginID)
-	if err != nil {
-		return err
-	}
-	hooks.ServeHTTP(pctx, w, req)
-	return nil
-}
-
-func (r *V1PluginRuntime) ServeInternalPluginRequest(userID string, w http.ResponseWriter, req *http.Request, sourcePluginID, targetPluginID string) error {
-	hooks, err := r.HooksForPlugin(targetPluginID)
-	if err != nil {
-		return err
-	}
-	pctx := &plugin.Context{
-		RequestId: model.NewId(),
-		UserAgent: req.UserAgent(),
-	}
-	req.Header.Set("Mattermost-User-Id", userID)
-	if sourcePluginID != "" {
-		req.Header.Set("Mattermost-Plugin-ID", sourcePluginID)
-	} else {
-		req.Header.Set("Mattermost-Plugin-ID", model.CoreServerPluginID)
-	}
-	hooks.ServeHTTP(pctx, w, req)
-	return nil
 }
 
 func (r *V1PluginRuntime) ExecuteCommand(_ context.Context, pluginID string, pctx *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, error) {
@@ -228,74 +171,6 @@ func commandResult(resp *model.CommandResponse, appErr *model.AppError) (*model.
 	return resp, nil
 }
 
-func (r *V1PluginRuntime) DispatchMessageWillBePosted(_ context.Context, pctx *plugin.Context, post *model.Post, exclude ...string) (*model.Post, string, []string, error) {
-	if r.env == nil {
-		return post, "", nil, nil
-	}
-	var rejectionReason string
-	var delivered []string
-	cur := post
-	r.env.RunMultiPluginHookExcluding(exclude, func(hooks plugin.Hooks, manifest *model.Manifest) bool {
-		replacement, reason := hooks.MessageWillBePosted(pctx, cur.ForPlugin())
-		if manifest != nil {
-			delivered = append(delivered, manifest.Id)
-		}
-		if reason != "" {
-			rejectionReason = reason
-			return false
-		}
-		if replacement != nil {
-			cur = replacement
-		}
-		return true
-	}, plugin.MessageWillBePostedID)
-	if rejectionReason != "" {
-		return nil, rejectionReason, delivered, buildRejectAppError("createPost", rejectionReason)
-	}
-	return cur, "", delivered, nil
-}
-
-func (r *V1PluginRuntime) DispatchMessageWillBeUpdated(_ context.Context, pctx *plugin.Context, newPost, oldPost *model.Post, exclude ...string) (*model.Post, string, []string, error) {
-	if r.env == nil {
-		return newPost, "", nil, nil
-	}
-	var rejectionReason string
-	var delivered []string
-	cur := newPost
-	r.env.RunMultiPluginHookExcluding(exclude, func(hooks plugin.Hooks, manifest *model.Manifest) bool {
-		replacement, reason := hooks.MessageWillBeUpdated(pctx, cur.ForPlugin(), oldPost.ForPlugin())
-		if replacement != nil && manifest != nil {
-			delivered = append(delivered, manifest.Id)
-		}
-		if replacement == nil {
-			rejectionReason = reason
-			cur = nil
-			return false
-		}
-		cur = replacement
-		return true
-	}, plugin.MessageWillBeUpdatedID)
-	if cur == nil {
-		return nil, rejectionReason, delivered, buildRejectAppError("UpdatePost", rejectionReason)
-	}
-	return cur, "", delivered, nil
-}
-
-func (r *V1PluginRuntime) DispatchMessageHasBeenPosted(_ context.Context, pctx *plugin.Context, post *model.Post) []string {
-	if r.env == nil {
-		return nil
-	}
-	var delivered []string
-	r.env.RunMultiPluginHook(func(hooks plugin.Hooks, manifest *model.Manifest) bool {
-		hooks.MessageHasBeenPosted(pctx, post)
-		if manifest != nil {
-			delivered = append(delivered, manifest.Id)
-		}
-		return true
-	}, plugin.MessageHasBeenPostedID)
-	return delivered
-}
-
 // PluginRuntimeManager owns both V1PluginRuntime and V2PluginRuntime on Channels and routes
 // lifecycle, status, configuration, and inbound dispatch calls according to ResolvePluginPlacement.
 type PluginRuntimeManager struct {
@@ -305,17 +180,13 @@ type PluginRuntimeManager struct {
 }
 
 func NewPluginRuntimeManager(ch *Channels, env *plugin.Environment) *PluginRuntimeManager {
-	var log mlog.LoggerIFace
-	if ch != nil && ch.srv != nil {
-		log = ch.srv.Log()
-	}
 	v2 := NewV2PluginRuntime(ch, env)
 	if env != nil {
 		env.SetHealthCheckTarget(mode3HealthCheck{rt: v2})
 	}
 	return &PluginRuntimeManager{
 		ch: ch,
-		v1: NewV1PluginRuntime(env, log),
+		v1: NewV1PluginRuntime(env),
 		v2: v2,
 	}
 }

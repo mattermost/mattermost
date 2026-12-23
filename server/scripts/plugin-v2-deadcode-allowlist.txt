@@ -18,4 +18,7 @@ platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.enter  # the plu
 platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.Implemented  # the plugin runner (branch 13) serves the bridge
 platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.leave  # the plugin runner (branch 13) serves the bridge
 platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.ServeHTTP  # the plugin runner (branch 13) serves the bridge
+platform/services/pluginv2/transport/bridge.go bridgeGRPCServer.ServeMetrics  # the plugin runner (branch 13) serves the bridge
 platform/services/pluginv2/transport/bridge.go NewBridgeGRPCService  # the plugin runner (branch 13) serves the bridge
+platform/services/pluginv2/transport/upload.go bridgeGRPCServer.FileWillBeUploaded  # the plugin runner (branch 13) serves the bridge
+platform/services/pluginv2/transport/upload.go uploadReader.Read  # the plugin runner (branch 13) serves the bridge

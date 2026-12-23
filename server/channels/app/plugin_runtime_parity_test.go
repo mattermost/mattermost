@@ -380,26 +380,24 @@ func main() {
 			post1 := &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: tc.msg}
 			post2 := post1.Clone()
 
-			res1, reason1, _, err1 := rt.V1().DispatchMessageWillBePosted(context.Background(), pctx, post1)
-			res2, reason2, _, err2 := rt.V2().DispatchMessageWillBePosted(context.Background(), pctx, post2)
+			res1, reason1 := v1Hooks.MessageWillBePosted(pctx, post1)
+			res2, reason2, _, dispatchErr := rt.V2().DispatchMessageWillBePosted(context.Background(), pctx, post2)
 
 			require.Equal(t, reason1, reason2)
 			if tc.expectReject {
-				require.Error(t, err1)
-				require.Error(t, err2)
-				require.Equal(t, model.AsAppError(err1).StatusCode, model.AsAppError(err2).StatusCode)
-				require.Equal(t, tc.expectErrID, model.AsAppError(err1).Id)
-				require.Equal(t, tc.expectErrID, model.AsAppError(err2).Id)
-				require.Nil(t, res1)
+				require.Error(t, dispatchErr)
+				require.Equal(t, tc.expectErrID, model.AsAppError(dispatchErr).Id)
 				require.Nil(t, res2)
-			} else {
-				require.NoError(t, err1)
-				require.NoError(t, err2)
-				require.Equal(t, tc.expectMsg, res1.Message)
-				require.Equal(t, tc.expectMsg, res2.Message)
+				return
+			}
+			require.NoError(t, dispatchErr)
+			if res1 == nil {
+				res1 = post1
+			}
+			for _, res := range []*model.Post{res1, res2} {
+				require.Equal(t, tc.expectMsg, res.Message)
 				if tc.expectProp != "" {
-					require.Equal(t, tc.expectProp, res1.GetProp("rewritten"))
-					require.Equal(t, tc.expectProp, res2.GetProp("rewritten"))
+					require.Equal(t, tc.expectProp, res.GetProp("rewritten"))
 				}
 			}
 		})
@@ -411,33 +409,28 @@ func main() {
 		mod1 := &model.Post{Id: oldPost.Id, ChannelId: oldPost.ChannelId, UserId: oldPost.UserId, Message: "MODIFY_UPDATE"}
 		mod2 := mod1.Clone()
 
-		r1, _, _, e1 := rt.V1().DispatchMessageWillBeUpdated(context.Background(), pctx, mod1, oldPost)
-		r2, _, _, e2 := rt.V2().DispatchMessageWillBeUpdated(context.Background(), pctx, mod2, oldPost)
-		require.NoError(t, e1)
-		require.NoError(t, e2)
+		r1, _ := v1Hooks.MessageWillBeUpdated(pctx, mod1, oldPost)
+		r2, _, _, updateErr := rt.V2().DispatchMessageWillBeUpdated(context.Background(), pctx, mod2, oldPost)
+		require.NoError(t, updateErr)
 		require.Equal(t, r1.Message, r2.Message)
 		require.Equal(t, "MODIFY_UPDATE [edited]", r2.Message)
 
-		rej1 := &model.Post{Id: oldPost.Id, ChannelId: oldPost.ChannelId, UserId: oldPost.UserId, Message: "REJECT_UPDATE"}
-		rej2 := rej1.Clone()
-		_, _, _, re1 := rt.V1().DispatchMessageWillBeUpdated(context.Background(), pctx, rej1, oldPost)
-		_, _, _, re2 := rt.V2().DispatchMessageWillBeUpdated(context.Background(), pctx, rej2, oldPost)
-		require.Error(t, re1)
-		require.Error(t, re2)
-		require.Equal(t, model.AsAppError(re1).Id, model.AsAppError(re2).Id)
-		require.Equal(t, model.AsAppError(re1).StatusCode, model.AsAppError(re2).StatusCode)
+		rejected := &model.Post{Id: oldPost.Id, ChannelId: oldPost.ChannelId, UserId: oldPost.UserId, Message: "REJECT_UPDATE"}
+		_, reason1 := v1Hooks.MessageWillBeUpdated(pctx, rejected.Clone(), oldPost)
+		_, reason2, _, updateErr := rt.V2().DispatchMessageWillBeUpdated(context.Background(), pctx, rejected, oldPost)
+		require.Error(t, updateErr)
+		require.Equal(t, reason1, reason2)
 	})
 
-	// 4. MessageHasBeenPosted parity.
+	// 4. MessageHasBeenPosted.
 	posted := &model.Post{Id: model.NewId(), ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "posted!"}
-	d1 := rt.V1().DispatchMessageHasBeenPosted(context.Background(), pctx, posted)
+	v1Hooks.MessageHasBeenPosted(pctx, posted)
 	d2 := rt.V2().DispatchMessageHasBeenPosted(context.Background(), pctx, posted)
-	require.Contains(t, d1, v1ID)
 	require.Contains(t, d2, v2ID)
 	require.Equal(t, posted.Id, v2LastPostedID.Load())
 
-	// 5. OnConfigurationChange parity.
-	rt.V1().OnConfigurationChange(context.Background())
+	// 5. OnConfigurationChange.
+	require.NoError(t, v1Hooks.OnConfigurationChange())
 	rt.V2().OnConfigurationChange(context.Background())
 	require.Equal(t, int64(2), v2ConfigChanges.Load()) // 1 on Activate + 1 on explicit OnConfigurationChange
 
@@ -460,7 +453,9 @@ func main() {
 	// 7. ServeInternalPluginRequest parity + Core-signed X-MM-Actor-Token injection & spoof stripping.
 	req1 := httptest.NewRequest(http.MethodGet, "/stats", nil)
 	rec1 := httptest.NewRecorder()
-	require.NoError(t, rt.V1().ServeInternalPluginRequest(th.BasicUser.Id, rec1, req1, "com.example.caller", v1ID))
+	req1.Header.Set("Mattermost-User-Id", th.BasicUser.Id)
+	req1.Header.Set("Mattermost-Plugin-ID", "com.example.caller")
+	v1Hooks.ServeHTTP(pctx, rec1, req1)
 
 	req2 := httptest.NewRequest(http.MethodGet, "/stats", nil)
 	req2.Header.Set(gateway.ActorTokenHeader, "spoofed.invalid.token")
