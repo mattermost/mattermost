@@ -70,8 +70,8 @@ export const permissionMessages: Record<string, PermissionMessages> = {
         description: {id: 'admin.plugin_approvals.permission.posts_read.description', defaultMessage: 'Reads messages in every channel, including private channels and direct messages.'},
     }),
     'posts:write': defineMessages({
-        name: {id: 'admin.plugin_approvals.permission.posts_write.name', defaultMessage: 'Post and edit as anyone'},
-        description: {id: 'admin.plugin_approvals.permission.posts_write.description', defaultMessage: 'Posts in any channel or direct message as any user, and edits any message.'},
+        name: {id: 'admin.plugin_approvals.permission.posts_write.name', defaultMessage: 'Post and edit messages'},
+        description: {id: 'admin.plugin_approvals.permission.posts_write.description', defaultMessage: 'Posts and edits messages in any channel or direct message, as its own bots or as the person who is using it. Can also change messages while people send them.'},
     }),
     'posts:delete': defineMessages({
         name: {id: 'admin.plugin_approvals.permission.posts_delete.name', defaultMessage: 'Delete any message'},
@@ -79,7 +79,7 @@ export const permissionMessages: Record<string, PermissionMessages> = {
     }),
     'users:write': defineMessages({
         name: {id: 'admin.plugin_approvals.permission.users_write.name', defaultMessage: 'Edit user profiles'},
-        description: {id: 'admin.plugin_approvals.permission.users_write.description', defaultMessage: 'Changes any user\'s name, language and other profile details.'},
+        description: {id: 'admin.plugin_approvals.permission.users_write.description', defaultMessage: 'Changes any user\'s name, language and other profile details. Changes the username and email address only for its own bots and for the person who is using it.'},
     }),
     'hooks:filter': defineMessages({
         name: {id: 'admin.plugin_approvals.permission.hooks_filter.name', defaultMessage: 'Choose the channels it controls'},

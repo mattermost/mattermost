@@ -13868,11 +13868,11 @@
     "description": "Name of a permission that a plugin can ask for. Completes the sentence \"The plugin will be able to: …\"."
   },
   "admin.plugin_approvals.permission.posts_write.description": {
-    "defaultMessage": "Posts in any channel or direct message as any user, and edits any message.",
+    "defaultMessage": "Posts and edits messages in any channel or direct message, as its own bots or as the person who is using it. Can also change messages while people send them.",
     "description": "Explains what a plugin with this permission does. The subject is the plugin."
   },
   "admin.plugin_approvals.permission.posts_write.name": {
-    "defaultMessage": "Post and edit as anyone",
+    "defaultMessage": "Post and edit messages",
     "description": "Name of a permission that a plugin can ask for. Completes the sentence \"The plugin will be able to: …\"."
   },
   "admin.plugin_approvals.permission.properties_read.description": {
@@ -13928,7 +13928,7 @@
     "description": "Name of a permission that a plugin can ask for. Completes the sentence \"The plugin will be able to: …\"."
   },
   "admin.plugin_approvals.permission.users_write.description": {
-    "defaultMessage": "Changes any user's name, language and other profile details.",
+    "defaultMessage": "Changes any user's name, language and other profile details. Changes the username and email address only for its own bots and for the person who is using it.",
     "description": "Explains what a plugin with this permission does. The subject is the plugin."
   },
   "admin.plugin_approvals.permission.users_write.name": {
