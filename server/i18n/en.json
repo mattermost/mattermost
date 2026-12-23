@@ -5008,6 +5008,11 @@
     "description": "Internal/log error when recording that a user has viewed in-product notices fails."
   },
   {
+    "id": "api.system.update_viewed_notices.too_many_ids.app_error",
+    "translation": "The number of notice IDs received has exceeded the maximum size of {{.MaxLength}}.",
+    "description": "API error when a request marks too many in-product notices as viewed at once; {{.MaxLength}} is the maximum number of notice IDs allowed per request."
+  },
+  {
     "id": "api.team.access_control.added.system_message",
     "translation": "You have been added to the team **{{.TeamName}}** because you now meet its membership requirements.",
     "description": "Direct message from the system bot telling a user they were automatically added to a team by attribute-based access rules; {{.TeamName}} is the team's display name and ** ** is Markdown bold."
