@@ -1,0 +1,200 @@
+---
+title: "Direct and group message permission actions"
+sidebar_label: "Direct and group message permission actions"
+---
+<PlanAvailability slug="entry-adv" />
+
+From Mattermost v12.4, attribute-based [permission policies](/administration-guide/manage/admin/abac-system-wide-policies#permission-policies) can control three actions in direct messages (DMs) and group messages (GMs): **Start Direct and Group Messages**, **Read Direct and Group Messages**, and **Write Direct and Group Messages**. They do for conversations what the [channel permission actions](/administration-guide/manage/admin/abac-channel-permission-actions) do for channels, which never apply to DMs and GMs.
+
+Rules for these actions can reference the same values as any permission policy: custom profile attributes (`user.attributes.<name>`), native user fields such as `user.isbot`, and [session attributes](/administration-guide/manage/admin/session-attributes) such as IP address (`user.session.<name>`). They can also check the **other people in the conversation**, written `context.other_user`. A recipient rule makes the decision depend on who the conversation is with. For example, users can be allowed to message only people in their own department, or only people whose clearance is at least their own.
+
+## Prerequisites
+
+- [Attribute-based access controls (ABAC)](/administration-guide/manage/admin/attribute-based-access-control) require attributes defined in [Attribute management](/administration-guide/manage/admin/attribute-management), and must be enabled in **System Console \> System Attributes \> Attribute-Based Access**. This functionality requires a Mattermost Entry or Enterprise Advanced license.
+- To use session attributes in rules, enable the attributes you need in **System Console \> System Attributes \> Session Attributes** first.
+
+<Note>
+
+Direct and group message permission actions are controlled by the same `ChannelPermissionActions` feature flag (`MM_FEATUREFLAGS_CHANNELPERMISSIONACTIONS`) as the channel permission actions, which is enabled by default. Like every permission policy, they also require the `PermissionPolicies` feature flag (`MM_FEATUREFLAGS_PERMISSIONPOLICIES`), which is also enabled by default. If either flag is disabled, the actions aren't offered in the System Console, saving a policy that uses one is rejected, and rules already saved aren't enforced.
+
+</Note>
+
+## Available actions
+
+| Action | System Console label | What a matching user is allowed to do |
+|----|----|----|
+| `dm_gm_start` | **Start Direct and Group Messages** | Start a new direct or group message |
+| `dm_gm_read_access` | **Read Direct and Group Messages** | See direct and group messages and read their content |
+| `dm_gm_write_access` | **Write Direct and Group Messages** | Post in direct and group messages and change their content |
+
+These actions are available only in permission policies in the System Console, where they appear under **Direct and Group Messages** in the **Add permission** menu. They can't be used in Channel Settings, membership policies, or team policies, because DMs and GMs have no channel settings or channel policies of their own. A policy can combine them with each other and with the other permissions, unless its rules use [recipient attributes](#recipient-rules).
+
+A user who doesn't match a rule is denied the action that rule governs. An action with no policy governing it is allowed, so a policy only ever takes access away.
+
+## What Start Direct and Group Messages covers
+
+`dm_gm_start` applies only when a conversation would be created. Opening a DM or GM that already exists is reading it, so it's decided by **Read Direct and Group Messages**, not by Start. When starting is denied:
+
+- **Creating a DM or GM** is blocked, whether from the web, desktop, or mobile app, or through the REST API.
+- **`/msg` and `/groupmsg`** can't open a conversation that doesn't exist yet.
+- **Searching with `in:@username`** for someone the user has no DM with yet returns no results, because that search would otherwise create the DM.
+
+Adding people to a GM creates a new GM, so it's also a Start. While starting is denied, users can still reopen the DMs and GMs they already have.
+
+In the web and desktop apps:
+
+- **The Direct Messages modal and the Find Channels switcher** show **You can't start a conversation with this person.** under the search box after the user picks someone they have no conversation with, and the modal's **Go** button is disabled.
+- **The message and call buttons** in profile popovers and member lists are disabled for people the user has no DM with yet, with the tooltip **You can't start new direct messages**.
+- **Adding people to a GM** isn't offered.
+
+Start is evaluated only for the user who is starting the conversation. Conversations created on nobody's behalf, such as by plugins, system bots, incoming webhooks, data imports, and shared channels, are never refused.
+
+## What Read Direct and Group Messages covers
+
+`dm_gm_read_access` gates the same surfaces for conversations that **Channel Read Access** gates for channels: fetching the conversation and its posts, threads, files, and members, permalinks, search results, saved posts, recent mentions, unread counts, drafts, scheduled messages, and real-time updates. See [What Channel Read Access covers](/administration-guide/manage/admin/abac-channel-permission-actions#what-channel-read-access-covers) for the full list. When a user is denied read access:
+
+- **Their direct and group messages disappear** from the sidebar, the **Direct Messages** category, the channel switcher, and every list and search, including conversations with bots.
+- **Content events stop**: new and edited posts, reactions, and other content updates for conversations aren't delivered to the user's sessions.
+- **The push notification badge** leaves out DM and GM mentions when a rule that checks only the user denies them. Mentions in conversations hidden by a [recipient rule](#recipient-rules) still count, even when it hides every one.
+- **Marking all direct and group messages as read** is rejected when a rule that checks only the user denies them. Under a recipient rule, only the conversations the user can read are marked.
+
+Read rules that check only the user deny every conversation at once. A [recipient rule](#recipient-rules) decides each conversation by its other members instead, so a user loses only the conversations whose members don't meet it.
+
+In the web and desktop apps, the **Direct Messages** category is removed from the sidebar, and message and call buttons for other users are hidden. If a DM or GM is open when read access is lost, a **No longer available** dialog says **You no longer have access to direct and group messages. They will reappear if access is restored.** and the user is returned to their default team. When a recipient rule denies only the open conversation, the dialog says **You no longer have access to this conversation. It will reappear if access is restored.** instead.
+
+Two further rules apply while any policy governs Read:
+
+- **Permalink previews** of posts in DMs and GMs aren't shown to anyone. A link to the post still works for users who can read the conversation.
+- **Converting a group message to a private channel** requires every member of the GM, including deactivated members, to have read access. Otherwise, the conversion is blocked with **A permission policy keeps some members of this group message from reading it, so it can't be converted to a channel.** Once converted, the channel would no longer be governed by these actions, and its history would reach members the Read rule keeps out of it.
+
+## What Write Direct and Group Messages covers
+
+`dm_gm_write_access` gates the same operations in conversations that **Channel Write Access** gates in channels: posting and replying, scheduled messages, editing and deleting posts, drafts, reactions, pins, acknowledgements, file uploads, slash commands, and interactive messages and dialogs. See [What Channel Write Access covers](/administration-guide/manage/admin/abac-channel-permission-actions#what-channel-write-access-covers).
+
+DMs and GMs have no **Manage Channel** action. Changing a conversation's header, bookmarks, or other settings is writing to it, so **Write Direct and Group Messages** governs those too.
+
+In the web and desktop apps, the message box is disabled with **You do not have permission to send direct or group messages.**, and options to react, reply, edit the header, or add bookmarks are hidden. This is a convenience only; the server evaluates the policy on every request.
+
+## Recipient rules
+
+A rule that uses `context.other_user` is checked against the other people in the conversation. In Simple Mode, add a row from **Recipient** in the attribute menu; the row shows as **Recipient:** followed by the attribute's name. A recipient row can compare the other person's attribute with fixed values, or with the user's own attribute, listed under **User attributes** in the value menu. See [Recipient attributes](/administration-guide/manage/admin/abac-policy-expressions#recipient-attributes) for the expressions they produce and which attributes can be compared.
+
+Recipient rules are evaluated as follows:
+
+- **In a DM**, the rule is checked against the other person, even if they're deactivated. In a DM with yourself, it's checked against you.
+- **In a GM, every other member must meet the recipient conditions.** If any one of them doesn't, the action is denied for the whole conversation. Deactivated members are left out, and a GM whose other members are all deactivated is denied.
+- **Rules that don't mention the other person** are checked once, for the user alone. If the user fails them, every conversation is denied, whoever it's with. A rule that mentions both the user and the other person is checked once for each other member.
+- **The check runs from the acting user's side.** Start checks the user starting the conversation against the people they pick, Write checks the user posting against the other members, and Read checks the user reading against the other members. So a rule isn't necessarily symmetric: with a Write rule of `context.other_user.attributes.Clearance >= user.attributes.Clearance`, a *Confidential* user can message a *Secret* user, but the *Secret* user can't reply.
+- **Users from a connected workspace** are checked against the attribute values stored on this server. Attribute values aren't synced between workspaces, so a recipient condition usually denies them.
+
+The policy editor enforces the following:
+
+- **Recipient attributes work only with the three direct and group message permissions.** If a policy's rules use them, any other permission is listed under **Not available**, followed by a count, in the **Add permission** menu with **Can't be used with rules about the recipient**. If the policy already has another permission, the editor shows **This policy can't be saved** until you remove it or the recipient attributes.
+- **Channel attributes can't be used.** DMs and GMs are never checked against a channel. If a policy's rules use `resource.attributes.<name>`, the editor shows **Channel attributes don't apply to direct and group message permissions**, and the three direct and group message permissions are listed under **Not available** with **Can't be used with rules about channel attributes**. Saving such a policy through the API is rejected with **Rules for direct and group messages can't use channel attributes. Remove the channel attributes from this rule before saving.**
+
+When a policy's rules use recipient attributes, the editor shows **Recipient rules check everyone in the conversation** as a reminder of how GMs are evaluated.
+
+## How the actions are evaluated
+
+For every request that touches a DM or GM:
+
+1.  **Role-based permissions are evaluated first.** If the user's role doesn't grant the permission, such as creating a direct message channel, the request is denied with the usual permissions error and no policy is evaluated.
+2.  **The policy for the matching action is evaluated second.** Reading a conversation is checked against **Read Direct and Group Messages**; posting, reacting, and changing its settings against **Write Direct and Group Messages**; and creating one against **Start Direct and Group Messages**. When several policies for the same role cover the action, every one of them must allow it.
+3.  **If no policy governs the action**, the request is allowed without evaluation.
+
+**Each action is evaluated on its own.** A Write request is decided by Write rules alone, and a Read denial doesn't refuse it. To stop a user posting to conversations they can no longer see, deny Write as well as Read. The web and desktop apps offer to start a conversation only when the user is allowed both Start and Read.
+
+**All three actions apply to System Admins.** A System Admin who doesn't satisfy a Read rule loses their own DMs and GMs like anyone else. The System Console isn't affected, so they can still correct the policy.
+
+### Rules for different roles
+
+Roles work as they do for the channel permission actions. A policy applies to exactly one role: **Guest users**, **Members**, **System administrators**, or **Bot accounts**. **System administrators** fall back to the **Members** policy, and bots fall back to the policy for their system role, normally **Members**, when no policy for their own role covers the action.
+
+Once any policy uses an action, that action is governed for every role. A user whose role has no policy for it, after the fallback, is denied it. For example, a **Read Direct and Group Messages** policy for **Guest users** only also hides every DM and GM from Members and System administrators, so add a policy for every role that should keep access. See [Rules for different roles](/administration-guide/manage/admin/abac-channel-permission-actions#rules-for-different-roles).
+
+## Bots and integrations
+
+- **Bots are evaluated for all three actions** when they act with their own access token, including starting a DM through the REST API. Bots don't report session attributes, so a rule that requires one denies every bot it applies to. Give bots a **Bot accounts** policy with conditions that don't use session attributes.
+- **A Read rule also hides conversations with bots.** A user denied read access doesn't see messages from bots in DMs, such as notifications from the System bot or from plugins.
+- **Plugins and system bots** aren't subject to Start, and a plugin can post in any conversation. **Incoming webhooks** that post to a user's DM aren't governed by these actions.
+- **A recipient rule sees bots as people.** Use `context.other_user.isbot` to let users keep messaging bots whose attributes don't meet a condition meant for people.
+
+## Work done without a session
+
+Some work happens on the server without the user's session, so it can't evaluate rules that reference session attributes:
+
+- **Push notifications** for DMs and GMs never carry message content while a Read policy exists. They're sent ID-only, and each device fetches the message with its own session, so the check runs for that device. If ID-only push notifications aren't available, the notification is generic and names neither the sender nor the conversation.
+- **Email notifications** aren't governed by these actions. They include message content as configured in [Email notification contents](/administration-guide/configure/site-configuration-settings#email-notification-contents), even for a user who's denied read access.
+- **Scheduled messages** are checked against **Write Direct and Group Messages** when they're scheduled, not when they're sent.
+
+## Configure the actions
+
+1.  Go to **System Console \> System Attributes \> Permission Policies** and select **Add policy**.
+2.  Enter a unique policy name.
+3.  Under **Who this policy applies to**, select **Guest users**, **Members**, **System administrators**, or **Bot accounts**. See [Rules for different roles](#rules-for-different-roles) before creating a policy for only some roles.
+4.  Under **User attribute requirements**, define the conditions in Simple Mode or Advanced Mode (CEL). To check the other people in the conversation, add a **Recipient** row, or use `context.other_user` in Advanced Mode.
+5.  Under **What permissions are modified**, select **Add permission**, then select **Start Direct and Group Messages**, **Read Direct and Group Messages**, or **Write Direct and Group Messages**.
+6.  Optionally, select **Simulate rules** to preview the outcome for specific users. If the rules use recipient attributes, add the people to pair them with under **Recipients**: one for a DM, or up to seven for a GM.
+7.  Select **Save**. Policies that include **Read Direct and Group Messages** show a **Save this policy?** confirmation. It explains that any session that doesn't meet the conditions will stop seeing direct and group messages, including messages from bots, or, when the rules use recipient attributes, only the conversations whose members don't meet them.
+
+<Important>
+
+A **Read Direct and Group Messages** policy applies to every DM and GM in the workspace. Any user who doesn't meet its conditions loses all of them at once, including conversations with bots. Always [simulate the policy](/administration-guide/manage/admin/abac-system-wide-policies#simulate-access) against real users before saving.
+
+</Important>
+
+## What users experience when access is denied
+
+| Situation | What the user sees |
+|----|----|
+| Starting a conversation is denied | In the Direct Messages modal and Find Channels: **You can't start a conversation with this person.** On message and call buttons: **You can't start new direct messages**. From `/msg`, `/groupmsg`, or the API: **You can't start new direct or group messages.** |
+| A recipient rule denies starting a conversation with the people picked | **You can't start a conversation with these people.** On message and call buttons: **You can't start a conversation with this person** |
+| Reading direct and group messages is denied | DMs and GMs are absent from the sidebar, lists, and search. Fetching one directly: **You do not currently have access to direct and group messages.** |
+| A recipient rule denies reading a conversation | The conversation is absent from the sidebar, lists, and search. Fetching it directly: **You can't read messages in this conversation because of the people in it.** |
+| Read access is lost while a DM or GM is open | A **No longer available** dialog, and the user is returned to their default team |
+| Writing to direct and group messages is denied | The message box is disabled with **You do not have permission to send direct or group messages.** Through the API, the same message. |
+| A recipient rule denies writing to a conversation | The message box is disabled with the same text. Through the API: **You can't send messages to the people in this conversation.** |
+
+Requests that fetch a specific conversation return an explicit error, while requests that return a list silently omit what the policy denies.
+
+The web and desktop apps fetch their decisions again within a few seconds of a permission policy change, and when the user's own attributes or role change, the connection is re-established, or a change in the user's session attributes flips one of their decisions. When read access returns, the hidden conversations are reloaded.
+
+<Note>
+
+**Membership is never changed by these actions.** Losing read access hides a conversation; it doesn't remove the user from it. When the user satisfies the rule again, the conversation comes back with its history and read state intact.
+
+</Note>
+
+## Troubleshooting and FAQs
+
+### Why did a user lose every direct and group message?
+
+A **Read Direct and Group Messages** policy for their role denies them, or the action is governed and their role has no policy for it. A rule that checks only the user denies every conversation at once. Check **System Console \> System Attributes \> Permission Policies**, and use **Simulate rules** to see which rule denies them.
+
+### Why can a user message one person but not another?
+
+A rule for the action uses recipient attributes, and the other person doesn't meet its conditions. The user sees **You can't start a conversation with these people.** or **You can't send messages to the people in this conversation.**
+
+### Why can't a user post in a group message they could post in before?
+
+A recipient rule for **Write Direct and Group Messages** requires every other member of the GM to meet it. A GM's members never change, so if one of them stopped meeting the rule, for example because their attributes changed, the whole conversation is denied.
+
+### Why can't a group message be converted to a channel?
+
+A **Read Direct and Group Messages** rule denies at least one of its members, including deactivated members. Converting it would give the conversation's history to someone the rule keeps out of it.
+
+### Why does the same user have access from one device but not another?
+
+The rule references a session attribute, such as IP address or user agent. Session attributes are evaluated per session, so access can differ between a managed device and a personal one.
+
+### Why don't push notifications for direct messages show the message?
+
+A **Read Direct and Group Messages** policy exists. Push notifications are sent without the user's session, so Mattermost withholds content from every recipient. The mobile app fetches the message with the device's own session when the notification arrives, before showing it.
+
+### Why can a user still receive email notifications for messages they can't read?
+
+Email notifications aren't governed by these actions. To keep message content out of email, set [Email notification contents](/administration-guide/configure/site-configuration-settings#email-notification-contents) to generic descriptions.
+
+### Why isn't anything being enforced?
+
+Enforcement requires an Entry or Enterprise Advanced license, **Attribute-Based Access** enabled in **System Console \> System Attributes \> Attribute-Based Access**, and the `PermissionPolicies` and `ChannelPermissionActions` feature flags. Both feature flags are enabled by default, so check that neither has been disabled.

@@ -30,6 +30,8 @@ const (
 	broadcastChannelReadAccess  = "channel_read_access"
 
 	broadcastChannelReadAccessRedact = "channel_read_access_redact"
+	broadcastDMGMReadAccess          = "dm_gm_read_access"
+	broadcastOnlySession             = "only_session"
 )
 
 func (s *Server) makeBroadcastHooks() map[string]platform.BroadcastHook {
@@ -47,6 +49,8 @@ func (s *Server) makeBroadcastHooks() map[string]platform.BroadcastHook {
 		broadcastChannelReadAccess:  &channelReadAccessBroadcastHook{},
 
 		broadcastChannelReadAccessRedact: &channelReadAccessRedactBroadcastHook{},
+		broadcastDMGMReadAccess:          &dmGmReadAccessBroadcastHook{},
+		broadcastOnlySession:             &onlySessionBroadcastHook{},
 	}
 }
 
@@ -755,6 +759,63 @@ func (h *channelReadAccessBroadcastHook) Process(msg *platform.HookedWebSocketEv
 	}
 
 	if !webConn.Suite.HasChannelReadAccessByID(rctx, webConn.UserId, channelID) {
+		msg.Reject()
+	}
+	return nil
+}
+
+// dmGmReadAccessBroadcastHook drops an event about direct or group messages for any session
+// the dm_gm_read_access policy denies. It is evaluated live for each recipient, per
+// conversation only when a rule about its other members decides it; see
+// HasDirectAndGroupReadAccessForSession. channel_id names the conversation, and is empty
+// for an event about several.
+type dmGmReadAccessBroadcastHook struct{}
+
+func useDMGMReadAccessHook(message *model.WebSocketEvent, channelID string) {
+	message.GetBroadcast().AddHook(broadcastDMGMReadAccess, map[string]any{
+		"channel_id": channelID,
+	})
+}
+
+func (h *dmGmReadAccessBroadcastHook) Process(msg *platform.HookedWebSocketEvent, webConn *platform.WebConn, args map[string]any) error {
+	// A rule may reference the session's device or network, so the evaluation needs
+	// this connection's session and request attributes; without a session there is
+	// nothing to evaluate.
+	rctx, ok := webConnSessionContext(webConn)
+	if !ok {
+		msg.Reject()
+		return nil
+	}
+
+	// A hook from a node that predates the argument carries none; it is checked like an
+	// event about several conversations.
+	channelID, _ := getTypedArg[string](args, "channel_id")
+
+	if !webConn.Suite.HasDirectAndGroupReadAccessForSession(rctx, channelID) {
+		msg.Reject()
+	}
+	return nil
+}
+
+// onlySessionBroadcastHook narrows an event addressed to a user down to one of their sessions.
+// A broadcast can name a user or a connection but not a session, so the event goes to the user
+// and every connection on another session drops it. The args carry the session id, never the
+// token, since they cross the cluster.
+type onlySessionBroadcastHook struct{}
+
+func useOnlySessionHook(message *model.WebSocketEvent, sessionID string) {
+	message.GetBroadcast().AddHook(broadcastOnlySession, map[string]any{
+		"session_id": sessionID,
+	})
+}
+
+func (h *onlySessionBroadcastHook) Process(msg *platform.HookedWebSocketEvent, webConn *platform.WebConn, args map[string]any) error {
+	sessionID, err := getTypedArg[string](args, "session_id")
+	if err != nil {
+		return errors.Wrap(err, "Invalid session_id value passed to onlySessionBroadcastHook")
+	}
+
+	if session := webConn.GetSession(); session == nil || session.Id != sessionID {
 		msg.Reject()
 	}
 	return nil

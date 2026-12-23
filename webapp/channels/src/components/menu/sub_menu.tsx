@@ -273,6 +273,10 @@ export function SubMenu(props: Props) {
                             },
                         } : undefined,
                     }}
+
+                    // When every item is disabled, focus lands on the popover rather than the list, so
+                    // the list's own Escape handling never runs.
+                    onClose={closeSubMenu}
                 >
                     {compass ? (
                         <PopoverMenu

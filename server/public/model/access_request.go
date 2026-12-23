@@ -232,10 +232,22 @@ type Resource struct {
 // AccessRequest represents the input to the Policy Decision Point (PDP).
 // It contains the Subject, Resource, Action and optional Context attributes.
 type AccessRequest struct {
-	Subject  Subject        `json:"subject"`
-	Resource Resource       `json:"resource"`
-	Action   string         `json:"action"`
-	Context  map[string]any `json:"context,omitempty"`
+	Subject        Subject               `json:"subject"`
+	Resource       Resource              `json:"resource"`
+	Action         string                `json:"action"`
+	Context        map[string]any        `json:"context,omitempty"`
+	RequestContext *AccessRequestContext `json:"request_context,omitempty"`
+}
+
+// AccessRequestMaxOtherUsers is the most other users a request can carry: the
+// members of the largest GM, minus the subject.
+const AccessRequestMaxOtherUsers = ChannelGroupMaxUsers - 1
+
+// AccessRequestContext carries the facts rules read as context.*.
+type AccessRequestContext struct {
+	// OtherUserIDs are the other participants of a DM or GM, or the subject
+	// alone for a self-DM. Rules see each one in turn as context.other_user.
+	OtherUserIDs []string `json:"other_user_ids,omitempty"`
 }
 
 // AccessDecisionContextKeyReason is the AuthZEN decision-context key under
@@ -255,6 +267,16 @@ type AccessDecisionReason string
 // allow as an explicit grant.
 const AccessDecisionReasonNoPolicy AccessDecisionReason = "no_policy"
 
+// AccessDecisionReasonOtherUserDenied marks a deny by a rule about the other
+// users of a conversation: it applies to those users only, not to the subject
+// everywhere.
+const AccessDecisionReasonOtherUserDenied AccessDecisionReason = "other_user_denied"
+
+// AccessDecisionReasonOtherUsersRequired marks a deny only because a rule reads
+// context.other_user and the request carried no RequestContext. Everything else
+// in the rule allowed, so the answer depends on whom the subject acts with.
+const AccessDecisionReasonOtherUsersRequired AccessDecisionReason = "other_users_required"
+
 // AccessDecisionReasonError marks a deny caused by an evaluation error rather
 // than a policy rule denying access.
 const AccessDecisionReasonError AccessDecisionReason = "error"
@@ -273,6 +295,14 @@ func NewNoPolicyAccessDecision() AccessDecision {
 	return AccessDecision{
 		Decision: true,
 		Context:  map[string]any{AccessDecisionContextKeyReason: string(AccessDecisionReasonNoPolicy)},
+	}
+}
+
+// NewDenyAccessDecision returns a deny tagged with reason.
+func NewDenyAccessDecision(reason AccessDecisionReason) AccessDecision {
+	return AccessDecision{
+		Decision: false,
+		Context:  map[string]any{AccessDecisionContextKeyReason: string(reason)},
 	}
 }
 
@@ -474,6 +504,9 @@ type PolicySimulationBlame struct {
 	// Role is the scoped role (system_* or channel_*) of the contributing
 	// rule or policy. Useful for explaining hierarchy fallbacks.
 	Role string `json:"role,omitempty"`
+	// OtherUserID is the context.other_user the deny was evaluated against,
+	// when the rule uses it.
+	OtherUserID string `json:"other_user_id,omitempty"`
 	// Expression is the CEL text of the contributing rule. Only populated
 	// for blame entries at the draft's own scope (this_rule, sibling_rule,
 	// sibling_saved, peer_policy). Truly upper-scoped sources
@@ -734,4 +767,14 @@ type PolicySimulationByUsersParams struct {
 	// rule under simulation (this_rule) or co-evaluates every contributing
 	// program (all). Empty defaults to this_rule on the server.
 	EvaluationScope string `json:"evaluation_scope,omitempty"`
+	// OtherUsers are the participants rules see as context.other_user. Each
+	// user in Users is evaluated against all of them, as in a DM or GM.
+	OtherUsers []PolicySimulationOtherUser `json:"other_users,omitempty"`
+}
+
+// PolicySimulationOtherUser is a participant rules see as context.other_user.
+type PolicySimulationOtherUser struct {
+	UserID string `json:"user_id"`
+	// AttributeOverrides replaces individual attributes, keyed by field name.
+	AttributeOverrides map[string]any `json:"attribute_overrides,omitempty"`
 }

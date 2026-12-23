@@ -8,10 +8,12 @@ import {useDispatch, useSelector} from 'react-redux';
 import type {OnChangeValue} from 'react-select';
 
 import {GenericModal} from '@mattermost/components';
+import {ACCESS_CONTROL_ACTION_DM_GM_WRITE_ACCESS} from '@mattermost/types/access_control';
 import type {Post, PostPreviewMetadata} from '@mattermost/types/posts';
 
 import {General, Permissions} from 'mattermost-redux/constants';
 import {getMyChannelMember, makeGetChannel} from 'mattermost-redux/selectors/entities/channels';
+import {canWriteDmGm} from 'mattermost-redux/selectors/entities/render_permissions';
 import {haveIChannelPermission, haveITeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 import type {ActionResult} from 'mattermost-redux/types/actions';
@@ -21,6 +23,7 @@ import {joinChannelById, switchToChannel} from 'actions/views/channel';
 import {forwardPost} from 'actions/views/posts';
 import {getPermalinkURL} from 'selectors/urls';
 
+import {useDmGmDecisionWith} from 'components/common/hooks/useDmGmDecisionWith';
 import NotificationBox from 'components/notification_box';
 import PostMessagePreview from 'components/post_view/post_message_preview';
 
@@ -46,6 +49,8 @@ type Props = {
 
 const noop = () => {};
 
+const CHANNEL_TYPES_ONLY = [Constants.OPEN_CHANNEL, Constants.PRIVATE_CHANNEL];
+
 const ForwardPostModal = ({onExited, post}: Props) => {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
@@ -54,6 +59,7 @@ const ForwardPostModal = ({onExited, post}: Props) => {
 
     const channel = useSelector((state: GlobalState) => getChannel(state, post.channel_id));
     const currentTeam = useSelector(getCurrentTeam);
+    const dmGmWritable = useSelector(canWriteDmGm);
 
     const relativePermaLink = useSelector((state: GlobalState) => (currentTeam ? getPermalinkURL(state, currentTeam.id, post.id) : ''));
     const permaLink = `${getSiteURL()}${relativePermaLink}`;
@@ -83,6 +89,14 @@ const ForwardPostModal = ({onExited, post}: Props) => {
 
     const selectedChannelId = selectedChannel?.details?.id || '';
 
+    // A rule about the other person can deny writing in an existing DM even when the session's
+    // own decision allows it, so ask about that DM. A DM not created yet has nothing to ask about.
+    const selectedExistingDmId = useSelector((state: GlobalState) => (
+        selectedChannel?.details?.type === Constants.DM_CHANNEL && state.entities.channels.channels[selectedChannelId] ? selectedChannelId : undefined
+    ));
+    useDmGmDecisionWith(ACCESS_CONTROL_ACTION_DM_GM_WRITE_ACCESS, selectedExistingDmId);
+    const selectedDmWritable = useSelector((state: GlobalState) => canWriteDmGm(state, selectedExistingDmId));
+
     const isSelectedChannelUnjoinedPublic = useSelector((state: GlobalState) => (
         selectedChannel?.details?.type === Constants.OPEN_CHANNEL && !getMyChannelMember(state, selectedChannelId)
     ));
@@ -90,7 +104,9 @@ const ForwardPostModal = ({onExited, post}: Props) => {
     const canPostInSelectedChannel = useSelector(
         (state: GlobalState) => {
             const channelId = isPrivateConversation ? post.channel_id : selectedChannelId;
-            const isDMChannel = selectedChannel?.details?.type === Constants.DM_CHANNEL;
+
+            // A DM option can be a user with no channel yet, leaving no channel permission to check.
+            const isDMChannel = selectedChannel?.details?.type === Constants.DM_CHANNEL && selectedDmWritable;
             const teamId = isPrivateConversation ? currentTeam?.id : selectedChannel?.details?.team_id;
 
             if (isSelectedChannelUnjoinedPublic) {
@@ -289,9 +305,14 @@ const ForwardPostModal = ({onExited, post}: Props) => {
                     notification
                 ) : (
                     <ForwardPostChannelSelect
+
+                        // The select keeps its Recent list from its first render, so it starts
+                        // over when the DM/GM Write decision arrives or changes while open.
+                        key={dmGmWritable ? 'all' : 'channels-only'}
                         onSelect={handleChannelSelect}
                         value={selectedChannel}
                         currentBodyHeight={bodyHeight}
+                        validChannelTypes={dmGmWritable ? undefined : CHANNEL_TYPES_ONLY}
                     />
                 )}
                 <ForwardPostCommentInput

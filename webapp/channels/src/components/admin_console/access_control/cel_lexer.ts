@@ -12,7 +12,7 @@ const LITERALS_AND_COMMENTS = new RegExp(LITERAL_OR_COMMENT, 'g');
 // (`user.attributes["x"]`) names the attribute inside a literal. Instead, literals and
 // comments are leading alternatives, so a reference inside one is consumed as part of it
 // and produces no capture. The first defined capture is the name.
-const USER_ATTRIBUTE_REFERENCE = new RegExp(String.raw`${LITERAL_OR_COMMENT}|user\s*\.\s*attributes(?:\s*\.\s*(\w+)|\s*\[\s*(?:"([^"]*)"|'([^']*)')\s*\])`, 'g');
+const USER_ATTRIBUTE_REFERENCE = new RegExp(String.raw`${LITERAL_OR_COMMENT}|(?<![\w.])user\s*\.\s*attributes(?:\s*\.\s*(\w+)|\s*\[\s*(?:"([^"]*)"|'([^']*)')\s*\])`, 'g');
 
 // Also matches a presence test such as `"os_platform" in user.session`, ahead of the literal alternative.
 const SESSION_ATTRIBUTE_REFERENCE = new RegExp(String.raw`(?:"([^"\\\n\r]*)"|'([^'\\\n\r]*)')\s*in\s+user\s*\.\s*session(?!\s*[.[\w])|${LITERAL_OR_COMMENT}|user\s*\.\s*session(?:\s*\.\s*(\w+)|\s*\[\s*(?:"([^"]*)"|'([^']*)')\s*\])`, 'g');
@@ -20,6 +20,13 @@ const SESSION_ATTRIBUTE_REFERENCE = new RegExp(String.raw`(?:"([^"\\\n\r]*)"|'([
 // A single-segment `user.<name>` selector such as `user.email`; `attributes` and `session` are namespaces, not fields.
 const NATIVE_USER_REFERENCE = new RegExp(String.raw`${LITERAL_OR_COMMENT}|(?<![\w.])user\s*(?:\.\s*(\w+)|\[\s*(?:"([^"]*)"|'([^']*)')\s*\])`, 'g');
 const USER_NAMESPACES = new Set(['attributes', 'session']);
+
+// The other participant of a direct or group message, `context.other_user`. It has the
+// same custom and built-in attributes as `user`, but no session attributes.
+const OTHER_USER = String.raw`(?<![\w.])context\s*\.\s*other_user`;
+const OTHER_USER_REFERENCE = new RegExp(String.raw`${LITERAL_OR_COMMENT}|(${OTHER_USER})(?![\w])`, 'g');
+const OTHER_USER_ATTRIBUTE_REFERENCE = new RegExp(String.raw`${LITERAL_OR_COMMENT}|${OTHER_USER}\s*\.\s*attributes(?:\s*\.\s*(\w+)|\s*\[\s*(?:"([^"]*)"|'([^']*)')\s*\])`, 'g');
+const OTHER_USER_NATIVE_REFERENCE = new RegExp(String.raw`${LITERAL_OR_COMMENT}|${OTHER_USER}\s*(?:\.\s*(\w+)|\[\s*(?:"([^"]*)"|'([^']*)')\s*\])`, 'g');
 
 // Same length as `s`, so an index into the result is an index into `s`.
 function maskLiteralsAndComments(s: string): string {
@@ -184,4 +191,17 @@ export function referencedSessionAttributeNames(expr: string): string[] {
 
 export function referencedNativeUserAttributeNames(expr: string): string[] {
     return Array.from(referencedNames(expr, NATIVE_USER_REFERENCE)).filter((name) => !USER_NAMESPACES.has(name));
+}
+
+// True when the expression reads the other participant of a direct or group message.
+export function referencesOtherUser(expr: string): boolean {
+    return referencedNames(expr, OTHER_USER_REFERENCE).size > 0;
+}
+
+export function referencedOtherUserAttributeNames(expr: string): string[] {
+    return Array.from(referencedNames(expr, OTHER_USER_ATTRIBUTE_REFERENCE));
+}
+
+export function referencedOtherUserNativeAttributeNames(expr: string): string[] {
+    return Array.from(referencedNames(expr, OTHER_USER_NATIVE_REFERENCE)).filter((name) => name !== 'attributes');
 }

@@ -26,7 +26,8 @@ A rule can refer to the following values:
 | `user.isbot` | **Bot account** | `true` for bot accounts, otherwise `false`. | Any rule |
 | `user.createat` | **Account created** | When the account was created. It can only be used with `youngerThanDays`. | Any rule |
 | `user.session.<name>` | The session attribute's display name | A property of the user's current connection, such as their IP address. See [Session attributes](#session-attributes). | Permission rules only |
-| `resource.attributes.<name>` | The channel attribute's display name, under **Channel attributes** in the value menu | An attribute of the channel being accessed. See [Channel attributes](#channel-attributes). | Any rule except team membership rules |
+| `resource.attributes.<name>` | The channel attribute's display name, under **Channel attributes** in the value menu | An attribute of the channel being accessed. See [Channel attributes](#channel-attributes). | Any rule except team membership rules and direct and group message rules |
+| `context.other_user.attributes.<name>`, `context.other_user.email`, `context.other_user.verified`, `context.other_user.isbot`, `context.other_user.createat` | **Recipient:** followed by the attribute's name | The same values for the other person in a direct or group message. See [Recipient attributes](#recipient-attributes). | Direct and group message rules in permission policies only |
 
 Keep the following in mind:
 
@@ -188,6 +189,38 @@ Two kinds of function work only with session attributes:
   ```
 
 Session values are always text. For yes-or-no attributes, compare against the quoted strings `"true"` and `"false"`, for example `user.session.vpn_active == "true"`.
+
+## Recipient attributes \{#recipient-attributes}
+
+From Mattermost v12.4, rules for the [direct and group message actions](/administration-guide/manage/admin/abac-dm-gm-permission-actions) can check the other people in the conversation as well as the user. The other person is written `context.other_user`, and it has the same values as `user` apart from session attributes: `context.other_user.attributes.<name>`, `context.other_user.email`, `context.other_user.verified`, `context.other_user.isbot`, and `context.other_user.createat`.
+
+A recipient condition can compare the other person with a fixed value, or with the user. For example, this rule lets users message only people in their own department:
+
+```
+context.other_user.attributes.Department == user.attributes.Department
+```
+
+And this one lets users message only people whose clearance is at least their own:
+
+```
+context.other_user.attributes.Clearance >= user.attributes.Clearance
+```
+
+In Simple Mode, pick **Recipient** in the attribute menu to add a row about the other person; the row shows as **Recipient:** followed by the attribute's name. To compare against the user, pick one of their attributes under **User attributes** in the value menu. A row about the user can likewise be compared with the other person's attributes, listed under **Recipient attributes**.
+
+The rule is checked once for each other person in the conversation:
+
+- **In a direct message**, the other person is the one person you're messaging. In a direct message with yourself, it's you.
+- **In a group message**, every other member must meet the recipient conditions. If any one of them doesn't, the rule denies the whole conversation.
+- **Deactivated users** still count in a direct message. In a group message they're left out, and a group message whose other members are all deactivated is denied.
+- **Users from a connected workspace** are checked against the attribute values stored on this server. Attribute values aren't synced between workspaces, so such users usually have none, and a recipient condition about them fails.
+
+Keep the following in mind:
+
+- **Recipient attributes can be used only by rules for the direct and group message actions**, and only in permission policies. A policy that also grants another permission, such as **Upload Files**, can't use them, and Mattermost rejects them in membership policies and channel rules.
+- **Recipient attributes and channel attributes can't be used in the same policy.** Direct and group messages are never checked against a channel, so a direct and group message rule can't use channel attributes at all.
+- **Not every pair of attributes can be compared.** Text and select attributes can be compared with each other, and a text or select value can be tested with `in` against a multiselect attribute. Ranked attributes can be compared only with the same attribute of the other person, and hierarchical attributes only with a hierarchical attribute that uses the same options; Mattermost rejects any other comparison with them when you save. In Simple Mode, built-in attributes such as email are compared only with the same attribute, and the value menu lists the attributes a row can't be compared with under **Not available**, with the reason.
+- **Missing values deny.** If either person has no value for an attribute the condition uses, the condition doesn't match, even when neither has a value.
 
 ## How rules combine \{#how-rules-combine}
 

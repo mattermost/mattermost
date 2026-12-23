@@ -352,11 +352,31 @@ func (a *App) refreshSessionAttributes(rctx request.CTX, r *http.Request) *platf
 	}
 
 	if len(attrsToMerge) > 0 {
+		// Snapshot the attributes as the policy sees them, TTL and grace applied, before the
+		// refresh: re-reporting an expired value unchanged doesn't move the store's epoch,
+		// yet it can flip a decision.
+		watchDMGM := a.dmGmPoliciesReferenceSessionAttributes(rctx)
+		var before map[string]any
+		snapshotFailed := false
+		if watchDMGM {
+			var appErr *model.AppError
+			if before, appErr = a.GetSessionAttributes(rctx, rctx.Session().Id); appErr != nil {
+				// No baseline to compare against, so the session fetches its decisions again.
+				rctx.Logger().Debug("Failed to snapshot session attributes before the refresh", mlog.Err(appErr))
+				snapshotFailed = true
+			}
+		}
+
 		refreshAt := model.GetMillis()
 		if err := a.Srv().Store().SessionAttribute().Refresh(rctx.Session().Id, attrsToMerge, refreshAt); err != nil {
 			rctx.Logger().Warn("Failed to refresh session attributes", mlog.Err(err))
 		} else {
 			a.broadcastSessionAttributes(rctx, rctx.Session().Id, attrsToMerge, refreshAt)
+			if snapshotFailed {
+				a.publishPermissionPolicyUpdateToSession(rctx.Session().UserId, rctx.Session().Id)
+			} else if watchDMGM {
+				a.notifySessionIfDMGMDecisionsChanged(rctx, before)
+			}
 			if len(resultState) > 0 {
 				action := SessionAttributeAuditActionObserved
 				if len(priorState) > 0 {

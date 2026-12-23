@@ -177,7 +177,7 @@ describe('AttributeSelectorMenu', () => {
         expect(sessionItem).not.toHaveAttribute('aria-disabled', 'true');
 
         fireEvent.click(sessionItem as HTMLElement);
-        expect(baseProps.onChange).toHaveBeenCalledWith('f2');
+        expect(baseProps.onChange).toHaveBeenCalledWith('f2', 'user');
     });
 
     test('keeps an owner-managed option selectable even when user-managed attributes are disabled', () => {
@@ -197,7 +197,7 @@ describe('AttributeSelectorMenu', () => {
         expect(ownerItem).not.toHaveAttribute('aria-disabled', 'true');
 
         fireEvent.click(ownerItem as HTMLElement);
-        expect(baseProps.onChange).toHaveBeenCalledWith('f3');
+        expect(baseProps.onChange).toHaveBeenCalledWith('f3', 'user');
     });
 
     test('does not render the Session attributes header when no session attributes are present', () => {
@@ -418,7 +418,7 @@ describe('AttributeSelectorMenu', () => {
             openMenu();
             fireEvent.click(menuItem(nativeCreateAt) as HTMLElement);
 
-            expect(baseProps.onChange).toHaveBeenCalledWith(nativeCreateAt.id);
+            expect(baseProps.onChange).toHaveBeenCalledWith(nativeCreateAt.id, 'user');
         });
 
         test('an empty subset lists no attributes but keeps the search box', () => {
@@ -484,6 +484,35 @@ describe('AttributeSelectorMenu', () => {
             for (const field of nativeFields) {
                 expect(menuItem(field)).toBeInTheDocument();
             }
+        });
+    });
+    describe('the selected attribute', () => {
+        const chip = () => screen.getByTestId('attributeSelectorMenuButton').querySelector('.value-selector-menu-button__target-label');
+
+        test('shows a recipient attribute as the same chip the value side uses', () => {
+            renderWithContext(
+                <AttributeSelectorMenu
+                    {...baseProps}
+                    currentAttribute='department'
+                    currentParty='recipient'
+                    availableAttributes={[userField]}
+                />,
+            );
+
+            expect(chip()).toHaveTextContent('Recipient: Department');
+        });
+
+        test('shows the user\'s own attribute as plain text', () => {
+            renderWithContext(
+                <AttributeSelectorMenu
+                    {...baseProps}
+                    currentAttribute='department'
+                    availableAttributes={[userField]}
+                />,
+            );
+
+            expect(chip()).toBeNull();
+            expect(screen.getByTestId('attributeSelectorMenuButton')).toHaveTextContent('Department');
         });
     });
 });

@@ -130,6 +130,7 @@
       description: |
         Validates whether the current authenticated user matches the given CEL expression.
         This is used to determine if a channel admin can test expressions they match.
+        An expression that uses `context` returns 400.
 
         __Minimum server version__: 11.0
 
@@ -184,6 +185,7 @@
       summary: Test an access control policy expression
       description: |
         Tests an access control policy expression against users to see who would be affected.
+        An expression that uses `context` returns 400: it can't be run as a user query.
 
         Without the `manage_system` permission, the result is empty unless
         the caller satisfies the expression, and user profiles are sanitized
@@ -984,9 +986,13 @@
         Server-side enforcement re-evaluates the full policy on the actual
         request and remains the source of truth.
 
-        Only `channel` resources and the `upload_file_attachment`,
-        `download_file_attachment`, and `create_burn_on_read_post` actions
-        are supported. Leave `actions` empty to get every supported action.
+        Supported are `channel` resources with the `upload_file_attachment`,
+        `download_file_attachment`, and `create_burn_on_read_post` actions,
+        and the `permission` resource, with an empty `id`, with the
+        `dm_gm_start`, `dm_gm_read_access` and `dm_gm_write_access` actions
+        (server version 12.4 or later). Leave `actions` empty to get every
+        supported action. For the `permission` resource, `context` names the
+        conversation or the people a decision is about.
         While attribute-based access control or permission policies are
         disabled, every action is `allowed: true, evaluated: true`.
         The `create_burn_on_read_post` action requires server version 12.1 or
@@ -995,7 +1001,9 @@
         __Minimum server version__: 12.0
 
         ##### Permissions
-        Must have the `read_channel` permission on the channel in `resource`.
+        Must have the `read_channel` permission on the channel in `resource`,
+        or on the conversation in `context.channel_id`, and be able to see
+        every user in `context.other_user_ids`.
       operationId: SearchAccessControlDecisionActions
       requestBody:
         required: true
@@ -1020,8 +1028,9 @@
           $ref: "#/components/responses/Unauthorized"
         "403":
           description: >
-            No `read_channel` permission on the channel, or a `subject` whose
-            `id` isn't the caller's own user ID.
+            No `read_channel` permission on the channel or the `context`
+            conversation, a `context` user the caller can't see, or a
+            `subject` whose `id` isn't the caller's own user ID.
           content:
             application/json:
               schema:
