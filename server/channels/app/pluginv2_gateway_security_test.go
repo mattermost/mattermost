@@ -13,6 +13,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
@@ -207,6 +208,24 @@ func TestManifestPermissionsCoverPrefixesTriggersAndHooks(t *testing.T) {
 			require.Equal(t, tc.tier, contract.ClassifyRiskTier(next))
 			require.False(t, ce.Evaluate(contract.SurfaceSystemConsole, next).Allowed, "needs a new approval")
 		})
+	}
+}
+
+func TestHookFailPolicyOnlyComesFromTheApprovedPermissions(t *testing.T) {
+	policies := map[string]string{"OnSAMLLogin": model.HookFailOpen}
+	fromManifest := ManifestPermissionsFromModel(&model.Manifest{
+		Id: "com.example.saml", Hooks: []string{"OnSAMLLogin"}, Permissions: &model.ManifestPermissions{HookFailPolicies: policies},
+	})
+	fromRegistry := manifestPermissionsFromRegistryEntry(&registry.PluginEntry{
+		PluginID: "com.example.saml", Hooks: []string{"OnSAMLLogin"}, HookFailPolicies: policies,
+	})
+	require.Equal(t, []string{"OnSAMLLogin"}, fromManifest.FailOpenHooks())
+	require.Equal(t, fromManifest.PermissionsSHA256(), fromRegistry.PermissionsSHA256())
+
+	b := &PluginV2GatewayBackend{filterStore: filters.NewFilterStore(0)}
+	for _, hook := range []string{"OnSAMLLogin", "ConfigurationWillBeSaved"} {
+		_, err := b.UpdateHookFilter(t.Context(), "com.example.saml", &gateway.V2UpdateHookFilterRequest{HookName: hook, FailPolicy: "fail_open"})
+		require.ErrorContains(t, err, "hook_fail_policies")
 	}
 }
 
