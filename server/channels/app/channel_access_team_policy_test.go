@@ -5,6 +5,7 @@ package app
 
 import (
 	"bytes"
+	"fmt"
 	"net/http"
 	"slices"
 	"sync/atomic"
@@ -15,6 +16,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
+	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	eMocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/stretchr/testify/require"
 )
@@ -69,13 +71,22 @@ func channelGateFor(h *channelReadAccessHarness, action, userID string, channel 
 // looks the subject's team role up through App.GetSubjectTeamRole, allows the roles
 // given, and denies on a lookup error and on any other role (governed-deny).
 func teamLaneEngine(h *channelReadAccessHarness, mockACS *eMocks.AccessControlServiceInterface, allowRoles ...string) {
+	teamLaneEngineFunc(h, mockACS, func(_, role, _ string) bool { return slices.Contains(allowRoles, role) })
+}
+
+// teamLaneEngineFunc is teamLaneEngine with the rule outcome per user, role and action.
+func teamLaneEngineFunc(h *channelReadAccessHarness, mockACS *eMocks.AccessControlServiceInterface, allow func(userID, role, action string) bool) {
 	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
 		Return(func(rctx request.CTX, req model.AccessRequest) (model.AccessDecision, *model.AppError) {
-			_, _, role, err := h.th.App.GetSubjectTeamRole(rctx, req.Subject.ID, req.Resource.ID)
+			teamID, _, role, err := h.th.App.GetSubjectTeamRole(rctx, req.Subject.ID, req.Resource.ID)
 			if err != nil {
 				return model.AccessDecision{}, model.NewAppError("AccessEvaluation", "team_role", nil, "", http.StatusInternalServerError).Wrap(err)
 			}
-			return model.AccessDecision{Decision: slices.Contains(allowRoles, role)}, nil
+			if teamID == "" {
+				// DMs and GMs: the team lane abstains.
+				return model.AccessDecision{Decision: true}, nil
+			}
+			return model.AccessDecision{Decision: allow(req.Subject.ID, role, req.Action)}, nil
 		})
 }
 
@@ -559,4 +570,464 @@ func TestTeamPolicyChannelMove(t *testing.T) {
 		require.Nil(t, h.th.App.MoveChannel(h.th.Context, ungoverned, channel, h.th.BasicUser))
 		require.Equal(t, 1, publishedChannelAccessUpdates(t, cluster, channel.Id))
 	})
+}
+
+var teamPermissionActions = []string{
+	model.AccessControlPolicyActionChannelReadAccess,
+	model.AccessControlPolicyActionChannelWriteAccess,
+	model.AccessControlPolicyActionChannelManagementAccess,
+	model.AccessControlPolicyActionUploadFileAttachment,
+	model.AccessControlPolicyActionDownloadFileAttachment,
+	model.AccessControlPolicyActionCreateBurnOnReadPost,
+}
+
+// enforces runs the call that enforces action for userID in channel: the channel gates for
+// the channel actions, HasPermissionToChannelAction for the rest.
+func enforces(h *channelReadAccessHarness, rctx request.CTX, action string, user *model.User, channel *model.Channel) bool {
+	if slices.Contains(channelAccessActions, action) {
+		switch action {
+		case model.AccessControlPolicyActionChannelReadAccess:
+			return h.th.App.EnforceChannelReadAccess(rctx, user.Id, channel)
+		case model.AccessControlPolicyActionChannelWriteAccess:
+			return h.th.App.EnforceChannelWriteAccess(rctx, user.Id, channel)
+		default:
+			return h.th.App.EnforceChannelManagementAccess(rctx, user.Id, channel)
+		}
+	}
+	return h.th.App.HasPermissionToChannelAction(rctx, user.Id, user.Roles, channel.Id, action)
+}
+
+func sessionCtx(t *testing.T, th *TestHelper, user *model.User) request.CTX {
+	t.Helper()
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: user.Id, Roles: user.Roles, Props: model.StringMap{}})
+	require.Nil(t, appErr)
+	return WithChannelAccessMemo(th.Context.WithSession(session))
+}
+
+func TestTeamPolicyEnforcement(t *testing.T) {
+	// "Members: Clearance is Secret" and "Team administrators: true", Channel Write Access,
+	// with secret as the only member holding Secret.
+	setup := func(t *testing.T) (*channelReadAccessHarness, *eMocks.AccessControlServiceInterface, *model.User) {
+		t.Helper()
+		h := setupTeamPolicyTest(t, true)
+		secret := h.th.CreateUser(t)
+		h.th.LinkUserToTeam(t, secret, h.th.BasicTeam)
+		h.th.AddUserToChannel(t, secret, h.th.BasicChannel)
+
+		mockACS := h.mockACS(t)
+		mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(false, nil)
+		teamPolicyDeclares(mockACS, h.th.BasicTeam.Id,
+			model.AccessControlPolicyActionChannelWriteAccess, model.AccessControlPolicyActionDownloadFileAttachment)
+		teamLaneEngineFunc(h, mockACS, func(userID, role, _ string) bool {
+			return role == model.TeamAdminRoleId || (role == model.TeamUserRoleId && userID == secret.Id)
+		})
+		return h, mockACS, secret
+	}
+
+	t.Run("a team-only write rule refuses a non-matching member's post", func(t *testing.T) {
+		h, _, secret := setup(t)
+		post := model.PermissionCreatePost
+
+		allowed, _ := h.th.App.SessionHasPermissionToChannel(h.rctx, *h.rctx.Session(), h.th.BasicChannel.Id, post)
+		require.False(t, allowed)
+		channelID, action := ChannelAccessEnforcementDenial(h.rctx)
+		require.Equal(t, h.th.BasicChannel.Id, channelID, "the denial is recorded, which the API answers with 403")
+		require.Equal(t, model.AccessControlPolicyActionChannelWriteAccess, action)
+
+		secretCtx := sessionCtx(t, h.th, secret)
+		allowed, _ = h.th.App.SessionHasPermissionToChannel(secretCtx, *secretCtx.Session(), h.th.BasicChannel.Id, post)
+		require.True(t, allowed, "a matching member may post")
+
+		teamAdmin := h.th.CreateUser(t)
+		h.th.LinkUserToTeam(t, teamAdmin, h.th.BasicTeam)
+		h.th.AddUserToChannel(t, teamAdmin, h.th.BasicChannel)
+		_, appErr := h.th.App.UpdateTeamMemberSchemeRoles(h.th.Context, h.th.BasicTeam.Id, teamAdmin.Id, false, true, true)
+		require.Nil(t, appErr)
+		adminCtx := sessionCtx(t, h.th, teamAdmin)
+		allowed, _ = h.th.App.SessionHasPermissionToChannel(adminCtx, *adminCtx.Session(), h.th.BasicChannel.Id, post)
+		require.True(t, allowed, "the team admin's true rule allows posting")
+	})
+
+	t.Run("every channel type in the team is covered, DMs and GMs are not", func(t *testing.T) {
+		h, mockACS, _ := setup(t)
+		townSquare, appErr := h.th.App.GetChannelByName(h.th.Context, model.DefaultChannelName, h.th.BasicTeam.Id, false)
+		require.Nil(t, appErr)
+		groupConstrained := h.th.CreatePrivateChannel(t, h.th.BasicTeam)
+		groupConstrained.GroupConstrained = model.NewPointer(true)
+		shared := h.th.CreateChannel(t, h.th.BasicTeam)
+		shared.Shared = model.NewPointer(true)
+
+		for name, channel := range map[string]*model.Channel{
+			"town square":       townSquare,
+			"private":           h.th.CreatePrivateChannel(t, h.th.BasicTeam),
+			"group-constrained": groupConstrained,
+			"shared":            shared,
+		} {
+			require.False(t, h.th.App.EnforceChannelWriteAccess(h.rctx, h.th.BasicUser.Id, channel), name)
+		}
+
+		dm := h.th.CreateDmChannel(t, h.th.BasicUser2)
+		gm := h.th.CreateGroupChannel(t, h.th.BasicUser2, h.th.CreateUser(t))
+		require.True(t, h.th.App.EnforceChannelWriteAccess(h.rctx, h.th.BasicUser.Id, dm))
+		require.True(t, h.th.App.EnforceChannelWriteAccess(h.rctx, h.th.BasicUser.Id, gm))
+		mockACS.AssertNotCalled(t, "ResourcePolicyGovernsAction", mock.Anything, "", mock.Anything)
+	})
+
+	t.Run("system admins are exempt from Manage Channel only", func(t *testing.T) {
+		h, mockACS, _ := setup(t)
+		teamPolicyDeclares(mockACS, h.th.BasicTeam.Id, model.AccessControlPolicyActionChannelManagementAccess)
+		admin := h.th.CreateUser(t)
+		_, appErr := h.th.App.UpdateUserRoles(h.th.Context, admin.Id, model.SystemUserRoleId+" "+model.SystemAdminRoleId, false)
+		require.Nil(t, appErr)
+		admin, appErr = h.th.App.GetUser(h.th.Context, admin.Id)
+		require.Nil(t, appErr)
+		adminCtx := sessionCtx(t, h.th, admin)
+
+		require.False(t, h.th.App.EnforceChannelWriteAccess(adminCtx, admin.Id, h.th.BasicChannel),
+			"a system admin who isn't on the team has no team role and is denied a governed write")
+		require.True(t, h.th.App.EnforceChannelManagementAccess(adminCtx, admin.Id, h.th.BasicChannel))
+	})
+
+	t.Run("a team rule denies a download through HasPermissionToChannelAction", func(t *testing.T) {
+		h, _, secret := setup(t)
+		require.False(t, h.th.App.HasPermissionToChannelAction(h.rctx, h.th.BasicUser.Id, h.th.BasicUser.Roles, h.th.BasicChannel.Id, model.AccessControlPolicyActionDownloadFileAttachment))
+		secretCtx := sessionCtx(t, h.th, secret)
+		require.True(t, h.th.App.HasPermissionToChannelAction(secretCtx, secret.Id, secret.Roles, h.th.BasicChannel.Id, model.AccessControlPolicyActionDownloadFileAttachment))
+	})
+}
+
+func TestTeamPolicyReadSurfaces(t *testing.T) {
+	// BasicTeam has a read rule BasicUser (a team_user) fails; otherTeam has none.
+	setup := func(t *testing.T) (*channelReadAccessHarness, *model.Channel, *model.Channel) {
+		t.Helper()
+		h := setupTeamPolicyTest(t, true)
+		h.th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ServiceSettings.ThreadAutoFollow = true
+			*cfg.ServiceSettings.CollapsedThreads = model.CollapsedThreadsDefaultOn
+		})
+		otherTeam := h.th.CreateTeam(t)
+		h.th.LinkUserToTeam(t, h.th.BasicUser, otherTeam)
+		allowedChannel := h.th.CreateChannel(t, otherTeam)
+
+		mockACS := h.mockACS(t)
+		mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(false, nil)
+		teamPolicyDeclares(mockACS, h.th.BasicTeam.Id, model.AccessControlPolicyActionChannelReadAccess)
+		teamPolicyDeclares(mockACS, otherTeam.Id)
+		teamLaneEngine(h, mockACS, model.TeamAdminRoleId)
+		return h, h.th.BasicChannel, allowedChannel
+	}
+
+	t.Run("search", func(t *testing.T) {
+		h, denied, allowed := setup(t)
+		const term = "needleteam"
+		deniedPost := h.th.CreatePost(t, denied, func(p *model.Post) { p.Message = term })
+		allowedPost := h.th.CreatePost(t, allowed, func(p *model.Post) { p.Message = term })
+
+		for _, teamID := range []string{denied.TeamId, allowed.TeamId} {
+			results, _, appErr := h.th.App.SearchPostsForUser(h.rctx, term, h.th.BasicUser.Id, teamID, false, false, 0, 0, 20)
+			require.Nil(t, appErr)
+			require.NotContains(t, results.Order, deniedPost.Id)
+			if teamID == allowed.TeamId {
+				require.Contains(t, results.Order, allowedPost.Id)
+			}
+		}
+	})
+
+	t.Run("saved posts", func(t *testing.T) {
+		h, denied, allowed := setup(t)
+		deniedPost := h.th.CreatePost(t, denied)
+		allowedPost := h.th.CreatePost(t, allowed)
+		for _, post := range []*model.Post{deniedPost, allowedPost} {
+			require.Nil(t, h.th.App.UpdatePreferences(h.rctx, h.th.BasicUser.Id, model.Preferences{{
+				UserId: h.th.BasicUser.Id, Category: model.PreferenceCategoryFlaggedPost, Name: post.Id, Value: "true",
+			}}))
+		}
+
+		saved, appErr := h.th.App.GetFlaggedPosts(h.rctx, h.th.BasicUser.Id, 0, 20)
+		require.Nil(t, appErr)
+		require.Contains(t, saved.Order, allowedPost.Id)
+		require.NotContains(t, saved.Order, deniedPost.Id)
+	})
+
+	t.Run("permalinks", func(t *testing.T) {
+		// The permalink handler checks read_channel_content on the post's channel, which
+		// folds in channel_read_access.
+		h, denied, allowed := setup(t)
+		read := model.PermissionReadChannelContent
+		allowedRead, _ := h.th.App.SessionHasPermissionToChannel(h.rctx, *h.rctx.Session(), denied.Id, read)
+		require.False(t, allowedRead)
+		allowedRead, _ = h.th.App.SessionHasPermissionToChannel(h.rctx, *h.rctx.Session(), allowed.Id, read)
+		require.True(t, allowedRead)
+	})
+
+	t.Run("thread list", func(t *testing.T) {
+		h, denied, _ := setup(t)
+		root := h.th.CreatePost(t, denied)
+		_, _, appErr := h.th.App.CreatePostAsUser(h.th.Context, &model.Post{
+			UserId: h.th.BasicUser.Id, ChannelId: denied.Id, RootId: root.Id, Message: "reply",
+		}, "", false)
+		require.Nil(t, appErr)
+
+		threads, appErr := h.th.App.GetThreadsForUser(h.rctx, h.th.BasicUser.Id, denied.TeamId, model.GetUserThreadsOpts{})
+		require.Nil(t, appErr)
+		for _, thread := range threads.Threads {
+			require.NotEqual(t, root.Id, thread.PostId, "a thread in a read-denied channel must not be listed")
+		}
+	})
+
+	t.Run("unread counts", func(t *testing.T) {
+		h, denied, _ := setup(t)
+		h.th.CreatePost(t, denied)
+		unreads, appErr := h.th.App.GetTeamsUnreadForUser(h.rctx, "", h.th.BasicUser.Id, false)
+		require.Nil(t, appErr)
+		for _, unread := range unreads {
+			if unread.TeamId == denied.TeamId {
+				// Every channel of the team is read-denied, so none adds to the counts.
+				require.Zero(t, unread.MsgCount, "denied channels must not count as unread")
+				require.Zero(t, unread.MentionCount)
+			}
+		}
+	})
+
+	t.Run("WebSocket per-recipient delivery", func(t *testing.T) {
+		h, denied, allowed := setup(t)
+		for channel, want := range map[*model.Channel]bool{denied: true, allowed: false} {
+			message := model.NewWebSocketEvent(model.WebsocketEventPosted, "", channel.Id, "", nil, "")
+			h.th.App.SetupBroadcastHookForChannelReadAccess(channel.Id, message)
+			require.Equal(t, want, slices.Contains(message.GetBroadcast().BroadcastHooks, broadcastChannelReadAccess),
+				"the per-recipient hook is attached only where a team read rule governs")
+		}
+		recipient := request.EmptyContext(h.th.App.Log()).WithSession(&model.Session{Id: model.NewId(), UserId: h.th.BasicUser.Id})
+		require.False(t, h.th.App.HasChannelReadAccessByID(recipient, h.th.BasicUser.Id, denied.Id))
+		require.True(t, h.th.App.HasChannelReadAccessByID(recipient, h.th.BasicUser.Id, allowed.Id))
+	})
+
+	t.Run("push notifications are id-loaded", func(t *testing.T) {
+		h, denied, _ := setup(t)
+		h.th.AddUserToChannel(t, h.th.BasicUser2, denied)
+		post := h.th.CreatePost(t, denied, func(p *model.Post) { p.Message = "classified body" })
+		msg, appErr := h.th.App.BuildPushNotificationMessage(h.th.Context, model.FullNotification, post, h.th.BasicUser2,
+			denied, denied.Name, h.th.BasicUser.Username, true, false, "")
+		require.Nil(t, appErr)
+		require.NotEmpty(t, msg.PostId)
+		require.NotContains(t, msg.Message, post.Message)
+	})
+}
+
+func TestTeamPolicyRenderMatchesEnforcement(t *testing.T) {
+	for _, member := range []bool{true, false} {
+		t.Run(fmt.Sprintf("team member %t", member), func(t *testing.T) {
+			h := setupTeamPolicyTest(t, true)
+			user := h.th.BasicUser
+			if !member {
+				user = h.th.CreateUser(t)
+			}
+			rctx := sessionCtx(t, h.th, user)
+
+			mockACS := h.mockACS(t)
+			mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(false, nil)
+			teamPolicyDeclares(mockACS, h.th.BasicTeam.Id, teamPermissionActions...)
+			// Upload, download and read pass for members; the rest are denied to everyone.
+			teamLaneEngineFunc(h, mockACS, func(_, role, action string) bool {
+				return role == model.TeamUserRoleId && (action == model.AccessControlPolicyActionUploadFileAttachment ||
+					action == model.AccessControlPolicyActionDownloadFileAttachment ||
+					action == model.AccessControlPolicyActionChannelReadAccess)
+			})
+
+			resp, appErr := h.th.App.SearchAllowedActionsForCurrentUser(rctx, model.ActionSearchRequest{
+				Resource: model.Resource{Type: model.AccessControlPolicyTypeChannel, ID: h.th.BasicChannel.Id},
+				Actions:  teamPermissionActions,
+			})
+			require.Nil(t, appErr)
+			for _, action := range teamPermissionActions {
+				decision, ok := resp.Decisions[action]
+				require.True(t, ok, action)
+				require.Equal(t, enforces(h, sessionCtx(t, h.th, user), action, user, h.th.BasicChannel), decision.Allowed, action)
+			}
+		})
+	}
+}
+
+func TestTeamPolicyIsolation(t *testing.T) {
+	h := setupTeamPolicyTest(t, true)
+	otherTeam := h.th.CreateTeam(t)
+	h.th.LinkUserToTeam(t, h.th.BasicUser, otherTeam)
+	otherChannel := h.th.CreateChannel(t, otherTeam)
+
+	mockACS := h.mockACS(t)
+	mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(false, nil)
+	teamPolicyDeclares(mockACS, h.th.BasicTeam.Id, channelAccessActions...)
+	teamPolicyDeclares(mockACS, otherTeam.Id)
+	decides(mockACS, false)
+
+	for _, action := range channelAccessActions {
+		require.False(t, channelGateFor(h, action, h.th.BasicUser.Id, h.th.BasicChannel), "team A: %s", action)
+		require.True(t, channelGateFor(h, action, h.th.BasicUser.Id, otherChannel), "team B: %s", action)
+	}
+	mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+		return req.Resource.ID == otherChannel.Id
+	}))
+}
+
+func TestTeamPolicyClusterInvalidation(t *testing.T) {
+	// A save clears the render-ETag epoch cache through doClearCacheCluster, which every peer
+	// applies too; the policy service drops its compiled copy of the team row itself
+	// (inv_policy_cache, enterprise).
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PermissionPolicies = true
+		cfg.FeatureFlags.TeamPermissionPolicies = true
+		cfg.FeatureFlags.AttributeValueMasking = false
+	}).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+	})
+	mockACS := &eMocks.AccessControlServiceInterface{}
+	th.App.Srv().ch.AccessControl = mockACS
+	t.Cleanup(func() { th.App.Srv().ch.AccessControl = nil })
+	mockACS.On("SavePolicy", mock.Anything, mock.Anything).
+		Return(func(rctx request.CTX, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
+			saved, err := th.App.Srv().Store().AccessControlPolicy().Save(rctx, policy)
+			if err != nil {
+				return nil, model.NewAppError("SavePolicy", "save", nil, "", http.StatusInternalServerError).Wrap(err)
+			}
+			return saved, nil
+		})
+	mockACS.On("GetPolicyActions", mock.Anything, mock.Anything).Return([]string{}, nil).Maybe()
+	t.Cleanup(func() { _ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, th.BasicTeam.Id) })
+
+	// A peer's cached epoch for a channel of the team, from before the save.
+	before, err := th.App.Srv().Store().AccessControlPolicy().GetEtagEpoch(th.Context, th.BasicChannel.Id, th.BasicTeam.Id)
+	require.NoError(t, err)
+
+	_, appErr := th.App.CreateOrUpdateAccessControlPolicy(th.Context, &model.AccessControlPolicy{
+		ID: th.BasicTeam.Id, Name: "team", Type: model.AccessControlPolicyTypeTeam, Revision: 1,
+		Rules: teamPolicyRules("true"),
+	})
+	require.Nil(t, appErr)
+
+	after, err := th.App.Srv().Store().AccessControlPolicy().GetEtagEpoch(th.Context, th.BasicChannel.Id, th.BasicTeam.Id)
+	require.NoError(t, err)
+	require.NotEqual(t, before, after, "the cached epoch from before the save must be gone")
+}
+
+// benchACS is a minimal policy service for benchmarks: testify mocks would dominate the
+// timings. The team lane is run as the engine runs it, through GetSubjectTeamRole.
+type benchACS struct {
+	einterfaces.AccessControlServiceInterface
+	app         *App
+	teamID      string
+	teamGoverns bool
+}
+
+func (s *benchACS) ActionHasPermissionPolicy(request.CTX, string) (bool, *model.AppError) {
+	return false, nil
+}
+
+func (s *benchACS) ResourcePolicyGovernsAction(_ request.CTX, resourceID, _ string) (bool, *model.AppError) {
+	return s.teamGoverns && resourceID == s.teamID, nil
+}
+
+func (s *benchACS) AccessEvaluation(rctx request.CTX, req model.AccessRequest) (model.AccessDecision, *model.AppError) {
+	_, _, role, err := s.app.GetSubjectTeamRole(rctx, req.Subject.ID, req.Resource.ID)
+	if err != nil {
+		return model.AccessDecision{}, model.NewAppError("AccessEvaluation", "team_role", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return model.AccessDecision{Decision: role == model.TeamUserRoleId || role == model.TeamAdminRoleId}, nil
+}
+
+func setupTeamPolicyBench(b *testing.B, teamReadRule bool) *TestHelper {
+	b.Helper()
+	th := SetupConfig(b, func(cfg *model.Config) {
+		cfg.FeatureFlags.PermissionPolicies = true
+		cfg.FeatureFlags.ChannelPermissionActions = true
+		cfg.FeatureFlags.TeamPermissionPolicies = true
+	}).InitBasic(b)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+	})
+	original := th.App.Srv().ch.AccessControl
+	th.App.Srv().ch.AccessControl = &benchACS{app: th.App, teamID: th.BasicTeam.Id, teamGoverns: teamReadRule}
+	b.Cleanup(func() { th.App.Srv().ch.AccessControl = original })
+	return th
+}
+
+func teamReadRuleVariants() []struct {
+	name string
+	rule bool
+} {
+	return []struct {
+		name string
+		rule bool
+	}{{"without team read rule", false}, {"with team read rule", true}}
+}
+
+func BenchmarkEvaluateChannelAccessGovernedTeamPolicy(b *testing.B) {
+	for _, v := range teamReadRuleVariants() {
+		b.Run(v.name, func(b *testing.B) {
+			th := setupTeamPolicyBench(b, v.rule)
+			b.ReportAllocs()
+			b.ResetTimer()
+			for b.Loop() {
+				th.App.evaluateChannelAccessGoverned(th.Context, th.BasicChannel, model.AccessControlPolicyActionChannelReadAccess)
+			}
+		})
+	}
+}
+
+// BenchmarkWebSocketFanOutTeamReadRule evaluates one channel event for every recipient of a
+// busy channel, each in a context of its own as channelReadAccessBroadcastHook does.
+func BenchmarkWebSocketFanOutTeamReadRule(b *testing.B) {
+	const recipients = 30 // under the default MaxUsersPerTeam with InitBasic's users
+	for _, v := range teamReadRuleVariants() {
+		b.Run(v.name, func(b *testing.B) {
+			th := setupTeamPolicyBench(b, v.rule)
+			var sessions []*model.Session
+			for range recipients {
+				user := th.CreateUser(b)
+				th.LinkUserToTeam(b, user, th.BasicTeam)
+				th.AddUserToChannel(b, user, th.BasicChannel)
+				sessions = append(sessions, &model.Session{Id: model.NewId(), UserId: user.Id})
+			}
+			b.ReportAllocs()
+			b.ResetTimer()
+			for b.Loop() {
+				message := model.NewWebSocketEvent(model.WebsocketEventPosted, "", th.BasicChannel.Id, "", nil, "")
+				th.App.SetupBroadcastHookForChannelReadAccess(th.BasicChannel.Id, message)
+				for _, session := range sessions {
+					rctx := request.EmptyContext(th.App.Log()).WithSession(session)
+					if !th.App.HasChannelReadAccessByID(rctx, session.UserId, th.BasicChannel.Id) {
+						b.Fatal("a team member must be allowed")
+					}
+				}
+			}
+		})
+	}
+}
+
+// BenchmarkSearchPageFillTeamReadRule searches a team whose matches sit in many channels.
+func BenchmarkSearchPageFillTeamReadRule(b *testing.B) {
+	const channels = 20
+	const term = "benchneedle"
+	for _, v := range teamReadRuleVariants() {
+		b.Run(v.name, func(b *testing.B) {
+			th := setupTeamPolicyBench(b, v.rule)
+			for range channels {
+				th.CreatePost(b, th.CreateChannel(b, th.BasicTeam), func(p *model.Post) { p.Message = term })
+			}
+			session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id, Props: model.StringMap{}})
+			if appErr != nil {
+				b.Fatal(appErr)
+			}
+			b.ReportAllocs()
+			b.ResetTimer()
+			for b.Loop() {
+				rctx := WithChannelAccessMemo(th.Context.WithSession(session))
+				results, _, appErr := th.App.SearchPostsForUser(rctx, term, th.BasicUser.Id, th.BasicTeam.Id, false, false, 0, 0, 60)
+				if appErr != nil || len(results.Order) != channels {
+					b.Fatalf("search: %v, %d results", appErr, len(results.Order))
+				}
+			}
+		})
+	}
 }
