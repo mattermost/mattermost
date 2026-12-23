@@ -410,6 +410,7 @@ func TestRun_MTLS_AutoConfigAndServe(t *testing.T) {
 				TLSDir:     serverDir,
 				ListenAddr: "127.0.0.1:0",
 				ProbeAddr:  "disabled",
+				GatewaySAN: "mm-core.mattermost.svc",
 				Logger:     slog.New(slog.DiscardHandler),
 				OnReady:    func(rt *Runtime) { readyCh <- rt },
 			}),
@@ -445,6 +446,70 @@ func TestRun_MTLS_AutoConfigAndServe(t *testing.T) {
 
 	cancel()
 	require.NoError(t, <-errCh)
+}
+
+// A certificate of another plugin comes from the same CA, so only the name tells it apart from Core.
+func TestServeMTLSAcceptsOnlyCore(t *testing.T) {
+	const serverSAN, coreSAN = "victim-plugin.mattermost.svc", "mm-core.mattermost.svc"
+	for name, tc := range map[string]struct {
+		clientSAN string
+		allowed   bool
+	}{
+		"Core":                    {clientSAN: coreSAN, allowed: true},
+		"another plugin":          {clientSAN: "attacker-plugin.mattermost.svc"},
+		"the plugin itself":       {clientSAN: serverSAN},
+		"a wildcard":              {clientSAN: "*.mattermost.svc"},
+		"a name that contains it": {clientSAN: "x." + coreSAN},
+	} {
+		t.Run(name, func(t *testing.T) {
+			serverDir, clientDir := generateTestMTLSBundle(t, serverSAN, tc.clientSAN)
+			serverRel, err := NewCertReloader(serverDir)
+			require.NoError(t, err)
+			defer func() { _ = serverRel.Close() }()
+			clientRel, err := NewCertReloader(clientDir)
+			require.NoError(t, err)
+			defer func() { _ = clientRel.Close() }()
+
+			called := false
+			srv := NewServer(nil)
+			srv.OnMessageWillBePosted(func(context.Context, *MessageHookRequest) (*MessageHookResponse, error) {
+				called = true
+				return &MessageHookResponse{}, nil
+			})
+			addr, err := srv.ServeMTLS("127.0.0.1:0", serverRel, coreSAN)
+			require.NoError(t, err)
+			defer func() { _ = srv.Close() }()
+
+			cli := NewMTLSPluginClient(addr, serverSAN, clientRel)
+			defer func() { _ = cli.Close() }()
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_, err = cli.MessageWillBePosted(ctx, &MessageHookRequest{UserID: "admin"})
+			require.Equal(t, tc.allowed, err == nil, "%v", err)
+			require.Equal(t, tc.allowed, called)
+		})
+	}
+}
+
+func TestRunNeedsTheNameOfCore(t *testing.T) {
+	serverDir, _ := generateTestMTLSBundle(t, "demo-plugin.mattermost.svc", "mm-core.mattermost.svc")
+	err := Run(context.Background(), &minimalMTLSPlugin{}, WithRunConfig(RunConfig{TLSDir: serverDir, ListenAddr: "127.0.0.1:0", ProbeAddr: "disabled"}))
+	require.ErrorContains(t, err, "MM_CORE_GATEWAY_SAN")
+
+	for name, tc := range map[string]struct {
+		cfg  RunConfig
+		want string
+	}{
+		"explicit name": {RunConfig{GatewaySAN: "core.svc", GatewayURL: "https://10.0.0.1:8444"}, "core.svc"},
+		"from the URL":  {RunConfig{GatewayURL: "https://core.svc:8444"}, "core.svc"},
+		"no scheme":     {RunConfig{GatewayURL: "core.svc:8444"}, "core.svc"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := gatewayName(tc.cfg)
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
 }
 
 func TestRun_ValidationErrors(t *testing.T) {

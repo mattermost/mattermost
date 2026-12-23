@@ -6,9 +6,12 @@ package pluginv2
 import (
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -152,4 +155,40 @@ func (r *CertReloader) ClientTLSConfig(serverName string, nextProtos ...string) 
 			return err
 		},
 	}
+}
+
+// RequireClientName restricts an mTLS server configuration to the client whose certificate has the
+// DNS name in it. Every plugin has a certificate from the same CA as Core, so the CA alone does not
+// tell them apart. The name must match exactly; wildcards don't count.
+func RequireClientName(cfg *tls.Config, name string) (*tls.Config, error) {
+	if name == "" {
+		return nil, errors.New("sdk/tls: the DNS name in Core's certificate is required")
+	}
+	restrict := func(c *tls.Config) *tls.Config {
+		c = c.Clone()
+		verify := c.VerifyConnection
+		c.VerifyConnection = func(cs tls.ConnectionState) error {
+			if verify != nil {
+				if err := verify(cs); err != nil {
+					return err
+				}
+			}
+			if len(cs.VerifiedChains) == 0 || !slices.ContainsFunc(cs.PeerCertificates[0].DNSNames, func(n string) bool { return strings.EqualFold(n, name) }) {
+				return fmt.Errorf("sdk/tls: the client certificate is not for %q", name)
+			}
+			return nil
+		}
+		return c
+	}
+	out := restrict(cfg)
+	if perClient := cfg.GetConfigForClient; perClient != nil {
+		out.GetConfigForClient = func(hello *tls.ClientHelloInfo) (*tls.Config, error) {
+			c, err := perClient(hello)
+			if err != nil || c == nil {
+				return c, err
+			}
+			return restrict(c), nil
+		}
+	}
+	return out, nil
 }

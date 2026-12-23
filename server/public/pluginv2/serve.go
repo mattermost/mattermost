@@ -500,14 +500,18 @@ func (s *Server) ServeUDS(socketPath string) error {
 	return nil
 }
 
-// ServeMTLS starts the single gRPC server over Mode 4 Kubernetes :8443 mTLS.
-func (s *Server) ServeMTLS(addr string, tlsProvider ServerTLSProvider) (string, error) {
+// ServeMTLS starts the single gRPC server over Mode 4 Kubernetes :8443 mTLS. Only a client whose
+// certificate has the DNS name coreSAN may connect.
+func (s *Server) ServeMTLS(addr string, tlsProvider ServerTLSProvider, coreSAN string) (string, error) {
+	tlsConfig, err := RequireClientName(tlsProvider.ServerTLSConfig(), coreSAN)
+	if err != nil {
+		return "", err
+	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return "", err
 	}
-	creds := credentials.NewTLS(tlsProvider.ServerTLSConfig())
-	gs := s.buildGRPCServer(grpc.Creds(creds))
+	gs := s.buildGRPCServer(grpc.Creds(credentials.NewTLS(tlsConfig)))
 	s.srvMu.Lock()
 	s.grpcSrv = gs
 	s.srvMu.Unlock()

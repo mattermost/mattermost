@@ -135,7 +135,7 @@ type RunConfig struct {
 	ProbeAddr         string // Plaintext probe/metrics addr (MM_PLUGIN_METRICS_ADDR / MM_PLUGIN_PROBE_ADDR; default ":9090" in mtls mode, "disabled" in local mode)
 	GatewaySocket     string // Mode 3 Gateway UDS socket path (MM_PLUGIN_GATEWAY_SOCKET)
 	GatewayURL        string // Mode 4 / HTTP Gateway URL (MM_CORE_GATEWAY_URL / MM_PLUGIN_GATEWAY_URL)
-	GatewaySAN        string // Mode 4 Gateway server SAN (MM_CORE_GATEWAY_SAN / MM_PLUGIN_GATEWAY_SAN)
+	GatewaySAN        string // DNS name in Core's certificate (MM_CORE_GATEWAY_SAN / MM_PLUGIN_GATEWAY_SAN)
 	DBDSNFile         string // Optional 0600 Postgres DSN file (MM_PLUGIN_DB_DSN_FILE)
 	DBDriver          string // SQL driver name (MM_PLUGIN_DB_DRIVER, default "postgres")
 	DBIsolation       string // "isolated" | "shared" | "none" (MM_PLUGIN_DB_ISOLATION, or derived from MM_PLUGIN_DB_ACCESS)
@@ -334,6 +334,9 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 			cfg.ProbeAddr = "disabled"
 		}
 	case ModeMTLS:
+		if cfg.GatewaySAN, err = gatewayName(cfg); err != nil {
+			return err
+		}
 		if cfg.ListenAddr == "" {
 			cfg.ListenAddr = DefaultListenAddr
 		}
@@ -425,7 +428,7 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 			_ = srv.Close()
 			return errors.New("sdk: MM_PLUGIN_TLS_DIR is required in mtls mode")
 		}
-		addr, err := srv.ServeMTLS(cfg.ListenAddr, tlsProvider)
+		addr, err := srv.ServeMTLS(cfg.ListenAddr, tlsProvider, cfg.GatewaySAN)
 		if err != nil {
 			_ = srv.Close()
 			return fmt.Errorf("sdk: serve mtls: %w", err)
@@ -492,19 +495,34 @@ func buildGatewayClient(cfg RunConfig, clientTLS ClientTLSProvider) (*GatewayCli
 		return nil, nil
 	}
 	if clientTLS != nil && !strings.HasPrefix(strings.ToLower(cfg.GatewayURL), "http://") {
-		san := cfg.GatewaySAN
-		if san == "" {
-			parseURL := cfg.GatewayURL
-			if !strings.Contains(parseURL, "://") {
-				parseURL = "https://" + parseURL
-			}
-			u, err := url.Parse(parseURL)
-			if err != nil || u.Hostname() == "" {
-				return nil, fmt.Errorf("sdk: invalid gateway url %q: %w", cfg.GatewayURL, err)
-			}
-			san = u.Hostname()
+		san, err := gatewayName(cfg)
+		if err != nil {
+			return nil, err
 		}
 		return NewMTLSGatewayClient(cfg.GatewayURL, san, clientTLS), nil
 	}
 	return NewInsecureGatewayClient(cfg.GatewayURL), nil
+}
+
+// gatewayName returns the DNS name in Core's certificate: MM_CORE_GATEWAY_SAN, or else the host in
+// MM_CORE_GATEWAY_URL. The plugin checks it both when it calls Core and when Core calls the plugin.
+func gatewayName(cfg RunConfig) (string, error) {
+	if cfg.GatewaySAN != "" {
+		return cfg.GatewaySAN, nil
+	}
+	if cfg.GatewayURL == "" {
+		return "", errors.New("sdk: MM_CORE_GATEWAY_SAN or MM_CORE_GATEWAY_URL is required in mtls mode, because only Core may call the plugin")
+	}
+	gatewayURL := cfg.GatewayURL
+	if !strings.Contains(gatewayURL, "://") {
+		gatewayURL = "https://" + gatewayURL
+	}
+	u, err := url.Parse(gatewayURL)
+	if err != nil {
+		return "", fmt.Errorf("sdk: invalid gateway url: %w", err)
+	}
+	if u.Hostname() == "" {
+		return "", fmt.Errorf("sdk: gateway url %q has no host", cfg.GatewayURL)
+	}
+	return u.Hostname(), nil
 }
