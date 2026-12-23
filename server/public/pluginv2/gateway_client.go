@@ -50,10 +50,13 @@ func (c *GatewayClient) SetSpawnToken(token string) {
 }
 
 func dialGatewayClient(target string, opts ...grpc.DialOption) *GatewayClient {
-	opts = append(opts, grpc.WithDefaultCallOptions(
-		grpc.MaxCallRecvMsgSize(maxGRPCMsgSize),
-		grpc.MaxCallSendMsgSize(maxGRPCMsgSize),
-	))
+	opts = append(opts,
+		// The proxy in the environment is for the plugin's requests to the internet.
+		grpc.WithNoProxy(),
+		grpc.WithDefaultCallOptions(
+			grpc.MaxCallRecvMsgSize(maxGRPCMsgSize),
+			grpc.MaxCallSendMsgSize(maxGRPCMsgSize),
+		))
 	conn, err := grpc.NewClient("passthrough:///"+target, opts...)
 	if err != nil {
 		return &GatewayClient{dialErr: err}
