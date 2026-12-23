@@ -19,7 +19,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -112,6 +111,12 @@ func (b *PluginV2GatewayBackend) SetManifest(m *model.Manifest) {
 	b.mu.Unlock()
 }
 
+func (b *PluginV2GatewayBackend) manifest(pluginID string) *model.Manifest {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	return b.manifests[strings.ToLower(pluginID)]
+}
+
 type sanitizedLegacyAPI struct {
 	*PluginAPI
 }
@@ -142,78 +147,10 @@ func (a *App) NewPluginV2GatewayServer(cfg gateway.ServerConfig, kv contract.Dur
 	if cfg.LegacyHandler == nil {
 		cfg.LegacyHandler = a.PluginV2LegacyAPIHandler()
 	}
+	if cfg.RelayHandler == nil {
+		cfg.RelayHandler = a.relayPluginHTTP
+	}
 	return gateway.NewServer(cfg)
-}
-
-type registryConsentStore struct {
-	reg     registry.PluginRegistry
-	consent *contract.ConsentEvaluator
-	cache   *ConsentDecisionCache
-}
-
-func (s *registryConsentStore) Approve(rec gateway.ConsentRecord) error {
-	s.cache.Invalidate(rec.PluginID)
-	if s.consent == nil {
-		return nil
-	}
-	mp := contract.ManifestPermissions{
-		PluginID:       rec.PluginID,
-		LegacyFull:     true,
-		IsolationLevel: contract.IsolationNone,
-	}
-	if rec.LegacySharedDBOptIn {
-		mp.DatabaseAccess = contract.DatabaseAccessAllTables
-		mp.IsolationLevel = contract.IsolationShared
-	}
-	return s.consent.RecordApproval(contract.ApprovalRecord{
-		PluginID:               rec.PluginID,
-		PermissionsSHA256:      mp.PermissionsSHA256(),
-		Tier:                   contract.ClassifyRiskTier(mp),
-		IsolationLevel:         mp.IsolationLevel,
-		ApprovedBy:             rec.ApprovedByUserID,
-		ApprovedAt:             rec.ApprovedAt,
-		PrivilegedAcknowledged: rec.LegacyFullApproved,
-	})
-}
-
-func (s *registryConsentStore) Revoke(pluginID string) error {
-	s.cache.Invalidate(pluginID)
-	if s.consent == nil {
-		return nil
-	}
-	return s.consent.RevokeApprovalContext(context.Background(), pluginID, "")
-}
-
-func (s *registryConsentStore) Check(pluginID string, needsSharedDB bool) error {
-	if hit, cachedErr := s.cache.Get(pluginID, needsSharedDB); hit {
-		return cachedErr
-	}
-	err := s.checkUncached(pluginID, needsSharedDB)
-	s.cache.Set(pluginID, needsSharedDB, err)
-	return err
-}
-
-func (s *registryConsentStore) checkUncached(pluginID string, needsSharedDB bool) error {
-	entry, ok := s.reg.Get(pluginID)
-	if !ok || s.consent == nil {
-		return gateway.ErrConsentRequired
-	}
-	if needsSharedDB && !entry.LegacySharedDBOptIn {
-		return gateway.ErrSharedDBConsentRequired
-	}
-	// An approval in the registry entry is stored too, so the stored approvals decide alone.
-	mp := manifestPermissionsFromRegistryEntry(entry)
-	if needsSharedDB {
-		mp.DatabaseAccess = contract.DatabaseAccessAllTables
-		mp.IsolationLevel = contract.IsolationShared
-	}
-	if dec := s.consent.Evaluate(contract.SurfaceReplicaReg, mp); !dec.Allowed {
-		if needsSharedDB {
-			return gateway.ErrSharedDBConsentRequired
-		}
-		return gateway.ErrConsentRequired
-	}
-	return nil
 }
 
 // ManifestPermissionsFromModel builds the canonical contract.ManifestPermissions from a model.Manifest.
@@ -281,6 +218,7 @@ func manifestPermissionsFromRegistryEntry(entry *registry.PluginEntry) contract.
 		StaticHooks:              trimmedNonEmpty(entry.Hooks),
 		HookFailPolicies:         maps.Clone(entry.HookFailPolicies),
 		AllowedFilestorePrefixes: trimmedNonEmpty(entry.AllowedFilestorePrefixes),
+		DeclaredCommandTriggers:  trimmedNonEmpty(entry.DeclaredCommandTriggers),
 	}
 }
 
@@ -568,6 +506,9 @@ func (s *Server) ensurePluginV2ServicesLocked() error {
 	s.platform.AddConfigListener(func(oldCfg, newCfg *model.Config) {
 		if model.SafeDereference(oldCfg.PluginSettings.AllowPrivilegedPlugins) != model.SafeDereference(newCfg.PluginSettings.AllowPrivilegedPlugins) {
 			s.InvalidatePluginV2ConsentCache("", false)
+			s.pluginV2Mu.Lock()
+			s.pluginV2GrantEntries = nil // the registry may approve Privileged plugins now
+			s.pluginV2Mu.Unlock()
 		}
 	})
 
@@ -601,154 +542,6 @@ func (s *Server) ensurePluginV2ServicesLocked() error {
 		}
 	}
 	return nil
-}
-
-func (s *Server) registerGrantFromRegistryEntryLocked(entry *registry.PluginEntry) {
-	if s.pluginV2ScopedGateway == nil || entry == nil || entry.PluginID == "" {
-		return
-	}
-	scopes := make(map[string]struct{}, len(entry.Scopes))
-	for _, sc := range entry.Scopes {
-		if trimmed := strings.TrimSpace(sc); trimmed != "" {
-			scopes[trimmed] = struct{}{}
-		}
-	}
-	// Preserve any previously merged scopes/secrets from an installed manifest.
-	var existing *contract.PluginGrant
-	if prev, ok := s.pluginV2ScopedGateway.GetGrant(entry.PluginID); ok {
-		existing = prev
-		for sc := range prev.Scopes {
-			scopes[sc] = struct{}{}
-		}
-	}
-	// Lifecycle handshake is always granted to registered v2 plugins.
-	if entry.ProtocolVersion >= 2 || entry.Runtime == registry.RuntimeNative {
-		scopes["lifecycle:register"] = struct{}{}
-	}
-
-	prefixes := trimmedNonEmpty(entry.AllowedFilestorePrefixes)
-	if existing != nil && len(prefixes) == 0 {
-		prefixes = append([]string(nil), existing.AllowedFilestorePrefixes...)
-	}
-	qps := entry.QPSLimit
-	if qps <= 0 && existing != nil {
-		qps = existing.QPSLimit
-	}
-	declaredSecrets := contract.NewDeclaredSecretKeys(entry.DeclaredSecretKeys...)
-	if existing != nil {
-		for k := range existing.DeclaredSecretKeys {
-			declaredSecrets[k] = struct{}{}
-		}
-	}
-
-	mp := manifestPermissionsFromRegistryEntry(entry)
-	mp.Scopes = slices.Collect(maps.Keys(scopes))
-	mp.AllowedFilestorePrefixes = prefixes
-	if existing != nil {
-		mp.DeclaredCommandTriggers = existing.Manifest.DeclaredCommandTriggers
-		if len(mp.StaticHooks) == 0 {
-			mp.StaticHooks = existing.Manifest.StaticHooks
-			mp.HookFailPolicies = existing.Manifest.HookFailPolicies
-		}
-	}
-	s.pluginV2ScopedGateway.RegisterGrant(contract.PluginGrant{
-		PluginID:                 entry.PluginID,
-		Scopes:                   scopes,
-		QPSLimit:                 qps,
-		DeclaredSecretKeys:       declaredSecrets,
-		AllowedFilestorePrefixes: prefixes,
-		Manifest:                 mp,
-	})
-	if entry.ConsentApproved && s.pluginV2Consent != nil {
-		_ = s.pluginV2Consent.RecordApproval(contract.ApprovalRecord{
-			PluginID:               entry.PluginID,
-			PermissionsSHA256:      mp.PermissionsSHA256(),
-			Tier:                   contract.ClassifyRiskTier(mp),
-			IsolationLevel:         mp.IsolationLevel,
-			ApprovedBy:             "registry",
-			PrivilegedAcknowledged: entry.PrivilegedApproved,
-		})
-	}
-
-	if s.pluginV2FilterStore != nil && len(entry.StaticFilters) > 0 {
-		for hookName, sf := range entry.StaticFilters {
-			if sf.IsEmpty() {
-				continue
-			}
-			s.pluginV2FilterStore.RegisterStatic(filters.HookFilterEntry{
-				PluginID:   entry.PluginID,
-				HookName:   hookName,
-				Privileged: entry.Privileged,
-				Static:     sf,
-			})
-		}
-	}
-}
-
-// SyncPluginV2GrantFromManifest registers or updates a plugin's ScopedGateway grant
-// from its parsed model.Manifest (used for Mode 3 local UDS plugins and installed Mode 4 manifests).
-func (s *Server) SyncPluginV2GrantFromManifest(manifest *model.Manifest) {
-	if manifest == nil || manifest.Id == "" {
-		return
-	}
-	if err := s.ensurePluginV2Services(); err != nil {
-		s.Log().Warn("Failed to ensure plugin v2 services while syncing manifest grant", mlog.String("plugin_id", manifest.Id), mlog.Err(err))
-		return
-	}
-
-	s.pluginV2Mu.Lock()
-	defer s.pluginV2Mu.Unlock()
-
-	if s.pluginV2GatewayBackend != nil {
-		s.pluginV2GatewayBackend.SetManifest(manifest)
-	}
-
-	mp := ManifestPermissionsFromModel(manifest)
-	scopes := make(map[string]struct{})
-	for _, sc := range mp.Scopes {
-		scopes[sc] = struct{}{}
-	}
-	prefixes := mp.AllowedFilestorePrefixes
-	var qps int
-	if manifest.Permissions != nil {
-		qps = manifest.Permissions.QPSLimit
-	}
-
-	declaredSecrets := contract.NewDeclaredSecretKeys(manifest.DeclaredSecretKeys()...)
-
-	// Merge with any registry entry scopes/prefixes/limits if present.
-	if s.pluginV2Registry != nil {
-		if entry, ok := s.pluginV2Registry.Get(manifest.Id); ok {
-			for _, sc := range entry.Scopes {
-				if trimmed := strings.TrimSpace(sc); trimmed != "" {
-					scopes[trimmed] = struct{}{}
-				}
-			}
-			if len(prefixes) == 0 {
-				prefixes = trimmedNonEmpty(entry.AllowedFilestorePrefixes)
-			}
-			if qps <= 0 {
-				qps = entry.QPSLimit
-			}
-			for _, k := range entry.DeclaredSecretKeys {
-				if trimmed := strings.TrimSpace(k); trimmed != "" {
-					declaredSecrets[strings.ToLower(trimmed)] = struct{}{}
-				}
-			}
-		}
-	}
-
-	// The grant's manifest carries what is enforced, so consent is checked against that.
-	mp.Scopes = slices.Collect(maps.Keys(scopes))
-	mp.AllowedFilestorePrefixes = prefixes
-	s.pluginV2ScopedGateway.RegisterGrant(contract.PluginGrant{
-		PluginID:                 manifest.Id,
-		Scopes:                   scopes,
-		QPSLimit:                 qps,
-		DeclaredSecretKeys:       declaredSecrets,
-		AllowedFilestorePrefixes: prefixes,
-		Manifest:                 mp,
-	})
 }
 
 func (s *Server) startPluginV2Gateway() error {
@@ -830,33 +623,17 @@ func (s *Server) startPluginV2Gateway() error {
 
 	operatorSANs, loaderSANs := resolvePluginV2OperatorSANs(tlsDir, reg)
 
-	s.pluginV2Mu.Lock()
-	if s.pluginV2ConsentCache == nil {
-		s.pluginV2ConsentCache = NewConsentDecisionCache(defaultConsentCacheTTL)
-	}
-	consentCache := s.pluginV2ConsentCache
-	s.pluginV2Mu.Unlock()
-
 	gw := New(ServerConnector(s.Channels())).NewPluginV2GatewayServer(gateway.ServerConfig{
 		Registry:            reg,
-		Consent:             &registryConsentStore{reg: reg, consent: s.PluginV2ConsentEvaluator(), cache: consentCache},
+		Consent:             &pluginV2ConsentStore{scoped: scoped, consent: s.PluginV2ConsentEvaluator()},
+		Logger:              s.Log(),
 		ScopedGateway:       scoped,
 		V2Backend:           backend,
 		OperatorStore:       operatorStore,
 		OperatorAllowedSANs: operatorSANs,
 		LoaderAllowedSANs:   loaderSANs,
-		// Registry entries added after startup (e.g. a StaticYAMLRegistry reload) get their grant on first use.
-		OnBeforeAuthorize: func(pluginID string) {
-			if _, hasGrant := scoped.GetGrant(pluginID); !hasGrant {
-				entry, ok := reg.Get(pluginID)
-				if !ok || entry == nil {
-					return
-				}
-				s.pluginV2Mu.Lock()
-				s.registerGrantFromRegistryEntryLocked(entry)
-				s.pluginV2Mu.Unlock()
-			}
-		},
+		// The registry file can change while Core runs.
+		OnBeforeAuthorize: func(pluginID string) { s.refreshPluginV2Grant(reg, pluginID) },
 	}, kv, leases)
 
 	httpSrv, grpcSrv := gw.NewMultiplexedServer(reloader)
@@ -975,12 +752,8 @@ func (b *PluginV2GatewayBackend) enforceActorUserMatch(ctx context.Context, plug
 
 func (b *PluginV2GatewayBackend) declaredSecretKeysFor(pluginID string) map[string]struct{} {
 	out := make(map[string]struct{})
-	lowerID := strings.ToLower(pluginID)
 
-	b.mu.RLock()
-	m := b.manifests[lowerID]
-	b.mu.RUnlock()
-	if m != nil {
+	if m := b.manifest(pluginID); m != nil {
 		for _, k := range m.DeclaredSecretKeys() {
 			out[strings.ToLower(k)] = struct{}{}
 		}

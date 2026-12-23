@@ -67,6 +67,7 @@ func TestPluginV2GatewayServerLive(t *testing.T) {
 	require.NoError(t, reg.Upsert(registry.PluginEntry{
 		PluginID:  pluginID,
 		Placement: registry.PlacementRemote,
+		Runtime:   registry.RuntimeNative,
 		Namespace: "mattermost",
 	}))
 
