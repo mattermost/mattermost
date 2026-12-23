@@ -36,19 +36,21 @@ type PluginEntry struct {
 	Endpoints           []string                `yaml:"endpoints,omitempty" json:"endpoints,omitempty"`
 	BridgeSchemaVersion string                  `yaml:"bridge_schema_version,omitempty" json:"bridge_schema_version,omitempty"`
 	StaticFilters       map[string]StaticFilter `yaml:"static_filters,omitempty" json:"static_filters,omitempty"`
-	ConsentApproved     bool                    `yaml:"consent_approved,omitempty" json:"consent_approved,omitempty"`
-	LegacySharedDBOptIn bool                    `yaml:"legacy_shared_db_opt_in,omitempty" json:"legacy_shared_db_opt_in,omitempty"`
-	Privileged          bool                    `yaml:"privileged,omitempty" json:"privileged,omitempty"`
-	PrivilegedApproved  bool                    `yaml:"privileged_approved,omitempty" json:"privileged_approved,omitempty"`
-	ManagedBy           string                  `yaml:"managed_by,omitempty" json:"managed_by,omitempty"` // "gitops" | "console"
-	DatabaseAccess      string                  `yaml:"database_access,omitempty" json:"database_access,omitempty"`
-	PermissionsSHA256   string                  `yaml:"permissions_sha256,omitempty" json:"permissions_sha256,omitempty"`
+	// ConsentApproved approves the permissions whose hash is PermissionsSHA256, and no others.
+	ConsentApproved     bool   `yaml:"consent_approved,omitempty" json:"consent_approved,omitempty"`
+	LegacySharedDBOptIn bool   `yaml:"legacy_shared_db_opt_in,omitempty" json:"legacy_shared_db_opt_in,omitempty"`
+	Privileged          bool   `yaml:"privileged,omitempty" json:"privileged,omitempty"`
+	PrivilegedApproved  bool   `yaml:"privileged_approved,omitempty" json:"privileged_approved,omitempty"`
+	ManagedBy           string `yaml:"managed_by,omitempty" json:"managed_by,omitempty"` // "gitops" | "console"
+	DatabaseAccess      string `yaml:"database_access,omitempty" json:"database_access,omitempty"`
+	PermissionsSHA256   string `yaml:"permissions_sha256,omitempty" json:"permissions_sha256,omitempty"`
 
 	// Plugin v2 Gateway grant declarations (populated from registry.yaml / MattermostPlugin CR).
 	Scopes                   []string `yaml:"scopes,omitempty" json:"scopes,omitempty"`
 	AllowedFilestorePrefixes []string `yaml:"allowed_filestore_prefixes,omitempty" json:"allowed_filestore_prefixes,omitempty"`
 	QPSLimit                 int      `yaml:"qps_limit,omitempty" json:"qps_limit,omitempty"`
 	Hooks                    []string `yaml:"hooks,omitempty" json:"hooks,omitempty"`
+	DeclaredCommandTriggers  []string `yaml:"declared_command_triggers,omitempty" json:"declared_command_triggers,omitempty"`
 	DeclaredSecretKeys       []string `yaml:"declared_secret_keys,omitempty" json:"declared_secret_keys,omitempty"`
 	// HookFailPolicies is permissions.hook_fail_policies of the manifest.
 	HookFailPolicies map[string]string `yaml:"hook_fail_policies,omitempty" json:"hook_fail_policies,omitempty"`
