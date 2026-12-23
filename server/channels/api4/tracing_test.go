@@ -5,6 +5,7 @@ package api4
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"strings"
 	"testing"
@@ -93,13 +94,17 @@ func TestRequestTracing(t *testing.T) {
 			model.HeaderAuth:      {model.HeaderBearer + " " + th.Client.AuthToken},
 			"Traceparent":         {"00-" + clientTraceID + "-" + clientSpanID + "-01"},
 			"X-Page-Load-Context": {"reconnect"},
-			"User-Agent":          {"Mozilla/5.0 private-agent"},
+			"User-Agent":          {"Mozilla/5.0 (X11; Linux x86_64; private-agent) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.85 Safari/537.36"},
 		}
 	}
 
 	t.Run("successful request", func(t *testing.T) {
 		resp := apiRequest(t, th, http.MethodGet, "/users/"+th.BasicUser.Id+"?secret=marker", "", authorized())
 		require.Equal(t, http.StatusOK, resp.StatusCode)
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		session, appErr := th.App.GetSession(th.Client.AuthToken)
+		require.Nil(t, appErr)
 		span := spanOf(t, recorder, resp)
 
 		assert.Equal(t, tracing.RecordedSpan{
@@ -111,10 +116,18 @@ func TestRequestTracing(t *testing.T) {
 			Attributes: map[string]any{
 				"http.request.method":          "GET",
 				"http.route":                   "/api/v4/users/{user_id}",
+				"http.request.body.size":       int64(0),
 				"http.response.status_code":    int64(http.StatusOK),
+				"http.response.body.size":      int64(len(body)),
 				"mattermost.handler":           "getUser",
 				"mattermost.request.id":        resp.Header.Get(model.HeaderRequestId),
 				"mattermost.origin_client":     "web",
+				"mattermost.login_type":        "session",
+				"user_id":                      th.BasicUser.Id,
+				"session_id":                   session.Id,
+				"user_agent.name":              "Chrome",
+				"user_agent.version":           "131.0.6778",
+				"user_agent.os.name":           "Linux",
 				"mattermost.page_load_context": "reconnect",
 			},
 		}, span)
@@ -128,6 +141,9 @@ func TestRequestTracing(t *testing.T) {
 		assert.EqualValues(t, http.StatusUnauthorized, span.Attributes["http.response.status_code"])
 		assert.Equal(t, "api.context.session_expired.app_error", span.Attributes["mattermost.error.id"])
 		assert.False(t, span.Error)
+		assert.Equal(t, "none", span.Attributes["mattermost.login_type"])
+		assert.NotContains(t, span.Attributes, "user_id")
+		assert.NotContains(t, span.Attributes, "session_id")
 
 		waitForLog(t, th, buffer, "Invalid session", span.TraceID)
 	})
@@ -140,6 +156,24 @@ func TestRequestTracing(t *testing.T) {
 		span := spanOf(t, recorder, resp)
 		assert.EqualValues(t, http.StatusServiceUnavailable, span.Attributes["http.response.status_code"])
 		assert.True(t, span.Error)
+		assert.EqualValues(t, len(`{"term":"a"}`), span.Attributes["http.request.body.size"])
+	})
+
+	t.Run("IDs turned off", func(t *testing.T) {
+		service := th.Server.Platform().Tracing()
+		settings := model.TracingSettings{SamplingRatio: model.NewPointer(1.0)}
+		settings.SetDefaults()
+		defer service.UpdateSettings(settings)
+		off := settings
+		off.IncludeUserAndSessionIDs = model.NewPointer(false)
+		service.UpdateSettings(off)
+
+		resp := apiRequest(t, th, http.MethodGet, "/users/me", "", authorized())
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		span := spanOf(t, recorder, resp)
+		assert.Equal(t, "session", span.Attributes["mattermost.login_type"])
+		assert.NotContains(t, span.Attributes, "user_id")
+		assert.NotContains(t, span.Attributes, "session_id")
 	})
 
 	t.Run("ping has no span", func(t *testing.T) {
@@ -152,7 +186,7 @@ func TestRequestTracing(t *testing.T) {
 	})
 
 	t.Run("WebSocket", func(t *testing.T) {
-		conn, resp, err := websocket.DefaultDialer.Dial("ws://"+th.Server.ListenAddr.String()+model.APIURLSuffix+"/websocket", nil)
+		conn, resp, err := websocket.DefaultDialer.Dial("ws://"+th.Server.ListenAddr.String()+model.APIURLSuffix+"/websocket", authorized())
 		require.NoError(t, err)
 		defer conn.Close()
 
@@ -160,6 +194,8 @@ func TestRequestTracing(t *testing.T) {
 		span := spanOf(t, recorder, resp)
 		assert.EqualValues(t, http.StatusSwitchingProtocols, span.Attributes["http.response.status_code"])
 		assert.Equal(t, "GET /api/v4/{websocket}", span.Name)
+		assert.Equal(t, th.BasicUser.Id, span.Attributes["user_id"])
+		assert.NotContains(t, span.Attributes, "http.response.body.size")
 		assert.False(t, span.Error)
 	})
 }
@@ -187,7 +223,9 @@ func TestRateLimitedRequestTracing(t *testing.T) {
 	for i := range 60 {
 		resp := apiRequest(t, th, http.MethodGet, "/users/me", "", http.Header{model.HeaderAuth: {model.HeaderBearer + " " + tokens[i%2]}})
 		if resp.StatusCode == http.StatusTooManyRequests {
-			assert.EqualValues(t, http.StatusTooManyRequests, spanOf(t, recorder, resp).Attributes["http.response.status_code"])
+			span := spanOf(t, recorder, resp)
+			assert.EqualValues(t, http.StatusTooManyRequests, span.Attributes["http.response.status_code"])
+			assert.Equal(t, th.BasicUser.Id, span.Attributes["user_id"])
 			return
 		}
 	}

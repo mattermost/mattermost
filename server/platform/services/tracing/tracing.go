@@ -76,6 +76,7 @@ type Service struct {
 
 	sampler       sampler
 	trustIncoming atomic.Bool
+	includeIDs    atomic.Bool
 
 	newExporter func(context.Context) (sdktrace.SpanExporter, error)
 
@@ -111,12 +112,13 @@ func New(settings model.TracingSettings, identity Identity, logger mlog.LoggerIF
 	return s
 }
 
-// UpdateSettings applies the settings that don't need a restart: SamplingRatio and
-// TrustIncomingTraceContext.
+// UpdateSettings applies the settings that don't need a restart: SamplingRatio,
+// TrustIncomingTraceContext and IncludeUserAndSessionIDs.
 func (s *Service) UpdateSettings(settings model.TracingSettings) {
 	settings.SetDefaults()
 	s.sampler.setRatio(*settings.SamplingRatio)
 	s.trustIncoming.Store(*settings.TrustIncomingTraceContext)
+	s.includeIDs.Store(*settings.IncludeUserAndSessionIDs)
 }
 
 // Enabled reports whether spans are being recorded and exported.

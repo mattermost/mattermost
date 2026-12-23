@@ -23,10 +23,22 @@ var (
 	}
 	originClients    = []string{"unknown", "web", "mobile", "desktop"}
 	pageLoadContexts = []string{"page_load", "reconnect"}
+	clientNames      = []string{
+		"Desktop App", "Mobile App", "mmctl",
+		"Android", "BlackBerry", "Chrome", "Edge", "Firefox", "Internet Explorer", "Opera", "Safari",
+	}
+	clientOSNames = []string{
+		"Android", "BlackBerry", "Chrome OS", "iOS", "Kindle", "Linux", "Mac OS", "webOS", "Windows Phone",
+		"Windows", "Windows 2000", "Windows XP", "Windows XP x64 Edition", "Windows Vista",
+		"Windows 7", "Windows 8", "Windows 8.1", "Windows 10",
+	}
 
 	// errorIDPattern matches translation keys such as api.context.session_expired.app_error. Some
 	// error IDs hold text from a plugin instead.
 	errorIDPattern = regexp.MustCompile(`^[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)+$`)
+
+	// clientVersionPattern stops after three numbers, so that it can't match an IP address.
+	clientVersionPattern = regexp.MustCompile(`^\d{1,5}(\.\d{1,5}){1,2}`)
 )
 
 const errorIDMaxLength = 128
@@ -58,6 +70,36 @@ func RequestID(id string) Attribute {
 // OriginClient records the kind of client: web, mobile, desktop or unknown.
 func OriginClient(client string) Attribute {
 	return Attribute{attribute.String("mattermost.origin_client", allowed(client, originClients))}
+}
+
+// ClientName records the browser or app that sent the request, as parsed from the user agent.
+func ClientName(name string) Attribute {
+	return Attribute{semconv.UserAgentName(allowed(name, clientNames))}
+}
+
+// ClientVersion records the first three numbers of the client's version, such as 5.10.0. The rest is
+// left out, because clients can send any text as their version.
+func ClientVersion(version string) Attribute {
+	number := clientVersionPattern.FindString(version)
+	if number == "" {
+		number = otherValue
+	}
+	return Attribute{semconv.UserAgentVersion(number)}
+}
+
+// ClientOS records the operating system of the client, as parsed from the user agent.
+func ClientOS(name string) Attribute {
+	return Attribute{semconv.UserAgentOSName(allowed(name, clientOSNames))}
+}
+
+// RequestSize records the size of the request's body in bytes.
+func RequestSize(bytes int64) Attribute {
+	return Attribute{semconv.HTTPRequestBodySize(int(bytes))}
+}
+
+// ResponseSize records the size of the response's body in bytes, before compression.
+func ResponseSize(bytes int64) Attribute {
+	return Attribute{semconv.HTTPResponseBodySize(int(bytes))}
 }
 
 // PageLoadContext records why the web app sent the request: page_load or reconnect.

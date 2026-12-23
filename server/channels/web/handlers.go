@@ -191,6 +191,8 @@ func (h Handler) serve(ctx context.Context, w http.ResponseWriter, r *http.Reque
 
 	var rateLimitExceeded bool
 	defer func() {
+		h.Srv.Platform().Tracing().SetSession(span, c.AppContext.Session())
+
 		responseLogFields := []mlog.Field{
 			mlog.String("method", r.Method),
 			mlog.String("url", r.URL.Path),

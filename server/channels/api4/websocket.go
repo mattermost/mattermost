@@ -148,6 +148,7 @@ func connectWebSocket(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	c.App.Srv().Platform().Tracing().SetSession(span, c.AppContext.Session())
 	// Pump returns when the connection closes, which can take days.
 	span.End()
 	wc.Pump()

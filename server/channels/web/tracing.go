@@ -10,6 +10,7 @@ import (
 
 	"github.com/gorilla/mux"
 
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 	"github.com/mattermost/mattermost/server/v8/platform/services/tracing"
 )
@@ -35,12 +36,8 @@ func (h Handler) startSpan(r *http.Request, requestID string) (context.Context, 
 		span.SetAttributes(tracing.HTTPRoute(template))
 	}
 	span.SetName(tracing.HTTPSpanName(r.Method, target))
-	span.SetAttributes(
-		tracing.HTTPMethod(r.Method),
-		tracing.HandlerName(h.HandlerName),
-		tracing.RequestID(requestID),
-		tracing.OriginClient(string(utils.GetOriginClient(r))),
-	)
+	span.SetAttributes(app.RequestAttributes(r)...)
+	span.SetAttributes(tracing.HandlerName(h.HandlerName), tracing.RequestID(requestID))
 	if pageLoadContext := utils.GetPageLoadContext(r); pageLoadContext != "" {
 		span.SetAttributes(tracing.PageLoadContext(pageLoadContext))
 	}
@@ -70,6 +67,7 @@ func endSpan(span *tracing.Span, w *responseWriterWrapper, completed bool) {
 		span.SetError()
 	case !w.hijacked:
 		span.SetHTTPStatus(cmp.Or(w.StatusCode(), http.StatusOK))
+		span.SetAttributes(tracing.ResponseSize(w.size))
 	}
 	span.End()
 }

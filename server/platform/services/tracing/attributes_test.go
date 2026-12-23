@@ -31,6 +31,26 @@ func TestClientValues(t *testing.T) {
 	assert.Equal(t, "web", OriginClient("web").kv.Value.AsString())
 	assert.Equal(t, otherValue, OriginClient("secret").kv.Value.AsString())
 	assert.Equal(t, otherValue, PageLoadContext("secret").kv.Value.AsString())
+	assert.Equal(t, "Chrome", ClientName("Chrome").kv.Value.AsString())
+	assert.Equal(t, otherValue, ClientName("secret").kv.Value.AsString())
+	assert.Equal(t, "Windows 10", ClientOS("Windows 10").kv.Value.AsString())
+	assert.Equal(t, otherValue, ClientOS("secret").kv.Value.AsString())
+}
+
+func TestClientVersion(t *testing.T) {
+	for version, expected := range map[string]string{
+		"40.1":              "40.1",
+		"5.10.0":            "5.10.0",
+		"5.10.0-secret.1":   "5.10.0",
+		"2.31.0+500":        "2.31.0",
+		"203.0.113.77":      "203.0.113",
+		"secret":            otherValue,
+		"secret/5.10.0":     otherValue,
+		"4915112345678.1.0": otherValue,
+		"":                  otherValue,
+	} {
+		assert.Equal(t, expected, ClientVersion(version).kv.Value.AsString(), version)
+	}
 }
 
 func TestRouteTemplate(t *testing.T) {

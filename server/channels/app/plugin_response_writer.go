@@ -25,6 +25,7 @@ type pluginResponseWriter struct {
 
 	mut      sync.Mutex
 	status   int
+	size     int64
 	hijacked bool
 }
 
@@ -67,7 +68,11 @@ func (w *pluginResponseWriter) WriteHeader(status int) {
 
 func (w *pluginResponseWriter) Write(data []byte) (int, error) {
 	w.beforeStatus(http.StatusOK)
-	return w.ResponseWriter.Write(data)
+	n, err := w.ResponseWriter.Write(data)
+	w.mut.Lock()
+	defer w.mut.Unlock()
+	w.size += int64(n)
+	return n, err
 }
 
 func (w *pluginResponseWriter) Flush() {
@@ -120,6 +125,7 @@ func (w *pluginResponseWriter) finish(ctx context.Context, returned bool) {
 	defer w.mut.Unlock()
 	if !w.hijacked {
 		w.span.SetHTTPStatus(w.status)
+		w.span.SetAttributes(tracing.ResponseSize(w.size))
 	}
 }
 

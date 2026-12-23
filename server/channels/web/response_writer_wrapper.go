@@ -15,6 +15,7 @@ type responseWriterWrapper struct {
 	statusCode        int
 	statusCodeWritten bool
 	hijacked          bool
+	size              int64
 	hijacker          http.Hijacker
 	flusher           http.Flusher
 }
@@ -44,7 +45,9 @@ func (rw *responseWriterWrapper) Write(data []byte) (int, error) {
 	if !rw.statusCodeWritten {
 		rw.statusCode = http.StatusOK
 	}
-	return rw.ResponseWriter.Write(data)
+	n, err := rw.ResponseWriter.Write(data)
+	rw.size += int64(n)
+	return n, err
 }
 
 // Using as embedded makes the ResponseWrite be stored as interface and that way

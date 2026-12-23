@@ -167,8 +167,37 @@ func TestPluginRequestTracing(t *testing.T) {
 			assert.Equal(t, pluginID, span.Attributes["mattermost.plugin.id"])
 			assert.EqualValues(t, tc.status, span.Attributes["http.response.status_code"])
 			assert.Equal(t, tc.failed, span.Error)
+			assert.Equal(t, "none", span.Attributes["mattermost.login_type"])
+			assert.NotContains(t, span.Attributes, "user_id")
 		})
 	}
+
+	t.Run("session", func(t *testing.T) {
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id, Props: model.StringMap{}})
+		require.Nil(t, appErr)
+		resp := getPlugin(t, th, pluginID+"/echo", http.Header{model.HeaderAuth: {model.HeaderBearer + " " + session.Token}})
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		span := nextSpan(t)
+		assert.Equal(t, "session", span.Attributes["mattermost.login_type"])
+		assert.Equal(t, th.BasicUser.Id, span.Attributes["user_id"])
+		assert.Equal(t, session.Id, span.Attributes["session_id"])
+		assert.EqualValues(t, len(body), span.Attributes["http.response.body.size"])
+	})
+
+	t.Run("a request that fails the CSRF check has no session", func(t *testing.T) {
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id, Props: model.StringMap{"csrf": model.NewId()}})
+		require.Nil(t, appErr)
+		req, err := http.NewRequest(http.MethodPost, "http://"+th.Server.ListenAddr.String()+"/plugins/"+pluginID+"/no-content", nil)
+		require.NoError(t, err)
+		req.AddCookie(&http.Cookie{Name: model.SessionCookieToken, Value: session.Token})
+		resp, err := http.DefaultClient.Do(req)
+		require.NoError(t, err)
+		require.NoError(t, resp.Body.Close())
+		span := nextSpan(t)
+		assert.Equal(t, "none", span.Attributes["mattermost.login_type"])
+		assert.NotContains(t, span.Attributes, "user_id")
+	})
 
 	t.Run("a flushed chunk arrives before the plugin returns", func(t *testing.T) {
 		resp := getPlugin(t, th, pluginID+"/stream", nil)

@@ -45,13 +45,13 @@ func (ch *Channels) serveActionPluginRequest(ctx context.Context, w http.Respons
 func (ch *Channels) tracePluginRequest(w *pluginResponseWriter, r *http.Request, requestID string) {
 	if w.span.Sampled() {
 		w.span.SetName(tracing.HTTPSpanName(r.Method, pluginRoute))
+		w.span.SetAttributes(RequestAttributes(r)...)
 		w.span.SetAttributes(
-			tracing.HTTPMethod(r.Method),
 			tracing.HTTPRoute(pluginRoute),
 			tracing.HandlerName("ServePluginRequest"),
 			tracing.RequestID(requestID),
-			tracing.OriginClient(string(utils.GetOriginClient(r))),
 		)
+		ch.srv.Platform().Tracing().SetSession(w.span, nil)
 	}
 
 	returned := false
@@ -365,6 +365,7 @@ func (ch *Channels) servePluginRequest(w *pluginResponseWriter, r *http.Request,
 	if csrfValid {
 		r.Header.Set("Mattermost-User-Id", session.UserId)
 		context.SessionId = session.Id
+		ch.srv.Platform().Tracing().SetSession(w.span, session)
 	} else {
 		rctx.Logger().Debug("CSRF request failed. Treating the request as unauthenticated.")
 	}
