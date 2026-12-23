@@ -37,7 +37,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "MM_PLUGIN_TLS_DIR is required")
 		os.Exit(2)
 	}
-	tlsAddr := firstNonEmpty(os.Getenv("MM_PLUGIN_LISTEN_ADDR"), ":8443")
+	tlsAddr := firstNonEmpty(os.Getenv("MM_PLUGIN_LISTEN_ADDR"), ":9443")
 	probeAddr := firstNonEmpty(os.Getenv("MM_PLUGIN_METRICS_ADDR"), os.Getenv("MM_PLUGIN_PROBE_ADDR"), ":9090")
 	bundleDir := firstNonEmpty(os.Getenv("PLUGIN_BUNDLE_DIR"), os.Getenv("MM_PLUGIN_BUNDLE_DIR"), loader.DefaultBundleDir)
 	gatewayURL := firstNonEmpty(os.Getenv("MM_CORE_GATEWAY_URL"), os.Getenv("MM_PLUGIN_GATEWAY_URL"))
@@ -92,12 +92,20 @@ func main() {
 		os.Exit(1)
 	}
 
+	// Many v1 plugins write to the folder they start in.
+	workDir := firstNonEmpty(os.Getenv("MM_PLUGIN_WORK_DIR"), os.TempDir())
+	if err := os.Chdir(workDir); err != nil {
+		fmt.Fprintf(os.Stderr, "use the working folder: %v\n", err)
+		os.Exit(1)
+	}
+
 	r := runner.NewRunner(runner.Config{
 		TLSAddr:   tlsAddr,
 		ProbeAddr: probeAddr,
 		Reloader:  reloader,
 		Target:    target,
 		CoreSAN:   gatewaySAN,
+		Logf:      func(format string, args ...any) { fmt.Fprintf(os.Stderr, format+"\n", args...) },
 	})
 	if err := r.Start(); err != nil {
 		fmt.Fprintf(os.Stderr, "start plugin-runner: %v\n", err)
@@ -107,28 +115,22 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
 
-	if err := r.Activate(ctx); err != nil {
-		fmt.Fprintf(os.Stderr, "activate v1 plugin: %v\n", err)
-		drainCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		_ = r.Drain(drainCtx)
-		cancel()
-		os.Exit(1)
+	runErr := r.Run(ctx, gwClient, target.Manifest().Version)
+	if runErr != nil {
+		fmt.Fprintf(os.Stderr, "%v\n", runErr)
 	}
 
-	select {
-	case <-ctx.Done():
-	case <-r.Failed():
-		fmt.Fprintf(os.Stderr, "%v\n", r.Err())
-		drainCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		_ = r.Drain(drainCtx)
-		cancel()
-		os.Exit(1)
+	drainLimit := 25 * time.Second
+	if runErr != nil {
+		drainLimit = 5 * time.Second
 	}
-
-	drainCtx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	drainCtx, cancel := context.WithTimeout(context.Background(), drainLimit)
 	defer cancel()
 	if err := r.Drain(drainCtx); err != nil {
 		fmt.Fprintf(os.Stderr, "drain plugin-runner: %v\n", err)
+		os.Exit(1)
+	}
+	if runErr != nil {
 		os.Exit(1)
 	}
 }

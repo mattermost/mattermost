@@ -360,6 +360,9 @@ func newV1TestHarness(t *testing.T, pluginID string, coreAPI *fakeCoreAPI) *v1Te
 			if pid != pluginID {
 				return nil, fmt.Errorf("unexpected plugin id %q", pid)
 			}
+			if strings.HasPrefix(method, "Runner.") {
+				return json.Marshal(transport.RunnerAnswer{Yes: true})
+			}
 			return dispatcher(ctx, method, payload)
 		},
 		RelayHandler: func(_ context.Context, callerID, targetID string, r *http.Request) (*http.Response, error) {
@@ -582,7 +585,7 @@ func TestV1Supervisor_UnmodifiedWranglerEndToEnd(t *testing.T) {
 	require.Equal(t, http.StatusServiceUnavailable, httpGetStatus(t, probeBase+"/readyz"))
 
 	// 2. Activate spawns unmodified Wrangler binary, runs OnConfigurationChange + OnActivate.
-	require.NoError(t, r.Activate(context.Background()))
+	require.NoError(t, activate(t, r))
 	require.Equal(t, http.StatusOK, httpGetStatus(t, probeBase+"/readyz"))
 
 	// Verify Wrangler's OnActivate ran real plugin.API calls over :8444 mTLS Gateway.
@@ -684,7 +687,7 @@ func TestV1Supervisor_UnmodifiedZoomEndToEnd(t *testing.T) {
 
 	// 2. Activate spawns unmodified Zoom binary (exercises pluginapi.Client.Bot.EnsureBot
 	// cluster mutex KVSetWithOptions, GetConfig, GetLicense, GetBundlePath for SVG+PNG, RegisterCommand).
-	require.NoError(t, r.Activate(context.Background()))
+	require.NoError(t, activate(t, r))
 	require.Equal(t, http.StatusOK, httpGetStatus(t, probeBase+"/readyz"))
 
 	coreAPI.mu.Lock()
@@ -933,7 +936,7 @@ func TestV1Supervisor_LifecycleHygieneEnvScrubDeactivateAndBinary(t *testing.T) 
 
 	// Start Activate asynchronously and confirm /readyz stays 503 while OnActivate is in flight.
 	actDone := make(chan error, 1)
-	go func() { actDone <- r.Activate(context.Background()) }()
+	go func() { actDone <- activate(t, r) }()
 
 	require.Equal(t, http.StatusOK, httpGetStatus(t, probeBase+"/livez"))
 	require.Equal(t, http.StatusServiceUnavailable, httpGetStatus(t, probeBase+"/readyz"))
@@ -997,7 +1000,7 @@ func TestV1Supervisor_LifecycleHygieneEnvScrubDeactivateAndBinary(t *testing.T) 
 		Target:    sup2,
 	})
 	require.NoError(t, r2.Start())
-	require.NoError(t, r2.Activate(context.Background()))
+	require.NoError(t, activate(t, r2))
 
 	res2 := transport.NewEndpointResolver(transport.ResolverConfig{Mode: transport.ModeEndpointSlice})
 	defer res2.Close()

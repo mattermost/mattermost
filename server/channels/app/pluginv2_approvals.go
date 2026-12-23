@@ -132,6 +132,9 @@ func (a *App) ApprovePluginV2PermissionsFromAPI(ctx context.Context, pluginID, a
 
 	if installedManifest != nil {
 		mp = ManifestPermissionsFromModel(installedManifest)
+		if entry := a.ch.pluginV2RegistryEntry(pluginID); entry != nil && entry.IsRunner() {
+			mp = manifestPermissionsFromRegistryEntry(entry)
+		}
 		hasManifest = true
 	} else if reg := a.Srv().PluginV2Registry(); reg != nil {
 		if entry, ok := reg.Get(pluginID); ok && entry != nil {
@@ -192,6 +195,9 @@ func (a *App) ApprovePluginV2PermissionsFromAPI(ctx context.Context, pluginID, a
 		return nil, model.NewAppError("ApprovePluginV2PermissionsFromAPI", "app.plugin.approvals.save.app_error", nil, err.Error(), http.StatusInternalServerError)
 	}
 	a.Srv().InvalidatePluginV2ConsentCache(pluginID, true)
+	if rt := a.ch.GetPluginRuntime(); rt != nil {
+		rt.V2().runners.allowAnotherSwitch(pluginID)
+	}
 
 	recs, err := eval.ListApprovals(ctx, pluginID)
 	if err != nil {

@@ -227,15 +227,8 @@ func TestPhaseB_ProbeSeparationReadinessAndLifecycle(t *testing.T) {
 	}
 
 	// 2. Unblock OnActivate -> /readyz becomes 200 OK.
-	doneAct := make(chan error, 1)
-	go func() { doneAct <- r.Activate(context.Background()) }()
 	close(target.activateGate)
-	require.NoError(t, <-doneAct)
-
-	resp, err = http.Get(probeBase + "/readyz")
-	require.NoError(t, err)
-	resp.Body.Close()
-	require.Equal(t, http.StatusOK, resp.StatusCode)
+	runUntilReady(t, r)
 
 	// 3. DeactivateCluster RPC explicitly invokes OnDeactivate().
 	res := transport.NewEndpointResolver(transport.ResolverConfig{Mode: transport.ModeEndpointSlice})
@@ -266,7 +259,7 @@ func TestPhaseB_FiftyRollingRestartsZeroFailedRequests(t *testing.T) {
 					Target:    &fakePluginTarget{},
 				})
 				require.NoError(t, rep.Start())
-				require.NoError(t, rep.Activate(context.Background()))
+				runUntilReady(t, rep)
 				return rep
 			}
 
@@ -367,7 +360,7 @@ func TestPhaseB_LiveCertRenewalAndDualRootCARolloverUnderLoad(t *testing.T) {
 		Target:    &fakePluginTarget{},
 	})
 	require.NoError(t, rep.Start())
-	require.NoError(t, rep.Activate(context.Background()))
+	runUntilReady(t, rep)
 	defer func() { _ = rep.Drain(context.Background()) }()
 
 	res := transport.NewEndpointResolver(transport.ResolverConfig{Mode: transport.ModeEndpointSlice})
@@ -449,7 +442,7 @@ func TestPhaseB_ProcessKillIsolationDeadlineAndGatewayEndToEnd(t *testing.T) {
 		Target:    &fakePluginTarget{delay: 5 * time.Second},
 	})
 	require.NoError(t, slowRep.Start())
-	require.NoError(t, slowRep.Activate(context.Background()))
+	runUntilReady(t, slowRep)
 	defer func() { _ = slowRep.Drain(context.Background()) }()
 
 	res := transport.NewEndpointResolver(transport.ResolverConfig{Mode: transport.ModeEndpointSlice})
@@ -512,7 +505,7 @@ func BenchmarkPhaseB_Mode2CreatePostLatency(b *testing.B) {
 		Target:    &fakePluginTarget{},
 	})
 	require.NoError(b, rep.Start())
-	require.NoError(b, rep.Activate(context.Background()))
+	runUntilReady(b, rep)
 	defer func() { _ = rep.Drain(context.Background()) }()
 
 	res := transport.NewEndpointResolver(transport.ResolverConfig{Mode: transport.ModeEndpointSlice})
@@ -578,4 +571,23 @@ func reportPercentiles(b *testing.B, durs []time.Duration) {
 	b.ReportMetric(pct(0.50), "p50_us")
 	b.ReportMetric(pct(0.95), "p95_us")
 	b.ReportMetric(pct(0.99), "p99_us")
+}
+
+type coreThatSaysYes struct{}
+
+func (coreThatSaysYes) CallLegacyAPI(context.Context, string, []byte) ([]byte, error) {
+	return []byte(`{"yes": true}`), nil
+}
+
+func runUntilReady(t testing.TB, r *runner.Runner) {
+	t.Helper()
+	go func() { _ = r.Run(t.Context(), coreThatSaysYes{}, "") }()
+	require.Eventually(t, func() bool {
+		resp, err := http.Get("http://" + r.ProbeAddr() + "/readyz")
+		if err != nil {
+			return false
+		}
+		resp.Body.Close()
+		return resp.StatusCode == http.StatusOK
+	}, 5*time.Second, 10*time.Millisecond)
 }

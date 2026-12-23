@@ -45,10 +45,10 @@ type V1SupervisorConfig struct {
 
 // V1Supervisor hosts a completely unmodified Mattermost v1 plugin binary over a
 // pod-local HashiCorp go-plugin Unix socket and implements PluginTarget,
-// ConfigurableTarget, and StoppableTarget for Runner.
+// and StoppableTarget for Runner.
 //
 // The hosted v1 binary has zero awareness of Plugin v2 or Kubernetes:
-//   - Incoming :8443 mTLS Bridge RPCs (hooks, ExecuteCommand, OnConfigurationChange,
+//   - Incoming :9443 mTLS Bridge RPCs (hooks, ExecuteCommand, OnConfigurationChange,
 //     DeactivateCluster) and ServeHTTP requests forward directly to the local child.
 //   - Outgoing plugin.API calls from the child forward transparently over :8444 mTLS
 //     to Core's Gateway, while GetBundlePath() returns the pod-local bundle path.
@@ -69,10 +69,12 @@ type V1Supervisor struct {
 }
 
 var (
-	_ PluginTarget       = (*V1Supervisor)(nil)
-	_ ConfigurableTarget = (*V1Supervisor)(nil)
-	_ StoppableTarget    = (*V1Supervisor)(nil)
-	_ HealthTarget       = (*V1Supervisor)(nil)
+	_ PluginTarget    = (*V1Supervisor)(nil)
+	_ StoppableTarget = (*V1Supervisor)(nil)
+	_ HealthTarget    = (*V1Supervisor)(nil)
+	_ StartableTarget = (*V1Supervisor)(nil)
+	_ MetricsTarget   = (*V1Supervisor)(nil)
+	_ UploadTarget    = (*V1Supervisor)(nil)
 )
 
 // NewV1Supervisor validates PLUGIN_BUNDLE_DIR, parses plugin.json, locates and verifies
@@ -118,45 +120,19 @@ func (s *V1Supervisor) child() *plugin.BundleSupervisor {
 	return s.sup
 }
 
-// OnConfigurationChange forwards runtime configuration updates to the supervised v1 child.
-// During initial Runner.Activate() startup (before OnActivate spawns the child), this is a
-// no-op because Mattermost's go-plugin hooksRPCServer.OnActivate runs SetAPI ->
-// OnConfigurationChange -> OnActivate atomically inside the child before OnActivate returns.
-func (s *V1Supervisor) OnConfigurationChange() error {
-	if !s.activated.Load() {
-		return nil
-	}
-	sup := s.child()
-	if sup == nil {
-		return errors.New("v1supervisor: plugin child not running")
-	}
-	appErr, rpcErr := sup.HooksWithRPCErr().OnConfigurationChangeWithRPCErr()
-	if rpcErr != nil {
-		return fmt.Errorf("v1supervisor: OnConfigurationChange RPC failed: %w", rpcErr)
-	}
-	return appErr
-}
-
-// OnActivate spawns the unmodified v1 child over a pod-local Unix socket, wires its
-// plugin.API to Core's :8444 mTLS Gateway, and executes OnConfigurationChange + OnActivate
-// inside the child. Runner keeps /readyz at 503 until this method returns nil.
-func (s *V1Supervisor) OnActivate(ctx context.Context) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-
+// Start starts the v1 child over a pod-local Unix socket and wires its plugin.API to Core's :8444
+// mTLS Gateway. It does not activate the plugin.
+func (s *V1Supervisor) Start() error {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.stopped.Load() {
-		s.mu.Unlock()
 		return errors.New("v1supervisor: supervisor already stopped")
 	}
 	if s.sup != nil {
-		s.mu.Unlock()
 		return nil
 	}
 
 	gwAPI, apiCloser := newGatewayBackedAPI(s.bundleRoot, s.cfg.GatewayClient)
-	childEnv := SanitizeChildEnv(os.Environ())
 
 	// A nil *sqlDriver must reach the supervisor as a nil interface.
 	var driver plugin.AppDriver
@@ -169,16 +145,33 @@ func (s *V1Supervisor) OnActivate(ctx context.Context) error {
 		API:        gwAPI,
 		Driver:     driver,
 		Logger:     s.cfg.Logger,
-		Env:        childEnv,
+		Env:        SanitizeChildEnv(os.Environ()),
 	})
 	if err != nil {
 		_ = apiCloser.Close()
-		s.mu.Unlock()
 		return fmt.Errorf("v1supervisor: start v1 plugin %q: %w", s.bundleInfo.Manifest.Id, err)
 	}
 	s.sup = sup
 	s.apiCloser = apiCloser
-	s.mu.Unlock()
+	return nil
+}
+
+// OnActivate executes OnConfigurationChange + OnActivate inside the child, which it starts if needed.
+// Runner keeps /readyz at 503 until this method returns nil.
+func (s *V1Supervisor) OnActivate(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if s.activated.Load() {
+		return nil
+	}
+	if err := s.Start(); err != nil {
+		return err
+	}
+	sup := s.child()
+	if sup == nil {
+		return errors.New("v1supervisor: stopped during activation")
+	}
 
 	done := make(chan error, 1)
 	go func() {
@@ -226,7 +219,7 @@ func (s *V1Supervisor) OnDeactivate() error {
 }
 
 // Stop terminates the local v1 child process cleanly without firing cluster-wide
-// OnDeactivate(). Called by Runner.Drain() after :8443 finishes draining on SIGTERM.
+// OnDeactivate(). Called by Runner.Drain() after :9443 finishes draining on SIGTERM.
 func (s *V1Supervisor) Stop() error {
 	s.stopped.Store(true)
 	s.activated.Store(false)
@@ -253,7 +246,7 @@ func (s *V1Supervisor) Stop() error {
 	return nil
 }
 
-// HandleBridgeCall forwards an inbound :8443 mTLS Bridge v1 RPC (slash commands, hooks,
+// HandleBridgeCall forwards an inbound :9443 mTLS Bridge v1 RPC (slash commands, hooks,
 // OnConfigurationChange, Implemented) directly to the supervised v1 child over local UDS.
 func (s *V1Supervisor) HandleBridgeCall(ctx context.Context, methodID string, payload []byte) ([]byte, error) {
 	if !s.activated.Load() {
@@ -285,24 +278,52 @@ func (s *V1Supervisor) HandleBridgeCall(ctx context.Context, methodID string, pa
 	}
 }
 
-// ServeHTTP forwards inbound :8443 HTTP requests directly to the supervised v1 child's
+// ServeHTTP forwards inbound :9443 HTTP requests directly to the supervised v1 child's
 // ServeHTTP hook over the pod-local go-plugin UDS MuxBroker.
 func (s *V1Supervisor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !s.activated.Load() {
 		http.Error(w, "plugin not active", http.StatusServiceUnavailable)
 		return
 	}
+	if sup := s.child(); sup != nil {
+		sup.Hooks().ServeHTTP(pluginContext(r), w, r)
+	} else {
+		http.Error(w, "plugin child unavailable", http.StatusServiceUnavailable)
+	}
+}
+
+// ServeMetrics forwards a request for the plugin's metrics to the ServeMetrics hook of the child.
+func (s *V1Supervisor) ServeMetrics(w http.ResponseWriter, r *http.Request) {
+	if sup := s.child(); sup != nil {
+		sup.Hooks().ServeMetrics(pluginContext(r), w, r)
+	} else {
+		http.Error(w, "plugin child unavailable", http.StatusServiceUnavailable)
+	}
+}
+
+// FileWillBeUploaded forwards an upload to the child while it arrives.
+func (s *V1Supervisor) FileWillBeUploaded(_ context.Context, arguments []byte, file io.Reader, replacement io.Writer) ([]byte, error) {
 	sup := s.child()
 	if sup == nil {
-		http.Error(w, "plugin child unavailable", http.StatusServiceUnavailable)
-		return
+		return nil, errors.New("v1supervisor: child not running")
 	}
+	result, err := plugin.ServeFileWillBeUploaded(sup.Hooks(), arguments, file, replacement)
+	if err != nil {
+		return nil, err
+	}
+	// The hook itself cannot say that the child died.
+	if err := s.Ping(); err != nil {
+		return nil, fmt.Errorf("v1supervisor: the plugin does not run: %w", err)
+	}
+	return result, nil
+}
 
+func pluginContext(r *http.Request) *plugin.Context {
 	reqID := r.Header.Get("X-Request-Id")
 	if reqID == "" {
 		reqID = model.NewId()
 	}
-	pctx := &plugin.Context{
+	return &plugin.Context{
 		RequestId:      reqID,
 		SessionId:      r.Header.Get("Mattermost-Session-Id"),
 		IPAddress:      r.RemoteAddr,
@@ -310,8 +331,6 @@ func (s *V1Supervisor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		UserAgent:      r.UserAgent(),
 		ConnectionId:   r.Header.Get(model.ConnectionId),
 	}
-
-	sup.Hooks().ServeHTTP(pctx, w, r)
 }
 
 // Ping verifies the pod-local go-plugin RPC channel to the v1 child is alive.

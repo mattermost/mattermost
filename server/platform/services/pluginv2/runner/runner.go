@@ -6,6 +6,7 @@ package runner
 import (
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"slices"
@@ -35,12 +36,6 @@ type PluginTarget interface {
 	ServeHTTP(w http.ResponseWriter, r *http.Request)
 }
 
-// ConfigurableTarget is an optional interface a PluginTarget may implement to receive
-// OnConfigurationChange before OnActivate (matching Mode 1 Core activation ordering).
-type ConfigurableTarget interface {
-	OnConfigurationChange() error
-}
-
 // ImplementedTarget is an optional interface a PluginTarget may implement to report
 // the v1 hook names implemented by the supervised plugin.
 type ImplementedTarget interface {
@@ -58,6 +53,16 @@ type StoppableTarget interface {
 // process no longer works.
 type HealthTarget interface {
 	PerformHealthCheck() error
+}
+
+// MetricsTarget is an optional interface for a PluginTarget with the ServeMetrics hook.
+type MetricsTarget interface {
+	ServeMetrics(w http.ResponseWriter, r *http.Request)
+}
+
+// UploadTarget is an optional interface for a PluginTarget with the FileWillBeUploaded hook.
+type UploadTarget interface {
+	FileWillBeUploaded(ctx context.Context, arguments []byte, file io.Reader, replacement io.Writer) (result []byte, err error)
 }
 
 const (
@@ -93,7 +98,7 @@ func SanitizeChildEnv(env []string) []string {
 }
 
 type Config struct {
-	TLSAddr   string // Default ":8443"
+	TLSAddr   string // Default ":9443"
 	ProbeAddr string // Default ":9090"
 	Reloader  *mtls.CertReloader
 	Target    PluginTarget
@@ -103,17 +108,20 @@ type Config struct {
 
 	HealthInterval time.Duration // Default 10 seconds
 	HealthTimeout  time.Duration // How long the target may take to answer; default 30 seconds
+
+	Logf func(format string, args ...any) // Default: no log
 }
 
 // Runner is the Mode 2 plugin-runner host:
-//   - :8443 single mTLS gRPC (HTTP/2) server serving BridgeService (Call, Implemented, streaming ServeHTTP)
+//   - :9443 single mTLS gRPC (HTTP/2) server serving BridgeService (Call, Implemented, streaming ServeHTTP)
 //     and grpc.health.v1.Health
 //   - :9090 plaintext HTTP serving ONLY /livez, /readyz, and /metrics
 //   - SIGTERM/Drain flips /readyz -> 503 and gRPC health -> NOT_SERVING, drains in-flight calls,
 //     and exits WITHOUT calling OnDeactivate
-//   - a target that stops working flips /livez and /readyz -> 503 and closes Failed(), so that the
+//   - a target that stops working flips /livez and /readyz -> 503, and Run returns, so that the
 //     process exits and Kubernetes starts it again
-//   - DeactivateCluster Bridge RPC explicitly invokes OnDeactivate (uninstall / cluster disable)
+//   - DeactivateCluster Bridge RPC explicitly invokes OnDeactivate (uninstall / cluster disable), and
+//     the process exits after it
 type Runner struct {
 	cfg Config
 
@@ -133,11 +141,17 @@ type Runner struct {
 	failed   chan struct{} // closed when the target stopped working
 	failure  error         // why; set before failed is closed
 	stopping chan struct{} // closed when Drain starts
+
+	mu               sync.Mutex
+	state            runState
+	deactivations    int
+	cancelActivation context.CancelFunc
+	deactivated      chan struct{} // closed after DeactivateCluster stopped the plugin
 }
 
 func NewRunner(cfg Config) *Runner {
 	if cfg.TLSAddr == "" {
-		cfg.TLSAddr = ":8443"
+		cfg.TLSAddr = ":9443"
 	}
 	if cfg.ProbeAddr == "" {
 		cfg.ProbeAddr = ":9090"
@@ -148,12 +162,15 @@ func NewRunner(cfg Config) *Runner {
 	if cfg.HealthTimeout <= 0 {
 		cfg.HealthTimeout = defaultHealthTimeout
 	}
-	return &Runner{cfg: cfg, failed: make(chan struct{}), stopping: make(chan struct{})}
+	if cfg.Logf == nil {
+		cfg.Logf = func(string, ...any) {}
+	}
+	return &Runner{cfg: cfg, failed: make(chan struct{}), stopping: make(chan struct{}), deactivated: make(chan struct{})}
 }
 
-// Start binds both :8443 (single mTLS gRPC listener) and :9090 (plaintext probes/metrics)
-// and starts serving. /readyz remains 503 (and gRPC health NOT_SERVING) until Activate(ctx)
-// completes successfully.
+// Start binds both :9443 (single mTLS gRPC listener) and :9090 (plaintext probes/metrics)
+// and starts serving. /readyz remains 503 (and gRPC health NOT_SERVING) until Run has
+// activated the plugin.
 func (r *Runner) Start() error {
 	var startErr error
 	r.startOnce.Do(func() {
@@ -179,18 +196,29 @@ func (r *Runner) Start() error {
 			implFn = it.ImplementedHooks
 		}
 
+		var metrics http.Handler
+		if mt, ok := r.cfg.Target.(MetricsTarget); ok {
+			metrics = http.HandlerFunc(mt.ServeMetrics)
+		}
+		var upload transport.UploadHandler
+		if ut, ok := r.cfg.Target.(UploadTarget); ok {
+			upload = ut.FileWillBeUploaded
+		}
+
 		bridgeSvc := transport.NewBridgeGRPCService(transport.BridgeServerConfig{
 			SchemaVersion: transport.BridgeSchemaVersion,
 			Handler: func(ctx context.Context, methodID string, payload []byte) ([]byte, error) {
 				if methodID == transport.MethodDeactivateCluster {
-					return nil, r.cfg.Target.OnDeactivate()
+					return nil, r.deactivate()
 				}
 				return r.cfg.Target.HandleBridgeCall(ctx, methodID, payload)
 			},
-			Implemented: implFn,
-			HTTPHandler: http.HandlerFunc(r.cfg.Target.ServeHTTP),
-			OnStart: func() bool {
-				if r.draining.Load() {
+			Implemented:    implFn,
+			HTTPHandler:    http.HandlerFunc(r.cfg.Target.ServeHTTP),
+			MetricsHandler: metrics,
+			UploadHandler:  upload,
+			OnStart: func(methodID string) bool {
+				if r.draining.Load() || (!r.ready.Load() && methodID != transport.MethodDeactivateCluster) {
 					return false
 				}
 				r.inFlight.Add(1)
@@ -257,36 +285,10 @@ func (r *Runner) Start() error {
 	return startErr
 }
 
-// Activate invokes OnConfigurationChange (if implemented) before OnActivate and marks
-// /readyz as 200 OK and gRPC health as SERVING only on success.
-func (r *Runner) Activate(ctx context.Context) error {
-	if ct, ok := r.cfg.Target.(ConfigurableTarget); ok {
-		if err := ct.OnConfigurationChange(); err != nil {
-			return err
-		}
-	}
-	if err := r.cfg.Target.OnActivate(ctx); err != nil {
-		return err
-	}
-	if !r.draining.Load() {
-		r.ready.Store(true)
-		r.setServingStatus(grpc_health_v1.HealthCheckResponse_SERVING)
-	}
+func (r *Runner) startWatch() {
 	if ht, ok := r.cfg.Target.(HealthTarget); ok {
 		go r.watch(ht)
 	}
-	return nil
-}
-
-// Failed is closed when the activated plugin stopped working. The process should then exit.
-func (r *Runner) Failed() <-chan struct{} { return r.failed }
-
-// Err returns why Failed is closed.
-func (r *Runner) Err() error {
-	if !r.hasFailed() {
-		return nil
-	}
-	return r.failure
 }
 
 func (r *Runner) hasFailed() bool {
@@ -321,8 +323,7 @@ func (r *Runner) watch(target HealthTarget) {
 		if err == nil || r.draining.Load() {
 			continue
 		}
-		r.ready.Store(false)
-		r.setServingStatus(grpc_health_v1.HealthCheckResponse_NOT_SERVING)
+		r.setNotReady()
 		r.failure = fmt.Errorf("the plugin stopped working: %w", err)
 		close(r.failed)
 		return
@@ -347,8 +348,7 @@ func (r *Runner) Drain(ctx context.Context) error {
 	r.stopOnce.Do(func() {
 		r.draining.Store(true)
 		close(r.stopping)
-		r.ready.Store(false)
-		r.setServingStatus(grpc_health_v1.HealthCheckResponse_NOT_SERVING)
+		r.setNotReady()
 		if r.grpcServer != nil {
 			done := make(chan struct{})
 			go func() {

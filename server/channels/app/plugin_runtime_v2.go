@@ -251,7 +251,7 @@ type managedV2Plugin struct {
 type EndpointSliceInformerFactory func(entry registry.PluginEntry, resolver *transport.EndpointResolver) (*transport.EndpointSliceInformer, error)
 
 // V2PluginRuntime implements PluginRuntime over protobuf/gRPC (HTTP/2) for:
-//   - Mode 2: v1 plugins hosted remotely behind plugin-runner over mTLS gRPC (:8443 BridgeService)
+//   - Mode 2: v1 plugins hosted remotely behind plugin-runner over mTLS gRPC (:9443 BridgeService)
 //   - Mode 3: native v2 plugins launched locally by Core over 0600 Linux UDS gRPC (no HashiCorp go-plugin)
 //   - Mode 4: native v2 plugins hosted remotely over mTLS gRPC (:8443 PluginHooksService)
 type V2PluginRuntime struct {
@@ -266,6 +266,7 @@ type V2PluginRuntime struct {
 	syncChainBudget time.Duration
 	fallbackLog     *mlog.Logger
 	metrics         func() einterfaces.MetricsInterface
+	runners         *runnerSwitch
 }
 
 // SetEndpointSliceInformerFactory overrides the Kubernetes EndpointSlice informer
@@ -296,6 +297,7 @@ func (r *V2PluginRuntime) SetSyncChainBudget(d time.Duration) {
 
 func NewV2PluginRuntime(ch *Channels, env *plugin.Environment) *V2PluginRuntime {
 	return &V2PluginRuntime{
+		runners: &runnerSwitch{ch: ch},
 		ch:      ch,
 		env:     env,
 		plugins: make(map[string]*managedV2Plugin),
@@ -367,7 +369,7 @@ func (r *V2PluginRuntime) Activate(pluginID string) (*model.Manifest, bool, erro
 	if bundle != nil {
 		manifest = bundle.Manifest
 	}
-	mode := ResolvePluginPlacement(manifest, regEntry)
+	mode := r.ch.pluginPlacement(manifest, regEntry)
 	if bundle == nil && regEntry != nil {
 		bundle = &model.BundleInfo{
 			Path:     remoteBundlePrefix + pluginID,
@@ -407,7 +409,7 @@ func (r *V2PluginRuntime) activate(bundle *model.BundleInfo, mode PluginMode, fa
 	lock.start.Store(&pluginStart{bundlePath: bundle.Path, version: bundle.Manifest.Version, mode: mode, cancel: cancel})
 	defer lock.start.Store(nil)
 
-	stopLimit := r.stopLimit()
+	stopLimit, everywhere := r.stopLimit(), true
 	if failed != nil {
 		r.mu.RLock()
 		current := r.plugins[pluginID]
@@ -417,10 +419,14 @@ func (r *V2PluginRuntime) activate(bundle *model.BundleInfo, mode PluginMode, fa
 		}
 		stopLimit = mode3ShutdownLimit
 	} else if existing, err := r.activePlugin(pluginID); err == nil && existing.mode == mode {
-		return existing.manifest, false, nil
+		if mode != PluginMode2RemoteRunner || existing.bundle.Path == bundle.Path && existing.manifest.Version == bundle.Manifest.Version {
+			return existing.manifest, false, nil
+		}
+		// Only the bundle on this server is new, so the plugin goes on in its pod.
+		everywhere = false
 	}
 	// Whatever is left of an earlier run, in another mode or crashed, is stopped first.
-	r.stopLocked(pluginID, stopLimit)
+	r.stopLocked(pluginID, stopLimit, everywhere)
 
 	if r.ch != nil && r.ch.srv != nil {
 		if err := r.ch.srv.ensurePluginV2Services(); err != nil {
@@ -864,7 +870,7 @@ func (r *V2PluginRuntime) remoteTransportPrereqs(ctx context.Context, pluginID s
 		return registry.PluginEntry{}, nil, nil, nil, fmt.Errorf("pluginv2 runtime: mTLS reloader unavailable for remote plugin %q", pluginID)
 	}
 
-	defaultPort := "8443"
+	defaultPort := "8443" // the registry sets the port of a runner
 	if entry.Port > 0 {
 		defaultPort = fmt.Sprintf("%d", entry.Port)
 	}
@@ -933,36 +939,23 @@ func (r *V2PluginRuntime) startEndpointSliceInformer(entry registry.PluginEntry,
 	return informer, nil
 }
 
-func (r *V2PluginRuntime) SyncRemoteRegistryPlugins() {
-	if r.ch == nil || r.ch.srv == nil {
-		return
+// deactivatePods deactivates a plugin in pods that this server is not connected to.
+func (r *V2PluginRuntime) deactivatePods(pluginID string) {
+	ctx, cancel := context.WithTimeout(context.Background(), hookPolicyFor(sdk.HookOnDeactivate).Timeout)
+	defer cancel()
+	entry, reloader, resolver, informer, err := r.remoteTransportPrereqs(ctx, pluginID)
+	if err != nil {
+		return // no pod is left
 	}
-	reg := r.ch.srv.PluginV2Registry()
-	if reg == nil {
-		return
-	}
-	entries := reg.List()
-	var states map[string]*model.PluginState
-	if r.ch.cfgSvc != nil && r.ch.cfgSvc.Config() != nil {
-		states = r.ch.cfgSvc.Config().PluginSettings.PluginStates
-	}
-	for _, entry := range entries {
-		if entry.Placement != registry.PlacementRemote {
-			continue
-		}
-		if st, ok := states[entry.PluginID]; ok && st != nil && !st.Enable {
-			r.Deactivate(entry.PluginID)
-			continue
-		}
-		if r.IsActive(entry.PluginID) {
-			continue
-		}
-		if _, _, err := r.Activate(entry.PluginID); err != nil {
-			r.log().Warn("Failed to activate remote plugin from PluginV2Registry",
-				mlog.String("plugin_id", entry.PluginID),
-				mlog.Err(err),
-			)
-		}
+	defer stopEndpointDiscovery(resolver, informer)
+	client := transport.NewBridgeClient(pluginID, entry.SAN, reloader, resolver)
+	defer client.Close()
+	r.logDeactivateFailed(pluginID, client.DeactivateAll(ctx))
+}
+
+func (r *V2PluginRuntime) logDeactivateFailed(pluginID string, err error) {
+	if err != nil {
+		r.log().Warn("A plugin did not deactivate cleanly in its pod", mlog.String("plugin_id", pluginID), mlog.Err(err))
 	}
 }
 
@@ -1051,10 +1044,25 @@ func (r *V2PluginRuntime) Deactivate(pluginID string) bool {
 }
 
 func (r *V2PluginRuntime) deactivateLocked(pluginID string) bool {
-	return r.stopLocked(pluginID, r.stopLimit())
+	return r.stopLocked(pluginID, r.stopLimit(), true)
 }
 
-func (r *V2PluginRuntime) stopLocked(pluginID string, limit time.Duration) bool {
+// disconnect stops pluginID on this server only. A remote plugin goes on for the other servers.
+func (r *V2PluginRuntime) disconnect(pluginID string) bool {
+	defer r.lockPlugin(pluginID)()
+	return r.stopLocked(pluginID, r.stopLimit(), false)
+}
+
+// cancelStart ends a start that is in progress, without waiting for it.
+func (r *V2PluginRuntime) cancelStart(pluginID string) {
+	if start := r.pluginLock(pluginID).start.Load(); start != nil {
+		start.cancel()
+	}
+}
+
+// stopLocked stops a plugin. everywhere says whether a remote plugin is deactivated too; a local one
+// always is.
+func (r *V2PluginRuntime) stopLocked(pluginID string, limit time.Duration, everywhere bool) bool {
 	r.mu.Lock()
 	mp, ok := r.plugins[pluginID]
 	if !ok {
@@ -1080,12 +1088,12 @@ func (r *V2PluginRuntime) stopLocked(pluginID string, limit time.Duration) bool 
 		fs.DeactivateForPlugin(pluginID)
 	}
 
-	if wasRunning {
+	if wasRunning && (everywhere || mp.mode == PluginMode3LocalUDS) {
 		ctx, cancel := context.WithTimeout(context.Background(), hookPolicyFor(sdk.HookOnDeactivate).Timeout)
 		switch mp.mode {
 		case PluginMode2RemoteRunner:
 			if mp.bridgeClient != nil {
-				_, _ = mp.bridgeClient.Call(ctx, transport.MethodDeactivateCluster, nil)
+				r.logDeactivateFailed(pluginID, mp.bridgeClient.DeactivateAll(ctx))
 			}
 		case PluginMode3LocalUDS, PluginMode4RemoteV2:
 			if !mp.implemented[sdk.HookOnDeactivate] {
@@ -1169,7 +1177,7 @@ func (r *V2PluginRuntime) Shutdown() {
 	// Every plugin that was ever started has a lock, even one whose start is still in progress.
 	var wg sync.WaitGroup
 	r.locks.Range(func(id, _ any) bool {
-		wg.Go(func() { r.Deactivate(id.(string)) })
+		wg.Go(func() { r.disconnect(id.(string)) })
 		return true
 	})
 	wg.Wait()
@@ -1254,7 +1262,17 @@ func (r *V2PluginRuntime) PerformHealthCheck(pluginID string) error {
 }
 
 func (r *V2PluginRuntime) OnConfigurationChange(ctx context.Context) {
-	list := r.snapshotActiveSorted()
+	r.runOnConfigurationChange(ctx, r.snapshotActiveSorted())
+}
+
+// configurationChanged tells one plugin, which may have missed a change while Core was not connected.
+func (r *V2PluginRuntime) configurationChanged(pluginID string) {
+	if mp, err := r.activePlugin(pluginID); err == nil {
+		r.runOnConfigurationChange(context.Background(), []*managedV2Plugin{mp})
+	}
+}
+
+func (r *V2PluginRuntime) runOnConfigurationChange(ctx context.Context, list []*managedV2Plugin) {
 	policy := hookPolicyFor(sdk.HookOnConfigurationChange)
 	for _, mp := range list {
 		if !mp.implemented[sdk.HookOnConfigurationChange] {

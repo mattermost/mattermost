@@ -8,9 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sync/atomic"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
@@ -177,6 +179,8 @@ type PluginRuntimeManager struct {
 	ch *Channels
 	v1 *V1PluginRuntime
 	v2 *V2PluginRuntime
+
+	started atomic.Bool // this server has installed its plugins
 }
 
 func NewPluginRuntimeManager(ch *Channels, env *plugin.Environment) *PluginRuntimeManager {
@@ -197,7 +201,7 @@ func (m *PluginRuntimeManager) V2() *V2PluginRuntime { return m.v2 }
 // ResolveMode resolves the execution mode for pluginID using the installed bundle manifest
 // (if present) and any entry in Server.PluginV2Registry().
 func (m *PluginRuntimeManager) ResolveMode(pluginID string, manifest *model.Manifest) PluginMode {
-	return ResolvePluginPlacement(manifest, m.ch.pluginV2RegistryEntry(pluginID))
+	return m.ch.pluginPlacement(manifest, m.ch.pluginV2RegistryEntry(pluginID))
 }
 
 // pluginV2RegistryEntry returns pluginID's placement entry, or nil. The entry is
@@ -232,7 +236,16 @@ func (m *PluginRuntimeManager) ActivateBundle(bundle *model.BundleInfo) (*model.
 		return nil, false, fmt.Errorf("plugin runtime: nil bundle or manifest")
 	}
 	id := bundle.Manifest.Id
-	mode := m.ResolveMode(id, bundle.Manifest)
+	entry := m.ch.pluginV2RegistryEntry(id)
+	if m.ch.srv == nil || m.ch.srv.PluginV2Registry() == nil || (bundle.Manifest.IsV2() && (entry == nil || !entry.IsRunner())) {
+		return m.activateLocalBundle(bundle, m.ResolveMode(id, bundle.Manifest))
+	}
+	return m.follow(id, bundle)
+}
+
+// activateLocalBundle starts a plugin that does not run in the runner.
+func (m *PluginRuntimeManager) activateLocalBundle(bundle *model.BundleInfo, mode PluginMode) (*model.Manifest, bool, error) {
+	id := bundle.Manifest.Id
 	if mode == PluginMode1InProcessV1 {
 		if m.v2.HasPlugin(id) {
 			m.v2.Remove(id)
@@ -244,6 +257,13 @@ func (m *PluginRuntimeManager) ActivateBundle(bundle *model.BundleInfo) (*model.
 }
 
 func (m *PluginRuntimeManager) Deactivate(pluginID string) bool {
+	if m.ch != nil && m.ch.srv != nil && m.ch.srv.PluginV2Registry() != nil {
+		_, stopped, err := m.follow(pluginID, nil)
+		if err != nil {
+			m.v2.log().Error("Could not take a plugin back from its pod", mlog.String("plugin_id", pluginID), mlog.Err(err))
+		}
+		return stopped
+	}
 	if m.v2.Deactivate(pluginID) {
 		return true
 	}
@@ -282,12 +302,6 @@ func (m *PluginRuntimeManager) Active() []*model.BundleInfo {
 func (m *PluginRuntimeManager) Shutdown() {
 	m.v2.Shutdown()
 	m.v1.Shutdown()
-}
-
-// SyncRemoteRegistryPlugins synchronizes Mode 2 / Mode 4 plugins declared in PluginV2Registry()
-// that may not have a local tarball installed on disk.
-func (m *PluginRuntimeManager) SyncRemoteRegistryPlugins() {
-	m.v2.SyncRemoteRegistryPlugins()
 }
 
 // Statuses merges v1 and v2 plugin statuses, letting V2PluginRuntime override Mode 1's
