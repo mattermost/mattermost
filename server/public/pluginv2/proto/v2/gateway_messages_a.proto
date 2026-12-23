@@ -13,7 +13,7 @@ message RegisterReplicaRequest {
   string plugin_id = 1;
   string version = 2;
   string permissions_sha256 = 3;
-  string isolation_level = 4; // "isolated" | "shared" | "none"
+  string isolation_level = 4; // "shared" | "none"
 }
 
 message RegisterReplicaResponse {
