@@ -22,6 +22,8 @@ import SaveButton from 'components/save_button';
 import NextIcon from 'components/widgets/icons/fa_next_icon';
 import SearchIcon from 'components/widgets/icons/fa_search_icon';
 
+import {isSearchShortcut} from 'utils/keyboard';
+
 const EMOJI_PER_PAGE = 50;
 const EMOJI_SEARCH_DELAY_MILLISECONDS = 200;
 
@@ -61,6 +63,7 @@ interface State {
 
 export default class EmojiList extends React.PureComponent<Props, State> {
     private searchTimeout: NodeJS.Timeout | null;
+    private searchInput = React.createRef<HTMLInputElement>();
 
     constructor(props: Props) {
         super(props);
@@ -75,6 +78,8 @@ export default class EmojiList extends React.PureComponent<Props, State> {
     }
 
     async componentDidMount(): Promise<void> {
+        document.addEventListener('keydown', this.handleKeyDown);
+
         this.props.actions.getCustomEmojis(0, EMOJI_PER_PAGE + 1, Emoji.SORT_BY_NAME, true).
             then(({data}: ActionResult<CustomEmoji[]>) => {
                 this.setState({loading: false});
@@ -83,6 +88,18 @@ export default class EmojiList extends React.PureComponent<Props, State> {
                 }
             });
     }
+
+    componentWillUnmount(): void {
+        document.removeEventListener('keydown', this.handleKeyDown);
+    }
+
+    handleKeyDown = (e: KeyboardEvent): void => {
+        if (isSearchShortcut(e) && this.searchInput.current) {
+            e.preventDefault();
+            this.searchInput.current.focus();
+            this.searchInput.current.select();
+        }
+    };
 
     nextPage = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>): void => {
         if (e) {
@@ -280,6 +297,7 @@ export default class EmojiList extends React.PureComponent<Props, State> {
                             placeholder={defineMessage({id: 'emoji_list.search', defaultMessage: 'Search Custom Emoji'})}
                             onChange={this.onSearchChange}
                             style={style.search}
+                            ref={this.searchInput}
                         />
                     </div>
                 </div>

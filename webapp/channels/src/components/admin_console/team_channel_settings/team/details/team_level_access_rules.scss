@@ -53,81 +53,18 @@
         margin: 0 16px 0;
     }
 
-    // Auto-add section — mirrors TeamMembershipTab__autoAdd* exactly
+    // Auto-add section — mirrors TeamMembershipTab__autoAdd*; the Compass Checkbox styles its own color and disabled state.
     .team-access-rules__auto-sync {
         padding: 16px;
     }
 
     .team-access-rules__auto-sync-checkbox-container {
-        display: flex;
-        align-items: center;
         margin-bottom: 8px;
-        gap: 8px;
-    }
-
-    .team-access-rules__auto-sync-label {
-        display: flex;
-        align-items: center;
-        margin: 0;
-        cursor: pointer;
-        user-select: none;
-    }
-
-    // Custom-styled checkbox — identical to TeamMembershipTab__autoAddCheckbox
-    .team-access-rules__auto-sync-checkbox {
-        display: grid;
-        width: 1.6rem;
-        height: 1.6rem;
-        flex-shrink: 0;
-        border: 1px solid rgba(var(--center-channel-color-rgb), 0.24);
-        border-radius: 3px;
-        margin: 0;
-        -webkit-appearance: none;
-        appearance: none;
-        background-color: transparent;
-        color: rgba(var(--center-channel-color-rgb), 0.24);
-        cursor: pointer;
-        font: inherit;
-        place-content: center;
-        transition: background-color 200ms ease-out;
-
-        &::before {
-            width: 10px;
-            height: 10px;
-            background: var(--button-color);
-            clip-path: polygon(0% 57%, 32% 88%, 100% 20%, 88% 8%, 32% 64%, 12% 45%);
-            content: '';
-            transform: scale(0);
-            transform-origin: center center;
-            transition: 200ms transform ease-in-out;
-        }
-
-        &:checked::before {
-            transform: scale(1);
-        }
-
-        &:checked {
-            border-color: var(--button-bg);
-            background: var(--button-bg);
-        }
-
-        &:disabled {
-            cursor: not-allowed;
-            opacity: 0.5;
-        }
     }
 
     .team-access-rules__auto-sync-text {
-        color: var(--center-channel-color);
         font-family: 'Open Sans', sans-serif;
-        font-size: 14px;
         font-weight: 400;
-        line-height: 20px;
-
-        &.disabled {
-            color: rgba(var(--center-channel-color-rgb), 0.5);
-            cursor: not-allowed;
-        }
     }
 
     .team-access-rules__auto-sync-description {

@@ -66,11 +66,6 @@ export default class CenterChannel extends React.PureComponent<Props, State> {
         return {lastReturnTo: nextProps.location.pathname};
     }
 
-    async componentDidMount() {
-        const {actions} = this.props;
-        await actions.getProfiles();
-    }
-
     render() {
         const {lastChannelPath, isCollapsedThreadsEnabled, isMobileView} = this.props;
         const url = this.props.match.url;

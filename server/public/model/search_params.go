@@ -215,8 +215,13 @@ func parseSearchFlags(input []string) ([]searchWord, []flag) {
 				exclude = true
 			}
 			// trim off surrounding punctuation (note that we leave trailing asterisks to allow wildcards)
-			word = searchTermPuncStart.ReplaceAllString(word, "")
-			word = searchTermPuncEnd.ReplaceAllString(word, "")
+			leadingPunc := searchTermPuncStart.FindString(word)
+			word = searchTermPuncEnd.ReplaceAllString(word[len(leadingPunc):], "")
+
+			// keep one @ in front of a name so that search engines can match it as an @mention
+			if strings.HasSuffix(leadingPunc, "@") && word != "" && word[0] != '#' && word[0] != '"' {
+				word = "@" + word
+			}
 
 			// and remove extra pound #s
 			word = hashtagStart.ReplaceAllString(word, "#")

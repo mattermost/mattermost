@@ -253,7 +253,7 @@ export function initialize() {
 
     WebSocketClient.addMessageListener(handleEvent);
     WebSocketClient.addFirstConnectListener(handleFirstConnect);
-    WebSocketClient.addReconnectListener(reconnect);
+    WebSocketClient.addReconnectListener(handleReconnect);
     WebSocketClient.addMissedMessageListener(restart);
     WebSocketClient.addCloseListener(handleClose);
 
@@ -265,7 +265,7 @@ export function close() {
 
     WebSocketClient.removeMessageListener(handleEvent);
     WebSocketClient.removeFirstConnectListener(handleFirstConnect);
-    WebSocketClient.removeReconnectListener(reconnect);
+    WebSocketClient.removeReconnectListener(handleReconnect);
     WebSocketClient.removeMissedMessageListener(restart);
     WebSocketClient.removeCloseListener(handleClose);
 }
@@ -280,6 +280,15 @@ export function unregisterPluginReconnectHandler(pluginId: string) {
     Reflect.deleteProperty(pluginReconnectHandlers, pluginId);
 }
 
+// When the server resumes a reopened socket it replays the missed events, so the thread syncs wait
+// for restart(), which runs only when it could not resume.
+function handleReconnect() {
+    reconnect({skipThreadSync: WebSocketClient.hasConnectionId()});
+}
+
+// The hello arrives only once the server has registered the new connection, while the reconnect
+// listener's requests can be answered before that, missing events broadcast in between. So
+// restart() runs the whole resync again, not just the thread syncs the reconnect skipped.
 function restart() {
     reconnect();
 
@@ -287,7 +296,7 @@ function restart() {
     dispatch(getClientConfig());
 }
 
-export function reconnect() {
+export function reconnect({skipThreadSync = false} = {}) {
     // eslint-disable-next-line
     console.log('Reconnecting WebSocket');
 
@@ -337,7 +346,7 @@ export function reconnect() {
 
         const crtEnabled = isCollapsedThreadsEnabled(state);
         dispatch(TeamActions.getMyTeamUnreads(crtEnabled));
-        if (crtEnabled) {
+        if (crtEnabled && !skipThreadSync) {
             const teams = getMyTeams(state);
             syncThreads(currentTeamId, currentUserId);
 
@@ -918,10 +927,12 @@ export function handleChannelUpdatedEvent(msg: WebSocketMessages.ChannelUpdated)
 
 export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.ChannelAccessControlUpdated): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {
-        // The server leaves the channel out for a member its read rules deny. All that
-        // member needs is to drop the channel, which the reconcile does.
+        // The server leaves the channel out for a member its read rules deny. The reconcile
+        // drops the channel; the refetch is for posts in other channels that ~mention it,
+        // which were resolved to its name and link while the member could still read it.
         if (!msg.data.channel) {
             if (isPermissionPoliciesEnabled(doGetState())) {
+                doDispatch(refreshPostsAfterPolicyChange());
                 doDispatch(reconcileChannelReadAccessWithJitter());
             }
             return;
@@ -931,7 +942,13 @@ export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.Ch
 
         // Refresh the channel record so consumers see the latest
         // policy_enforced flag (and any other access-control-derived fields).
-        doDispatch({type: ChannelTypes.RECEIVED_CHANNEL, data: channel});
+        // Only a channel the client still holds: one it dropped when read access went
+        // comes back with its membership from the reconcile below. Re-added here without
+        // one, the reconcile could not tell if access went again, and its name would keep
+        // resolving in ~mentions.
+        if (getChannel(doGetState(), channel.id)) {
+            doDispatch({type: ChannelTypes.RECEIVED_CHANNEL, data: channel});
+        }
 
         // Drop any cached access control attributes for this channel so
         // consumers (e.g. the channel invite modal banner) refetch the
@@ -952,7 +969,8 @@ export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.Ch
 
 // Posts already loaded were sanitized under the old policy. Off-screen channels just lose their
 // chunks and reload on next visit; the channel in view is refetched explicitly, rather than via
-// resetReloadPostsInChannel's deselect/reselect, which does not reliably remount PostList.
+// resetReloadPostsInChannel's deselect/reselect, which does not reliably remount PostList. A
+// permalink view reloads the range around its focused post itself (PostList.componentDidUpdate).
 //
 // loadUnreads and not loadLatestPosts: the unread endpoint carries no ETag, so it cannot 304 onto
 // the metadata the old policy produced.

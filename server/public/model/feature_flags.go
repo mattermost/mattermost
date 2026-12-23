@@ -243,6 +243,12 @@ type FeatureFlags struct {
 	// When on, a request whose Content-Type header exceeds 8 KiB is rejected with
 	// 431 before any handler parses it.
 	ContentTypeHeaderLimit bool
+
+	// FEATURE_FLAG_REMOVAL: PluginEventBus - Remove this when the plugin event bus is GA.
+	// Gates the plugin event bus: registering events and actions, subscriptions, emits and
+	// action calls between plugins. While off, every event bus API method returns
+	// ErrEventBusDisabled and no event bus hook is invoked.
+	PluginEventBus bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -334,6 +340,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.WebSocketFrameLimits = true
 
 	f.ContentTypeHeaderLimit = true
+
+	f.PluginEventBus = false
 }
 
 // isValid rejects feature flag combinations that are no longer supported.

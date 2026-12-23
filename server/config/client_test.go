@@ -1025,3 +1025,29 @@ func TestPasskeyClientConfig(t *testing.T) {
 		})
 	}
 }
+
+func TestPasskeyEnrollmentPromptClientConfig(t *testing.T) {
+	ent := model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise)
+
+	for name, tc := range map[string]struct {
+		enroll       bool
+		prompt, want string
+	}{
+		"enrollment on, after_login":  {true, model.PasskeyEnrollmentPromptAfterLogin, model.PasskeyEnrollmentPromptAfterLogin},
+		"enrollment on, never":        {true, model.PasskeyEnrollmentPromptNever, model.PasskeyEnrollmentPromptNever},
+		"enrollment off, after_login": {false, model.PasskeyEnrollmentPromptAfterLogin, model.PasskeyEnrollmentPromptNever},
+		"enrollment off, never":       {false, model.PasskeyEnrollmentPromptNever, model.PasskeyEnrollmentPromptNever},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := &model.Config{}
+			c.SetDefaults()
+			c.FeatureFlags.Passkeys = true
+			c.ServiceSettings.SiteURL = model.NewPointer("https://chat.example.com")
+			c.ServiceSettings.EnablePasskeyEnrollment = model.NewPointer(tc.enroll)
+			c.ServiceSettings.PasskeyEnrollmentPrompt = model.NewPointer(tc.prompt)
+
+			assert.NotContains(t, GenerateLimitedClientConfig(c, "", ent), "PasskeyEnrollmentPrompt")
+			assert.Equal(t, tc.want, GenerateClientConfig(c, "", ent)["PasskeyEnrollmentPrompt"])
+		})
+	}
+}

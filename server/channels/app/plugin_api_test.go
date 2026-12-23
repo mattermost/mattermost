@@ -885,7 +885,7 @@ func TestPluginAPIHasPermissionToChannelAction(t *testing.T) {
 		Props:     model.StringMap{},
 	})
 	require.Nil(t, appErr)
-	require.Nil(t, th.App.RevokeSessionById(th.Context, revokedSession.Id))
+	require.NoError(t, th.App.RevokeSessionById(th.Context, revokedSession.Id))
 
 	dmChannel := th.CreateDmChannel(t, th.BasicUser2)
 	gmUser3 := th.CreateUser(t)

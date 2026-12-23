@@ -207,8 +207,8 @@ func TestSummarizePosts(t *testing.T) {
 			},
 		}}
 
-		summary, appErr := th.App.SummarizePosts(ctx, th.BasicUser.Id, posts, th.BasicChannel.DisplayName, th.BasicTeam.Name, model.NewId())
-		require.Nil(t, appErr)
+		summary, err := th.App.SummarizePosts(ctx, th.BasicUser.Id, posts, th.BasicChannel.DisplayName, th.BasicTeam.Name, model.NewId())
+		require.NoError(t, err)
 		require.NotNil(t, summary)
 		assert.Equal(t, []string{"Highlight 1"}, summary.Highlights)
 		assert.Equal(t, []string{"Action 1"}, summary.ActionItems)
@@ -237,8 +237,8 @@ func TestSummarizePosts(t *testing.T) {
 			},
 		}}
 
-		summary, appErr := th.App.SummarizePosts(ctx, th.BasicUser.Id, posts, th.BasicChannel.DisplayName, th.BasicTeam.Name, model.NewId())
-		require.Nil(t, appErr)
+		summary, err := th.App.SummarizePosts(ctx, th.BasicUser.Id, posts, th.BasicChannel.DisplayName, th.BasicTeam.Name, model.NewId())
+		require.NoError(t, err)
 		require.NotNil(t, summary)
 		assert.Empty(t, summary.Highlights)
 		assert.Empty(t, summary.ActionItems)
@@ -265,9 +265,11 @@ func TestSummarizePosts(t *testing.T) {
 			},
 		}}
 
-		summary, appErr := th.App.SummarizePosts(ctx, th.BasicUser.Id, posts, th.BasicChannel.DisplayName, th.BasicTeam.Name, model.NewId())
+		summary, err := th.App.SummarizePosts(ctx, th.BasicUser.Id, posts, th.BasicChannel.DisplayName, th.BasicTeam.Name, model.NewId())
 		require.Nil(t, summary)
-		require.NotNil(t, appErr)
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "app.ai.summarize.agent_call_failed", appErr.Id)
 	})
 
@@ -290,9 +292,11 @@ func TestSummarizePosts(t *testing.T) {
 			},
 		}}
 
-		summary, appErr := th.App.SummarizePosts(ctx, th.BasicUser.Id, posts, th.BasicChannel.DisplayName, th.BasicTeam.Name, model.NewId())
+		summary, err := th.App.SummarizePosts(ctx, th.BasicUser.Id, posts, th.BasicChannel.DisplayName, th.BasicTeam.Name, model.NewId())
 		require.Nil(t, summary)
-		require.NotNil(t, appErr)
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "app.ai.summarize.parse_failed", appErr.Id)
 	})
 
@@ -301,8 +305,8 @@ func TestSummarizePosts(t *testing.T) {
 		th := Setup(t, WithAgentsBridge(bridge)).InitBasic(t)
 		ctx := th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id})
 
-		summary, appErr := th.App.SummarizePosts(ctx, th.BasicUser.Id, []*model.Post{}, th.BasicChannel.DisplayName, th.BasicTeam.Name, model.NewId())
-		require.Nil(t, appErr)
+		summary, err := th.App.SummarizePosts(ctx, th.BasicUser.Id, []*model.Post{}, th.BasicChannel.DisplayName, th.BasicTeam.Name, model.NewId())
+		require.NoError(t, err)
 		require.NotNil(t, summary)
 		assert.Empty(t, summary.Highlights)
 		assert.Empty(t, summary.ActionItems)
@@ -330,8 +334,8 @@ func TestSummarizePosts(t *testing.T) {
 			CreateAt: model.GetMillis(),
 		}}
 
-		summary, appErr := th.App.SummarizePosts(ctx, th.BasicUser.Id, posts, th.BasicChannel.DisplayName, teamName, model.NewId())
-		require.Nil(t, appErr)
+		summary, err := th.App.SummarizePosts(ctx, th.BasicUser.Id, posts, th.BasicChannel.DisplayName, teamName, model.NewId())
+		require.NoError(t, err)
 		expected := fmt.Sprintf("[PERMALINK:%s/%s/pl/%s]", siteURL, teamName, postID)
 		assert.Equal(t, []string{"Team shipped the release " + expected}, summary.Highlights)
 		assert.Equal(t, []string{"Follow up " + expected}, summary.ActionItems)
@@ -354,8 +358,8 @@ func TestSummarizePosts(t *testing.T) {
 			CreateAt: model.GetMillis(),
 		}}
 
-		summary, appErr := th.App.SummarizePosts(ctx, th.BasicUser.Id, posts, th.BasicChannel.DisplayName, th.BasicTeam.Name, model.NewId())
-		require.Nil(t, appErr)
+		summary, err := th.App.SummarizePosts(ctx, th.BasicUser.Id, posts, th.BasicChannel.DisplayName, th.BasicTeam.Name, model.NewId())
+		require.NoError(t, err)
 		assert.Equal(t, []string{"Click here for details"}, summary.Highlights)
 		assert.Equal(t, []string{"Review this"}, summary.ActionItems)
 		for _, item := range append(summary.Highlights, summary.ActionItems...) {
@@ -383,8 +387,8 @@ func TestSummarizePosts(t *testing.T) {
 			},
 		}}
 
-		_, appErr := th.App.SummarizePostsWithInstructions(ctx, th.BasicUser.Id, posts, th.BasicChannel.DisplayName, th.BasicTeam.Name, model.NewId(), "Focus on launch risks")
-		require.Nil(t, appErr)
+		_, err := th.App.SummarizePostsWithInstructions(ctx, th.BasicUser.Id, posts, th.BasicChannel.DisplayName, th.BasicTeam.Name, model.NewId(), "Focus on launch risks")
+		require.NoError(t, err)
 		require.Len(t, bridge.completeCalls, 1)
 		require.Len(t, bridge.completeCalls[0].request.Messages, 2)
 		assert.Contains(t, bridge.completeCalls[0].request.Messages[1].Message, "Additional user instructions:")

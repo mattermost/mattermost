@@ -250,8 +250,6 @@ Common limitations:
 Search limitations on PostgreSQL:
 
 - Email addresses do not return results.
-- Hashtags or recent mentions of usernames containing a dash do not return search results.
-- Terms containing a dash return incorrect results as dashes are ignored in the search query.
 - Limitations set by [PostgreSQL itself](https://www.postgresql.org/docs/current/textsearch-limitations.html):
   - One of them is: `The length of a tsvector (lexemes + positions) must be less than 1 megabyte`, which means that, based on the file content, even files with content less than 1 MB won't be searchable if they hit the `tsvector` limit of 1 MB.
 - If any of the above is an issue, you can [set up and enable enterprise search](/deployment-guide/scale/enterprise-search).
