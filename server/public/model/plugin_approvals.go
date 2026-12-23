@@ -41,6 +41,10 @@ type PluginV2ApprovalStatus struct {
 	ExpiresAt              int64    `json:"expires_at,omitempty"`
 	Revoked                bool     `json:"revoked"`
 	PrivilegedAcknowledged bool     `json:"privileged_acknowledged"`
+
+	// HookFailPolicies says, for each of OnSAMLLogin and ConfigurationWillBeSaved that the plugin
+	// has, whether logins or settings changes are blocked when the plugin does not answer.
+	HookFailPolicies map[string]string `json:"hook_fail_policies,omitempty"`
 }
 
 // PluginV2ApproveRequest is the request payload for POST /api/v4/plugins/{plugin_id}/approvals.

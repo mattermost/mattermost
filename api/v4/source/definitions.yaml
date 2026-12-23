@@ -3812,6 +3812,18 @@ components:
           type: array
           items:
             type: string
+        hook_fail_policies:
+          description: >
+            What happens when the plugin does not answer, for each of the hooks
+            `OnSAMLLogin` and `ConfigurationWillBeSaved` that it has.
+            `fail_closed` blocks the login or the settings change and is the
+            default. `fail_open` lets it through.
+          type: object
+          additionalProperties:
+            type: string
+            enum:
+              - fail_closed
+              - fail_open
         privileged:
           type: boolean
         privileged_warning:
