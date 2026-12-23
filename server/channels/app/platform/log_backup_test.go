@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mattermost/logr/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/config"
 )
@@ -64,7 +64,7 @@ func TestNewestLogBackup(t *testing.T) {
 		logFile := config.GetLogFileLocation(dir)
 		require.NoError(t, os.WriteFile(logFile, []byte("a\n"), 0600))
 
-		path, err := newestLogBackup(logFile)
+		path, err := newestLogBackup(logFile, time.Now())
 		require.NoError(t, err)
 		assert.Empty(t, path)
 	})
@@ -78,7 +78,7 @@ func TestNewestLogBackup(t *testing.T) {
 		// A millisecond older, so names compare the same as times
 		writeLogBackup(t, dir, rotated.Add(-time.Millisecond), false, "a\n")
 
-		path, err := newestLogBackup(logFile)
+		path, err := newestLogBackup(logFile, time.Now())
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(dir, logBackupName(rotated, true)), path)
 	})
@@ -90,7 +90,7 @@ func TestNewestLogBackup(t *testing.T) {
 		writeLogBackup(t, dir, rotated, false, "a\n")
 		writeLogBackup(t, dir, rotated.Add(-time.Hour), false, "a\n")
 
-		path, err := newestLogBackup(logFile)
+		path, err := newestLogBackup(logFile, time.Now())
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(dir, logBackupName(rotated, false)), path)
 	})
@@ -113,9 +113,25 @@ func TestNewestLogBackup(t *testing.T) {
 		}
 		require.NoError(t, os.Mkdir(filepath.Join(dir, "mattermost-"+rotated.Add(time.Hour).Format(logBackupTimeFormat)+".log"), 0700))
 
-		path, err := newestLogBackup(logFile)
+		path, err := newestLogBackup(logFile, time.Now())
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(dir, logBackupName(rotated.Add(-time.Hour), true)), path)
+	})
+
+	t.Run("backups made at or after the time given are ignored", func(t *testing.T) {
+		dir := t.TempDir()
+		logFile := config.GetLogFileLocation(dir)
+		writeLogBackup(t, dir, rotated.Add(-time.Hour), true, "a\n")
+		writeLogBackup(t, dir, rotated, true, "a\n")
+		writeLogBackup(t, dir, rotated.Add(time.Hour), false, "a\n")
+
+		path, err := newestLogBackup(logFile, rotated)
+		require.NoError(t, err)
+		assert.Equal(t, filepath.Join(dir, logBackupName(rotated.Add(-time.Hour), true)), path)
+
+		path, err = newestLogBackup(logFile, rotated.Add(-time.Hour))
+		require.NoError(t, err)
+		assert.Empty(t, path)
 	})
 }
 
@@ -198,7 +214,7 @@ func TestGzipLogReaderAt(t *testing.T) {
 		data := gzipBytes(t, content)
 		require.NoError(t, os.WriteFile(corrupt, data[:len(data)/2], 0600))
 
-		_, _, _, err := openLogBackup(corrupt, nil)
+		_, _, err := openLogBackup(corrupt, nil)
 		assert.Error(t, err)
 	})
 }
@@ -217,13 +233,10 @@ func newRotatedLogsTestService(tb testing.TB, current, backup string, compressed
 }
 
 func TestGetLogsSkipSendRotated(t *testing.T) {
-	timestamp := func(i int) string {
-		return time.Date(2026, 10, 21, 10, 0, 0, 0, time.UTC).Add(time.Duration(i) * time.Second).Format(logr.DefTimestampFormat)
-	}
 	entries := func(from, to int, msg string) string {
 		var lines []string
 		for i := from; i < to; i++ {
-			lines = append(lines, logLine(timestamp(i), "info", fmt.Sprintf("%s %d", msg, i)))
+			lines = append(lines, logLine(testLogTimestamp(i), "info", fmt.Sprintf("%s %d", msg, i)))
 		}
 		return strings.Join(lines, "\n") + "\n"
 	}
@@ -304,6 +317,17 @@ func TestGetLogsSkipSendRotated(t *testing.T) {
 		assert.Equal(t, all, lines)
 	})
 
+	t.Run("a rotation during the scan doesn't read the log file again", func(t *testing.T) {
+		// The log file the scan opened is renamed to a backup made after the scan started, while
+		// the backup before it still holds the older lines
+		ps, dir := newRotatedLogsTestService(t, current, backup, true)
+		writeLogBackup(t, dir, time.Now().Add(time.Hour), false, current)
+
+		lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 100, &model.LogFilter{})
+		require.Nil(t, appErr)
+		assert.Equal(t, all, lines)
+	})
+
 	t.Run("uncompressed copy is read while the backup is being compressed", func(t *testing.T) {
 		ps, dir := newRotatedLogsTestService(t, current, "", false)
 		rotated := time.Now().Add(-time.Hour)
@@ -326,52 +350,86 @@ func TestGetLogsSkipSendRotated(t *testing.T) {
 		assert.Equal(t, currentLines, lines)
 	})
 
-	t.Run("date from stop counts across files", func(t *testing.T) {
+	t.Run("date from", func(t *testing.T) {
 		filter := &model.LogFilter{DateFrom: "2026-10-21 10:00:01.000 +00:00"}
-		older := logLine(timestamp(0), "info", "older")
-		inRange := logLine(timestamp(1), "info", "in range")
-		newest := logLine(timestamp(2), "info", "newest")
+		older := logLine(testLogTimestamp(0), "info", "older")
+		inRange := logLine(testLogTimestamp(1), "info", "in range")
+		newest := logLine(testLogTimestamp(2), "info", "newest")
 
 		for _, tc := range []struct {
-			name             string
-			olderInBackup    int
-			expectedInBackup bool
+			name     string
+			current  []string
+			backup   []string
+			expected []string
 		}{
-			{"enough older entries across both files end the scan", logDateFromStopEntries / 2, false},
-			{"fewer older entries do not", logDateFromStopEntries/2 - 1, true},
+			{
+				name:     "backup is read while the log file's entries are all in range",
+				current:  []string{newest},
+				backup:   []string{inRange, older},
+				expected: []string{inRange, newest},
+			},
+			{
+				name:     "backup is skipped once the log file's oldest entry is older",
+				current:  []string{older, newest},
+				backup:   []string{inRange},
+				expected: []string{"\n" + newest},
+			},
+			{
+				name:     "consecutive older entries end the scan in the backup",
+				current:  []string{newest},
+				backup:   slices.Concat([]string{inRange}, slices.Repeat([]string{older}, logDateFromStopEntries)),
+				expected: []string{newest},
+			},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
-				backup := strings.Join(slices.Concat([]string{inRange}, slices.Repeat([]string{older}, tc.olderInBackup)), "\n")
-				current := strings.Join(slices.Concat(slices.Repeat([]string{older}, logDateFromStopEntries/2), []string{newest}), "\n")
-				ps, _ := newRotatedLogsTestService(t, current, backup, true)
+				ps, _ := newRotatedLogsTestService(t, strings.Join(tc.current, "\n"), strings.Join(tc.backup, "\n"), true)
 
 				lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 100, filter)
 				require.Nil(t, appErr)
-				expected := []string{"\n" + newest}
-				if tc.expectedInBackup {
-					expected = []string{inRange, "\n" + newest}
-				}
-				assert.Equal(t, expected, lines)
+				assert.Equal(t, tc.expected, lines)
 			})
 		}
+	})
+
+	t.Run("a client following the logs doesn't decompress the backup", func(t *testing.T) {
+		// A poll asks for entries since the newest it has, so everything in the log file but the
+		// new entries is older. A backup that can't be read would log a warning if it were opened.
+		current := strings.Join([]string{logLine(testLogTimestamp(0), "info", "seen"), logLine(testLogTimestamp(2), "info", "new")}, "\n")
+		ps, dir := newRotatedLogsTestService(t, current, "", true)
+		require.NoError(t, os.WriteFile(filepath.Join(dir, logBackupName(time.Now().Add(-time.Hour), true)), []byte("not gzip"), 0600))
+		buffer := &mlog.Buffer{}
+		logger, err := mlog.NewLogger()
+		require.NoError(t, err)
+		require.NoError(t, mlog.AddWriterTarget(logger, buffer, false, mlog.LvlWarn))
+		rctx := request.TestContext(t).WithLogger(logger)
+
+		// The same backup is read, and fails, when the log file's entries are all in range
+		lines, appErr := ps.GetLogsSkipSend(rctx, 0, 100, &model.LogFilter{DateFrom: "2026-10-21 09:59:59.000 +00:00"})
+		require.Nil(t, appErr)
+		assert.Len(t, lines, 2)
+		require.NoError(t, logger.Flush())
+		require.Equal(t, 1, strings.Count(buffer.String(), "Failed to read the rotated log file"))
+
+		lines, appErr = ps.GetLogsSkipSend(rctx, 0, 100, &model.LogFilter{DateFrom: "2026-10-21 10:00:01.000 +00:00"})
+		require.Nil(t, appErr)
+		assert.Equal(t, []string{"\n" + logLine(testLogTimestamp(2), "info", "new")}, lines)
+		require.NoError(t, logger.Shutdown())
+		assert.Equal(t, 1, strings.Count(buffer.String(), "Failed to read the rotated log file"))
 	})
 }
 
 func TestGetLogsSkipSendRotatedScanBudget(t *testing.T) {
-	timestamp := func(i int) string {
-		return time.Date(2026, 10, 21, 10, 0, 0, 0, time.UTC).Add(time.Duration(i) * time.Second).Format(logr.DefTimestampFormat)
-	}
 	var backupEntries []string
 	for i := range 2000 {
 		msg := "routine work " + strings.Repeat("x", (i*37)%200)
 		if i == 0 {
 			msg = "rare event"
 		}
-		backupEntries = append(backupEntries, logLine(timestamp(i), "info", msg))
+		backupEntries = append(backupEntries, logLine(testLogTimestamp(i), "info", msg))
 	}
 	backup := strings.Join(backupEntries, "\n") + "\n"
 	require.Greater(t, len(backup), 4*logReadBlockSize)
-	current := logLine(timestamp(2000), "info", "rare event") + "\n"
+	current := logLine(testLogTimestamp(2000), "info", "rare event") + "\n"
 	rare := &model.LogFilter{Search: "rare event"}
 
 	for _, compressed := range []bool{false, true} {
@@ -396,9 +454,9 @@ func TestGetLogsSkipSendRotatedScanBudget(t *testing.T) {
 				require.NotNil(t, marker)
 				if compressed {
 					// decompressing the whole backup to find its end used up the budget
-					assert.Equal(t, timestamp(2000), marker["scanned_back_to"])
+					assert.Equal(t, testLogTimestamp(2000), marker["scanned_back_to"])
 				} else {
-					assert.NotEqual(t, timestamp(2000), marker["scanned_back_to"])
+					assert.NotEqual(t, testLogTimestamp(2000), marker["scanned_back_to"])
 				}
 			})
 
@@ -412,4 +470,16 @@ func TestGetLogsSkipSendRotatedScanBudget(t *testing.T) {
 			})
 		})
 	}
+
+	t.Run("little budget left doesn't shrink reads from a compressed backup", func(t *testing.T) {
+		// A long line in the window decompressed to open the backup costs nothing more to read, so
+		// it is found well within the time budget even with a byte of the budget left
+		long := logLine(testLogTimestamp(0), "info", "rare event "+strings.Repeat("x", 2<<20))
+		ps, _ := newRotatedLogsTestService(t, current, long+"\n", true)
+
+		budget := logScanBudget{duration: 5 * time.Second, bytes: int64(len(current)-1) + int64(len(long)+1) + 1}
+		lines, appErr := ps.getLogsSkipSend(request.TestContext(t), 0, 10, rare, budget)
+		require.Nil(t, appErr)
+		assert.Equal(t, []string{long, current[:len(current)-1]}, lines)
+	})
 }

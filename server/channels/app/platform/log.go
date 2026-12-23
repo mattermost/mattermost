@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"path"
@@ -180,6 +181,9 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 			return nil, model.NewAppError("getLogs", "api.admin.file_read_error", nil, "", http.StatusForbidden).Wrap(err)
 		}
 
+		// A rotation after this renames the file opened below to a backup made later than opened,
+		// which the scan must not read again as the backup that precedes it.
+		opened := time.Now()
 		file, err := os.Open(logFile)
 		if err != nil {
 			return nil, model.NewAppError("getLogs", "api.admin.file_read_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -187,11 +191,11 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 
 		defer file.Close()
 
-		// if the file's last byte is '\n' - skip it
-		size, err := logContentSize(file)
+		stat, err := file.Stat()
 		if err != nil {
 			return nil, model.NewAppError("getLogs", "api.admin.file_read_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		size := logContentSize(file, stat.Size())
 
 		// Log files are written in chronological order, so once entries are older than DateFrom
 		// no entry before them can match. A single out-of-order entry, such as one queued behind
@@ -226,15 +230,31 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 			return budget.bytes - used, nil
 		}
 
-		// spent is what the files the scan has finished cost from its budget, and cost what the file
-		// being read has cost so far, given how many bytes the reader has read from it.
+		// spent is what the files the scan has finished cost from its budget. gz is the backup being
+		// read when it's compressed, which costs what has been decompressed rather than what has
+		// been read, and limits that itself.
 		var spent int64
-		cost := func(read int64) int64 { return read }
+		var gz *gzipLogReaderAt
+		// used returns what the scan has cost so far, given how many bytes have been read from the
+		// file being read
+		used := func(read int64) int64 {
+			if gz != nil {
+				return spent + gz.work
+			}
+			return spent + read
+		}
+		limit := func(read int64) (int64, error) {
+			allowed, limitErr := budgetLeft(used(read))
+			if limitErr == nil && gz != nil {
+				// Reads from a compressed backup's window cost nothing, so cutting blocks to what is
+				// left would shrink them without bounding the scan.
+				allowed = math.MaxInt64
+			}
+			return allowed, limitErr
+		}
 
 		reader := newReverseLineReader(file, end, logReadBlockSize)
-		reader.limit = func(read int64) (int64, error) {
-			return budgetLeft(spent + cost(read))
-		}
+		reader.limit = limit
 
 		// When the log file runs out before the page is full, the scan goes on into the newest backup
 		// made when the file was last rotated, so that the page isn't nearly empty after a rotation.
@@ -252,13 +272,17 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 		for len(lines) < perPage {
 			line, err := reader.Next()
 			if err == io.EOF {
-				if !readBackup {
+				// The backup was written before anything in the log file. Once the log file's oldest
+				// entry is older than DateFrom, the backup can't match, so it isn't decompressed on
+				// every poll of a client following the logs. An entry logged across the rotation
+				// out of order by more than the gap to DateFrom is missed, which is accepted.
+				if !readBackup || (hasDateFrom && olderEntries > 0) {
 					break
 				}
 				readBackup = false
 
-				spent += cost(reader.size - reader.offset)
-				backup, backupErr := ps.openNewestLogBackup(rctx, logFile, func(work int64) error {
+				spent = used(reader.size - reader.offset)
+				backup, backupSize, backupErr := ps.openNewestLogBackup(rctx, logFile, opened, func(work int64) error {
 					_, limitErr := budgetLeft(spent + work)
 					return limitErr
 				})
@@ -272,13 +296,11 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 				} else if backup == nil {
 					break
 				}
-				defer backup.file.Close()
+				defer backup.Close()
 
-				cost = backup.cost
-				reader = newReverseLineReader(backup.r, backup.size, logReadBlockSize)
-				reader.limit = func(read int64) (int64, error) {
-					return budgetLeft(spent + cost(read))
-				}
+				gz, _ = backup.(*gzipLogReaderAt)
+				reader = newReverseLineReader(backup, backupSize, logReadBlockSize)
+				reader.limit = limit
 				continue
 			} else if errors.Is(err, errLogScanLimited) {
 				scanLimited = true
@@ -336,7 +358,7 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 
 		if scanLimited {
 			rctx.Logger().Debug("Log scan stopped at its limit",
-				mlog.Int("bytes_read", spent+cost(reader.size-reader.offset)),
+				mlog.Int("bytes_read", used(reader.size-reader.offset)),
 				mlog.Int("lines", len(lines)))
 			lines = append(lines, scanLimitedLogLine(logLineTimestamp(oldest)))
 		}
@@ -347,27 +369,15 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 	return lines, nil
 }
 
-// logBackupReader is a rotated log file opened for a scan.
-type logBackupReader struct {
-	r    io.ReaderAt
-	size int64
-	file *os.File
-	// cost returns what reading the backup has cost from the scan's budget, given how many bytes
-	// of its contents have been read. Decompressing a compressed backup costs each decompressed
-	// byte, as many times as it is decompressed.
-	cost func(read int64) int64
-}
-
-// openNewestLogBackup opens the newest backup of logFile made when it was rotated, or returns nil
-// when there is none. limit is called while a compressed backup is decompressed, as for
-// gzipLogReaderAt.
-func (ps *PlatformService) openNewestLogBackup(rctx request.CTX, logFile string, limit func(work int64) error) (*logBackupReader, error) {
+// openNewestLogBackup opens the newest backup of logFile made when it was rotated before the time
+// given, as openLogBackup does, or returns nil when there is none.
+func (ps *PlatformService) openNewestLogBackup(rctx request.CTX, logFile string, before time.Time, limit func(work int64) error) (logReader, int64, error) {
 	// A backup found uncompressed can be compressed and removed before it's opened, and is then
 	// looked for again.
 	for range 2 {
-		path, err := newestLogBackup(logFile)
+		path, err := newestLogBackup(logFile, before)
 		if err != nil || path == "" {
-			return nil, err
+			return nil, 0, err
 		}
 
 		if err = ps.validateLogFilePath(path); err != nil {
@@ -375,23 +385,17 @@ func (ps *PlatformService) openNewestLogBackup(rctx request.CTX, logFile string,
 				mlog.String("path", path),
 				mlog.String("config_section", "LogSettings.FileLocation"),
 				mlog.Err(err))
-			return nil, err
+			return nil, 0, err
 		}
 
-		backup := &logBackupReader{cost: func(read int64) int64 { return read }}
-		backup.r, backup.size, backup.file, err = openLogBackup(path, limit)
+		backup, size, err := openLogBackup(path, limit)
 		if errors.Is(err, os.ErrNotExist) {
 			continue
-		} else if err != nil {
-			return nil, err
 		}
-		if gz, ok := backup.r.(*gzipLogReaderAt); ok {
-			backup.cost = func(int64) int64 { return gz.work }
-		}
-		return backup, nil
+		return backup, size, err
 	}
 
-	return nil, nil
+	return nil, 0, nil
 }
 
 // scanLimitedLogLine returns an mlog-style JSON log line reporting that a node's log scan stopped

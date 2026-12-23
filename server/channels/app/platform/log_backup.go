@@ -26,9 +26,11 @@ const (
 )
 
 // newestLogBackup returns the path of the newest backup the file log target made when rotating
-// logFile, or "" when there is none. When the backup is still uncompressed next to its
-// compressed copy, as it is while being compressed, the uncompressed one is returned.
-func newestLogBackup(logFile string) (string, error) {
+// logFile before the time given, or "" when there is none. A backup made since then holds the
+// file that was logFile at that time, which the caller has already read. When the backup is still
+// uncompressed next to its compressed copy, as it is while being compressed, the uncompressed one
+// is returned.
+func newestLogBackup(logFile string, before time.Time) (string, error) {
 	dir := filepath.Dir(logFile)
 	filename := filepath.Base(logFile)
 	ext := filepath.Ext(filename)
@@ -57,7 +59,7 @@ func newestLogBackup(logFile string) (string, error) {
 			continue
 		}
 		t, err := time.ParseInLocation(logBackupTimeFormat, timestamp, time.Local)
-		if err != nil {
+		if err != nil || !t.Before(before) {
 			continue
 		}
 
@@ -74,53 +76,52 @@ func newestLogBackup(logFile string) (string, error) {
 	return filepath.Join(dir, newest), nil
 }
 
-// openLogBackup opens the backup at path and returns a reader of its contents, how many bytes they
-// hold, not counting a trailing '\n', and the open file, which the caller must close. A
-// compressed backup is decompressed as it is read, and limit is called with the number of bytes
-// decompressed so far while doing so. Reading an uncompressed backup doesn't call limit.
-func openLogBackup(path string, limit func(work int64) error) (io.ReaderAt, int64, *os.File, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, 0, nil, err
-	}
-
-	if !strings.HasSuffix(path, logBackupCompressSuffix) {
-		size, err := logContentSize(file)
-		if err != nil {
-			file.Close()
-			return nil, 0, nil, err
-		}
-		return file, size, file, nil
-	}
-
-	gz := &gzipLogReaderAt{file: file, window: gzipLogWindowSize, limit: limit}
-	if err := gz.fill(-1, 0); err != nil {
-		file.Close()
-		return nil, 0, nil, err
-	}
-	size := gz.size
-	// a trailing '\n' ends the last line rather than starting an empty one
-	if n := len(gz.data); n > 0 && gz.data[n-1] == '\n' {
-		size--
-	}
-	return gz, size, file, nil
+// logReader is an open log file's contents.
+type logReader interface {
+	io.ReaderAt
+	io.Closer
 }
 
-// logContentSize returns the size of a log file, less its trailing '\n' when it has one.
-func logContentSize(file *os.File) (int64, error) {
-	stat, err := file.Stat()
+// openLogBackup opens the backup at path and returns a reader of its contents, which the caller
+// must close, and how many bytes they hold, not counting a trailing '\n'. A compressed backup is
+// decompressed as it is read, and limit is called with the number of bytes decompressed so far
+// while doing so. Reading an uncompressed backup doesn't call limit.
+func openLogBackup(path string, limit func(work int64) error) (logReader, int64, error) {
+	file, err := os.Open(path)
 	if err != nil {
-		return 0, err
+		return nil, 0, err
 	}
 
-	size := stat.Size()
+	var r logReader = file
+	var size int64
+	if strings.HasSuffix(path, logBackupCompressSuffix) {
+		gz := &gzipLogReaderAt{file: file, window: gzipLogWindowSize, limit: limit}
+		err = gz.fill(-1, 0)
+		r, size = gz, gz.size
+	} else {
+		var stat os.FileInfo
+		stat, err = file.Stat()
+		if stat != nil {
+			size = stat.Size()
+		}
+	}
+	if err != nil {
+		file.Close()
+		return nil, 0, err
+	}
+
+	return r, logContentSize(r, size), nil
+}
+
+// logContentSize returns the size of a log file's contents, less its trailing '\n' when it has one.
+func logContentSize(r io.ReaderAt, size int64) int64 {
 	if size > 0 {
 		var b [1]byte
-		if _, err = file.ReadAt(b[:], size-1); err == nil && b[0] == '\n' {
+		if _, err := r.ReadAt(b[:], size-1); err == nil && b[0] == '\n' {
 			size--
 		}
 	}
-	return size, nil
+	return size
 }
 
 // gzipLogReaderAt reads a gzipped log file at any offset of its decompressed contents. It keeps
@@ -141,6 +142,10 @@ type gzipLogReaderAt struct {
 	buf   []byte
 	// work is how many bytes have been decompressed, over every pass.
 	work int64
+}
+
+func (g *gzipLogReaderAt) Close() error {
+	return g.file.Close()
 }
 
 func (g *gzipLogReaderAt) ReadAt(p []byte, off int64) (int, error) {
