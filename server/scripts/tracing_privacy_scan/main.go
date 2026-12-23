@@ -68,7 +68,7 @@ func run(url, tracesFile, reportFile, pluginSource string, includeIDs bool) erro
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	res, scanErr := scan(traces, s.secrets, s.canary)
+	res, scanErr := scan(traces, s.secrets, s.canary, tracing.Sites())
 
 	report := res.report(tracing.Sites(), includeIDs, scanErr)
 	fmt.Println(report)
@@ -223,17 +223,20 @@ func (s *seeder) connectWebSocket() error {
 // seedRequests puts private data into every part of a request.
 func (s *seeder) seedRequests() error {
 	bearer := "Bearer " + s.client.AuthToken
-	for _, r := range []struct{ method, path, auth string }{
-		{http.MethodGet, "/api/v4/users/me?", bearer},
-		{http.MethodGet, "/api/v4/users/username/" + s.secret("a name in a path") + "?", bearer},
-		{http.MethodGet, "/api/v4/users/me?access_token=" + s.secret("a token in a query string") + "&", ""},
-		{http.MethodGet, "/api/v4/users/me?", "Bearer " + s.secret("an invalid token")},
-		{s.secret("a method"), "/api/v4/users/me?", bearer},
-		{http.MethodGet, "/" + s.secret("a page's path") + "?", bearer},
-		{http.MethodGet, "/plugins/" + s.secret("an unknown plugin's ID") + "/path?", bearer},
-		{http.MethodPost, "/plugins/" + pluginID + "/" + s.secret("a plugin's path") + "?", bearer},
-		{http.MethodGet, "/plugins/" + pluginID + "/internal?plugin_id=" + pluginID + "&", bearer},
-		{http.MethodGet, "/plugins/" + pluginID + "/internal?plugin_id=" + s.secret("an unknown plugin's ID in a call") + "&", bearer},
+	for i, r := range []struct {
+		method, path, auth string
+		status             int
+	}{
+		{http.MethodGet, "/api/v4/users/me?", bearer, http.StatusOK},
+		{http.MethodGet, "/api/v4/users/username/" + s.secret("a name in a path") + "?", bearer, http.StatusNotFound},
+		{http.MethodGet, "/api/v4/users/me?access_token=" + s.secret("a token in a query string") + "&", "", http.StatusUnauthorized},
+		{http.MethodGet, "/api/v4/users/me?", "Bearer " + s.secret("an invalid token"), http.StatusUnauthorized},
+		{s.secret("a method"), "/api/v4/users/me?", bearer, http.StatusNotFound},
+		{http.MethodGet, "/" + s.secret("a page's path") + "?", bearer, http.StatusOK},
+		{http.MethodGet, "/plugins/" + s.secret("an unknown plugin's ID") + "/path?", bearer, http.StatusNotFound},
+		{http.MethodPost, "/plugins/" + pluginID + "/" + s.secret("a plugin's path") + "?", bearer, http.StatusOK},
+		{http.MethodGet, "/plugins/" + pluginID + "/internal?plugin_id=" + pluginID + "&", bearer, http.StatusOK},
+		{http.MethodGet, "/plugins/" + pluginID + "/internal?plugin_id=" + s.secret("an unknown plugin's ID in a call") + "&", bearer, http.StatusNotFound},
 	} {
 		body := bytes.NewReader([]byte(s.secret("a body")))
 		req, err := http.NewRequestWithContext(s.ctx, r.method, s.url+r.path+"q="+s.secret("a query string"), body)
@@ -256,6 +259,10 @@ func (s *seeder) seedRequests() error {
 			return err
 		}
 		_ = resp.Body.Close()
+		if resp.StatusCode != r.status {
+			// Leaves out the path, which holds test data.
+			return fmt.Errorf("request %d had status %d instead of %d", i+1, resp.StatusCode, r.status)
+		}
 		if resp.Header.Get(tracing.HeaderTraceID) != "" {
 			s.canary = resp.Header.Get(model.HeaderRequestId)
 		}
@@ -272,7 +279,7 @@ func (s *seeder) installPlugin(source string) error {
 
 	executable := filepath.Join(dir, "plugin")
 	build := exec.CommandContext(s.ctx, "go", "build", "-o", executable, source)
-	build.Env = append(os.Environ(), "CGO_ENABLED=0")
+	build.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux")
 	if output, buildErr := build.CombinedOutput(); buildErr != nil {
 		return fmt.Errorf("%w: %s", buildErr, output)
 	}

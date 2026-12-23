@@ -48,6 +48,7 @@ type hookCall struct {
 
 // startHookCall returns the context to call the hook with.
 func (hooks *hooksTimerLayer) startHookCall(c *Context, name string) (*Context, *hookCall) {
+	name = strings.TrimSuffix(name, withRPCErrSuffix)
 	if hooks.tracer == nil || c == nil || c.hookParent == nil || !hooks.implements(name) {
 		return c, nil
 	}
@@ -68,7 +69,7 @@ func (hooks *hooksTimerLayer) implements(name string) bool {
 	if !ok {
 		return true
 	}
-	id, ok := hookNameToId[strings.TrimSuffix(name, withRPCErrSuffix)]
+	id, ok := hookNameToId[name]
 	return ok && client.implemented[id]
 }
 

@@ -4,6 +4,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"testing"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/app/entities"
+	"github.com/mattermost/mattermost/server/v8/platform/services/tracing"
 )
 
 const entityLookupPlugin = `
@@ -108,9 +110,10 @@ const entityLookupPlugin = `
 
 func TestEntityLookupHook(t *testing.T) {
 	mainHelper.Parallel(t)
+	tracingOption, recorder := newTracingRecorder(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
 		cfg.FeatureFlags.Entities = true
-	}).InitBasic(t)
+	}, tracingOption).InitBasic(t)
 
 	tearDown, pluginIDs, activationErrors := SetAppEnvironmentWithPlugins(t, []string{entityLookupPlugin}, th.App, th.NewPluginAPI)
 	t.Cleanup(tearDown)
@@ -148,6 +151,22 @@ func TestEntityLookupHook(t *testing.T) {
 		require.Equal(t, th.BasicUser.Id, req.UserID)
 		require.Equal(t, post.Id, req.PostID)
 		require.Equal(t, post.CreateAt, req.CreateAt)
+	})
+
+	t.Run("the lookup is traced", func(t *testing.T) {
+		post := th.CreateMessagePost(t, th.BasicChannel, "see MARK-101 today")
+		ctx, parent := th.Server.Platform().Tracing().StartSpan(context.Background(), tracing.SiteAPI, "request")
+		defer parent.End()
+		_, err := th.App.GetEntityCardFromPost(reader.WithContext(ctx), post.Id, typeID, "MARK-101")
+		require.NoError(t, err)
+
+		var names []string
+		for _, span := range recorder.Spans() {
+			if span.ParentID == parent.SpanID() {
+				names = append(names, span.Name)
+			}
+		}
+		require.Contains(t, names, "EntityLookup")
 	})
 
 	t.Run("a lookup error does not return the provider card", func(t *testing.T) {

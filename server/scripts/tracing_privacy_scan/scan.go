@@ -44,7 +44,8 @@ type otlpExport struct {
 
 // scan reads the file that the collector's file exporter wrote, which has one export per line.
 // canary is a value that the traces must have, which proves that the scan can find things.
-func scan(traces []byte, secrets []secret, canary string) (result, error) {
+// sites are the kinds of span that the traces must have.
+func scan(traces []byte, secrets []secret, canary string, sites []string) (result, error) {
 	res := result{Sites: map[string]int{}}
 	leaks := map[string]bool{}
 	found := map[string]bool{}
@@ -85,15 +86,26 @@ func scan(traces []byte, secrets []secret, canary string) (result, error) {
 		}
 	}
 
+	var unused []string
+	for _, site := range sites {
+		if res.Sites[site] == 0 {
+			unused = append(unused, site)
+		}
+	}
+
 	switch {
 	case res.Spans == 0:
 		return res, errors.New("the trace file has no spans")
+	case canary == "":
+		return res, errors.New("no response had a trace ID")
 	case !contains(traces, secret{value: canary}):
 		return res, errors.New("the trace file doesn't have the ID of a request that the scan sent")
 	case len(res.Leaks) > 0:
 		return res, fmt.Errorf("private data in traces: %d leaks", len(res.Leaks))
 	case len(res.Missing) > 0:
 		return res, fmt.Errorf("expected values not in traces: %d", len(res.Missing))
+	case len(unused) > 0:
+		return res, fmt.Errorf("no spans of these kinds: %s", strings.Join(unused, ", "))
 	}
 	return res, nil
 }

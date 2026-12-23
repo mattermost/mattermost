@@ -251,10 +251,12 @@ func (a *App) lookupEntityProvider(rctx request.CTX, remote *entities.Remote, ty
 		card *model.EntityCard
 		err  error
 	}
+	pluginCtx := &plugin.Context{}
+	plugin.SetHookParentContext(pluginCtx, rctx.Context())
 	done := make(chan lookupResult, 1)
 	go func() {
 		defer func() { <-slots }()
-		card, lookupErr := hooks.EntityLookup(&plugin.Context{}, &model.EntityLookupRequest{
+		card, lookupErr := hooks.EntityLookup(pluginCtx, &model.EntityLookupRequest{
 			Provider: remote.Provider.Name,
 			Type:     entities.LocalRef(remote.Provider.Owner, typeID),
 			Value:    value,

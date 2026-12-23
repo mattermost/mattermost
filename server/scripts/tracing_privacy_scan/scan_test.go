@@ -35,7 +35,7 @@ func TestScan(t *testing.T) {
 		"broken file":          {traces: "{", err: "failed to read the traces: unexpected end of JSON input"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			res, err := scan([]byte(tc.traces), secrets, "canary")
+			res, err := scan([]byte(tc.traces), secrets, "canary", []string{"http.api"})
 			assert.Equal(t, tc.leaks, res.Leaks)
 			if tc.err == "" {
 				require.NoError(t, err)
@@ -45,6 +45,14 @@ func TestScan(t *testing.T) {
 			require.EqualError(t, err, tc.err)
 		})
 	}
+}
+
+func TestScanCoverage(t *testing.T) {
+	_, err := scan([]byte(cleanExport), nil, "", nil)
+	require.EqualError(t, err, "no response had a trace ID")
+
+	_, err = scan([]byte(cleanExport), nil, "canary", []string{"http.api", "plugin.hook", "job"})
+	require.EqualError(t, err, "no spans of these kinds: plugin.hook, job")
 }
 
 func TestScanIDs(t *testing.T) {
@@ -65,7 +73,7 @@ func TestScanIDs(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			s := &seeder{includeIDs: tc.includeIDs}
 			s.rememberID("the user", "the-user", "user_id")
-			res, err := scan([]byte(tc.traces), s.secrets, "canary")
+			res, err := scan([]byte(tc.traces), s.secrets, "canary", nil)
 			assert.Equal(t, tc.leaks, res.Leaks)
 			assert.Equal(t, tc.missing, res.Missing)
 			if tc.err == "" {
