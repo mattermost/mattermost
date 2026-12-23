@@ -180,7 +180,7 @@ plugins:
 		"DATABASE_URL=postgres://secret",
 		"PGPASSWORD=secret",
 	}
-	scrubbed := runner.SanitizeChildEnv(rawEnv, false)
+	scrubbed := runner.SanitizeChildEnv(rawEnv)
 	for _, kv := range scrubbed {
 		require.NotContains(t, kv, "secret")
 		require.NotContains(t, kv, "MM_SQLSETTINGS_")
@@ -434,7 +434,7 @@ func TestPhaseB_LiveCertRenewalAndDualRootCARolloverUnderLoad(t *testing.T) {
 func TestPhaseB_ProcessKillIsolationDeadlineAndGatewayEndToEnd(t *testing.T) {
 	// 1. Process kill isolation: spawn a real child process with scrubbed env, SIGKILL it, Core unaffected.
 	cmd := exec.Command("sleep", "60")
-	cmd.Env = runner.SanitizeChildEnv([]string{"PATH=/usr/bin:/bin", "MM_SQLSETTINGS_DATASOURCE=secret"}, false)
+	cmd.Env = runner.SanitizeChildEnv([]string{"PATH=/usr/bin:/bin", "MM_SQLSETTINGS_DATASOURCE=secret"})
 	require.NoError(t, cmd.Start())
 	require.NoError(t, cmd.Process.Kill())
 	_ = cmd.Wait()

@@ -13,8 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	_ "github.com/lib/pq"
-
+	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 	sdkcontract "github.com/mattermost/mattermost/server/public/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
@@ -57,9 +56,14 @@ func main() {
 		gatewaySAN = u.Hostname()
 	}
 
-	legacySharedOptIn := strings.EqualFold(strings.TrimSpace(os.Getenv("MM_PLUGIN_LEGACY_SHARED_DB_OPT_IN")), "true")
-	dsnFile := strings.TrimSpace(os.Getenv("MM_PLUGIN_DB_DSN_FILE"))
-	databaseAccess := strings.TrimSpace(os.Getenv(sdkcontract.EnvDBAccess))
+	db, err := sdk.OpenDatabase(context.Background(), strings.TrimSpace(os.Getenv(sdkcontract.EnvDBAccess)), strings.TrimSpace(os.Getenv(sdkcontract.EnvDBDSNFile)))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "open the database: %v\n", err)
+		os.Exit(1)
+	}
+	if db != nil {
+		defer func() { _ = db.Close() }()
+	}
 
 	reloader, err := mtls.NewCertReloader(tlsDir)
 	if err != nil {
@@ -78,12 +82,10 @@ func main() {
 	gwClient := gateway.NewClient(gatewayURL, gatewaySAN, reloader)
 	defer func() { _ = gwClient.Close() }()
 	target, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{
-		BundleDir:         bundleDir,
-		GatewayClient:     gwClient,
-		LegacySharedOptIn: legacySharedOptIn,
-		DSNFile:           dsnFile,
-		DatabaseAccess:    databaseAccess,
-		Logger:            logger,
+		BundleDir:     bundleDir,
+		GatewayClient: gwClient,
+		DB:            db,
+		Logger:        logger,
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "init v1 supervisor: %v\n", err)

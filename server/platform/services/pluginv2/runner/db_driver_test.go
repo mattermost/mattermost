@@ -8,25 +8,18 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"sync"
 	"testing"
-	"time"
 
-	_ "github.com/lib/pq"
 	"github.com/stretchr/testify/require"
 
-	"github.com/mattermost/mattermost/server/public/model"
-	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/runner"
 )
 
@@ -34,12 +27,6 @@ var (
 	stubSQLOnce   sync.Once
 	stubSQLDriver = "mm_runner_stub_sql"
 )
-
-func registerStubSQLDriver() {
-	stubSQLOnce.Do(func() {
-		sql.Register(stubSQLDriver, &stubDriver{})
-	})
-}
 
 type stubDriver struct{}
 
@@ -103,15 +90,16 @@ func (r *stubRows) Next(dest []driver.Value) error {
 	return nil
 }
 
-func TestStableDBDriver_LifecycleAndHotReload(t *testing.T) {
-	registerStubSQLDriver()
-
-	dsnFile := filepath.Join(t.TempDir(), "primary.dsn")
-	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, "dsn-slot-a"))
-
-	drv, err := runner.NewStableDBDriverFromFile(stubSQLDriver, dsnFile)
+func openStubDB(t *testing.T, dsn string) *sql.DB {
+	stubSQLOnce.Do(func() { sql.Register(stubSQLDriver, &stubDriver{}) })
+	db, err := sql.Open(stubSQLDriver, dsn)
 	require.NoError(t, err)
-	defer func() { _ = drv.Close() }()
+	t.Cleanup(func() { _ = db.Close() })
+	return db
+}
+
+func TestSQLDriverLifecycle(t *testing.T) {
+	drv := runner.NewSQLDriver(openStubDB(t, "dsn-slot-a"))
 
 	connID, err := drv.ConnWithPluginID(true, "com.mattermost.weave")
 	require.NoError(t, err)
@@ -150,18 +138,13 @@ func TestStableDBDriver_LifecycleAndHotReload(t *testing.T) {
 	require.NoError(t, drv.ConnClose(connID))
 	require.ErrorIs(t, drv.ConnPing(connID), driver.ErrBadConn)
 
-	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, "dsn-slot-b"))
-	require.Eventually(t, func() bool {
-		return drv.StableDB().ReloadCount() >= 2
-	}, 5*time.Second, 25*time.Millisecond)
-
 	connID2, err := drv.ConnWithPluginID(false, "com.mattermost.weave")
 	require.NoError(t, err)
 	rowsID2, err := drv.ConnQuery(connID2, "SELECT 3", nil)
 	require.NoError(t, err)
 	dest2 := make([]driver.Value, 2)
 	require.NoError(t, drv.RowsNext(rowsID2, dest2))
-	require.Equal(t, "dsn-slot-b", dest2[0])
+	require.Equal(t, "dsn-slot-a", dest2[0])
 	require.NoError(t, drv.RowsClose(rowsID2))
 
 	drv.ShutdownConns("com.mattermost.weave")
@@ -269,7 +252,6 @@ func findServerModuleDir(t *testing.T) string {
 }
 
 func TestV1Supervisor_DBDriverAndNilGuardEndToEnd(t *testing.T) {
-	registerStubSQLDriver()
 	pluginID, bundleDir := buildSyntheticDBPlugin(t)
 
 	t.Run("NilDriverReturnsErrorNoCrash", func(t *testing.T) {
@@ -292,19 +274,15 @@ func TestV1Supervisor_DBDriverAndNilGuardEndToEnd(t *testing.T) {
 		require.Empty(t, body["dsn_result"])
 	})
 
-	t.Run("DSNFileServesQueriesAndScrubsChildEnv", func(t *testing.T) {
-		dsnFile := filepath.Join(t.TempDir(), "primary.dsn")
-		require.NoError(t, sdk.WriteDSNFile0600(dsnFile, "postgres://weave_owner:secret@db:5432/mm"))
-		t.Setenv("MM_PLUGIN_DB_DSN_FILE", dsnFile)
+	t.Run("AllTablesServesQueriesAndScrubsChildEnv", func(t *testing.T) {
+		t.Setenv("MM_PLUGIN_DB_DSN_FILE", "/var/run/secrets/mattermost/db/primary.dsn")
 		t.Setenv("DATABASE_URL", "postgres://core:secret@db:5432/mm")
 
 		h := newV1TestHarness(t, pluginID, newFakeCoreAPI("https://mm.example.test", map[string]any{}))
 		sup, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{
-			BundleDir:      bundleDir,
-			GatewayClient:  h.gwClient,
-			DSNFile:        dsnFile,
-			DatabaseAccess: "all_tables",
-			SQLDriverName:  stubSQLDriver,
+			BundleDir:     bundleDir,
+			GatewayClient: h.gwClient,
+			DB:            openStubDB(t, "postgres://mmuser:secret@db:5432/mm"),
 		})
 		require.NoError(t, err)
 		require.NoError(t, sup.OnActivate(context.Background()))
@@ -317,7 +295,7 @@ func TestV1Supervisor_DBDriverAndNilGuardEndToEnd(t *testing.T) {
 		var body map[string]any
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 		require.Empty(t, body["db_err"])
-		require.Equal(t, "postgres://weave_owner:secret@db:5432/mm", body["dsn_result"])
+		require.Equal(t, "postgres://mmuser:secret@db:5432/mm", body["dsn_result"])
 		require.Empty(t, body["leaked"])
 	})
 }
@@ -326,168 +304,4 @@ func TestFindServerModuleDir(t *testing.T) {
 	dir := findServerModuleDir(t)
 	_, err := os.Stat(filepath.Join(dir, "go.mod"))
 	require.NoError(t, err)
-}
-
-func writeDummyV1Bundle(t *testing.T, pluginID string) string {
-	t.Helper()
-	bundleDir := t.TempDir()
-	execRel := filepath.Join("server", "dist", "plugin-"+runtime.GOOS+"-"+runtime.GOARCH)
-	execPath := filepath.Join(bundleDir, execRel)
-	require.NoError(t, os.MkdirAll(filepath.Dir(execPath), 0755))
-	require.NoError(t, os.WriteFile(execPath, []byte("#!/bin/sh\n"), 0755))
-	manifestJSON := `{"id":"` + pluginID + `","name":"Dummy","version":"0.1.0","server":{"executables":{"` + runtime.GOOS + `-` + runtime.GOARCH + `":"` + filepath.ToSlash(execRel) + `"}}}`
-	require.NoError(t, os.WriteFile(filepath.Join(bundleDir, "plugin.json"), []byte(manifestJSON), 0644))
-	return bundleDir
-}
-
-func TestV1SupervisorDatabaseAccess(t *testing.T) {
-	registerStubSQLDriver()
-	dsnFile := filepath.Join(t.TempDir(), "primary.dsn")
-	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, "postgres://owner:secret@db:5432/mm"))
-	const pluginID = "com.example.v1"
-	bundleDir := writeDummyV1Bundle(t, pluginID)
-	h := newV1TestHarness(t, pluginID, newFakeCoreAPI("https://mm.example.test", map[string]any{}))
-
-	for name, tc := range map[string]struct {
-		access, dsnFile, wantErr string
-	}{
-		"no database":              {},
-		"all_tables":               {access: "all_tables", dsnFile: dsnFile},
-		"DSN file without access":  {dsnFile: dsnFile, wantErr: "MM_PLUGIN_DB_ACCESS is not"},
-		"all_tables without DSN":   {access: "all_tables", wantErr: "no DSN file is set"},
-		"own_tables":               {access: "own_tables", dsnFile: dsnFile, wantErr: "a v1 plugin cannot use own_tables"},
-		"own_tables without DSN":   {access: "own_tables", wantErr: "a v1 plugin cannot use own_tables"},
-		"removed value none":       {access: "none", wantErr: `unknown MM_PLUGIN_DB_ACCESS value "none"`},
-		"removed value dedicated":  {access: "dedicated", dsnFile: dsnFile, wantErr: "unknown MM_PLUGIN_DB_ACCESS value"},
-		"removed value privileged": {access: "privileged", dsnFile: dsnFile, wantErr: "unknown MM_PLUGIN_DB_ACCESS value"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			sup, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{
-				BundleDir:      bundleDir,
-				GatewayClient:  h.gwClient,
-				DSNFile:        tc.dsnFile,
-				DatabaseAccess: tc.access,
-				SQLDriverName:  stubSQLDriver,
-			})
-			if tc.wantErr != "" {
-				require.ErrorContains(t, err, tc.wantErr)
-				return
-			}
-			require.NoError(t, err)
-			require.NoError(t, sup.Stop())
-		})
-	}
-}
-
-func TestStableDBDriver_PinnedConnSurvivesRotation(t *testing.T) {
-	registerStubSQLDriver()
-
-	dsnFile := filepath.Join(t.TempDir(), "primary.dsn")
-	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, "dsn-slot-a"))
-
-	drv, err := runner.NewStableDBDriverFromFile(stubSQLDriver, dsnFile)
-	require.NoError(t, err)
-	defer func() { _ = drv.Close() }()
-
-	// Pin an open connID before rotation.
-	pinnedID, err := drv.ConnWithPluginID(true, "com.mattermost.weave")
-	require.NoError(t, err)
-	txID, err := drv.Tx(pinnedID, driver.TxOptions{})
-	require.NoError(t, err)
-
-	// Rotate DSN while pinnedID and its transaction are open.
-	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, "dsn-slot-b"))
-	require.Eventually(t, func() bool {
-		return drv.StableDB().ReloadCount() >= 2
-	}, 5*time.Second, 25*time.Millisecond)
-
-	// Pinned connID still completes its in-flight query and commits on slot-a.
-	rowsID, err := drv.ConnQuery(pinnedID, "SELECT 1", nil)
-	require.NoError(t, err)
-	dest := make([]driver.Value, 2)
-	require.NoError(t, drv.RowsNext(rowsID, dest))
-	require.Equal(t, "dsn-slot-a", dest[0])
-	require.NoError(t, drv.RowsClose(rowsID))
-	require.NoError(t, drv.TxCommit(txID))
-
-	// New connID opened after rotation uses slot-b.
-	freshID, err := drv.ConnWithPluginID(true, "com.mattermost.weave")
-	require.NoError(t, err)
-	rowsID2, err := drv.ConnQuery(freshID, "SELECT 2", nil)
-	require.NoError(t, err)
-	dest2 := make([]driver.Value, 2)
-	require.NoError(t, drv.RowsNext(rowsID2, dest2))
-	require.Equal(t, "dsn-slot-b", dest2[0])
-	require.NoError(t, drv.RowsClose(rowsID2))
-
-	require.NoError(t, drv.ConnClose(pinnedID))
-	require.NoError(t, drv.ConnClose(freshID))
-}
-
-func withAppName(t *testing.T, rawDSN, appName string) string {
-	t.Helper()
-	u, err := url.Parse(rawDSN)
-	require.NoError(t, err)
-	q := u.Query()
-	q.Set("application_name", appName)
-	u.RawQuery = q.Encode()
-	return u.String()
-}
-
-func TestStableDBDriver_LivePG16RotationWithPinnedConnIDs(t *testing.T) {
-	baseDSN := strings.TrimSpace(os.Getenv("MM_PLUGIN_V2_PG16_DSN"))
-	if baseDSN == "" {
-		baseDSN = strings.TrimSpace(os.Getenv("PG_TEST_DSN"))
-	}
-	if baseDSN == "" {
-		t.Skip("set MM_PLUGIN_V2_PG16_DSN (or PG_TEST_DSN) to run live PG 16 StableDBDriver rotation test")
-	}
-
-	dsnA := withAppName(t, baseDSN, "mm_runner_slot_a")
-	dsnB := strings.TrimSpace(os.Getenv("MM_PLUGIN_V2_PG16_DSN_B"))
-	if dsnB == "" {
-		dsnB = withAppName(t, baseDSN, "mm_runner_slot_b")
-	}
-
-	dsnFile := filepath.Join(t.TempDir(), "primary.dsn")
-	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, dsnA))
-
-	drv, err := runner.NewStableDBDriverFromFile(model.DatabaseDriverPostgres, dsnFile)
-	require.NoError(t, err)
-	defer func() { _ = drv.Close() }()
-
-	// Pin an open connID and start a transaction before rotation.
-	pinnedID, err := drv.ConnWithPluginID(true, "com.mattermost.weave")
-	require.NoError(t, err)
-	txID, err := drv.Tx(pinnedID, driver.TxOptions{})
-	require.NoError(t, err)
-
-	// Rotate DSN file to slot B while pinnedID is held open.
-	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, dsnB))
-	require.Eventually(t, func() bool {
-		return drv.StableDB().ReloadCount() >= 2
-	}, 5*time.Second, 25*time.Millisecond)
-
-	// Pinned connID still finishes queries and commits cleanly on its original backend.
-	rowsID, err := drv.ConnQuery(pinnedID, "SELECT current_setting('application_name')", nil)
-	require.NoError(t, err)
-	dest := make([]driver.Value, 1)
-	require.NoError(t, drv.RowsNext(rowsID, dest))
-	require.Equal(t, "mm_runner_slot_a", fmt.Sprintf("%s", dest[0]))
-	require.NoError(t, drv.RowsClose(rowsID))
-	require.NoError(t, drv.TxCommit(txID))
-
-	// Newly acquired connID connects with rotated slot B credentials/DSN.
-	freshID, err := drv.ConnWithPluginID(true, "com.mattermost.weave")
-	require.NoError(t, err)
-	rowsID2, err := drv.ConnQuery(freshID, "SELECT current_setting('application_name')", nil)
-	require.NoError(t, err)
-	dest2 := make([]driver.Value, 1)
-	require.NoError(t, drv.RowsNext(rowsID2, dest2))
-	require.Equal(t, "mm_runner_slot_b", fmt.Sprintf("%s", dest2[0]))
-	require.NoError(t, drv.RowsClose(rowsID2))
-
-	require.NoError(t, drv.ConnClose(pinnedID))
-	require.NoError(t, drv.ConnClose(freshID))
-	require.ErrorIs(t, drv.ConnPing(pinnedID), driver.ErrBadConn)
 }
