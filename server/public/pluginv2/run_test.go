@@ -11,7 +11,6 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"database/sql"
-	"database/sql/driver"
 	"encoding/pem"
 	"io"
 	"log/slog"
@@ -29,24 +28,6 @@ import (
 
 	pb "github.com/mattermost/mattermost/server/public/pluginv2/proto/v2"
 )
-
-// Minimal in-memory sql/driver to verify StableDB auto-wiring in sdk.Run without external Postgres.
-var registerStubDriverOnce sync.Once
-
-type stubSQLDriver struct{}
-type stubSQLConn struct{}
-
-func (stubSQLDriver) Open(string) (driver.Conn, error)  { return stubSQLConn{}, nil }
-func (stubSQLConn) Prepare(string) (driver.Stmt, error) { return nil, nil }
-func (stubSQLConn) Close() error                        { return nil }
-func (stubSQLConn) Begin() (driver.Tx, error)           { return nil, nil }
-func (stubSQLConn) Ping(_ context.Context) error        { return nil }
-
-func registerStubSQLDriver() {
-	registerStubDriverOnce.Do(func() {
-		sql.Register("sdk_test_stub", stubSQLDriver{})
-	})
-}
 
 type mockVersionGateway struct {
 	pb.UnimplementedCoreGatewayServiceServer
@@ -127,7 +108,7 @@ func (p *lifecycleTestPlugin) OnActivate(ctx context.Context) error {
 	p.mu.Lock()
 	p.events = append(p.events, "OnActivate")
 	p.serverVer = ver
-	p.sawDB = p.DB() != nil && p.DB().Primary() != nil
+	p.sawDB = p.DB() != nil
 	p.sawLogger = p.Logger() != nil
 	p.sawPluginID = p.PluginID()
 	p.mu.Unlock()
@@ -168,20 +149,14 @@ func (p *lifecycleTestPlugin) MetricsHandler() http.Handler {
 }
 
 func TestRun_UDS_FullLifecycle_FromEnv(t *testing.T) {
-	registerStubSQLDriver()
-
 	gwAddr := startMockGRPCGateway(t, "10.8.0")
 
-	dsnFile := filepath.Join(t.TempDir(), "plugin.dsn")
-	require.NoError(t, WriteDSNFile0600(dsnFile, "stub://primary"))
 	udsPath := SocketPathForPlugin(t.TempDir(), "run-uds")
 
 	t.Setenv("MM_PLUGIN_ID", "com.example.demo")
 	t.Setenv("MM_PLUGIN_SOCKET_PATH", udsPath)
 	t.Setenv("MM_PLUGIN_PROBE_ADDR", "127.0.0.1:0")
 	t.Setenv("MM_CORE_GATEWAY_URL", "http://"+gwAddr)
-	t.Setenv("MM_PLUGIN_DB_DSN_FILE", dsnFile)
-	t.Setenv("MM_PLUGIN_DB_DRIVER", "sdk_test_stub")
 	t.Setenv("MM_PLUGIN_DRAIN_TIMEOUT", "2s")
 
 	plugin := &lifecycleTestPlugin{}
@@ -192,6 +167,7 @@ func TestRun_UDS_FullLifecycle_FromEnv(t *testing.T) {
 	errCh := make(chan error, 1)
 	go func() {
 		errCh <- Run(ctx, plugin,
+			WithDB(sql.OpenDB(dsnFileConnector("unused"))),
 			WithLogger(slog.New(slog.DiscardHandler)),
 			WithOnReady(func(rt *Runtime) { readyCh <- rt }),
 		)
@@ -551,7 +527,6 @@ func TestRun_RegisterReplica_BeforeReadyAndRejectsMismatch(t *testing.T) {
 				SocketPath:        udsPath,
 				ProbeAddr:         "127.0.0.1:0",
 				GatewayURL:        "http://" + gwAddr,
-				DBIsolation:       "isolated",
 				Logger:            slog.New(slog.DiscardHandler),
 				OnReady: func(rt *Runtime) {
 					eventsMu.Lock()
@@ -581,7 +556,7 @@ func TestRun_RegisterReplica_BeforeReadyAndRejectsMismatch(t *testing.T) {
 	require.Equal(t, "com.example.reg", gw.regReqs[0].GetPluginId())
 	require.Equal(t, "2.1.0", gw.regReqs[0].GetVersion())
 	require.Equal(t, "abc123sha", gw.regReqs[0].GetPermissionsSha256())
-	require.Equal(t, "isolated", gw.regReqs[0].GetIsolationLevel())
+	require.Equal(t, "none", gw.regReqs[0].GetIsolationLevel())
 	gw.mu.Unlock()
 
 	cancel()
@@ -617,9 +592,10 @@ func TestRun_RegisterReplica_BeforeReadyAndRejectsMismatch(t *testing.T) {
 	rejectedPlugin.mu.Unlock()
 }
 
-func TestRunConfigFromEnv_DatabaseIsolation(t *testing.T) {
-	for access, want := range map[string]string{"": DefaultDBIsolation, "own_tables": "isolated", "all_tables": "shared"} {
-		t.Setenv("MM_PLUGIN_DB_ACCESS", access)
-		require.Equal(t, want, RunConfigFromEnv().DBIsolation, access)
-	}
+func TestRunConfigFromEnvReadsTheDatabaseSettings(t *testing.T) {
+	t.Setenv("MM_PLUGIN_DB_ACCESS", "all_tables")
+	t.Setenv("MM_PLUGIN_DB_DSN_FILE", "/primary.dsn")
+	cfg := RunConfigFromEnv()
+	require.Equal(t, "all_tables", cfg.DBAccess)
+	require.Equal(t, "/primary.dsn", cfg.DBDSNFile)
 }

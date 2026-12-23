@@ -6,6 +6,7 @@ package pluginv2
 import (
 	"cmp"
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -29,8 +30,6 @@ const (
 
 	DefaultListenAddr   = ":8443"
 	DefaultProbeAddr    = ":9090"
-	DefaultDBDriver     = "postgres"
-	DefaultDBIsolation  = "isolated"
 	DefaultDrainTimeout = 25 * time.Second
 )
 
@@ -57,7 +56,7 @@ type Runtime struct {
 	ListenAddr string
 	ProbeAddr  string
 	Gateway    *GatewayClient
-	DB         *StableDB
+	DB         *sql.DB // nil without database access
 	Logger     *slog.Logger
 	Server     *Server
 }
@@ -94,7 +93,8 @@ func (b *BasePlugin) Gateway() *GatewayClient {
 	return nil
 }
 
-func (b *BasePlugin) DB() *StableDB {
+// DB returns the Mattermost database, or nil unless the plugin has all_tables access.
+func (b *BasePlugin) DB() *sql.DB {
 	if rt := b.runtime(); rt != nil {
 		return rt.DB
 	}
@@ -136,14 +136,13 @@ type RunConfig struct {
 	GatewaySocket     string // Mode 3 Gateway UDS socket path (MM_PLUGIN_GATEWAY_SOCKET)
 	GatewayURL        string // Mode 4 / HTTP Gateway URL (MM_CORE_GATEWAY_URL / MM_PLUGIN_GATEWAY_URL)
 	GatewaySAN        string // DNS name in Core's certificate (MM_CORE_GATEWAY_SAN / MM_PLUGIN_GATEWAY_SAN)
-	DBDSNFile         string // Optional 0600 Postgres DSN file (MM_PLUGIN_DB_DSN_FILE)
-	DBDriver          string // SQL driver name (MM_PLUGIN_DB_DRIVER, default "postgres")
-	DBIsolation       string // "isolated" | "shared" | "none" (MM_PLUGIN_DB_ISOLATION, or derived from MM_PLUGIN_DB_ACCESS)
+	DBAccess          string // "all_tables" or empty (MM_PLUGIN_DB_ACCESS)
+	DBDSNFile         string // File with the connection string, set together with DBAccess (MM_PLUGIN_DB_DSN_FILE)
 	DrainTimeout      time.Duration
 
 	// Optional overrides (useful for tests or custom dependency injection).
 	GatewayClient *GatewayClient
-	StableDB      *StableDB
+	DB            *sql.DB
 	TLSProvider   ServerTLSProvider
 	Logger        *slog.Logger
 	OnReady       func(rt *Runtime)
@@ -167,11 +166,6 @@ func RunConfigFromEnv() RunConfig {
 		}
 	}
 
-	var isolation string
-	if access := strings.TrimSpace(os.Getenv(contract.EnvDBAccess)); access != "" {
-		isolation = string(contract.IsolationForDatabaseAccess(access))
-	}
-
 	return RunConfig{
 		PluginID:          firstNonEmpty(os.Getenv("MM_PLUGIN_ID")),
 		Version:           firstNonEmpty(os.Getenv("MM_PLUGIN_VERSION")),
@@ -184,9 +178,8 @@ func RunConfigFromEnv() RunConfig {
 		GatewaySocket:     firstNonEmpty(os.Getenv("MM_PLUGIN_GATEWAY_SOCKET")),
 		GatewayURL:        firstNonEmpty(os.Getenv("MM_CORE_GATEWAY_URL"), os.Getenv("MM_PLUGIN_GATEWAY_URL")),
 		GatewaySAN:        firstNonEmpty(os.Getenv("MM_CORE_GATEWAY_SAN"), os.Getenv("MM_PLUGIN_GATEWAY_SAN")),
-		DBDSNFile:         firstNonEmpty(os.Getenv("MM_PLUGIN_DB_DSN_FILE")),
-		DBDriver:          firstNonEmpty(os.Getenv("MM_PLUGIN_DB_DRIVER"), DefaultDBDriver),
-		DBIsolation:       firstNonEmpty(os.Getenv("MM_PLUGIN_DB_ISOLATION"), isolation, DefaultDBIsolation),
+		DBAccess:          firstNonEmpty(os.Getenv(contract.EnvDBAccess)),
+		DBDSNFile:         firstNonEmpty(os.Getenv(contract.EnvDBDSNFile)),
 		DrainTimeout:      drainTimeout,
 	}
 }
@@ -235,16 +228,9 @@ func WithGatewayClient(client *GatewayClient) RunOption {
 	return func(c *RunConfig) { c.GatewayClient = client }
 }
 
-func WithDBDSNFile(path string) RunOption {
-	return func(c *RunConfig) { c.DBDSNFile = path }
-}
-
-func WithDBDriver(driver string) RunOption {
-	return func(c *RunConfig) { c.DBDriver = driver }
-}
-
-func WithStableDB(db *StableDB) RunOption {
-	return func(c *RunConfig) { c.StableDB = db }
+// WithDB replaces the database that the plugin gets from the server, for tests.
+func WithDB(db *sql.DB) RunOption {
+	return func(c *RunConfig) { c.DB = db }
 }
 
 func WithLogger(logger *slog.Logger) RunOption {
@@ -297,12 +283,6 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 
 	if cfg.DrainTimeout <= 0 {
 		cfg.DrainTimeout = DefaultDrainTimeout
-	}
-	if cfg.DBDriver == "" {
-		cfg.DBDriver = DefaultDBDriver
-	}
-	if cfg.DBIsolation == "" {
-		cfg.DBIsolation = DefaultDBIsolation
 	}
 
 	logger := cfg.Logger
@@ -377,13 +357,14 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 		gwClient.SetSpawnToken(spawnToken)
 	}
 
-	db := cfg.StableDB
-	if db == nil && cfg.DBDSNFile != "" {
-		db, err = OpenStableDB(cfg.DBDriver, cfg.DBDSNFile, cfg.DBIsolation)
-		if err != nil {
-			return fmt.Errorf("sdk: open stable db: %w", err)
+	db := cfg.DB
+	if db == nil {
+		if db, err = OpenDatabase(ctx, cfg.DBAccess, cfg.DBDSNFile); err != nil {
+			return fmt.Errorf("sdk: open the database: %w", err)
 		}
-		defer func() { _ = db.Close() }()
+		if db != nil {
+			defer func() { _ = db.Close() }()
+		}
 	}
 
 	srv := NewServer(nil, WithServerPluginID(cfg.PluginID))
@@ -442,7 +423,7 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 			PluginID:          cfg.PluginID,
 			Version:           cfg.Version,
 			PermissionsSHA256: cfg.PermissionsSHA256,
-			IsolationLevel:    cfg.DBIsolation,
+			IsolationLevel:    string(contract.IsolationForDatabaseAccess(cfg.DBAccess)),
 		})
 		regCancel()
 		if regErr != nil {
