@@ -28,7 +28,7 @@ Options
 
 ::
 
-      --acknowledge-privileged[=true|false]   Confirm that a Privileged plugin may get full access to the server's data
+      --acknowledge-privileged[=true|false]   Confirm that a Privileged plugin may get full access to the server's data. A plugin with full_config=true also gets the whole configuration, including the database password, the S3 keys and all other secrets
       --hash string                           Hash of the permissions to approve
   -h, --help[=true|false]                     help for approve
 
