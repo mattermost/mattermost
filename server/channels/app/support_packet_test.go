@@ -8,7 +8,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -41,17 +40,6 @@ func generateSupportPacket(t *testing.T, th *TestHelper, options *model.SupportP
 	fileDatas, cleanup := th.App.GenerateSupportPacket(th.Context, options)
 	t.Cleanup(cleanup)
 	return fileDatas
-}
-
-// readFileData reads a file's contents, whether streamed or held in Body.
-func readFileData(t *testing.T, fileData *model.FileData) []byte {
-	t.Helper()
-	r, err := fileData.Reader()
-	require.NoError(t, err)
-	defer r.Close()
-	b, err := io.ReadAll(r)
-	require.NoError(t, err)
-	return b
 }
 
 func TestGenerateSupportPacket(t *testing.T) {
