@@ -566,3 +566,35 @@ func TestRestartsDoNotExtendTheFirstStart(t *testing.T) {
 	start()
 	require.True(t, lock.firstStart.After(first))
 }
+
+func TestBreakGlassForAPluginWhoseSettingsHookFails(t *testing.T) {
+	for _, mode := range []PluginMode{PluginMode2RemoteRunner, PluginMode3LocalUDS, PluginMode4RemoteV2} {
+		t.Run(mode.String(), func(t *testing.T) {
+			th := setupRequiredHooks(t)
+			p := th.install(mode, "com.example.check", "")
+			th.start(p)
+			p.set(hang)
+			requireAppError(t, loginUnavailable, th.login())
+
+			resp, err := th.App.SuspendPluginFiltersLocal(p.id)
+			require.NoError(t, err)
+			require.Equal(t, 2, resp.SuspendedFilters)
+			calls := p.calls.Load()
+			requireAppError(t, "", th.login())
+			requireAppError(t, "", th.save())
+			require.Equal(t, calls, p.calls.Load())
+
+			// A restart of the plugin does not end the suspension; an admin who enables it does.
+			th.fail(p)
+			requireAppError(t, "", th.login())
+			requireAppError(t, "", th.App.EnablePlugin(p.id))
+			requireAppError(t, loginUnavailable, th.login())
+			requireAppError(t, configUnavailable, th.save())
+
+			require.NoError(t, th.App.BreakGlassDisablePlugin(p.id))
+			require.False(t, th.App.Config().PluginSettings.PluginStates[p.id].Enable)
+			requireAppError(t, "", th.login())
+			requireAppError(t, "", th.save())
+		})
+	}
+}

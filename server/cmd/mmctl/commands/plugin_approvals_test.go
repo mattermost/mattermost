@@ -17,7 +17,8 @@ import (
 func (s *MmctlUnitTestSuite) TestPluginApprovalsListCmd() {
 	approvals := []*model.PluginV2ApprovalStatus{
 		{PluginID: "com.example.a", ApprovalState: "auto_allowed", Allowed: true, RiskTier: "standard", PermissionsSHA256: "aa", Scopes: []string{"config:site"}},
-		{PluginID: "com.example.b", ApprovalState: "pending", RiskTier: "privileged", DatabaseAccess: "all_tables", PermissionsSHA256: "bb", Reason: "needs approval"},
+		{PluginID: "com.example.b", ApprovalState: "pending", RiskTier: "privileged", DatabaseAccess: "all_tables", PermissionsSHA256: "bb", Reason: "needs approval",
+			HookFailPolicies: map[string]string{"OnSAMLLogin": "fail_open", "ConfigurationWillBeSaved": "fail_closed"}},
 	}
 
 	s.Run("plain", func() {
@@ -26,7 +27,7 @@ func (s *MmctlUnitTestSuite) TestPluginApprovalsListCmd() {
 		s.Require().NoError(pluginApprovalsListCmdF(s.client, newTestCmd(s.T(), PluginApprovalsListCmd), nil))
 		s.Require().Equal([]any{
 			"com.example.a: state=auto_allowed allowed=true tier=standard database_access=none hash=aa scopes=[config:site]",
-			`com.example.b: state=pending allowed=false tier=privileged database_access=all_tables hash=bb scopes=[] reason="needs approval"`,
+			`com.example.b: state=pending allowed=false tier=privileged database_access=all_tables hash=bb scopes=[] hook_fail_policies=[ConfigurationWillBeSaved=fail_closed,OnSAMLLogin=fail_open] reason="needs approval"`,
 		}, printer.GetLines())
 	})
 

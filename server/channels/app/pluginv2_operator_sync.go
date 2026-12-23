@@ -180,6 +180,12 @@ func (ch *Channels) buildOperatorDesiredPlugin(manifest *model.Manifest, enabled
 		PrivilegedApproved: privilegedApproved,
 		Replicas:           replicas,
 		MaxReplicas:        maxReplicas,
+		Hooks:              perms.StaticHooks,
+		HookFailPolicies:   perms.HookFailPolicies,
+	}
+	// The registry entry of a v1 plugin may be older than its manifest.
+	if fromManifest := ManifestPermissionsFromModel(manifest); len(fromManifest.StaticHooks) > 0 {
+		desired.Hooks, desired.HookFailPolicies = fromManifest.StaticHooks, fromManifest.HookFailPolicies
 	}
 
 	if hasNewBundle {
@@ -230,10 +236,13 @@ func (ch *Channels) operatorPermissions(manifest *model.Manifest) contract.Manif
 		return manifestPermissionsFromRegistryEntry(regEntry)
 	}
 	access, _ := lookupString(pluginCfg, "database_access")
+	fromManifest := ManifestPermissionsFromModel(manifest)
 	return manifestPermissionsFromRegistryEntry(&registry.PluginEntry{
-		PluginID:       strings.ToLower(strings.TrimSpace(manifest.Id)),
-		Runtime:        registry.RuntimeRunner,
-		DatabaseAccess: access,
+		PluginID:         strings.ToLower(strings.TrimSpace(manifest.Id)),
+		Runtime:          registry.RuntimeRunner,
+		DatabaseAccess:   access,
+		Hooks:            fromManifest.StaticHooks,
+		HookFailPolicies: fromManifest.HookFailPolicies,
 	})
 }
 

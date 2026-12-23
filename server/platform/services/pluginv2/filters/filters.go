@@ -346,9 +346,18 @@ func (s *FilterStore) DeleteForPlugin(ctx context.Context, pluginID string) erro
 // SuspendClosedFilters is the `mmctl plugin filters suspend --local` break-glass: it stops
 // pluginID's fail-closed filters even while its pods crash-loop. The suspension is applied
 // here first; a non-nil error means peers may not have it yet or a restart may undo it.
-func (s *FilterStore) SuspendClosedFilters(ctx context.Context, pluginID string) (int, error) {
+// closedHooks are fail-closed hooks that Core calls without a filter; they are suspended too.
+func (s *FilterStore) SuspendClosedFilters(ctx context.Context, pluginID string, closedHooks ...string) (int, error) {
+	s.mu.Lock()
+	for _, hook := range closedHooks {
+		key := filterKey{pluginID: pluginID, hookName: hook}
+		if _, ok := s.entries[key]; !ok {
+			s.entries[key] = &HookFilterEntry{PluginID: pluginID, HookName: hook, Active: true, FailPolicy: FailClosed}
+		}
+	}
+	s.mu.Unlock()
 	hooks := s.setState(pluginID, func(e *HookFilterEntry) bool {
-		if e.FailPolicy != FailClosed || !e.Active || e.Suspended {
+		if e.Suspended || (!slices.Contains(closedHooks, e.HookName) && (e.FailPolicy != FailClosed || !e.Active)) {
 			return false
 		}
 		e.Suspended = true

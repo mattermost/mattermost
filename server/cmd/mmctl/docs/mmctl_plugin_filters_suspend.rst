@@ -9,7 +9,7 @@ Synopsis
 ~~~~~~~~
 
 
-Immediately suspend active fail-closed hook filters for one or more plugins via the local UNIX socket, restoring traffic even while plugin pods crash-loop. Only available in local mode.
+Immediately suspend the fail-closed hook filters, login checks and settings checks of one or more plugins via the local UNIX socket, restoring traffic even while plugin pods crash-loop. Enabling a plugin ends its suspension. Only available in local mode.
 
 ::
 

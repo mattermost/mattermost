@@ -38,8 +38,5 @@ SEE ALSO
 
 * `mmctl plugin <mmctl_plugin.rst>`_ 	 - Management of plugins
 * `mmctl plugin db doctor <mmctl_plugin_db_doctor.rst>`_ 	 - Verify Plugin v2 database provisioning and Core-table privilege isolation
-* `mmctl plugin db grants <mmctl_plugin_db_grants.rst>`_ 	 - Inspect Plugin v2 database schema and role grants
-* `mmctl plugin db revoke <mmctl_plugin_db_revoke.rst>`_ 	 - Revoke Plugin v2 database access by suspending filters and disabling the plugin
-* `mmctl plugin db rotate <mmctl_plugin_db_rotate.rst>`_ 	 - Verify and report database credential rotation readiness for a Plugin v2 plugin
 * `mmctl plugin db status <mmctl_plugin_db_status.rst>`_ 	 - Show Plugin v2 database access and provisioning status
 

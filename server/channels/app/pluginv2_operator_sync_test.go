@@ -207,6 +207,28 @@ func TestPluginV2BuildOperatorDesiredPlugin(t *testing.T) {
 	}
 }
 
+func TestOperatorDesiredPluginHasTheHooks(t *testing.T) {
+	th := Setup(t)
+	policies := map[string]string{"OnSAMLLogin": model.HookFailOpen}
+	for name, manifest := range map[string]*model.Manifest{
+		"v1": {Id: "com.example.v1", Version: "1.0.0", Hooks: []string{"OnSAMLLogin"}},
+		"v2": {Id: "com.example.v2", Version: "1.0.0", ProtocolVersion: 2, Hooks: []string{"OnSAMLLogin"}, Permissions: &model.ManifestPermissions{HookFailPolicies: policies}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := th.App.ch.buildOperatorDesiredPlugin(manifest, true, nil, false)
+			require.Equal(t, manifest.Hooks, got.Hooks)
+
+			// Core asks for approval of the same permissions once the Operator has written the entry.
+			if name == "v1" {
+				entry := &registry.PluginEntry{PluginID: got.PluginID, Runtime: got.Runtime, Hooks: got.Hooks, HookFailPolicies: got.HookFailPolicies}
+				require.Equal(t, got.PermissionsSHA256, manifestPermissionsFromRegistryEntry(entry).PermissionsSHA256())
+			} else {
+				require.Equal(t, policies, got.HookFailPolicies)
+			}
+		})
+	}
+}
+
 func TestPluginV2OperatorSyncDisabledWhenGatewayOff(t *testing.T) {
 	th := SetupConfig(t, func(cfg *model.Config) {
 		cfg.FeatureFlags.PluginV2Gateway = false

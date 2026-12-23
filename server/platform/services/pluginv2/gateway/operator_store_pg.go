@@ -132,6 +132,8 @@ func listDesiredPlugins(ctx context.Context, tx *sql.Tx) (DesiredPluginsResponse
 		p.Runtime = extra.Runtime
 		p.Replicas = extra.Replicas
 		p.MaxReplicas = extra.MaxReplicas
+		p.Hooks = extra.Hooks
+		p.HookFailPolicies = extra.HookFailPolicies
 		plugins = append(plugins, p)
 	}
 	if err := rows.Err(); err != nil {
