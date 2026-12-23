@@ -33,6 +33,15 @@ var cleanTests = []struct {
 	{"  +hello", "'  +hello"},
 	{"  -hello", "'  -hello"},
 	{"\t  -hello", "'\t  -hello"},
+	{"\r\n\f=hello", "'\r\n\f=hello"},
+	{"=", "'="},
+	{"+", "'+"},
+	{"-", "'-"},
+	{"", ""},
+	{"   ", "   "},
+	{"hello=world", "hello=world"},
+	{"\v=hello", "\v=hello"},
+	{"\u00a0=hello", "\u00a0=hello"},
 }
 
 func TestCleanComplianceStrings(t *testing.T) {
@@ -40,6 +49,14 @@ func TestCleanComplianceStrings(t *testing.T) {
 		actual := cleanComplianceStrings(tt.in)
 		if actual != tt.expected {
 			t.Errorf("cleanComplianceStrings(%v): expected %v, actual %v", tt.in, tt.expected, actual)
+		}
+	}
+}
+
+func BenchmarkCleanComplianceStrings(b *testing.B) {
+	for b.Loop() {
+		for _, tt := range cleanTests {
+			_ = cleanComplianceStrings(tt.in)
 		}
 	}
 }

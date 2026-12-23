@@ -15,6 +15,7 @@ import (
 	"image/png"
 	"io"
 	"maps"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
@@ -3670,8 +3671,10 @@ func TestGetActiveUsersInTeam(t *testing.T) {
 	require.Len(t, rusers, 1, "should be 1 per page")
 
 	// Check case where we have supplied both active and inactive flags
-	_, err = th.Client.DoAPIGet(context.Background(), "/users?inactive=true&active=true", "")
+	httpResp, err := th.Client.DoAPIGet(context.Background(), "/users?inactive=true&active=true", "")
 	require.Error(t, err)
+	CheckBadRequestStatus(t, model.BuildResponse(httpResp))
+	CheckErrorID(t, err, "api.context.invalid_url_param.app_error")
 
 	_, err = th.Client.Logout(context.Background())
 	require.NoError(t, err)
@@ -5560,6 +5563,19 @@ func TestGetUserAudits(t *testing.T) {
 		require.Equal(t, user.Id, audit.UserId, "user id should match audit user id")
 	}
 	require.NoError(t, err)
+
+	t.Run("a negative page returns the first page", func(t *testing.T) {
+		require.NotEmpty(t, audits)
+		negative, _, negativeErr := th.Client.GetUserAudits(context.Background(), user.Id, -1, 100, "")
+		require.NoError(t, negativeErr)
+		require.Equal(t, audits, negative)
+	})
+
+	t.Run("a page too large to multiply is empty", func(t *testing.T) {
+		empty, _, emptyErr := th.Client.GetUserAudits(context.Background(), user.Id, math.MaxInt, 100, "")
+		require.NoError(t, emptyErr)
+		require.Empty(t, empty)
+	})
 
 	_, resp, err := th.Client.GetUserAudits(context.Background(), th.BasicUser2.Id, 0, 100, "")
 	require.Error(t, err)
@@ -8155,6 +8171,26 @@ func TestEnableUserAccessToken(t *testing.T) {
 	})
 }
 
+func TestUserAccessTokenActionsRequireTokenId(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+
+	for name, action := range map[string]func(context.Context, string) (*model.Response, error){
+		"revoke":  th.SystemAdminClient.RevokeUserAccessToken,
+		"disable": th.SystemAdminClient.DisableUserAccessToken,
+		"enable":  th.SystemAdminClient.EnableUserAccessToken,
+	} {
+		t.Run(name, func(t *testing.T) {
+			resp, err := action(context.Background(), "")
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+			CheckErrorID(t, err, "api.context.invalid_body_param.app_error")
+		})
+	}
+}
+
 func TestRevokeUserAccessTokenDeniesOAuthSession(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -9480,6 +9516,22 @@ func TestGetChannelMembersWithTeamData(t *testing.T) {
 	for _, ch := range channels {
 		assert.Equal(t, th.BasicTeam.DisplayName, ch.TeamDisplayName)
 	}
+
+	t.Run("page=-1 streams for the me alias", func(t *testing.T) {
+		members, resp, err := th.Client.GetChannelMembersWithTeamData(context.Background(), "me", -1, 2)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, "application/x-ndjson", resp.Header.Get("Content-Type"))
+		assert.Len(t, members, 6)
+	})
+
+	t.Run("a page below -1 returns the first page, not the stream", func(t *testing.T) {
+		members, resp, err := th.Client.GetChannelMembersWithTeamData(context.Background(), th.BasicUser.Id, -2, 5)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.NotEqual(t, "application/x-ndjson", resp.Header.Get("Content-Type"))
+		assert.Len(t, members, 5)
+	})
 }
 
 func TestMigrateAuthToLDAP(t *testing.T) {

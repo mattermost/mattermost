@@ -25,7 +25,6 @@ describe('ListItem', () => {
     const defaultProps = {
         item: <div data-testid='test-item'>{'Test Item Content'}</div>,
         itemId: 'test-item-1',
-        index: 0,
         height: 100,
         width: 300,
         onHeightChange: jest.fn(),

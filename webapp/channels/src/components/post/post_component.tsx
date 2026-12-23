@@ -600,6 +600,8 @@ function PostComponent(props: Props) {
     // orphaned, so suppress it — it stays paired with the timestamp anchor in
     // `badges-wrapper`.
     const showPostHeaderBadge = showTimestamp && (!props.isConsecutivePost || props.compactDisplay);
+    const timestampStyle = props.isConsecutivePost && !props.compactDisplay ? 'narrow' as const : undefined;
+    const timestampProps = useMemo(() => ({...props.timestampProps, style: timestampStyle}), [props.timestampProps, timestampStyle]);
     if (!hideProfilePicture && hideProfileCase) {
         profilePic = (
             <PostProfilePicture
@@ -855,7 +857,7 @@ function PostComponent(props: Props) {
                                         eventTime={post.create_at}
                                         postId={post.id}
                                         location={props.location}
-                                        timestampProps={{...props.timestampProps, style: props.isConsecutivePost && !props.compactDisplay ? 'narrow' : undefined}}
+                                        timestampProps={timestampProps}
                                     />
                                 }
                                 {showPostHeaderBadge && (

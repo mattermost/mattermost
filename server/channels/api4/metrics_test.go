@@ -25,6 +25,8 @@ func setupMetricsMock() *mocks.MetricsInterface {
 	metricsMock.On("IncrementMemCacheInvalidationCounter", mock.AnythingOfType("string")).Return()
 	metricsMock.On("IncrementMemCacheMissCounter", mock.AnythingOfType("string")).Return()
 	metricsMock.On("IncrementMemCacheHitCounter", mock.AnythingOfType("string")).Return()
+	metricsMock.On("AddMemCacheMissCounter", mock.AnythingOfType("string"), mock.AnythingOfType("float64")).Return()
+	metricsMock.On("AddMemCacheHitCounter", mock.AnythingOfType("string"), mock.AnythingOfType("float64")).Return()
 	metricsMock.On("GetLoggerMetricsCollector").Return(nil)
 	metricsMock.On("IncrementMemCacheHitCounterSession").Return()
 	metricsMock.On("IncrementHTTPError").Return()
