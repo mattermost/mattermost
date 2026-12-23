@@ -135,7 +135,7 @@ type Server struct {
 	pluginV2Leases                 contract.LeaseStore
 	pluginV2FilterStore            *filters.FilterStore
 	pluginV2Consent                *contract.ConsentEvaluator
-	pluginV2ConsentCache           *ConsentDecisionCache
+	pluginV2GrantEntries           map[string]registeredEntry
 	pluginV2GatewayBackend         *PluginV2GatewayBackend
 
 	didFinishListen chan struct{}

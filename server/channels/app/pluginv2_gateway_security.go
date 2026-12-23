@@ -10,17 +10,13 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 )
 
-const (
-	clusterEventPluginV2ConsentInvalidate = model.ClusterEvent("plugin_v2_consent_invalidate")
-	defaultConsentCacheTTL                = 30 * time.Second
-)
+const clusterEventPluginV2ConsentInvalidate = model.ClusterEvent("plugin_v2_consent_invalidate")
 
 // pluginV2Enabled reports whether Plugin v2 is enabled via either the persistent
 // config setting or the Cloud feature flag.
@@ -129,89 +125,19 @@ func SanitizeLegacyBridgeConfig(cfg *model.Config) *model.Config {
 	return cp
 }
 
-type consentCacheEntry struct {
-	err       error
-	expiresAt time.Time
-}
-
-// ConsentDecisionCache caches per-plugin consent decisions with a bounded TTL
-// and supports cluster-wide invalidation when approvals or revocations change.
-type ConsentDecisionCache struct {
-	mu      sync.RWMutex
-	ttl     time.Duration
-	entries map[string]consentCacheEntry
-}
-
-func NewConsentDecisionCache(ttl time.Duration) *ConsentDecisionCache {
-	if ttl <= 0 {
-		ttl = defaultConsentCacheTTL
-	}
-	return &ConsentDecisionCache{
-		ttl:     ttl,
-		entries: make(map[string]consentCacheEntry),
-	}
-}
-
-func consentCacheKey(pluginID string, needsSharedDB bool) string {
-	if needsSharedDB {
-		return pluginID + "|shared"
-	}
-	return pluginID + "|iso"
-}
-
-func (c *ConsentDecisionCache) Get(pluginID string, needsSharedDB bool) (hit bool, err error) {
-	if c == nil {
-		return false, nil
-	}
-	c.mu.RLock()
-	e, ok := c.entries[consentCacheKey(pluginID, needsSharedDB)]
-	c.mu.RUnlock()
-	if !ok || time.Now().After(e.expiresAt) {
-		return false, nil
-	}
-	return true, e.err
-}
-
-func (c *ConsentDecisionCache) Set(pluginID string, needsSharedDB bool, err error) {
-	if c == nil {
-		return
-	}
-	c.mu.Lock()
-	c.entries[consentCacheKey(pluginID, needsSharedDB)] = consentCacheEntry{
-		err:       err,
-		expiresAt: time.Now().Add(c.ttl),
-	}
-	c.mu.Unlock()
-}
-
-func (c *ConsentDecisionCache) Invalidate(pluginID string) {
-	if c == nil {
-		return
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if pluginID == "" {
-		clear(c.entries)
-		return
-	}
-	delete(c.entries, consentCacheKey(pluginID, false))
-	delete(c.entries, consentCacheKey(pluginID, true))
-}
-
 func (s *Server) clusterPluginV2ConsentInvalidateHandler(msg *model.ClusterMessage) {
 	s.InvalidatePluginV2ConsentCache(msg.Props["plugin_id"], false)
 }
 
-// InvalidatePluginV2ConsentCache clears the local consent cache for pluginID (or all
-// plugins if pluginID == "") and optionally broadcasts the invalidation to cluster peers.
+// InvalidatePluginV2ConsentCache makes this node read the approval of pluginID (or of all plugins
+// if pluginID == "") from the database again and optionally tells the other nodes to do the same.
 func (s *Server) InvalidatePluginV2ConsentCache(pluginID string, broadcast bool) {
 	if s == nil {
 		return
 	}
-	s.pluginV2Mu.Lock()
-	cache := s.pluginV2ConsentCache
-	s.pluginV2Mu.Unlock()
-	cache.Invalidate(pluginID)
+	if consent := s.PluginV2ConsentEvaluator(); consent != nil {
+		consent.InvalidateDecisions(pluginID)
+	}
 	if broadcast && s.platform != nil && s.platform.Cluster() != nil {
 		s.platform.Cluster().SendClusterMessage(&model.ClusterMessage{
 			Event:    clusterEventPluginV2ConsentInvalidate,

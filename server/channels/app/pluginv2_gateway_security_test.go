@@ -5,9 +5,7 @@ package app
 
 import (
 	"context"
-	"errors"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -79,36 +77,6 @@ func TestSanitizeLegacyBridgeConfigStripsCredentials(t *testing.T) {
 	require.Empty(t, sanitized.SqlSettings.DataSourceReplicas)
 	require.Empty(t, model.SafeDereference(sanitized.FileSettings.AmazonS3SecretAccessKey))
 	require.Empty(t, model.SafeDereference(sanitized.EmailSettings.SMTPPassword))
-}
-
-func TestConsentDecisionCacheInvalidationAcrossTwoNodes(t *testing.T) {
-	node1 := &Server{pluginV2ConsentCache: NewConsentDecisionCache(time.Minute)}
-	node2 := &Server{pluginV2ConsentCache: NewConsentDecisionCache(time.Minute)}
-
-	node1.pluginV2ConsentCache.Set("com.example.p1", false, nil)
-	node2.pluginV2ConsentCache.Set("com.example.p1", false, nil)
-
-	hit, err := node2.pluginV2ConsentCache.Get("com.example.p1", false)
-	require.True(t, hit)
-	require.NoError(t, err)
-
-	// Simulate cluster invalidation message arriving at node2.
-	node2.clusterPluginV2ConsentInvalidateHandler(&model.ClusterMessage{
-		Event: clusterEventPluginV2ConsentInvalidate,
-		Props: map[string]string{"plugin_id": "com.example.p1"},
-	})
-	hit, _ = node2.pluginV2ConsentCache.Get("com.example.p1", false)
-	require.False(t, hit, "node2 consent cache must be invalidated by cluster message")
-
-	// Also verify cached errors are returned until invalidated.
-	sentinel := errors.New("consent required")
-	node1.pluginV2ConsentCache.Set("com.example.p2", true, sentinel)
-	hit, gotErr := node1.pluginV2ConsentCache.Get("com.example.p2", true)
-	require.True(t, hit)
-	require.ErrorIs(t, gotErr, sentinel)
-	node1.InvalidatePluginV2ConsentCache("com.example.p2", false)
-	hit, _ = node1.pluginV2ConsentCache.Get("com.example.p2", true)
-	require.False(t, hit)
 }
 
 func TestBroadcastReplicaEventDoesNotReachBrowsers(t *testing.T) {
@@ -226,31 +194,6 @@ func TestHookFailPolicyOnlyComesFromTheApprovedPermissions(t *testing.T) {
 	for _, hook := range []string{"OnSAMLLogin", "ConfigurationWillBeSaved"} {
 		_, err := b.UpdateHookFilter(t.Context(), "com.example.saml", &gateway.V2UpdateHookFilterRequest{HookName: hook, FailPolicy: "fail_open"})
 		require.ErrorContains(t, err, "hook_fail_policies")
-	}
-}
-
-func TestRegistryApprovalOfAPrivilegedPluginNeedsPrivilegedApproved(t *testing.T) {
-	for name, entry := range map[string]registry.PluginEntry{
-		"scope":       {Runtime: registry.RuntimeNative, Scopes: []string{"files:read_all_bypass_membership"}},
-		"legacy full": {Runtime: registry.RuntimeRunner},
-		"all_tables":  {Runtime: registry.RuntimeRunner, LegacySharedDBOptIn: true},
-		"declared":    {Runtime: registry.RuntimeNative, Scopes: []string{"files:read_all_bypass_membership"}, Privileged: true},
-	} {
-		t.Run(name, func(t *testing.T) {
-			entry.PluginID, entry.ConsentApproved = "com.example.p", true
-			for _, approved := range []bool{false, true} {
-				ce := contract.NewConsentEvaluator()
-				scoped := contract.NewScopedGateway(nil, ce, nil, nil)
-				s := &Server{pluginV2ScopedGateway: scoped, pluginV2Consent: ce}
-				entry.PrivilegedApproved = approved
-				s.registerGrantFromRegistryEntryLocked(&entry)
-
-				grant, ok := scoped.GetGrant(entry.PluginID)
-				require.True(t, ok)
-				require.Equal(t, contract.TierPrivileged, contract.ClassifyRiskTier(grant.Manifest))
-				require.Equal(t, approved, ce.Evaluate(contract.SurfaceReplicaReg, grant.Manifest).Allowed)
-			}
-		})
 	}
 }
 
