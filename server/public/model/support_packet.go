@@ -497,8 +497,8 @@ type FileData struct {
 	Body     []byte
 
 	// Open, when set, opens the file's contents so they can be streamed, and is used in place of
-	// Body. The server sets it for files too large to hold in memory, such as logs. It is not sent
-	// over plugin RPC, so a plugin must set Body.
+	// Body. The server sets it for files too large to hold in memory, such as logs. Such a file may
+	// only be readable once. It is not sent over plugin RPC, so a plugin must set Body.
 	Open func() (io.ReadCloser, error) `json:"-"`
 }
 

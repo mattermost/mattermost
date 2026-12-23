@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path"
+	"path/filepath"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -801,4 +802,52 @@ func readFileData(t *testing.T, fileData *model.FileData) []byte {
 	b, err := io.ReadAll(r)
 	require.NoError(t, err)
 	return b
+}
+
+func TestStreamedLogFile(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	t.Run("reads the log as it was when generated, even after it rotates", func(t *testing.T) {
+		logPath := filepath.Join(t.TempDir(), "mattermost.log")
+		require.NoError(t, os.WriteFile(logPath, []byte("before rotation\n"), 0600))
+
+		fileData, err := streamedLogFile("mattermost.log", logPath)
+		require.NoError(t, err)
+		assert.Nil(t, fileData.Body)
+
+		// Rotate the log, and keep writing to the rotated file as a logger might briefly do.
+		require.NoError(t, os.Rename(logPath, logPath+".1"))
+		require.NoError(t, os.WriteFile(logPath, []byte("after rotation\n"), 0600))
+		rotated, err := os.OpenFile(logPath+".1", os.O_APPEND|os.O_WRONLY, 0600)
+		require.NoError(t, err)
+		_, err = rotated.WriteString("written later\n")
+		require.NoError(t, err)
+		require.NoError(t, rotated.Close())
+
+		assert.Equal(t, []byte("before rotation\n"), readFileData(t, fileData))
+	})
+
+	t.Run("a second read fails rather than returning nothing", func(t *testing.T) {
+		logPath := filepath.Join(t.TempDir(), "mattermost.log")
+		require.NoError(t, os.WriteFile(logPath, []byte("log\n"), 0600))
+
+		fileData, err := streamedLogFile("mattermost.log", logPath)
+		require.NoError(t, err)
+		assert.Equal(t, []byte("log\n"), readFileData(t, fileData))
+
+		_, err = fileData.Reader()
+		assert.ErrorContains(t, err, "was already read")
+	})
+
+	t.Run("a missing file is reported when generated", func(t *testing.T) {
+		fileData, err := streamedLogFile("mattermost.log", filepath.Join(t.TempDir(), "missing.log"))
+		assert.Nil(t, fileData)
+		assert.ErrorIs(t, err, os.ErrNotExist)
+	})
+
+	t.Run("a directory is rejected", func(t *testing.T) {
+		fileData, err := streamedLogFile("mattermost.log", t.TempDir())
+		assert.Nil(t, fileData)
+		assert.ErrorContains(t, err, "is not a regular file")
+	})
 }

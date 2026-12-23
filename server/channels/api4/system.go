@@ -109,19 +109,8 @@ func generateSupportPacket(c *Context, w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	outputZipFilename := supportPacketFileName(now, c.App.License().Customer.Company)
 
-	// Write the zip to a temporary file rather than memory, as logs can be large. Writing it fully
-	// before responding means a failure can still be reported as an error.
-	zipFile, err := writeSupportPacketZip(c, supportPacketOptions)
-	if err != nil {
-		c.Err = model.NewAppError("Api4.generateSupportPacket", "api.unable_to_create_zip_file", nil, "", http.StatusForbidden).Wrap(err)
-		return
-	}
-	defer func() {
-		zipFile.Close()
-		if removeErr := os.Remove(zipFile.Name()); removeErr != nil {
-			c.Logger.Warn("Failed to remove temporary Support Packet file", mlog.String("path", zipFile.Name()), mlog.Err(removeErr))
-		}
-	}()
+	fileDatas, cleanup := c.App.GenerateSupportPacket(c.AppContext, supportPacketOptions)
+	defer cleanup()
 
 	auditRec.Success()
 	auditRec.AddMeta("filename", outputZipFilename)
@@ -129,33 +118,22 @@ func generateSupportPacket(c *Context, w http.ResponseWriter, r *http.Request) {
 	// Prevent caching so support packets are always fresh
 	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 
-	err = web.WriteStreamResponse(w, zipFile, outputZipFilename, FileMime, true)
+	// Stream the zip straight into the response, as logs can be large. Files that cannot be read
+	// are reported in the packet's warning file, so WriteZipFile only fails when writing to the
+	// client fails, and by then the response has started.
+	pr, pw := io.Pipe()
+	zipDone := make(chan struct{})
+	go func() {
+		defer close(zipDone)
+		pw.CloseWithError(c.App.WriteZipFile(pw, fileDatas))
+	}()
+	err := web.WriteStreamResponse(w, pr, outputZipFilename, FileMime, true)
+	// Stop the zip if the client went away, and wait for it before cleanup removes its files.
+	pr.CloseWithError(err)
+	<-zipDone
 	if err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
-}
-
-// writeSupportPacketZip generates the Support Packet and writes it as a zip to a new temporary file,
-// positioned at its start. The caller must close and remove the file.
-func writeSupportPacketZip(c *Context, options *model.SupportPacketOptions) (*os.File, error) {
-	fileDatas, cleanup := c.App.GenerateSupportPacket(c.AppContext, options)
-	defer cleanup()
-
-	zipFile, err := os.CreateTemp("", "mm_support_packet_*.zip")
-	if err != nil {
-		return nil, fmt.Errorf("failed to create temporary file: %w", err)
-	}
-
-	if err = c.App.WriteZipFile(zipFile, fileDatas); err == nil {
-		_, err = zipFile.Seek(0, io.SeekStart)
-	}
-	if err != nil {
-		zipFile.Close()
-		os.Remove(zipFile.Name())
-		return nil, err
-	}
-
-	return zipFile, nil
 }
 
 // supportPacketFileName returns the ZIP file name in the format mm_support_packet_$CUSTOMER_NAME_YYYY-MM-DDTHH-MM.zip.

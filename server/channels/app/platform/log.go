@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -360,28 +361,13 @@ func (ps *PlatformService) GetLogFile(rctx request.CTX) (*model.FileData, error)
 }
 
 // streamedLogFile returns a FileData named filename that streams the log file at filePath instead
-// of holding it in memory. It checks the file now, so a missing file is reported to the caller, and
-// opens it only when the FileData is read.
+// of holding it in memory. It opens the file now, so the packet gets the log as it is when the
+// packet is generated even if the log rotates before the FileData is read, and reads it up to its
+// size now: the server keeps writing to it, so reading to EOF could end in a partly written line.
+//
+// The FileData can be read once, and reading it closes the file. A FileData that is never read
+// keeps the file open until it is garbage collected.
 func streamedLogFile(filename, filePath string) (*model.FileData, error) {
-	info, err := os.Stat(filePath)
-	if err != nil {
-		return nil, err
-	}
-	if !info.Mode().IsRegular() {
-		return nil, errors.Errorf("%s is not a regular file", filePath)
-	}
-
-	return &model.FileData{
-		Filename: filename,
-		Open: func() (io.ReadCloser, error) {
-			return openLogFileSnapshot(filePath)
-		},
-	}, nil
-}
-
-// openLogFileSnapshot opens the log file at filePath for reading up to its size when opened. The
-// server keeps writing to the file, so reading to EOF could end in a partly written line.
-func openLogFileSnapshot(filePath string) (io.ReadCloser, error) {
 	file, err := os.Open(filePath)
 	if err != nil {
 		return nil, err
@@ -392,11 +378,24 @@ func openLogFileSnapshot(filePath string) (io.ReadCloser, error) {
 		file.Close()
 		return nil, err
 	}
+	if !info.Mode().IsRegular() {
+		file.Close()
+		return nil, errors.Errorf("%s is not a regular file", filePath)
+	}
 
-	return struct {
-		io.Reader
-		io.Closer
-	}{io.NewSectionReader(file, 0, info.Size()), file}, nil
+	var opened atomic.Bool
+	return &model.FileData{
+		Filename: filename,
+		Open: func() (io.ReadCloser, error) {
+			if opened.Swap(true) {
+				return nil, errors.Errorf("%s was already read", filePath)
+			}
+			return struct {
+				io.Reader
+				io.Closer
+			}{io.NewSectionReader(file, 0, info.Size()), file}, nil
+		},
+	}, nil
 }
 
 // OpenLogFile opens the Mattermost log file for reading, so that it can be streamed rather than
