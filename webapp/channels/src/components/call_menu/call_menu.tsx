@@ -254,8 +254,6 @@ export const CallMenu = (props: Props) => {
                         'aria-label': callOptionsLabel,
                     }}
                     menuButtonTooltip={{text: callOptionsLabel}}
-
-                    // Opens under the whole split button, not under the chevron alone.
                     anchorEl={splitGroup}
                     menu={getCallMenuListProps(menuId, callOptionsLabel)}
                     anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
