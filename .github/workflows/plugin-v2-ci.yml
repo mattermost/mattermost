@@ -133,4 +133,5 @@ jobs:
           MM_PLUGIN_V2_PG16_DSN: postgres://mmuser:mostest_password@localhost:5432/mattermost_test?sslmode=disable
         run: |
           make setup-go-work
-          go test -race -run 'PG|Conformance' ./platform/services/pluginv2/...
+          go test -race -run 'PG|Conformance|AssetStore' ./platform/services/pluginv2/...
+          cd public/pluginv2 && GOWORK=off go test -race -run Database .

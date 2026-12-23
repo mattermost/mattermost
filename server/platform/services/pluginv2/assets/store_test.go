@@ -5,10 +5,13 @@ package assets
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,18 +19,42 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestAssetStore_SideBySideStageSwitchRollbackCleanupAndTwoCoreInstances(t *testing.T) {
+// newTestDB returns a database with only this package's table.
+func newTestDB(t *testing.T) *sql.DB {
+	t.Helper()
 	dsn := os.Getenv("MM_PLUGIN_V2_PG16_DSN")
 	if dsn == "" {
 		t.Skip("MM_PLUGIN_V2_PG16_DSN not set")
 	}
-	db, err := sql.Open("postgres", dsn)
+	admin, err := sql.Open("postgres", dsn)
 	require.NoError(t, err)
-	defer db.Close()
+	schema := "assets_test_" + strings.ToLower(rand.Text())
+	_, err = admin.Exec(`CREATE SCHEMA ` + schema)
+	require.NoError(t, err)
 
-	ctx := context.Background()
-	_, err = db.ExecContext(ctx, `TRUNCATE TABLE plugin_webapp_assets`)
+	u, err := url.Parse(dsn)
 	require.NoError(t, err)
+	q := u.Query()
+	q.Set("search_path", schema)
+	u.RawQuery = q.Encode()
+	db, err := sql.Open("postgres", u.String())
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_ = db.Close()
+		_, _ = admin.Exec(`DROP SCHEMA ` + schema + ` CASCADE`)
+		_ = admin.Close()
+	})
+
+	migration, err := os.ReadFile("../../../../channels/db/migrations/postgres/000256_create_plugin_webapp_assets.up.sql")
+	require.NoError(t, err)
+	_, err = db.Exec(string(migration))
+	require.NoError(t, err)
+	return db
+}
+
+func TestAssetStore_SideBySideStageSwitchRollbackCleanupAndTwoCoreInstances(t *testing.T) {
+	db := newTestDB(t)
+	ctx := context.Background()
 
 	sharedDir := t.TempDir()
 	fsA, err := NewLocalFileBackend(sharedDir)
