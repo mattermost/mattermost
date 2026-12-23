@@ -22,6 +22,9 @@ const (
 
 	RuntimeRunner = "runner"
 	RuntimeNative = "native"
+
+	// RunnerPort is where the runner listens. It is not 8443, because Calls uses that itself.
+	RunnerPort = 9443
 )
 
 // PluginEntry describes a single plugin's placement, identity, endpoints, and Mode 2/4 policy.
@@ -119,6 +122,9 @@ func buildSnapshot(entries []PluginEntry) (*snapshot, error) {
 		}
 		if e.Port == 0 && e.Placement == PlacementRemote {
 			e.Port = 8443
+			if e.IsRunner() {
+				e.Port = RunnerPort
+			}
 		}
 		e.DNSSlug = DNSSlug(e.PluginID)
 		e.PGSlug = PGSlug(e.PluginID)
