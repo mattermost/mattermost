@@ -352,6 +352,7 @@ const DEPLOYMENT_GROUPS = {
         'calls/v2/deploy-kubernetes-helm',
         'calls/v2/networking',
         'calls/v2/sip-outbound',
+        'calls/v2/video-direct-messages',
         'calls/v2/livekit-metrics',
       ]},
       'calls/calls-offloader-setup',

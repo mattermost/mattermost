@@ -1,0 +1,52 @@
+---
+title: "Video calls in direct messages"
+---
+
+In Calls v2, participants in a direct message call can turn their camera on, including while the call is still ringing. Video is on by default, and no license is required.
+
+This page covers Calls v2. For Calls v1, see [Enable video calls in DMs (Experimental)](/administration-guide/configure/plugins-configuration-settings#enable-video-calls-in-dms-experimental).
+
+{/* TODO(MM-72725): confirm with product whether the Experimental label stays for Calls v2. If it does, add "(Experimental)" to the title and setting name, and link to /administration-guide/manage/feature-labels#experimental. */}
+
+## Where video is available
+
+| Call | Video |
+|---|---|
+| Direct message call | Yes |
+| Group message call | No |
+| Channel call | No. Multi-party video is not yet available in Calls v2. |
+| [Phone call](sip-outbound.mdx) placed from a direct message | No. Phone calls are audio only. |
+
+{/* TODO(MM-72725): confirm with product whether the Calls v2 mobile apps can send and show camera video, and add a row or sentence saying so. */}
+
+## Plan LiveKit capacity
+
+Each camera sends one 720p video stream to LiveKit, with no simulcast layers. Plan LiveKit capacity for one 720p stream per participant with their camera on, on top of the audio and screen sharing you already plan for.
+
+Screen sharing keeps its full resolution while cameras are on. When a participant's upload bandwidth runs short, the screen share gets bandwidth first and the camera gives way.
+
+## Settings reference
+
+This setting is in **System Console > Plugins > Calls > General Settings**.
+
+| Setting | Default | Description |
+|---|---|---|
+| **Enable video calls in direct messages** | On | When on, participants in a direct message call can turn their camera on. When off, camera controls are hidden and participants can't turn their camera on. |
+
+| | |
+|---|---|
+| `config.json` setting | `PluginSettings` > `Plugins` > `com.mattermost.calls_v2` > `enabledmvideo` (`com.mattermost.calls` on Calls v2.0.x) |
+| Environment variable | `MM_CALLS_ENABLE_DM_VIDEO` |
+
+## Turn video off
+
+Set **Enable video calls in direct messages** to off. Camera controls are hidden right away. Participants who join a call after the change can't turn their camera on.
+
+## Migrating from Calls v1
+
+The Calls v1 **Enable video calls in DMs** setting isn't copied when you migrate. Calls v2 uses its own setting, which is on by default. If you kept video off in Calls v1, turn it off in Calls v2 after you migrate.
+
+## Limitations
+
+- Call recordings don't include camera video. {/* TODO(MM-72190): once camera video appears in recordings, remove this bullet. */}
+- Multi-party video is not yet available.
