@@ -7,12 +7,16 @@ import {useDispatch, useSelector} from 'react-redux';
 import {AccountOutlineIcon} from '@mattermost/compass-icons/components';
 import type {Channel} from '@mattermost/types/channels';
 
+import {openModal} from 'actions/views/modals';
 import {showChannelMembers} from 'actions/views/rhs';
+import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
 import {getIsRhsOpen, getRhsState} from 'selectors/rhs';
 
 import * as Menu from 'components/menu';
 
-import {RHSStates} from 'utils/constants';
+import {ModalIdentifiers, RHSStates} from 'utils/constants';
+
+import type {GlobalState} from 'types/store';
 
 type Props = {
     channel: Channel;
@@ -30,10 +34,19 @@ const OpenMembersRHS = ({
     const dispatch = useDispatch();
     let rhsOpen = useSelector(getIsRhsOpen);
     const rhsState = useSelector(getRhsState);
+    const override = useSelector((state: GlobalState) => getChannelMembersModalOverride(state, channel));
     if (rhsState !== RHSStates.CHANNEL_MEMBERS) {
         rhsOpen = false;
     }
     const openRHSIfNotOpen = () => {
+        if (override) {
+            dispatch(openModal({
+                modalId: ModalIdentifiers.CHANNEL_MEMBERS_MODAL_OVERRIDE,
+                dialogType: override.component,
+                dialogProps: {channel},
+            }));
+            return;
+        }
         if (rhsOpen) {
             return;
         }
