@@ -3778,6 +3778,53 @@ components:
             - Stopping
 
 
+    PluginV2Permission:
+      type: object
+      properties:
+        key:
+          description: >
+            A scope, `database_access`, `legacy_full`, `fail_closed` or `hook:` with the name of a hook.
+            With `legacy_full` the plugin gets the whole configuration of the server, including the
+            database address and password, the S3 keys and all other secrets. This is so for every
+            plugin with the old plugin API that runs outside of the server.
+          type: string
+        tier:
+          type: string
+          enum:
+            - standard
+            - elevated
+            - privileged
+        values:
+          description: >
+            The folders, slash commands or database access that the permission is limited to. For the
+            hooks `OnSAMLLogin` and `ConfigurationWillBeSaved` it is what happens when the plugin does
+            not answer: `fail_closed` blocks the login or the settings change and is the default,
+            `fail_open` lets it through.
+          type: array
+          items:
+            type: string
+        justification:
+          description: Why the plugin needs the permission, written by its author
+          type: string
+        approved_justification:
+          description: The reason that was approved. Set only if the author changed it since.
+          type: string
+        change:
+          description: How the permission differs from the version in `compared_to_version`
+          type: string
+          enum:
+            - added
+            - removed
+            - changed
+            - unchanged
+        added_values:
+          type: array
+          items:
+            type: string
+        removed_values:
+          type: array
+          items:
+            type: string
     PluginV2ApprovalStatus:
       type: object
       properties:
@@ -3788,6 +3835,8 @@ components:
         version:
           type: string
         installed:
+          type: boolean
+        enabled:
           type: boolean
         active:
           type: boolean
@@ -3800,54 +3849,42 @@ components:
         permissions_sha256:
           description: The hash of the permissions this entry is about
           type: string
-        database_access:
-          description: The database access the plugin asks for. Not set if it asks for none.
-          type: string
-          enum:
-            - own_tables
-            - all_tables
-        full_config:
-          description: Whether the plugin gets the whole configuration of the server, including the database address and password, the S3 keys and all other secrets. This is so for every plugin with the old plugin API that runs outside of the server.
-          type: boolean
         isolation_level:
           type: string
-        scopes:
+        qps_limit:
+          type: integer
+        permissions:
           type: array
           items:
-            type: string
-        hook_fail_policies:
-          description: >
-            What happens when the plugin does not answer, for each of the hooks
-            `OnSAMLLogin` and `ConfigurationWillBeSaved` that it has.
-            `fail_closed` blocks the login or the settings change and is the
-            default. `fail_open` lets it through.
-          type: object
-          additionalProperties:
-            type: string
-            enum:
-              - fail_closed
-              - fail_open
-        privileged:
-          type: boolean
-        privileged_warning:
+            $ref: "#/components/schemas/PluginV2Permission"
+        compared_to_version:
+          description: The approved version that `permissions` is compared to. Set only while this version waits for approval.
           type: string
-        approval_state:
+        state:
           type: string
           enum:
             - approved
             - pending
             - revoked
             - expired
-            - auto_allowed
+        state_source:
+          description: Where the decision came from
+          type: string
         allowed:
           description: Whether the plugin may run with these permissions
           type: boolean
-        requires_reapproval:
-          type: boolean
-        reason:
+        blocked_reason:
+          description: Why this version cannot be approved now
+          type: string
+          enum:
+            - privileged_disabled
+        approved_version:
+          description: The version that was approved. Set only if it has the same permissions but is not this version.
           type: string
         approved_by:
           description: The ID of the user who approved the permissions, or the name of another source of the approval
+          type: string
+        approved_by_username:
           type: string
         approved_at:
           type: integer
@@ -3855,10 +3892,64 @@ components:
         expires_at:
           type: integer
           format: int64
-        revoked:
-          type: boolean
-        privileged_acknowledged:
-          type: boolean
+        revoked_by:
+          type: string
+        revoked_by_username:
+          type: string
+        revoked_source:
+          type: string
+        revoked_at:
+          type: integer
+          format: int64
+        review_digest:
+          description: Identifies the name, version, permissions and reasons in this entry. An approval must send it back.
+          type: string
+        history_count:
+          description: The number of entries in the approval history of the plugin
+          type: integer
+    PluginV2ApprovalEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        plugin_id:
+          type: string
+        name:
+          type: string
+        version:
+          type: string
+        permissions_sha256:
+          type: string
+        event:
+          type: string
+          enum:
+            - approved
+            - revoked
+        source:
+          type: string
+        sign_off:
+          description: How the administrator confirmed the approval
+          type: string
+        actor_id:
+          type: string
+        actor_username:
+          type: string
+        created_at:
+          type: integer
+          format: int64
+        expires_at:
+          type: integer
+          format: int64
+        risk_tier:
+          type: string
+          enum:
+            - standard
+            - elevated
+            - privileged
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PluginV2Permission"
     PluginManifestWebapp:
       type: object
       properties:
