@@ -112,6 +112,14 @@ func (s *runnerSwitch) plugin(pluginID string) *runnerPlugin {
 	return p.(*runnerPlugin)
 }
 
+// lastRecord returns the record without reading the database.
+func (s *runnerSwitch) lastRecord(pluginID string) *runnerRecord {
+	p := s.plugin(pluginID)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.record
+}
+
 func (s *runnerSwitch) kv() (contract.DurableKVService, error) {
 	if err := s.ch.srv.ensurePluginV2Services(); err != nil {
 		return nil, err
@@ -266,6 +274,15 @@ func (r *V2PluginRuntime) turnedOn(cfg *model.Config, mp *managedV2Plugin) bool 
 	}
 	// SyncRemoteRegistryPlugins starts remote plugins without a state.
 	return mp.mode != PluginMode3LocalUDS
+}
+
+// effectiveMode is ResolveMode, except that a v1 plugin that has not switched to its pod is in Mode 1.
+func (r *V2PluginRuntime) effectiveMode(manifest *model.Manifest, entry *registry.PluginEntry, installed bool) PluginMode {
+	mode := r.ch.pluginPlacement(manifest, entry)
+	if mode == PluginMode2RemoteRunner && installed && !r.runners.lastRecord(entry.PluginID).leftMode1() {
+		return PluginMode1InProcessV1
+	}
+	return mode
 }
 
 // follow makes this server run a plugin where its record says, or stop it if bundle is nil. A plugin

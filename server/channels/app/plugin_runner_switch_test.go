@@ -635,6 +635,29 @@ func TestKeepUnsentSettings(t *testing.T) {
 	assert.Equal(t, current.SqlSettings.DataSource, sent.SqlSettings.DataSource)
 }
 
+// Metrics saves the whole configuration when it starts, with a model that does not know Plugin v2.
+func TestASaveByAnOldPluginKeepsPluginV2On(t *testing.T) {
+	th := Setup(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.PluginSettings.EnablePluginV2 = new(true)
+		cfg.PluginSettings.EnablePluginV2Mode3 = new(true)
+		cfg.PluginSettings.AllowPrivilegedPlugins = new(true)
+		cfg.PluginSettings.PluginV2GatewayListenAddress = new("127.0.0.1:0")
+	})
+	api := th.App.NewPluginAPI(th.Context, &model.Manifest{Id: "com.example.old"})
+	before := api.GetUnsanitizedConfig().PluginSettings
+
+	sent := api.GetUnsanitizedConfig()
+	old := &sent.PluginSettings
+	old.EnablePluginV2, old.EnablePluginV2Mode3, old.AllowPrivilegedPlugins = nil, nil, nil
+	old.PluginV2GatewayListenAddress, old.PluginV2GatewayTLSDir, old.PluginV2RegistryPath = nil, nil, nil
+	sent.ServiceSettings.SiteURL = new("https://new.example.com")
+	require.Nil(t, api.SaveConfig(sent))
+
+	require.Equal(t, "https://new.example.com", *th.App.Config().ServiceSettings.SiteURL)
+	require.Equal(t, before, th.App.Config().PluginSettings)
+}
+
 func TestTurnedOnWithoutPrivilegedPlugins(t *testing.T) {
 	th := Setup(t)
 	r := NewV2PluginRuntime(th.App.ch, nil)

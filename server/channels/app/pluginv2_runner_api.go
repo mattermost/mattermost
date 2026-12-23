@@ -4,6 +4,7 @@
 package app
 
 import (
+	"cmp"
 	"reflect"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -20,6 +21,17 @@ type runnerAPI struct {
 // settings of plugins.
 func keepUnsentSettings(config, current *model.Config) {
 	fillZero(reflect.ValueOf(config).Elem(), reflect.ValueOf(current.Clone()).Elem())
+}
+
+// keepPluginV2Settings keeps a plugin that was built before Plugin v2 from turning it off when it saves
+// the configuration. This also affects plugins in Mode 1.
+func keepPluginV2Settings(config, current *model.PluginSettings) {
+	config.EnablePluginV2 = cmp.Or(config.EnablePluginV2, current.EnablePluginV2)
+	config.EnablePluginV2Mode3 = cmp.Or(config.EnablePluginV2Mode3, current.EnablePluginV2Mode3)
+	config.AllowPrivilegedPlugins = cmp.Or(config.AllowPrivilegedPlugins, current.AllowPrivilegedPlugins)
+	config.PluginV2GatewayListenAddress = cmp.Or(config.PluginV2GatewayListenAddress, current.PluginV2GatewayListenAddress)
+	config.PluginV2GatewayTLSDir = cmp.Or(config.PluginV2GatewayTLSDir, current.PluginV2GatewayTLSDir)
+	config.PluginV2RegistryPath = cmp.Or(config.PluginV2RegistryPath, current.PluginV2RegistryPath)
 }
 
 func fillZero(dst, src reflect.Value) {
