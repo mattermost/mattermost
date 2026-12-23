@@ -82,29 +82,45 @@ plugins:
 
 	th := SetupConfig(t, func(cfg *model.Config) {
 		cfg.PluginSettings.EnablePluginV2 = new(true)
-		cfg.PluginSettings.AllowPrivilegedPlugins = new(true)
 		cfg.PluginSettings.PluginV2GatewayListenAddress = new("127.0.0.1:0")
 		cfg.PluginSettings.PluginV2GatewayTLSDir = new(certDir(coreName))
 		cfg.PluginSettings.PluginV2RegistryPath = &registryPath
 	}).InitBasic(t)
 	gatewayAddr := th.Server.PluginV2GatewayListenAddr.String()
 
-	hashes := map[string]string{}
+	requireActive := func(id string, active bool) {
+		t.Helper()
+		require.Eventually(t, func() bool { return th.App.ch.GetPluginRuntime().IsActive(id) == active }, 20*time.Second, 50*time.Millisecond, id)
+	}
+	allowPrivileged := func(allow bool) {
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.PluginSettings.AllowPrivilegedPlugins = &allow })
+	}
+
+	require.False(t, *th.App.Config().PluginSettings.AllowPrivilegedPlugins, "the default changed")
 	for _, id := range []string{nativeID, runnerID} {
 		require.NotNil(t, th.App.EnablePlugin(id), "a plugin without an approval starts")
-		hashes[id] = approveListedPlugin(t, th, id).PermissionsSHA256
 	}
+	hash := approveListedPlugin(t, th, nativeID).PermissionsSHA256
 
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() {
 		defer close(stopped)
 		assert.NoError(t, sdk.Run(ctx, &noOperatorPlugin{}, sdk.WithRunConfig(sdk.RunConfig{
-			PluginID: nativeID, Version: "1.0.0", PermissionsSHA256: hashes[nativeID], ListenAddr: nativeAddr, ProbeAddr: "disabled",
+			PluginID: nativeID, Version: "1.0.0", PermissionsSHA256: hash, ListenAddr: nativeAddr, ProbeAddr: "disabled",
 			TLSDir: certDir(registry.SANForPlugin(nativeID, "mattermost")), GatewayURL: "https://" + gatewayAddr, GatewaySAN: coreName,
 		})))
 	}()
 	t.Cleanup(func() { cancel(); <-stopped })
+	require.Nil(t, th.App.EnablePlugin(nativeID))
+	requireActive(nativeID, true)
+
+	// Every v1 plugin in a runner is Privileged.
+	allowPrivileged(true)
+	approveListedPlugin(t, th, runnerID)
+	allowPrivileged(false)
+	require.NotNil(t, th.App.EnablePlugin(runnerID))
+	allowPrivileged(true)
 
 	bundleDir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(bundleDir, "plugin.json"),
@@ -141,10 +157,8 @@ func main() { plugin.ClientMain(&v1{}) }
 	t.Cleanup(func() { _ = r.Drain(context.Background()) })
 
 	go func() { _ = r.Run(t.Context(), gw, "1.0.0") }()
-	for _, id := range []string{nativeID, runnerID} {
-		require.Nil(t, th.App.EnablePlugin(id))
-		require.Eventually(t, func() bool { return th.App.ch.GetPluginRuntime().IsActive(id) }, 20*time.Second, 50*time.Millisecond, id)
-	}
+	require.Nil(t, th.App.EnablePlugin(runnerID))
+	requireActive(runnerID, true)
 
 	post, _, appErr := th.App.CreatePost(th.Context, &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: "hi"}, th.BasicChannel, model.CreatePostFlags{})
 	require.Nil(t, appErr)
@@ -164,4 +178,8 @@ func main() { plugin.ClientMain(&v1{}) }
 		names[d.PluginId] = d.CertificateName
 	}
 	assert.Equal(t, registry.SANForPlugin(nativeID, "mattermost"), names[nativeID])
+
+	allowPrivileged(false)
+	requireActive(runnerID, false)
+	requireActive(nativeID, true)
 }

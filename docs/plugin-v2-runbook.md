@@ -23,8 +23,8 @@ Calls (`com.mattermost.calls`) moves only if `rtcd` is set up: its address in th
 | Tier | Approval Path | Examples |
 | --- | --- | --- |
 | **Standard** | Stored as approved automatically (no prompt) | `config:site`, `websocket:write`, `cluster:read`, `cluster:broadcast`, `commands:write` (declared triggers), `plugins:read`, `plugins:write` |
-| **Elevated** | One System Admin confirmation (or a plugin registry file with a matching `permissions_sha256`) | `posts:read`, `posts:write`, `posts:delete`, `users:write`, the hook `FileWillBeUploaded`, `files:write_prefix` under `plugins/<plugin_id>/`, `hooks:filter`, `commands:register_dynamic`, any unlisted scope |
-| **Privileged** | `PluginSettings.AllowPrivilegedPlugins = true` and the plugin ID typed as confirmation | `database_access: all_tables`, `"privileged": true`, `files:read_all_bypass_membership`, `files:write_prefix` outside `plugins/<plugin_id>/`, every v1 plugin in a runner (Mode 2), `UserWillLogIn`/`OnSAMLLogin`/`ConfigurationWillBeSaved` |
+| **Elevated** | One System Admin confirmation (or a plugin registry file with a matching `permissions_sha256`) | `posts:read`, `posts:write`, `posts:delete`, `users:write`, the hook `FileWillBeUploaded`, `files:write_prefix` under `plugins/<plugin_id>/`, `hooks:filter`, `commands:register_dynamic`, `egress_hosts`, any unlisted scope |
+| **Privileged** | `PluginSettings.AllowPrivilegedPlugins = true` and the plugin ID typed as confirmation | `database_access: all_tables`, `"privileged": true`, `core_metrics`, `files:read_all_bypass_membership`, `files:write_prefix` outside `plugins/<plugin_id>/`, every v1 plugin in a runner (Mode 2), `UserWillLogIn`/`OnSAMLLogin`/`ConfigurationWillBeSaved` |
 
 Mattermost calls only the hooks that a v2 plugin declares in its manifest. If the plugin implements a hook that it does not declare, the server log has a warning.
 
@@ -41,6 +41,21 @@ A hook that receives data needs the scope to read that data. A plugin that decla
 | `properties:read` | `PropertyValuesHaveBeenUpdated` |
 
 A plugin that changes messages in a hook also needs `posts:write`. Without it, a change counts as a failed hook call: the message stays as it was, or is rejected if the plugin's filter is fail-closed. The plugin can still reject a message itself. A v1 plugin in a runner (Mode 2) has no scopes. It is always Privileged, and it gets the whole Mattermost configuration, including the database password, the S3 keys and all other secrets, as it does inside the server.
+
+### Network access
+
+A v2 plugin in its own pod can reach only Mattermost, DNS and, with `all_tables`, the database. It asks for more in its manifest:
+```json
+"permissions": {
+  "egress_hosts": ["api.example.com", "*.example.org"],
+  "core_metrics": true
+}
+```
+
+- `egress_hosts` lists public hosts for ports 80 and 443. `*` alone means every public host. Addresses, ports and private hosts are refused.
+- `core_metrics` opens Mattermost's metrics port 8067. That port also serves memory dumps, so the plugin is Privileged.
+- The Operator turns both into the network policy of the pod. Without the Operator, you write the policy yourself.
+- The Operator can limit a plugin to its hosts only with Cilium. Without Cilium, a plugin with `egress_hosts` can reach every address and port, including private ones and the metrics port.
 
 ### Logins and settings changes
 
