@@ -7,9 +7,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -49,61 +46,6 @@ func (s *Server) deleteExpiredPluginV2Rows() error {
 		errs = append(errs, err)
 	}
 	return errors.Join(errs...)
-}
-
-// ParsePostgresMajorVersion parses a PostgreSQL server_version string (for example
-// "16.4 (Debian 16.4-1.pgdg120+1)", "15.8", or "17beta2") into its major integer version.
-func ParsePostgresMajorVersion(versionStr string) (int, error) {
-	s := strings.TrimSpace(versionStr)
-	if s == "" {
-		return 0, fmt.Errorf("empty PostgreSQL version string")
-	}
-	if sp := strings.IndexByte(s, ' '); sp >= 0 {
-		s = s[:sp]
-	}
-	end := 0
-	for end < len(s) && s[end] >= '0' && s[end] <= '9' {
-		end++
-	}
-	if end == 0 {
-		return 0, fmt.Errorf("unparseable PostgreSQL version %q", versionStr)
-	}
-	major, err := strconv.Atoi(s[:end])
-	if err != nil {
-		return 0, fmt.Errorf("parse PostgreSQL major version %q: %w", versionStr, err)
-	}
-	return major, nil
-}
-
-// ValidatePluginV2PostgresVersion returns an error if the PostgreSQL server version
-// is older than model.PluginV2MinimumPostgresMajorVersion (16).
-func ValidatePluginV2PostgresVersion(versionStr string) error {
-	major, err := ParsePostgresMajorVersion(versionStr)
-	if err != nil {
-		return fmt.Errorf("plugin v2 requires PostgreSQL %d+: %w", model.PluginV2MinimumPostgresMajorVersion, err)
-	}
-	if major < model.PluginV2MinimumPostgresMajorVersion {
-		return fmt.Errorf("plugin v2 requires PostgreSQL %d or newer (found %s)", model.PluginV2MinimumPostgresMajorVersion, versionStr)
-	}
-	return nil
-}
-
-func (s *Server) checkPluginV2PostgresVersion() error {
-	if s.Store() == nil {
-		return nil
-	}
-	ver, err := s.Store().GetDbVersion(true)
-	if err != nil {
-		return fmt.Errorf("plugin v2 failed to query PostgreSQL version: %w", err)
-	}
-	return ValidatePluginV2PostgresVersion(ver)
-}
-
-func (s *Server) validatePluginV2Config(newCfg *model.Config) error {
-	if !pluginV2Enabled(newCfg) {
-		return nil
-	}
-	return s.checkPluginV2PostgresVersion()
 }
 
 // SanitizeLegacyBridgeConfig returns a deep copy of cfg with all Core credentials

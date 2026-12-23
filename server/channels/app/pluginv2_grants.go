@@ -50,7 +50,7 @@ func buildPluginV2Grant(manifest *model.Manifest, entry *registry.PluginEntry) c
 		if entry == nil || (manifest.IsV2() && entry.Runtime != registry.RuntimeRunner) {
 			fromEntry := mp
 			mp = ManifestPermissionsFromModel(manifest)
-			// The registry decides which database login the pod gets.
+			// The registry decides whether the pod gets the database.
 			if fromEntry.DatabaseAccess == contract.DatabaseAccessAllTables || mp.DatabaseAccess == "" {
 				mp.DatabaseAccess = fromEntry.DatabaseAccess
 				mp.IsolationLevel = databaseIsolation(mp.DatabaseAccess, mp.IsolationLevel == contract.IsolationShared)
@@ -238,18 +238,12 @@ type pluginV2ConsentStore struct {
 	consent *contract.ConsentEvaluator
 }
 
-func (s *pluginV2ConsentStore) Check(pluginID string, needsSharedDB bool) error {
+func (s *pluginV2ConsentStore) Check(pluginID string) error {
 	grant, ok := s.scoped.GetGrant(pluginID)
 	if !ok || s.consent == nil {
 		return gateway.ErrConsentRequired
 	}
-	if needsSharedDB && grant.Manifest.DatabaseAccess != contract.DatabaseAccessAllTables {
-		return gateway.ErrSharedDBConsentRequired
-	}
 	if !s.consent.EvaluateCall(grant.Manifest, grant.Manifest.PermissionsSHA256()).Allowed {
-		if needsSharedDB {
-			return gateway.ErrSharedDBConsentRequired
-		}
 		return gateway.ErrConsentRequired
 	}
 	return nil

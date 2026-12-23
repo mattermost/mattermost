@@ -107,7 +107,7 @@ func TestRegistryApprovalIsBoundToTheHashAndNeverOverridesAnAdmin(t *testing.T) 
 	call := func(e registry.PluginEntry) error {
 		require.NoError(t, reg.Upsert(e))
 		s.refreshPluginV2Grant(reg, e.PluginID)
-		return store.Check(e.PluginID, false)
+		return store.Check(e.PluginID)
 	}
 	approve := func(id, sha string) {
 		require.NoError(t, s.ApprovePluginV2Permissions(contract.ApprovalRecord{
@@ -144,7 +144,7 @@ func TestRegistryApprovalIsBoundToTheHashAndNeverOverridesAnAdmin(t *testing.T) 
 		e.PermissionsSHA256 = hash(e)
 		require.NoError(t, call(e))
 		require.NoError(t, s.RevokePluginV2Permissions(e.PluginID, ""))
-		require.ErrorIs(t, store.Check(e.PluginID, false), gateway.ErrConsentRequired)
+		require.ErrorIs(t, store.Check(e.PluginID), gateway.ErrConsentRequired)
 		s.pluginV2GrantEntries = nil // as after a restart
 		require.ErrorIs(t, call(e), gateway.ErrConsentRequired)
 
@@ -153,7 +153,7 @@ func TestRegistryApprovalIsBoundToTheHashAndNeverOverridesAnAdmin(t *testing.T) 
 		require.ErrorIs(t, call(e), gateway.ErrConsentRequired, "a new version")
 
 		approve(e.PluginID, e.PermissionsSHA256)
-		require.NoError(t, store.Check(e.PluginID, false))
+		require.NoError(t, store.Check(e.PluginID))
 		e.Scopes = append(e.Scopes, "users:write")
 		e.PermissionsSHA256 = hash(e)
 		require.NoError(t, call(e), "an admin approved the plugin after the revoke")
@@ -181,7 +181,7 @@ func TestRegistryApprovalIsBoundToTheHashAndNeverOverridesAnAdmin(t *testing.T) 
 		allowPrivileged(true)
 		require.NoError(t, call(e))
 		allowPrivileged(false)
-		require.ErrorIs(t, store.Check(e.PluginID, false), gateway.ErrConsentRequired)
+		require.ErrorIs(t, store.Check(e.PluginID), gateway.ErrConsentRequired)
 		allowPrivileged(true)
 	})
 }
