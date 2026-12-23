@@ -9,6 +9,7 @@ import (
 	"database/sql/driver"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -25,10 +26,26 @@ const (
 	dbConnectTimeout   = 10 * time.Second
 )
 
+var dbConnMaxIdleTime = time.Minute // tests shorten it
+
 // OpenDatabase opens the Mattermost database for a plugin with all_tables access, and returns nil
 // for a plugin without database access. Only this function knows where the connection comes from.
 // access and dsnFile are the values of MM_PLUGIN_DB_ACCESS and MM_PLUGIN_DB_DSN_FILE.
 func OpenDatabase(ctx context.Context, access, dsnFile string) (*sql.DB, error) {
+	return openDatabase(ctx, access, dsnFile, "")
+}
+
+// openPluginDatabase opens the database for a v2 plugin. PostgreSQL shows the plugin ID as the
+// application_name of its connections.
+func openPluginDatabase(ctx context.Context, cfg RunConfig) (*sql.DB, error) {
+	db, err := openDatabase(ctx, cfg.DBAccess, cfg.DBDSNFile, cfg.PluginID)
+	if db != nil {
+		db.SetConnMaxIdleTime(dbConnMaxIdleTime)
+	}
+	return db, err
+}
+
+func openDatabase(ctx context.Context, access, dsnFile, applicationName string) (*sql.DB, error) {
 	if err := contract.CheckDatabaseAccess(access); err != nil {
 		return nil, err
 	}
@@ -42,7 +59,7 @@ func OpenDatabase(ctx context.Context, access, dsnFile string) (*sql.DB, error) 
 	if err != nil {
 		return nil, err
 	}
-	db := sql.OpenDB(dsnFileConnector(dsnFile))
+	db := sql.OpenDB(&dsnFileConnector{path: dsnFile, applicationName: applicationName})
 	db.SetMaxOpenConns(limit)
 	db.SetMaxIdleConns((limit + 1) / 2)
 	db.SetConnMaxLifetime(dbConnMaxLifetime)
@@ -70,18 +87,24 @@ func dbConnLimit() (int, error) {
 
 // dsnFileConnector reads the file for every new connection, so a changed password is picked up
 // without a restart.
-type dsnFileConnector string
+type dsnFileConnector struct {
+	path            string
+	applicationName string // optional
+}
 
-func (dsnFileConnector) Driver() driver.Driver { return &pq.Driver{} }
+func (*dsnFileConnector) Driver() driver.Driver { return &pq.Driver{} }
 
-func (c dsnFileConnector) Connect(ctx context.Context) (driver.Conn, error) {
-	raw, err := os.ReadFile(string(c))
+func (c *dsnFileConnector) Connect(ctx context.Context) (driver.Conn, error) {
+	raw, err := os.ReadFile(c.path)
 	if err != nil {
 		return nil, err
 	}
 	dsn := strings.TrimSpace(string(raw))
 	if dsn == "" {
-		return nil, fmt.Errorf("%s is empty", string(c))
+		return nil, fmt.Errorf("%s is empty", c.path)
+	}
+	if c.applicationName != "" {
+		dsn = withApplicationName(dsn, c.applicationName)
 	}
 	connector, err := pq.NewConnector(dsn)
 	if err != nil {
@@ -89,4 +112,20 @@ func (c dsnFileConnector) Connect(ctx context.Context) (driver.Conn, error) {
 		return nil, errors.New("the database connection string is not valid")
 	}
 	return connector.Connect(ctx)
+}
+
+// withApplicationName accepts both forms of a connection string: a URL and key=value pairs, of which
+// the last one with the same key counts.
+func withApplicationName(dsn, name string) string {
+	if !strings.HasPrefix(dsn, "postgres://") && !strings.HasPrefix(dsn, "postgresql://") {
+		return dsn + " application_name='" + strings.NewReplacer(`\`, `\\`, `'`, `\'`).Replace(name) + "'"
+	}
+	u, err := url.Parse(dsn)
+	if err != nil {
+		return dsn // the driver refuses it too
+	}
+	q := u.Query()
+	q.Set("application_name", name)
+	u.RawQuery = q.Encode()
+	return u.String()
 }

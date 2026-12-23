@@ -167,7 +167,7 @@ func TestRun_UDS_FullLifecycle_FromEnv(t *testing.T) {
 	errCh := make(chan error, 1)
 	go func() {
 		errCh <- Run(ctx, plugin,
-			WithDB(sql.OpenDB(dsnFileConnector("unused"))),
+			WithDB(sql.OpenDB(&dsnFileConnector{path: "unused"})),
 			WithLogger(slog.New(slog.DiscardHandler)),
 			WithOnReady(func(rt *Runtime) { readyCh <- rt }),
 		)

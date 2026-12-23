@@ -93,7 +93,8 @@ func (b *BasePlugin) Gateway() *GatewayClient {
 	return nil
 }
 
-// DB returns the Mattermost database, or nil unless the plugin has all_tables access.
+// DB returns the Mattermost database, or nil unless the plugin has all_tables access. Connections are
+// pooled: use a transaction for anything that needs the same connection, such as SET LOCAL.
 func (b *BasePlugin) DB() *sql.DB {
 	if rt := b.runtime(); rt != nil {
 		return rt.DB
@@ -359,7 +360,7 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 
 	db := cfg.DB
 	if db == nil {
-		if db, err = OpenDatabase(ctx, cfg.DBAccess, cfg.DBDSNFile); err != nil {
+		if db, err = openPluginDatabase(ctx, cfg); err != nil {
 			return fmt.Errorf("sdk: open the database: %w", err)
 		}
 		if db != nil {
