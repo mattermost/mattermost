@@ -8,7 +8,7 @@ import type {Dispatch} from 'redux';
 import {getLogErrorAction} from 'mattermost-redux/actions/errors';
 import {saveTheme, deleteTeamSpecificThemes, saveSystemThemePreferences} from 'mattermost-redux/actions/preferences';
 import {getSystemDarkMode} from 'mattermost-redux/selectors/entities/general';
-import {getTheme, getThemePreferences, getManualTheme, getLightTheme, getDarkTheme, getSyncedLightTheme, getSyncedDarkTheme, getIsSystemThemeEnabled, getAllowedThemeKeys} from 'mattermost-redux/selectors/entities/preferences';
+import {getTheme, getThemePreferences, getManualTheme, getLightTheme, getDarkTheme, getSyncedLightTheme, getSyncedDarkTheme, getIsSystemThemeEnabled, getAllowedThemeKeys, getCustomDefaultTheme} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentTeamId, getMyTeamsCount} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
@@ -35,6 +35,9 @@ function mapStateToProps(state: GlobalState) {
         currentTeamId: getCurrentTeamId(state),
         currentUserId: getCurrentUserId(state),
         allowedThemeKeys: getAllowedThemeKeys(state),
+        customDefaultLight: getCustomDefaultTheme(state, 'light'),
+        customDefaultDark: getCustomDefaultTheme(state, 'dark'),
+        customDefaultManual: getCustomDefaultTheme(state),
         theme: getTheme(state),
         manualTheme: getManualTheme(state),
         lightTheme: getSyncedLightTheme(state),

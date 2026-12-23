@@ -3836,12 +3836,16 @@
     "description": "Headline on the feature discovery (upsell) page for custom terms of service; mentions the required plan."
   },
   "admin.customization.allowCustomThemesDesc": {
-    "defaultMessage": "Enables the **Display > Theme > Custom Theme** section in Settings.",
+    "defaultMessage": "Lets users create their own theme in **Settings > Display > Theme**. A custom Default theme is always available.",
     "description": "Help text under the 'Allow Custom Themes' toggle in System Console > Site Configuration > Customization. Markdown; **Display > Theme > Custom Theme** is a navigation path in the end user's Settings dialog and should be translated the same way those UI labels are."
   },
   "admin.customization.allowCustomThemesTitle": {
-    "defaultMessage": "Allow custom themes:",
+    "defaultMessage": "Allow users to create custom themes:",
     "description": "Label of a true/false toggle in System Console > Site Configuration > Customization. Keep the trailing colon, matching the other labels on the page."
+  },
+  "admin.customization.allowedThemes.customDefault": {
+    "defaultMessage": "Organization theme",
+    "description": "Chip in the 'Allowed themes' field in System Console > Site Configuration > Customization, shown while the Default theme is a custom theme. It stands for that theme, which is always allowed and can't be removed here."
   },
   "admin.customization.allowedThemes.noDark": {
     "defaultMessage": "Add a dark theme or a custom Dark default. Users who sync with their OS get {theme} in dark mode until you do.",
@@ -3860,7 +3864,7 @@
     "description": "Accessible name for the group of chips in the 'Allowed themes' field in System Console > Site Configuration > Customization."
   },
   "admin.customization.allowedThemesDesc": {
-    "defaultMessage": "The themes users can choose from.",
+    "defaultMessage": "The themes users can choose from. A custom Default theme is always available, shown as Organization theme.",
     "description": "Help text for the 'Allowed themes' setting in System Console > Site Configuration > Customization, addressed to a system admin. Settings > Display > Theme is the theme tab in user Settings."
   },
   "admin.customization.allowedThemesTitle": {
@@ -3968,11 +3972,11 @@
     "description": "Label for the light and dark theme pickers in System Console > Site Configuration > Customization that set the themes used by users who sync their theme with their operating system's appearance."
   },
   "admin.customization.defaultThemeDesc": {
-    "defaultMessage": "Used by users who don't sync with their OS, and by the mobile apps.",
+    "defaultMessage": "Used by users who don't sync with their OS, and by the mobile apps. Users who sync start from it too, when it is light or dark to match.",
     "description": "Help text for the 'Default theme for users that don't sync with OS' setting in System Console > Site Configuration > Customization, addressed to a system admin."
   },
   "admin.customization.defaultThemeTitle": {
-    "defaultMessage": "Default theme when not syncing:",
+    "defaultMessage": "Default theme:",
     "description": "Label for the theme picker in System Console > Site Configuration > Customization that sets the theme for users who don't sync their theme with their operating system's appearance."
   },
   "admin.customization.enableCustomEmojiDesc": {
@@ -4163,17 +4167,17 @@
     "defaultMessage": "Themes",
     "description": "Title of the 'Themes' section in System Console > Site Configuration > Customization."
   },
-  "admin.customization.themePair.automatic": {
-    "defaultMessage": "Automatic ({theme})",
-    "description": "Option in the Light and Dark default theme pickers in System Console > Site Configuration > Customization. Choosing it leaves the setting unset, so it follows the Default Theme. {theme} is the theme it currently resolves to: a brand name such as Quartz that stays in English, or, when the Default Theme is a custom theme, the translated label Custom."
-  },
   "admin.customization.themePair.custom": {
     "defaultMessage": "Custom",
-    "description": "Option in the default theme pickers in System Console > Site Configuration > Customization that opens a custom theme editor. Also stands in for a theme name in \"Automatic ({theme})\" when the Default Theme is custom."
+    "description": "Option in the default theme pickers in System Console > Site Configuration > Customization that opens a custom theme editor."
   },
   "admin.customization.themePair.customDark": {
     "defaultMessage": "Custom dark theme",
     "description": "Heading above the colour editor for a custom Dark default theme in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.themePair.customDefault": {
+    "defaultMessage": "Custom default theme",
+    "description": "Heading above the colour editor for a custom Default Theme in System Console > Site Configuration > Customization."
   },
   "admin.customization.themePair.customLight": {
     "defaultMessage": "Custom light theme",
@@ -4183,9 +4187,21 @@
     "defaultMessage": "Dark",
     "description": "Caption above the dark theme picker in the 'Default Theme' setting in System Console > Site Configuration > Customization."
   },
+  "admin.customization.themePair.done": {
+    "defaultMessage": "Done",
+    "description": "Button that closes the custom theme editor in System Console > Site Configuration > Customization and keeps the colours the admin chose. The page is saved separately."
+  },
+  "admin.customization.themePair.editCustom": {
+    "defaultMessage": "Edit custom {scheme, select, light {light} dark {dark} other {default}} theme",
+    "description": "Button under a default theme picker in System Console > Site Configuration > Customization that opens the custom theme editor, when the picker holds a custom theme. Scheme is light for the Light picker, dark for the Dark picker, and anything else for the Default theme picker."
+  },
   "admin.customization.themePair.light": {
     "defaultMessage": "Light",
     "description": "Caption above the light theme picker in the 'Default Theme' setting in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.themePair.sameAsDefault": {
+    "defaultMessage": "Same as Default theme",
+    "description": "Option in the Light and Dark default theme pickers in System Console > Site Configuration > Customization, shown only when the Default theme has the same light or dark appearance as the picker. Choosing it leaves the setting unset, so it follows the Default theme."
   },
   "admin.customization.themePair.switched": {
     "defaultMessage": "{previous} isn't allowed any more, so this is now {theme}.",
@@ -25275,10 +25291,6 @@
     "defaultMessage": "Ellipsis Horizontal Icon",
     "description": "Accessibility title for the horizontal ellipsis (…) 'more options' icon."
   },
-  "generic_icons.expand": {
-    "defaultMessage": "Expand Icon",
-    "description": "Screen reader label for an expand (chevron) icon, e.g. expanding a section in the custom theme chooser."
-  },
   "generic_icons.flag": {
     "defaultMessage": "Save Icon",
     "description": "Accessible label (aria-label/title) of the saved-messages (bookmark/flag) icon; 'Save' refers to saving a message for later."
@@ -35210,6 +35222,10 @@
   "user.settings.display.theme.chooseScheme": {
     "defaultMessage": "Choose a {scheme, select, dark {dark} other {light}} theme",
     "description": "Heading for an OS theme picker. Scheme is dark for the picker used in dark mode, light otherwise."
+  },
+  "user.settings.display.theme.customDefaultName": {
+    "defaultMessage": "Organization theme",
+    "description": "Name under the thumbnail of the organization's custom default theme in the premade theme list of Settings > Display > Theme."
   },
   "user.settings.display.theme.customTheme": {
     "defaultMessage": "Custom theme",

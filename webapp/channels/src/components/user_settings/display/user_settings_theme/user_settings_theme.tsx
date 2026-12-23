@@ -43,6 +43,9 @@ type Props = Settings & {
     updateSection: (section: string) => void;
     setRequireConfirm?: (requireConfirm: boolean) => void;
     allowCustomThemes: boolean;
+    customDefaultLight?: Theme;
+    customDefaultDark?: Theme;
+    customDefaultManual?: Theme;
     showAllTeamsCheckbox: boolean;
     actions: {
         saveTheme: (teamId: string, theme: Theme) => Promise<ActionResult>;
@@ -177,7 +180,9 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
 
     private isSlotInvalid(slot: 'lightTheme' | 'darkTheme') {
         const draft = this.state.draft[slot];
-        return Boolean(draft && !isThemeAllowed(draft, this.props.allowedThemeKeys, this.props.allowCustomThemes));
+        const customDefault = (slot === 'lightTheme' ? this.props.customDefaultLight : this.props.customDefaultDark);
+        const isCustomDefault = Boolean(draft && customDefault && deepEqual(draft, customDefault));
+        return Boolean(draft && !isCustomDefault && !isThemeAllowed(draft, this.props.allowedThemeKeys, this.props.allowCustomThemes));
     }
 
     private get hasInvalidSelection() {
@@ -395,6 +400,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
                                     theme={lightTheme}
                                     updateTheme={this.updateLightTheme}
                                     allowCustomThemes={allowCustomThemes}
+                                    customDefault={this.props.customDefaultLight}
                                 />
                                 <ThemePicker
                                     scheme='dark'
@@ -402,6 +408,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
                                     theme={darkTheme}
                                     updateTheme={this.updateDarkTheme}
                                     allowCustomThemes={allowCustomThemes}
+                                    customDefault={this.props.customDefaultDark}
                                 />
                             </>
                         ) : (
@@ -409,6 +416,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
                                 theme={manualTheme}
                                 updateTheme={this.updateManualTheme}
                                 allowCustomThemes={allowCustomThemes}
+                                customDefault={this.props.customDefaultManual}
                             />
                         )}
                     </fieldset>

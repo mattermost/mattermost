@@ -202,7 +202,7 @@ export function resolveConfiguredTheme(value: string | undefined, scheme: ThemeS
     return parseConfiguredTheme(value) ?? Preferences.THEMES[scheme === 'light' ? 'denim' : 'onyx'];
 }
 
-const getDefaultTheme: (state: GlobalState) => Theme = createSelector(
+export const getDefaultTheme: (state: GlobalState) => Theme = createSelector(
     'getDefaultTheme',
     (state: GlobalState) => getConfig(state).DefaultTheme,
     (value) => resolveConfiguredTheme(value),
@@ -351,6 +351,19 @@ function getAllowedTheme(theme: Theme, fallback: Theme, scheme: ThemeScheme, all
 export function getSyncedDefaultTheme(configured: string | undefined, defaultTheme: Theme, scheme: ThemeScheme, allowedKeys: ThemeKey[]): Theme {
     const theme = getDefaultSchemeTheme(configured, defaultTheme, scheme);
     return getAllowedTheme(theme, theme, scheme, allowedKeys, false);
+}
+
+// getCustomDefaultTheme returns the custom theme an admin set for the light or dark picker, or for the manual
+// picker when there is no scheme: the Default Light Theme, Default Dark Theme or Default Theme that resolves to
+// it. Users can always pick it, so it is undefined when that theme is a preset.
+export function getCustomDefaultTheme(state: GlobalState, scheme?: ThemeScheme): Theme | undefined {
+    let theme = getDefaultTheme(state);
+    if (scheme === 'light') {
+        theme = getDefaultLightTheme(state);
+    } else if (scheme === 'dark') {
+        theme = getDefaultDarkTheme(state);
+    }
+    return getPresetKey(theme) ? undefined : theme;
 }
 
 export const getAllowCustomThemes = (state: GlobalState) => getConfig(state).AllowCustomThemes === 'true';

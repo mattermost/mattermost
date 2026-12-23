@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import deepEqual from 'fast-deep-equal';
 import React, {useCallback, useEffect, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 
@@ -18,11 +19,15 @@ type Props = {
     updateTheme: (theme: Theme) => void;
     allowCustomThemes: boolean;
     scheme?: ThemeScheme;
+
+    // The admin's custom Default Theme. It is listed with the premade themes, so choosing it stays in that view.
+    customDefault?: Theme;
     invalid?: boolean;
 };
 
-export default function ThemePicker({theme, updateTheme, allowCustomThemes, scheme, invalid}: Props) {
-    const isCustomTheme = theme.type === 'custom' || (Boolean(scheme) && !theme.type);
+export default function ThemePicker({theme, updateTheme, allowCustomThemes, scheme, customDefault, invalid}: Props) {
+    const isCustomDefault = Boolean(customDefault) && deepEqual(theme, customDefault);
+    const isCustomTheme = !isCustomDefault && (theme.type === 'custom' || (Boolean(scheme) && !theme.type));
     const [showCustom, setShowCustom] = useState(isCustomTheme);
 
     // Follow the kind of theme shown when it changes outside this picker, such as a
