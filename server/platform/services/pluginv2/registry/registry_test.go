@@ -157,3 +157,35 @@ func TestOperatorRegistryUpsertAndDelete(t *testing.T) {
 	_, ok = reg.LookupBySAN(e.SAN)
 	require.False(t, ok)
 }
+
+func TestRemotePluginMustNameItsRuntime(t *testing.T) {
+	for name, tc := range map[string]struct {
+		entry      PluginEntry
+		wantErr    string
+		wantRunner bool
+	}{
+		"runner":                         {entry: PluginEntry{Placement: PlacementRemote, Runtime: RuntimeRunner}, wantRunner: true},
+		"native":                         {entry: PluginEntry{Placement: PlacementRemote, Runtime: RuntimeNative}},
+		"local without a runtime":        {entry: PluginEntry{}},
+		"local runner":                   {entry: PluginEntry{Runtime: RuntimeRunner}},
+		"remote without a runtime":       {entry: PluginEntry{Placement: PlacementRemote}, wantErr: "must set runtime"},
+		"remote v2 without a runtime":    {entry: PluginEntry{Placement: PlacementRemote, ProtocolVersion: 2}, wantErr: "must set runtime"},
+		"unknown runtime":                {entry: PluginEntry{Placement: PlacementRemote, Runtime: "Runner"}, wantErr: "invalid runtime"},
+		"runner that claims protocol v2": {entry: PluginEntry{Placement: PlacementRemote, Runtime: RuntimeRunner, ProtocolVersion: 2}, wantErr: "protocol_version 2"},
+		"native that claims protocol v1": {entry: PluginEntry{Placement: PlacementRemote, Runtime: RuntimeNative, ProtocolVersion: 1}, wantErr: "protocol_version 1"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tc.entry.PluginID = "com.example.plugin"
+			reg := NewOperatorRegistry()
+			err := reg.Upsert(tc.entry)
+			if tc.wantErr != "" {
+				require.ErrorContains(t, err, tc.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			e, ok := reg.Get("com.example.plugin")
+			require.True(t, ok)
+			require.Equal(t, tc.wantRunner, e.IsRunner())
+		})
+	}
+}

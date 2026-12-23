@@ -102,6 +102,9 @@ func buildSnapshot(entries []PluginEntry) (*snapshot, error) {
 		if e.Placement != PlacementInProcess && e.Placement != PlacementRemote {
 			return nil, fmt.Errorf("plugin %q has invalid placement %q", e.PluginID, e.Placement)
 		}
+		if err := checkRuntime(&e); err != nil {
+			return nil, err
+		}
 		if e.ProtocolVersion == 0 {
 			if e.Runtime == RuntimeNative {
 				e.ProtocolVersion = 2
@@ -130,6 +133,35 @@ func buildSnapshot(entries []PluginEntry) (*snapshot, error) {
 		s.byID[e.PluginID] = &e
 	}
 	return s, nil
+}
+
+// checkRuntime makes sure that the runtime alone says how a remote plugin runs. A plugin-runner
+// (Mode 2) plugin has the whole v1 API and needs a Privileged approval, so a missing runtime must
+// not pass as something less.
+func checkRuntime(e *PluginEntry) error {
+	switch e.Runtime {
+	case RuntimeRunner:
+		if e.ProtocolVersion >= 2 {
+			return fmt.Errorf("plugin %q has runtime %q but protocol_version %d", e.PluginID, e.Runtime, e.ProtocolVersion)
+		}
+	case RuntimeNative:
+		if e.ProtocolVersion == 1 {
+			return fmt.Errorf("plugin %q has runtime %q but protocol_version 1", e.PluginID, e.Runtime)
+		}
+	case "":
+		if e.Placement == PlacementRemote {
+			return fmt.Errorf("remote plugin %q must set runtime to %q or %q", e.PluginID, RuntimeRunner, RuntimeNative)
+		}
+	default:
+		return fmt.Errorf("plugin %q has invalid runtime %q", e.PluginID, e.Runtime)
+	}
+	return nil
+}
+
+// IsRunner reports whether the plugin is a v1 plugin in a plugin-runner pod (Mode 2), which is the
+// only kind that may use the legacy v1 API bridge.
+func (e *PluginEntry) IsRunner() bool {
+	return e.Placement == PlacementRemote && e.Runtime == RuntimeRunner
 }
 
 type staticYAMLFile struct {
