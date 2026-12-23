@@ -99,7 +99,7 @@ func (*policy) MessageWillBePosted(_ context.Context, req *sdk.MessageHookReques
 }
 
 func main() {
-	sdk.Main(&policy{}, sdk.WithDBDSNFile(""))
+	sdk.Main(&policy{})
 }
 `, filepath.Join(bundleDir, "plugin-v2"))
 	raw, err := json.Marshal(manifest)
@@ -320,7 +320,7 @@ func TestOwnTablesIsRefusedOnTheMattermostServer(t *testing.T) {
 	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{DatabaseAccess: "own_tables"})
 	p.approve(t)
 	_, err := p.activate()
-	require.ErrorContains(t, err, "own_tables needs a plugin running in its own pod (Mode 4)")
+	require.ErrorContains(t, err, `database_access "own_tables" is not supported yet`)
 	require.Zero(t, p.starts(t))
 }
 

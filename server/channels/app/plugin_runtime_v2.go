@@ -670,9 +670,11 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(ctx context.Context, bundle *mod
 			abortGateway()
 			return nil, fmt.Errorf("pluginv2 mode3: write DSN file for %q: %w", pluginID, err)
 		}
-		childEnvVars["MM_PLUGIN_DB_DSN_FILE"] = dsnFile
+		childEnvVars[sdkcontract.EnvDBDSNFile] = dsnFile
 		childEnvVars[sdkcontract.EnvDBAccess] = mpPerms.DatabaseAccess
-		childEnvVars["MM_PLUGIN_DB_ISOLATION"] = string(mpPerms.IsolationLevel)
+		if limit := os.Getenv(sdkcontract.EnvDBConnLimit); limit != "" {
+			childEnvVars[sdkcontract.EnvDBConnLimit] = limit
+		}
 	}
 
 	cmd := exec.Command(execPath)

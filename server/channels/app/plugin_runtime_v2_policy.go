@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	sdkcontract "github.com/mattermost/mattermost/server/public/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 )
@@ -21,8 +22,6 @@ var (
 	errPluginV2Off      = errors.New("Plugin v2 is turned off (PluginSettings.EnablePluginV2)")
 	errPluginV2Mode3Off = errors.New("running Plugin v2 plugins on the Mattermost server is turned off (PluginSettings.EnablePluginV2Mode3)")
 	errPluginStartEnded = errors.New("the plugin was stopped while it started")
-	errOwnTablesMode3   = errors.New("own_tables needs a plugin running in its own pod (Mode 4)")
-	errOwnTablesMode2   = errors.New("own_tables is not available to v1 plugins; a v1 plugin has all_tables or no database access")
 )
 
 // pluginLock serializes starting and stopping a plugin, so that it never has two processes.
@@ -83,17 +82,8 @@ func (r *V2PluginRuntime) checkAllowed(manifest *model.Manifest, mode PluginMode
 	}
 
 	mp := r.enforcedPermissions(manifest, mode)
-	switch mp.DatabaseAccess {
-	case "", contract.DatabaseAccessAllTables:
-	case contract.DatabaseAccessOwnTables:
-		if mode == PluginMode3LocalUDS {
-			return errOwnTablesMode3
-		}
-		if mode == PluginMode2RemoteRunner {
-			return errOwnTablesMode2
-		}
-	default:
-		return fmt.Errorf("unknown database_access %q", mp.DatabaseAccess)
+	if err := sdkcontract.CheckDatabaseAccess(mp.DatabaseAccess); err != nil {
+		return err
 	}
 
 	for _, hook := range manifest.Hooks {
