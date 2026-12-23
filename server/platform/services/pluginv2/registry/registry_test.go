@@ -189,3 +189,22 @@ func TestRemotePluginMustNameItsRuntime(t *testing.T) {
 		})
 	}
 }
+
+func TestRegistryDatabaseAccess(t *testing.T) {
+	for access, wantErr := range map[string]string{
+		"":           "",
+		"all_tables": "",
+		"own_tables": "not supported yet",
+		"dedicated":  "invalid database_access",
+	} {
+		reg := NewOperatorRegistry()
+		err := reg.Upsert(PluginEntry{PluginID: "p1", Placement: PlacementRemote, Runtime: RuntimeNative, DatabaseAccess: access})
+		if wantErr == "" {
+			require.NoError(t, err, access)
+			continue
+		}
+		require.ErrorContains(t, err, wantErr, access)
+		_, found := reg.Get("p1")
+		require.False(t, found)
+	}
+}

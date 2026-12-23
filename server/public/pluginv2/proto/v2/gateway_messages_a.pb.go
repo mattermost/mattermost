@@ -29,7 +29,7 @@ type RegisterReplicaRequest struct {
 	PluginId          string                 `protobuf:"bytes,1,opt,name=plugin_id,json=pluginId,proto3" json:"plugin_id,omitempty"`
 	Version           string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
 	PermissionsSha256 string                 `protobuf:"bytes,3,opt,name=permissions_sha256,json=permissionsSha256,proto3" json:"permissions_sha256,omitempty"`
-	IsolationLevel    string                 `protobuf:"bytes,4,opt,name=isolation_level,json=isolationLevel,proto3" json:"isolation_level,omitempty"` // "isolated" | "shared" | "none"
+	IsolationLevel    string                 `protobuf:"bytes,4,opt,name=isolation_level,json=isolationLevel,proto3" json:"isolation_level,omitempty"` // "shared" | "none"
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }

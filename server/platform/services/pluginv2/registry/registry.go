@@ -37,13 +37,13 @@ type PluginEntry struct {
 	BridgeSchemaVersion string                  `yaml:"bridge_schema_version,omitempty" json:"bridge_schema_version,omitempty"`
 	StaticFilters       map[string]StaticFilter `yaml:"static_filters,omitempty" json:"static_filters,omitempty"`
 	// ConsentApproved approves the permissions whose hash is PermissionsSHA256, and no others.
-	ConsentApproved     bool   `yaml:"consent_approved,omitempty" json:"consent_approved,omitempty"`
-	LegacySharedDBOptIn bool   `yaml:"legacy_shared_db_opt_in,omitempty" json:"legacy_shared_db_opt_in,omitempty"`
-	Privileged          bool   `yaml:"privileged,omitempty" json:"privileged,omitempty"`
-	PrivilegedApproved  bool   `yaml:"privileged_approved,omitempty" json:"privileged_approved,omitempty"`
-	ManagedBy           string `yaml:"managed_by,omitempty" json:"managed_by,omitempty"` // "gitops" | "console"
-	DatabaseAccess      string `yaml:"database_access,omitempty" json:"database_access,omitempty"`
-	PermissionsSHA256   string `yaml:"permissions_sha256,omitempty" json:"permissions_sha256,omitempty"`
+	ConsentApproved    bool   `yaml:"consent_approved,omitempty" json:"consent_approved,omitempty"`
+	Privileged         bool   `yaml:"privileged,omitempty" json:"privileged,omitempty"`
+	PrivilegedApproved bool   `yaml:"privileged_approved,omitempty" json:"privileged_approved,omitempty"`
+	ManagedBy          string `yaml:"managed_by,omitempty" json:"managed_by,omitempty"` // "gitops" | "console"
+	// DatabaseAccess is empty for no direct database access, or "all_tables".
+	DatabaseAccess    string `yaml:"database_access,omitempty" json:"database_access,omitempty"`
+	PermissionsSHA256 string `yaml:"permissions_sha256,omitempty" json:"permissions_sha256,omitempty"`
 
 	// Plugin v2 Gateway grant declarations (populated from registry.yaml / MattermostPlugin CR).
 	Scopes                   []string `yaml:"scopes,omitempty" json:"scopes,omitempty"`
@@ -107,6 +107,9 @@ func buildSnapshot(entries []PluginEntry) (*snapshot, error) {
 		if err := checkRuntime(&e); err != nil {
 			return nil, err
 		}
+		if err := checkDatabaseAccess(&e); err != nil {
+			return nil, err
+		}
 		if e.ProtocolVersion == 0 {
 			if e.Runtime == RuntimeNative {
 				e.ProtocolVersion = 2
@@ -158,6 +161,17 @@ func checkRuntime(e *PluginEntry) error {
 		return fmt.Errorf("plugin %q has invalid runtime %q", e.PluginID, e.Runtime)
 	}
 	return nil
+}
+
+func checkDatabaseAccess(e *PluginEntry) error {
+	switch e.DatabaseAccess {
+	case "", "all_tables":
+		return nil
+	case "own_tables":
+		return fmt.Errorf("plugin %q: database_access %q is not supported yet", e.PluginID, e.DatabaseAccess)
+	default:
+		return fmt.Errorf("plugin %q: invalid database_access %q", e.PluginID, e.DatabaseAccess)
+	}
 }
 
 // IsRunner reports whether the plugin is a v1 plugin in a plugin-runner pod (Mode 2), which is the
