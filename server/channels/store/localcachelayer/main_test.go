@@ -233,7 +233,7 @@ func getMockStore(t *testing.T) *mocks.Store {
 	mockStore.On("PropertyField").Return(&mockPropertyFieldStore)
 
 	mockAccessControlPolicyStore := mocks.AccessControlPolicyStore{}
-	mockAccessControlPolicyStore.On("GetEtagEpoch", mock.Anything, "channel-id").Return("100-1", nil)
+	mockAccessControlPolicyStore.On("GetEtagEpoch", mock.Anything, "channel-id", "").Return("100-1", nil)
 	mockStore.On("AccessControlPolicy").Return(&mockAccessControlPolicyStore)
 
 	mockAttributesStore := mocks.AttributesStore{}

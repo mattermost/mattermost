@@ -1487,9 +1487,10 @@ type AccessControlPolicyStore interface {
 	GetActionsForPolicies(rctx request.CTX, policyIDs []string) (map[string]map[string]bool, error)
 
 	// GetEtagEpoch returns an opaque epoch over the system-scoped permission policies plus the
-	// given channel's own policy row; an empty channelID covers only the former. Deletion-
-	// sensitive, so it moves even when the newest policy is not the one that changed.
-	GetEtagEpoch(rctx request.CTX, channelID string) (string, error)
+	// given channel's own policy row and its team's policy row; an empty channelID or teamID
+	// leaves that row out. Deletion-sensitive, so it moves even when the newest policy is not
+	// the one that changed.
+	GetEtagEpoch(rctx request.CTX, channelID, teamID string) (string, error)
 
 	// InvalidateEtagForChannel drops the cached render-ETag epoch for a single channel's policy.
 	// Call after that channel's policy changes. No-op outside the local cache layer.

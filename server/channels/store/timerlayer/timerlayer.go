@@ -730,10 +730,10 @@ func (s *TimerLayerAccessControlPolicyStore) GetActionsForPolicy(rctx request.CT
 	return result, err
 }
 
-func (s *TimerLayerAccessControlPolicyStore) GetEtagEpoch(rctx request.CTX, channelID string) (string, error) {
+func (s *TimerLayerAccessControlPolicyStore) GetEtagEpoch(rctx request.CTX, channelID string, teamID string) (string, error) {
 	start := time.Now()
 
-	result, err := s.AccessControlPolicyStore.GetEtagEpoch(rctx, channelID)
+	result, err := s.AccessControlPolicyStore.GetEtagEpoch(rctx, channelID, teamID)
 
 	elapsed := float64(time.Since(start)) / float64(time.Second)
 	if s.Root.Metrics != nil {

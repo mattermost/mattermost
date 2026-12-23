@@ -7392,7 +7392,7 @@ func TestAppendABACEtag(t *testing.T) {
 
 		assert.Equal(t, base, th.App.AppendABACEtag(th.Context.WithSession(&model.Session{UserId: model.NewId()}), base, model.NewId()))
 
-		mockACP.AssertNotCalled(t, "GetEtagEpoch", mock.Anything, mock.Anything)
+		mockACP.AssertNotCalled(t, "GetEtagEpoch", mock.Anything, mock.Anything, mock.Anything)
 		mockAttributes.AssertNotCalled(t, "GetUserPropertyValuesEpoch", mock.Anything, mock.Anything)
 	})
 
@@ -7401,7 +7401,7 @@ func TestAppendABACEtag(t *testing.T) {
 		userID := model.NewId()
 		channelID := model.NewId()
 
-		mockACP.On("GetEtagEpoch", mock.Anything, channelID).Return("111-2", nil).Once()
+		mockACP.On("GetEtagEpoch", mock.Anything, channelID, "").Return("111-2", nil).Once()
 		mockAttributes.On("GetUserPropertyValuesEpoch", mock.Anything, userID).Return("222-3", nil).Once()
 
 		assert.Equal(t, base+".111-2.222-3."+unknownABACEtagEpoch, th.App.AppendABACEtag(th.Context.WithSession(&model.Session{UserId: userID}), base, channelID))
@@ -7414,7 +7414,7 @@ func TestAppendABACEtag(t *testing.T) {
 		th, mockACP, mockAttributes := setup(t, true)
 		channelID := model.NewId()
 
-		mockACP.On("GetEtagEpoch", mock.Anything, channelID).Return("111-2", nil).Once()
+		mockACP.On("GetEtagEpoch", mock.Anything, channelID, "").Return("111-2", nil).Once()
 
 		assert.Equal(t, base+".111-2."+unknownABACEtagEpoch+"."+unknownABACEtagEpoch, th.App.AppendABACEtag(th.Context, base, channelID))
 
@@ -7426,7 +7426,7 @@ func TestAppendABACEtag(t *testing.T) {
 		userID := model.NewId()
 		channelID := model.NewId()
 
-		mockACP.On("GetEtagEpoch", mock.Anything, channelID).Return("", errors.New("boom")).Twice()
+		mockACP.On("GetEtagEpoch", mock.Anything, channelID, "").Return("", errors.New("boom")).Twice()
 		mockAttributes.On("GetUserPropertyValuesEpoch", mock.Anything, userID).Return("222-3", nil).Twice()
 
 		etag := th.App.AppendABACEtag(th.Context.WithSession(&model.Session{UserId: userID}), base, channelID)
@@ -8270,4 +8270,110 @@ func TestCheckPostRemindersWithoutSystemAdmin(t *testing.T) {
 	logs := th.LogBuffer.String()
 	testlib.AssertNoLog(t, strings.NewReader(logs), mlog.LvlError.Name, "Failed to get system bot")
 	testlib.AssertLog(t, strings.NewReader(logs), mlog.LvlDebug.Name, "Skipping post reminders because there is no system admin to own the system bot")
+}
+
+func TestGetPostsEtagTeamPolicy(t *testing.T) {
+	setup := func(t *testing.T, teamPolicies bool) (*TestHelper, request.CTX) {
+		t.Helper()
+		th := SetupConfig(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.PermissionPolicies = true
+			cfg.FeatureFlags.TeamPermissionPolicies = teamPolicies
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
+			cfg.GuestAccountsSettings.Enable = model.NewPointer(true)
+		}).InitBasic(t)
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id, Props: model.StringMap{}})
+		require.Nil(t, appErr)
+		return th, th.Context.WithSession(session)
+	}
+	etagFor := func(th *TestHelper, rctx request.CTX, channelID string) string {
+		channel, appErr := th.App.GetChannel(rctx, channelID)
+		require.Nil(t, appErr)
+		return th.App.GetPostsEtag(rctx, channel, false)
+	}
+	// savePermissionRules stores the team's policy and clears the epoch cache, as a save
+	// through CreateOrUpdateAccessControlPolicy does when permission rules change.
+	savePermissionRules := func(t *testing.T, th *TestHelper, teamID, expression string) {
+		t.Helper()
+		saveTeamPolicy(t, th, teamID, teamPolicyRules(expression))
+		th.App.Srv().Store().AccessControlPolicy().ClearEtagCache()
+	}
+
+	t.Run("saving a permission rule on the channel's team policy changes the ETag", func(t *testing.T) {
+		th, rctx := setup(t, true)
+		before := etagFor(th, rctx, th.BasicChannel.Id)
+		savePermissionRules(t, th, th.BasicTeam.Id, "true")
+		require.NotEqual(t, before, etagFor(th, rctx, th.BasicChannel.Id))
+	})
+
+	t.Run("another team's permission rules leave the ETag alone", func(t *testing.T) {
+		th, rctx := setup(t, true)
+		other := th.CreateTeam(t)
+		before := etagFor(th, rctx, th.BasicChannel.Id)
+		saveTeamPolicy(t, th, other.Id, teamPolicyRules("true"))
+		// Only a stale cache could hide a change, so read past it.
+		th.App.Srv().Store().AccessControlPolicy().ClearEtagCache()
+		require.Equal(t, before, etagFor(th, rctx, th.BasicChannel.Id))
+	})
+
+	t.Run("moving the channel to another team changes the ETag for the same user", func(t *testing.T) {
+		th, rctx := setup(t, true)
+		other := th.CreateTeam(t)
+		th.LinkUserToTeam(t, th.BasicUser, other)
+		savePermissionRules(t, th, other.Id, "true")
+		channel := th.CreatePrivateChannel(t, th.BasicTeam)
+
+		before := etagFor(th, rctx, channel.Id)
+		require.Nil(t, th.App.MoveChannel(th.Context, other, channel, th.BasicUser))
+		require.NotEqual(t, before, etagFor(th, rctx, channel.Id))
+	})
+
+	t.Run("a team role change changes the ETag; one in another team does not", func(t *testing.T) {
+		th, rctx := setup(t, true)
+		other := th.CreateTeam(t)
+		th.LinkUserToTeam(t, th.BasicUser, other)
+
+		member := etagFor(th, rctx, th.BasicChannel.Id)
+		_, appErr := th.App.UpdateTeamMemberSchemeRoles(th.Context, other.Id, th.BasicUser.Id, false, true, true)
+		require.Nil(t, appErr)
+		require.Equal(t, member, etagFor(th, rctx, th.BasicChannel.Id))
+
+		_, appErr = th.App.UpdateTeamMemberSchemeRoles(th.Context, th.BasicTeam.Id, th.BasicUser.Id, false, true, true)
+		require.Nil(t, appErr)
+		require.NotEqual(t, member, etagFor(th, rctx, th.BasicChannel.Id), "member to team admin")
+	})
+
+	t.Run("a guest promoted to member gets a new ETag", func(t *testing.T) {
+		th, _ := setup(t, true)
+		guest := th.CreateGuest(t)
+		th.LinkUserToTeam(t, guest, th.BasicTeam)
+		th.AddUserToChannel(t, guest, th.BasicChannel)
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: guest.Id, Props: model.StringMap{}})
+		require.Nil(t, appErr)
+		rctx := th.Context.WithSession(session)
+
+		asGuest := etagFor(th, rctx, th.BasicChannel.Id)
+		require.Nil(t, th.App.PromoteGuestToUser(th.Context, guest, th.SystemAdminUser.Id))
+		require.NotEqual(t, asGuest, etagFor(th, rctx, th.BasicChannel.Id))
+	})
+
+	t.Run("DM ETags carry no team component", func(t *testing.T) {
+		th, rctx := setup(t, true)
+		dm := th.CreateDmChannel(t, th.BasicUser2)
+		// "base" then the policy, attribute and session epochs, and a team role only for a
+		// team channel.
+		require.Equal(t, 3, strings.Count(th.App.AppendABACEtag(rctx, "base", dm.Id), "."))
+		require.Equal(t, 4, strings.Count(th.App.AppendABACEtag(rctx, "base", th.BasicChannel.Id), "."))
+	})
+
+	t.Run("with the flag off the team policy and role are left out", func(t *testing.T) {
+		th, rctx := setup(t, false)
+		before := etagFor(th, rctx, th.BasicChannel.Id)
+		savePermissionRules(t, th, th.BasicTeam.Id, "true")
+		require.Equal(t, before, etagFor(th, rctx, th.BasicChannel.Id))
+
+		_, appErr := th.App.UpdateTeamMemberSchemeRoles(th.Context, th.BasicTeam.Id, th.BasicUser.Id, false, true, true)
+		require.Nil(t, appErr)
+		require.Equal(t, before, etagFor(th, rctx, th.BasicChannel.Id))
+	})
 }

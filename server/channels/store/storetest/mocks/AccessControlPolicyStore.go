@@ -128,9 +128,9 @@ func (_m *AccessControlPolicyStore) GetActionsForPolicy(rctx request.CTX, policy
 	return r0, r1
 }
 
-// GetEtagEpoch provides a mock function with given fields: rctx, channelID
-func (_m *AccessControlPolicyStore) GetEtagEpoch(rctx request.CTX, channelID string) (string, error) {
-	ret := _m.Called(rctx, channelID)
+// GetEtagEpoch provides a mock function with given fields: rctx, channelID, teamID
+func (_m *AccessControlPolicyStore) GetEtagEpoch(rctx request.CTX, channelID string, teamID string) (string, error) {
+	ret := _m.Called(rctx, channelID, teamID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetEtagEpoch")
@@ -138,17 +138,17 @@ func (_m *AccessControlPolicyStore) GetEtagEpoch(rctx request.CTX, channelID str
 
 	var r0 string
 	var r1 error
-	if rf, ok := ret.Get(0).(func(request.CTX, string) (string, error)); ok {
-		return rf(rctx, channelID)
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string) (string, error)); ok {
+		return rf(rctx, channelID, teamID)
 	}
-	if rf, ok := ret.Get(0).(func(request.CTX, string) string); ok {
-		r0 = rf(rctx, channelID)
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string) string); ok {
+		r0 = rf(rctx, channelID, teamID)
 	} else {
 		r0 = ret.Get(0).(string)
 	}
 
-	if rf, ok := ret.Get(1).(func(request.CTX, string) error); ok {
-		r1 = rf(rctx, channelID)
+	if rf, ok := ret.Get(1).(func(request.CTX, string, string) error); ok {
+		r1 = rf(rctx, channelID, teamID)
 	} else {
 		r1 = ret.Error(1)
 	}
