@@ -337,20 +337,36 @@ describe('Channel Utils', () => {
         test('redirects to a usable channel and then opens the modal when the access policy rejects the user', async () => {
             const testStore = mockStore(initialState);
 
+            // Hold the membership refresh open until the test releases it, so the test can prove the
+            // redirect waits for it.
+            let releaseRefresh!: () => void;
+            const refreshPending = new Promise<void>((resolve) => {
+                releaseRefresh = resolve;
+            });
+            jest.mocked(fetchChannelsAndMembers).mockReturnValueOnce((async () => {
+                await refreshPending;
+                return {data: {}};
+            }) as any);
+
             // The redirect must happen before the modal opens, so the modal never sits over the channel being left.
             jest.mocked(getHistory().replace).mockImplementationOnce(() => {
-                expect(testStore.getActions()).toEqual([{type: 'MOCK_FETCH_CHANNELS_AND_MEMBERS'}]);
+                expect(testStore.getActions()).toEqual([]);
             });
 
-            await testStore.dispatch(Utils.handleChannelJoinFailure(team, {
+            const result = testStore.dispatch(Utils.handleChannelJoinFailure(team, {
                 server_error_id: 'api.channel.add_user.to.channel.rejected',
                 status_code: 403,
                 message: 'User does not have required attributes to join the channel.',
             }));
 
+            // Nothing moves while the refresh is still pending.
+            expect(getHistory().replace).not.toHaveBeenCalled();
+
+            releaseRefresh();
+            await result;
+
             expect(getHistory().replace).toHaveBeenCalledWith('/team1/channels/town-square');
             expect(testStore.getActions()).toEqual([
-                {type: 'MOCK_FETCH_CHANNELS_AND_MEMBERS'},
                 expect.objectContaining({
                     type: ActionTypes.MODAL_OPEN,
                     modalId: ModalIdentifiers.JOIN_CHANNEL_REJECTED,
