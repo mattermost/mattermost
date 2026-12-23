@@ -12,6 +12,8 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 	"gopkg.in/yaml.v3"
+
+	"github.com/mattermost/mattermost/server/public/model"
 )
 
 const (
@@ -57,6 +59,10 @@ type PluginEntry struct {
 	DeclaredSecretKeys       []string `yaml:"declared_secret_keys,omitempty" json:"declared_secret_keys,omitempty"`
 	// HookFailPolicies is permissions.hook_fail_policies of the manifest.
 	HookFailPolicies map[string]string `yaml:"hook_fail_policies,omitempty" json:"hook_fail_policies,omitempty"`
+	// EgressHosts and CoreMetrics are permissions.egress_hosts and permissions.core_metrics of a v2
+	// plugin's manifest.
+	EgressHosts []string `yaml:"egress_hosts,omitempty" json:"egress_hosts,omitempty"`
+	CoreMetrics bool     `yaml:"core_metrics,omitempty" json:"core_metrics,omitempty"`
 
 	// Derived canonical identity fields populated on load/upsert.
 	DNSSlug string `yaml:"-" json:"dns_slug"`
@@ -112,6 +118,9 @@ func buildSnapshot(entries []PluginEntry) (*snapshot, error) {
 		}
 		if err := checkDatabaseAccess(&e); err != nil {
 			return nil, err
+		}
+		if err := model.ValidateEgressHosts(e.EgressHosts); err != nil {
+			return nil, fmt.Errorf("plugin %q: %w", e.PluginID, err)
 		}
 		if e.ProtocolVersion == 0 {
 			if e.Runtime == RuntimeNative {

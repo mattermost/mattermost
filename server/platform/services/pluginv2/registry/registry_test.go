@@ -208,3 +208,15 @@ func TestRegistryDatabaseAccess(t *testing.T) {
 		require.False(t, found)
 	}
 }
+
+func TestRegistryEgressHosts(t *testing.T) {
+	reg := NewOperatorRegistry()
+	entry := PluginEntry{PluginID: "p1", Placement: PlacementRemote, Runtime: RuntimeNative, EgressHosts: []string{"api.example.com", "*"}, CoreMetrics: true}
+	require.NoError(t, reg.Upsert(entry))
+
+	entry.EgressHosts = []string{"10.0.0.0/8"}
+	require.ErrorContains(t, reg.Upsert(entry), "egress_hosts")
+	got, ok := reg.Get("p1")
+	require.True(t, ok)
+	require.Equal(t, []string{"api.example.com", "*"}, got.EgressHosts)
+}
