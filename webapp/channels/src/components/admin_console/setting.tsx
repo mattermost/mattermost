@@ -10,10 +10,11 @@ export type Props = {
     label: React.ReactNode;
     children?: React.ReactNode;
     helpText?: React.ReactNode;
+    footer?: React.ReactNode;
     setByEnv?: boolean;
 };
 
-const Settings = ({children, setByEnv, helpText, inputId, label}: Props) => {
+const Settings = ({children, setByEnv, helpText, footer, inputId, label}: Props) => {
     return (
         <div
             data-testid={inputId}
@@ -35,6 +36,7 @@ const Settings = ({children, setByEnv, helpText, inputId, label}: Props) => {
                 >
                     {helpText}
                 </div>
+                {footer}
                 {setByEnv ? <SetByEnv/> : null}
             </div>
         </div>

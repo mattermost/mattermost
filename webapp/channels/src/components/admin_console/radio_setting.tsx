@@ -18,6 +18,7 @@ interface Props {
     setByEnv: boolean;
     disabled?: boolean;
     helpText?: React.ReactNode;
+    footer?: React.ReactNode;
     onChange(id: string, value: any): void;
 }
 
@@ -29,6 +30,7 @@ const RadioSetting = ({
     setByEnv,
     disabled = false,
     helpText,
+    footer,
     onChange,
 }: Props) => {
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -64,6 +66,7 @@ const RadioSetting = ({
             label={label}
             inputId={id}
             helpText={helpText}
+            footer={footer}
             setByEnv={setByEnv}
         >
             {options}

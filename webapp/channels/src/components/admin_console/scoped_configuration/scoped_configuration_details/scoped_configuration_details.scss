@@ -1,0 +1,176 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+.ScopedConfigurationSettings {
+    .sc-info-notice {
+        margin-bottom: 24px;
+    }
+
+    .vertically-centered-label {
+        align-self: center;
+    }
+
+    .admin-console__setting-group {
+        padding: 20px;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+        border-radius: 4px;
+        margin-bottom: 24px;
+        background-color: var(--center-channel-bg);
+
+        .form-group {
+            margin: 0;
+        }
+    }
+
+    .sc-role-selector {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 32px;
+        gap: 16px;
+    }
+
+    .sc-role-selector-label {
+        color: var(--center-channel-color);
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .sc-role-dropdown-button,
+    .sc-value-dropdown-button {
+        display: inline-flex;
+        min-width: 160px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+        border-radius: 4px;
+        background-color: var(--center-channel-bg);
+        color: var(--center-channel-color);
+        cursor: pointer;
+        font-size: 14px;
+        gap: 8px;
+
+        &:hover {
+            border-color: rgba(var(--center-channel-color-rgb), 0.48);
+        }
+    }
+
+    .sc-role-dropdown-button {
+        min-width: 200px;
+    }
+
+    .sc-settings-table {
+        overflow: hidden;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+        border-radius: 4px;
+        margin: 24px 32px 16px;
+    }
+
+    .sc-settings-table-header {
+        display: flex;
+        align-items: center;
+        padding: 12px 16px;
+        border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+        background-color: rgba(var(--center-channel-color-rgb), 0.04);
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+        font-size: 12px;
+        font-weight: 600;
+        gap: 16px;
+        text-transform: uppercase;
+    }
+
+    .sc-settings-col-setting,
+    .sc-setting-info {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .sc-settings-col-value,
+    .sc-setting-value {
+        width: 220px;
+    }
+
+    .sc-settings-col-actions {
+        width: 32px;
+    }
+
+    .sc-settings-table-empty {
+        padding: 24px 16px;
+        color: rgba(var(--center-channel-color-rgb), 0.56);
+        font-size: 14px;
+        text-align: center;
+    }
+
+    .sc-settings-table-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+        gap: 16px;
+
+        &:last-child {
+            border-bottom: none;
+        }
+    }
+
+    .sc-setting-label {
+        color: var(--center-channel-color);
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+    .sc-setting-description {
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+        font-size: 12px;
+    }
+
+    .sc-setting-input {
+        width: 100%;
+    }
+
+    .sc-setting-remove {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px;
+        border: none;
+        border-radius: 4px;
+        background: none;
+        color: rgba(var(--center-channel-color-rgb), 0.56);
+        cursor: pointer;
+
+        &:hover {
+            background-color: rgba(var(--center-channel-color-rgb), 0.08);
+            color: var(--error-text);
+        }
+    }
+
+    .sc-add-setting-button {
+        margin: 0 32px 24px;
+    }
+
+    .AdminPanel__content:has(.TableEditor, .CELEditor) {
+        padding: 24px 32px;
+    }
+
+    .delete-policy {
+        margin-top: 24px;
+
+        .AdminPanel__content {
+            display: none;
+        }
+    }
+}
+
+.sc-error {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 12px;
+    color: var(--error-text);
+    font-size: 14px;
+    gap: 4px;
+}

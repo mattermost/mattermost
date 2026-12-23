@@ -17,6 +17,7 @@ type Props = {
     disabled?: boolean;
     setByEnv: boolean;
     helpText?: ReactNode;
+    footer?: ReactNode;
 };
 
 const DropdownSetting = ({
@@ -28,6 +29,7 @@ const DropdownSetting = ({
     disabled = false,
     setByEnv,
     helpText,
+    footer,
 }: Props) => {
     const handleChange = useCallback((e: ChangeEvent<HTMLSelectElement>) => {
         onChange(id, e.target.value);
@@ -48,6 +50,7 @@ const DropdownSetting = ({
             label={label}
             inputId={id}
             helpText={helpText}
+            footer={footer}
             setByEnv={setByEnv}
         >
             <select
