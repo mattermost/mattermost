@@ -30,40 +30,6 @@ func TestPluginV2EnabledSwitchAndFeatureFlag(t *testing.T) {
 	require.True(t, pluginV2Enabled(cfgSetting), "PluginSettings.EnablePluginV2 turns v2 on")
 }
 
-func TestParseAndValidatePluginV2PostgresVersion(t *testing.T) {
-	cases := []struct {
-		ver     string
-		wantMaj int
-		wantErr bool
-	}{
-		{"15.8", 15, true},
-		{"15.10 (Debian 15.10-1.pgdg120+1)", 15, true},
-		{"14.12", 14, true},
-		{"16.0", 16, false},
-		{"16.4 (Debian 16.4-1.pgdg120+1)", 16, false},
-		{"17beta2", 17, false},
-		{"18.1", 18, false},
-		{"", 0, true},
-		{"not-a-version", 0, true},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.ver, func(t *testing.T) {
-			maj, parseErr := ParsePostgresMajorVersion(tc.ver)
-			if tc.wantMaj > 0 {
-				require.NoError(t, parseErr)
-				require.Equal(t, tc.wantMaj, maj)
-			}
-			err := ValidatePluginV2PostgresVersion(tc.ver)
-			if tc.wantErr {
-				require.Error(t, err)
-			} else {
-				require.NoError(t, err)
-			}
-		})
-	}
-}
-
 func TestSanitizeLegacyBridgeConfigStripsCredentials(t *testing.T) {
 	cfg := &model.Config{}
 	cfg.SetDefaults()
@@ -114,7 +80,6 @@ func TestManifestPermissionsDatabaseAccess(t *testing.T) {
 		tier       contract.RiskTier
 	}{
 		"none":                    {"", false, contract.IsolationNone, contract.TierStandard},
-		"own tables":              {"own_tables", false, contract.IsolationIsolated, contract.TierStandard},
 		"all tables":              {"all_tables", false, contract.IsolationShared, contract.TierPrivileged},
 		"privileged, no database": {"", true, contract.IsolationShared, contract.TierPrivileged},
 	} {

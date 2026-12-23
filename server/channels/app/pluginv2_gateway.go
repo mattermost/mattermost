@@ -205,9 +205,6 @@ func manifestPermissionsFromRegistryEntry(entry *registry.PluginEntry) contract.
 		scopes = append(scopes, "lifecycle:register")
 	}
 	databaseAccess := strings.TrimSpace(entry.DatabaseAccess)
-	if entry.LegacySharedDBOptIn {
-		databaseAccess = contract.DatabaseAccessAllTables
-	}
 	return contract.ManifestPermissions{
 		PluginID:       entry.PluginID,
 		Scopes:         scopes,
@@ -547,10 +544,6 @@ func (s *Server) ensurePluginV2ServicesLocked() error {
 func (s *Server) startPluginV2Gateway() error {
 	if s.platform == nil || s.platform.Config() == nil || !pluginV2Enabled(s.platform.Config()) {
 		return nil
-	}
-
-	if err := s.checkPluginV2PostgresVersion(); err != nil {
-		return err
 	}
 
 	cfg := s.platform.Config()
@@ -1729,23 +1722,9 @@ func (b *PluginV2GatewayBackend) RegisterReplica(_ context.Context, pluginID str
 		}
 	}
 
-	iso := string(grant.Manifest.IsolationLevel)
-	if iso == "" || iso == string(contract.IsolationNone) {
-		iso = "isolated"
-		if strings.TrimSpace(req.IsolationLevel) != "" {
-			iso = strings.TrimSpace(req.IsolationLevel)
-		}
-	}
-	if b.app != nil && b.app.Srv() != nil {
-		if reg := b.app.Srv().PluginV2Registry(); reg != nil {
-			if entry, regOK := reg.Get(pluginID); regOK && entry.LegacySharedDBOptIn {
-				iso = "shared"
-			}
-		}
-	}
 	return &gateway.V2RegisterReplicaResponse{
 		Accepted:       true,
-		IsolationLevel: iso,
+		IsolationLevel: string(grant.Manifest.IsolationLevel),
 	}, nil
 }
 

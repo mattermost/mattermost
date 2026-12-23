@@ -366,9 +366,6 @@ func (a *App) GetEnvironmentConfig(filter func(reflect.StructField) bool) map[st
 
 // SaveConfig replaces the active configuration, optionally notifying cluster peers.
 func (a *App) SaveConfig(newCfg *model.Config, sendConfigChangeClusterMessage bool) (*model.Config, *model.Config, *model.AppError) {
-	if err := a.Srv().validatePluginV2Config(newCfg); err != nil {
-		return nil, nil, model.NewAppError("SaveConfig", "app.plugin_v2.postgres_version.app_error", nil, err.Error(), http.StatusBadRequest)
-	}
 	return a.Srv().platform.SaveConfig(newCfg, sendConfigChangeClusterMessage)
 }
 
