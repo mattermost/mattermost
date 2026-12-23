@@ -249,8 +249,8 @@ type ManifestPermissions struct {
 	AllowedFilestorePrefixes []string `json:"allowed_filestore_prefixes,omitempty" yaml:"allowed_filestore_prefixes,omitempty"`
 	DeclaredCommandTriggers  []string `json:"declared_command_triggers,omitempty" yaml:"declared_command_triggers,omitempty"`
 	QPSLimit                 int      `json:"qps_limit,omitempty" yaml:"qps_limit,omitempty"`
-	// DatabaseAccess is "own_tables" (the plugin's own schema) or "all_tables" (its own schema
-	// and Mattermost's tables). Empty means no direct database access.
+	// DatabaseAccess is empty for no direct database access, or "all_tables" for full access to the
+	// whole Mattermost database.
 	DatabaseAccess string `json:"database_access,omitempty" yaml:"database_access,omitempty"`
 	Privileged     bool   `json:"privileged,omitempty" yaml:"privileged,omitempty"`
 	// HookFailPolicies maps OnSAMLLogin and ConfigurationWillBeSaved to what happens when the
@@ -472,7 +472,9 @@ func (m *Manifest) IsValid() error {
 
 	if m.Permissions != nil {
 		switch m.Permissions.DatabaseAccess {
-		case "", "own_tables", "all_tables":
+		case "", "all_tables":
+		case "own_tables":
+			return errors.New(`database_access "own_tables" is not supported yet`)
 		default:
 			return fmt.Errorf("invalid database_access %q", m.Permissions.DatabaseAccess)
 		}

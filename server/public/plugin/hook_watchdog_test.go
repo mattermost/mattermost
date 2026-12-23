@@ -225,11 +225,10 @@ func TestPluginV2SettingsAndFlagDefaults(t *testing.T) {
 	require.NotNil(t, cfg.PluginSettings.AllowedPrivilegedCapabilities)
 	require.Empty(t, cfg.PluginSettings.AllowedPrivilegedCapabilities)
 	require.False(t, cfg.FeatureFlags.PluginV2Gateway)
-	require.Equal(t, 16, model.PluginV2MinimumPostgresMajorVersion)
 }
 
 func TestManifestDatabaseAccessValidation(t *testing.T) {
-	for _, access := range []string{"", "own_tables", "all_tables"} {
+	for _, access := range []string{"", "all_tables"} {
 		m := &model.Manifest{
 			Id:   "com.example.valid",
 			Name: "Valid Plugin",
@@ -239,7 +238,12 @@ func TestManifestDatabaseAccessValidation(t *testing.T) {
 		}
 		require.NoError(t, m.IsValid(), "expected %q to be valid", access)
 	}
-	for _, access := range []string{"none", "durable_kv", "privileged", "dedicated", "shared_role", "unknown"} {
+	for access, wantErr := range map[string]string{
+		"own_tables": "not supported yet",
+		"none":       "invalid database_access",
+		"privileged": "invalid database_access",
+		"ALL_TABLES": "invalid database_access",
+	} {
 		m := &model.Manifest{
 			Id:   "com.example.invalid",
 			Name: "Invalid Plugin",
@@ -247,6 +251,6 @@ func TestManifestDatabaseAccessValidation(t *testing.T) {
 				DatabaseAccess: access,
 			},
 		}
-		require.Error(t, m.IsValid(), "expected %q to be rejected", access)
+		require.ErrorContains(t, m.IsValid(), wantErr, access)
 	}
 }

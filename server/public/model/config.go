@@ -61,9 +61,6 @@ const (
 	// platform/shared/healthcheck/rules/database/server.go.
 	MinimumPostgresMajorVersion = 15
 
-	// PluginV2MinimumPostgresMajorVersion is the oldest PostgreSQL major version required when Plugin v2 is enabled.
-	PluginV2MinimumPostgresMajorVersion = 16
-
 	SearchengineElasticsearch = "elasticsearch"
 
 	MinioAccessKey = "minioaccesskey"
