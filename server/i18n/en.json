@@ -3839,11 +3839,6 @@
     "description": "Generic API error returned when a request body sent to the server cannot be parsed; 'payload' is the request body, audience is API clients/developers."
   },
   {
-    "id": "api.plugin.approval.cr_hash_mismatch.app_error",
-    "translation": "The permissions hash in the plugin's custom resource does not match the installed plugin.",
-    "description": "API error returned when the Kubernetes Operator asks to approve a plugin with a permissions hash that is not the hash of the installed plugin's manifest."
-  },
-  {
     "id": "api.plugin.approval.invalid_sha.app_error",
     "translation": "A valid 64-character hex permissions SHA-256 digest is required.",
     "description": "API error returned to a system admin when approving Plugin v2 permissions with a missing or malformed permissions_sha256 digest."

@@ -4,7 +4,6 @@
 package app
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -148,53 +147,13 @@ func TestConsentMatrix_108Cases(t *testing.T) {
 	require.Equal(t, 108, totalCases)
 }
 
-func TestApprovePluginV2FromOperatorCR_D7HashCheckAndPrivilegedPolicy(t *testing.T) {
+func TestRevokingAnApprovalStopsThePlugin(t *testing.T) {
 	th := Setup(t)
 
-	elevatedManifest := &model.Manifest{
-		Id:      "com.example.gitops",
-		Name:    "GitOps Elevated",
-		Version: "1.0.0",
-		Permissions: &model.ManifestPermissions{
-			APIScopes: []string{"posts:read"},
-		},
-	}
-	computedSHA := ManifestPermissionsFromModel(elevatedManifest).PermissionsSHA256()
-
-	// Mismatched CR hash is rejected.
-	appErr := model.AsAppError(th.App.ApprovePluginV2FromOperatorCR(context.Background(), elevatedManifest, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", false))
-	require.NotNil(t, appErr)
-	require.Equal(t, 403, appErr.StatusCode)
-
-	// Matching CR hash is accepted and stored as gitops approval.
-	appErr = model.AsAppError(th.App.ApprovePluginV2FromOperatorCR(context.Background(), elevatedManifest, computedSHA, false))
-	require.Nil(t, appErr)
-	recs, err := th.Server.PluginV2ConsentEvaluator().ListApprovals(context.Background(), elevatedManifest.Id)
-	require.NoError(t, err)
-	require.Len(t, recs, 1)
-	require.Equal(t, "gitops", recs[0].ApprovalSource)
-
-	// Revocation invokes the SetOnPluginV2ApprovalRevoked callback.
 	var revokedID string
-	th.Server.SetOnPluginV2ApprovalRevoked(func(pluginID string) {
-		revokedID = pluginID
-	})
-	require.NoError(t, th.Server.RevokePluginV2Permissions(elevatedManifest.Id, computedSHA))
-	require.Equal(t, elevatedManifest.Id, revokedID)
-
-	// Privileged CR rejected while AllowPrivilegedPlugins is false.
-	for name, perms := range map[string]*model.ManifestPermissions{
-		"all tables": {DatabaseAccess: contract.DatabaseAccessAllTables},
-		"scope only": {APIScopes: []string{"files:read_all_bypass_membership"}},
-	} {
-		t.Run(name, func(t *testing.T) {
-			m := &model.Manifest{Id: "com.example.privcr", Version: "1.0.0", Permissions: perms}
-			sha := ManifestPermissionsFromModel(m).PermissionsSHA256()
-			appErr := model.AsAppError(th.App.ApprovePluginV2FromOperatorCR(context.Background(), m, sha, true))
-			require.NotNil(t, appErr)
-			require.Equal(t, "api.plugin.approval.privileged_disabled.app_error", appErr.Id)
-		})
-	}
+	th.Server.SetOnPluginV2ApprovalRevoked(func(pluginID string) { revokedID = pluginID })
+	require.NoError(t, th.Server.RevokePluginV2Permissions("com.example.p", ""))
+	require.Equal(t, "com.example.p", revokedID)
 }
 
 func TestApprovalStatusOfAnUnacknowledgedPrivilegedPlugin(t *testing.T) {
