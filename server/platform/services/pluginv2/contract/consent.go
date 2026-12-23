@@ -80,6 +80,9 @@ const ReasonPrivilegedNotAcknowledged = "Privileged plugin requires explicit adm
 // ReasonPrivilegedDisabled is the Reason when AllowPrivilegedPlugins is off.
 const ReasonPrivilegedDisabled = "Privileged plugins are turned off (PluginSettings.AllowPrivilegedPlugins)"
 
+// ReasonApprovalsUnavailable is the Reason when it is not known whether the plugin is approved.
+const ReasonApprovalsUnavailable = "failed to load plugin approvals from store"
+
 // PrivilegedAuditEvent records privileged grant, install, and use actions for compliance auditing.
 type PrivilegedAuditEvent struct {
 	EventType         string         `json:"event_type"` // privileged_grant | privileged_install | privileged_use
@@ -460,7 +463,7 @@ func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPe
 			Allowed:            false,
 			RequiredTier:       tier,
 			RequiresReapproval: true,
-			Reason:             "failed to load plugin approvals from store",
+			Reason:             ReasonApprovalsUnavailable,
 			PrivilegedWarning:  warning,
 		}
 	}
@@ -627,6 +630,8 @@ func isStrictNarrowing(prev, next ManifestPermissions) bool {
 		(prev.LegacyFull || !next.LegacyFull) &&
 		isSubset(next.Scopes, append(slices.Clone(prev.Scopes), ScopeKVOwn)) &&
 		isSubset(next.StaticHooks, prev.StaticHooks) &&
+		// Both policies can hurt: one lets logins through, the other blocks them.
+		slices.Equal(next.FailOpenHooks(), prev.FailOpenHooks()) &&
 		isSubset(next.AllowedFilestorePrefixes, prev.AllowedFilestorePrefixes) &&
 		isSubset(next.DeclaredCommandTriggers, prev.DeclaredCommandTriggers)
 }

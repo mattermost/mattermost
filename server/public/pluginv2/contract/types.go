@@ -118,18 +118,36 @@ type ManifestPermissions struct {
 	LegacyFull               bool           `json:"legacy_full,omitempty"`
 	AllowedFilestorePrefixes []string       `json:"allowed_filestore_prefixes,omitempty"`
 	DeclaredCommandTriggers  []string       `json:"declared_command_triggers,omitempty"`
+
+	HookFailPolicies map[string]string `json:"hook_fail_policies,omitempty"`
+}
+
+// FailOpenHooks returns the hooks, sorted, for which the plugin asks to let logins or settings
+// changes through when it does not answer.
+func (m ManifestPermissions) FailOpenHooks() []string {
+	var hooks []string
+	for hook, policy := range m.HookFailPolicies {
+		if policy == "fail_open" {
+			hooks = append(hooks, hook)
+		}
+	}
+	return sortedUnique(hooks)
 }
 
 // PermissionsSHA256 returns the deterministic canonical SHA-256 hex digest of a manifest's
 // permissions. Ordering of Scopes, StaticHooks, AllowedFilestorePrefixes, and
 // DeclaredCommandTriggers is normalized so equivalent manifests always produce the same hash.
-// ScopeKVOwn is left out because every plugin has it.
+// ScopeKVOwn is left out because every plugin has it, and a fail_closed policy because it is the default.
 func (m ManifestPermissions) PermissionsSHA256() string {
 	norm := m
 	norm.Scopes = sortedUnique(slices.DeleteFunc(slices.Clone(m.Scopes), func(s string) bool { return s == ScopeKVOwn }))
 	norm.StaticHooks = sortedUnique(m.StaticHooks)
 	norm.AllowedFilestorePrefixes = sortedUnique(m.AllowedFilestorePrefixes)
 	norm.DeclaredCommandTriggers = sortedUnique(m.DeclaredCommandTriggers)
+	norm.HookFailPolicies = map[string]string{}
+	for _, hook := range m.FailOpenHooks() {
+		norm.HookFailPolicies[hook] = "fail_open"
+	}
 	if norm.IsolationLevel == "" {
 		norm.IsolationLevel = IsolationNone
 	}
