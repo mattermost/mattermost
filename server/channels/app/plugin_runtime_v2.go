@@ -597,11 +597,11 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(ctx context.Context, bundle *mod
 		scoped := r.ch.srv.PluginV2ScopedGateway()
 		backend := r.ch.srv.PluginV2GatewayBackend()
 		if scoped != nil && backend != nil {
-			gwSrv = gateway.NewMode3V2GatewayGRPCServerWithToken(pluginID, spawnToken, scoped, backend)
+			gwSrv = gateway.NewMode3V2GatewayGRPCServerWithToken(pluginID, spawnToken, scoped, backend, r.log())
 		}
 	}
 	if gwSrv == nil {
-		gwSrv = gateway.NewMode3V2GatewayGRPCServerWithToken(pluginID, spawnToken, nil, nil)
+		gwSrv = gateway.NewMode3V2GatewayGRPCServerWithToken(pluginID, spawnToken, nil, nil, r.log())
 	}
 	go func() {
 		if srvErr := gwSrv.Serve(gwPeerLn); srvErr != nil && !errors.Is(srvErr, grpc.ErrServerStopped) && !errors.Is(srvErr, net.ErrClosed) {

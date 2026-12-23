@@ -411,6 +411,27 @@ func TestDisableARemoteV2PluginWithoutALocalBundle(t *testing.T) {
 	require.False(t, th.App.Config().PluginSettings.PluginStates[id].Enable)
 }
 
+func TestRemovedPluginDoesNotDecideWhatARegistryEntryMayDo(t *testing.T) {
+	th := Setup(t)
+	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"users:read"}})
+	id := p.bundle.Manifest.Id
+	p.approve(t)
+	_, err := p.activate()
+	require.NoError(t, err)
+	require.Nil(t, th.App.ch.removePluginLocally(id))
+
+	reg := registry.NewOperatorRegistry()
+	require.NoError(t, reg.Upsert(registry.PluginEntry{
+		PluginID: id, Placement: registry.PlacementRemote, Runtime: registry.RuntimeNative,
+		ProtocolVersion: 2, Namespace: "mm", ServiceName: "remote", Scopes: []string{"posts:read"},
+	}))
+	th.Server.refreshPluginV2Grant(reg, id)
+	grant, ok := th.Server.PluginV2ScopedGateway().GetGrant(id)
+	require.True(t, ok)
+	require.Contains(t, grant.Manifest.Scopes, "posts:read")
+	require.NotContains(t, grant.Manifest.Scopes, "users:read")
+}
+
 func TestDeclaredMessageHookNeedsPostsRead(t *testing.T) {
 	th := Setup(t)
 	p := setupPolicyPlugin(t, th, nil, "MessageHasBeenPosted")

@@ -724,6 +724,9 @@ func (ch *Channels) removePluginLocally(id string) *model.AppError {
 	if sg := ch.srv.PluginV2ScopedGateway(); sg != nil {
 		sg.RemoveGrant(id)
 	}
+	if backend := ch.srv.PluginV2GatewayBackend(); backend != nil {
+		backend.RemoveManifest(id)
+	}
 	ch.revokeScopedSessionsForPlugin(id)
 
 	if err := os.RemoveAll(unpackedBundlePath); err != nil {

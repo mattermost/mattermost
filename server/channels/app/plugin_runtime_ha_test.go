@@ -56,6 +56,13 @@ func setupMode4MTLSFixtures(t *testing.T, pluginID, namespace string) (*mtls.Cer
 	return srvReloader, cliReloader
 }
 
+// approvedEntry adds the approval of exactly the permissions in the entry.
+func approvedEntry(e registry.PluginEntry) registry.PluginEntry {
+	e.ConsentApproved = true
+	e.PermissionsSHA256 = manifestPermissionsFromRegistryEntry(&e).PermissionsSHA256()
+	return e
+}
+
 func startMode4HTTPReplica(t *testing.T, name string, srvReloader *mtls.CertReloader, hits *atomic.Int64) (*sdk.Server, string) {
 	t.Helper()
 	mux := http.NewServeMux()
@@ -68,7 +75,7 @@ func startMode4HTTPReplica(t *testing.T, name string, srvReloader *mtls.CertRelo
 	})
 	srv := sdk.NewServer(nil)
 	srv.SetHTTPHandler(mux)
-	addr, err := srv.ServeMTLS("127.0.0.1:0", srvReloader)
+	addr, err := srv.ServeMTLS("127.0.0.1:0", srvReloader, "mm-core.mattermost.svc")
 	require.NoError(t, err)
 	require.NoError(t, srv.Activate(context.Background()))
 	t.Cleanup(func() { _ = srv.Drain(context.Background()) })
@@ -92,7 +99,7 @@ func TestPluginRuntime_Mode4ProxyFailover(t *testing.T) {
 	_, addrB := startMode4HTTPReplica(t, "replica-b", srvReloader, &hitsB)
 
 	reg := registry.NewOperatorRegistry()
-	require.NoError(t, reg.Upsert(registry.PluginEntry{
+	require.NoError(t, reg.Upsert(approvedEntry(registry.PluginEntry{
 		PluginID:        pluginID,
 		Placement:       registry.PlacementRemote,
 		Runtime:         registry.RuntimeNative,
@@ -101,8 +108,7 @@ func TestPluginRuntime_Mode4ProxyFailover(t *testing.T) {
 		Namespace:       namespace,
 		ServiceName:     "mm-plugin-failover",
 		Endpoints:       []string{addrA, addrB},
-		ConsentApproved: true,
-	}))
+	})))
 
 	th.Server.pluginV2Mu.Lock()
 	th.Server.pluginV2Registry = reg
@@ -210,7 +216,7 @@ func TestPluginRuntime_Mode4EndpointSliceInformerRollout(t *testing.T) {
 
 	// Note: static Endpoints is intentionally empty — the EndpointSlice informer discovers replica A.
 	reg := registry.NewOperatorRegistry()
-	require.NoError(t, reg.Upsert(registry.PluginEntry{
+	require.NoError(t, reg.Upsert(approvedEntry(registry.PluginEntry{
 		PluginID:        pluginID,
 		Placement:       registry.PlacementRemote,
 		Runtime:         registry.RuntimeNative,
@@ -218,8 +224,7 @@ func TestPluginRuntime_Mode4EndpointSliceInformerRollout(t *testing.T) {
 		Hooks:           []string{"ServeHTTP"},
 		Namespace:       namespace,
 		ServiceName:     serviceName,
-		ConsentApproved: true,
-	}))
+	})))
 
 	th.Server.pluginV2Mu.Lock()
 	th.Server.pluginV2Registry = reg

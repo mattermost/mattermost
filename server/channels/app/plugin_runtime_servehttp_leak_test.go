@@ -95,7 +95,7 @@ func startMode3EchoServer(t *testing.T, name string) string {
 func startMode4EchoServer(t *testing.T, name string, srvReloader sdk.ServerTLSProvider) string {
 	t.Helper()
 	srv := newEchoServer(name)
-	addr, err := srv.ServeMTLS("127.0.0.1:0", srvReloader)
+	addr, err := srv.ServeMTLS("127.0.0.1:0", srvReloader, "mm-core.mattermost.svc")
 	require.NoError(t, err)
 	activateTestServer(t, srv)
 	return addr
@@ -149,7 +149,7 @@ func TestPluginRuntime_ServeHTTP_BoundedMemoryAndGoroutines(t *testing.T) {
 	mode4Addr := startMode4EchoServer(t, "mode4", srvReloader)
 
 	reg := registry.NewOperatorRegistry()
-	require.NoError(t, reg.Upsert(registry.PluginEntry{
+	require.NoError(t, reg.Upsert(approvedEntry(registry.PluginEntry{
 		PluginID:        mode4ID,
 		Placement:       registry.PlacementRemote,
 		Runtime:         registry.RuntimeNative,
@@ -158,8 +158,7 @@ func TestPluginRuntime_ServeHTTP_BoundedMemoryAndGoroutines(t *testing.T) {
 		ServiceName:     "mm-plugin-leak-m4",
 		Hooks:           []string{"ServeHTTP"},
 		Endpoints:       []string{mode4Addr},
-		ConsentApproved: true,
-	}))
+	})))
 	th.Server.pluginV2Mu.Lock()
 	th.Server.pluginV2Registry = reg
 	th.Server.pluginV2CertReloader = cliReloader
