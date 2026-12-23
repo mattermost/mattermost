@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// The enterprise metrics service registers these, so that Mattermost's /metrics serves them.
 var (
 	GatewayRPCRequestsTotal = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
@@ -29,10 +30,6 @@ var (
 		[]string{"plugin_id", "method"},
 	)
 )
-
-func init() {
-	prometheus.MustRegister(GatewayRPCRequestsTotal, GatewayRPCDurationSeconds)
-}
 
 func observeGatewayRPC(pluginID, fullMethod string, err error, dur time.Duration) {
 	if pluginID == "" {

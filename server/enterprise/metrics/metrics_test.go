@@ -19,6 +19,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/audit"
 	"github.com/mattermost/mattermost/server/v8/config"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	seMocks "github.com/mattermost/mattermost/server/v8/platform/services/searchengine/mocks"
 
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
@@ -661,5 +662,15 @@ func TestAuditLoggerMetrics(t *testing.T) {
 	} {
 		require.Contains(t, metrics[name], auditTarget, name)
 		require.NotContains(t, metrics[name], "audit_file", "%s: audit targets should not be reported under their unprefixed name", name)
+	}
+}
+
+func TestPluginV2GatewayMetricsAreServed(t *testing.T) {
+	th := api4.SetupEnterpriseWithStoreMock(t, app.StartMetrics)
+	mi := New(th.App.Srv().Platform(), "", "")
+
+	for _, c := range []prometheus.Collector{gateway.GatewayRPCRequestsTotal, gateway.GatewayRPCDurationSeconds} {
+		var already prometheus.AlreadyRegisteredError
+		require.ErrorAs(t, mi.Registry.Register(c), &already)
 	}
 }

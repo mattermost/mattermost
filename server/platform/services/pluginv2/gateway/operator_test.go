@@ -71,11 +71,13 @@ func TestOperatorDesiredPluginsAndBundlesMTLS(t *testing.T) {
 	require.NoError(t, reg.Upsert(registry.PluginEntry{
 		PluginID:  "com.example.alpha",
 		Placement: registry.PlacementRemote,
+		Runtime:   registry.RuntimeNative,
 		Namespace: "mm",
 	}))
 	require.NoError(t, reg.Upsert(registry.PluginEntry{
 		PluginID:  "com.example.beta",
 		Placement: registry.PlacementRemote,
+		Runtime:   registry.RuntimeNative,
 		Namespace: "mm",
 	}))
 

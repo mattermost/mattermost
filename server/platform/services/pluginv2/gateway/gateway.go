@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
@@ -24,6 +25,7 @@ import (
 
 	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 	pb "github.com/mattermost/mattermost/server/public/pluginv2/proto/v2"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
@@ -60,6 +62,7 @@ type Server struct {
 	operatorSANs      map[string]struct{}
 	loaderSANs        map[string]struct{}
 	longPollTimeout   time.Duration
+	logger            mlog.LoggerIFace
 
 	semMu sync.Mutex
 	sems  map[string]chan struct{}
@@ -78,6 +81,7 @@ type ServerConfig struct {
 	OperatorAllowedSANs []string
 	LoaderAllowedSANs   []string
 	LongPollTimeout     time.Duration
+	Logger              mlog.LoggerIFace
 }
 
 func NewServer(cfg ServerConfig) *Server {
@@ -102,6 +106,7 @@ func NewServer(cfg ServerConfig) *Server {
 		operatorSANs:      sanSet(cfg.OperatorAllowedSANs),
 		loaderSANs:        sanSet(cfg.LoaderAllowedSANs),
 		longPollTimeout:   lpTimeout,
+		logger:            cfg.Logger,
 		sems:              make(map[string]chan struct{}),
 	}
 }
@@ -188,6 +193,18 @@ func (s *Server) authenticateAndAuthorize(ctx context.Context, fullMethod string
 	if !ok || entry.Placement != registry.PlacementRemote {
 		return ctx, nil, status.Error(codes.PermissionDenied, "plugin not registered or not remote for SAN")
 	}
+	ctx = contextWithPluginID(ctx, entry.PluginID)
+
+	switch serviceName {
+	case pb.CoreGatewayService_ServiceDesc.ServiceName:
+	case pb.LegacyBridgeGatewayService_ServiceDesc.ServiceName:
+		// The bridge is the whole v1 API and checks no scopes, so only v1 plugins may call it.
+		if !entry.IsRunner() {
+			return ctx, nil, status.Error(codes.PermissionDenied, "only a v1 plugin in the plugin runner can use the v1 API")
+		}
+	default:
+		return ctx, nil, status.Errorf(codes.PermissionDenied, "plugins cannot call %s", serviceName)
+	}
 
 	if s.onBeforeAuthorize != nil {
 		s.onBeforeAuthorize(entry.PluginID)
@@ -202,8 +219,6 @@ func (s *Server) authenticateAndAuthorize(ctx context.Context, fullMethod string
 	if !acquired {
 		return ctx, nil, status.Error(codes.ResourceExhausted, "per-plugin concurrency limit exceeded")
 	}
-
-	ctx = contextWithPluginID(ctx, entry.PluginID)
 
 	if serviceName == pb.CoreGatewayService_ServiceDesc.ServiceName {
 		ctx, err = authorizeCoreRPC(ctx, s.scopedGateway, entry.PluginID, rpcName)
@@ -253,12 +268,15 @@ func (s *Server) NewGRPCServer(tlsProvider sdk.ServerTLSProvider, extraOpts ...g
 			start := time.Now()
 			authCtx, release, err := s.authenticateAndAuthorize(ctx, info.FullMethod)
 			if err != nil {
-				observeGatewayRPC("", info.FullMethod, err, time.Since(start))
+				observeGatewayRPC(PluginIDFromContext(authCtx), info.FullMethod, err, time.Since(start))
 				return nil, err
 			}
 			defer release()
-			resp, err := handler(authCtx, req)
-			err = mapGatewayErrorToGRPC(err)
+			var resp any
+			err = guard(authCtx, s.logger, info.FullMethod, func() (err error) {
+				resp, err = handler(authCtx, req)
+				return err
+			})
 			observeGatewayRPC(PluginIDFromContext(authCtx), info.FullMethod, err, time.Since(start))
 			if err != nil {
 				return nil, err
@@ -269,11 +287,13 @@ func (s *Server) NewGRPCServer(tlsProvider sdk.ServerTLSProvider, extraOpts ...g
 			start := time.Now()
 			authCtx, release, err := s.authenticateAndAuthorize(ss.Context(), info.FullMethod)
 			if err != nil {
-				observeGatewayRPC("", info.FullMethod, err, time.Since(start))
+				observeGatewayRPC(PluginIDFromContext(authCtx), info.FullMethod, err, time.Since(start))
 				return err
 			}
 			defer release()
-			err = mapGatewayErrorToGRPC(handler(srv, &wrappedServerStream{ServerStream: ss, ctx: authCtx}))
+			err = guard(authCtx, s.logger, info.FullMethod, func() error {
+				return handler(srv, &wrappedServerStream{ServerStream: ss, ctx: authCtx})
+			})
 			observeGatewayRPC(PluginIDFromContext(authCtx), info.FullMethod, err, time.Since(start))
 			return err
 		}),
@@ -329,26 +349,26 @@ func (s *Server) NewMultiplexedServer(tlsProvider sdk.ServerTLSProvider, extraOp
 // NewMode3V2GatewayGRPCServer returns a single *grpc.Server suitable for serving CoreGatewayService
 // v2 RPCs over a Mode 3 0600 Linux Unix Domain Socket (or test TCP listener) bound to pluginID.
 func NewMode3V2GatewayGRPCServer(pluginID string, scoped *contract.ScopedGateway, backend V2CoreBackend, extraOpts ...grpc.ServerOption) *grpc.Server {
-	return NewMode3V2GatewayGRPCServerWithToken(pluginID, "", scoped, backend, extraOpts...)
+	return NewMode3V2GatewayGRPCServerWithToken(pluginID, "", scoped, backend, nil, extraOpts...)
 }
 
 // NewMode3V2GatewayGRPCServerWithToken returns a Mode 3 UDS CoreGatewayService *grpc.Server
 // that requires spawnToken in x-mm-spawn-token gRPC metadata on every incoming unary and
 // streaming RPC (including grpc.health.v1.Health) when spawnToken is non-empty.
-func NewMode3V2GatewayGRPCServerWithToken(pluginID, spawnToken string, scoped *contract.ScopedGateway, backend V2CoreBackend, extraOpts ...grpc.ServerOption) *grpc.Server {
+func NewMode3V2GatewayGRPCServerWithToken(pluginID, spawnToken string, scoped *contract.ScopedGateway, backend V2CoreBackend, logger mlog.LoggerIFace, extraOpts ...grpc.ServerOption) *grpc.Server {
 	authMode3 := func(ctx context.Context, fullMethod string) (context.Context, error) {
 		if err := sdk.ValidateSpawnToken(ctx, spawnToken); err != nil {
 			return ctx, err
 		}
 		serviceName, rpcName := extractRPCName(fullMethod)
-		if serviceName == "grpc.health.v1.Health" {
+		switch serviceName {
+		case "grpc.health.v1.Health":
 			return ctx, nil
+		case pb.CoreGatewayService_ServiceDesc.ServiceName:
+			return authorizeCoreRPC(contextWithPluginID(ctx, pluginID), scoped, pluginID, rpcName)
+		default:
+			return ctx, status.Errorf(codes.PermissionDenied, "plugins cannot call %s", serviceName)
 		}
-		ctx = contextWithPluginID(ctx, pluginID)
-		if serviceName == pb.CoreGatewayService_ServiceDesc.ServiceName {
-			return authorizeCoreRPC(ctx, scoped, pluginID, rpcName)
-		}
-		return ctx, nil
 	}
 
 	opts := []grpc.ServerOption{
@@ -359,9 +379,13 @@ func NewMode3V2GatewayGRPCServerWithToken(pluginID, spawnToken string, scoped *c
 			if err != nil {
 				return nil, err
 			}
-			resp, err := handler(authCtx, req)
+			var resp any
+			err = guard(authCtx, logger, info.FullMethod, func() (err error) {
+				resp, err = handler(authCtx, req)
+				return err
+			})
 			if err != nil {
-				return nil, mapGatewayErrorToGRPC(err)
+				return nil, err
 			}
 			return resp, nil
 		}),
@@ -370,7 +394,9 @@ func NewMode3V2GatewayGRPCServerWithToken(pluginID, spawnToken string, scoped *c
 			if err != nil {
 				return err
 			}
-			return mapGatewayErrorToGRPC(handler(srv, &wrappedServerStream{ServerStream: ss, ctx: authCtx}))
+			return guard(authCtx, logger, info.FullMethod, func() error {
+				return handler(srv, &wrappedServerStream{ServerStream: ss, ctx: authCtx})
+			})
 		}),
 	}
 	opts = append(opts, extraOpts...)
@@ -379,6 +405,21 @@ func NewMode3V2GatewayGRPCServerWithToken(pluginID, spawnToken string, scoped *c
 	pb.RegisterCoreGatewayServiceServer(gs, newCoreGatewayGRPCServer(backend))
 	registerHealth(gs, pb.CoreGatewayService_ServiceDesc.ServiceName)
 	return gs
+}
+
+// guard runs one RPC. A panic in it fails that call only: gRPC does not recover panics, so without
+// this a plugin's request could end the Mattermost process.
+func guard(ctx context.Context, logger mlog.LoggerIFace, fullMethod string, call func() error) (err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			if logger != nil {
+				logger.Error("A call from a plugin panicked", mlog.String("plugin_id", PluginIDFromContext(ctx)),
+					mlog.String("method", fullMethod), mlog.Any("panic", p), mlog.String("stack", string(debug.Stack())))
+			}
+			err = status.Error(codes.Internal, "the server failed to handle the call")
+		}
+	}()
+	return mapGatewayErrorToGRPC(call())
 }
 
 func mapGatewayErrorToGRPC(err error) error {

@@ -55,6 +55,7 @@ func TestGatewayMTLSAuthConsentAndRelay(t *testing.T) {
 	require.NoError(t, reg.Upsert(registry.PluginEntry{
 		PluginID:  pluginID,
 		Placement: registry.PlacementRemote,
+		Runtime:   registry.RuntimeRunner,
 		Namespace: "mattermost",
 	}))
 
@@ -120,6 +121,7 @@ func TestGatewayMTLSAuthConsentAndRelay(t *testing.T) {
 	require.NoError(t, reg.Upsert(registry.PluginEntry{
 		PluginID:            pluginID,
 		Placement:           registry.PlacementRemote,
+		Runtime:             registry.RuntimeRunner,
 		Namespace:           "mattermost",
 		LegacySharedDBOptIn: true,
 	}))
