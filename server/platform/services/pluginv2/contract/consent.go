@@ -92,6 +92,8 @@ type PrivilegedAuditEvent struct {
 	PermissionsSHA256 string         `json:"permissions_sha256,omitempty"`
 	Details           string         `json:"details,omitempty"`
 	Timestamp         time.Time      `json:"timestamp"`
+
+	approvedAt time.Time // of the approval behind a privileged_install event
 }
 
 // IsPrivilegedManifest reports whether a manifest requests direct access to all tables.
@@ -143,6 +145,7 @@ type ConsentDecision struct {
 	Reason             string
 	ConfirmedIsolation IsolationLevel
 	PrivilegedWarning  string
+	ApprovalExpiresAt  time.Time // Zero if the approval behind an allowed decision does not expire.
 }
 
 // ConsentEvaluator evaluates install, upgrade, rollback, and RegisterReplica decisions
@@ -157,9 +160,13 @@ type ConsentEvaluator struct {
 	store     ApprovalStore
 
 	privilegedAllowed func() bool // nil allows
+
+	decisions decisionCache
+	// installAudited holds the approval time of each privileged_install event, by plugin, hash and
+	// surface, so that every approval is reported once and not at every evaluation.
+	installAudited map[string]time.Time
 }
 
-// maxAuditLog bounds auditLog: Evaluate runs on every gateway call.
 const maxAuditLog = 1000
 
 func NewConsentEvaluator() *ConsentEvaluator {
@@ -167,6 +174,8 @@ func NewConsentEvaluator() *ConsentEvaluator {
 		approvals: make(map[string][]ApprovalRecord),
 		active:    make(map[string]ManifestPermissions),
 		nowFn:     time.Now,
+
+		installAudited: make(map[string]time.Time),
 	}
 }
 
@@ -229,6 +238,14 @@ func (e *ConsentEvaluator) AuditLog() []PrivilegedAuditEvent {
 
 func (e *ConsentEvaluator) emitPrivilegedAudit(ev PrivilegedAuditEvent) {
 	e.mu.Lock()
+	if ev.EventType == "privileged_install" {
+		key := ev.PluginID + "|" + ev.PermissionsSHA256 + "|" + string(ev.Surface)
+		if at, ok := e.installAudited[key]; ok && at.Equal(ev.approvedAt) {
+			e.mu.Unlock()
+			return
+		}
+		e.installAudited[key] = ev.approvedAt
+	}
 	if ev.Timestamp.IsZero() {
 		ev.Timestamp = e.nowFn().UTC()
 	}
@@ -254,6 +271,7 @@ func (e *ConsentEvaluator) RecordPrivilegedUse(pluginID, actor, details string) 
 }
 
 func (e *ConsentEvaluator) RecordApproval(rec ApprovalRecord) error {
+	defer e.InvalidateDecisions(rec.PluginID)
 	if rec.PluginID == "" || rec.PermissionsSHA256 == "" {
 		return errors.New("contract: plugin_id and permissions_sha256 are required")
 	}
@@ -305,6 +323,7 @@ func (e *ConsentEvaluator) RevokeApproval(pluginID, sha string) {
 }
 
 func (e *ConsentEvaluator) RevokeApprovalContext(ctx context.Context, pluginID, sha string) error {
+	defer e.InvalidateDecisions(pluginID)
 	e.mu.RLock()
 	store := e.store
 	e.mu.RUnlock()
@@ -487,6 +506,7 @@ func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPe
 				Surface:           surface,
 				PermissionsSHA256: sha,
 				Details:           "privileged plugin install/activation approved",
+				approvedAt:        r.ApprovedAt,
 			})
 		}
 		return ConsentDecision{
@@ -495,6 +515,7 @@ func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPe
 			Reason:             "approved",
 			ConfirmedIsolation: candidate.IsolationLevel,
 			PrivilegedWarning:  warning,
+			ApprovalExpiresAt:  r.ExpiresAt,
 		}
 	}
 	if unacknowledged {
@@ -560,6 +581,7 @@ func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPe
 					RequiredTier:       tier,
 					Reason:             "narrowed_within_active_approval",
 					ConfirmedIsolation: candidate.IsolationLevel,
+					ApprovalExpiresAt:  r.ExpiresAt,
 				}
 			}
 		}

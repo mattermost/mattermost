@@ -173,6 +173,8 @@ type PluginGrant struct {
 	DeclaredSecretKeys       map[string]struct{} // Keys declared as secret:true in this plugin's own settings_schema.
 	AllowedFilestorePrefixes []string            // Plugin-declared path prefixes (e.g. "legal-hold/") for FilesWritePrefix.
 	Manifest                 ManifestPermissions
+
+	permissionsSHA256 string // of Manifest, set by RegisterGrant
 }
 
 // ErrFilestorePrefixDenied is returned when a plugin attempts to write outside its declared filestore prefix.
@@ -260,6 +262,7 @@ func (g *ScopedGateway) RegisterGrant(grant PluginGrant) {
 	if grant.QPSLimit <= 0 {
 		grant.QPSLimit = 1000
 	}
+	grant.permissionsSHA256 = grant.Manifest.PermissionsSHA256()
 	g.mu.Lock()
 	g.grants[grant.PluginID] = &grant
 	g.mu.Unlock()
@@ -316,7 +319,7 @@ func (g *ScopedGateway) AuthorizeRPC(pluginID, rpcName, actorToken string) (*Plu
 	g.mu.Unlock()
 
 	if g.consent != nil {
-		dec := g.consent.Evaluate(SurfaceReplicaReg, grant.Manifest)
+		dec := g.consent.EvaluateCall(grant.Manifest, grant.permissionsSHA256)
 		if !dec.Allowed {
 			return nil, nil, fmt.Errorf("%w: consent rejected (%s)", ErrScopeDenied, dec.Reason)
 		}
