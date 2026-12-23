@@ -195,7 +195,7 @@ func attachProbe(t *testing.T, th *TestHelper, mode PluginMode, probe *hookProbe
 		manifest.Hooks = hooks
 		srvReloader, cliReloader := setupMode4MTLSFixtures(t, probePluginID, "mm")
 		srv := probe.server()
-		addr, err := srv.ServeMTLS("127.0.0.1:0", srvReloader)
+		addr, err := srv.ServeMTLS("127.0.0.1:0", srvReloader, "mm-core.mm.svc")
 		require.NoError(t, err)
 		require.NoError(t, srv.Activate(t.Context()))
 		t.Cleanup(func() { _ = srv.Drain(context.Background()) })
@@ -416,7 +416,7 @@ func TestFileWillBeUploadedWhenAReplicaDiesMidFile(t *testing.T) {
 				received.Store(&req.Data)
 				return &sdk.FileUploadResponse{Data: bytes.ToUpper(req.Data)}, nil
 			})
-			addr, err := srv.ServeMTLS("127.0.0.1:0", srvReloader)
+			addr, err := srv.ServeMTLS("127.0.0.1:0", srvReloader, "mm-core.mm.svc")
 			require.NoError(t, err)
 			require.NoError(t, srv.Activate(t.Context()))
 			t.Cleanup(func() { _ = srv.Close() })

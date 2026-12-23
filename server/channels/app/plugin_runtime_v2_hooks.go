@@ -218,7 +218,8 @@ func (r *V2PluginRuntime) deliverEventToPlugin(ctx context.Context, pluginID str
 }
 
 // deliverReplicaEvent passes an event that a plugin broadcast to its replicas. In Mode 3 that is the
-// process on this node; every node calls its own. In Mode 4 it is every replica, also the sender.
+// process on this node; every node calls its own. In Mode 4 it is every replica. The sender gets the
+// event too.
 func (r *V2PluginRuntime) deliverReplicaEvent(pluginID string, event *sdk.ReplicaEvent) {
 	mp, err := r.activePlugin(pluginID)
 	if err != nil || !r.mayCall(mp, sdk.HookReceiveReplicaEvent) {

@@ -206,9 +206,9 @@ func (th *requiredHooksTest) start(p *checkingPlugin) {
 		require.NoError(t, rt.AttachExternalUDSPlugin(p.manifest, sock))
 	case PluginMode4RemoteV2:
 		srvReloader, cliReloader := setupMode4MTLSFixtures(t, p.id, "mm")
-		addr, err := srv.ServeMTLS("127.0.0.1:0", srvReloader)
+		addr, err := srv.ServeMTLS("127.0.0.1:0", srvReloader, "mm-core.mm.svc")
 		require.NoError(t, err)
-		th.Server.SyncPluginV2GrantFromManifest(p.manifest)
+		th.Server.syncPluginV2Grant(&model.BundleInfo{Path: remoteBundlePrefix + p.id, Manifest: p.manifest})
 		attachRemotePlugin(rt, &managedV2Plugin{
 			pluginID: p.id, mode: p.mode, manifest: p.manifest, implemented: map[string]bool{},
 			mode4Pool: newMode4ClientPool(registry.SANForPlugin(p.id, "mm"), cliReloader, resolverFor(addr)),
