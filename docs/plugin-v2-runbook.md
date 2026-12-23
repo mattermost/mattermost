@@ -50,6 +50,17 @@ A plugin can opt out for each hook in its manifest:
 - A v1 plugin in a runner (Mode 2) has the same rules. Its `hooks` and `hook_fail_policies` are in the registry entry. The plugin does not start if it implements one of the two hooks and the entry does not list it.
 - v1 plugins inside the server (Mode 1) are not affected.
 
+There is one exception. Two plugins that both check settings, and both save their own settings while they start, would otherwise wait for each other until both fail to start. When a starting plugin saves settings, Mattermost waits up to 5 seconds for the other plugins that check settings. It then saves without asking those that are still starting, and logs this warning with both plugin IDs (`saving_plugin_id`, `skipped_plugin_id`):
+
+```
+Saved the settings of a starting plugin without asking a plugin that checks them, because both are still starting
+```
+
+- After this warning, check the saved settings yourself. The skipped plugin is not asked about them later.
+- "Starting" ends 2 minutes after the first start attempt. Restarts do not extend it. It begins again when the plugin is disabled and enabled, or when Mattermost restarts.
+- Still blocked: changes by an admin or by a running plugin, and any change while a plugin that checks settings has crashed, failed to start, or runs but does not answer.
+- The exception helps only plugins inside the server (Mode 3). Mattermost treats a remote plugin (Modes 2 and 4) that is not ready as failed, so the change is blocked at once.
+
 `BroadcastReplicaEvent` calls the hook `ReceiveReplicaEvent` of every replica, also of the one that sent the event. Delivery is not guaranteed and has no order.
 
 Inspect and manage approvals:
