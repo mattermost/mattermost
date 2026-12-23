@@ -228,3 +228,13 @@ func TestApprovalStatusOfAnUnacknowledgedPrivilegedPlugin(t *testing.T) {
 		})
 	}
 }
+
+func TestApprovalStatusShowsHookFailPolicies(t *testing.T) {
+	status := func(policies map[string]string, hooks ...string) map[string]string {
+		mp := contract.ManifestPermissions{PluginID: "com.example.saml", StaticHooks: hooks, HookFailPolicies: policies}
+		return buildPluginV2ApprovalStatus(contract.NewConsentEvaluator(), mp, "SAML", "1.0.0", true, false, nil, time.Now()).HookFailPolicies
+	}
+	require.Empty(t, status(nil, "MessageWillBePosted"))
+	require.Equal(t, map[string]string{"OnSAMLLogin": "fail_closed", "ConfigurationWillBeSaved": "fail_open"},
+		status(map[string]string{"ConfigurationWillBeSaved": "fail_open"}, "OnSAMLLogin", "ConfigurationWillBeSaved", "MessageWillBePosted"))
+}

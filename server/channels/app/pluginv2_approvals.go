@@ -243,6 +243,7 @@ func buildPluginV2ApprovalStatus(
 		DatabaseAccess:     mp.DatabaseAccess,
 		IsolationLevel:     string(mp.IsolationLevel),
 		Scopes:             scopes,
+		HookFailPolicies:   effectiveHookFailPolicies(mp),
 		Privileged:         privileged,
 		PrivilegedWarning:  dec.PrivilegedWarning,
 		Allowed:            dec.Allowed,
@@ -288,6 +289,20 @@ func buildPluginV2ApprovalStatus(
 	}
 
 	return st
+}
+
+// effectiveHookFailPolicies includes the default for hooks without a declared policy.
+func effectiveHookFailPolicies(mp contract.ManifestPermissions) map[string]string {
+	policies := map[string]string{}
+	for _, hook := range mp.StaticHooks {
+		if model.HookFailsClosed(hook) {
+			policies[hook] = model.HookFailClosed
+		}
+	}
+	for _, hook := range mp.FailOpenHooks() {
+		policies[hook] = model.HookFailOpen
+	}
+	return policies
 }
 
 func buildOrphanedApprovalStatus(rec contract.ApprovalRecord, now time.Time) *model.PluginV2ApprovalStatus {
