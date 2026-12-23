@@ -59,14 +59,12 @@ func TestGC1_ConsentSixSurfacesGoldenHashAndUpgradeMatrix(t *testing.T) {
 	mA := ManifestPermissions{
 		PluginID:       "com.mattermost.weave",
 		Scopes:         []string{"posts:read", "cache:own", "leases:own"},
-		DatabaseAccess: DatabaseAccessOwnTables,
-		IsolationLevel: IsolationIsolated,
+		IsolationLevel: IsolationNone,
 	}
 	mB := ManifestPermissions{
 		PluginID:       "com.mattermost.weave",
 		Scopes:         []string{"leases:own", "posts:read", "cache:own", "posts:read"},
-		DatabaseAccess: DatabaseAccessOwnTables,
-		IsolationLevel: IsolationIsolated,
+		IsolationLevel: IsolationNone,
 	}
 	require.Equal(t, mA.PermissionsSHA256(), mB.PermissionsSHA256())
 
@@ -86,7 +84,7 @@ func TestGC1_ConsentSixSurfacesGoldenHashAndUpgradeMatrix(t *testing.T) {
 		PluginID:          mA.PluginID,
 		PermissionsSHA256: mA.PermissionsSHA256(),
 		Tier:              TierElevated,
-		IsolationLevel:    IsolationIsolated,
+		IsolationLevel:    IsolationNone,
 		ApprovedBy:        "admin-1",
 		ExpiresAt:         now.Add(1 * time.Hour),
 	}))
@@ -353,12 +351,11 @@ func BenchmarkGC1_ScopedGatewayOverhead(b *testing.B) {
 
 func TestGoldenWeavePermissionsSHA256(t *testing.T) {
 	// Locks the hash other implementations must reproduce.
-	const goldenWeaveSHA256 = "67ce937fea9149bc3ff31eefeae2faff581ff65a915b49f642abfce75cb00c75"
+	const goldenWeaveSHA256 = "77b3a6f526234730b27d35845688d1320c901f8b853d5bfa6c3a2305c19d3a08"
 	gotSHA := ManifestPermissions{
 		PluginID:       "com.mattermost.weave",
 		Scopes:         []string{"posts:read", "cache:own", "leases:own"},
-		DatabaseAccess: DatabaseAccessOwnTables,
-		IsolationLevel: IsolationIsolated,
+		IsolationLevel: IsolationNone,
 	}.PermissionsSHA256()
 	require.Equal(t, goldenWeaveSHA256, gotSHA, "permissions_sha256 changed")
 }

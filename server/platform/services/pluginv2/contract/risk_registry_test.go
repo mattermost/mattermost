@@ -82,7 +82,7 @@ func TestMorphMigrations_UpDownUp_PG16(t *testing.T) {
 		PermissionsSHA256:        "abc123",
 		State:                    ApprovalStateApproved,
 		Tier:                     TierElevated,
-		IsolationLevel:           IsolationIsolated,
+		IsolationLevel:           IsolationShared,
 		ApprovedBy:               "admin-1",
 		ApprovedAt:               time.Now().UTC().Truncate(time.Microsecond),
 		GrantedScopes:            []string{"posts:read", "posts:write"},
@@ -128,9 +128,9 @@ func TestD1RiskTierClassification(t *testing.T) {
 			want: TierStandard,
 		},
 		{
-			name: "own_tables is Standard",
-			m:    ManifestPermissions{PluginID: "p1", DatabaseAccess: DatabaseAccessOwnTables, IsolationLevel: IsolationIsolated},
-			want: TierStandard,
+			name: "an unsupported database access is Privileged",
+			m:    ManifestPermissions{PluginID: "p1", DatabaseAccess: "own_tables"},
+			want: TierPrivileged,
 		},
 		{
 			name: "posts:read is Elevated at GA",
@@ -240,8 +240,7 @@ func TestUpgradeApproval(t *testing.T) {
 	base := ManifestPermissions{
 		PluginID:                 "p1",
 		Scopes:                   []string{"posts:read", "files:write_prefix"},
-		DatabaseAccess:           DatabaseAccessOwnTables,
-		IsolationLevel:           IsolationIsolated,
+		IsolationLevel:           IsolationNone,
 		AllowedFilestorePrefixes: []string{"plugins/p1/a/"},
 		DeclaredCommandTriggers:  []string{"p1"},
 	}
@@ -249,7 +248,6 @@ func TestUpgradeApproval(t *testing.T) {
 		change(&m)
 		return m
 	}
-	noDatabase := func(m *ManifestPermissions) { m.DatabaseAccess, m.IsolationLevel = "", IsolationNone }
 	allTables := func(m *ManifestPermissions) {
 		m.DatabaseAccess, m.IsolationLevel = DatabaseAccessAllTables, IsolationShared
 	}
@@ -261,7 +259,6 @@ func TestUpgradeApproval(t *testing.T) {
 		return func(m *ManifestPermissions) { m.DeclaredCommandTriggers = c }
 	}
 	scopeOnly := with(base, func(m *ManifestPermissions) {
-		noDatabase(m)
 		m.Scopes = []string{"posts:read", "files:write_prefix", "files:read_all_bypass_membership"}
 	})
 	require.Equal(t, TierElevated, ClassifyRiskTier(base))
@@ -272,10 +269,8 @@ func TestUpgradeApproval(t *testing.T) {
 		prev, next ManifestPermissions
 		want       bool
 	}{
-		{"own_tables to all_tables", base, with(base, allTables), false},
-		{"all_tables to own_tables", with(base, allTables), base, true},
-		{"own_tables to none", base, with(base, noDatabase), true},
-		{"none to own_tables", with(base, noDatabase), base, false},
+		{"no database access to all_tables", base, with(base, allTables), false},
+		{"all_tables to no database access", with(base, allTables), base, true},
 		{"listing kv:own", base, with(base, func(m *ManifestPermissions) { m.Scopes = append([]string{ScopeKVOwn}, m.Scopes...) }), true},
 		{"another filestore prefix", base, with(base, prefixes("plugins/p1/b/")), false},
 		{"an extra filestore prefix", base, with(base, prefixes("plugins/p1/a/", "plugins/p1/b/")), false},
@@ -284,13 +279,11 @@ func TestUpgradeApproval(t *testing.T) {
 		{"no filestore prefix and no command trigger", base, with(with(base, prefixes()), triggers()), true},
 		{"legacy_full", base, with(base, legacyFull), false},
 
-		{"Privileged by scope to Elevated", scopeOnly, with(base, noDatabase), true},
+		{"Privileged by scope to Elevated", scopeOnly, base, true},
 		{"Privileged by scope to legacy_full", scopeOnly, with(scopeOnly, legacyFull), false},
 		{"Privileged by scope to all_tables", scopeOnly, with(scopeOnly, allTables), false},
 		{"Privileged by scope with fewer scopes", scopeOnly, with(scopeOnly, func(m *ManifestPermissions) { m.Scopes = []string{"files:read_all_bypass_membership"} }), false},
-		{"all_tables to own_tables, still Privileged by scope", with(scopeOnly, allTables), with(scopeOnly, func(m *ManifestPermissions) {
-			m.DatabaseAccess, m.IsolationLevel = DatabaseAccessOwnTables, IsolationIsolated
-		}), false},
+		{"all_tables to no database access, still Privileged by scope", with(scopeOnly, allTables), scopeOnly, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
