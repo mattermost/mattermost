@@ -193,7 +193,7 @@ export type PluginV2RiskTier = 'standard' | 'elevated' | 'privileged';
 
 export type PluginV2ApprovalState = 'approved' | 'pending' | 'revoked' | 'expired';
 
-export type PluginV2ApprovalSource = 'admin' | 'local' | 'gitops' | 'automatic' | 'covered' | 'registry';
+export type PluginV2ApprovalSource = 'admin' | 'local' | 'automatic' | 'covered' | 'registry';
 
 export type PluginV2Permission = {
 
@@ -201,7 +201,7 @@ export type PluginV2Permission = {
     key: string;
     tier: PluginV2RiskTier;
 
-    // Folders, slash commands or the database access level.
+    // Folders, slash commands, the database access level, or what a hook does when the plugin is down.
     values?: string[];
     justification?: string;
 
@@ -261,7 +261,7 @@ export type PluginV2ApprovalEvent = {
     permissions_sha256: string;
     event: 'approved' | 'revoked';
     source?: PluginV2ApprovalSource;
-    sign_off?: 'confirmed' | 'typed_plugin_id' | 'gitops';
+    sign_off?: 'confirmed' | 'typed_plugin_id';
     actor_id?: string;
     actor_username?: string;
     created_at: number;

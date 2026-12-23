@@ -7,9 +7,13 @@ import path from 'path';
 import {createMemoryHistory} from 'history';
 import React from 'react';
 
+import type {AdminConfig} from '@mattermost/types/config';
 import type {PluginV2ApprovalEvent, PluginV2ApprovalStatus, PluginV2Permission} from '@mattermost/types/plugins';
+import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {Client4} from 'mattermost-redux/client';
+
+import AdminDefinition from 'components/admin_console/admin_definition';
 
 import {renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 
@@ -87,7 +91,7 @@ describe('admin_console/plugin_approvals', () => {
         ['pending', {}, 'Pending', /can't run until you approve it/],
         ['approved by an admin', approved, 'Approved', /Approved by @maria on/],
         ['approved with a command', {...approved, state_source: 'local'}, 'Approved', /from the server's command line/],
-        ['approved in Kubernetes', {...approved, state_source: 'gitops'}, 'Approved', /in the Kubernetes resource/],
+        ['approved in the registry', {...approved, state_source: 'registry'}, 'Approved', /registry/],
         ['approved automatically', {...approved, state_source: 'automatic', risk_tier: 'standard'}, 'Approved automatically', /don't need approval/],
         ['covered', {...approved, state_source: 'covered'}, 'Approved', /Covered by an earlier approval/],
         ['revoked', {state: 'revoked', revoked_at: 1766000000000, revoked_source: 'admin', revoked_by_username: 'joe'}, 'Revoked', /revoked by @joe on .* The plugin can't run/],
@@ -265,6 +269,27 @@ describe('admin_console/plugin_approvals', () => {
         expect(screen.getByText('PluginSettings.AllowPrivilegedPlugins')).toBeInTheDocument();
     });
 
+    test('says plainly that a v1 plugin outside the server gets all secrets', async () => {
+        const permissions: PluginV2Permission[] = [{key: 'legacy_full', tier: 'privileged'}, {key: 'database_access', tier: 'privileged', values: ['all_tables']}];
+        await renderPage([makePlugin({risk_tier: 'privileged', enabled: true, active: true, permissions})]);
+
+        expect(screen.getByText(/It moves to its own pod after you approve it/)).toBeInTheDocument();
+        expect(screen.queryByText('The plugin author gave no statement.')).not.toBeInTheDocument();
+        const dialog = await openApproveDialog();
+        expect(within(dialog).getByText('This plugin gets all secrets and full control of the server')).toBeInTheDocument();
+        expect(within(dialog).getAllByText(/database address and password, the S3 keys and all other secrets/)).toHaveLength(2);
+        expect(within(dialog).getByRole('button', {name: 'Approve plugin'})).toBeDisabled();
+    });
+
+    test('says what happens when a plugin that checks logins or settings is down', async () => {
+        const hook = (name: string, value: string): PluginV2Permission => ({key: `hook:${name}`, tier: 'privileged', values: [value], change: 'changed', added_values: [value]});
+        await renderPage([makePlugin({risk_tier: 'privileged', permissions: [hook('OnSAMLLogin', 'fail_closed'), hook('ConfigurationWillBeSaved', 'fail_open')]})]);
+
+        expect(screen.getByText(/nobody can log in with SAML/)).toBeInTheDocument();
+        expect(screen.getByText(/server settings are saved without this check/)).toBeInTheDocument();
+        expect(screen.queryByText(/fail_/)).not.toBeInTheDocument();
+    });
+
     test('an approved Privileged plugin stays approved while they are turned off', async () => {
         await renderPage([makePlugin({risk_tier: 'privileged', permissions: [allTables], state: 'approved', state_source: 'admin', approved_at: 1, blocked_reason: 'privileged_disabled'})]);
 
@@ -331,9 +356,15 @@ describe('admin_console/plugin_approvals', () => {
         const registry = fs.readFileSync(path.resolve(__dirname, '../../../../../../server/platform/services/pluginv2/contract/risk_registry.go'), 'utf8');
         const body = registry.slice(registry.indexOf('var ScopeRisk'), registry.indexOf('\n}'));
         const scopes = [...body.matchAll(/^\t"([^"]+)":/gm)].map((match) => match[1]);
-        const notShown = ['kv:own', 'lifecycle:register', 'db:privileged', 'db:shared_role'];
+        const notShown = ['kv:own', 'lifecycle:register'];
 
         expect(scopes.length).toBeGreaterThan(30);
         expect(scopes.filter((scope) => !notShown.includes(scope) && !permissionMessages[scope])).toEqual([]);
     });
+});
+
+test('the page is hidden while Plugin v2 is off', () => {
+    const isHidden = AdminDefinition.plugins.subsections.plugin_approvals.isHidden as (config: DeepPartial<AdminConfig>) => boolean;
+    expect(isHidden({PluginSettings: {EnablePluginV2: false}})).toBe(true);
+    expect(isHidden({PluginSettings: {EnablePluginV2: true}})).toBe(false);
 });

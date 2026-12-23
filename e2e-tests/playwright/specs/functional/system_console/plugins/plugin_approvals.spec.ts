@@ -29,7 +29,7 @@ test.afterEach(async () => {
 /**
  * @objective Verify an admin can follow the notice on Plugin Management to a plugin's permissions, approve and revoke them, and see both in the history
  *
- * @precondition The server can run Plugin v2: PostgreSQL 16 or later and PluginSettings.PluginV2GatewayTLSDir set
+ * @precondition The server can run Plugin v2: PluginSettings.EnablePluginV2 is true and PluginSettings.PluginV2GatewayTLSDir is set
  */
 test(
     'approves and revokes a plugin with Elevated permissions and keeps the history',
@@ -83,7 +83,7 @@ test(
 /**
  * @objective Verify a plugin with Privileged permissions can only be approved after its plugin ID is typed
  *
- * @precondition The server can run Plugin v2: PostgreSQL 16 or later and PluginSettings.PluginV2GatewayTLSDir set
+ * @precondition The server can run Plugin v2: PluginSettings.EnablePluginV2 is true and PluginSettings.PluginV2GatewayTLSDir is set
  */
 test(
     'requires the plugin ID before approving a plugin with Privileged permissions',

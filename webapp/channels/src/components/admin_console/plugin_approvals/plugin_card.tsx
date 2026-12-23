@@ -14,7 +14,9 @@ import ApprovalHistory from './approval_history';
 import Collapsible from './collapsible';
 import DateAndTime from './date_and_time';
 import PermissionList, {TierTag} from './permission_list';
-import {PRIVILEGED_TIER} from './permission_messages';
+import {PRIVILEGED_TIER, isV1Plugin} from './permission_messages';
+
+const ALLOW_PRIVILEGED_SETTING = 'PluginSettings.AllowPrivilegedPlugins';
 
 export type ApprovalAction = 'approve' | 'revoke';
 
@@ -22,7 +24,6 @@ const approvedMessages = defineMessages({
     admin: {id: 'admin.plugin_approvals.approved.admin', defaultMessage: 'Approved by @{user} on {date}.'},
     automatic: {id: 'admin.plugin_approvals.approved.automatic', defaultMessage: 'Standard permissions don\'t need approval.'},
     covered: {id: 'admin.plugin_approvals.approved.covered', defaultMessage: 'Covered by an earlier approval, because it asks for no new permissions.'},
-    gitops: {id: 'admin.plugin_approvals.approved.gitops', defaultMessage: 'Approved in the Kubernetes resource on {date}.'},
     local: {id: 'admin.plugin_approvals.approved.local', defaultMessage: 'Approved from the server\'s command line on {date}.'},
     registry: {id: 'admin.plugin_approvals.approved.registry', defaultMessage: 'Approved in the plugin registry file.'},
 });
@@ -66,15 +67,26 @@ function Revocation({plugin}: {plugin: PluginV2ApprovalStatus}) {
     );
 }
 
+const installedPendingMessages = defineMessages({
+    v2: {id: 'admin.plugin_approvals.pending.installed', defaultMessage: 'Installed, but can\'t run until you approve it.'},
+    v1: {id: 'admin.plugin_approvals.pending.installed_v1', defaultMessage: 'Installed, but can\'t run in its own pod until you approve it.'},
+    v1Running: {id: 'admin.plugin_approvals.pending.running_v1', defaultMessage: 'Runs on the Mattermost servers. It moves to its own pod after you approve it.'},
+});
+
+// A v1 plugin needs no approval to run on the Mattermost servers.
+function getInstalledPendingMessage(plugin: PluginV2ApprovalStatus) {
+    if (!isV1Plugin(plugin.permissions)) {
+        return installedPendingMessages.v2;
+    }
+    return plugin.active ? installedPendingMessages.v1Running : installedPendingMessages.v1;
+}
+
 function StatusLine({plugin, installed}: {plugin: PluginV2ApprovalStatus; installed?: PluginV2ApprovalStatus}) {
     if (plugin.state === 'pending') {
         return (
             <>
                 {plugin.installed && (
-                    <FormattedMessage
-                        id='admin.plugin_approvals.pending.installed'
-                        defaultMessage='Installed, but can&apos;t run until you approve it.'
-                    />
+                    <FormattedMessage {...getInstalledPendingMessage(plugin)}/>
                 )}
                 {!plugin.installed && installed && (
                     <FormattedMessage
@@ -282,7 +294,7 @@ function PluginVersion({plugin, installed, canEdit, onAction}: VersionProps) {
                         <FormattedMessage
                             id='admin.plugin_approvals.privileged_disabled.description'
                             defaultMessage='To approve this plugin, set {setting} to true.'
-                            values={{setting: <code>{'PluginSettings.AllowPrivilegedPlugins'}</code>}}
+                            values={{setting: <code>{ALLOW_PRIVILEGED_SETTING}</code>}}
                         />
                     }
                 />

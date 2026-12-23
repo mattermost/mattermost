@@ -13339,6 +13339,14 @@
     "defaultMessage": "{name} isn&apos;t approved",
     "description": "Title of the error in the approval dialog when the server refuses. {name} is the plugin name. The reason follows below it."
   },
+  "admin.plugin_approvals.approve_dialog.full_config.description": {
+    "defaultMessage": "It gets the whole Mattermost configuration, including the database address and password, the S3 keys and all other secrets. It can read, change and delete everything in the database, including private messages and user accounts. Approve it only if you trust it completely.",
+    "description": "Text of a warning in the dialog where an admin approves a v1 plugin. \"It\" is the plugin."
+  },
+  "admin.plugin_approvals.approve_dialog.full_config.title": {
+    "defaultMessage": "This plugin gets all secrets and full control of the server",
+    "description": "Title of a warning in the dialog where an admin approves a plugin built for the old (v1) plugin API."
+  },
   "admin.plugin_approvals.approve_dialog.full_control.description": {
     "defaultMessage": "It can read and change everything in the Mattermost database, including making someone a system admin.",
     "description": "Explains the warning that a plugin gets full control of the server."
@@ -13410,10 +13418,6 @@
   "admin.plugin_approvals.approved.covered": {
     "defaultMessage": "Covered by an earlier approval, because it asks for no new permissions.",
     "description": "Shown for a plugin version that is allowed because an earlier approval includes all its permissions."
-  },
-  "admin.plugin_approvals.approved.gitops": {
-    "defaultMessage": "Approved in the Kubernetes resource on {date}.",
-    "description": "Shown for a plugin approved in its Kubernetes configuration. {date} is a date with time."
   },
   "admin.plugin_approvals.approved.local": {
     "defaultMessage": "Approved from the server's command line on {date}.",
@@ -13495,10 +13499,6 @@
     "defaultMessage": "Version {version} covered by an earlier approval",
     "description": "Entry in the approval history for a version that needed no new approval. {version} is the plugin version."
   },
-  "admin.plugin_approvals.history.approved_gitops": {
-    "defaultMessage": "Version {version} approved in the Kubernetes resource",
-    "description": "Entry in the approval history for an approval in the Kubernetes configuration. {version} is the plugin version."
-  },
   "admin.plugin_approvals.history.approved_local": {
     "defaultMessage": "Version {version} approved from the server's command line",
     "description": "Entry in the approval history for an approval with a command on the server. {version} is the plugin version."
@@ -13539,6 +13539,22 @@
     "defaultMessage": "Couldn&apos;t load plugin approvals",
     "description": "Error title when the Plugin Approvals page cannot load. The reason follows below it."
   },
+  "admin.plugin_approvals.no_answer.saml_login.fail_closed": {
+    "defaultMessage": "If the plugin doesn't respond, nobody can log in with SAML.",
+    "description": "Shown under the permission to check SAML logins. Says what happens when the plugin is down or too slow."
+  },
+  "admin.plugin_approvals.no_answer.saml_login.fail_open": {
+    "defaultMessage": "If the plugin doesn't respond, users log in without this check.",
+    "description": "Shown under the permission to check SAML logins. Says what happens when the plugin is down or too slow. \"This check\" is the plugin's check."
+  },
+  "admin.plugin_approvals.no_answer.settings.fail_closed": {
+    "defaultMessage": "If the plugin doesn't respond, server settings can't be saved.",
+    "description": "Shown under the permission to check changes to server settings. Says what happens when the plugin is down or too slow."
+  },
+  "admin.plugin_approvals.no_answer.settings.fail_open": {
+    "defaultMessage": "If the plugin doesn't respond, server settings are saved without this check.",
+    "description": "Shown under the permission to check changes to server settings. Says what happens when the plugin is down or too slow. \"This check\" is the plugin's check."
+  },
   "admin.plugin_approvals.not_installed": {
     "defaultMessage": "Not installed",
     "description": "Tag on a plugin that is not on the server."
@@ -13556,8 +13572,16 @@
     "description": "Title of the main panel on the Plugin Approvals page in the System Console."
   },
   "admin.plugin_approvals.pending.installed": {
-    "defaultMessage": "Installed, but can&apos;t run until you approve it.",
+    "defaultMessage": "Installed, but can't run until you approve it.",
     "description": "Shown for an installed plugin that waits for approval."
+  },
+  "admin.plugin_approvals.pending.installed_v1": {
+    "defaultMessage": "Installed, but can't run in its own pod until you approve it.",
+    "description": "Shown for an installed v1 plugin that waits for approval. A pod is a Kubernetes pod."
+  },
+  "admin.plugin_approvals.pending.running_v1": {
+    "defaultMessage": "Runs on the Mattermost servers. It moves to its own pod after you approve it.",
+    "description": "Shown for a running v1 plugin that waits for approval. A pod is a Kubernetes pod. The subject is the plugin."
   },
   "admin.plugin_approvals.pending.upgrade": {
     "defaultMessage": "Waiting for your approval. Version {version} stays installed.",
@@ -13772,19 +13796,11 @@
     "description": "Name of a permission that a plugin can ask for. Completes the sentence \"The plugin will be able to: …\"."
   },
   "admin.plugin_approvals.permission.legacy_full.description": {
-    "defaultMessage": "Uses the complete v1 plugin API without the limits listed here.",
+    "defaultMessage": "Gets the whole Mattermost configuration, including the database address and password, the S3 keys and all other secrets. As a v1 plugin, it can also use the complete plugin API.",
     "description": "Explains what a plugin with this permission does. The subject is the plugin."
   },
   "admin.plugin_approvals.permission.legacy_full.name": {
-    "defaultMessage": "Full v1 plugin access",
-    "description": "Name of a permission that a plugin can ask for. Completes the sentence \"The plugin will be able to: …\"."
-  },
-  "admin.plugin_approvals.permission.own_tables.description": {
-    "defaultMessage": "Stores data in tables of its own. It can't open Mattermost's tables.",
-    "description": "Explains what a plugin with this permission does. The subject is the plugin."
-  },
-  "admin.plugin_approvals.permission.own_tables.name": {
-    "defaultMessage": "Use its own database tables",
+    "defaultMessage": "Read all settings and secrets",
     "description": "Name of a permission that a plugin can ask for. Completes the sentence \"The plugin will be able to: …\"."
   },
   "admin.plugin_approvals.permission.permissions_read.description": {

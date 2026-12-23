@@ -21,7 +21,6 @@ const messages = defineMessages({
     approvedAdmin: {id: 'admin.plugin_approvals.history.approved', defaultMessage: 'Version {version} approved by @{user}'},
     approvedAutomatic: {id: 'admin.plugin_approvals.history.approved_automatic', defaultMessage: 'Version {version} approved automatically'},
     approvedCovered: {id: 'admin.plugin_approvals.history.approved_covered', defaultMessage: 'Version {version} covered by an earlier approval'},
-    approvedGitOps: {id: 'admin.plugin_approvals.history.approved_gitops', defaultMessage: 'Version {version} approved in the Kubernetes resource'},
     approvedLocal: {id: 'admin.plugin_approvals.history.approved_local', defaultMessage: 'Version {version} approved from the server\'s command line'},
     approvedRegistry: {id: 'admin.plugin_approvals.history.approved_registry', defaultMessage: 'Approved in the plugin registry file'},
     revokedAdmin: {id: 'admin.plugin_approvals.history.revoked', defaultMessage: 'Version {version} revoked by @{user}'},
@@ -37,8 +36,6 @@ function eventMessage(event: PluginV2ApprovalEvent) {
         return messages.approvedAutomatic;
     case 'covered':
         return messages.approvedCovered;
-    case 'gitops':
-        return messages.approvedGitOps;
     case 'local':
         return messages.approvedLocal;
     case 'registry':
