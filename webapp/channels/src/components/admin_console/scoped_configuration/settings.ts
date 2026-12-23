@@ -39,7 +39,28 @@ export const SCOPED_CONFIGURATION_ROLES: RoleDefinition[] = [
     {value: 'system_guest', label: roleMessages.guestLabel, description: roleMessages.guestDescription},
 ];
 
-export const AVAILABLE_SYSTEM_SETTINGS: SystemSettingConfigDefinition[] = [];
+const systemSettingMessages = defineMessages({
+    mobileEnableBiometricsLabel: {
+        id: 'admin.scoped_configuration.setting.mobile_enable_biometrics.label',
+        defaultMessage: 'Enable Biometric Authentication',
+        description: 'Setting name in Scoped Configuration for enforcing biometric authentication on mobile apps',
+    },
+    mobileEnableBiometricsDescription: {
+        id: 'admin.scoped_configuration.setting.mobile_enable_biometrics.description',
+        defaultMessage: 'Enforce biometric authentication (with PIN/passcode fallback) before accessing the mobile app',
+        description: 'Setting description in Scoped Configuration explaining mobile biometric authentication override',
+    },
+});
+
+export const AVAILABLE_SYSTEM_SETTINGS: SystemSettingConfigDefinition[] = [
+    {
+        key: 'MobileEnableBiometrics',
+        label: systemSettingMessages.mobileEnableBiometricsLabel,
+        description: systemSettingMessages.mobileEnableBiometricsDescription,
+        valueType: 'bool',
+        defaultValue: 'true',
+    },
+];
 
 export function getSystemSettingDefinition(key: string): SystemSettingConfigDefinition | undefined {
     return AVAILABLE_SYSTEM_SETTINGS.find((item) => item.key === key);
