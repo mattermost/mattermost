@@ -23,6 +23,9 @@ func (e ActionEntry) IsValid() error {
 	if !IsValidPolicyAction(e.Name) {
 		return fmt.Errorf("invalid action name %q", e.Name)
 	}
+	if IsChannelPermissionAction(e.Name) {
+		return fmt.Errorf("action %q: channel permission actions are enforced via channel access gates, not AccessControlActions", e.Name)
+	}
 	if e.ResourceType == "" {
 		return fmt.Errorf("action %q: resource type must not be empty", e.Name)
 	}

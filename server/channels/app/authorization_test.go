@@ -20,6 +20,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/teams"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	einterfacesmocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
@@ -5074,5 +5075,224 @@ func TestAccessEvaluation(t *testing.T) {
 		require.False(t, chanDecision.IsNoPolicy())
 
 		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
+	})
+
+	t.Run("unregistered action with resource ID and empty type returns bad request", func(t *testing.T) {
+		mockACS := withMockACS(t)
+
+		for _, sess := range []*model.Session{userSession, adminSession, {Local: true}} {
+			rctx := th.Context.WithSession(sess)
+			decision, err := th.App.AccessEvaluation(rctx, model.AccessRequest{
+				Resource: model.Resource{ID: th.BasicChannel.Id},
+				Action:   model.PermissionCreatePost.Id,
+			})
+			require.Error(t, err)
+			var appErr *model.AppError
+			require.ErrorAs(t, err, &appErr)
+			require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+			require.Equal(t, "app.access_control.invalid_resource.app_error", appErr.Id)
+			require.False(t, decision.Decision)
+			require.True(t, decision.IsError())
+		}
+
+		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
+	})
+
+	t.Run("unregistered channel permission enforces channel access gates and records denial", func(t *testing.T) {
+		dmChannel := th.CreateDmChannel(t, th.BasicUser2)
+
+		mockACS := withMockACS(t)
+		mockACS.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelWriteAccess).
+			Return(true, (*model.AppError)(nil)).Once()
+		mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Action == model.AccessControlPolicyActionChannelWriteAccess &&
+				req.Resource.Type == model.AccessControlPolicyTypeChannel &&
+				req.Resource.ID == th.BasicChannel.Id
+		})).Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil)).Once()
+
+		memoCtx := WithChannelAccessMemo(th.Context.WithSession(userSession))
+		decision, err := th.App.AccessEvaluation(memoCtx, model.AccessRequest{
+			Resource: model.Resource{Type: model.AccessControlPolicyTypeChannel, ID: th.BasicChannel.Id},
+			Action:   model.PermissionCreatePost.Id,
+		})
+		require.NoError(t, err)
+		require.False(t, decision.Decision)
+		isMember, ok := decision.IsMember()
+		require.True(t, ok)
+		require.True(t, isMember)
+		deniedChID, deniedAction := ChannelAccessEnforcementDenial(memoCtx)
+		require.Equal(t, th.BasicChannel.Id, deniedChID)
+		require.Equal(t, model.AccessControlPolicyActionChannelWriteAccess, deniedAction)
+
+		// Direct messages are exempt from channel_*_access gates.
+		dmDecision, err := th.App.AccessEvaluation(th.Context.WithSession(userSession), model.AccessRequest{
+			Resource: model.Resource{Type: model.AccessControlPolicyTypeChannel, ID: dmChannel.Id},
+			Action:   model.PermissionCreatePost.Id,
+		})
+		require.NoError(t, err)
+		require.True(t, dmDecision.Decision)
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("hasStoredPolicy fails closed on replica ErrNotFound after primary confirms policy exists", func(t *testing.T) {
+		originalACS := th.App.Srv().ch.AccessControl
+		th.App.Srv().ch.AccessControl = nil
+		t.Cleanup(func() { th.App.Srv().ch.AccessControl = originalACS })
+
+		oldStore := th.App.Srv().Store()
+		mockPolicyStore := mocks.AccessControlPolicyStore{}
+		mockPolicyStore.On("SearchPolicies", mock.Anything, mock.Anything).
+			Return(([]*model.AccessControlPolicy)(nil), int64(0), nil).Once()
+		mockPolicyStore.On("GetTypesByIDs", mock.Anything, []string{th.BasicChannel.Id}).
+			Return(map[string]string{th.BasicChannel.Id: model.AccessControlPolicyTypeChannel}, nil).Once()
+		mockPolicyStore.On("GetActionsForPolicy", mock.Anything, th.BasicChannel.Id).
+			Return((map[string]bool)(nil), store.NewErrNotFound("AccessControlPolicy", th.BasicChannel.Id)).Once()
+
+		mockStore := mocks.Store{}
+		mockStore.On("AccessControlPolicy").Return(&mockPolicyStore)
+		mockStore.On("Channel").Return(oldStore.Channel())
+		mockStore.On("Team").Return(oldStore.Team())
+		mockStore.On("Role").Return(oldStore.Role())
+		mockStore.On("Attributes").Return(oldStore.Attributes())
+		th.App.Srv().SetStore(&mockStore)
+		t.Cleanup(func() { th.App.Srv().SetStore(oldStore) })
+
+		decision, err := th.App.AccessEvaluation(th.Context.WithSession(adminSession), model.AccessRequest{
+			Resource: model.Resource{Type: model.AccessControlPolicyTypeChannel, ID: th.BasicChannel.Id},
+			Action:   model.PermissionAddReaction.Id,
+		})
+		require.Error(t, err)
+		require.False(t, decision.Decision)
+		require.True(t, decision.IsError())
+		mockPolicyStore.AssertExpectations(t)
+	})
+
+	t.Run("grantable channel and team actions require baseline read access before delegating", func(t *testing.T) {
+		withAccessControlActionsForTest(t, []model.ActionEntry{
+			{
+				Name:         model.AccessControlPolicyActionDownloadFileAttachment,
+				ResourceType: model.AccessControlPolicyTypeChannel,
+				Grantable:    true,
+				Permissions:  []string{model.PermissionManageChannelRoles.Id},
+			},
+			{
+				Name:         "manage_team_action",
+				ResourceType: model.AccessControlPolicyTypeTeam,
+				Grantable:    true,
+				Permissions:  []string{model.PermissionManageTeam.Id},
+			},
+		})
+
+		privateCh := th.CreatePrivateChannel(t, th.BasicTeam)
+		inviteOnlyTeam := th.CreateTeam(t)
+		inviteOnlyTeam.AllowOpenInvite = false
+		inviteOnlyTeam, updateErr := th.App.UpdateTeam(inviteOnlyTeam)
+		require.Nil(t, updateErr)
+
+		user2Session := &model.Session{
+			Id:     model.NewId(),
+			UserId: th.BasicUser2.Id,
+			Roles:  model.SystemUserRoleId,
+		}
+		user2Ctx := th.Context.WithSession(user2Session)
+
+		t.Run("private channel non-member cannot receive delegation", func(t *testing.T) {
+			nonMemberACS := withMockACS(t)
+			nonMemberDec, err := th.App.AccessEvaluation(user2Ctx, model.AccessRequest{
+				Resource: model.Resource{ID: privateCh.Id},
+				Action:   model.PermissionManageChannelRoles.Id,
+			})
+			require.NoError(t, err)
+			require.False(t, nonMemberDec.Decision)
+			require.False(t, nonMemberDec.IsNoPolicy())
+			isMember, ok := nonMemberDec.IsMember()
+			require.True(t, ok)
+			require.False(t, isMember)
+			nonMemberACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
+		})
+
+		th.AddUserToChannel(t, th.BasicUser2, privateCh)
+
+		t.Run("channel member with read access can receive delegation", func(t *testing.T) {
+			memberACS := withMockACS(t)
+			memberACS.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess).
+				Return(false, (*model.AppError)(nil)).Once()
+			memberACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+				return req.Action == model.AccessControlPolicyActionDownloadFileAttachment &&
+					req.Resource.Type == model.AccessControlPolicyTypeChannel &&
+					req.Resource.ID == privateCh.Id
+			})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Once()
+
+			memberDec, err := th.App.AccessEvaluation(user2Ctx, model.AccessRequest{
+				Resource: model.Resource{ID: privateCh.Id},
+				Action:   model.PermissionManageChannelRoles.Id,
+			})
+			require.NoError(t, err)
+			require.True(t, memberDec.Decision)
+			isMember, ok := memberDec.IsMember()
+			require.True(t, ok)
+			require.True(t, isMember)
+			memberACS.AssertExpectations(t)
+		})
+
+		t.Run("channel member denied channel_read_access cannot receive delegation", func(t *testing.T) {
+			deniedReadACS := withMockACS(t)
+			deniedReadACS.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess).
+				Return(true, (*model.AppError)(nil)).Once()
+			deniedReadACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+				return req.Action == model.AccessControlPolicyActionChannelReadAccess &&
+					req.Resource.ID == privateCh.Id
+			})).Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil)).Once()
+
+			deniedReadDec, err := th.App.AccessEvaluation(user2Ctx, model.AccessRequest{
+				Resource: model.Resource{ID: privateCh.Id},
+				Action:   model.PermissionManageChannelRoles.Id,
+			})
+			require.NoError(t, err)
+			require.False(t, deniedReadDec.Decision)
+			isMember, ok := deniedReadDec.IsMember()
+			require.True(t, ok)
+			require.True(t, isMember)
+			deniedReadACS.AssertExpectations(t)
+		})
+
+		t.Run("invite-only team non-member cannot receive delegation", func(t *testing.T) {
+			nonTeamACS := withMockACS(t)
+			nonTeamDec, err := th.App.AccessEvaluation(user2Ctx, model.AccessRequest{
+				Resource: model.Resource{ID: inviteOnlyTeam.Id},
+				Action:   model.PermissionManageTeam.Id,
+			})
+			require.NoError(t, err)
+			require.False(t, nonTeamDec.Decision)
+			require.False(t, nonTeamDec.IsNoPolicy())
+			nonTeamACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
+		})
+
+		th.LinkUserToTeam(t, th.BasicUser2, inviteOnlyTeam)
+		tm, tmErr := th.App.GetTeamMember(th.Context, inviteOnlyTeam.Id, th.BasicUser2.Id)
+		require.Nil(t, tmErr)
+		user2TeamSession := &model.Session{
+			Id:          model.NewId(),
+			UserId:      th.BasicUser2.Id,
+			Roles:       model.SystemUserRoleId,
+			TeamMembers: []*model.TeamMember{tm},
+		}
+
+		t.Run("team member with view_team can receive delegation", func(t *testing.T) {
+			teamMemberACS := withMockACS(t)
+			teamMemberACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+				return req.Action == "manage_team_action" &&
+					req.Resource.Type == model.AccessControlPolicyTypeTeam &&
+					req.Resource.ID == inviteOnlyTeam.Id
+			})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Once()
+
+			teamMemberDec, err := th.App.AccessEvaluation(th.Context.WithSession(user2TeamSession), model.AccessRequest{
+				Resource: model.Resource{ID: inviteOnlyTeam.Id},
+				Action:   model.PermissionManageTeam.Id,
+			})
+			require.NoError(t, err)
+			require.True(t, teamMemberDec.Decision)
+			teamMemberACS.AssertExpectations(t)
+		})
 	})
 }

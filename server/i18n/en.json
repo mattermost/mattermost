@@ -7009,8 +7009,8 @@
   },
   {
     "id": "app.access_control.missing_subject.app_error",
-    "translation": "Access control subject is missing from the request context.",
-    "description": "Internal access control error (403) returned when attribute-based access control is active on the server, a policy-registered action is evaluated, and the caller's attribute subject was not attached to the request context."
+    "translation": "Session has no user ID for access control evaluation.",
+    "description": "Internal access control error (403) returned when attribute-based access control is active on the server and a policy-registered action is evaluated for a session without a user ID."
   },
   {
     "id": "app.access_control.plugin.evaluation_unavailable.app_error",

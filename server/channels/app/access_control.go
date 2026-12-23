@@ -75,9 +75,6 @@ func (a *App) hasStoredPolicy(rctx request.CTX, action string, resource model.Re
 
 		actions, err := a.Srv().Store().AccessControlPolicy().GetActionsForPolicy(rctx, resource.ID)
 		if err != nil {
-			if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
-				return false, nil
-			}
 			return false, model.NewAppError("hasStoredPolicy", "app.pap.get_all_access_control_policies.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 		return actions[action] || actions["*"], nil
