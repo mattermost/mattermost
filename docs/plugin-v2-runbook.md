@@ -93,7 +93,7 @@ A plugin has one of two kinds of database access:
 
 `own_tables` is not supported yet. Mattermost refuses such a plugin.
 
-An approved `all_tables` plugin gets two environment variables, always together:
+The way a plugin outside the Mattermost server (Modes 2 and 4) reaches the database is not final. The plan is to send its SQL through Mattermost, so that the pod needs no connection string. Until then, an approved `all_tables` plugin gets two environment variables, always together:
 
 | Variable | Value |
 | --- | --- |
@@ -158,7 +158,7 @@ The Operator prepares the certificates, pods and registry of remote plugins. You
    ```bash
    mmctl plugin v2 status --json
    ```
-4. **Prepare the database access** of an `all_tables` plugin: write Mattermost's connection string to a file that only the plugin can read (mode `0600`).
+4. **Prepare the database access** of an `all_tables` plugin: write Mattermost's connection string to a file that only the plugin can read (mode `0600`). This step is not final, see section 5.
 5. **Approve the plugin.** It cannot connect to Mattermost before that. The list shows the hash.
    ```bash
    mmctl plugin approvals list
