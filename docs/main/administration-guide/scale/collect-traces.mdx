@@ -138,6 +138,8 @@ The spans of API, page and plugin requests have these attributes:
 | `user_id` | The ID of the user who sent the request, if there is a session. |
 | `session_id` | The ID of the session. This isn't the session's token, and can't be used to log in. |
 
+Requests to a plugin that don't come from a client, such as those from another plugin, only have `http.response.body.size`. Their `mattermost.span.site` is `http.plugin_internal`.
+
 ### User and session IDs
 
 By default, spans contain the IDs of the user and the session, so that you can find the requests of one user or one session. Anyone who can read your traces can then connect requests to a person. To leave both IDs out, set `IncludeUserAndSessionIDs` to `false`:

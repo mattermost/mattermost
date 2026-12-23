@@ -3655,7 +3655,7 @@ With self-hosted deployments, you can send traces of requests and background job
 }
 ```
 
-Changes to `SamplingRatio`, `TrustIncomingTraceContext` and `IncludeUserAndSessionIDs` take effect immediately. Changes to the other settings in this section require a server restart. If you set `Enable` to `false`, changes to all settings wait for the restart.
+Changes to `SamplingRatio`, `TrustIncomingTraceContext` and `IncludeUserAndSessionIDs` take effect immediately. Changes to the other settings in this section require a server restart. This also applies if you set `Enable` to `false` at the same time: tracing continues with the new values until the restart.
 
 Only system admins can change these settings, except `SamplingRatio`, which the write permission for performance monitoring also covers.
 
