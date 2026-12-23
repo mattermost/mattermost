@@ -23,8 +23,8 @@ Calls (`com.mattermost.calls`) moves only if `rtcd` is set up: its address in th
 | Tier | Approval Path | Examples |
 | --- | --- | --- |
 | **Standard** | Stored as approved automatically (no prompt) | `config:site`, `websocket:write`, `cluster:read`, `cluster:broadcast`, `commands:write` (declared triggers), `plugins:read`, `plugins:write` |
-| **Elevated** | One System Admin confirmation (or GitOps CR with matching `permissions_sha256`) | `posts:read`, `posts:write`, `posts:delete`, `users:write`, the hook `FileWillBeUploaded`, `files:write_prefix` under `plugins/<plugin_id>/`, `hooks:filter`, `commands:register_dynamic`, any unlisted scope |
-| **Privileged** | `PluginSettings.AllowPrivilegedPlugins = true` and an explicit acknowledgement | `database_access: all_tables`, `"privileged": true`, `files:read_all_bypass_membership`, `files:write_prefix` outside `plugins/<plugin_id>/`, every v1 plugin in a runner (Mode 2), `UserWillLogIn`/`OnSAMLLogin`/`ConfigurationWillBeSaved` |
+| **Elevated** | One System Admin confirmation (or a plugin registry file with a matching `permissions_sha256`) | `posts:read`, `posts:write`, `posts:delete`, `users:write`, the hook `FileWillBeUploaded`, `files:write_prefix` under `plugins/<plugin_id>/`, `hooks:filter`, `commands:register_dynamic`, any unlisted scope |
+| **Privileged** | `PluginSettings.AllowPrivilegedPlugins = true` and the plugin ID typed as confirmation | `database_access: all_tables`, `"privileged": true`, `files:read_all_bypass_membership`, `files:write_prefix` outside `plugins/<plugin_id>/`, every v1 plugin in a runner (Mode 2), `UserWillLogIn`/`OnSAMLLogin`/`ConfigurationWillBeSaved` |
 
 Mattermost calls only the hooks that a v2 plugin declares in its manifest. If the plugin implements a hook that it does not declare, the server log has a warning.
 
@@ -75,8 +75,8 @@ Saved the settings of a starting plugin without asking a plugin that checks them
 Inspect and manage approvals:
 ```bash
 mmctl plugin approvals list
-mmctl plugin approvals approve <plugin-id> --hash <permissions-sha256>
-mmctl plugin approvals approve <plugin-id> --hash <permissions-sha256> --acknowledge-privileged
+mmctl plugin approvals approve <plugin-id> --hash <permissions-sha256> --review-digest <review-digest>
+mmctl plugin approvals approve <plugin-id> --hash <permissions-sha256> --review-digest <review-digest> --confirm-plugin-id <plugin-id>
 mmctl plugin approvals revoke <plugin-id>
 mmctl plugin manifest-hash <path-to-plugin.json>
 ```
@@ -183,11 +183,11 @@ The Operator prepares the certificates, pods and registry of remote plugins. You
    mmctl plugin v2 status --json
    ```
 4. **Prepare the database access** of an `all_tables` plugin and of every v1 plugin: write Mattermost's connection string to a file that only the plugin can read (mode `0600`). See section 5.
-5. **Approve the plugin.** It cannot connect to Mattermost before that. The list shows the hash.
+5. **Approve the plugin.** It cannot connect to Mattermost before that. The list shows the hash and the review digest.
    ```bash
    mmctl plugin approvals list
-   mmctl plugin approvals approve com.example.native --hash <hash>
-   mmctl plugin approvals approve com.example.v1 --hash <hash> --acknowledge-privileged
+   mmctl plugin approvals approve com.example.native --hash <hash> --review-digest <digest>
+   mmctl plugin approvals approve com.example.v1 --hash <hash> --review-digest <digest> --confirm-plugin-id com.example.v1
    ```
    You can approve it in the file instead, with `consent_approved: true` and `permissions_sha256: <hash>`. A Privileged plugin also needs `privileged_approved: true`. The hash must match exactly. The file cannot approve a plugin again after an admin revoked it.
 6. **Start the plugin.** A v2 plugin is its own program. A v1 plugin runs in `plugin-runner`, with its unpacked bundle in `PLUGIN_BUNDLE_DIR`.

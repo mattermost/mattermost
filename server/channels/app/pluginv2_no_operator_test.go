@@ -92,9 +92,7 @@ plugins:
 	hashes := map[string]string{}
 	for _, id := range []string{nativeID, runnerID} {
 		require.NotNil(t, th.App.EnablePlugin(id), "a plugin without an approval starts")
-		approval, approveErr := th.App.ApprovePluginV2PermissionsFromAPI(t.Context(), id, "admin", &model.PluginV2ApproveRequest{PrivilegedAcknowledged: true})
-		require.NoError(t, approveErr)
-		hashes[id] = approval.PermissionsSHA256
+		hashes[id] = approveListedPlugin(t, th, id).PermissionsSHA256
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
