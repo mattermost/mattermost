@@ -66,6 +66,12 @@ func WriteStreamResponse(w http.ResponseWriter, r io.Reader, filename string, co
 	return nil
 }
 
+// SetStreamResponseHeaders sets the headers WriteStreamResponse sets, for a handler that writes a
+// response that will appear as a file `filename` of type `contentType` itself.
+func SetStreamResponseHeaders(w http.ResponseWriter, filename string, contentType string, forceDownload bool) {
+	setHeaders(w, contentType, forceDownload, filename)
+}
+
 func setHeaders(w http.ResponseWriter, contentType string, forceDownload bool, filename string) {
 	// Only set Cache-Control if it hasn't been set already
 	if w.Header().Get("Cache-Control") == "" {

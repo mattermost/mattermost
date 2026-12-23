@@ -14,7 +14,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -346,50 +345,37 @@ func logLineTimestamp(line []byte) string {
 	return entry.Timestamp
 }
 
+// GetLogFile returns the Mattermost log file for a Support Packet, streamed rather than loaded
+// into memory.
 func (ps *PlatformService) GetLogFile(rctx request.CTX) (*model.FileData, error) {
-	mattermostLog, err := ps.getLogFilePath(rctx)
+	file, err := ps.OpenLogFile(rctx)
 	if err != nil {
 		return nil, err
 	}
 
-	fileData, err := streamedLogFile(config.LogFilename, mattermostLog)
-	if err != nil {
-		return nil, errors.Wrapf(err, "failed read mattermost log file at path %s", mattermostLog)
-	}
-
-	return fileData, nil
+	return streamedLogFile(config.LogFilename, file)
 }
 
-// streamedLogFile returns a FileData named filename that streams the log file at filePath instead
-// of holding it in memory. It opens the file now, so the packet gets the log as it is when the
-// packet is generated even if the log rotates before the FileData is read, and reads it up to its
-// size now: the server keeps writing to it, so reading to EOF could end in a partly written line.
+// streamedLogFile returns a FileData named filename that streams file, a log file opened when the
+// packet is generated, instead of holding it in memory. The packet then gets the log as it was
+// even if it rotates before the FileData is read. The file is read up to its size now: the server
+// keeps writing to it, so reading to EOF could end in a partly written line.
 //
-// The FileData can be read once, and reading it closes the file. A FileData that is never read
-// keeps the file open until it is garbage collected.
-func streamedLogFile(filename, filePath string) (*model.FileData, error) {
-	file, err := os.Open(filePath)
-	if err != nil {
-		return nil, err
-	}
-
+// streamedLogFile takes ownership of file. Reading the FileData closes it, so it can be read once.
+// A FileData that is never read keeps the file open until it is garbage collected.
+func streamedLogFile(filename string, file *os.File) (*model.FileData, error) {
 	info, err := file.Stat()
+	if err == nil && !info.Mode().IsRegular() {
+		err = errors.Errorf("%s is not a regular file", file.Name())
+	}
 	if err != nil {
 		file.Close()
 		return nil, err
 	}
-	if !info.Mode().IsRegular() {
-		file.Close()
-		return nil, errors.Errorf("%s is not a regular file", filePath)
-	}
 
-	var opened atomic.Bool
 	return &model.FileData{
 		Filename: filename,
 		Open: func() (io.ReadCloser, error) {
-			if opened.Swap(true) {
-				return nil, errors.Errorf("%s was already read", filePath)
-			}
 			return struct {
 				io.Reader
 				io.Closer
@@ -398,8 +384,8 @@ func streamedLogFile(filename, filePath string) (*model.FileData, error) {
 	}, nil
 }
 
-// OpenLogFile opens the Mattermost log file for reading, so that it can be streamed rather than
-// loaded into memory like GetLogFile does. The caller must close the returned file.
+// OpenLogFile opens the Mattermost log file for reading, so that it can be streamed. The caller
+// must close the returned file.
 func (ps *PlatformService) OpenLogFile(rctx request.CTX) (*os.File, error) {
 	mattermostLog, err := ps.getLogFilePath(rctx)
 	if err != nil {
@@ -535,7 +521,11 @@ func (ps *PlatformService) GetAdvancedLogs(rctx request.CTX) ([]*model.FileData,
 				continue
 			}
 
-			fileData, err := streamedLogFile(path.Base(fileOption.Filename), fileOption.Filename)
+			file, err := os.Open(fileOption.Filename)
+			var fileData *model.FileData
+			if err == nil {
+				fileData, err = streamedLogFile(path.Base(fileOption.Filename), file)
+			}
 			if err != nil {
 				rErr = multierror.Append(rErr, errors.Wrapf(err, "failed to read advanced log file at path %s in %s", fileOption.Filename, name))
 				continue

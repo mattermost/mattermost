@@ -119,19 +119,10 @@ func generateSupportPacket(c *Context, w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 
 	// Stream the zip straight into the response, as logs can be large. Files that cannot be read
-	// are reported in the packet's warning file, so WriteZipFile only fails when writing to the
-	// client fails, and by then the response has started.
-	pr, pw := io.Pipe()
-	zipDone := make(chan struct{})
-	go func() {
-		defer close(zipDone)
-		pw.CloseWithError(c.App.WriteZipFile(pw, fileDatas))
-	}()
-	err := web.WriteStreamResponse(w, pr, outputZipFilename, FileMime, true)
-	// Stop the zip if the client went away, and wait for it before cleanup removes its files.
-	pr.CloseWithError(err)
-	<-zipDone
-	if err != nil {
+	// are reported in the packet's warning file, so this only fails when writing to the client
+	// fails, and by then the response has started.
+	web.SetStreamResponseHeaders(w, outputZipFilename, FileMime, true)
+	if err := c.App.WriteSupportPacketZip(w, fileDatas); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
 }

@@ -4,6 +4,8 @@
 package app
 
 import (
+	"archive/zip"
+	"io"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -126,9 +128,7 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 		wg.Go(func() {
 			files, clusterCleanup, err := cluster.GenerateSupportPacket(rctx, options)
 			mut.Lock()
-			if clusterCleanup != nil {
-				cleanup = clusterCleanup
-			}
+			cleanup = clusterCleanup
 			if err != nil {
 				rctx.Logger().Error("Failed to generate Support Packet from cluster nodes", mlog.Err(err))
 				warnings = multierror.Append(warnings, err)
@@ -177,6 +177,37 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 	}
 
 	return fileDatas, cleanup
+}
+
+// WriteSupportPacketZip writes the files of a Support Packet as a zip to w, streaming each file. A
+// file that cannot be read does not stop the packet: its error is added to the warning file, which
+// is written last for that reason. The returned error is for failures writing the zip.
+func (a *App) WriteSupportPacketZip(w io.Writer, fileDatas []model.FileData) error {
+	var warnings []byte
+	files := make([]model.FileData, 0, len(fileDatas))
+	for _, fd := range fileDatas {
+		if fd.Filename == model.SupportPacketErrorFile {
+			warnings = append(warnings, fd.Body...)
+			continue
+		}
+		files = append(files, fd)
+	}
+
+	zw := zip.NewWriter(w)
+	readErr, err := writeZipEntries(zw, files)
+	if err == nil && readErr != nil {
+		if len(warnings) > 0 {
+			warnings = append(warnings, '\n')
+		}
+		warnings = append(warnings, readErr.Error()...)
+	}
+	if err == nil && len(warnings) > 0 {
+		var f io.Writer
+		if f, err = createZipEntry(zw, model.SupportPacketErrorFile); err == nil {
+			_, err = f.Write(warnings)
+		}
+	}
+	return closeZip(zw, err)
 }
 
 // getSupportPacketPluginEventBus describes this node's plugin event bus.

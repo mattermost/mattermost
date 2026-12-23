@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -40,6 +41,53 @@ func generateSupportPacket(t *testing.T, th *TestHelper, options *model.SupportP
 	fileDatas, cleanup := th.App.GenerateSupportPacket(th.Context, options)
 	t.Cleanup(cleanup)
 	return fileDatas
+}
+
+func TestWriteSupportPacketZip(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	missing := model.FileData{
+		Filename: "missing.log",
+		Open:     func() (io.ReadCloser, error) { return nil, errors.New("file is gone") },
+	}
+
+	t.Run("a file that cannot be read is added to the warning file, written last", func(t *testing.T) {
+		buf := new(bytes.Buffer)
+		err := th.App.WriteSupportPacketZip(buf, []model.FileData{
+			{Filename: model.SupportPacketErrorFile, Body: []byte("earlier warning")},
+			missing,
+			{Filename: "after.txt", Body: []byte("still written")},
+		})
+		require.NoError(t, err)
+
+		names, contents := readZipEntries(t, buf)
+		assert.Equal(t, []string{"missing.log", "after.txt", model.SupportPacketErrorFile}, names)
+		assert.Equal(t, "still written", contents["after.txt"])
+		assert.Equal(t, "earlier warning\nfailed to read missing.log: file is gone", contents[model.SupportPacketErrorFile])
+	})
+
+	t.Run("a read error adds a warning file when there was none", func(t *testing.T) {
+		buf := new(bytes.Buffer)
+		require.NoError(t, th.App.WriteSupportPacketZip(buf, []model.FileData{missing}))
+
+		names, contents := readZipEntries(t, buf)
+		assert.Equal(t, []string{"missing.log", model.SupportPacketErrorFile}, names)
+		assert.Equal(t, "failed to read missing.log: file is gone", contents[model.SupportPacketErrorFile])
+	})
+
+	t.Run("no warning file without warnings", func(t *testing.T) {
+		buf := new(bytes.Buffer)
+		require.NoError(t, th.App.WriteSupportPacketZip(buf, []model.FileData{{Filename: "a.txt", Body: []byte("a")}}))
+
+		names, _ := readZipEntries(t, buf)
+		assert.Equal(t, []string{"a.txt"}, names)
+	})
+
+	t.Run("a failure writing the zip is returned", func(t *testing.T) {
+		err := th.App.WriteSupportPacketZip(failingWriter{}, []model.FileData{{Filename: "a.txt", Body: []byte("a")}})
+		require.Error(t, err)
+	})
 }
 
 func TestGenerateSupportPacket(t *testing.T) {

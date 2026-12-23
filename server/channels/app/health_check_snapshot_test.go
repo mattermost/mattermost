@@ -384,7 +384,7 @@ func TestHealthSnapshotLiveOfflineParity(t *testing.T) {
 		t.Helper()
 
 		var zipped bytes.Buffer
-		require.NoError(t, th.App.WriteZipFile(&zipped, files))
+		require.NoError(t, th.App.WriteSupportPacketZip(&zipped, files))
 		p, readErr := packet.Read(bytes.NewReader(zipped.Bytes()), int64(zipped.Len()))
 		require.NoError(t, readErr)
 		assert.Empty(t, p.Warnings)

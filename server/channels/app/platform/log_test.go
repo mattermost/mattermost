@@ -807,11 +807,18 @@ func readFileData(t *testing.T, fileData *model.FileData) []byte {
 func TestStreamedLogFile(t *testing.T) {
 	mainHelper.Parallel(t)
 
-	t.Run("reads the log as it was when generated, even after it rotates", func(t *testing.T) {
+	openLog := func(t *testing.T, content string) (string, *os.File) {
+		t.Helper()
 		logPath := filepath.Join(t.TempDir(), "mattermost.log")
-		require.NoError(t, os.WriteFile(logPath, []byte("before rotation\n"), 0600))
+		require.NoError(t, os.WriteFile(logPath, []byte(content), 0600))
+		file, err := os.Open(logPath)
+		require.NoError(t, err)
+		return logPath, file
+	}
 
-		fileData, err := streamedLogFile("mattermost.log", logPath)
+	t.Run("reads the log as it was when opened, even after it rotates", func(t *testing.T) {
+		logPath, file := openLog(t, "before rotation\n")
+		fileData, err := streamedLogFile("mattermost.log", file)
 		require.NoError(t, err)
 		assert.Nil(t, fileData.Body)
 
@@ -828,25 +835,21 @@ func TestStreamedLogFile(t *testing.T) {
 	})
 
 	t.Run("a second read fails rather than returning nothing", func(t *testing.T) {
-		logPath := filepath.Join(t.TempDir(), "mattermost.log")
-		require.NoError(t, os.WriteFile(logPath, []byte("log\n"), 0600))
-
-		fileData, err := streamedLogFile("mattermost.log", logPath)
+		_, file := openLog(t, "log\n")
+		fileData, err := streamedLogFile("mattermost.log", file)
 		require.NoError(t, err)
 		assert.Equal(t, []byte("log\n"), readFileData(t, fileData))
 
-		_, err = fileData.Reader()
-		assert.ErrorContains(t, err, "was already read")
-	})
-
-	t.Run("a missing file is reported when generated", func(t *testing.T) {
-		fileData, err := streamedLogFile("mattermost.log", filepath.Join(t.TempDir(), "missing.log"))
-		assert.Nil(t, fileData)
-		assert.ErrorIs(t, err, os.ErrNotExist)
+		r, err := fileData.Reader()
+		require.NoError(t, err)
+		_, err = io.ReadAll(r)
+		assert.ErrorIs(t, err, os.ErrClosed)
 	})
 
 	t.Run("a directory is rejected", func(t *testing.T) {
-		fileData, err := streamedLogFile("mattermost.log", t.TempDir())
+		dir, err := os.Open(t.TempDir())
+		require.NoError(t, err)
+		fileData, err := streamedLogFile("mattermost.log", dir)
 		assert.Nil(t, fileData)
 		assert.ErrorContains(t, err, "is not a regular file")
 	})
