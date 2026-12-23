@@ -28,6 +28,7 @@ type PluginV2ApprovalStatus struct {
 	RiskTier               string   `json:"risk_tier"`
 	PermissionsSHA256      string   `json:"permissions_sha256"`
 	DatabaseAccess         string   `json:"database_access,omitempty"`
+	FullConfig             bool     `json:"full_config,omitempty"` // it gets the whole configuration with all secrets
 	IsolationLevel         string   `json:"isolation_level,omitempty"`
 	Scopes                 []string `json:"scopes"`
 	Privileged             bool     `json:"privileged"`

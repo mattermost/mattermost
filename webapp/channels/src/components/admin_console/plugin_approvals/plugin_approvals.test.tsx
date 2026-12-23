@@ -3,9 +3,13 @@
 
 import React from 'react';
 
+import type {AdminConfig} from '@mattermost/types/config';
 import type {PluginV2ApprovalStatus} from '@mattermost/types/plugins';
+import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {Client4} from 'mattermost-redux/client';
+
+import AdminDefinition from 'components/admin_console/admin_definition';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
@@ -187,6 +191,16 @@ describe('PluginApprovals', () => {
         });
     });
 
+    test('says plainly that a v1 plugin outside the server gets all secrets', async () => {
+        mockedClient4.getPluginV2Approvals.mockResolvedValue([{...sampleApprovals[1], full_config: true}]);
+
+        renderWithContext(<PluginApprovals/>);
+
+        expect(await screen.findByText(/database address and password, the S3 keys and all other secrets/)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', {name: 'Approve'}));
+        expect(screen.getByRole('checkbox', {name: /whole Mattermost configuration with all secrets/})).not.toBeChecked();
+    });
+
     test('revoking an approved plugin calls revokePluginV2Permissions', async () => {
         mockedClient4.getPluginV2Approvals.mockResolvedValue(sampleApprovals);
         mockedClient4.revokePluginV2Permissions.mockResolvedValue({status: 'OK'});
@@ -218,4 +232,10 @@ describe('PluginApprovals', () => {
         const revokeButton = screen.getByRole('button', {name: 'Revoke'});
         expect(revokeButton).toBeDisabled();
     });
+});
+
+test('the page is hidden while Plugin v2 is off', () => {
+    const isHidden = AdminDefinition.plugins.subsections.plugin_approvals.isHidden as (config: DeepPartial<AdminConfig>) => boolean;
+    expect(isHidden({PluginSettings: {EnablePluginV2: false}})).toBe(true);
+    expect(isHidden({PluginSettings: {EnablePluginV2: true}})).toBe(false);
 });

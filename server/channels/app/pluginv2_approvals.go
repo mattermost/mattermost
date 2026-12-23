@@ -241,6 +241,7 @@ func buildPluginV2ApprovalStatus(
 		RiskTier:           string(tier),
 		PermissionsSHA256:  sha,
 		DatabaseAccess:     mp.DatabaseAccess,
+		FullConfig:         mp.LegacyFull,
 		IsolationLevel:     string(mp.IsolationLevel),
 		Scopes:             scopes,
 		HookFailPolicies:   effectiveHookFailPolicies(mp),
