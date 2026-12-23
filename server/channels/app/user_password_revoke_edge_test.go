@@ -47,13 +47,7 @@ func TestUpdatePasswordDeletesOAuthGrantsWhenListingSessionsFails(t *testing.T) 
 		*cfg.ServiceSettings.TerminateSessionsOnPasswordChange = true
 	})
 
-	user, appErr := th.App.CreateUser(th.Context, &model.User{
-		Email:         model.NewTestEmail(),
-		Username:      "un_" + model.NewId(),
-		Password:      model.NewTestPassword(),
-		EmailVerified: true,
-	})
-	require.Nil(t, appErr)
+	user, _ := createPasswordRevokeTestUser(t, th)
 
 	realStore := th.App.Srv().Store()
 	grant, err := realStore.OAuth().SaveAccessData(&model.AccessData{
@@ -87,7 +81,7 @@ func TestUpdatePasswordDeletesOAuthGrantsWhenListingSessionsFails(t *testing.T) 
 	t.Cleanup(func() { th.App.Srv().SetStore(realStore) })
 
 	newPassword := model.NewTestPassword()
-	appErr = th.App.UpdatePassword(th.Context, user, newPassword)
+	appErr := th.App.UpdatePassword(th.Context, user, newPassword)
 	th.App.Srv().SetStore(realStore)
 
 	require.NotNil(t, appErr, "a failure to list the user's sessions must be reported")
@@ -142,4 +136,76 @@ func TestSwitchLdapToEmailSendsEmailWhenRevokingSessionsFails(t *testing.T) {
 		require.Fail(t, "the sign-in change email must be sent once the account switched to email")
 	}
 	mockEmail.AssertExpectations(t)
+}
+
+func TestSwitchOAuthToEmailSendsEmailWhenRevokingSessionsFails(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.TerminateSessionsOnPasswordChange = true
+	})
+
+	user, _, _, _ := setupPasswordRevokeFailure(t, th)
+	authData := model.NewId()
+	_, err := th.App.Srv().Store().User().UpdateAuthData(user.Id, model.UserAuthServiceGitlab, &authData, user.Email, false)
+	require.NoError(t, err)
+	th.App.InvalidateCacheForUser(user.Id)
+
+	sent := make(chan struct{}, 1)
+	mockEmail := &emailmocks.ServiceInterface{}
+	mockEmail.On("SendSignInChangeEmail", user.Email, mock.Anything, user.Locale, mock.Anything).
+		Run(func(mock.Arguments) { sent <- struct{}{} }).
+		Return(nil).Once()
+	originalEmail := th.App.Srv().EmailService
+	th.App.Srv().EmailService = mockEmail
+	t.Cleanup(func() { th.App.Srv().EmailService = originalEmail })
+
+	newPassword := model.NewTestPassword()
+	_, appErr := th.App.SwitchOAuthToEmail(th.Context, user.Email, newPassword, user.Id)
+
+	require.NotNil(t, appErr, "a failure to revoke sessions must still be reported")
+	requirePasswordSaved(t, th, user.Id, newPassword)
+
+	select {
+	case <-sent:
+	case <-time.After(10 * time.Second):
+		require.Fail(t, "the sign-in change email must be sent once the account switched to email")
+	}
+	mockEmail.AssertExpectations(t)
+}
+
+func TestResetPasswordFromTokenDeletesTokenWhenRevokingSessionsFails(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.TerminateSessionsOnPasswordChange = true
+	})
+
+	user, _, _, _ := setupPasswordRevokeFailure(t, th)
+	token, appErr := th.App.CreatePasswordRecoveryToken(th.Context, user.Id, user.Email)
+	require.Nil(t, appErr)
+
+	mockEmail := &emailmocks.ServiceInterface{}
+	mockEmail.On("SendPasswordChangeEmail", user.Email, mock.Anything, user.Locale, mock.Anything).Return(nil)
+	originalEmail := th.App.Srv().EmailService
+	th.App.Srv().EmailService = mockEmail
+	t.Cleanup(func() { th.App.Srv().EmailService = originalEmail })
+
+	newPassword := model.NewTestPassword()
+	appErr = th.App.ResetPasswordFromToken(th.Context, token.Token, newPassword)
+
+	require.NotNil(t, appErr, "a failure to revoke sessions must be reported")
+	assert.Equal(t, revokeSessionsErrorID, appErr.Id)
+	requirePasswordSaved(t, th, user.Id, newPassword)
+
+	_, err := th.App.Srv().Store().Token().GetByToken(token.Token)
+	var nfErr *store.ErrNotFound
+	require.True(t, errors.As(err, &nfErr), "the reset token must be deleted once the password is saved, got: %v", err)
+
+	appErr = th.App.ResetPasswordFromToken(th.Context, token.Token, model.NewTestPassword())
+	require.NotNil(t, appErr, "the reset token must not be usable a second time")
+	assert.Equal(t, "api.user.reset_password.invalid_link.app_error", appErr.Id)
+	requirePasswordSaved(t, th, user.Id, newPassword)
 }

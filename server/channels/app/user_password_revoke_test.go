@@ -40,19 +40,28 @@ func (s *passwordRevokeTestSessionStore) Remove(sessionIDOrToken string) error {
 	return s.SessionStore.Remove(sessionIDOrToken)
 }
 
-// setupPasswordRevokeFailure creates a user with two sessions and swaps in a store
-// that fails to remove the first session RevokeSessionsExcept visits.
-func setupPasswordRevokeFailure(t *testing.T, th *TestHelper) (user *model.User, password string, failing, other *model.Session) {
+// createPasswordRevokeTestUser saves the user through the store: App.CreateUser starts a
+// goroutine that reads the store, which races with a test swapping the store afterwards.
+func createPasswordRevokeTestUser(t *testing.T, th *TestHelper) (*model.User, string) {
 	t.Helper()
 
-	password = model.NewTestPassword()
-	user, appErr := th.App.CreateUser(th.Context, &model.User{
+	password := model.NewTestPassword()
+	user, err := th.App.Srv().Store().User().Save(th.Context, &model.User{
 		Email:         model.NewTestEmail(),
 		Username:      "un_" + model.NewId(),
 		Password:      password,
 		EmailVerified: true,
 	})
-	require.Nil(t, appErr)
+	require.NoError(t, err)
+	return user, password
+}
+
+// setupPasswordRevokeFailure creates a user with two sessions and swaps in a store
+// that fails to remove the first session RevokeSessionsExcept visits.
+func setupPasswordRevokeFailure(t *testing.T, th *TestHelper) (user *model.User, password string, failing, other *model.Session) {
+	t.Helper()
+
+	user, password = createPasswordRevokeTestUser(t, th)
 
 	realStore := th.App.Srv().Store()
 	now := model.GetMillis()
