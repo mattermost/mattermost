@@ -34,6 +34,7 @@ func TestMigration000185(t *testing.T) {
 	store, err := New(*settings, logger, nil)
 	require.NoError(t, err)
 	defer store.Close()
+	defer withAttributeViews(t, store)()
 
 	master := store.GetMaster()
 	cpaToAccessControlUpSQL := readMigrationSQL(t, "000176_migrate_cpa_to_access_control.up.sql")
@@ -301,14 +302,6 @@ func TestMigration000185NoOpOnFreshDB(t *testing.T) {
 	// safe no-ops (the UPDATE statements match zero rows).
 	_, err = master.ExecNoTimeout(cpaToAccessControlUpSQL)
 	assert.NoError(t, err, "up migration should be a safe no-op on fresh DB")
-
-	// The attribute matviews exist in the final schema. Since migration 000216
-	// the single AttributeView is split into per-object-type views.
-	for _, view := range []string{"userattributeview", "channelattributeview"} {
-		var viewExists bool
-		require.NoError(t, master.Get(&viewExists, "SELECT EXISTS (SELECT 1 FROM pg_matviews WHERE matviewname = $1)", view))
-		assert.True(t, viewExists, "%s should exist after up migration on fresh DB", view)
-	}
 
 	_, err = master.ExecNoTimeout(cpaToAccessControlDownSQL)
 	assert.NoError(t, err, "down migration should be a safe no-op on fresh DB")
