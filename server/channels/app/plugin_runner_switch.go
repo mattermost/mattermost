@@ -242,7 +242,8 @@ func (m *PluginRuntimeManager) remotePluginTurnedOn(bundle *model.BundleInfo, mo
 func (r *V2PluginRuntime) turnedOn(cfg *model.Config, mp *managedV2Plugin) bool {
 	s := cfg.PluginSettings
 	isOff := func(setting *bool) bool { return setting != nil && !*setting }
-	if isOff(s.Enable) || isOff(s.EnablePluginV2) || isOff(s.AllowPrivilegedPlugins) ||
+	if isOff(s.Enable) || isOff(s.EnablePluginV2) ||
+		(mp.mode == PluginMode2RemoteRunner && isOff(s.AllowPrivilegedPlugins)) ||
 		(mp.mode == PluginMode3LocalUDS && isOff(s.EnablePluginV2Mode3)) {
 		return false
 	}

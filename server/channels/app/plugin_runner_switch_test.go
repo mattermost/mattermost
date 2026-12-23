@@ -341,3 +341,23 @@ func TestKeepUnsentSettings(t *testing.T) {
 	assert.True(t, sent.PluginSettings.PluginStates["other"].Enable)
 	assert.Equal(t, current.SqlSettings.DataSource, sent.SqlSettings.DataSource)
 }
+
+func TestTurnedOnWithoutPrivilegedPlugins(t *testing.T) {
+	th := Setup(t)
+	r := NewV2PluginRuntime(th.App.ch, nil)
+	cfg := th.App.Config().Clone()
+	cfg.PluginSettings.EnablePluginV2 = new(true)
+	cfg.PluginSettings.EnablePluginV2Mode3 = new(true)
+	require.False(t, *cfg.PluginSettings.AllowPrivilegedPlugins)
+
+	const id = "com.example.plugin"
+	cfg.PluginSettings.PluginStates[id] = &model.PluginState{Enable: true}
+	for mode, want := range map[PluginMode]bool{
+		PluginMode2RemoteRunner: false,
+		PluginMode3LocalUDS:     true,
+		PluginMode4RemoteV2:     true,
+	} {
+		mp := &managedV2Plugin{pluginID: id, manifest: &model.Manifest{Id: id}, mode: mode}
+		require.Equal(t, want, r.turnedOn(cfg, mp), mode)
+	}
+}
