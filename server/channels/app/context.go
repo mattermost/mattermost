@@ -39,7 +39,7 @@ func requestContextWithCallerIDAndOptions(rctx request.CTX, callerID string, opt
 }
 
 func pluginContext(rctx request.CTX) *plugin.Context {
-	pc := &plugin.Context{
+	context := &plugin.Context{
 		RequestId:      rctx.RequestId(),
 		SessionId:      rctx.Session().Id,
 		IPAddress:      rctx.IPAddress(),
@@ -47,6 +47,5 @@ func pluginContext(rctx request.CTX) *plugin.Context {
 		UserAgent:      rctx.UserAgent(),
 		ConnectionId:   rctx.ConnectionId(),
 	}
-	plugin.InjectTraceContext(rctx.Context(), pc)
-	return pc
+	return context
 }

@@ -544,12 +544,6 @@
         "EnableNotificationMetrics": null,
         "ClientSideUserIds": null
     },
-    "TracingSettings": {
-        "Enable": null,
-        "OTLPEndpoint": null,
-        "SamplingRatio": null,
-        "ServiceName": null
-    },
     "ExperimentalSettings": {
         "LinkMetadataTimeoutMilliseconds": null,
         "RestrictSystemAdmin": null,
@@ -653,10 +647,6 @@
         "MarketplaceURL": null,
         "SignaturePublicKeyFiles": null,
         "RestrictUnauthenticatedWebappPlugins": null,
-        "HookTimeoutMode": null,
-        "HookTimeoutSeconds": null,
-        "HookTimeouts": null,
-        "OnDeactivateTimeoutSeconds": null,
         "EnablePluginV2": null,
         "EnablePluginV2Mode3": null,
         "AllowPrivilegedPlugins": null,

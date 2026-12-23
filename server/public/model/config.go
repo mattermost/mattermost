@@ -281,21 +281,13 @@ const (
 
 	OutgoingIntegrationRequestsDefaultTimeout = 30
 
-	PluginSettingsDefaultDirectory                  = "./plugins"
-	PluginSettingsDefaultClientDirectory            = "./client/plugins"
-	PluginSettingsDefaultEnableMarketplace          = true
-	PluginSettingsDefaultMarketplaceURL             = "https://api.integrations.mattermost.com"
-	PluginSettingsOldMarketplaceURL                 = "https://marketplace.integrations.mattermost.com"
-	PluginSettingsHookTimeoutModeOff                = "off"
-	PluginSettingsHookTimeoutModeLog                = "log"
-	PluginSettingsDefaultHookTimeoutMode            = PluginSettingsHookTimeoutModeLog
-	PluginSettingsDefaultHookTimeoutSeconds         = 30
-	PluginSettingsDefaultOnDeactivateTimeoutSeconds = 10
-	PluginSettingsDefaultV2GatewayListenAddress     = ":8444"
-
-	TracingSettingsDefaultEnable        = false
-	TracingSettingsDefaultSamplingRatio = 0.01
-	TracingSettingsDefaultServiceName   = "mattermost"
+	PluginSettingsDefaultDirectory              = "./plugins"
+	PluginSettingsDefaultClientDirectory        = "./client/plugins"
+	PluginSettingsDefaultEnableMarketplace      = true
+	PluginSettingsDefaultMarketplaceURL         = "https://api.integrations.mattermost.com"
+	PluginSettingsOldMarketplaceURL             = "https://marketplace.integrations.mattermost.com"
+	PluginSettingsDefaultHookTimeoutSeconds     = 30
+	PluginSettingsDefaultV2GatewayListenAddress = ":8444"
 
 	PluginSettingsDefaultEventBusMaxQueueSize = 1000
 	PluginSettingsDefaultEventBusMaxWorkers   = 8
@@ -3872,28 +3864,6 @@ func (s *CloudSettings) SetDefaults() {
 	}
 }
 
-type TracingSettings struct {
-	Enable        *bool    `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
-	OTLPEndpoint  *string  `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
-	SamplingRatio *float64 `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
-	ServiceName   *string  `access:"environment_performance_monitoring,write_restrictable,cloud_restrictable"`
-}
-
-func (s *TracingSettings) SetDefaults() {
-	if s.Enable == nil {
-		s.Enable = new(TracingSettingsDefaultEnable)
-	}
-	if s.OTLPEndpoint == nil {
-		s.OTLPEndpoint = new("")
-	}
-	if s.SamplingRatio == nil {
-		s.SamplingRatio = new(TracingSettingsDefaultSamplingRatio)
-	}
-	if s.ServiceName == nil || *s.ServiceName == "" {
-		s.ServiceName = new(TracingSettingsDefaultServiceName)
-	}
-}
-
 type PluginState struct {
 	Enable bool
 }
@@ -3916,15 +3886,6 @@ type PluginSettings struct {
 	// RestrictUnauthenticatedWebappPlugins limits the webapp plugins exposed to clients without a
 	// session to those whose manifest sets webapp.pre_auth.
 	RestrictUnauthenticatedWebappPlugins *bool `access:"plugins,write_restrictable,cloud_restrictable"`
-	// HookTimeoutMode controls the plugin hook watchdog ("off" or "log"). It reports slow
-	// hooks and never cancels them.
-	HookTimeoutMode *string `access:"plugins,write_restrictable,cloud_restrictable"`
-	// HookTimeoutSeconds sets the default watchdog threshold in seconds for synchronous hooks.
-	HookTimeoutSeconds *int `access:"plugins,write_restrictable,cloud_restrictable"`
-	// HookTimeouts sets per-plugin or per-"plugin_id:hook_name" watchdog overrides in seconds (<=0 exempts).
-	HookTimeouts map[string]int `access:"plugins,write_restrictable,cloud_restrictable"`
-	// OnDeactivateTimeoutSeconds controls how long Core waits for OnDeactivate before tearing down the plugin.
-	OnDeactivateTimeoutSeconds *int `access:"plugins,write_restrictable,cloud_restrictable"`
 	// EnablePluginV2 is the master switch for Plugin v2 (Modes 2, 3 and 4). When false, Core
 	// delegates exclusively to the v1 plugin environment and the v2 gateway does not listen.
 	EnablePluginV2 *bool `access:"plugins,write_restrictable,cloud_restrictable"`
@@ -4040,22 +4001,6 @@ func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
 	// Existing installations are reset to false by an app migration on upgrade.
 	if s.RestrictUnauthenticatedWebappPlugins == nil {
 		s.RestrictUnauthenticatedWebappPlugins = new(true)
-	}
-
-	if s.HookTimeoutMode == nil || *s.HookTimeoutMode == "" {
-		s.HookTimeoutMode = new(PluginSettingsDefaultHookTimeoutMode)
-	}
-
-	if s.HookTimeoutSeconds == nil {
-		s.HookTimeoutSeconds = new(PluginSettingsDefaultHookTimeoutSeconds)
-	}
-
-	if s.HookTimeouts == nil {
-		s.HookTimeouts = make(map[string]int)
-	}
-
-	if s.OnDeactivateTimeoutSeconds == nil || *s.OnDeactivateTimeoutSeconds <= 0 {
-		s.OnDeactivateTimeoutSeconds = new(PluginSettingsDefaultOnDeactivateTimeoutSeconds)
 	}
 
 	if s.EnablePluginV2 == nil {
@@ -4637,7 +4582,6 @@ type Config struct {
 	CacheSettings               CacheSettings
 	ClusterSettings             ClusterSettings
 	MetricsSettings             MetricsSettings
-	TracingSettings             TracingSettings
 	ExperimentalSettings        ExperimentalSettings
 	AnalyticsSettings           AnalyticsSettings
 	ElasticsearchSettings       ElasticsearchSettings
@@ -4744,7 +4688,6 @@ func (o *Config) SetDefaults() {
 	o.PasswordSettings.SetDefaults()
 	o.TeamSettings.SetDefaults()
 	o.MetricsSettings.SetDefaults()
-	o.TracingSettings.SetDefaults()
 	o.ExperimentalSettings.SetDefaults()
 	o.SupportSettings.SetDefaults()
 	o.AnnouncementSettings.SetDefaults()

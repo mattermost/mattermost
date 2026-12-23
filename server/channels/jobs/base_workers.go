@@ -4,12 +4,10 @@
 package jobs
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
-	"github.com/mattermost/mattermost/server/v8/platform/shared/tracing"
 )
 
 type SimpleWorker struct {
@@ -83,9 +81,7 @@ func (worker *SimpleWorker) DoJob(job *model.Job) {
 		return
 	}
 
-	_, span := tracing.StartJobSpan(context.Background(), job)
 	err := worker.execute(logger, job)
-	tracing.FinishJobSpan(span, err)
 	if err != nil {
 		logger.Error("SimpleWorker: job execution error", mlog.Err(err))
 		worker.setJobError(logger, job, model.NewAppError("DoJob", "app.job.error", nil, "", http.StatusInternalServerError).Wrap(err))

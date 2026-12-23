@@ -83,7 +83,6 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/releases"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/templates"
-	"github.com/mattermost/mattermost/server/v8/platform/shared/tracing"
 )
 
 const (
@@ -188,9 +187,6 @@ type Server struct {
 	draining    atomic.Bool
 	dbReadiness *dbReadinessChecker
 
-	// shutdownTracing is nil when tracing is disabled.
-	shutdownTracing func(context.Context) error
-
 	shutdownDrainMu       sync.Mutex
 	shutdownDrainCancel   context.CancelFunc
 	shutdownDrainCanceled bool
@@ -292,12 +288,6 @@ func NewServer(options ...Option) (*Server, error) {
 	s.Router = s.RootRouter.PathPrefix(subpath).Subrouter()
 
 	s.httpService = s.platform.HTTPService()
-
-	if tracingSettings := s.platform.Config().TracingSettings; model.SafeDereference(tracingSettings.Enable) {
-		if s.shutdownTracing, err = tracing.Init(tracingSettings); err != nil {
-			return nil, errors.Wrap(err, "failed to initialize tracing")
-		}
-	}
 
 	// Step 2: Init Enterprise
 	// Depends on step 1 (s.Platform must be non-nil)
@@ -1123,14 +1113,6 @@ func (s *Server) Shutdown() {
 
 	if err = s.platform.Shutdown(); err != nil {
 		s.Log().Warn("Failed to stop platform", mlog.Err(err))
-	}
-
-	if s.shutdownTracing != nil {
-		tracingCtx, tracingCancel := context.WithTimeout(context.Background(), 5*time.Second)
-		if err = s.shutdownTracing(tracingCtx); err != nil {
-			s.Log().Warn("Failed to stop tracing", mlog.Err(err))
-		}
-		tracingCancel()
 	}
 
 	s.Log().Info("Server stopped")

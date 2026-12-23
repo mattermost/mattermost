@@ -63,7 +63,6 @@ type Environment struct {
 	prepackagedPlugins               []*PrepackagedPlugin
 	transitionallyPrepackagedPlugins []*PrepackagedPlugin
 	prepackagedPluginsLock           sync.RWMutex
-	hookWatchdog                     *hookWatchdog
 
 	onActivate   func(pluginID string)
 	onDeactivate func(pluginID string)
@@ -102,20 +101,11 @@ func NewEnvironment(
 		dbDriver:        dbDriver,
 		pluginDir:       pluginDir,
 		webappPluginDir: webappPluginDir,
-		hookWatchdog:    newHookWatchdog(),
 	}
 	for _, opt := range opts {
 		opt(env)
 	}
 	return env, nil
-}
-
-// SetHookWatchdogConfig atomically updates the hook watchdog settings.
-func (env *Environment) SetHookWatchdogConfig(settings model.PluginSettings) {
-	if env == nil || env.hookWatchdog == nil {
-		return
-	}
-	env.hookWatchdog.UpdateConfig(settings)
 }
 
 // Performs a full scan of the given path.
@@ -356,10 +346,7 @@ func checkMinServerVersion(pluginInfo *model.BundleInfo) error {
 }
 
 func (env *Environment) startPluginServer(pluginInfo *model.BundleInfo, opts ...func(*supervisor, *plugin.ClientConfig) error) error {
-	allOpts := make([]func(*supervisor, *plugin.ClientConfig) error, 0, len(opts)+1)
-	allOpts = append(allOpts, withHookWatchdog(env.hookWatchdog))
-	allOpts = append(allOpts, opts...)
-	sup, err := newSupervisor(pluginInfo, env.newAPIImpl(pluginInfo.Manifest), env.dbDriver, env.logger, env.metrics, allOpts...)
+	sup, err := newSupervisor(pluginInfo, env.newAPIImpl(pluginInfo.Manifest), env.dbDriver, env.logger, env.metrics, opts...)
 	if err != nil {
 		return errors.Wrapf(err, "unable to start plugin: %v", pluginInfo.Manifest.Id)
 	}
@@ -579,13 +566,9 @@ func (env *Environment) deactivateAndTeardown(rp registeredPlugin) bool {
 		}
 	}()
 
-	deactivateTimeout := env.hookWatchdog.OnDeactivateTimeout()
 	select {
-	case <-time.After(deactivateTimeout):
-		env.logger.Warn("Plugin OnDeactivate() failed to complete before timeout",
-			mlog.String("plugin_id", id),
-			mlog.Duration("timeout", deactivateTimeout),
-		)
+	case <-time.After(10 * time.Second):
+		env.logger.Warn("Plugin OnDeactivate() failed to complete in 10 seconds", mlog.String("plugin_id", id))
 	case <-done:
 	}
 

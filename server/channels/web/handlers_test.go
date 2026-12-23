@@ -4,7 +4,6 @@
 package web
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -63,22 +62,6 @@ func TestHandlerServeHTTPErrors(t *testing.T) {
 			}
 		})
 	}
-}
-
-// Handlers start background work that must go on after the response is sent.
-func TestHandlerContextOutlivesRequest(t *testing.T) {
-	th := SetupWithStoreMock(t)
-
-	contexts := make(chan context.Context, 1)
-	handler := New(th.Server).NewHandler(func(c *Context, w http.ResponseWriter, r *http.Request) {
-		contexts <- c.AppContext.Context()
-	})
-
-	ctx, cancel := context.WithCancel(context.Background())
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/api/v4/test", nil).WithContext(ctx))
-	cancel()
-
-	require.NoError(t, (<-contexts).Err())
 }
 
 func handlerForServeDefaultSecurityHeaders(c *Context, w http.ResponseWriter, r *http.Request) {

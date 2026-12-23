@@ -32,7 +32,6 @@ type supervisor struct {
 	implemented  [TotalHooksID]bool
 	hooksClient  *hooksRPCClient
 	isReattached bool
-	watchdog     *hookWatchdog
 }
 
 type driverForPlugin struct {
@@ -83,13 +82,6 @@ func WithReattachConfig(pluginReattachConfig *model.PluginReattachConfig) func(*
 		clientConfig.Reattach = pluginReattachConfig.ToHashicorpPluginReattachmentConfig()
 		sup.isReattached = true
 
-		return nil
-	}
-}
-
-func withHookWatchdog(watchdog *hookWatchdog) func(*supervisor, *plugin.ClientConfig) error {
-	return func(sup *supervisor, _ *plugin.ClientConfig) error {
-		sup.watchdog = watchdog
 		return nil
 	}
 }
@@ -156,14 +148,7 @@ func newSupervisor(pluginInfo *model.BundleInfo, apiImpl API, driver AppDriver, 
 		sup.hooksClient = c
 	}
 
-	sup.hooks = &hooksTimerLayer{
-		pluginID:            pluginInfo.Manifest.Id,
-		hooksImpl:           raw.(Hooks),
-		hooksWithRPCErrImpl: raw.(HooksWithRPCErr),
-		metrics:             metrics,
-		watchdog:            sup.watchdog,
-		logger:              wrappedLogger,
-	}
+	sup.hooks = &hooksTimerLayer{pluginInfo.Manifest.Id, raw.(Hooks), raw.(HooksWithRPCErr), metrics}
 
 	impl, err := sup.hooks.Implemented()
 	if err != nil {

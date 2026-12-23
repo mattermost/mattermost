@@ -1213,7 +1213,7 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 			Namespace:   MetricsNamespace,
 			Subsystem:   MetricsSubsystemPlugin,
 			Name:        "hook_timeouts_total",
-			Help:        "Total number of plugin hook invocations exceeding their configured watchdog timeout.",
+			Help:        "Total number of plugin hook invocations that ran into their timeout.",
 			ConstLabels: additionalLabels,
 		},
 		[]string{"plugin_id", "hook_name"},
