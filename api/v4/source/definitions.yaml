@@ -5229,7 +5229,7 @@ components:
             requires server version 12.1 or later). `dm_gm_start`,
             `dm_gm_read_access` and `dm_gm_write_access` govern direct and
             group messages; they are allowed only in `permission` policies
-            and require server version 12.3 or later.
+            and require server version 12.4 or later.
         expression:
           type: string
           description: >
@@ -5287,7 +5287,7 @@ components:
           description: >
             Returns only policies with a rule for at least one of these
             actions. `create_burn_on_read_post` requires server version 12.1
-            or later, and the `dm_gm_*` actions 12.3 or later.
+            or later, and the `dm_gm_*` actions 12.4 or later.
         team_id:
           type: string
           description: >
@@ -6186,7 +6186,7 @@ components:
           description: >
             The resource type. `permission` is the system permission resource
             the direct and group message actions are evaluated against
-            (server version 12.3 or later).
+            (server version 12.4 or later).
         id:
           type: string
           description: >

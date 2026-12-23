@@ -4,7 +4,7 @@ sidebar_label: "Direct and group message permission actions"
 ---
 <PlanAvailability slug="entry-adv" />
 
-From Mattermost v12.3, attribute-based [permission policies](/administration-guide/manage/admin/abac-system-wide-policies#permission-policies) can control three actions in direct messages (DMs) and group messages (GMs): **Start Direct and Group Messages**, **Read Direct and Group Messages**, and **Write Direct and Group Messages**. They do for conversations what the [channel permission actions](/administration-guide/manage/admin/abac-channel-permission-actions) do for channels, which never apply to DMs and GMs.
+From Mattermost v12.4, attribute-based [permission policies](/administration-guide/manage/admin/abac-system-wide-policies#permission-policies) can control three actions in direct messages (DMs) and group messages (GMs): **Start Direct and Group Messages**, **Read Direct and Group Messages**, and **Write Direct and Group Messages**. They do for conversations what the [channel permission actions](/administration-guide/manage/admin/abac-channel-permission-actions) do for channels, which never apply to DMs and GMs.
 
 Rules for these actions can reference the same values as any permission policy: custom profile attributes (`user.attributes.<name>`), native user fields such as `user.isbot`, and [session attributes](/administration-guide/manage/admin/session-attributes) such as IP address (`user.session.<name>`). They can also check the **other people in the conversation**, written `context.other_user`. A recipient rule makes the decision depend on who the conversation is with. For example, users can be allowed to message only people in their own department, or only people whose clearance is at least their own.
 

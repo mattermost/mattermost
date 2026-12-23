@@ -192,7 +192,7 @@ Session values are always text. For yes-or-no attributes, compare against the qu
 
 ## Recipient attributes \{#recipient-attributes}
 
-From Mattermost v12.3, rules for the [direct and group message actions](/administration-guide/manage/admin/abac-dm-gm-permission-actions) can check the other people in the conversation as well as the user. The other person is written `context.other_user`, and it has the same values as `user` apart from session attributes: `context.other_user.attributes.<name>`, `context.other_user.email`, `context.other_user.verified`, `context.other_user.isbot`, and `context.other_user.createat`.
+From Mattermost v12.4, rules for the [direct and group message actions](/administration-guide/manage/admin/abac-dm-gm-permission-actions) can check the other people in the conversation as well as the user. The other person is written `context.other_user`, and it has the same values as `user` apart from session attributes: `context.other_user.attributes.<name>`, `context.other_user.email`, `context.other_user.verified`, `context.other_user.isbot`, and `context.other_user.createat`.
 
 A recipient condition can compare the other person with a fixed value, or with the user. For example, this rule lets users message only people in their own department:
 

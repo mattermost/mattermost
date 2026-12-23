@@ -81,7 +81,7 @@ From Mattermost v12, results can also show a neutral **No recent session** indic
 
 When session attributes are enabled, each user's row also has an **Edit session attribute values** button. Use it to try different values, such as another IP address, for that user. The values you enter apply only to the current simulation and don't change the user's sessions.
 
-From Mattermost v12.3, when a permission policy's rules use [recipient attributes](/administration-guide/manage/admin/abac-policy-expressions#recipient-attributes), the simulation also shows a **Recipients** picker. Add the other people in the conversation to evaluate each user with: one for a direct message, or up to seven for a group message. As in a real group message, a user is allowed only if every recipient meets the recipient conditions.
+From Mattermost v12.4, when a permission policy's rules use [recipient attributes](/administration-guide/manage/admin/abac-policy-expressions#recipient-attributes), the simulation also shows a **Recipients** picker. Add the other people in the conversation to evaluate each user with: one for a direct message, or up to seven for a group message. As in a real group message, a user is allowed only if every recipient meets the recipient conditions.
 
 ### Manage rules
 
@@ -144,9 +144,9 @@ Permission policies are managed in **System Console \> System Attributes \> Perm
 - **Channel Read Access**: From Mattermost v12.3, prevent users who don't match the defined attribute rules from seeing a channel and reading its content.
 - **Channel Write Access**: From Mattermost v12.3, prevent users who don't match the defined attribute rules from posting, reacting, or otherwise changing a channel's content.
 - **Manage Channel**: From Mattermost v12.3, prevent users who don't match the defined attribute rules from changing a channel's settings, bookmarks, members, or access rules.
-- **Start Direct and Group Messages**: From Mattermost v12.3, prevent users who don't match the defined attribute rules from starting new direct and group messages.
-- **Read Direct and Group Messages**: From Mattermost v12.3, prevent users who don't match the defined attribute rules from seeing direct and group messages and reading their content.
-- **Write Direct and Group Messages**: From Mattermost v12.3, prevent users who don't match the defined attribute rules from posting in direct and group messages or changing their content.
+- **Start Direct and Group Messages**: From Mattermost v12.4, prevent users who don't match the defined attribute rules from starting new direct and group messages.
+- **Read Direct and Group Messages**: From Mattermost v12.4, prevent users who don't match the defined attribute rules from seeing direct and group messages and reading their content.
+- **Write Direct and Group Messages**: From Mattermost v12.4, prevent users who don't match the defined attribute rules from posting in direct and group messages or changing their content.
 
 The three channel actions apply across every channel except direct and group messages. They're covered in detail in [Channel permission actions](/administration-guide/manage/admin/abac-channel-permission-actions), including how they treat roles that have no policy and how they apply to integrations. Direct and group messages have their own three actions, whose rules can also check the other people in the conversation. See [Direct and group message permission actions](/administration-guide/manage/admin/abac-dm-gm-permission-actions).
 
@@ -156,7 +156,7 @@ To create a permission policy:
 2.  Enter a unique policy name.
 3.  Under **Who this policy applies to**, select the role the policy applies to: **Guest users**, **Members**, **System administrators**, or **Bot accounts**. System admins and bots also fall back to a **Members** policy when no policy for their role covers the same permissions.
 4.  Under **User attribute requirements**, define the rules users must meet, in [Simple Mode or Advanced Mode](#define-access-control-policies).
-5.  Under **What permissions are modified**, select **Add permission** and choose **Upload Files**, **Download Files**, or **Create burn-on-read message**. From Mattermost v12.3, you can also choose **Channel Read Access**, **Channel Write Access**, or **Manage Channel**. From Mattermost v12.3, you can also choose **Start Direct and Group Messages**, **Read Direct and Group Messages**, or **Write Direct and Group Messages**.
+5.  Under **What permissions are modified**, select **Add permission** and choose **Upload Files**, **Download Files**, or **Create burn-on-read message**. From Mattermost v12.3, you can also choose **Channel Read Access**, **Channel Write Access**, or **Manage Channel**. From Mattermost v12.4, you can also choose **Start Direct and Group Messages**, **Read Direct and Group Messages**, or **Write Direct and Group Messages**.
 6.  Optionally, select **Simulate rules** to [preview the outcome](#simulate-access) for specific users.
 7.  Select **Save**.
 

@@ -990,7 +990,7 @@
         `download_file_attachment`, and `create_burn_on_read_post` actions,
         and the `permission` resource, with an empty `id`, with the
         `dm_gm_start`, `dm_gm_read_access` and `dm_gm_write_access` actions
-        (server version 12.3 or later). Leave `actions` empty to get every
+        (server version 12.4 or later). Leave `actions` empty to get every
         supported action. For the `permission` resource, `context` names the
         conversation or the people a decision is about.
         While attribute-based access control or permission policies are
