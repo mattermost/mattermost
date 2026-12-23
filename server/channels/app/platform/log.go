@@ -181,8 +181,8 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 			return nil, model.NewAppError("getLogs", "api.admin.file_read_error", nil, "", http.StatusForbidden).Wrap(err)
 		}
 
-		// A rotation after this renames the file opened below to a backup made later than opened,
-		// which the scan must not read again as the backup that precedes it.
+		// A rotation after this renames the file opened below to a backup made no earlier than
+		// opened, which the scan must not read again as the backup that precedes it.
 		opened := time.Now()
 		file, err := os.Open(logFile)
 		if err != nil {
@@ -282,7 +282,7 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 				readBackup = false
 
 				spent = used(reader.size - reader.offset)
-				backup, backupSize, backupErr := ps.openNewestLogBackup(rctx, logFile, opened, func(work int64) error {
+				backup, backupSize, backupErr := ps.openNewestLogBackup(rctx, logFile, logBackupCutoff(logFile, opened, stat), func(work int64) error {
 					_, limitErr := budgetLeft(spent + work)
 					return limitErr
 				})
@@ -370,7 +370,7 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 }
 
 // openNewestLogBackup opens the newest backup of logFile made when it was rotated before the time
-// given, as openLogBackup does, or returns nil when there is none.
+// given, or the newest of all when it is zero, as openLogBackup does. It returns nil when there is none.
 func (ps *PlatformService) openNewestLogBackup(rctx request.CTX, logFile string, before time.Time, limit func(work int64) error) (logReader, int64, error) {
 	// A backup found uncompressed can be compressed and removed before it's opened, and is then
 	// looked for again.

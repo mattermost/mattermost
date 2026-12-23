@@ -26,10 +26,9 @@ const (
 )
 
 // newestLogBackup returns the path of the newest backup the file log target made when rotating
-// logFile before the time given, or "" when there is none. A backup made since then holds the
-// file that was logFile at that time, which the caller has already read. When the backup is still
-// uncompressed next to its compressed copy, as it is while being compressed, the uncompressed one
-// is returned.
+// logFile before the time given, or of all its backups when it is zero, or "" when there is none.
+// When the backup is still uncompressed next to its compressed copy, as it is while being
+// compressed, the uncompressed one is returned.
 func newestLogBackup(logFile string, before time.Time) (string, error) {
 	dir := filepath.Dir(logFile)
 	filename := filepath.Base(logFile)
@@ -59,7 +58,7 @@ func newestLogBackup(logFile string, before time.Time) (string, error) {
 			continue
 		}
 		t, err := time.ParseInLocation(logBackupTimeFormat, timestamp, time.Local)
-		if err != nil || !t.Before(before) {
+		if err != nil || (!before.IsZero() && !t.Before(before)) {
 			continue
 		}
 
@@ -80,6 +79,21 @@ func newestLogBackup(logFile string, before time.Time) (string, error) {
 type logReader interface {
 	io.ReaderAt
 	io.Closer
+}
+
+// logBackupCutoff returns the time a backup must have been made before to precede the log file a
+// scan opened at opened, whose info was taken from the open file, or zero when any backup can.
+//
+// While logFile is still the file the scan opened, every backup precedes it. Once the file has
+// been rotated, it is a backup itself, made no earlier than opened. Backup names keep the time to
+// the millisecond, truncated, so backups named in opened's millisecond or later are excluded. That
+// only excludes the backup that precedes it when that one was also made in that millisecond, and
+// the file has been rotated again during the scan.
+func logBackupCutoff(logFile string, opened time.Time, info os.FileInfo) time.Time {
+	if current, err := os.Stat(logFile); err == nil && os.SameFile(info, current) {
+		return time.Time{}
+	}
+	return opened.Truncate(time.Millisecond)
 }
 
 // openLogBackup opens the backup at path and returns a reader of its contents, which the caller

@@ -118,6 +118,17 @@ func TestNewestLogBackup(t *testing.T) {
 		assert.Equal(t, filepath.Join(dir, logBackupName(rotated.Add(-time.Hour), true)), path)
 	})
 
+	t.Run("every backup when the time given is zero", func(t *testing.T) {
+		dir := t.TempDir()
+		logFile := config.GetLogFileLocation(dir)
+		writeLogBackup(t, dir, rotated, true, "a\n")
+		writeLogBackup(t, dir, rotated.Add(time.Hour), true, "a\n")
+
+		path, err := newestLogBackup(logFile, time.Time{})
+		require.NoError(t, err)
+		assert.Equal(t, filepath.Join(dir, logBackupName(rotated.Add(time.Hour), true)), path)
+	})
+
 	t.Run("backups made at or after the time given are ignored", func(t *testing.T) {
 		dir := t.TempDir()
 		logFile := config.GetLogFileLocation(dir)
@@ -132,6 +143,86 @@ func TestNewestLogBackup(t *testing.T) {
 		path, err = newestLogBackup(logFile, rotated.Add(-time.Hour))
 		require.NoError(t, err)
 		assert.Empty(t, path)
+	})
+}
+
+func TestLogBackupCutoff(t *testing.T) {
+	// openLog creates the log file in a new directory with the backup that precedes it, made an
+	// hour earlier, and opens it as a scan does
+	openLog := func(t *testing.T) (logFile, previous string, opened time.Time, info os.FileInfo) {
+		t.Helper()
+		dir := t.TempDir()
+		logFile = config.GetLogFileLocation(dir)
+		require.NoError(t, os.WriteFile(logFile, []byte("current\n"), 0600))
+		previousTime := time.Now().Add(-time.Hour)
+		writeLogBackup(t, dir, previousTime, true, "previous\n")
+		previous = filepath.Join(dir, logBackupName(previousTime, true))
+
+		opened = time.Now()
+		file, err := os.Open(logFile)
+		require.NoError(t, err)
+		t.Cleanup(func() { file.Close() })
+		info, err = file.Stat()
+		require.NoError(t, err)
+		return logFile, previous, opened, info
+	}
+
+	// rotate renames the log file to a backup named at the time given, as the file log target
+	// does, compressing it when asked, and starts a new log file
+	rotate := func(t *testing.T, logFile string, at time.Time, compressed bool) {
+		t.Helper()
+		backup := filepath.Join(filepath.Dir(logFile), logBackupName(at, false))
+		require.NoError(t, os.Rename(logFile, backup))
+		if compressed {
+			data, err := os.ReadFile(backup)
+			require.NoError(t, err)
+			require.NoError(t, os.WriteFile(backup+logBackupCompressSuffix, gzipBytes(t, data), 0600))
+			require.NoError(t, os.Remove(backup))
+		}
+		require.NoError(t, os.WriteFile(logFile, nil, 0600))
+	}
+
+	t.Run("not rotated", func(t *testing.T) {
+		logFile, _, opened, info := openLog(t)
+		assert.True(t, logBackupCutoff(logFile, opened, info).IsZero())
+	})
+
+	for _, compressed := range []bool{false, true} {
+		t.Run(fmt.Sprintf("rotated in the millisecond it was opened, compressed %t", compressed), func(t *testing.T) {
+			logFile, previous, opened, info := openLog(t)
+			// The backup's name has the same millisecond as opened, so it's earlier than opened
+			rotate(t, logFile, opened, compressed)
+
+			cutoff := logBackupCutoff(logFile, opened, info)
+			require.False(t, cutoff.IsZero())
+			path, err := newestLogBackup(logFile, cutoff)
+			require.NoError(t, err)
+			assert.Equal(t, previous, path)
+		})
+	}
+
+	t.Run("rotated before it was opened", func(t *testing.T) {
+		// The scan opens the new log file, whose backup made just before is the one that precedes it
+		dir := t.TempDir()
+		logFile := config.GetLogFileLocation(dir)
+		require.NoError(t, os.WriteFile(logFile, []byte("previous\n"), 0600))
+		rotate(t, logFile, time.Now(), true)
+
+		opened := time.Now()
+		file, err := os.Open(logFile)
+		require.NoError(t, err)
+		defer file.Close()
+		info, err := file.Stat()
+		require.NoError(t, err)
+
+		require.True(t, logBackupCutoff(logFile, opened, info).IsZero())
+	})
+
+	t.Run("log file missing while being rotated", func(t *testing.T) {
+		logFile, _, opened, info := openLog(t)
+		require.NoError(t, os.Rename(logFile, filepath.Join(filepath.Dir(logFile), logBackupName(opened, false))))
+
+		assert.Equal(t, opened.Truncate(time.Millisecond), logBackupCutoff(logFile, opened, info))
 	})
 }
 
@@ -317,11 +408,10 @@ func TestGetLogsSkipSendRotated(t *testing.T) {
 		assert.Equal(t, all, lines)
 	})
 
-	t.Run("a rotation during the scan doesn't read the log file again", func(t *testing.T) {
-		// The log file the scan opened is renamed to a backup made after the scan started, while
-		// the backup before it still holds the older lines
-		ps, dir := newRotatedLogsTestService(t, current, backup, true)
-		writeLogBackup(t, dir, time.Now().Add(time.Hour), false, current)
+	t.Run("newest backup is read while the log file hasn't been rotated", func(t *testing.T) {
+		// Named after the scan starts, as after the clock was set back
+		ps, dir := newRotatedLogsTestService(t, current, entries(0, 5, "older backup"), true)
+		writeLogBackup(t, dir, time.Now().Add(time.Hour), true, backup)
 
 		lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 100, &model.LogFilter{})
 		require.Nil(t, appErr)
