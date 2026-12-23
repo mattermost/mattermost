@@ -38,7 +38,6 @@ func TestConsentMatrix_108Cases(t *testing.T) {
 			name: "privileged",
 			mp: contract.ManifestPermissions{
 				PluginID:       "com.matrix.priv",
-				Scopes:         []string{"db:privileged"},
 				DatabaseAccess: contract.DatabaseAccessAllTables,
 				IsolationLevel: contract.IsolationShared,
 			},
