@@ -8,21 +8,24 @@ import type {Channel} from '@mattermost/types/channels';
 
 import {getUser} from 'mattermost-redux/selectors/entities/users';
 
-import {canMattermostCallsRunIn, getCallStatus, getMattermostCallsRegisteredCallButtonAction} from 'selectors/calls';
+import {canMattermostCallsRunIn, getCallStatus, getMattermostCallsRegisteredCallButtonAction, isCallStartBlockedByTestMode} from 'selectors/calls';
 
 import type {GlobalState} from 'types/store';
 
 /**
  * useCall works out Mattermost Calls' call in a channel or DM: whether Calls can run there, the call's state,
  * the label of the control that starts or joins it, and why that control can't be used, if it can't. The call menu's
- * button and the mobile channel menu's row both show it.
+ * button and the mobile channel menu's row both show it. With hideWhenTestModeBlocksStart, Mattermost Calls offers
+ * nothing where test mode keeps this user from starting a call, for a container such as the profile popover, whose
+ * click would create the DM before Calls explains test mode.
  */
-export default function useCall(channel?: Channel | null, dmUserId?: string) {
+export default function useCall(channel?: Channel | null, dmUserId?: string, hideWhenTestModeBlocksStart = false) {
     const {formatMessage} = useIntl();
 
     // Where Mattermost Calls, v1 or v2, can't run, it has no call to offer.
     const registeredMattermostCalls = useSelector(getMattermostCallsRegisteredCallButtonAction);
-    const callsCanRun = useSelector((state: GlobalState) => canMattermostCallsRunIn(state, channel));
+    const callsCanRun = useSelector((state: GlobalState) => canMattermostCallsRunIn(state, channel) &&
+        !(hideWhenTestModeBlocksStart && isCallStartBlockedByTestMode(state, channel)));
     const plugin = callsCanRun ? registeredMattermostCalls : undefined;
 
     // Why a call can't be started here: an archived channel or a deactivated user. It leaves out Start call and phone

@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import omit from 'lodash/omit';
 import React, {createContext, useCallback, useContext, useMemo, useRef, useState} from 'react';
 import type {Ref} from 'react';
 import {useIntl} from 'react-intl';
@@ -59,6 +60,12 @@ type Props = {
     onStartCall: (button: CallButtonAction) => void;
 
     /**
+     * Leaves out Mattermost Calls where test mode keeps this user from starting a call, for a container whose click
+     * has a side effect before Calls can explain test mode, such as the profile popover creating the DM.
+     */
+    hideCallsWhenTestModeBlocksStart?: boolean;
+
+    /**
      * Closes the container, such as the profile popover, before a call, phone call or settings row runs.
      * Not called for Copy call link, so its toast stays visible.
      */
@@ -80,7 +87,6 @@ async function getCallLinkForChannel(getLink: (channel: Channel) => string, chan
  * and the toast that confirms Copy call link.
  */
 export const CallMenu = (props: Props) => {
-    const {menuId, channel, getDMChannel, dmUserId, onStartCall, closeContainer} = props;
     const {formatMessage} = useIntl();
     const [splitGroup, setSplitGroup] = useState<HTMLDivElement | null>(null);
 
@@ -99,11 +105,11 @@ export const CallMenu = (props: Props) => {
         startUnavailableReason,
         unavailableReason,
         label,
-    } = useCall(channel, dmUserId);
+    } = useCall(props.channel, props.dmUserId, props.hideCallsWhenTestModeBlocksStart);
     const getCallLink = mattermostCallsPlugin?.getCallLink;
     const openCallSettings = mattermostCallsPlugin?.callSettingsAction;
 
-    const phones = usePhoneCall(dmUserId, Boolean(dmUserId && mattermostCallsPlugin?.startPhoneCallAction) && canStartNewCall);
+    const phones = usePhoneCall(props.dmUserId, Boolean(props.dmUserId && mattermostCallsPlugin?.startPhoneCallAction) && canStartNewCall);
 
     // Whether the last Copy call link worked, while its toast shows. Each copy gets a new id, which remounts the toast
     // so its time starts over even when the result is the same as last time.
@@ -112,13 +118,13 @@ export const CallMenu = (props: Props) => {
     const readAloud = useReadout();
 
     const handleStartCall = useCallback((button: CallButtonAction) => {
-        closeContainer?.();
-        onStartCall(button);
-    }, [closeContainer, onStartCall]);
+        props.closeContainer?.();
+        props.onStartCall(button);
+    }, [props.closeContainer, props.onStartCall]);
 
     // Only plugins whose markup has a label get a row, so the button, the chevron and "Others" count those alone.
     const {portals: pluginPortals, rows: pluginRows} = usePluginCallRows(otherCallingPlugins);
-    const pluginItems = useMemo(() => getOtherPluginItems(menuId, pluginRows, handleStartCall), [menuId, pluginRows, handleStartCall]);
+    const pluginItems = useMemo(() => getOtherPluginItems(props.menuId, pluginRows, handleStartCall), [props.menuId, pluginRows, handleStartCall]);
 
     const handleMattermostCall = useCallback(() => {
         if (mattermostCallsPlugin) {
@@ -127,12 +133,12 @@ export const CallMenu = (props: Props) => {
     }, [mattermostCallsPlugin, handleStartCall]);
 
     const handlePhoneCall = useCallback((phone: DialablePhone) => {
-        if (!dmUserId) {
+        if (!props.dmUserId) {
             return;
         }
-        closeContainer?.();
-        mattermostCallsPlugin?.startPhoneCallAction?.({number: phone.number, userId: dmUserId, label: phone.label, fieldId: phone.fieldId});
-    }, [dmUserId, closeContainer, mattermostCallsPlugin]);
+        props.closeContainer?.();
+        mattermostCallsPlugin?.startPhoneCallAction?.({number: phone.number, userId: props.dmUserId, label: phone.label, fieldId: phone.fieldId});
+    }, [props.dmUserId, props.closeContainer, mattermostCallsPlugin]);
 
     const handleCopyCallLink = useCallback(async () => {
         if (!getCallLink) {
@@ -142,7 +148,7 @@ export const CallMenu = (props: Props) => {
         try {
             // Starts the copy before the DM is created, passing the link as a promise. The menu runs the row once it has
             // closed, about 100ms after the click, which browsers still count as part of it for a clipboard write.
-            await copyPendingTextToClipboard(getCallLinkForChannel(getCallLink, channel, getDMChannel));
+            await copyPendingTextToClipboard(getCallLinkForChannel(getCallLink, props.channel, props.getDMChannel));
             copied = true;
         } catch {
             // Report link and clipboard failures through the same toast.
@@ -152,7 +158,7 @@ export const CallMenu = (props: Props) => {
         // The toast's status region is new for each copy, so a screen reader may skip it. The app's own live region
         // stays on the page, so it is read every time.
         readAloud(formatMessage(copied ? callLinkCopyMessages.copied : callLinkCopyMessages.failed));
-    }, [getCallLink, channel, getDMChannel, readAloud, formatMessage]);
+    }, [getCallLink, props.channel, props.getDMChannel, readAloud, formatMessage]);
 
     // Stable, so the toast's timer doesn't restart when this menu re-renders.
     const hideCallLinkToast = useCallback(() => setCallLinkToast(undefined), []);
@@ -161,9 +167,9 @@ export const CallMenu = (props: Props) => {
         if (!openCallSettings) {
             return;
         }
-        closeContainer?.();
+        props.closeContainer?.();
         openCallSettings();
-    }, [openCallSettings, closeContainer]);
+    }, [openCallSettings, props.closeContainer]);
 
     const rows = useMemo((): CallMenuRows => ({
         phones,
@@ -190,7 +196,7 @@ export const CallMenu = (props: Props) => {
         return <>{pluginPortals}</>;
     }
 
-    const items = getCallMenuItems(menuId, rows);
+    const items = getCallMenuItems(props.menuId, rows);
     const reasonId = `${props.buttonId}-startUnavailableReason`;
     const callOptionsLabel = formatMessage({
         id: 'call_menu.call_options',
@@ -235,7 +241,7 @@ export const CallMenu = (props: Props) => {
                     children: <Icon glyph={<PhoneIcon/>}/>,
                 }}
                 menuButtonTooltip={{text: callOptionsLabel}}
-                menu={getCallMenuListProps(menuId, callOptionsLabel)}
+                menu={getCallMenuListProps(props.menuId, callOptionsLabel)}
                 anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
                 transformOrigin={{vertical: 'top', horizontal: 'right'}}
             >
@@ -259,7 +265,7 @@ export const CallMenu = (props: Props) => {
                     }}
                     menuButtonTooltip={{text: callOptionsLabel}}
                     anchorEl={splitGroup}
-                    menu={getCallMenuListProps(menuId, callOptionsLabel)}
+                    menu={getCallMenuListProps(props.menuId, callOptionsLabel)}
                     anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
                     transformOrigin={{vertical: 'top', horizontal: 'right'}}
                 >
@@ -327,12 +333,12 @@ function useKeepFocusAcrossRemount() {
 
 // The split button's chevron, as the menu's trigger. SplitButtonTrigger sets aria-expanded from open, so pass the
 // menu's open state through. It draws its own chevron.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped: SplitButtonTrigger takes none of them
-function CallOptionsTrigger({children, count, ...props}: MenuButtonComponentProps) {
+// Drops children and count, which SplitButtonTrigger takes none of.
+function CallOptionsTrigger(props: MenuButtonComponentProps) {
     const open = props['aria-expanded'] === true || props['aria-expanded'] === 'true';
     return (
         <SplitButtonTrigger
-            {...props}
+            {...omit(props, ['children', 'count'])}
             open={open}
         />
     );
@@ -347,16 +353,16 @@ const KeepFocusRefContext = createContext<((node: HTMLButtonElement | null) => v
 // CallOptionsMenuTrigger is the one button shown without Mattermost Calls. It takes focus over from the phone when
 // Mattermost Calls goes away while the phone has it, and hands it back when Calls returns, as the phone does when the
 // chevron comes or goes.
-function CallOptionsMenuTrigger({ref, ...props}: MenuButtonComponentProps) {
+function CallOptionsMenuTrigger(props: MenuButtonComponentProps) {
     const keepFocus = useContext(KeepFocusRefContext);
     const setRef = useCallback((node: HTMLButtonElement | null) => {
-        setRefValue(ref, node);
+        setRefValue(props.ref, node);
         keepFocus?.(node);
-    }, [ref, keepFocus]);
+    }, [props.ref, keepFocus]);
 
     return (
         <CallOptionsMenuIconButton
-            {...props}
+            {...omit(props, ['ref'])}
             ref={setRef}
         />
     );

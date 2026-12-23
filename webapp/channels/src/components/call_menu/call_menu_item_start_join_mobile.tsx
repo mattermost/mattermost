@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import omit from 'lodash/omit';
 import React from 'react';
 
 import PhoneIcon from '@mattermost/compass-icons/components/phone';
@@ -26,8 +27,8 @@ type Props = Omit<React.ComponentProps<typeof Menu.Item>, 'labels' | 'leadingEle
  * if there is a reason. Where Mattermost Calls can't run, it shows nothing. It reads the call's state itself, so it
  * stays current in a menu that copies its rows when it opens, as the mobile one does.
  */
-export default function CallMenuItemStartJoinMobile({channel, dmUserId, onStartCall, ...menuItemProps}: Props) {
-    const {plugin, callStatus, canJoin, canStartNewCall, unavailableReason, label} = useCall(channel, dmUserId);
+export default function CallMenuItemStartJoinMobile(props: Props) {
+    const {plugin, callStatus, canJoin, canStartNewCall, unavailableReason, label} = useCall(props.channel, props.dmUserId);
     if (!plugin) {
         return null;
     }
@@ -38,7 +39,7 @@ export default function CallMenuItemStartJoinMobile({channel, dmUserId, onStartC
 
     return (
         <Menu.Item
-            {...menuItemProps}
+            {...omit(props, ['channel', 'dmUserId', 'onStartCall'])}
             leadingElement={<span aria-hidden='true'>{icon}</span>}
             labels={unavailableReason ? (
                 <>
@@ -47,7 +48,7 @@ export default function CallMenuItemStartJoinMobile({channel, dmUserId, onStartC
                 </>
             ) : <span>{label}</span>}
             disabled={!canCall}
-            onClick={() => onStartCall(plugin)}
+            onClick={() => props.onStartCall(plugin)}
         />
     );
 }

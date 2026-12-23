@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import uniqBy from 'lodash/uniqBy';
 import semver from 'semver';
 
 import type {CallsConfig, UserSessionState} from '@mattermost/calls-common/lib/types';
@@ -11,7 +10,7 @@ import {General} from 'mattermost-redux/constants';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {isCurrentLicenseCloud} from 'mattermost-redux/selectors/entities/cloud';
 import {getLicense} from 'mattermost-redux/selectors/entities/general';
-import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
+import {getCurrentUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
 
 import {suitePluginIds} from 'utils/constants';
 import {getIsStarterLicense} from 'utils/license_utils';
@@ -94,11 +93,11 @@ export function isCallsClientConnecting(state: GlobalState): boolean {
     return Boolean(pluginState(state)?.clientConnecting);
 }
 
-// isCallAtParticipantLimit follows Calls' isLimitRestricted: the call holds as many users as MaxCallParticipants
-// allows, each counted once however many sessions they have. Zero means no limit.
+// isCallAtParticipantLimit follows Calls' isParticipantLimitReached and the server's join check: the call holds as many
+// sessions as MaxCallParticipants allows, so a user on two devices counts twice. Zero means no limit.
 export function isCallAtParticipantLimit(state: GlobalState, channelId: string): boolean {
     const max = getCallsConfig(state).MaxCallParticipants;
-    return max > 0 && uniqBy(Object.values(getSessionsInCalls(state)[channelId] ?? {}), 'user_id').length >= max;
+    return max > 0 && Object.keys(getSessionsInCalls(state)[channelId] ?? {}).length >= max;
 }
 
 // areGroupCallsAllowed is false when the license only allows calls in direct messages.
@@ -151,7 +150,8 @@ const NEW_DM: Pick<Channel, 'id' | 'type'> = {id: '', type: General.DM_CHANNEL};
 // canMattermostCallsRunIn is the one guard for Mattermost Calls in the channel header and the profile popover alike:
 // Calls, v1 or v2, is on and registered a call button, and it says calls are available in the channel, such as not
 // turned off there and allowed by the license. A missing channel is a DM that doesn't exist yet. Test mode doesn't
-// count: Calls explains it when the button is clicked, and lets anyone join a call already going.
+// count: Calls explains it when the button is clicked, and lets anyone join a call already going. The profile popover,
+// whose click creates the DM first, also checks isCallStartBlockedByTestMode.
 export function canMattermostCallsRunIn(state: GlobalState, channel?: Pick<Channel, 'id' | 'type'> | null): boolean {
     const {id, type} = channel ?? NEW_DM;
     return Boolean(getMattermostCallsRegisteredCallButtonAction(state)) &&
@@ -160,13 +160,25 @@ export function canMattermostCallsRunIn(state: GlobalState, channel?: Pick<Chann
         (type === General.DM_CHANNEL || areGroupCallsAllowed(state));
 }
 
+// isCallStartBlockedByTestMode follows Calls' joinCall: in test mode only system admins can start a call, unless calls
+// are turned on in the channel, and anyone else is shown a prompt instead. Anyone can join a call already going. A
+// missing channel is a DM that doesn't exist yet, so it has neither.
+export function isCallStartBlockedByTestMode(state: GlobalState, channel?: Pick<Channel, 'id'> | null): boolean {
+    const id = channel?.id ?? '';
+    return !getCallsConfig(state).DefaultEnabled &&
+        !isCurrentUserSystemAdmin(state) &&
+        !callsChannelExplicitlyEnabled(state, id) &&
+        !channelHasCall(state, id);
+}
+
 // CallStatus is this client's place in the channel's call, read from the Calls plugin's state. Starting or joining
 // comes first, so Start and Join can't be clicked again meanwhile. Full is a call to join that has no room left.
 export type CallStatus = CallConnectingPhase | 'connected' | 'joinable' | 'full' | 'idle';
 
 // getCallStatus follows Calls' own call button. This client is in the channel's call only when its own call is there,
 // not when the user is in it on another device or tab, where they can still join from here. It connects while the
-// plugin says so, which doesn't say whether it starts or joins: it joins when someone else is already in the call. A
+// plugin says so, which doesn't say whether it starts or joins: it joins when the call already has a session other than
+// this client's own, including the user's own on another device or tab. A
 // call with as many people as the plugin allows can't be joined, except on Cloud Starter, where clicking Join offers a
 // free trial, which lifts the limit.
 export function getCallStatus(state: GlobalState, callButton: CallButtonAction | undefined, channelId: string | undefined): CallStatus {
@@ -176,13 +188,12 @@ export function getCallStatus(state: GlobalState, callButton: CallButtonAction |
 
     if (getChannelIdForCurrentCall(state) === channelId) {
         if (isCallsClientConnecting(state)) {
-            const currentUserId = getCurrentUserId(state);
-            return hasCallSession(state, channelId, (userId) => Boolean(userId) && userId !== currentUserId) ? 'joining' : 'starting';
+            return hasOtherCallSession(state, channelId) ? 'joining' : 'starting';
         }
         return 'connected';
     }
 
-    const hasCall = channelHasCall(state, channelId) || hasCallSession(state, channelId, Boolean);
+    const hasCall = channelHasCall(state, channelId) || getCallSessions(state, channelId).some((session) => Boolean(session.user_id));
     if (!hasCall) {
         return 'idle';
     }
@@ -192,7 +203,22 @@ export function getCallStatus(state: GlobalState, callButton: CallButtonAction |
     return 'joinable';
 }
 
-// hasCallSession is whether anyone with a session in the channel's call, as the plugin's state lists them, matches.
-function hasCallSession(state: GlobalState, channelId: string, matches: (userId: string) => boolean): boolean {
-    return Object.values(getSessionsInCalls(state)[channelId] ?? {}).some((session) => matches(session.user_id));
+// getCallSessions is the sessions in the channel's call, as the plugin's state lists them.
+function getCallSessions(state: GlobalState, channelId: string): UserSessionState[] {
+    return Object.values(getSessionsInCalls(state)[channelId] ?? {});
+}
+
+// hasOtherCallSession is whether the channel's call has a session that isn't this client's own while it connects. Where
+// this client runs the call itself, Calls' client holds its session ID once the server gives one, and a client without
+// one has no session yet. On Desktop the call runs in its own window, whose session this one learns only once it has
+// joined, so until then any session of the user's own counts as this client's.
+function hasOtherCallSession(state: GlobalState, channelId: string): boolean {
+    const sessions = Object.entries(getSessionsInCalls(state)[channelId] ?? {}).filter(([, session]) => Boolean(session.user_id));
+    const callsClient = (window as Window & {callsClient?: {getSessionID?: () => string | null}}).callsClient;
+    if (callsClient) {
+        const ownSessionId = callsClient.getSessionID?.() || '';
+        return sessions.some(([sessionId]) => sessionId !== ownSessionId);
+    }
+    const currentUserId = getCurrentUserId(state);
+    return sessions.some(([, session]) => session.user_id !== currentUserId);
 }

@@ -44,14 +44,13 @@ type Props = {
  * when it mounts: give it a new key for each copy so it starts over.
  */
 export const CallLinkCopyToast = (props: Props) => {
-    const {onHide} = props;
     const {formatMessage} = useIntl();
 
     // Runs once per mount as long as onHide is stable; the parent gives each copy a new key to start over.
     useEffect(() => {
-        const timer = window.setTimeout(onHide, DURATION);
+        const timer = window.setTimeout(props.onHide, DURATION);
         return () => window.clearTimeout(timer);
-    }, [onHide]);
+    }, [props.onHide]);
 
     const {refs, floatingStyles} = useFloating({
         elements: {reference: props.anchor},

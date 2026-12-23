@@ -406,11 +406,18 @@ export default class PluginRegistry {
      * - getCallLink - Optional. Returns the link to join a call in the given channel, including DMs and GMs.
      *   When provided, the Call options menu offers Copy call link without starting a call.
      * - callSettingsAction - Optional. A function that opens the user's call settings.
-     * Whether this client is starting, joining or in a call, whether a channel has a call, and whether calls can run
-     * in a channel, Mattermost reads from the Calls plugin's state.
+     *
+     * Mattermost also reads Mattermost Calls' own state, which isn't part of this API, so a change to it in Calls
+     * needs a matching change here (selectors/calls.ts). From the plugin's Redux state (`plugins-<plugin id>`):
+     * `callsConfig` (DefaultEnabled, GroupCallsAllowed, MaxCallParticipants, EnableSIPOutbound, EnableRinging),
+     * `calls` and `sessions` by channel, `channels` (whether calls are turned on or off in each), `clientConnecting`,
+     * `connectingChannelID` and `clientStateReducer.channelID`; and from `window.callsClient`, its `channelID` and
+     * `getSessionID()`. With them it shows whether this client is starting, joining or in a call, whether a channel
+     * has a call and whether it is full, and whether calls can run in a channel. Calls versions without
+     * `connectingChannelID` still work: until the call connects, Mattermost doesn't know the channel on Desktop.
      * Returns a unique identifier
      * Minimum required version: 6.5. getCallLink, callSettingsAction, and the icon, labels, startCallAction and
-     * startPhoneCallAction names need 12.3. To support servers before 12.3, pass the arguments positionally: those
+     * startPhoneCallAction names need 12.4. To support servers before 12.4, pass the arguments positionally: those
      * servers read an object with keys they don't know as positional arguments.
      */
     registerCallButtonAction = reArg([

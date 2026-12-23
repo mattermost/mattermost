@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import omit from 'lodash/omit';
 import React, {useLayoutEffect, useMemo, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 import {createPortal} from 'react-dom';
@@ -28,7 +29,7 @@ type Hosts = {icon: HTMLElement; labels: HTMLElement};
  * rows from them before the page paints. Place the returned portals in the tree on every render, even when nothing else
  * is drawn: the rows are read from them. Rows has only the plugins that can start a call and whose markup has a label,
  * in the order they registered, so a menu can count them before deciding whether to show itself, a heading or a
- * separator. The markup is read when the plugins change, not when a plugin's markup changes later.
+ * separator. The markup is read again whenever it changes, so a plugin that draws its label late still gets its row.
  */
 export function usePluginCallRows(plugins: CallButtonAction[]): {portals: ReactNode; rows: PluginCallRow[]} {
     const candidates = useMemo(() => plugins.filter((plugin) => plugin.startCallAction && (plugin.icon || plugin.labels)), [plugins]);
@@ -46,15 +47,6 @@ export function usePluginCallRows(plugins: CallButtonAction[]): {portals: ReactN
 
     const [rows, setRows] = useState<PluginCallRow[]>([]);
     useLayoutEffect(() => {
-        const read: PluginCallRow[] = [];
-        for (const plugin of candidates) {
-            const hosts = getHosts(plugin.id);
-            const row = getCallsMenuItemOtherPlugins(hosts.icon, hosts.labels);
-            if (row) {
-                read.push({plugin, row});
-            }
-        }
-
         const ids = new Set(candidates.map((plugin) => plugin.id));
         for (const id of hostsById.current.keys()) {
             if (!ids.has(id)) {
@@ -62,8 +54,30 @@ export function usePluginCallRows(plugins: CallButtonAction[]): {portals: ReactN
             }
         }
 
-        // Keeps the rows it has when they read the same, so a menu isn't drawn twice for nothing.
-        setRows((previous) => (sameRows(previous, read) ? previous : read));
+        const readRows = () => {
+            const read: PluginCallRow[] = [];
+            for (const plugin of candidates) {
+                const hosts = getHosts(plugin.id);
+                const row = getCallsMenuItemOtherPlugins(hosts.icon, hosts.labels);
+                if (row) {
+                    read.push({plugin, row});
+                }
+            }
+
+            // Keeps the rows it has when they read the same, so a menu isn't drawn twice for nothing.
+            setRows((previous) => (sameRows(previous, read) ? previous : read));
+        };
+        readRows();
+
+        // A plugin's markup can change after it first renders, such as a label drawn once its own state loads.
+        const observer = new MutationObserver(readRows);
+        for (const plugin of candidates) {
+            const hosts = getHosts(plugin.id);
+            for (const host of [hosts.icon, hosts.labels]) {
+                observer.observe(host, {childList: true, subtree: true, characterData: true, attributes: true});
+            }
+        }
+        return () => observer.disconnect();
     }, [candidates]);
 
     const portals = candidates.map((plugin) => {
@@ -113,35 +127,35 @@ type Props = Omit<React.ComponentProps<typeof Menu.Item>, 'labels' | 'leadingEle
  * plugin's own markup. The menu passes it the props of its rows, such as autoFocus and aria-describedby, which go on
  * to the row.
  */
-export function PluginCallMenuItem({plugin, row, onSelect, ...menuItemProps}: Props) {
+export function PluginCallMenuItem(props: Props) {
     return (
         <Menu.Item
-            {...menuItemProps}
-            leadingElement={row.icon ? <PluginIcon icon={row.icon}/> : (
+            {...omit(props, ['plugin', 'row', 'onSelect'])}
+            leadingElement={props.row.icon ? <PluginIcon icon={props.row.icon}/> : (
                 <PhoneIcon
                     size={18}
                     aria-hidden='true'
                 />
             )}
-            labels={row.secondaryLabel ? (
+            labels={props.row.secondaryLabel ? (
                 <>
-                    <span>{row.label}</span>
-                    <span>{row.secondaryLabel}</span>
+                    <span>{props.row.label}</span>
+                    <span>{props.row.secondaryLabel}</span>
                 </>
-            ) : <span>{row.label}</span>}
-            disabled={row.disabled}
-            onClick={() => onSelect(plugin)}
+            ) : <span>{props.row.label}</span>}
+            disabled={props.row.disabled}
+            onClick={() => props.onSelect(props.plugin)}
         />
     );
 }
 
 // PluginIcon shows a copy of the plugin's icon, which stays in the plugin's markup. The copy is decorative, since the
 // row's label names it, so it loses anything that would make it a target: ids, tab stops and test ids.
-function PluginIcon({icon}: {icon: Element}) {
+function PluginIcon(props: {icon: Element}) {
     const ref = useRef<HTMLSpanElement>(null);
 
     useLayoutEffect(() => {
-        const copy = icon.cloneNode(true) as Element;
+        const copy = props.icon.cloneNode(true) as Element;
         for (const element of [copy, ...copy.querySelectorAll('*')]) {
             element.removeAttribute('id');
             element.removeAttribute('tabindex');
@@ -158,7 +172,7 @@ function PluginIcon({icon}: {icon: Element}) {
         copy.setAttribute('aria-hidden', 'true');
         copy.setAttribute('focusable', 'false');
         ref.current?.replaceChildren(copy);
-    }, [icon]);
+    }, [props.icon]);
 
     return (
         <span

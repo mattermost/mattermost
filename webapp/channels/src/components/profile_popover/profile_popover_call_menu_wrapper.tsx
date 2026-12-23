@@ -20,10 +20,10 @@ type Props = {
     hide?: () => void;
 };
 
-const ProfilePopoverCallMenuWrapper = ({userId, currentUserId, hide}: Props) => {
+const ProfilePopoverCallMenuWrapper = (props: Props) => {
     const dispatch = useDispatch();
     const store = useStore<GlobalState>();
-    const dmChannel = useSelector((state: GlobalState) => getChannelByName(state, getDirectChannelName(currentUserId, userId)));
+    const dmChannel = useSelector((state: GlobalState) => getChannelByName(state, getDirectChannelName(props.currentUserId, props.userId)));
 
     // The DM may not exist yet, so it's created the first time a call needs it.
     const getDMChannel = useCallback(async () => {
@@ -31,9 +31,9 @@ const ProfilePopoverCallMenuWrapper = ({userId, currentUserId, hide}: Props) => 
             return dmChannel;
         }
 
-        const {data} = await dispatch(createDirectChannel(currentUserId, userId));
+        const {data} = await dispatch(createDirectChannel(props.currentUserId, props.userId));
         return data;
-    }, [dmChannel, dispatch, currentUserId, userId]);
+    }, [dmChannel, dispatch, props.currentUserId, props.userId]);
 
     const startDMCall = useCallback(async (button: CallButtonAction) => {
         // CallMenu leaves out plugins with no start action, so every row it runs has one.
@@ -58,14 +58,15 @@ const ProfilePopoverCallMenuWrapper = ({userId, currentUserId, hide}: Props) => 
 
     return (
         <CallMenu
-            key={userId}
+            key={props.userId}
             menuId='profilePopoverStartCallMenu'
             buttonId='startCallButton'
             channel={dmChannel}
             getDMChannel={getDMChannel}
-            dmUserId={userId}
+            dmUserId={props.userId}
+            hideCallsWhenTestModeBlocksStart={true}
             onStartCall={startDMCall}
-            closeContainer={hide}
+            closeContainer={props.hide}
         />
     );
 };

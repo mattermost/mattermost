@@ -53,10 +53,16 @@ describe('ProfilePopoverCallMenuWrapper', () => {
         expect(screen.getByRole('button', {name: 'Start call'})).toBeInTheDocument();
     });
 
-    test('should render for a user in test mode, as the channel header does, so Calls can explain test mode when clicked', () => {
+    test('should not render for a user in test mode, whose click would create the DM before Calls explains test mode', () => {
         renderWrapper(makeState({callButtons, defaultEnabled: false}));
 
-        expect(screen.getByRole('button', {name: 'Start call'})).not.toHaveAttribute('aria-disabled');
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    test('should render Join call for a user in test mode when a call is going in the DM, which anyone can join', () => {
+        renderWrapper(makeState({callButtons, defaultEnabled: false, calls: {[dmChannel.id]: {id: 'call'}}}));
+
+        expect(screen.getByRole('button', {name: 'Join call'})).toBeInTheDocument();
     });
 
     test('should render for a user when calls are enabled and not in test mode', () => {

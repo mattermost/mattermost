@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 
 import * as Menu from 'components/menu';
 
@@ -95,6 +95,15 @@ const MeetDropdownButton = () => (
     </button>
 );
 
+// A plugin's dropdown button that draws its label only after it has mounted, as one waiting on its own state does.
+const LateLabel = () => {
+    const [label, setLabel] = useState('');
+    useEffect(() => {
+        setTimeout(() => setLabel('Late meeting'), 0);
+    }, []);
+    return label ? <span>{label}</span> : null;
+};
+
 describe('usePluginCallRows and getOtherPluginItems', () => {
     test('draws a plugin\'s row from its markup: the button\'s icon, and the dropdown button\'s label and secondary label', async () => {
         const {container} = await openPluginRows([plugin('meet', {icon: <MeetButton/>, labels: <MeetDropdownButton/>})]);
@@ -178,6 +187,12 @@ describe('usePluginCallRows and getOtherPluginItems', () => {
         const rows = readRows([plugin('silent', {icon: <svg/>, labels: undefined}), zoom]);
 
         expect(rows.map(({plugin: {id}, row: {label}}) => ({id, label}))).toEqual([{id: 'zoom', label: 'Zoom meeting'}]);
+    });
+
+    test('shows the row of a plugin that draws its label after it mounts', async () => {
+        await openPluginRows([plugin('late', {labels: <LateLabel/>})]);
+
+        expect(await screen.findByRole('menuitem', {name: 'Late meeting'})).toBeInTheDocument();
     });
 
     test('shows no row for a plugin whose markup has no label', async () => {

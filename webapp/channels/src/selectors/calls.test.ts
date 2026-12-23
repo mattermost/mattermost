@@ -223,6 +223,24 @@ describe('selectors/calls', () => {
                 expect(getCallStatus(callStatusStateFor({...connecting, ...sessionOf(userId)}), makeCallButton(), dmChannel.id)).toBe('joining');
             });
 
+            test('is joining, not starting, while this client connects to a call the user is in on another device', () => {
+                const connecting = {clientConnecting: true};
+                const ownSession = {sessions: {[dmChannel.id]: {own_session: {user_id: currentUserId}}}};
+                const otherDevice = {sessions: {[dmChannel.id]: {other_device: {user_id: currentUserId}}}};
+                const callsClient = (sessionId: string | null) => {
+                    (window as Window & {callsClient?: unknown}).callsClient = {channelID: dmChannel.id, getSessionID: () => sessionId};
+                };
+
+                callsClient('own_session');
+                expect(getCallStatus(callStatusStateFor({...connecting, ...ownSession}), makeCallButton(), dmChannel.id)).toBe('starting');
+                expect(getCallStatus(callStatusStateFor({...connecting, ...otherDevice}), makeCallButton(), dmChannel.id)).toBe('joining');
+
+                // Before the server gives this client its session, every session in the call is someone else's.
+                callsClient(null);
+                expect(getCallStatus(callStatusStateFor(connecting), makeCallButton(), dmChannel.id)).toBe('starting');
+                expect(getCallStatus(callStatusStateFor({...connecting, ...otherDevice}), makeCallButton(), dmChannel.id)).toBe('joining');
+            });
+
             test('is starting or joining while Calls connects to the channel only it names, as on Desktop', () => {
                 const connecting = {clientConnecting: true, connectingChannelId: dmChannel.id};
                 expect(getCallStatus(callStatusStateFor(connecting), makeCallButton(), dmChannel.id)).toBe('starting');
@@ -235,11 +253,11 @@ describe('selectors/calls', () => {
                 expect(getCallStatus(callStatusStateFor({clientConnecting: true, currentCallChannelId: 'other_channel'}), makeCallButton(), dmChannel.id)).toBe('idle');
             });
 
-            test('is full when the call has as many users as MaxCallParticipants allows, counting each user once', () => {
-                const twoUsers = {sessions: {[dmChannel.id]: {s1: {user_id: userId}, s2: {user_id: currentUserId}, s3: {user_id: currentUserId}}}};
-                expect(getCallStatus(callStatusStateFor({...twoUsers, maxCallParticipants: 2}), makeCallButton(), dmChannel.id)).toBe('full');
-                expect(getCallStatus(callStatusStateFor({...twoUsers, maxCallParticipants: 3}), makeCallButton(), dmChannel.id)).toBe('joinable');
-                expect(getCallStatus(callStatusStateFor({...twoUsers, maxCallParticipants: 0}), makeCallButton(), dmChannel.id)).toBe('joinable');
+            test('is full when the call has as many sessions as MaxCallParticipants allows, counting a user on two devices twice', () => {
+                const twoUsersThreeSessions = {sessions: {[dmChannel.id]: {s1: {user_id: userId}, s2: {user_id: currentUserId}, s3: {user_id: currentUserId}}}};
+                expect(getCallStatus(callStatusStateFor({...twoUsersThreeSessions, maxCallParticipants: 3}), makeCallButton(), dmChannel.id)).toBe('full');
+                expect(getCallStatus(callStatusStateFor({...twoUsersThreeSessions, maxCallParticipants: 4}), makeCallButton(), dmChannel.id)).toBe('joinable');
+                expect(getCallStatus(callStatusStateFor({...twoUsersThreeSessions, maxCallParticipants: 0}), makeCallButton(), dmChannel.id)).toBe('joinable');
             });
 
             test('stays joinable when full on Cloud Starter, where clicking Join offers a free trial', () => {
