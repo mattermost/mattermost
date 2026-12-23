@@ -247,6 +247,7 @@ type SiteConfig struct {
 	EnablePostUsernameOverride bool   `json:"enable_post_username_override,omitempty"`
 	EnablePostIconOverride     bool   `json:"enable_post_icon_override,omitempty"`
 	EnableUserAccessTokens     bool   `json:"enable_user_access_tokens,omitempty"`
+	ShowEmailAddress           bool   `json:"show_email_address,omitempty"`
 }
 
 type License struct {
@@ -502,6 +503,7 @@ func (c *GatewayClient) GetConfig(ctx context.Context) (*SiteConfig, error) {
 		EnablePostUsernameOverride: resp.GetEnablePostUsernameOverride(),
 		EnablePostIconOverride:     resp.GetEnablePostIconOverride(),
 		EnableUserAccessTokens:     resp.GetEnableUserAccessTokens(),
+		ShowEmailAddress:           resp.GetShowEmailAddress(),
 	}, nil
 }
 

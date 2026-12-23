@@ -34,6 +34,7 @@ func (f *fakeCompletionServer) GetConfig(_ context.Context, _ *pb.EmptyRequest) 
 		EnablePostUsernameOverride: true,
 		EnablePostIconOverride:     true,
 		EnableUserAccessTokens:     true,
+		ShowEmailAddress:           true,
 	}, nil
 }
 
@@ -113,6 +114,7 @@ func TestCompatAPI_AllCompletionMethods(t *testing.T) {
 	require.Equal(t, "en", cfg.DefaultClientLocale)
 	require.True(t, cfg.EnableCustomEmoji)
 	require.True(t, cfg.EnableUserAccessTokens)
+	require.True(t, cfg.ShowEmailAddress)
 
 	diagID, err := api.GetDiagnosticId()
 	require.NoError(t, err)

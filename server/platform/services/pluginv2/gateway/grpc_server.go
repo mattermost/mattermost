@@ -356,6 +356,7 @@ func (g *coreGatewayGRPCServer) GetConfig(ctx context.Context, _ *pb.EmptyReques
 		EnablePostUsernameOverride: resp.EnablePostUsernameOverride,
 		EnablePostIconOverride:     resp.EnablePostIconOverride,
 		EnableUserAccessTokens:     resp.EnableUserAccessTokens,
+		ShowEmailAddress:           resp.ShowEmailAddress,
 	}, nil
 }
 
