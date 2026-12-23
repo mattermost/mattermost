@@ -1731,25 +1731,25 @@ func (s *Server) HandlePluginV2ReplicaEvent(pluginID, topic string, payload []by
 	return nil
 }
 
-// remoteRuntime returns the runtime if pluginID runs outside this server (Mode 4).
-func (b *PluginV2GatewayBackend) remoteRuntime(pluginID string) *V2PluginRuntime {
+// deliverToOwnReplicas passes event to the replicas that this server reaches, and reports whether
+// those are all of them.
+func (b *PluginV2GatewayBackend) deliverToOwnReplicas(pluginID string, event *sdk.ReplicaEvent) bool {
 	if b.app == nil || b.app.Srv() == nil {
-		return nil
+		return false
 	}
 	rt := b.app.Srv().Channels().GetPluginRuntime()
 	if rt == nil {
-		return nil
+		return false
 	}
-	if mp, err := rt.V2().activePlugin(pluginID); err != nil || mp.mode != PluginMode4RemoteV2 {
-		return nil
-	}
-	return rt.V2()
+	rt.V2().deliverReplicaEvent(pluginID, event)
+	mp, err := rt.V2().activePlugin(pluginID)
+	return err == nil && mp.mode == PluginMode4RemoteV2
 }
 
 func (b *PluginV2GatewayBackend) BroadcastReplicaEvent(ctx context.Context, pluginID string, req *gateway.V2ReplicaEvent) error {
-	// Every Core server reaches every replica of a remote plugin, so only this one delivers.
-	if rt := b.remoteRuntime(pluginID); rt != nil && req.Topic != filters.TopicFilterSync {
-		rt.deliverReplicaEvent(pluginID, &sdk.ReplicaEvent{Topic: req.Topic, Payload: req.Payload})
+	// Every server reaches every replica in Mode 4. In Mode 3 each server has its own.
+	if req.Topic != filters.TopicFilterSync &&
+		b.deliverToOwnReplicas(pluginID, &sdk.ReplicaEvent{Topic: req.Topic, Payload: req.Payload}) {
 		return nil
 	}
 	if b.broadcaster != nil {

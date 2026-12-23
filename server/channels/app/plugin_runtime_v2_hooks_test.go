@@ -374,7 +374,7 @@ func TestBroadcastReachesEveryReplica(t *testing.T) {
 		var addrs []string
 		for i := range received {
 			srv := replica(&received[i])
-			addr, err := srv.ServeMTLS("127.0.0.1:0", srvReloader)
+			addr, err := srv.ServeMTLS("127.0.0.1:0", srvReloader, "mm-core.mm.svc")
 			require.NoError(t, err)
 			require.NoError(t, srv.Activate(t.Context()))
 			t.Cleanup(func() { _ = srv.Drain(context.Background()) })
@@ -391,25 +391,40 @@ func TestBroadcastReachesEveryReplica(t *testing.T) {
 		require.Empty(t, cluster.SelectMessages(isReplicaEvent))
 	})
 
-	t.Run("mode 3 calls the plugin on the other servers", func(t *testing.T) {
-		cluster := &testlib.FakeClusterInterface{}
-		th := SetupWithClusterMock(t, cluster)
+	attachMode3 := func(t *testing.T, th *TestHelper, received *atomic.Int32) {
+		t.Helper()
 		enablePluginV2Mode3(th)
-		var received atomic.Int32
-		srv := replica(&received)
+		srv := replica(received)
 		sock := sdk.SocketPathForPlugin(t.TempDir(), "plugin")
 		require.NoError(t, srv.ServeUDS(sock))
 		require.NoError(t, srv.Activate(t.Context()))
 		t.Cleanup(func() { _ = srv.Drain(context.Background()) })
 		require.NoError(t, th.App.ch.GetPluginRuntime().V2().AttachExternalUDSPlugin(manifest, sock))
+	}
+
+	t.Run("mode 3 calls the plugin on this server and on the others", func(t *testing.T) {
+		cluster := &testlib.FakeClusterInterface{}
+		th := SetupWithClusterMock(t, cluster)
+		var received atomic.Int32
+		attachMode3(t, th, &received)
 
 		require.NoError(t, NewPluginV2GatewayBackend(th.App, nil, nil, nil).BroadcastReplicaEvent(t.Context(), id, event))
 		sent := cluster.SelectMessages(isReplicaEvent)
 		require.Len(t, sent, 1)
-		require.Zero(t, received.Load())
+		require.Eventually(t, func() bool { return received.Load() == 1 }, 5*time.Second, 20*time.Millisecond)
 
 		// The other server receives the message.
 		th.Server.clusterPluginV2ReplicaEventHandler(sent[0])
+		require.Eventually(t, func() bool { return received.Load() == 2 }, 5*time.Second, 20*time.Millisecond)
+	})
+
+	t.Run("mode 3 works on a single server", func(t *testing.T) {
+		th := Setup(t)
+		require.Nil(t, th.App.Cluster())
+		var received atomic.Int32
+		attachMode3(t, th, &received)
+
+		require.NoError(t, NewPluginV2GatewayBackend(th.App, nil, nil, nil).BroadcastReplicaEvent(t.Context(), id, event))
 		require.Eventually(t, func() bool { return received.Load() == 1 }, 5*time.Second, 20*time.Millisecond)
 	})
 }
