@@ -13,15 +13,27 @@ Tracing needs a license that includes performance monitoring, or Mattermost Entr
 
 | Span | Created for | Sampling |
 |---|---|---|
-| `GET /api/v4/users/{user_id}` and similar | Each API or page request, including WebSocket connections until they're established | `SamplingRatio` |
+| `GET /api/v4/users/{user_id}` and similar | Each API or page request, including WebSocket connections until they're established, with the [exceptions](#what-isnt-traced) below | `SamplingRatio` |
 | Requests to a plugin | Each request to a plugin's own routes, from a client, the server or another plugin | `SamplingRatio` |
-| Plugin hooks | Each plugin hook that a sampled request calls, as a child of the request | Follows the request |
+| Plugin hooks | The plugin hooks that a sampled request calls, as children of the request, with the [exceptions](#what-isnt-traced) below | Follows the request |
 | `job <type>` | Each run of a background job, from when a server claims it until it ends | Always |
 | `tracing.startup` | Each server start, to check that the collector accepts traces | Always |
 
-Traces don't show what happens inside a plugin, or how long database queries take. Static files and the plugin metrics endpoint aren't traced.
+A job has a span only once its run has ended. A job that's still running, or that was running when the server crashed, has none.
 
-A job has a span only once its run has ended. A job that's still running, or that was running when the server crashed, has none. If a server stops during a run, the span has the attribute `mattermost.job.interrupted`, and the next run starts a new trace.
+If a server stops during a run, the span depends on the job:
+
+- Jobs that continue later, such as message exports, have the attribute `mattermost.job.interrupted`. The next run starts a new trace.
+- LDAP synchronization, data retention and migration jobs are canceled. Their spans have the status `canceled` in `mattermost.job.status`, and the canceled job doesn't run again.
+- Many short jobs finish before the server stops, and have their usual status.
+
+### What isn't traced
+
+- What happens inside a plugin, and how long database queries take.
+- Static files, `/api/v4/system/ping` and the plugin metrics endpoint.
+- Requests that match no route, and requests that the server's rate limit refuses before handling them. If you look for a `404` or `429` response and find no trace, this can be why.
+- Hooks that don't receive the request, even if a request causes them: `ConfigurationWillBeSaved`, `NotificationWillBePushed`, and the hooks for configuration changes, WebSocket connections, shared channels, and plugin events and actions.
+- Hooks that jobs and other background work call.
 
 ## Set up tracing
 
@@ -105,7 +117,7 @@ Spans contain:
 - The ID of a Mattermost error, such as `api.context.session_expired.app_error`, but not its text.
 - Plugin IDs and hook names.
 - The type, ID and status of a job.
-- The server's version, build, host name and cluster node ID.
+- The server's version, build, host name and node ID. Without high availability, the node ID changes with every restart.
 
 Spans don't contain message or file content, the names of users, teams or channels, email addresses, IP addresses, the full `User-Agent` header, tokens, cookies, request headers, full URLs, query strings, SQL, configuration values, job data, or error text.
 

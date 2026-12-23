@@ -109,13 +109,14 @@ func (srv *JobServer) StartSchedulers() error {
 func (srv *JobServer) StopWorkers() error {
 	srv.mut.Lock()
 	defer srv.mut.Unlock()
+	// Also while these workers are off, because health_check has workers of its own, which stop earlier.
+	defer srv.spans.interruptAll()
 	if srv.workers == nil {
 		return ErrWorkersUninitialized
 	} else if !srv.workers.running {
 		return ErrWorkersNotRunning
 	}
 	srv.workers.Stop()
-	srv.spans.interruptAll()
 	return nil
 }
 

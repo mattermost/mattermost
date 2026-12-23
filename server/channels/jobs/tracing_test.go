@@ -185,3 +185,13 @@ func TestStopWorkersEndsJobSpans(t *testing.T) {
 	require.Equal(t, true, spans[1].Attributes["mattermost.job.interrupted"])
 	require.NotContains(t, spans[1].Attributes, "mattermost.job.status")
 }
+
+func TestStopWorkersEndsJobSpansWhileWorkersAreOff(t *testing.T) {
+	jobServer, mockStore, recorder := makeTracedJobServer(t)
+	claimTestJob(t, jobServer, mockStore, "leftover")
+
+	require.ErrorIs(t, jobServer.StopWorkers(), ErrWorkersNotRunning)
+	spans := recorder.Spans()
+	require.Len(t, spans, 1)
+	require.Equal(t, true, spans[0].Attributes["mattermost.job.interrupted"])
+}
