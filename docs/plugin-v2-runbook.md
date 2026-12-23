@@ -38,6 +38,23 @@ A hook that receives data needs the scope to read that data. A plugin that decla
 
 A plugin that changes messages in a hook also needs `posts:write`. Without it, a change counts as a failed hook call: the message stays as it was, or is rejected if the plugin's filter is fail-closed. The plugin can still reject a message itself. A v1 plugin in a runner (Mode 2) has no scopes. It is always Privileged.
 
+### Logins and settings changes
+
+A plugin with the hook `OnSAMLLogin` or `ConfigurationWillBeSaved` checks every SAML login or settings change. If the plugin is enabled and approved but does not answer, Mattermost blocks the login or the change. This also applies while the plugin is not running. The server log names the plugin and the hook.
+
+A plugin can opt out for each hook in its manifest:
+```json
+"hooks": ["OnSAMLLogin", "ConfigurationWillBeSaved"],
+"permissions": {
+  "hook_fail_policies": {"OnSAMLLogin": "fail_open"}
+}
+```
+
+- The values are `fail_closed` (the default) and `fail_open`. If the plugin itself rejects a login or a change, both block it.
+- `mmctl plugin approvals list` shows the values. Changing one needs a new approval. A plugin cannot change them while it runs.
+- A v1 plugin in a runner (Mode 2) has the same rules. Its `hooks` and `hook_fail_policies` are in the registry entry. The plugin does not start if it implements one of the two hooks and the entry does not list it.
+- v1 plugins inside the server (Mode 1) are not affected.
+
 `BroadcastReplicaEvent` calls the hook `ReceiveReplicaEvent` of every replica, also of the one that sent the event. Delivery is not guaranteed and has no order.
 
 Inspect and manage approvals:
@@ -59,14 +76,20 @@ mmctl plugin disable --local <plugin-id>
 
 A suspension reaches all servers and survives a restart. It ends when an admin enables the plugin again. The command prints a warning if the suspension applies only to the server it ran on.
 
-## 5. Database Gatekeeper & Credential Rotation
+### A plugin blocks logins or settings changes
+
+These always work, also while the plugin does not answer:
+
+- Disable or remove the plugin in the System Console or with `mmctl plugin disable <plugin-id>`.
+- Revoke its approval with `mmctl plugin approvals revoke <plugin-id>`.
+- Turn off `EnablePluginV2`, `AllowPrivilegedPlugins` or all plugins.
+- If no admin can log in, use the two `--local` commands above on the server. `filters suspend` also stops the login and settings checks that fail closed.
+
+## 5. Database Gatekeeper
 
 ```bash
 mmctl plugin db status [plugin-id]
 mmctl plugin db doctor [plugin-id]
-mmctl plugin db grants [plugin-id]
-mmctl plugin db rotate <plugin-id>
-mmctl plugin db revoke <plugin-id>
 ```
 
 A plugin with `database_access: all_tables` that runs outside the server gets Mattermost's own database role, under its own login. This has two requirements:
@@ -109,6 +132,7 @@ The Operator prepares the database, certificates, pods and registry of remote pl
        namespace: mattermost
        endpoints: ["10.0.0.12:8443"]
        database_access: all_tables          # leave out if the plugin has no tables
+       hooks: [ConfigurationWillBeSaved]    # only if the plugin implements this hook or OnSAMLLogin
    ```
    Set `PluginSettings.PluginV2RegistryPath` to the file, `PluginV2GatewayTLSDir` to the certificate directory and `EnablePluginV2` to `true`. Set `AllowPrivilegedPlugins` to `true` for v1 plugins. Restart Mattermost. Restart it again after you change the file.
 3. **Read the names** that Mattermost expects: `certificate_name` for the plugin's certificate and `pg_slug` for its database roles.
