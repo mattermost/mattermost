@@ -19,6 +19,7 @@ import (
 	"google.golang.org/grpc/health"
 	"google.golang.org/grpc/health/grpc_health_v1"
 
+	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 	pb "github.com/mattermost/mattermost/server/public/pluginv2/proto/v2"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/transport"
@@ -52,6 +53,17 @@ type ImplementedTarget interface {
 type StoppableTarget interface {
 	Stop() error
 }
+
+// HealthTarget is an optional interface a PluginTarget may implement to report that its child
+// process no longer works.
+type HealthTarget interface {
+	PerformHealthCheck() error
+}
+
+const (
+	defaultHealthInterval = 10 * time.Second
+	defaultHealthTimeout  = 30 * time.Second
+)
 
 var scrubbedEnvPrefixes = []string{
 	"MM_SQLSETTINGS_",
@@ -90,6 +102,12 @@ type Config struct {
 	ProbeAddr string // Default ":9090"
 	Reloader  *mtls.CertReloader
 	Target    PluginTarget
+
+	// CoreSAN is the DNS name in Core's certificate. Only a client with it may call the plugin.
+	CoreSAN string
+
+	HealthInterval time.Duration // Default 10 seconds
+	HealthTimeout  time.Duration // How long the target may take to answer; default 30 seconds
 }
 
 // Runner is the Mode 2 plugin-runner host:
@@ -98,6 +116,8 @@ type Config struct {
 //   - :9090 plaintext HTTP serving ONLY /livez, /readyz, and /metrics
 //   - SIGTERM/Drain flips /readyz -> 503 and gRPC health -> NOT_SERVING, drains in-flight calls,
 //     and exits WITHOUT calling OnDeactivate
+//   - a target that stops working flips /livez and /readyz -> 503 and closes Failed(), so that the
+//     process exits and Kubernetes starts it again
 //   - DeactivateCluster Bridge RPC explicitly invokes OnDeactivate (uninstall / cluster disable)
 type Runner struct {
 	cfg Config
@@ -114,6 +134,10 @@ type Runner struct {
 	probeServer *http.Server
 	startOnce   sync.Once
 	stopOnce    sync.Once
+
+	failed   chan struct{} // closed when the target stopped working
+	failure  error         // why; set before failed is closed
+	stopping chan struct{} // closed when Drain starts
 }
 
 func NewRunner(cfg Config) *Runner {
@@ -123,7 +147,13 @@ func NewRunner(cfg Config) *Runner {
 	if cfg.ProbeAddr == "" {
 		cfg.ProbeAddr = ":9090"
 	}
-	return &Runner{cfg: cfg}
+	if cfg.HealthInterval <= 0 {
+		cfg.HealthInterval = defaultHealthInterval
+	}
+	if cfg.HealthTimeout <= 0 {
+		cfg.HealthTimeout = defaultHealthTimeout
+	}
+	return &Runner{cfg: cfg, failed: make(chan struct{}), stopping: make(chan struct{})}
 }
 
 // Start binds both :8443 (single mTLS gRPC listener) and :9090 (plaintext probes/metrics)
@@ -132,7 +162,11 @@ func NewRunner(cfg Config) *Runner {
 func (r *Runner) Start() error {
 	var startErr error
 	r.startOnce.Do(func() {
-		var err error
+		tlsConfig, err := sdk.RequireClientName(r.cfg.Reloader.ServerTLSConfig(), r.cfg.CoreSAN)
+		if err != nil {
+			startErr = err
+			return
+		}
 		r.tlsLn, err = net.Listen("tcp", r.cfg.TLSAddr)
 		if err != nil {
 			startErr = fmt.Errorf("listen tls %s: %w", r.cfg.TLSAddr, err)
@@ -177,7 +211,7 @@ func (r *Runner) Start() error {
 		r.setServingStatus(grpc_health_v1.HealthCheckResponse_NOT_SERVING)
 
 		r.grpcServer = grpc.NewServer(
-			grpc.Creds(credentials.NewTLS(r.cfg.Reloader.ServerTLSConfig())),
+			grpc.Creds(credentials.NewTLS(tlsConfig)),
 			grpc.MaxRecvMsgSize(maxRunnerGRPCMsgSize),
 			grpc.MaxSendMsgSize(maxRunnerGRPCMsgSize),
 		)
@@ -186,6 +220,11 @@ func (r *Runner) Start() error {
 
 		probeMux := http.NewServeMux()
 		probeMux.HandleFunc("/livez", func(w http.ResponseWriter, _ *http.Request) {
+			if r.hasFailed() {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				_, _ = w.Write([]byte("plugin stopped\n"))
+				return
+			}
 			w.WriteHeader(http.StatusOK)
 			_, _ = w.Write([]byte("ok\n"))
 		})
@@ -238,7 +277,61 @@ func (r *Runner) Activate(ctx context.Context) error {
 		r.ready.Store(true)
 		r.setServingStatus(grpc_health_v1.HealthCheckResponse_SERVING)
 	}
+	if ht, ok := r.cfg.Target.(HealthTarget); ok {
+		go r.watch(ht)
+	}
 	return nil
+}
+
+// Failed is closed when the activated plugin stopped working. The process should then exit.
+func (r *Runner) Failed() <-chan struct{} { return r.failed }
+
+// Err returns why Failed is closed.
+func (r *Runner) Err() error {
+	if !r.hasFailed() {
+		return nil
+	}
+	return r.failure
+}
+
+func (r *Runner) hasFailed() bool {
+	select {
+	case <-r.failed:
+		return true
+	default:
+		return false
+	}
+}
+
+// watch checks the target until it fails or the runner stops.
+func (r *Runner) watch(target HealthTarget) {
+	ticker := time.NewTicker(r.cfg.HealthInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-r.stopping:
+			return
+		case <-ticker.C:
+		}
+		result := make(chan error, 1)
+		go func() { result <- target.PerformHealthCheck() }()
+		var err error
+		select {
+		case <-r.stopping:
+			return
+		case err = <-result:
+		case <-time.After(r.cfg.HealthTimeout):
+			err = fmt.Errorf("no answer within %s", r.cfg.HealthTimeout)
+		}
+		if err == nil || r.draining.Load() {
+			continue
+		}
+		r.ready.Store(false)
+		r.setServingStatus(grpc_health_v1.HealthCheckResponse_NOT_SERVING)
+		r.failure = fmt.Errorf("the plugin stopped working: %w", err)
+		close(r.failed)
+		return
+	}
 }
 
 // setServingStatus reports status for the server as a whole and for BridgeService.
@@ -258,6 +351,7 @@ func (r *Runner) Drain(ctx context.Context) error {
 	var err error
 	r.stopOnce.Do(func() {
 		r.draining.Store(true)
+		close(r.stopping)
 		r.ready.Store(false)
 		r.setServingStatus(grpc_health_v1.HealthCheckResponse_NOT_SERVING)
 		if r.grpcServer != nil {

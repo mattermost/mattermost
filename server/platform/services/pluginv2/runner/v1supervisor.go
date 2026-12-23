@@ -82,6 +82,7 @@ var (
 	_ PluginTarget       = (*V1Supervisor)(nil)
 	_ ConfigurableTarget = (*V1Supervisor)(nil)
 	_ StoppableTarget    = (*V1Supervisor)(nil)
+	_ HealthTarget       = (*V1Supervisor)(nil)
 )
 
 // NewV1Supervisor validates PLUGIN_BUNDLE_DIR, parses plugin.json, locates and verifies
@@ -341,6 +342,16 @@ func (s *V1Supervisor) Ping() error {
 		return errors.New("v1supervisor: child not running")
 	}
 	return sup.Ping()
+}
+
+// PerformHealthCheck reports a child that died or no longer answers, by the rules of Core's health
+// check for v1 plugins.
+func (s *V1Supervisor) PerformHealthCheck() error {
+	sup := s.child()
+	if sup == nil {
+		return errors.New("v1supervisor: child not running")
+	}
+	return sup.PerformHealthCheck()
 }
 
 // ImplementedHooks returns the hook names reported by the supervised v1 child.

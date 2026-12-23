@@ -95,6 +95,7 @@ func main() {
 		ProbeAddr: probeAddr,
 		Reloader:  reloader,
 		Target:    target,
+		CoreSAN:   gatewaySAN,
 	})
 	if err := r.Start(); err != nil {
 		fmt.Fprintf(os.Stderr, "start plugin-runner: %v\n", err)
@@ -112,7 +113,15 @@ func main() {
 		os.Exit(1)
 	}
 
-	<-ctx.Done()
+	select {
+	case <-ctx.Done():
+	case <-r.Failed():
+		fmt.Fprintf(os.Stderr, "%v\n", r.Err())
+		drainCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		_ = r.Drain(drainCtx)
+		cancel()
+		os.Exit(1)
+	}
 
 	drainCtx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()

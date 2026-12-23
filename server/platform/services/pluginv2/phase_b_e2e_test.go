@@ -201,6 +201,7 @@ func TestPhaseB_ProbeSeparationReadinessAndLifecycle(t *testing.T) {
 		TLSAddr:   "127.0.0.1:0",
 		ProbeAddr: "127.0.0.1:0",
 		Reloader:  pki.pluginRel,
+		CoreSAN:   pki.coreSAN,
 		Target:    target,
 	})
 	require.NoError(t, r.Start())
@@ -261,6 +262,7 @@ func TestPhaseB_FiftyRollingRestartsZeroFailedRequests(t *testing.T) {
 					TLSAddr:   "127.0.0.1:0",
 					ProbeAddr: "127.0.0.1:0",
 					Reloader:  pki.pluginRel,
+					CoreSAN:   pki.coreSAN,
 					Target:    &fakePluginTarget{},
 				})
 				require.NoError(t, rep.Start())
@@ -361,6 +363,7 @@ func TestPhaseB_LiveCertRenewalAndDualRootCARolloverUnderLoad(t *testing.T) {
 		TLSAddr:   "127.0.0.1:0",
 		ProbeAddr: "127.0.0.1:0",
 		Reloader:  pki.pluginRel,
+		CoreSAN:   pki.coreSAN,
 		Target:    &fakePluginTarget{},
 	})
 	require.NoError(t, rep.Start())
@@ -442,6 +445,7 @@ func TestPhaseB_ProcessKillIsolationDeadlineAndGatewayEndToEnd(t *testing.T) {
 		TLSAddr:   "127.0.0.1:0",
 		ProbeAddr: "127.0.0.1:0",
 		Reloader:  pki.pluginRel,
+		CoreSAN:   pki.coreSAN,
 		Target:    &fakePluginTarget{delay: 5 * time.Second},
 	})
 	require.NoError(t, slowRep.Start())
@@ -465,6 +469,7 @@ func TestPhaseB_ProcessKillIsolationDeadlineAndGatewayEndToEnd(t *testing.T) {
 	require.NoError(t, opReg.Upsert(registry.PluginEntry{
 		PluginID:  pki.pluginID,
 		Placement: registry.PlacementRemote,
+		Runtime:   registry.RuntimeRunner,
 		Namespace: pki.namespace,
 	}))
 	consent := gateway.NewMemoryConsentStore()
@@ -503,6 +508,7 @@ func BenchmarkPhaseB_Mode2CreatePostLatency(b *testing.B) {
 		TLSAddr:   "127.0.0.1:0",
 		ProbeAddr: "127.0.0.1:0",
 		Reloader:  pki.pluginRel,
+		CoreSAN:   pki.coreSAN,
 		Target:    &fakePluginTarget{},
 	})
 	require.NoError(b, rep.Start())

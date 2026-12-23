@@ -105,6 +105,7 @@ func TestLoaderEndToEndDynamicInstallMTLS(t *testing.T) {
 	require.NoError(t, reg.Upsert(registry.PluginEntry{
 		PluginID:  "com.example.demo",
 		Placement: registry.PlacementRemote,
+		Runtime:   registry.RuntimeRunner,
 		Namespace: "mm",
 	}))
 	store, err := gateway.NewLocalOperatorBundleStore(t.TempDir())
