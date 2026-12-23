@@ -510,9 +510,7 @@ func (l *legacyGatewayGRPCServer) RelayPluginHTTP(stream pb.LegacyBridgeGatewayS
 			http.Error(w, "target plugin id is required", http.StatusBadRequest)
 			return
 		}
-		if rest != "" {
-			r.URL.Path = "/" + rest
-		}
+		r.URL.Path = "/" + rest
 		// Stamp verified caller plugin ID; never trust client-supplied header.
 		r.Header.Set("Mattermost-Plugin-ID", callerPluginID)
 
