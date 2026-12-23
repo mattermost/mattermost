@@ -11,8 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/propagation"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
@@ -45,8 +43,12 @@ type BridgeServerConfig struct {
 	Handler       BridgeHandler
 	Implemented   func() []string
 	HTTPHandler   http.Handler
-	// OnStart is called before each RPC; returning false rejects the call with codes.Unavailable (draining).
-	OnStart func() bool
+	// MetricsHandler answers ServeMetrics.
+	MetricsHandler http.Handler
+	UploadHandler  UploadHandler
+	// OnStart is called before each RPC with the method of a Call, else "". Returning false rejects the
+	// call with codes.Unavailable, and the client tries another replica.
+	OnStart func(methodID string) bool
 	// OnDone is called after an accepted RPC finishes.
 	OnDone func()
 }
@@ -65,9 +67,9 @@ func NewBridgeGRPCService(cfg BridgeServerConfig) pb.BridgeServiceServer {
 	return &bridgeGRPCServer{cfg: cfg}
 }
 
-func (s *bridgeGRPCServer) enter() error {
-	if s.cfg.OnStart != nil && !s.cfg.OnStart() {
-		return status.Error(codes.Unavailable, "runner draining")
+func (s *bridgeGRPCServer) enter(methodID string) error {
+	if s.cfg.OnStart != nil && !s.cfg.OnStart(methodID) {
+		return status.Error(codes.Unavailable, "the plugin is not active")
 	}
 	return nil
 }
@@ -79,7 +81,7 @@ func (s *bridgeGRPCServer) leave() {
 }
 
 func (s *bridgeGRPCServer) Call(ctx context.Context, req *pb.BridgeCallRequest) (*pb.BridgeCallResponse, error) {
-	if err := s.enter(); err != nil {
+	if err := s.enter(req.GetMethodId()); err != nil {
 		return nil, err
 	}
 	defer s.leave()
@@ -92,9 +94,6 @@ func (s *bridgeGRPCServer) Call(ctx context.Context, req *pb.BridgeCallRequest) 
 		}, nil
 	}
 
-	if tc := req.GetTraceCarrier(); len(tc) > 0 {
-		ctx = otel.GetTextMapPropagator().Extract(ctx, propagation.MapCarrier(tc))
-	}
 	if dlMs := req.GetDeadlineMs(); dlMs > 0 {
 		if _, hasDeadline := ctx.Deadline(); !hasDeadline {
 			var cancel context.CancelFunc
@@ -121,7 +120,7 @@ func (s *bridgeGRPCServer) Call(ctx context.Context, req *pb.BridgeCallRequest) 
 }
 
 func (s *bridgeGRPCServer) Implemented(_ context.Context, _ *pb.EmptyRequest) (*pb.ImplementedResponse, error) {
-	if err := s.enter(); err != nil {
+	if err := s.enter(""); err != nil {
 		return nil, err
 	}
 	defer s.leave()
@@ -134,15 +133,21 @@ func (s *bridgeGRPCServer) Implemented(_ context.Context, _ *pb.EmptyRequest) (*
 }
 
 func (s *bridgeGRPCServer) ServeHTTP(stream pb.BridgeService_ServeHTTPServer) error {
-	if err := s.enter(); err != nil {
+	if err := s.enter(""); err != nil {
 		return err
 	}
 	defer s.leave()
 
-	if s.cfg.HTTPHandler == nil {
-		return status.Error(codes.Unimplemented, "bridge ServeHTTP handler not configured")
-	}
 	return sdk.ServeHTTPStream(stream, s.cfg.HTTPHandler)
+}
+
+func (s *bridgeGRPCServer) ServeMetrics(stream pb.BridgeService_ServeMetricsServer) error {
+	if err := s.enter(""); err != nil {
+		return err
+	}
+	defer s.leave()
+
+	return sdk.ServeHTTPStream(stream, s.cfg.MetricsHandler)
 }
 
 // BridgeClient invokes Mode 2 BridgeService RPCs over :8443 mTLS gRPC (HTTP/2) using
@@ -208,6 +213,8 @@ func (c *BridgeClient) getConn(endpoint string) (*grpc.ClientConn, error) {
 	created, err := grpc.NewClient(
 		"passthrough:///"+endpoint,
 		grpc.WithTransportCredentials(creds),
+		// The proxy in the environment is for the plugin's requests to the internet.
+		grpc.WithNoProxy(),
 		grpc.WithDefaultCallOptions(
 			grpc.MaxCallRecvMsgSize(maxBridgeGRPCMsgSize),
 			grpc.MaxCallSendMsgSize(maxBridgeGRPCMsgSize),
@@ -275,13 +282,9 @@ func (c *BridgeClient) failover(ctx context.Context, rounds int, call func(endpo
 	return lastErr
 }
 
-// Call executes a Mode 2 Bridge RPC over protobuf/gRPC with W3C traceparent injection,
-// deadline propagation, and automatic failover across ready replicas if a pod is terminating
-// or unreachable.
+// Call executes a Mode 2 Bridge RPC over protobuf/gRPC with deadline propagation and automatic
+// failover across ready replicas if a pod is terminating or unreachable.
 func (c *BridgeClient) Call(ctx context.Context, methodID string, payload []byte) ([]byte, error) {
-	carrier := propagation.MapCarrier{}
-	otel.GetTextMapPropagator().Inject(ctx, carrier)
-
 	var deadlineMs int64
 	if dl, ok := ctx.Deadline(); ok {
 		rem := time.Until(dl).Milliseconds()
@@ -295,7 +298,6 @@ func (c *BridgeClient) Call(ctx context.Context, methodID string, payload []byte
 		MethodId:      methodID,
 		PluginId:      c.pluginID,
 		SchemaVersion: c.schemaVersion,
-		TraceCarrier:  carrier,
 		DeadlineMs:    deadlineMs,
 		Payload:       payload,
 	}
@@ -308,6 +310,25 @@ func (c *BridgeClient) Call(ctx context.Context, methodID string, payload []byte
 		return retryable, callErr
 	})
 	return respPayload, err
+}
+
+// DeactivateAll calls OnDeactivate of the plugin on every replica and makes the replicas stop. A
+// replica that cannot be reached counts as stopped.
+func (c *BridgeClient) DeactivateAll(ctx context.Context) error {
+	req := &pb.BridgeCallRequest{MethodId: MethodDeactivateCluster, PluginId: c.pluginID, SchemaVersion: c.schemaVersion}
+	endpoints := c.resolver.Endpoints()
+	errs := make([]error, len(endpoints))
+	var wg sync.WaitGroup
+	for i, endpoint := range endpoints {
+		wg.Go(func() {
+			_, unreachable, err := c.callOne(ctx, endpoint, req)
+			if !unreachable {
+				errs[i] = err
+			}
+		})
+	}
+	wg.Wait()
+	return errors.Join(errs...)
 }
 
 func (c *BridgeClient) callOne(ctx context.Context, endpoint string, req *pb.BridgeCallRequest) ([]byte, bool, error) {
@@ -407,6 +428,19 @@ func isRetryableStreamErr(ctx context.Context, err error) bool {
 // ServeHTTP proxies an HTTP request (including streaming SSE responses) to a healthy
 // Mode 2 plugin-runner replica over BridgeService.ServeHTTP bidi gRPC streaming.
 func (c *BridgeClient) ServeHTTP(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
+	return c.serveHTTP(ctx, w, r, func(ctx context.Context, cli pb.BridgeServiceClient) (sdk.HTTPClientStream, error) {
+		return cli.ServeHTTP(ctx)
+	})
+}
+
+// ServeMetrics asks one replica for the plugin's metrics.
+func (c *BridgeClient) ServeMetrics(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
+	return c.serveHTTP(ctx, w, r, func(ctx context.Context, cli pb.BridgeServiceClient) (sdk.HTTPClientStream, error) {
+		return cli.ServeMetrics(ctx)
+	})
+}
+
+func (c *BridgeClient) serveHTTP(ctx context.Context, w http.ResponseWriter, r *http.Request, open func(context.Context, pb.BridgeServiceClient) (sdk.HTTPClientStream, error)) error {
 	return c.failover(ctx, 2, func(endpoint string, prevErr error) (bool, error) {
 		body := r.Body
 		// A retry needs a fresh body; without one the previous error stands.
@@ -425,7 +459,7 @@ func (c *BridgeClient) ServeHTTP(ctx context.Context, w http.ResponseWriter, r *
 			return true, err
 		}
 		streamCtx, cancel := context.WithCancel(ctx)
-		stream, err := pb.NewBridgeServiceClient(conn).ServeHTTP(streamCtx)
+		stream, err := open(streamCtx, pb.NewBridgeServiceClient(conn))
 		if err != nil {
 			cancel()
 			if isRetryableStreamErr(ctx, err) {
