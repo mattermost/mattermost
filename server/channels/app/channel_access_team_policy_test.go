@@ -6,11 +6,13 @@ package app
 import (
 	"net/http"
 	"slices"
+	"sync/atomic"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	eMocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/stretchr/testify/require"
 )
@@ -59,6 +61,49 @@ func channelGateFor(h *channelReadAccessHarness, action, userID string, channel 
 		return h.th.App.EnforceChannelManagementAccess(h.rctx, userID, channel)
 	}
 	panic("not a channel-access action: " + action)
+}
+
+// teamLaneEngine stands in for the enterprise engine's team lane: like the real one, it
+// looks the subject's team role up through App.GetSubjectTeamRole, allows the roles
+// given, and denies on a lookup error and on any other role (governed-deny).
+func teamLaneEngine(h *channelReadAccessHarness, mockACS *eMocks.AccessControlServiceInterface, allowRoles ...string) {
+	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
+		Return(func(rctx request.CTX, req model.AccessRequest) (model.AccessDecision, *model.AppError) {
+			_, _, role, err := h.th.App.GetSubjectTeamRole(rctx, req.Subject.ID, req.Resource.ID)
+			if err != nil {
+				return model.AccessDecision{}, model.NewAppError("AccessEvaluation", "team_role", nil, "", http.StatusInternalServerError).Wrap(err)
+			}
+			return model.AccessDecision{Decision: slices.Contains(allowRoles, role)}, nil
+		})
+}
+
+// countingTeamRolesStore counts GetTeamMemberRoles calls that reach it.
+type countingTeamRolesStore struct {
+	store.Store
+	team *countingTeamStore
+}
+
+func (s *countingTeamRolesStore) Team() store.TeamStore { return s.team }
+
+type countingTeamStore struct {
+	store.TeamStore
+	calls   atomic.Int32
+	teamIDs [][]string
+}
+
+func (s *countingTeamStore) GetTeamMemberRoles(rctx request.CTX, userID string, teamIDs []string, allowFromCache bool) (map[string]store.TeamMemberRoles, error) {
+	s.calls.Add(1)
+	s.teamIDs = append(s.teamIDs, slices.Clone(teamIDs))
+	return s.TeamStore.GetTeamMemberRoles(rctx, userID, teamIDs, allowFromCache)
+}
+
+func countTeamRoleQueries(t *testing.T, th *TestHelper) *countingTeamStore {
+	t.Helper()
+	original := th.App.Srv().Store()
+	counter := &countingTeamStore{TeamStore: original.Team()}
+	th.App.Srv().SetStore(&countingTeamRolesStore{Store: original, team: counter})
+	t.Cleanup(func() { th.App.Srv().SetStore(original) })
+	return counter
 }
 
 var channelAccessActions = []string{
@@ -153,5 +198,107 @@ func TestTeamPolicyGovernance(t *testing.T) {
 		}
 		mockACS.AssertNumberOfCalls(t, "ResourcePolicyGovernsAction", 0)
 		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
+	})
+}
+
+func TestTeamPolicyBatchPrefetch(t *testing.T) {
+	t.Run("a channel page makes one team-role query for every governed team", func(t *testing.T) {
+		h := setupTeamPolicyTest(t, true)
+		otherTeam := h.th.CreateTeam(t)
+		channels := []*model.Channel{
+			h.th.BasicChannel,
+			h.th.CreateChannel(t, h.th.BasicTeam),
+			h.th.CreatePrivateChannel(t, h.th.BasicTeam),
+			h.th.CreateChannel(t, otherTeam),
+			h.th.CreateChannel(t, otherTeam),
+		}
+
+		mockACS := h.mockACS(t)
+		mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(false, nil)
+		teamPolicyDeclares(mockACS, h.th.BasicTeam.Id, model.AccessControlPolicyActionChannelReadAccess)
+		teamPolicyDeclares(mockACS, otherTeam.Id, model.AccessControlPolicyActionChannelReadAccess)
+		teamLaneEngine(h, mockACS, model.TeamUserRoleId, model.TeamAdminRoleId)
+		counter := countTeamRoleQueries(t, h.th)
+
+		allowed := h.th.App.FilterChannelsByReadAccess(h.rctx, h.th.BasicUser.Id, channels)
+
+		require.Len(t, allowed, 3, "BasicUser is a member of BasicTeam only")
+		for _, channel := range allowed {
+			require.Equal(t, h.th.BasicTeam.Id, channel.TeamId)
+		}
+		require.EqualValues(t, 1, counter.calls.Load(), "one query for the page, not one per channel")
+		require.ElementsMatch(t, []string{h.th.BasicTeam.Id, otherTeam.Id}, counter.teamIDs[0])
+
+		memo := getChannelAccessMemo(h.rctx)
+		role, ok := memo.getTeamRole(teamRoleKey{userID: h.th.BasicUser.Id, teamID: h.th.BasicTeam.Id})
+		require.True(t, ok)
+		require.Equal(t, model.TeamUserRoleId, role)
+		role, ok = memo.getTeamRole(teamRoleKey{userID: h.th.BasicUser.Id, teamID: otherTeam.Id})
+		require.True(t, ok, "a team the user is not in is a fetched answer, not a gap")
+		require.Empty(t, role)
+	})
+
+	t.Run("teams that govern nothing are not queried", func(t *testing.T) {
+		h := setupTeamPolicyTest(t, true)
+		mockACS := h.mockACS(t)
+		mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(false, nil)
+		teamPolicyDeclares(mockACS, h.th.BasicTeam.Id, model.AccessControlPolicyActionChannelWriteAccess)
+		counter := countTeamRoleQueries(t, h.th)
+
+		h.th.App.PrepareChannelReadAccess(h.rctx, h.th.BasicUser.Id, []*model.Channel{h.th.BasicChannel, h.th.CreateChannel(t, h.th.BasicTeam)})
+
+		require.Zero(t, counter.calls.Load())
+	})
+
+	t.Run("by IDs prefetches the same way", func(t *testing.T) {
+		h := setupTeamPolicyTest(t, true)
+		mockACS := h.mockACS(t)
+		mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(false, nil)
+		teamPolicyDeclares(mockACS, h.th.BasicTeam.Id, model.AccessControlPolicyActionChannelReadAccess)
+		teamLaneEngine(h, mockACS, model.TeamUserRoleId)
+		counter := countTeamRoleQueries(t, h.th)
+
+		allowed := h.th.App.FilterChannelIDsByReadAccess(h.rctx, h.th.BasicUser.Id, []string{h.th.BasicChannel.Id, h.th.CreateChannel(t, h.th.BasicTeam).Id})
+
+		require.Len(t, allowed, 2)
+		require.EqualValues(t, 1, counter.calls.Load())
+	})
+
+	t.Run("a WebSocket fan-out to recipients with cached team roles reads no team member row", func(t *testing.T) {
+		h := setupTeamPolicyTest(t, true)
+		mockACS := h.mockACS(t)
+		mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(false, nil)
+		teamPolicyDeclares(mockACS, h.th.BasicTeam.Id, model.AccessControlPolicyActionChannelReadAccess)
+		teamLaneEngine(h, mockACS, model.TeamUserRoleId)
+
+		recipients := []string{h.th.BasicUser.Id, h.th.BasicUser2.Id}
+		// Each recipient is evaluated in a context of its own, with no request memo, as
+		// channelReadAccessBroadcastHook does.
+		recipientCtx := func(userID string) request.CTX {
+			return request.EmptyContext(h.th.App.Log()).WithSession(&model.Session{Id: model.NewId(), UserId: userID})
+		}
+		for _, userID := range recipients {
+			require.True(t, h.th.App.HasChannelReadAccessByID(recipientCtx(userID), userID, h.th.BasicChannel.Id))
+		}
+
+		// Promote both recipients behind the cache's back. A fan-out that read the member
+		// row would now see team_admin and be refused by the engine stand-in.
+		res, err := h.th.SQLStore.GetMaster().Exec(
+			"UPDATE TeamMembers SET SchemeAdmin = true WHERE TeamId = $1 AND UserId IN ($2, $3)",
+			h.th.BasicTeam.Id, recipients[0], recipients[1])
+		require.NoError(t, err)
+		promoted, err := res.RowsAffected()
+		require.NoError(t, err)
+		require.EqualValues(t, 2, promoted)
+		t.Cleanup(func() {
+			_, _ = h.th.SQLStore.GetMaster().Exec(
+				"UPDATE TeamMembers SET SchemeAdmin = false WHERE TeamId = $1 AND UserId IN ($2, $3)",
+				h.th.BasicTeam.Id, recipients[0], recipients[1])
+		})
+
+		for _, userID := range recipients {
+			require.True(t, h.th.App.HasChannelReadAccessByID(recipientCtx(userID), userID, h.th.BasicChannel.Id),
+				"the team role must come from the store cache, not the database")
+		}
 	})
 }
