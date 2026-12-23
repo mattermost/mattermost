@@ -25,6 +25,7 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 import {Posts} from 'mattermost-redux/constants';
 
 import {compassIconForName} from 'components/channel_type_icon';
+import PostTime from 'components/post_view/post_time/post_time';
 
 import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
 import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
@@ -79,6 +80,44 @@ describe('PostComponent', () => {
         },
         isChannelAutotranslated: false,
     };
+
+    describe('timestamp', () => {
+        let renderPostTime: jest.SpyInstance;
+
+        beforeEach(() => {
+            renderPostTime = jest.spyOn(PostTime.prototype, 'render');
+        });
+
+        afterEach(() => {
+            renderPostTime.mockRestore();
+        });
+
+        test('should not re-render the timestamp when the post re-renders without changes to it', async () => {
+            const {container} = renderWithContext(<PostComponent {...baseProps}/>);
+            expect(renderPostTime).toHaveBeenCalled();
+            renderPostTime.mockClear();
+
+            await userEvent.hover(container.querySelector(`#post_${baseProps.post.id}`)!);
+
+            expect(container.querySelector('.post--hovered')).toBeInTheDocument();
+            expect(renderPostTime).not.toHaveBeenCalled();
+        });
+
+        test('should re-render the timestamp in the narrow style when the post becomes consecutive', () => {
+            const props = {...baseProps, location: Locations.RHS_COMMENT};
+            const {rerender} = renderWithContext(<PostComponent {...props}/>);
+            expect(renderPostTime.mock.contexts.at(-1).props.timestampProps.style).toBeUndefined();
+
+            rerender(
+                <PostComponent
+                    {...props}
+                    isConsecutivePost={true}
+                />,
+            );
+
+            expect(renderPostTime.mock.contexts.at(-1).props.timestampProps.style).toBe('narrow');
+        });
+    });
 
     describe('reactions', () => {
         const baseState: DeepPartial<GlobalState> = {

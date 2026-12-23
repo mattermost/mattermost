@@ -914,6 +914,7 @@ func getUsers(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	if inactiveBool && activeBool {
 		c.SetInvalidURLParam("inactive")
+		return
 	}
 
 	roleNamesAll := []string{}
@@ -3268,6 +3269,7 @@ func revokeUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 	tokenId := props["token_id"]
 	if tokenId == "" {
 		c.SetInvalidParam("token_id")
+		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventRevokeUserAccessToken, model.AuditStatusFail)
@@ -3318,6 +3320,7 @@ func disableUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) 
 
 	if tokenId == "" {
 		c.SetInvalidParam("token_id")
+		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventDisableUserAccessToken, model.AuditStatusFail)
@@ -3369,6 +3372,7 @@ func enableUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 	tokenId := props["token_id"]
 	if tokenId == "" {
 		c.SetInvalidParam("token_id")
+		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventEnableUserAccessToken, model.AuditStatusFail)
@@ -3804,8 +3808,15 @@ func getChannelMembersForUser(c *Context, w http.ResponseWriter, r *http.Request
 	// the pages stay full. Evaluated for the session, like the filters below.
 	hidden := c.App.DirectAndGroupHidden(c.AppContext, c.AppContext.Session().UserId)
 
+	// page=-1 selects the NDJSON stream below. ParamsFromRequest resets every
+	// negative page to 0, so the raw query value decides the mode.
+	stream := false
+	if page, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && page == -1 {
+		stream = true
+	}
+
 	// For backward compatibility purposes
-	if c.Params.Page != -1 {
+	if !stream {
 		currentUserId := c.AppContext.Session().UserId
 
 		// Filled rather than filtered after a single read: this page is client-visible,

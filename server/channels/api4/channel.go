@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"math"
 	"net/http"
 	"slices"
 	"strconv"
@@ -1592,13 +1591,6 @@ func getPublicChannelsForTeam(c *Context, w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	// A page too large to multiply is past the end of any list.
-	if c.Params.PerPage > 0 && c.Params.Page > math.MaxInt/c.Params.PerPage {
-		if err := json.NewEncoder(w).Encode(model.ChannelList{}); err != nil {
-			c.Logger.Warn("Error while writing response", mlog.Err(err))
-		}
-		return
-	}
 	offset := c.Params.Page * c.Params.PerPage
 
 	var channels model.ChannelList
@@ -3743,6 +3735,7 @@ func convertGroupMessageToChannel(c *Context, w http.ResponseWriter, r *http.Req
 func canEditChannelBanner(c *Context, originalChannel *model.Channel) {
 	if !model.MinimumEnterpriseAdvancedLicense(c.App.License()) {
 		c.Err = model.NewAppError("patchChannel", "license_error.feature_unavailable.specific", map[string]any{"Feature": "Channel Banner"}, "feature is not available for the current license", http.StatusForbidden)
+		return
 	}
 
 	switch originalChannel.Type {

@@ -345,7 +345,8 @@ func (scheme *Scheme) Patch(patch *SchemePatch) {
 	}
 }
 
+var validSchemeNameRegex = regexp.MustCompile(fmt.Sprintf("^[a-z0-9_]{2,%d}$", SchemeNameMaxLength))
+
 func IsValidSchemeName(name string) bool {
-	re := regexp.MustCompile(fmt.Sprintf("^[a-z0-9_]{2,%d}$", SchemeNameMaxLength))
-	return re.MatchString(name)
+	return validSchemeNameRegex.MatchString(name)
 }
