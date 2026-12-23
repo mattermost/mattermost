@@ -17,6 +17,7 @@ func TestOperatorRegistry_PrivilegedCRGateAndGitOpsPrecedence(t *testing.T) {
 	err := reg.Upsert(PluginEntry{
 		PluginID:           "com.mattermost.legal-hold",
 		Placement:          PlacementRemote,
+		Runtime:            RuntimeRunner,
 		Namespace:          "mattermost",
 		Privileged:         true,
 		PrivilegedApproved: false,
@@ -29,6 +30,7 @@ func TestOperatorRegistry_PrivilegedCRGateAndGitOpsPrecedence(t *testing.T) {
 	err = reg.UpsertFromConsoleInstall(PluginEntry{
 		PluginID:   "com.mattermost.legal-hold",
 		Placement:  PlacementRemote,
+		Runtime:    RuntimeRunner,
 		Namespace:  "mattermost",
 		Privileged: true,
 	}, true, false)
@@ -37,6 +39,7 @@ func TestOperatorRegistry_PrivilegedCRGateAndGitOpsPrecedence(t *testing.T) {
 	err = reg.UpsertFromConsoleInstall(PluginEntry{
 		PluginID:   "com.mattermost.legal-hold",
 		Placement:  PlacementRemote,
+		Runtime:    RuntimeRunner,
 		Namespace:  "mattermost",
 		Privileged: true,
 	}, false, true)
@@ -46,6 +49,7 @@ func TestOperatorRegistry_PrivilegedCRGateAndGitOpsPrecedence(t *testing.T) {
 	err = reg.UpsertFromConsoleInstall(PluginEntry{
 		PluginID:   "com.mattermost.legal-hold",
 		Placement:  PlacementRemote,
+		Runtime:    RuntimeRunner,
 		Namespace:  "mattermost",
 		Privileged: true,
 	}, true, true)
@@ -59,6 +63,7 @@ func TestOperatorRegistry_PrivilegedCRGateAndGitOpsPrecedence(t *testing.T) {
 	require.NoError(t, reg.Upsert(PluginEntry{
 		PluginID:           "com.mattermost.legal-hold",
 		Placement:          PlacementRemote,
+		Runtime:            RuntimeRunner,
 		Namespace:          "mattermost",
 		Privileged:         true,
 		PrivilegedApproved: true,
@@ -67,6 +72,7 @@ func TestOperatorRegistry_PrivilegedCRGateAndGitOpsPrecedence(t *testing.T) {
 	err = reg.UpsertFromConsoleInstall(PluginEntry{
 		PluginID:   "com.mattermost.legal-hold",
 		Placement:  PlacementRemote,
+		Runtime:    RuntimeRunner,
 		Namespace:  "mattermost",
 		Privileged: true,
 	}, true, true)
