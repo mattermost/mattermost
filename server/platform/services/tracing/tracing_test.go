@@ -477,6 +477,17 @@ func TestIncomingTraceContext(t *testing.T) {
 	}
 }
 
+func TestIncomingTraceContextWhileOff(t *testing.T) {
+	settings := testSettings("127.0.0.1:1")
+	settings.TrustIncomingTraceContext = new(true)
+	s, _ := newTestService(t, settings)
+
+	header := http.Header{"Traceparent": {"00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"}}
+	ctx, span := s.StartRequestSpan(context.Background(), siteTest, "request", header)
+	assert.False(t, span.Sampled())
+	assert.Nil(t, SpanFromContext(ctx))
+}
+
 func TestStartupSpan(t *testing.T) {
 	reported := func(s *Service) func() bool {
 		probed := s.pipeline.probed

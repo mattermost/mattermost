@@ -153,7 +153,8 @@ func (s *Service) StartSpan(ctx context.Context, site Site, name string, attribu
 // StartRequestSpan is StartSpan for a request from outside the server. It continues the trace in the
 // request's headers only if the settings trust those headers.
 func (s *Service) StartRequestSpan(ctx context.Context, site Site, name string, header http.Header, attributes ...Attribute) (context.Context, *Span) {
-	if s.trustIncoming.Load() {
+	// While tracing is off, the client's trace would look like one that this server records.
+	if s.Enabled() && s.trustIncoming.Load() {
 		// Leaves out tracestate and baggage, which can hold anything.
 		traceparent := propagation.MapCarrier{"traceparent": header.Get("traceparent")}
 		ctx = propagation.TraceContext{}.Extract(ctx, traceparent)

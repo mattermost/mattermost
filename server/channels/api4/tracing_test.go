@@ -200,6 +200,26 @@ func TestRequestTracing(t *testing.T) {
 	})
 }
 
+func TestRequestsWhileTracingIsOff(t *testing.T) {
+	service, _, err := tracing.NewForTest(model.TracingSettings{TrustIncomingTraceContext: new(true)}, mlog.CreateConsoleTestLogger(t))
+	require.NoError(t, err)
+	require.NoError(t, service.Stop()(context.Background()))
+	th := SetupWithServerOptions(t, []app.Option{app.WithTracing(service)})
+	buffer := &mlog.Buffer{}
+	require.NoError(t, mlog.AddWriterTarget(th.TestLogger, buffer, true, mlog.StdAll...))
+
+	header := http.Header{"Traceparent": {"00-" + clientTraceID + "-" + clientSpanID + "-01"}, model.HeaderAuth: {model.HeaderBearer + " invalid-token"}}
+	resp := apiRequest(t, th, http.MethodGet, "/users/me", "", header)
+	assert.Empty(t, resp.Header.Get(tracing.HeaderTraceID))
+	waitForLog(t, th, buffer, "Invalid session", "GetSession")
+
+	conn, resp, err := websocket.DefaultDialer.Dial("ws://"+th.Server.ListenAddr.String()+model.APIURLSuffix+"/websocket", header)
+	require.NoError(t, err)
+	defer conn.Close()
+	assert.Empty(t, resp.Header.Get(tracing.HeaderTraceID))
+	assert.NotContains(t, buffer.String(), clientTraceID)
+}
+
 func TestRateLimitedRequestTracing(t *testing.T) {
 	mainHelper.Parallel(t)
 	service, recorder, err := tracing.NewForTest(model.TracingSettings{SamplingRatio: model.NewPointer(1.0)}, mlog.CreateConsoleTestLogger(t))
