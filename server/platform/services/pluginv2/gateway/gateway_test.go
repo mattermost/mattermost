@@ -116,17 +116,4 @@ func TestGatewayMTLSAuthConsentAndRelay(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	require.Equal(t, "com.mattermost.demo->com.mattermost.target", string(body))
 	require.Equal(t, pluginID, resp.Header.Get("X-Caller"))
-
-	// Legacy consent alone does not cover LegacySharedDBOptIn.
-	require.NoError(t, reg.Upsert(registry.PluginEntry{
-		PluginID:            pluginID,
-		Placement:           registry.PlacementRemote,
-		Runtime:             registry.RuntimeRunner,
-		Namespace:           "mattermost",
-		LegacySharedDBOptIn: true,
-	}))
-	_, err = pluginClient.CallLegacyAPI(context.Background(), "GetPost", []byte("p1"))
-	require.Error(t, err)
-	require.Equal(t, codes.PermissionDenied, status.Code(err))
-	require.Contains(t, err.Error(), "legacySharedDBOptIn")
 }

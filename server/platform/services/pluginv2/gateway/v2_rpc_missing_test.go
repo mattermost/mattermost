@@ -129,11 +129,11 @@ func TestV2Dispatcher_All12ExtendedRPCsAndActorTokenEnforcement(t *testing.T) {
 	regResp, err := cli.RegisterReplica(ctx, &pb.RegisterReplicaRequest{
 		PluginId:       "com.example.ext",
 		Version:        "1.0.0",
-		IsolationLevel: "isolated",
+		IsolationLevel: "shared",
 	})
 	require.NoError(t, err)
 	require.True(t, regResp.GetAccepted())
-	require.Equal(t, "isolated", regResp.GetIsolationLevel())
+	require.Equal(t, "shared", regResp.GetIsolationLevel())
 
 	fResp, err := cli.UpdateHookFilter(ctx, &pb.UpdateHookFilterRequest{
 		HookName:         "MessageWillBePosted",

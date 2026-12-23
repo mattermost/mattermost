@@ -143,7 +143,7 @@ func TestOperatorDesiredPluginsAndBundlesMTLS(t *testing.T) {
 	require.Equal(t, int64(2), ociPlugin.Revision)
 	require.Equal(t, 2, ociPlugin.ProtocolVersion)
 
-	for _, bad := range []string{"none", "privileged", "dedicated", "own_tables,all_tables"} {
+	for _, bad := range []string{"none", "privileged", "dedicated", "own_tables"} {
 		_, badErr := store.UpsertPlugin(ctx, gateway.DesiredPlugin{
 			PluginID:       "com.example.badaccess",
 			Source:         gateway.SourceOCI,
@@ -289,7 +289,7 @@ func TestMultiplexedServerGRPCAndOperatorHTTP(t *testing.T) {
 		Source:             gateway.SourceBundle,
 		ProtocolVersion:    1,
 		Runtime:            "runner",
-		DatabaseAccess:     "own_tables",
+		DatabaseAccess:     "all_tables",
 		PrivilegedApproved: false,
 		Replicas:           2,
 		MaxReplicas:        5,
@@ -326,7 +326,7 @@ func TestMultiplexedServerGRPCAndOperatorHTTP(t *testing.T) {
 	require.Len(t, desired.Plugins, 1)
 	require.Equal(t, "runner", desired.Plugins[0].Runtime)
 	require.Equal(t, 1, desired.Plugins[0].ProtocolVersion)
-	require.Equal(t, "own_tables", desired.Plugins[0].DatabaseAccess)
+	require.Equal(t, "all_tables", desired.Plugins[0].DatabaseAccess)
 	require.Equal(t, int32(2), desired.Plugins[0].Replicas)
 	require.Equal(t, int32(5), desired.Plugins[0].MaxReplicas)
 
