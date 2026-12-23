@@ -21,22 +21,20 @@ type authPolicyAccess struct {
 	writeBuiltInSession, writeSession bool
 	writeSessionPolicies              bool
 	readSignInLog                     bool
-	manageEmergencyAccess             bool
 }
 
 func authPolicyAccessOf(a *App, session model.Session) authPolicyAccess {
 	builtIn := &model.SessionPolicy{Id: model.NewId(), Name: "Default", BuiltIn: model.SessionPolicyBuiltInDefault}
 	custom := &model.SessionPolicy{Id: model.NewId(), Name: "Contractors"}
 	return authPolicyAccess{
-		readPolicies:          a.SessionCanReadAuthenticationPolicies(session),
-		writePolicies:         a.SessionCanWriteAuthenticationPolicies(session),
-		readBuiltInSession:    a.SessionCanReadSessionPolicy(session, builtIn),
-		readSession:           a.SessionCanReadSessionPolicy(session, custom),
-		writeBuiltInSession:   a.SessionCanWriteSessionPolicy(session, builtIn),
-		writeSession:          a.SessionCanWriteSessionPolicy(session, custom),
-		writeSessionPolicies:  a.SessionCanWriteSessionPolicies(session),
-		readSignInLog:         a.SessionCanReadSignInLog(session),
-		manageEmergencyAccess: a.SessionCanManageEmergencyAccess(session),
+		readPolicies:         a.SessionCanReadAuthenticationPolicies(session),
+		writePolicies:        a.SessionCanWriteAuthenticationPolicies(session),
+		readBuiltInSession:   a.SessionCanReadSessionPolicy(session, builtIn),
+		readSession:          a.SessionCanReadSessionPolicy(session, custom),
+		writeBuiltInSession:  a.SessionCanWriteSessionPolicy(session, builtIn),
+		writeSession:         a.SessionCanWriteSessionPolicy(session, custom),
+		writeSessionPolicies: a.SessionCanWriteSessionPolicies(session),
+		readSignInLog:        a.SessionCanReadSignInLog(session),
 	}
 }
 
@@ -44,7 +42,7 @@ func TestAuthenticationPolicyPermissionsHeldAlone(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
 
-	everything := authPolicyAccess{true, true, true, true, true, true, true, true, true}
+	everything := authPolicyAccess{true, true, true, true, true, true, true, true}
 
 	tests := []struct {
 		permission *model.Permission
@@ -59,7 +57,7 @@ func TestAuthenticationPolicyPermissionsHeldAlone(t *testing.T) {
 		{model.PermissionSysconsoleWriteAuthenticationMfa, authPolicyAccess{}},
 		{model.PermissionSysconsoleReadEnvironmentSessionLengths, authPolicyAccess{readBuiltInSession: true}},
 		{model.PermissionSysconsoleWriteEnvironmentSessionLengths, authPolicyAccess{writeBuiltInSession: true}},
-		{model.PermissionManageSystem, authPolicyAccess{manageEmergencyAccess: true}},
+		{model.PermissionManageSystem, authPolicyAccess{}},
 		{model.PermissionSysconsoleWriteUserManagementPermissions, authPolicyAccess{}},
 	}
 

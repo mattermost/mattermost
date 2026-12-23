@@ -39,9 +39,6 @@ const reportOnlyLabels = defineMessages({
 const eventLabels = defineMessages({
     sign_in: {id: 'admin.sign_in_log.event.sign_in', defaultMessage: 'Sign-in'},
     session_evicted: {id: 'admin.sign_in_log.event.session_evicted', defaultMessage: 'Session ended by the session limit'},
-    emergency_setup_issued: {id: 'admin.sign_in_log.event.emergency_setup_issued', defaultMessage: 'Emergency setup link created'},
-    emergency_setup_redeemed: {id: 'admin.sign_in_log.event.emergency_setup_redeemed', defaultMessage: 'Emergency setup link opened'},
-    emergency_setup_completed: {id: 'admin.sign_in_log.event.emergency_setup_completed', defaultMessage: 'Emergency authenticator app set up'},
 });
 
 const resultTagTypes: Record<string, TagType> = {success: 'success', refused: 'danger'};
@@ -201,7 +198,7 @@ export default function SignInLogPage() {
                     subtitle={
                         <FormattedMessage
                             id='admin.sign_in_log.panel.subtitle'
-                            defaultMessage='Every sign-in and refusal, with the provider, the MFA method, the policy that decided and the reason. What a report-only policy would have done is shown beside the real result. Emergency setup links are listed when they are created and when they are used.'
+                            defaultMessage='Every sign-in and refusal, with the provider, the MFA method, the policy that decided and the reason. What a report-only policy would have done is shown beside the real result.'
                         />
                     }
                     headerActions={

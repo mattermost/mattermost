@@ -156,10 +156,9 @@ func (a *App) authenticationPolicySimulationUsers(rctx request.CTX, userIds []st
 			providerMfa[provider] = reports
 		}
 		simUsers = append(simUsers, model.AuthenticationPolicySimulationUser{
-			Subject:     subject,
-			ProviderId:  provider,
-			HasPassword: provider == model.SignInProviderEmail && user.Password != "",
-			MfaSetUp:    model.AuthenticationPolicyMfaMethodSetUp{Totp: user.MfaActive, ProviderMfa: reports},
+			Subject:    subject,
+			ProviderId: provider,
+			MfaSetUp:   model.AuthenticationPolicyMfaMethodSetUp{Totp: user.MfaActive, ProviderMfa: reports},
 		})
 	}
 	return simUsers, truncated, nil

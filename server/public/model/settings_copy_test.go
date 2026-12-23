@@ -79,7 +79,7 @@ func TestRelease1ASettingsOverlay(t *testing.T) {
 	t.Run("seeded policies hold nothing until the copy", func(t *testing.T) {
 		auth := BuiltInAuthenticationPolicies()
 		sessions := BuiltInSessionPolicies()
-		assert.Empty(t, Release1ASettingsOverlay(auth[1], sessions[0], sessions[1]))
+		assert.Empty(t, Release1ASettingsOverlay(auth[0], sessions[0], sessions[1]))
 	})
 
 	t.Run("only the values a policy holds are laid over", func(t *testing.T) {
@@ -98,11 +98,9 @@ func TestRelease1ASettingsOverlay(t *testing.T) {
 
 func TestBuiltInPolicies(t *testing.T) {
 	auth := BuiltInAuthenticationPolicies()
-	require.Len(t, auth, 2)
-	assert.Equal(t, AuthenticationPolicyBuiltInEmergencyAccess, auth[0].BuiltIn)
-	assert.Equal(t, AuthenticationPolicyModeOff, auth[0].Mode)
-	assert.Equal(t, AuthenticationPolicyBuiltInDefault, auth[1].BuiltIn)
-	assert.Equal(t, AuthenticationPolicyModeEnforced, auth[1].Mode)
+	require.Len(t, auth, 1)
+	assert.Equal(t, AuthenticationPolicyBuiltInDefault, auth[0].BuiltIn)
+	assert.Equal(t, AuthenticationPolicyModeEnforced, auth[0].Mode)
 
 	sessions := BuiltInSessionPolicies()
 	require.Len(t, sessions, 2)

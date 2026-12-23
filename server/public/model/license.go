@@ -598,8 +598,7 @@ func IsEnterpriseAdvancedExcludingEntry(license *License) bool {
 }
 
 // AuthenticationPoliciesLicensed returns true when the license provides
-// authentication policies and the Emergency access policy: Enterprise, Entry
-// and Enterprise Advanced.
+// authentication policies: Enterprise, Entry and Enterprise Advanced.
 func AuthenticationPoliciesLicensed(license *License) bool {
 	return MinimumEnterpriseLicense(license)
 }

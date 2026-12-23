@@ -19,11 +19,10 @@ const (
 
 // Warnings of a simulation.
 const (
-	AuthenticationPolicyWarningNeverApplies     = "never_applies"
-	AuthenticationPolicyWarningHidden           = "hidden"
-	AuthenticationPolicyWarningHidesStricter    = "hides_stricter"
-	AuthenticationPolicyWarningAdminsLockedOut  = "admins_locked_out"
-	AuthenticationPolicyWarningNoEmergencyReady = "no_emergency_account_ready"
+	AuthenticationPolicyWarningNeverApplies    = "never_applies"
+	AuthenticationPolicyWarningHidden          = "hidden"
+	AuthenticationPolicyWarningHidesStricter   = "hides_stricter"
+	AuthenticationPolicyWarningAdminsLockedOut = "admins_locked_out"
 )
 
 const (
@@ -92,10 +91,9 @@ func (s AuthenticationPolicyMfaMethodSetUp) HasMethod(methods []string) bool {
 // AuthenticationPolicySimulationUser is one person to simulate. In Release 1A
 // an account has one sign-in method, ProviderId.
 type AuthenticationPolicySimulationUser struct {
-	Subject     Subject                            `json:"subject"`
-	ProviderId  string                             `json:"provider_id"`
-	HasPassword bool                               `json:"has_password"`
-	MfaSetUp    AuthenticationPolicyMfaMethodSetUp `json:"mfa_set_up"`
+	Subject    Subject                            `json:"subject"`
+	ProviderId string                             `json:"provider_id"`
+	MfaSetUp   AuthenticationPolicyMfaMethodSetUp `json:"mfa_set_up"`
 }
 
 // AuthenticationPolicySimulationResult is the verdict for one person. Refusal
@@ -137,14 +135,13 @@ type AuthenticationPolicySimulationWarning struct {
 // AuthenticationPolicySimulation is the result of "Test with users". Without
 // a sign-in to test, extra conditions are not checked.
 type AuthenticationPolicySimulation struct {
-	Users                  []AuthenticationPolicySimulationResult  `json:"users"`
-	Policies               []AuthenticationPolicySimulationCounts  `json:"policies"`
-	Warnings               []AuthenticationPolicySimulationWarning `json:"warnings"`
-	ConditionsChecked      bool                                    `json:"conditions_checked"`
-	SystemAdmins           int                                     `json:"system_admins"`
-	SystemAdminsRefused    int                                     `json:"system_admins_refused"`
-	EmergencyAccountsReady int                                     `json:"emergency_accounts_ready"`
-	Truncated              bool                                    `json:"truncated"`
+	Users               []AuthenticationPolicySimulationResult  `json:"users"`
+	Policies            []AuthenticationPolicySimulationCounts  `json:"policies"`
+	Warnings            []AuthenticationPolicySimulationWarning `json:"warnings"`
+	ConditionsChecked   bool                                    `json:"conditions_checked"`
+	SystemAdmins        int                                     `json:"system_admins"`
+	SystemAdminsRefused int                                     `json:"system_admins_refused"`
+	Truncated           bool                                    `json:"truncated"`
 }
 
 // AuthenticationPolicySimulationRequest asks for a simulation. Policy, when

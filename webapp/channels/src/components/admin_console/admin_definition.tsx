@@ -53,7 +53,7 @@ import {getRestrictedIndicator, it, usesLegacyOauth, validators} from './admin_d
 import AuditLoggingCertificateUploadSetting from './audit_logging';
 import Audits from './audits';
 import {searchableStrings as auditSearchableStrings} from './audits/audits';
-import AuthenticationPoliciesPage, {EmergencyAccessPage} from './authentication_policies';
+import AuthenticationPoliciesPage from './authentication_policies';
 import BillingSubscriptions, {searchableStrings as billingSubscriptionSearchableStrings} from './billing/billing_subscriptions';
 import CompanyInfo, {searchableStrings as billingCompanyInfoSearchableStrings} from './billing/company_info';
 import BrandImageSetting from './brand_image_setting/brand_image_setting';
@@ -4643,17 +4643,6 @@ const AdminDefinition: AdminDefinitionType = {
         sectionTitle: defineMessage({id: 'admin.sidebar.authentication', defaultMessage: 'Authentication'}),
         isHidden: it.not(it.userHasReadPermissionOnSomeResources(RESOURCE_KEYS.AUTHENTICATION)),
         subsections: {
-            authentication_policies_emergency: {
-                url: 'authentication/policies/emergency',
-                isHidden: it.any(
-                    it.configIsFalse('FeatureFlags', 'MultiAuthPolicy'),
-                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.POLICIES)),
-                ),
-                schema: {
-                    id: 'EmergencyAccessPolicy',
-                    component: EmergencyAccessPage,
-                },
-            },
             authentication_policies: {
                 url: 'authentication/policies',
                 title: defineMessage({id: 'admin.sidebar.authenticationPolicies', defaultMessage: 'Authentication Policies'}),

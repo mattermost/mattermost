@@ -69,12 +69,6 @@ func (z *LoginOptions) DecodeMsg(dc *msgp.Reader) (err error) {
 				err = msgp.WrapError(err, "PasskeyId")
 				return
 			}
-		case "EmergencyAccess":
-			z.EmergencyAccess, err = dc.ReadBool()
-			if err != nil {
-				err = msgp.WrapError(err, "EmergencyAccess")
-				return
-			}
 		default:
 			err = dc.Skip()
 			if err != nil {
@@ -88,9 +82,9 @@ func (z *LoginOptions) DecodeMsg(dc *msgp.Reader) (err error) {
 
 // EncodeMsg implements msgp.Encodable
 func (z *LoginOptions) EncodeMsg(en *msgp.Writer) (err error) {
-	// map header, size 8
+	// map header, size 7
 	// write "DeviceId"
-	err = en.Append(0x88, 0xa8, 0x44, 0x65, 0x76, 0x69, 0x63, 0x65, 0x49, 0x64)
+	err = en.Append(0x87, 0xa8, 0x44, 0x65, 0x76, 0x69, 0x63, 0x65, 0x49, 0x64)
 	if err != nil {
 		return
 	}
@@ -159,25 +153,15 @@ func (z *LoginOptions) EncodeMsg(en *msgp.Writer) (err error) {
 		err = msgp.WrapError(err, "PasskeyId")
 		return
 	}
-	// write "EmergencyAccess"
-	err = en.Append(0xaf, 0x45, 0x6d, 0x65, 0x72, 0x67, 0x65, 0x6e, 0x63, 0x79, 0x41, 0x63, 0x63, 0x65, 0x73, 0x73)
-	if err != nil {
-		return
-	}
-	err = en.WriteBool(z.EmergencyAccess)
-	if err != nil {
-		err = msgp.WrapError(err, "EmergencyAccess")
-		return
-	}
 	return
 }
 
 // MarshalMsg implements msgp.Marshaler
 func (z *LoginOptions) MarshalMsg(b []byte) (o []byte, err error) {
 	o = msgp.Require(b, z.Msgsize())
-	// map header, size 8
+	// map header, size 7
 	// string "DeviceId"
-	o = append(o, 0x88, 0xa8, 0x44, 0x65, 0x76, 0x69, 0x63, 0x65, 0x49, 0x64)
+	o = append(o, 0x87, 0xa8, 0x44, 0x65, 0x76, 0x69, 0x63, 0x65, 0x49, 0x64)
 	o = msgp.AppendString(o, z.DeviceId)
 	// string "VoIPDeviceId"
 	o = append(o, 0xac, 0x56, 0x6f, 0x49, 0x50, 0x44, 0x65, 0x76, 0x69, 0x63, 0x65, 0x49, 0x64)
@@ -197,9 +181,6 @@ func (z *LoginOptions) MarshalMsg(b []byte) (o []byte, err error) {
 	// string "PasskeyId"
 	o = append(o, 0xa9, 0x50, 0x61, 0x73, 0x73, 0x6b, 0x65, 0x79, 0x49, 0x64)
 	o = msgp.AppendString(o, z.PasskeyId)
-	// string "EmergencyAccess"
-	o = append(o, 0xaf, 0x45, 0x6d, 0x65, 0x72, 0x67, 0x65, 0x6e, 0x63, 0x79, 0x41, 0x63, 0x63, 0x65, 0x73, 0x73)
-	o = msgp.AppendBool(o, z.EmergencyAccess)
 	return
 }
 
@@ -263,12 +244,6 @@ func (z *LoginOptions) UnmarshalMsg(bts []byte) (o []byte, err error) {
 				err = msgp.WrapError(err, "PasskeyId")
 				return
 			}
-		case "EmergencyAccess":
-			z.EmergencyAccess, bts, err = msgp.ReadBoolBytes(bts)
-			if err != nil {
-				err = msgp.WrapError(err, "EmergencyAccess")
-				return
-			}
 		default:
 			bts, err = msgp.Skip(bts)
 			if err != nil {
@@ -283,7 +258,7 @@ func (z *LoginOptions) UnmarshalMsg(bts []byte) (o []byte, err error) {
 
 // Msgsize returns an upper bound estimate of the number of bytes occupied by the serialized message
 func (z *LoginOptions) Msgsize() (s int) {
-	s = 1 + 9 + msgp.StringPrefixSize + len(z.DeviceId) + 13 + msgp.StringPrefixSize + len(z.VoIPDeviceId) + 9 + msgp.BoolSize + 12 + msgp.BoolSize + 7 + msgp.BoolSize + 10 + msgp.BoolSize + 10 + msgp.StringPrefixSize + len(z.PasskeyId) + 16 + msgp.BoolSize
+	s = 1 + 9 + msgp.StringPrefixSize + len(z.DeviceId) + 13 + msgp.StringPrefixSize + len(z.VoIPDeviceId) + 9 + msgp.BoolSize + 12 + msgp.BoolSize + 7 + msgp.BoolSize + 10 + msgp.BoolSize + 10 + msgp.StringPrefixSize + len(z.PasskeyId)
 	return
 }
 

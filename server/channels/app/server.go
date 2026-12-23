@@ -172,7 +172,6 @@ type Server struct {
 	AuthenticationPolicy    einterfaces.AuthenticationPolicyInterface
 
 	authPolicies         authPolicyCache
-	emergencyAttempts    emergencyAttempts
 	pendingCodeAttempts  pendingCodeAttempts
 	sessionReevaluations reevaluationQueue
 
@@ -1801,7 +1800,6 @@ func doSessionCleanup(s *Server) {
 		mlog.Warn("Error while cleaning up sessions", mlog.Err(err))
 	}
 	doPendingSignInCleanup(s)
-	doEmergencySetupLinkCleanup(s)
 }
 
 func doJobsCleanup(s *Server) {

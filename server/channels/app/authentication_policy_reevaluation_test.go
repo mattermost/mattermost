@@ -162,7 +162,6 @@ func TestReevaluateAuthenticationSessions(t *testing.T) {
 
 	t.Run("sessions re-evaluation cannot change are left alone", func(t *testing.T) {
 		user := th.CreateUser(t)
-		emergency := policySession(t, th, user.Id, admins.Id, model.SignInMfaNone, model.StringMap{model.SessionPropEmergencyAccess: "true"})
 		token := policySession(t, th, user.Id, admins.Id, model.SignInMfaNone, model.StringMap{model.SessionPropType: model.SessionTypeUserAccessToken})
 		oauth := &model.Session{UserId: user.Id, IsOAuth: true, AuthPolicyId: admins.Id, Props: model.StringMap{}}
 		oauth.SetSignInRecord(model.SignInRecord{ProviderId: model.SignInProviderEmail})
@@ -181,26 +180,10 @@ func TestReevaluateAuthenticationSessions(t *testing.T) {
 			reevaluationUserIDs:       user.Id,
 			reevaluationExemptSession: exempt.Id,
 		}))
-		for name, s := range map[string]*model.Session{"emergency access": emergency, "token": token, "OAuth": oauth, "no sign-in record": legacy, "exempt": exempt} {
+		for name, s := range map[string]*model.Session{"token": token, "OAuth": oauth, "no sign-in record": legacy, "exempt": exempt} {
 			assert.NotNil(t, liveSession(t, th, s.Id), name)
 		}
 		assert.Len(t, checker.evaluations(), before, "none of them was evaluated")
-	})
-
-	t.Run("a session of a named emergency account is kept", func(t *testing.T) {
-		user := th.CreateUser(t)
-		emergencyPolicy := enableEmergencyAccess(t, th, user.Id)
-		t.Cleanup(func() {
-			_, err := th.App.UpdateEmergencyAccessPolicy(th.Context, &model.EmergencyAccessPolicyPatch{Mode: model.AuthenticationPolicyModeOff})
-			require.NoError(t, err)
-		})
-		session := policySession(t, th, user.Id, admins.Id, model.SignInMfaNone, nil)
-		checker.decide(decidedBy(emergencyPolicy.Id, totp), nil)
-
-		require.NoError(t, reevaluate(th, user.Id))
-		kept := liveSession(t, th, session.Id)
-		require.NotNil(t, kept)
-		assert.Equal(t, admins.Id, kept.AuthPolicyId)
 	})
 
 	t.Run("a session that cannot be evaluated is left as it is and the job fails", func(t *testing.T) {

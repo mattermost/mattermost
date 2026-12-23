@@ -958,7 +958,6 @@ func testSessionSaveWithinLimitCountsActiveSignInSessions(t *testing.T, rctx req
 	save(&model.Session{ExpiresAt: past}, now-500)
 	save(&model.Session{ExpiresAt: future, IsOAuth: true}, now-500)
 	save(&model.Session{ExpiresAt: future, Props: model.StringMap{model.SessionPropType: model.SessionTypeUserAccessToken}}, now-500)
-	save(&model.Session{ExpiresAt: future, Props: model.StringMap{model.SessionPropEmergencyAccess: "true"}}, now-500)
 
 	// Another user's session.
 	_, err := ss.Session().Save(rctx, &model.Session{UserId: model.NewId(), ExpiresAt: future})
@@ -991,12 +990,6 @@ func testSessionSaveWithinLimit(t *testing.T, rctx request.CTX, ss store.Store) 
 			Props:     model.StringMap{model.SessionPropType: model.SessionTypeUserAccessToken},
 		})
 		require.NoError(t, err)
-		emergSess, err := ss.Session().Save(rctx, &model.Session{
-			UserId:    userID,
-			ExpiresAt: future,
-			Props:     model.StringMap{model.SessionPropEmergencyAccess: "true"},
-		})
-		require.NoError(t, err)
 
 		created, ended, err := ss.Session().SaveWithinLimit(rctx, &model.Session{UserId: userID, ExpiresAt: future}, 2, false)
 		require.NoError(t, err)
@@ -1009,8 +1002,6 @@ func testSessionSaveWithinLimit(t *testing.T, rctx request.CTX, ss store.Store) 
 		_, err = ss.Session().Get(rctx, s2.Id)
 		require.NoError(t, err)
 		_, err = ss.Session().Get(rctx, tokenSess.Id)
-		require.NoError(t, err)
-		_, err = ss.Session().Get(rctx, emergSess.Id)
 		require.NoError(t, err)
 	})
 

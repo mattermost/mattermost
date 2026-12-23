@@ -11,14 +11,13 @@ import "github.com/mattermost/mattermost/server/public/model"
 // the Default authentication policy's MFA section.
 
 // SessionCanReadAuthenticationPolicies reports whether session may read the
-// ordered authentication policies, the Emergency access policy included.
+// ordered authentication policies.
 func (a *App) SessionCanReadAuthenticationPolicies(session model.Session) bool {
 	return a.SessionHasPermissionTo(session, model.PermissionSysconsoleReadAuthenticationPolicies)
 }
 
-// SessionCanWriteAuthenticationPolicies never covers the Emergency access
-// policy (SessionCanManageEmergencyAccess) or the Default policy's MFA section,
-// which the MFA page's permission covers.
+// SessionCanWriteAuthenticationPolicies never covers the Default policy's MFA
+// section, which the MFA page's permission covers.
 func (a *App) SessionCanWriteAuthenticationPolicies(session model.Session) bool {
 	return a.SessionHasPermissionTo(session, model.PermissionSysconsoleWriteAuthenticationPolicies)
 }
@@ -55,12 +54,4 @@ func (a *App) SessionCanWriteSessionPolicies(session model.Session) bool {
 // any user's sign-in history and its export.
 func (a *App) SessionCanReadSignInLog(session model.Session) bool {
 	return a.SessionHasPermissionTo(session, model.PermissionSysconsoleReadAuthenticationSignInLog)
-}
-
-// SessionCanManageEmergencyAccess reports whether session may change the
-// Emergency access policy, its accounts and their readiness, and issue setup
-// links. It needs the system admin role (manage_system), whatever page
-// permissions the session holds (AUTH-003); local mode has it.
-func (a *App) SessionCanManageEmergencyAccess(session model.Session) bool {
-	return a.SessionHasPermissionTo(session, model.PermissionManageSystem)
 }

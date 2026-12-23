@@ -14,9 +14,8 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
-// The ordered authentication policies. The built-in ones are listed but not
-// changed here: Default's MFA section is the MFA page, and Emergency access
-// has its own routes, which only a system admin may use.
+// The ordered authentication policies. The built-in Default policy is listed
+// but not changed here: its MFA section is the MFA page.
 
 func (api *API) InitAuthenticationPolicies() {
 	initAuthenticationPolicyRoutes(api.BaseRoutes.APIRoot, api.APISessionRequired)
@@ -31,9 +30,6 @@ func initAuthenticationPolicyRoutes(root *mux.Router, handler func(handlerFunc, 
 	root.Handle("/authentication_policies", handler(createAuthenticationPolicy)).Methods(http.MethodPost)
 	root.Handle("/authentication_policies/order", handler(reorderAuthenticationPolicies)).Methods(http.MethodPut)
 	root.Handle("/authentication_policies/simulate", handler(simulateAuthenticationPolicies)).Methods(http.MethodPost)
-	root.Handle("/authentication_policies/emergency_access", handler(updateEmergencyAccessPolicy)).Methods(http.MethodPut)
-	root.Handle("/authentication_policies/emergency_access/accounts", handler(getEmergencyAccessAccounts)).Methods(http.MethodGet)
-	root.Handle("/authentication_policies/emergency_access/accounts/{user_id:[A-Za-z0-9]+}/setup_link", handler(issueEmergencySetupLink)).Methods(http.MethodPost)
 	root.Handle("/authentication_policies/{policy_id:[A-Za-z0-9]+}", handler(getAuthenticationPolicy)).Methods(http.MethodGet)
 	root.Handle("/authentication_policies/{policy_id:[A-Za-z0-9]+}", handler(updateAuthenticationPolicy)).Methods(http.MethodPut)
 	root.Handle("/authentication_policies/{policy_id:[A-Za-z0-9]+}", handler(deleteAuthenticationPolicy)).Methods(http.MethodDelete)

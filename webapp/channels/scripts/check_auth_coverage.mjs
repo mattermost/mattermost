@@ -18,7 +18,6 @@ const AUTH_DIRS = [
     'src/components/admin_console/authentication_policies',
     'src/components/admin_console/session_policies',
     'src/components/admin_console/sign_in_log',
-    'src/components/admin_console/emergency_access',
     'src/components/login/second_step',
 ];
 

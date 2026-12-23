@@ -159,10 +159,10 @@ func TestAuthenticationPolicyCRUD(t *testing.T) {
 	admins, err := th.App.CreateAuthenticationPolicy(th.Context, newAppTestPolicy("Admins"))
 	require.NoError(t, err)
 	assert.True(t, model.IsValidId(admins.Id))
-	assert.Equal(t, 1, admins.Position)
+	assert.Equal(t, 0, admins.Position)
 	assert.NotZero(t, admins.CreateAt)
 	assert.Equal(t, 1, checker.calls())
-	assert.Equal(t, []string{"Emergency access", "Admins", "Default"}, cachedPolicyNames(t, th), "this node reads the change at once")
+	assert.Equal(t, []string{"Admins", "Default"}, cachedPolicyNames(t, th), "this node reads the change at once")
 	assert.Equal(t, 1, authSettingsMessages(cluster), "the other nodes are told")
 
 	guests := newAppTestPolicy("Guests")
@@ -176,9 +176,8 @@ func TestAuthenticationPolicyCRUD(t *testing.T) {
 
 	all, err := th.App.GetAuthenticationPolicies()
 	require.NoError(t, err)
-	require.Len(t, all, 4)
-	assert.Equal(t, model.AuthenticationPolicyBuiltInEmergencyAccess, all[0].BuiltIn)
-	assert.Equal(t, model.AuthenticationPolicyBuiltInDefault, all[3].BuiltIn)
+	require.Len(t, all, 3)
+	assert.Equal(t, model.AuthenticationPolicyBuiltInDefault, all[2].BuiltIn)
 
 	got, err := th.App.GetAuthenticationPolicy(guests.Id)
 	require.NoError(t, err)
@@ -195,7 +194,7 @@ func TestAuthenticationPolicyCRUD(t *testing.T) {
 		updated, err := th.App.UpdateAuthenticationPolicy(th.Context, changed)
 		require.NoError(t, err)
 		assert.Equal(t, "System admins", updated.Name)
-		assert.Equal(t, 1, updated.Position, "position changes only by reordering")
+		assert.Equal(t, 0, updated.Position, "position changes only by reordering")
 		assert.Equal(t, admins.CreateAt, updated.CreateAt)
 		assert.Contains(t, cachedPolicyNames(t, th), "System admins")
 		assert.Equal(t, 1, authSettingsMessages(cluster))
@@ -212,24 +211,22 @@ func TestAuthenticationPolicyCRUD(t *testing.T) {
 	})
 
 	t.Run("built-in policies are not changed here", func(t *testing.T) {
-		for _, builtIn := range []string{model.AuthenticationPolicyBuiltInDefault, model.AuthenticationPolicyBuiltInEmergencyAccess} {
-			p, err := th.App.Srv().Store().AuthenticationPolicy().GetBuiltIn(builtIn)
-			require.NoError(t, err)
-			changed := newAppTestPolicy("Renamed")
-			changed.Id = p.Id
-			_, err = th.App.UpdateAuthenticationPolicy(th.Context, changed)
-			assert.Equal(t, "app.authentication_policy.built_in.app_error", appErrorId(t, err), builtIn)
-			assert.Equal(t, "app.authentication_policy.built_in.app_error", appErrorId(t, th.App.DeleteAuthenticationPolicy(th.Context, p.Id)), builtIn)
-		}
+		p, err := th.App.Srv().Store().AuthenticationPolicy().GetBuiltIn(model.AuthenticationPolicyBuiltInDefault)
+		require.NoError(t, err)
+		changed := newAppTestPolicy("Renamed")
+		changed.Id = p.Id
+		_, err = th.App.UpdateAuthenticationPolicy(th.Context, changed)
+		assert.Equal(t, "app.authentication_policy.built_in.app_error", appErrorId(t, err))
+		assert.Equal(t, "app.authentication_policy.built_in.app_error", appErrorId(t, th.App.DeleteAuthenticationPolicy(th.Context, p.Id)))
 	})
 
 	t.Run("reorder", func(t *testing.T) {
 		cluster.reset()
 		ordered, err := th.App.ReorderAuthenticationPolicies(th.Context, []string{guests.Id, admins.Id})
 		require.NoError(t, err)
-		require.Len(t, ordered, 4)
-		assert.Equal(t, guests.Id, ordered[1].Id)
-		assert.Equal(t, []string{"Emergency access", "Guests", "System admins", "Default"}, cachedPolicyNames(t, th))
+		require.Len(t, ordered, 3)
+		assert.Equal(t, guests.Id, ordered[0].Id)
+		assert.Equal(t, []string{"Guests", "System admins", "Default"}, cachedPolicyNames(t, th))
 		assert.Equal(t, 1, authSettingsMessages(cluster))
 
 		_, err = th.App.ReorderAuthenticationPolicies(th.Context, []string{guests.Id})
@@ -239,7 +236,7 @@ func TestAuthenticationPolicyCRUD(t *testing.T) {
 	t.Run("delete", func(t *testing.T) {
 		cluster.reset()
 		require.NoError(t, th.App.DeleteAuthenticationPolicy(th.Context, guests.Id))
-		assert.Equal(t, []string{"Emergency access", "System admins", "Default"}, cachedPolicyNames(t, th))
+		assert.Equal(t, []string{"System admins", "Default"}, cachedPolicyNames(t, th))
 		assert.Equal(t, 1, authSettingsMessages(cluster))
 		assert.Equal(t, "app.authentication_policy.not_found.app_error", appErrorId(t, th.App.DeleteAuthenticationPolicy(th.Context, guests.Id)))
 	})
@@ -404,7 +401,7 @@ func TestAuthenticationPolicyCache(t *testing.T) {
 	t.Run("start reads the policies", func(t *testing.T) {
 		th := Setup(t)
 		setupAuthenticationPolicies(t, th)
-		assert.Equal(t, []string{"Emergency access", "Default"}, cachedPolicyNames(t, th))
+		assert.Equal(t, []string{"Default"}, cachedPolicyNames(t, th))
 	})
 
 	t.Run("a change on another node is read", func(t *testing.T) {
@@ -428,7 +425,7 @@ func TestAuthenticationPolicyCache(t *testing.T) {
 		breakPolicies(t, th)
 
 		th.App.Srv().refreshAuthenticationPolicies()
-		assert.Equal(t, []string{"Emergency access", "Kept", "Default"}, cachedPolicyNames(t, th))
+		assert.Equal(t, []string{"Kept", "Default"}, cachedPolicyNames(t, th))
 		require.NoError(t, th.TestLogger.Flush())
 		testlib.AssertLog(t, th.LogBuffer, mlog.LvlError.Name, "Failed to refresh the authentication policies; keeping the last ones read")
 	})
@@ -448,7 +445,7 @@ func TestAuthenticationPolicyCache(t *testing.T) {
 		th := Setup(t)
 		setupAuthenticationPolicies(t, th)
 		th.App.Srv().authPolicies.set(nil)
-		assert.Equal(t, []string{"Emergency access", "Default"}, cachedPolicyNames(t, th))
+		assert.Equal(t, []string{"Default"}, cachedPolicyNames(t, th))
 	})
 
 	t.Run("saving a copied setting updates the Default policy read", func(t *testing.T) {

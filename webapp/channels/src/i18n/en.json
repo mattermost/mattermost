@@ -2235,10 +2235,6 @@
     "defaultMessage": "Everyone else",
     "description": "Summary in the Applies to column for the built-in Default policy, which applies to everyone not matched earlier."
   },
-  "admin.auth_policies.applies_to.named": {
-    "defaultMessage": "{count, plural, one {# named account} other {# named accounts}}",
-    "description": "Summary in the Applies to column for a policy applying to individually named accounts; {count} is how many accounts are named."
-  },
   "admin.auth_policies.applies_to.role_is": {
     "defaultMessage": "Role is {role}",
     "description": "Summary in the Applies to column for a policy applying to people with a role; {role} is the role name, such as system_admin."
@@ -2253,7 +2249,7 @@
   },
   "admin.auth_policies.built_in": {
     "defaultMessage": "Built in",
-    "description": "Badge shown next to the names of the built-in Emergency access and Default policies."
+    "description": "Badge shown next to the name of the built-in Default policy."
   },
   "admin.auth_policies.client.desktop": {
     "defaultMessage": "Desktop app",
@@ -2645,7 +2641,7 @@
   },
   "admin.auth_policies.mfa_method.totp": {
     "defaultMessage": "Authenticator app",
-    "description": "MFA method name: a code from an authenticator app. Used as a policy editor checkbox, in the MFA column of the policy list and Sign-in Log, and in the Emergency access editor."
+    "description": "MFA method name: a code from an authenticator app. Used as a policy editor checkbox and in the MFA column of the policy list and Sign-in Log."
   },
   "admin.auth_policies.mfa.mfa_page": {
     "defaultMessage": "Set on the MFA page",
@@ -2676,8 +2672,8 @@
     "description": "Accessible label of the button that moves the policy one position earlier in sign-in order; {name} is that policy name."
   },
   "admin.auth_policies.panel.subtitle": {
-    "defaultMessage": "Checked from the top. The first policy that applies to a person decides how they sign in and which session policy applies. Emergency access is always first and applies only to the accounts named in it. Default is always last and allows every enabled provider.",
-    "description": "Explanatory text under the panel title describing that policies are checked top-down, Emergency access is always first and Default always last. The built-in policy names it mentions are shown in English elsewhere, because the server stores them in English."
+    "defaultMessage": "Checked from the top. The first policy that applies to a person decides how they sign in and which session policy applies. Default is always last and allows every enabled provider.",
+    "description": "Explanatory text under the panel title describing that policies are checked top-down and Default is always last. The built-in policy name it mentions is shown in English elsewhere, because the server stores it in English."
   },
   "admin.auth_policies.panel.title": {
     "defaultMessage": "Policies",
@@ -2807,10 +2803,6 @@
     "defaultMessage": "Built in",
     "description": "Shown in the Session policy column of the Authentication Policies list for a policy with no session policy attached, so a built-in one applies."
   },
-  "admin.auth_policies.session.emergency": {
-    "defaultMessage": "Fixed, 1 hour",
-    "description": "Summary in the Session policy column for the built-in Emergency access policy, whose sessions last one fixed hour."
-  },
   "admin.auth_policies.simulation.allowed": {
     "defaultMessage": "Signs in",
     "description": "Outcome in the simulation results meaning the person would sign in without MFA."
@@ -2898,10 +2890,6 @@
   "admin.auth_policies.simulation.warning.never_applies": {
     "defaultMessage": "{policy} applies to none of the people tested.",
     "description": "Warning in the simulation results when the tested policy applies to none of the people; {policy} is that policy name."
-  },
-  "admin.auth_policies.simulation.warning.no_emergency_account_ready": {
-    "defaultMessage": "No emergency access account is ready to use.",
-    "description": "Warning in the simulation results when no emergency access account is ready to use as a fallback."
   },
   "admin.auth_policies.title": {
     "defaultMessage": "Authentication Policies",
@@ -5726,266 +5714,6 @@
   "admin.email.selfPush": {
     "defaultMessage": "Manually enter Push Notification Service location",
     "description": "Radio option on the Push Notification Server admin page for entering a custom push service URL manually."
-  },
-  "admin.emergency_access.accounts": {
-    "defaultMessage": "Who this policy applies to",
-    "description": "Heading of the section listing the accounts named for emergency access."
-  },
-  "admin.emergency_access.accounts_load_failed": {
-    "defaultMessage": "The accounts could not be loaded.",
-    "description": "Error message shown when the emergency account list cannot be loaded."
-  },
-  "admin.emergency_access.accounts_region": {
-    "defaultMessage": "Named emergency accounts",
-    "description": "Accessible name of the section listing the named emergency accounts."
-  },
-  "admin.emergency_access.accounts_subtitle": {
-    "defaultMessage": "Accounts named one by one. No role, group or attribute grants emergency access, not even System Admin. Use accounts kept only for this, each with a password of its own.",
-    "description": "Explanation under the accounts heading that accounts are named individually, never by role, group or attribute, and should be dedicated accounts with their own passwords."
-  },
-  "admin.emergency_access.add_account": {
-    "defaultMessage": "Add account",
-    "description": "Button above the accounts table in the Emergency access editor; moves the cursor to the username field below the table."
-  },
-  "admin.emergency_access.add_username": {
-    "defaultMessage": "Username of the account to add",
-    "description": "Accessible label of the field where the username of an account to add is typed."
-  },
-  "admin.emergency_access.add_username_placeholder": {
-    "defaultMessage": "Username",
-    "description": "Placeholder of the username field for adding an emergency account."
-  },
-  "admin.emergency_access.back_to_policies": {
-    "defaultMessage": "Back to Authentication Policies",
-    "description": "Accessible label of the back button returning from the Emergency access editor to the Authentication Policies list."
-  },
-  "admin.emergency_access.built_in_banner": {
-    "defaultMessage": "Built in. This policy is always first in the list and cannot be moved or deleted. Only system admins can change it.",
-    "description": "Subtitle of the Policy details panel in the Emergency access editor. \"The list\" is the Authentication Policies list."
-  },
-  "admin.emergency_access.cancel": {
-    "defaultMessage": "Cancel",
-    "description": "Label of the button that discards Emergency access editor changes."
-  },
-  "admin.emergency_access.col.account": {
-    "defaultMessage": "Account",
-    "description": "Column heading for the account names in the emergency access readiness table."
-  },
-  "admin.emergency_access.col.password": {
-    "defaultMessage": "Password",
-    "description": "Column heading showing whether each emergency account has a password set."
-  },
-  "admin.emergency_access.col.second_step": {
-    "defaultMessage": "Second step set up",
-    "description": "Column heading in the accounts table of the Emergency access editor. \"Set up\" is a past participle; cells show the method that is set up, or \"None set up\"."
-  },
-  "admin.emergency_access.col.status": {
-    "defaultMessage": "Status",
-    "description": "Column heading for the readiness status of each emergency account."
-  },
-  "admin.emergency_access.deactivated": {
-    "defaultMessage": "Deactivated",
-    "description": "Status shown for an emergency account whose user account is deactivated."
-  },
-  "admin.emergency_access.delegated_readonly": {
-    "defaultMessage": "Only system administrators can edit Emergency access or issue one-time setup links.",
-    "description": "Body of the notice explaining that only system administrators can edit Emergency access or issue setup links. The built-in policy names it mentions are shown in English elsewhere, because the server stores them in English."
-  },
-  "admin.emergency_access.delegated_readonly_title": {
-    "defaultMessage": "Read-only access",
-    "description": "Heading of the notice shown to delegated admins who may view but not change Emergency access."
-  },
-  "admin.emergency_access.details_title": {
-    "defaultMessage": "Policy details",
-    "description": "Heading of the section holding the Emergency access name and enable switch."
-  },
-  "admin.emergency_access.direct_link": {
-    "defaultMessage": "Direct sign-in link",
-    "description": "Label of the read-only field with the address of the emergency sign-in page in the Emergency access editor. \"Direct\" describes the link."
-  },
-  "admin.emergency_access.direct_link_help": {
-    "defaultMessage": "Not shown on the sign-in page.",
-    "description": "Help text under the direct link field noting the link is not shown on the normal sign-in page."
-  },
-  "admin.emergency_access.enable": {
-    "defaultMessage": "Enable emergency access",
-    "description": "Label of the switch that enables or disables emergency access sign-in."
-  },
-  "admin.emergency_access.enable_help": {
-    "defaultMessage": "Lets the accounts named here sign in when a provider is down or another policy locks admins out.",
-    "description": "Help text under the enable switch explaining that named accounts can sign in when a provider is down or admins are locked out."
-  },
-  "admin.emergency_access.error_title": {
-    "defaultMessage": "Error",
-    "description": "Title of the error notice on the Emergency access page, shown when loading, saving or creating a setup link fails."
-  },
-  "admin.emergency_access.issue_setup_link": {
-    "defaultMessage": "Create one-time setup link",
-    "description": "Button in a row of the emergency accounts table, for an account with no authenticator app; creates a link the account holder opens to set one up."
-  },
-  "admin.emergency_access.load_failed": {
-    "defaultMessage": "The Emergency access policy could not be loaded.",
-    "description": "Error message under the error heading when the Emergency access policy cannot be loaded. The built-in policy names it mentions are shown in English elsewhere, because the server stores them in English."
-  },
-  "admin.emergency_access.methods": {
-    "defaultMessage": "Allowed sign-in methods",
-    "description": "Heading of the section describing how emergency accounts sign in."
-  },
-  "admin.emergency_access.methods_subtitle": {
-    "defaultMessage": "How these accounts sign in. A second step is always required.",
-    "description": "Explanation under the methods heading that a second step is always required for emergency sign-in."
-  },
-  "admin.emergency_access.name_label": {
-    "defaultMessage": "Name",
-    "description": "Label in the Emergency access editor; its value is the policy name \"Emergency access\", which cannot be edited."
-  },
-  "admin.emergency_access.not_found": {
-    "defaultMessage": "The Emergency access policy was not found.",
-    "description": "Error message when no Emergency access policy exists on the server. The built-in policy names it mentions are shown in English elsewhere, because the server stores them in English."
-  },
-  "admin.emergency_access.not_ready": {
-    "defaultMessage": "Not ready",
-    "description": "Status shown for an emergency account missing a password or an authenticator app setup."
-  },
-  "admin.emergency_access.not_ready_title": {
-    "defaultMessage": "{count, plural, one {# emergency account is} other {# emergency accounts are}} not ready",
-    "description": "Heading of the warning banner when named emergency accounts are not ready to use; {count} is how many accounts are not ready."
-  },
-  "admin.emergency_access.not_ready_warning": {
-    "defaultMessage": "{count, plural, one {# emergency account is} other {# emergency accounts are}} not ready. Each emergency account must be active and have both a password and an authenticator app set up.",
-    "description": "Body of the warning banner explaining that each emergency account must be active and have a password and an authenticator app; {count} is how many accounts are not ready."
-  },
-  "admin.emergency_access.password_not_set": {
-    "defaultMessage": "Not set",
-    "description": "Cell in the Password column when the emergency account has no password."
-  },
-  "admin.emergency_access.password_set": {
-    "defaultMessage": "Set",
-    "description": "Cell in the Password column of the emergency accounts table. Past participle: the account has a password."
-  },
-  "admin.emergency_access.providers_help": {
-    "defaultMessage": "Always allowed, so an identity provider outage never removes this path. It works for these accounts even when signing in with a username and password is turned off.",
-    "description": "Help text under the \"Username and password\" checkbox in the Emergency access editor. \"This path\" is emergency access sign-in."
-  },
-  "admin.emergency_access.providers_label": {
-    "defaultMessage": "Sign-in providers",
-    "description": "Label in the Emergency access editor above one checkbox, \"Username and password\", which is always selected and cannot be changed."
-  },
-  "admin.emergency_access.ready": {
-    "defaultMessage": "Ready",
-    "description": "Status shown for an emergency account that is active and has both a password and an authenticator app."
-  },
-  "admin.emergency_access.remove_account": {
-    "defaultMessage": "Remove",
-    "description": "Button that removes an account from the emergency access list."
-  },
-  "admin.emergency_access.remove_account_label": {
-    "defaultMessage": "Remove {username}",
-    "description": "Accessible label of the remove button for one account; {username} is that account username."
-  },
-  "admin.emergency_access.safeguard.attempts": {
-    "defaultMessage": "Failed attempts",
-    "description": "Row name in the safeguards table for the failed attempt limit."
-  },
-  "admin.emergency_access.safeguard.attempts_detail": {
-    "defaultMessage": "Limited by network address, so nobody can lock these accounts out",
-    "description": "Row text in the safeguards table explaining that failed attempts are limited per network address so nobody can lock the accounts out."
-  },
-  "admin.emergency_access.safeguard.concurrent": {
-    "defaultMessage": "Concurrent sessions",
-    "description": "Row name in the safeguards table for the concurrent session limit."
-  },
-  "admin.emergency_access.safeguard.concurrent_detail": {
-    "defaultMessage": "Not counted towards a limit, and not refused by one",
-    "description": "Row text in the safeguards table explaining that emergency sessions neither count toward nor are refused by concurrent session limits."
-  },
-  "admin.emergency_access.safeguard.every_use": {
-    "defaultMessage": "Every use",
-    "description": "Row name in the safeguards table for the recording of every emergency sign-in."
-  },
-  "admin.emergency_access.safeguard.every_use_detail": {
-    "defaultMessage": "Recorded in the sign-in log and the audit log, and reported to all system admins",
-    "description": "Row text in the safeguards table explaining that every use is recorded in the sign-in and audit logs and reported to all system admins."
-  },
-  "admin.emergency_access.safeguard.links": {
-    "defaultMessage": "Setup links",
-    "description": "Row name in the safeguards table for one-time setup links."
-  },
-  "admin.emergency_access.safeguard.links_detail": {
-    "defaultMessage": "Work once and end after a short time. Creating one and using one are recorded in the sign-in log",
-    "description": "Row text in the safeguards table explaining that setup links work once, expire quickly, and are recorded in the sign-in log."
-  },
-  "admin.emergency_access.safeguard.policies": {
-    "defaultMessage": "Other policies",
-    "description": "Row name in the safeguards table for other authentication policies."
-  },
-  "admin.emergency_access.safeguard.policies_detail": {
-    "defaultMessage": "None applies to these accounts when they sign in here, and email domains are not checked",
-    "description": "Row text in the safeguards table explaining that no other policy applies to emergency sign-in and email domains are not checked."
-  },
-  "admin.emergency_access.safeguard.session": {
-    "defaultMessage": "Session",
-    "description": "Row name in the safeguards table for the emergency session length."
-  },
-  "admin.emergency_access.safeguard.session_detail": {
-    "defaultMessage": "Ends after 1 hour. No session policy applies to it",
-    "description": "Row text in the safeguards table explaining that emergency sessions end after one hour and no session policy applies."
-  },
-  "admin.emergency_access.safeguard.subject": {
-    "defaultMessage": "Subject",
-    "description": "Heading of the first column of the \"What always applies\" table in the Emergency access editor. Subject means topic, not a person."
-  },
-  "admin.emergency_access.safeguard.what_happens": {
-    "defaultMessage": "What happens",
-    "description": "Column heading describing what each safeguard does."
-  },
-  "admin.emergency_access.safeguards_subtitle": {
-    "defaultMessage": "Fixed for this policy. These are not settings.",
-    "description": "Explanation under the safeguards heading that these behaviours are fixed and are not settings."
-  },
-  "admin.emergency_access.safeguards_title": {
-    "defaultMessage": "What always applies",
-    "description": "Heading of the table listing the fixed safeguards of Emergency access."
-  },
-  "admin.emergency_access.save": {
-    "defaultMessage": "Save",
-    "description": "Label of the button that saves the Emergency access policy."
-  },
-  "admin.emergency_access.save_failed": {
-    "defaultMessage": "Emergency access could not be saved.",
-    "description": "Error message shown when the Emergency access policy cannot be saved. The built-in policy names it mentions are shown in English elsewhere, because the server stores them in English."
-  },
-  "admin.emergency_access.second_step_help": {
-    "defaultMessage": "Each account signs in with its password and a code from its authenticator app.",
-    "description": "Help text under the \"Authenticator app\" checkbox in the Emergency access editor."
-  },
-  "admin.emergency_access.second_step_label": {
-    "defaultMessage": "Second steps that count",
-    "description": "Label in the Emergency access editor above one checkbox, \"Authenticator app\", which is always selected and cannot be changed."
-  },
-  "admin.emergency_access.second_step_none": {
-    "defaultMessage": "None set up",
-    "description": "Cell in the Second step column when the emergency account has no authenticator app set up yet."
-  },
-  "admin.emergency_access.setup_link_failed": {
-    "defaultMessage": "The setup link could not be created.",
-    "description": "Error message shown when a setup link cannot be created."
-  },
-  "admin.emergency_access.setup_link_note": {
-    "defaultMessage": "This one-time link sets up the authenticator app only. It never sets or shows a password and never signs anyone in.",
-    "description": "Text in the notice under the emergency accounts table, above the newly created setup link."
-  },
-  "admin.emergency_access.setup_link_title": {
-    "defaultMessage": "One-time setup link created",
-    "description": "Title of the notice under the emergency accounts table after a setup link is created. \"Created\" is a past participle."
-  },
-  "admin.emergency_access.title": {
-    "defaultMessage": "Emergency access",
-    "description": "Page heading and read-only policy name in the Emergency access editor of the System Console."
-  },
-  "admin.emergency_access.user_not_found": {
-    "defaultMessage": "There is no account with the username {username}.",
-    "description": "Error message shown when no account exists with the typed username; {username} is the username that was typed."
   },
   "admin.environment.fileStorage": {
     "defaultMessage": "File Storage",
@@ -17659,18 +17387,6 @@
     "defaultMessage": "Could not load sign-in log",
     "description": "Title of the error notice on the Sign-in Log page when the log cannot be loaded."
   },
-  "admin.sign_in_log.event.emergency_setup_completed": {
-    "defaultMessage": "Emergency authenticator app set up",
-    "description": "Event name in the event filter and Result column of the Sign-in Log. \"Set up\" is a past participle: an emergency account's authenticator app was set up."
-  },
-  "admin.sign_in_log.event.emergency_setup_issued": {
-    "defaultMessage": "Emergency setup link created",
-    "description": "Event name in the event filter and Result column of the Sign-in Log: an admin created a one-time emergency access setup link."
-  },
-  "admin.sign_in_log.event.emergency_setup_redeemed": {
-    "defaultMessage": "Emergency setup link opened",
-    "description": "Event name in the event filter and Result column of the Sign-in Log: someone used a one-time emergency access setup link to start setup."
-  },
   "admin.sign_in_log.event.session_evicted": {
     "defaultMessage": "Session ended by the session limit",
     "description": "Event name in the event filter and Result column of the Sign-in Log: a session was ended because the person reached the concurrent session limit."
@@ -17736,8 +17452,8 @@
     "description": "Button showing the next page of sign-in log rows."
   },
   "admin.sign_in_log.panel.subtitle": {
-    "defaultMessage": "Every sign-in and refusal, with the provider, the MFA method, the policy that decided and the reason. What a report-only policy would have done is shown beside the real result. Emergency setup links are listed when they are created and when they are used.",
-    "description": "Explanation under the panel title describing that the log shows every sign-in and refusal with provider, MFA method, deciding policy and reason, plus emergency setup link events."
+    "defaultMessage": "Every sign-in and refusal, with the provider, the MFA method, the policy that decided and the reason. What a report-only policy would have done is shown beside the real result.",
+    "description": "Explanation under the panel title describing that the log shows every sign-in and refusal with provider, MFA method, deciding policy and reason."
   },
   "admin.sign_in_log.panel.title": {
     "defaultMessage": "Sign-ins",
@@ -29407,78 +29123,6 @@
     "defaultMessage": "Email",
     "description": "Word for the email login method; inserted into the login field placeholder listing available sign-in identifiers (e.g. 'Email or Username')."
   },
-  "login.emergency_setup.confirm": {
-    "defaultMessage": "Confirm",
-    "description": "Label of the button that confirms the entered code on the emergency setup page."
-  },
-  "login.emergency_setup.done_message": {
-    "defaultMessage": "This account can now use emergency access with its password and a code from the app.",
-    "description": "Text on the confirmation screen explaining that the account can now sign in through emergency access with its password and an app code."
-  },
-  "login.emergency_setup.done_title": {
-    "defaultMessage": "Authenticator app set up",
-    "description": "Heading of the last screen of emergency access setup. A completed state, not an instruction: the authenticator app has been set up."
-  },
-  "login.emergency_setup.failed": {
-    "defaultMessage": "The code could not be checked. Try again.",
-    "description": "Fallback error on the emergency setup page when the entered code cannot be checked."
-  },
-  "login.emergency_setup.invalid": {
-    "defaultMessage": "This setup link is not valid or has expired.",
-    "description": "Error on the emergency access setup page when the setup link cannot be used and the server gives no message."
-  },
-  "login.emergency_setup.message": {
-    "defaultMessage": "Scan the QR code with an authenticator app, then enter the code it shows.",
-    "description": "Instruction on the emergency setup page telling the person to scan the QR code and then enter the code shown."
-  },
-  "login.emergency_setup.sign_in": {
-    "defaultMessage": "Go to emergency access sign-in",
-    "description": "Link on the confirmation screen that continues to the emergency access sign-in page."
-  },
-  "login.emergency_setup.start": {
-    "defaultMessage": "Start setup",
-    "description": "Label of the button that starts the authenticator app setup on the emergency setup page."
-  },
-  "login.emergency_setup.start_message": {
-    "defaultMessage": "This link sets up the authenticator app of an emergency access account. It works once, so have the app ready.",
-    "description": "Text on the first screen of the emergency setup page explaining that the link works once and sets up the account authenticator app."
-  },
-  "login.emergency_setup.title": {
-    "defaultMessage": "Set up emergency access",
-    "description": "Heading of the page opened from a one-time emergency access setup link."
-  },
-  "login.emergency.failed": {
-    "defaultMessage": "The sign-in was refused.",
-    "description": "Fallback error shown on the emergency sign-in page when a sign-in is refused and the server gives no more specific message."
-  },
-  "login.emergency.hide_password": {
-    "defaultMessage": "Hide password",
-    "description": "Accessible label of the button that hides the typed password again on the emergency sign-in page."
-  },
-  "login.emergency.login_id": {
-    "defaultMessage": "Username or email",
-    "description": "Label of the username-or-email field on the emergency sign-in page."
-  },
-  "login.emergency.message": {
-    "defaultMessage": "Only for accounts named for emergency access. Every use is recorded and reported to system admins.",
-    "description": "Explanation under the heading of the emergency sign-in page, warning that only named emergency accounts may use it and that every use is recorded."
-  },
-  "login.emergency.password": {
-    "defaultMessage": "Password",
-    "description": "Label of the password field on the emergency sign-in page."
-  },
-  "login.emergency.show_password": {
-    "defaultMessage": "Show password",
-    "description": "Accessible label of the button that reveals the typed password on the emergency sign-in page."
-  },
-  "login.emergency.submit": {
-    "defaultMessage": "Sign in",
-    "description": "Label of the submit button on the emergency sign-in page."
-  },
-  "login.emergency.title": {
-    "defaultMessage": "Emergency access sign-in",
-    "description": "Heading of the emergency access sign-in page, reached from the direct emergency sign-in link."
-  },
   "login.forgot": {
     "defaultMessage": "Forgot your password?",
     "description": "Link text on the login page that goes to the password reset flow."
@@ -29669,7 +29313,7 @@
   },
   "login.step.code": {
     "defaultMessage": "Authenticator code",
-    "description": "Label of the field for the code from an authenticator app, on the second-step, emergency sign-in and emergency setup pages."
+    "description": "Label of the field for the code from an authenticator app, on the second-step page."
   },
   "login.step.qr_code": {
     "defaultMessage": "QR code for your authenticator app",

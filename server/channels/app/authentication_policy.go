@@ -315,7 +315,7 @@ func (a *App) DeleteAuthenticationPolicy(rctx request.CTX, id string) error {
 }
 
 // ReorderAuthenticationPolicies puts the policies admins created in the order
-// of ids. Emergency access stays first and Default last.
+// of ids. Default stays last.
 func (a *App) ReorderAuthenticationPolicies(rctx request.CTX, ids []string) ([]*model.AuthenticationPolicy, error) {
 	const where = "ReorderAuthenticationPolicies"
 	if err := a.checkAuthPoliciesEnabled(where); err != nil {

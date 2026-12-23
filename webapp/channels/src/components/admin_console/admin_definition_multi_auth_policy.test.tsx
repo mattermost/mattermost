@@ -8,7 +8,7 @@ import {RESOURCE_KEYS} from 'mattermost-redux/constants/permissions_sysconsole';
 import {LicenseSkus} from 'utils/constants';
 
 import AdminDefinition from './admin_definition';
-import AuthenticationPoliciesPage, {EmergencyAccessPage} from './authentication_policies';
+import AuthenticationPoliciesPage from './authentication_policies';
 import SessionPoliciesPage, {SessionLengthsRedirect} from './session_policies';
 import {ConfigDriftBanner, OidcIdTokenWarningBanner} from './sign_in_log/auth_status_banners';
 import SignInLogPage from './sign_in_log/sign_in_log';
@@ -48,15 +48,9 @@ describe('AdminDefinition - Release 1A MultiAuthPolicy wiring', () => {
     const reportingSubsections = AdminDefinition.reporting.subsections;
     const envSubsections = AdminDefinition.environment.subsections;
 
-    test('registers Release 1A routes with expected components and emergency route before policies list', () => {
-        const keys = Object.keys(authSubsections);
-        expect(keys.indexOf('authentication_policies_emergency')).toBeLessThan(keys.indexOf('authentication_policies'));
-
+    test('registers Release 1A routes with expected components', () => {
         expect(authSubsections.authentication_policies.url).toBe('authentication/policies');
         expect((authSubsections.authentication_policies.schema as any).component).toBe(AuthenticationPoliciesPage);
-
-        expect(authSubsections.authentication_policies_emergency.url).toBe('authentication/policies/emergency');
-        expect((authSubsections.authentication_policies_emergency.schema as any).component).toBe(EmergencyAccessPage);
 
         expect(authSubsections.session_policies.url).toBe('authentication/session_policies');
         expect((authSubsections.session_policies.schema as any).component).toBe(SessionPoliciesPage);
@@ -70,7 +64,6 @@ describe('AdminDefinition - Release 1A MultiAuthPolicy wiring', () => {
 
     test('flag off leaves System Console identical to today', () => {
         expect(evalCheck(authSubsections.authentication_policies.isHidden, flagOff)).toBe(true);
-        expect(evalCheck(authSubsections.authentication_policies_emergency.isHidden, flagOff)).toBe(true);
         expect(evalCheck(authSubsections.session_policies.isHidden, flagOff)).toBe(true);
         expect(evalCheck(reportingSubsections.sign_in_log.isHidden, flagOff)).toBe(true);
         expect(evalCheck(envSubsections.session_lengths_redirect.isHidden, flagOff)).toBe(true);
@@ -91,7 +84,6 @@ describe('AdminDefinition - Release 1A MultiAuthPolicy wiring', () => {
 
     test('flag on shows Release 1A pages, banners, and redirects Session Lengths', () => {
         expect(evalCheck(authSubsections.authentication_policies.isHidden, flagOn)).toBe(false);
-        expect(evalCheck(authSubsections.authentication_policies_emergency.isHidden, flagOn)).toBe(false);
         expect(evalCheck(authSubsections.session_policies.isHidden, flagOn)).toBe(false);
         expect(evalCheck(reportingSubsections.sign_in_log.isHidden, flagOn)).toBe(false);
         expect(evalCheck(envSubsections.session_lengths_redirect.isHidden, flagOn)).toBe(false);
@@ -108,7 +100,6 @@ describe('AdminDefinition - Release 1A MultiAuthPolicy wiring', () => {
     test('enforces per-page permissions when flag is on', () => {
         const noAccess: ConsoleAccess = {read: {}, write: {}};
         expect(evalCheck(authSubsections.authentication_policies.isHidden, flagOn, enterpriseLicense, noAccess)).toBe(true);
-        expect(evalCheck(authSubsections.authentication_policies_emergency.isHidden, flagOn, enterpriseLicense, noAccess)).toBe(true);
         expect(evalCheck(authSubsections.session_policies.isHidden, flagOn, enterpriseLicense, noAccess)).toBe(true);
         expect(evalCheck(reportingSubsections.sign_in_log.isHidden, flagOn, enterpriseLicense, noAccess)).toBe(true);
 

@@ -27,7 +27,7 @@ func TestMigration000256(t *testing.T) {
 	defer store.Close()
 	master := store.GetMaster()
 
-	tables := []string{"authenticationpolicies", "emergencysetuplinks", "pendingsignins", "sessionpolicies", "settingscopyrecords"}
+	tables := []string{"authenticationpolicies", "pendingsignins", "sessionpolicies", "settingscopyrecords"}
 	existingTables := func(t *testing.T) []string {
 		t.Helper()
 		var names []string
@@ -48,7 +48,6 @@ func TestMigration000256(t *testing.T) {
 		assert.Equal(t, []string{"authenticationpolicies_pkey", "idx_authenticationpolicies_builtin"}, indexesOf(t, "authenticationpolicies"))
 		assert.Equal(t, []string{"idx_sessionpolicies_builtin", "sessionpolicies_pkey"}, indexesOf(t, "sessionpolicies"))
 		assert.Equal(t, []string{"idx_pendingsignins_expiresat", "pendingsignins_pkey"}, indexesOf(t, "pendingsignins"))
-		assert.Equal(t, []string{"emergencysetuplinks_pkey", "idx_emergencysetuplinks_expiresat", "idx_emergencysetuplinks_userid"}, indexesOf(t, "emergencysetuplinks"))
 		assert.Equal(t, []string{"settingscopyrecords_pkey"}, indexesOf(t, "settingscopyrecords"))
 	}
 
@@ -74,10 +73,7 @@ func TestMigration000256(t *testing.T) {
 
 	t.Run("down and up again", func(t *testing.T) {
 		migrations := []string{
-			"000265_create_settingscopyrecords",
-			"000264_create_emergencysetuplinks_userid_index",
-			"000263_create_emergencysetuplinks_expiresat_index",
-			"000262_create_emergencysetuplinks",
+			"000262_create_settingscopyrecords",
 			"000261_create_pendingsignins_expiresat_index",
 			"000260_create_pendingsignins",
 			"000259_create_sessionpolicies_builtin_index",

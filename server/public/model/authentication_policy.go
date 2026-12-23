@@ -14,8 +14,7 @@ import (
 // Built-in policy kinds. Each has exactly one row, seeded when the
 // MultiAuthPolicy flag is first on.
 const (
-	AuthenticationPolicyBuiltInDefault         = "default"
-	AuthenticationPolicyBuiltInEmergencyAccess = "emergency_access"
+	AuthenticationPolicyBuiltInDefault = "default"
 
 	SessionPolicyBuiltInDefault = "default"
 	SessionPolicyBuiltInSSO     = "sso"
@@ -81,7 +80,6 @@ type AuthenticationPolicy struct {
 	Mode               string                          `json:"mode"`
 	BuiltIn            string                          `json:"built_in"`
 	Who                string                          `json:"who"`
-	NamedAccountIds    StringArray                     `json:"named_account_ids"`
 	ExtraConditions    []AuthenticationPolicyCondition `json:"extra_conditions"`
 	MfaRequired        bool                            `json:"mfa_required"`
 	MfaMethods         StringArray                     `json:"mfa_methods"`
@@ -128,23 +126,14 @@ type SessionPolicy struct {
 }
 
 // BuiltInAuthenticationPolicies are the rows seeded for the built-in
-// authentication policies. Emergency access starts off and names nobody.
+// authentication policies.
 func BuiltInAuthenticationPolicies() []*AuthenticationPolicy {
 	now := GetMillis()
 	return []*AuthenticationPolicy{
 		{
 			Id:       NewId(),
-			Name:     "Emergency access",
-			Position: 0,
-			Mode:     AuthenticationPolicyModeOff,
-			BuiltIn:  AuthenticationPolicyBuiltInEmergencyAccess,
-			CreateAt: now,
-			UpdateAt: now,
-		},
-		{
-			Id:       NewId(),
 			Name:     "Default",
-			Position: 1,
+			Position: 0,
 			Mode:     AuthenticationPolicyModeEnforced,
 			BuiltIn:  AuthenticationPolicyBuiltInDefault,
 			CreateAt: now,
@@ -164,7 +153,7 @@ func BuiltInSessionPolicies() []*SessionPolicy {
 }
 
 // AuthenticationPolicyOrder is the new order of the policies an admin created.
-// Emergency access stays first and Default last.
+// Default stays last.
 type AuthenticationPolicyOrder struct {
 	Ids []string `json:"ids"`
 }
@@ -186,9 +175,6 @@ func (p *AuthenticationPolicy) IsValid() *AppError {
 	}
 	if !validPolicyExpression(p.Who) {
 		return NewAppError("AuthenticationPolicy.IsValid", "model.authentication_policy.is_valid.who.app_error", nil, "id="+p.Id, http.StatusBadRequest)
-	}
-	if len(p.NamedAccountIds) > 0 {
-		return NewAppError("AuthenticationPolicy.IsValid", "model.authentication_policy.is_valid.named_account_ids.app_error", nil, "id="+p.Id, http.StatusBadRequest)
 	}
 	if len(p.ExtraConditions) > AuthenticationPolicyMaxConditions {
 		return NewAppError("AuthenticationPolicy.IsValid", "model.authentication_policy.is_valid.extra_conditions.app_error", nil, "id="+p.Id, http.StatusBadRequest)
@@ -231,7 +217,6 @@ func (p *AuthenticationPolicy) Auditable() map[string]any {
 		"mode":                 p.Mode,
 		"built_in":             p.BuiltIn,
 		"who":                  p.Who,
-		"named_account_ids":    p.NamedAccountIds,
 		"extra_conditions":     p.ExtraConditions,
 		"mfa_required":         p.MfaRequired,
 		"mfa_methods":          p.MfaMethods,
@@ -255,13 +240,12 @@ func (p *AuthenticationPolicy) OnlyTurnsOff(old *AuthenticationPolicy) bool {
 func (p *AuthenticationPolicy) equalSettings(o *AuthenticationPolicy) bool {
 	return p.Name == o.Name && p.Mode == o.Mode && p.Who == o.Who && p.MfaRequired == o.MfaRequired &&
 		p.IfNoMethod == o.IfNoMethod && p.SessionPolicyId == o.SessionPolicyId && p.Settings.equal(o.Settings) &&
-		slices.Equal(p.NamedAccountIds, o.NamedAccountIds) && slices.Equal(p.ExtraConditions, o.ExtraConditions) &&
+		slices.Equal(p.ExtraConditions, o.ExtraConditions) &&
 		slices.Equal(p.MfaMethods, o.MfaMethods) && slices.Equal(p.AllowedProviderIds, o.AllowedProviderIds)
 }
 
 func (p *AuthenticationPolicy) Clone() *AuthenticationPolicy {
 	c := *p
-	c.NamedAccountIds = slices.Clone(p.NamedAccountIds)
 	c.ExtraConditions = slices.Clone(p.ExtraConditions)
 	c.MfaMethods = slices.Clone(p.MfaMethods)
 	c.AllowedProviderIds = slices.Clone(p.AllowedProviderIds)

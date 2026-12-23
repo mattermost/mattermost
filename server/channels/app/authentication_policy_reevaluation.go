@@ -167,9 +167,8 @@ type sessionReevaluation struct {
 // refused, or falls short of MFA its policy requires, is ended; one that
 // meets a different policy is moved to it. An access token's session whose
 // person now gets other policies is ended, so its next use is checked again.
-// Sessions without a sign-in record, emergency access, bot and OAuth sessions
-// and the exempt session are left alone, and so is any session that cannot be
-// evaluated.
+// Sessions without a sign-in record, bot and OAuth sessions and the exempt
+// session are left alone, and so is any session that cannot be evaluated.
 func (a *App) ReevaluateAuthenticationSessions(rctx request.CTX, data model.StringMap) error {
 	if !a.Srv().sessionReevaluationEnabled() {
 		return nil
@@ -257,16 +256,14 @@ func (a *App) ReevaluateAuthenticationSessions(rctx request.CTX, data model.Stri
 }
 
 // reevaluated reports whether re-evaluation can change the session. OAuth and
-// bot sessions record no MFA; emergency access is decided at its own sign-in
-// and lasts an hour. An access token's session is re-evaluated once a session
-// policy decides it.
+// bot sessions record no MFA. An access token's session is re-evaluated once a
+// session policy decides it.
 func reevaluated(session *model.Session) bool {
 	if session.IsUserAccessToken() {
 		return session.SessionPolicyId != "" && !session.IsBotUser()
 	}
 	return session.HasSignInRecord() && session.AuthPolicyId != "" &&
-		!session.IsOAuth && !session.IsBotUser() &&
-		!isEmergencyAccessSession(session)
+		!session.IsOAuth && !session.IsBotUser()
 }
 
 // reevaluateSession decides what the policies as they are now do to a
@@ -298,10 +295,6 @@ func (a *App) reevaluateSession(rctx request.CTX, policies []*model.Authenticati
 		return nil, err
 	}
 	outcome := &verdict.AuthenticationPolicyOutcome
-	if policies[0].Id == outcome.PolicyId && policies[0].BuiltIn == model.AuthenticationPolicyBuiltInEmergencyAccess {
-		// A named emergency account's policy applies at its next sign-in.
-		return &sessionReevaluation{action: reevaluationKeep}, nil
-	}
 	if outcome.Refusal != "" {
 		return &sessionReevaluation{action: reevaluationEnd, reason: outcome.Refusal, authPolicyID: outcome.PolicyId}, nil
 	}

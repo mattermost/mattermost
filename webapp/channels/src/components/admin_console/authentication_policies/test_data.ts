@@ -13,7 +13,6 @@ export function testPolicy(policy: Partial<AuthenticationPolicy>): Authenticatio
         mode: 'enforced',
         built_in: '',
         who: '"system_admin" in user.roles',
-        named_account_ids: [],
         extra_conditions: [],
         mfa_required: false,
         mfa_methods: [],

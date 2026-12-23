@@ -79,9 +79,9 @@ func (s *Server) resolveSessionPolicy(id string, sso bool) (*model.SessionPolicy
 // admitSessionPolicy gives a sign-in its session policy: the one its
 // authentication policy attaches, or the built-in Single sign-on or Default
 // policy. A client the policy does not allow refuses the sign-in, and so does
-// a policy that cannot be read. Emergency access has none.
+// a policy that cannot be read.
 func (a *App) admitSessionPolicy(admission *signInAdmission, opts model.LoginOptions) error {
-	if !a.MultiAuthPolicyEnabled() || admission.emergency {
+	if !a.MultiAuthPolicyEnabled() {
 		return nil
 	}
 	id := ""
@@ -118,11 +118,11 @@ func (s *signInAdmission) sessionLengthHours(cfg *model.Config, opts model.Login
 }
 
 // sessionPolicyOf returns the limits that apply to a live session, or nil
-// when Session Lengths' apply: the flag is off, the session has no session
-// policy, or it is emergency access. A session whose policy was deleted takes
-// the built-in policy of its sign-in until re-evaluation moves it.
+// when Session Lengths' apply: the flag is off or the session has no session
+// policy. A session whose policy was deleted takes the built-in policy of its
+// sign-in until re-evaluation moves it.
 func (a *App) sessionPolicyOf(session *model.Session) *model.SessionPolicy {
-	if session == nil || session.SessionPolicyId == "" || !a.MultiAuthPolicyEnabled() || isEmergencyAccessSession(session) {
+	if session == nil || session.SessionPolicyId == "" || !a.MultiAuthPolicyEnabled() {
 		return nil
 	}
 	policy, err := a.Srv().effectiveSessionPolicy(session.SessionPolicyId, false)
@@ -244,9 +244,7 @@ func (a *App) accessTokenPolicies(rctx request.CTX, user *model.User) (string, *
 		if verdict == nil {
 			return "", nil, errors.New("the authentication policies decided nothing about the account")
 		}
-		if !a.isEmergencyAccessPolicy(verdict.PolicyId) {
-			authPolicyID, sessionPolicyID = verdict.PolicyId, verdict.SessionPolicyId
-		}
+		authPolicyID, sessionPolicyID = verdict.PolicyId, verdict.SessionPolicyId
 	case !onlyDefaultDecides(policies):
 		return "", nil, errors.New("no authentication policy evaluator")
 	}
@@ -275,10 +273,9 @@ func (a *App) checkAccessTokensAllowed(rctx request.CTX, user *model.User, statu
 }
 
 // createSignInSession creates a sign-in session, enforcing the session
-// policy's concurrent session limit when one is set. Emergency access sessions
-// are never counted or refused.
+// policy's concurrent session limit when one is set.
 func (a *App) createSignInSession(rctx request.CTX, r *http.Request, user *model.User, opts model.LoginOptions, admission *signInAdmission, session *model.Session) (*model.Session, error) {
-	if !a.MultiAuthPolicyEnabled() || admission.emergency || admission.sessionPolicy == nil || admission.sessionPolicy.ConcurrentSessionLimit() <= 0 {
+	if !a.MultiAuthPolicyEnabled() || admission.sessionPolicy == nil || admission.sessionPolicy.ConcurrentSessionLimit() <= 0 {
 		created, appErr := a.CreateSession(rctx, session)
 		if appErr != nil {
 			appErr.StatusCode = http.StatusInternalServerError

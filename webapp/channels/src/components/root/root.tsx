@@ -54,8 +54,6 @@ const MobileViewWatcher = makeAsyncComponent('MobileViewWatcher', () => import('
 const WindowSizeObserver = makeAsyncComponent('WindowSizeObserver', () => import('components/window_size_observer/WindowSizeObserver'));
 const ErrorPage = makeAsyncComponent('ErrorPage', () => import('components/error_page'));
 const SecondStep = makeAsyncComponent('SecondStep', () => import('components/login/second_step'));
-const EmergencySetup = makeAsyncComponent('EmergencySetup', () => import('components/login/emergency_setup'));
-const EmergencySignIn = makeAsyncComponent('EmergencySignIn', () => import('components/login/emergency_sign_in'));
 const Login = makeAsyncComponent('LoginController', () => import('components/login/login'));
 const PasskeyEnrollmentPage = makeAsyncComponent('PasskeyEnrollmentPage', () => import('components/passkey_enrollment/passkey_enrollment_page'));
 const PasswordResetSendLink = makeAsyncComponent('PasswordResedSendLink', () => import('components/password_reset_send_link'));
@@ -167,8 +165,8 @@ export default class Root extends React.PureComponent<Props, State> {
             return;
         }
 
-        // These pages finish a sign-in in this browser
-        if (this.props.location.pathname === '/login/second_step' || this.props.location.pathname.startsWith('/login/emergency')) {
+        // This page finishes a sign-in in this browser
+        if (this.props.location.pathname === '/login/second_step') {
             return;
         }
 
@@ -343,18 +341,6 @@ export default class Root extends React.PureComponent<Props, State> {
                             <HFRoute
                                 path={'/login/second_step'}
                                 component={SecondStep}
-                            />
-                        )}
-                        {this.props.multiAuthPolicyEnabled && (
-                            <HFRoute
-                                path={'/login/emergency/setup'}
-                                component={EmergencySetup}
-                            />
-                        )}
-                        {this.props.multiAuthPolicyEnabled && (
-                            <HFRoute
-                                path={'/login/emergency'}
-                                component={EmergencySignIn}
                             />
                         )}
                         <HFRoute

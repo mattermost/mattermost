@@ -83,7 +83,6 @@ func genStore() *mocks.Store {
 	mock.On("Passkey").Return(&mocks.PasskeyStore{})
 	mock.On("TemporaryPost").Return(&mocks.TemporaryPostStore{})
 	mock.On("ChannelJoinRequest").Return(&mocks.ChannelJoinRequestStore{})
-	mock.On("EmergencySetupLink").Return(&mocks.EmergencySetupLinkStore{})
 	return mock
 }
 

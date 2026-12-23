@@ -432,36 +432,6 @@ func (_m *AuthenticationPolicyStore) Update(policy *model.AuthenticationPolicy) 
 	return r0, r1
 }
 
-// UpdateEmergencyAccess provides a mock function with given fields: policy
-func (_m *AuthenticationPolicyStore) UpdateEmergencyAccess(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
-	ret := _m.Called(policy)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateEmergencyAccess")
-	}
-
-	var r0 *model.AuthenticationPolicy
-	var r1 error
-	if rf, ok := ret.Get(0).(func(*model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)); ok {
-		return rf(policy)
-	}
-	if rf, ok := ret.Get(0).(func(*model.AuthenticationPolicy) *model.AuthenticationPolicy); ok {
-		r0 = rf(policy)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*model.AuthenticationPolicy)
-		}
-	}
-
-	if rf, ok := ret.Get(1).(func(*model.AuthenticationPolicy) error); ok {
-		r1 = rf(policy)
-	} else {
-		r1 = ret.Error(1)
-	}
-
-	return r0, r1
-}
-
 // UpdateSessionPolicy provides a mock function with given fields: policy
 func (_m *AuthenticationPolicyStore) UpdateSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error) {
 	ret := _m.Called(policy)

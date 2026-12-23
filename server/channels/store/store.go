@@ -92,7 +92,6 @@ type Store interface {
 	DesktopTokens() DesktopTokensStore
 	SignInEvent() SignInEventStore
 	PendingSignIn() PendingSignInStore
-	EmergencySetupLink() EmergencySetupLinkStore
 	AuthenticationPolicy() AuthenticationPolicyStore
 	ChannelBookmark() ChannelBookmarkStore
 	ScheduledPost() ScheduledPostStore
@@ -648,8 +647,8 @@ type SessionStore interface {
 	// SaveWithinLimit saves a sign-in session while no other one of the same
 	// person is saved this way. At limit active sign-in sessions it refuses
 	// with ErrLimitExceeded when refuseAtLimit, and otherwise ends the least
-	// recently used ones to make room and returns them. Expired, token, OAuth
-	// and emergency access sessions are neither counted nor ended.
+	// recently used ones to make room and returns them. Expired, token
+	// and OAuth sessions are neither counted nor ended.
 	SaveWithinLimit(rctx request.CTX, session *model.Session, limit int, refuseAtLimit bool) (*model.Session, []*model.Session, error)
 	GetMobileSessionMetadata() ([]*model.MobileSessionMetadata, error)
 	GetSessionsWithActiveDeviceIds(userID string) ([]*model.Session, error)
@@ -899,22 +898,6 @@ type PendingSignInStore interface {
 	DeleteExpired(now int64, limit int) (int64, error)
 }
 
-// EmergencySetupLinkStore keeps one-time emergency setup links by digest.
-type EmergencySetupLinkStore interface {
-	// Save adds link and removes the account's links that were not redeemed.
-	Save(link *model.EmergencySetupLink) error
-	// Redeem marks the link used, once, while it has not expired, and binds a
-	// confirmation digest to it. A used or expired link is not found.
-	Redeem(id string, now int64, confirmDigest string, confirmExpiresAt int64) (*model.EmergencySetupLink, error)
-	// GetByConfirmDigest returns the link the unexpired confirmation digest
-	// is bound to.
-	GetByConfirmDigest(confirmDigest string, now int64) (*model.EmergencySetupLink, error)
-	// Complete clears the confirmation digest of the link, once.
-	Complete(id, confirmDigest string) error
-	// DeleteExpired removes up to limit links that can no longer be used.
-	DeleteExpired(now int64, limit int) (int64, error)
-}
-
 // AuthenticationPolicyStore keeps authentication policies, session policies
 // and the record of each settings copy into them.
 type AuthenticationPolicyStore interface {
@@ -923,7 +906,7 @@ type AuthenticationPolicyStore interface {
 	SeedBuiltIns(authPolicies []*model.AuthenticationPolicy, sessionPolicies []*model.SessionPolicy) error
 	GetBuiltIn(builtIn string) (*model.AuthenticationPolicy, error)
 	// GetAll returns every authentication policy, built-in ones included, in
-	// order: Emergency access first and Default last.
+	// order, Default last.
 	GetAll() ([]*model.AuthenticationPolicy, error)
 	Get(id string) (*model.AuthenticationPolicy, error)
 	// Save adds a policy an admin created just above the Default policy. Save
@@ -932,9 +915,6 @@ type AuthenticationPolicyStore interface {
 	Save(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)
 	// Update changes a policy an admin created. It keeps its position.
 	Update(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)
-	// UpdateEmergencyAccess changes the mode, named accounts, allowed
-	// providers and second step of the Emergency access policy.
-	UpdateEmergencyAccess(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)
 	// Delete removes a policy an admin created.
 	Delete(id string) error
 	// Reorder puts the policies admins created in the order of ids, which

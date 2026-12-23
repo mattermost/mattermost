@@ -127,7 +127,7 @@ func (me SqlSessionStore) SaveWithinLimit(rctx request.CTX, session *model.Sessi
 
 // activeSignInSessions reads the sessions a concurrent session limit counts,
 // least recently used first.
-// Token and emergency access sessions are told apart by their props.
+// Token sessions are told apart by their props.
 func (me SqlSessionStore) activeSignInSessions(db sqlxExecutor, userID string) ([]*model.Session, error) {
 	query := me.sessionSelectQuery.
 		Where(sq.Eq{"UserId": userID, "IsOAuth": false}).
@@ -140,7 +140,7 @@ func (me SqlSessionStore) activeSignInSessions(db sqlxExecutor, userID string) (
 	}
 	active := sessions[:0]
 	for _, s := range sessions {
-		if !s.IsUserAccessToken() && s.Props[model.SessionPropEmergencyAccess] != "true" {
+		if !s.IsUserAccessToken() {
 			active = append(active, s)
 		}
 	}

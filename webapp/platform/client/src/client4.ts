@@ -13,10 +13,6 @@ import type {
     AuthenticationPolicySimulation,
     AuthenticationPolicySimulationRequest,
     CopiedSettingsStatus,
-    EmergencyAccessAccount,
-    EmergencyAccessPolicyPatch,
-    EmergencySetupLinkIssue,
-    EmergencySetupStart,
     IdTokenCheckStats,
     PendingSignInResult,
     PendingSignInStatus,
@@ -5817,48 +5813,6 @@ export default class Client4 {
         return this.doFetch<AuthenticationPolicySimulation>(
             `${this.getBaseRoute()}/authentication_policies/simulate`,
             {method: 'post', body: JSON.stringify(req)},
-        );
-    };
-
-    getEmergencyAccessAccounts = () => {
-        return this.doFetch<EmergencyAccessAccount[]>(
-            `${this.getBaseRoute()}/authentication_policies/emergency_access/accounts`,
-            {method: 'get'},
-        );
-    };
-
-    updateEmergencyAccessPolicy = (patch: EmergencyAccessPolicyPatch) => {
-        return this.doFetch<AuthenticationPolicy>(
-            `${this.getBaseRoute()}/authentication_policies/emergency_access`,
-            {method: 'put', body: JSON.stringify(patch)},
-        );
-    };
-
-    issueEmergencySetupLink = (userId: string) => {
-        return this.doFetch<EmergencySetupLinkIssue>(
-            `${this.getBaseRoute()}/authentication_policies/emergency_access/accounts/${userId}/setup_link`,
-            {method: 'post'},
-        );
-    };
-
-    redeemEmergencySetupLink = (token: string) => {
-        return this.doFetch<EmergencySetupStart>(
-            `${this.getUsersRoute()}/login/emergency/setup/redeem`,
-            {method: 'post', body: JSON.stringify({token})},
-        );
-    };
-
-    confirmEmergencySetup = (confirmToken: string, code: string) => {
-        return this.doFetch<StatusOK>(
-            `${this.getUsersRoute()}/login/emergency/setup/confirm`,
-            {method: 'post', body: JSON.stringify({confirm_token: confirmToken, code})},
-        );
-    };
-
-    loginEmergency = (loginId: string, password: string, token: string, deviceId = '') => {
-        return this.doFetch<UserProfile>(
-            `${this.getUsersRoute()}/login/emergency`,
-            {method: 'post', body: JSON.stringify({login_id: loginId, password, token, device_id: deviceId})},
         );
     };
 

@@ -97,9 +97,6 @@ func TestMultiAuthPolicySettingsCopy(t *testing.T) {
 		defaultPolicy, err := policies.GetBuiltIn(model.AuthenticationPolicyBuiltInDefault)
 		require.NoError(t, err)
 		assert.Equal(t, new(true), defaultPolicy.Settings.EnforceMultifactorAuthentication)
-		emergency, err := policies.GetBuiltIn(model.AuthenticationPolicyBuiltInEmergencyAccess)
-		require.NoError(t, err)
-		assert.Equal(t, model.AuthenticationPolicyModeOff, emergency.Mode)
 
 		assert.Equal(t, 7, *th.App.Config().ServiceSettings.SessionLengthWebInHours, "the environment still overrides")
 		assert.Equal(t, 100, *th.App.Srv().platform.StoredConfig().ServiceSettings.SessionLengthWebInHours)
@@ -232,7 +229,7 @@ func TestMultiAuthPolicySettingsCopy(t *testing.T) {
 			require.NoError(t, err)
 		}
 
-		for table, want := range map[string]int{"SettingsCopyRecords": 1, "AuthenticationPolicies": 2, "SessionPolicies": 2} {
+		for table, want := range map[string]int{"SettingsCopyRecords": 1, "AuthenticationPolicies": 1, "SessionPolicies": 2} {
 			var n int
 			require.NoError(t, th.GetSqlStore().GetMaster().Get(&n, "SELECT COUNT(*) FROM "+table))
 			assert.Equal(t, want, n, table)

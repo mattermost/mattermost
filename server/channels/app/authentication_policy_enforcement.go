@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/avct/uasurfer"
 
@@ -35,7 +34,6 @@ var SignInPolicyRefusals = []string{
 var signInDecisionErrors = append([]string{
 	"app.authentication_policy.evaluate.app_error",
 	"app.authentication_policy.second_step_owed.app_error",
-	"api.user.login.emergency.not_allowed.app_error",
 }, SignInPolicyRefusals...)
 
 // SignInRefusalRecorded reports whether err refused a sign-in whose Sign-in
@@ -230,7 +228,6 @@ type signInAdmission struct {
 	verdict       *model.AuthenticationPolicyVerdict
 	facts         model.AuthenticationPolicySignIn
 	setUpOwed     bool
-	emergency     bool
 	client        string
 	sessionPolicy *model.SessionPolicy
 }
@@ -247,11 +244,7 @@ func (a *App) admitSignIn(rctx request.CTX, r *http.Request, user *model.User, o
 		return nil, err
 	}
 	admission := &signInAdmission{client: client}
-	admission.emergency = verdict != nil && a.isEmergencyAccessPolicy(verdict.PolicyId)
-	if opts.EmergencyAccess && !admission.emergency {
-		err = model.NewAppError("admitSignIn", "api.user.login.emergency.not_allowed.app_error", nil, "", http.StatusForbidden)
-	}
-	if err == nil && verdict != nil {
+	if verdict != nil {
 		var owed string
 		owed, err = a.signInOwes(user, opts.SignIn, &verdict.AuthenticationPolicyOutcome)
 		if err == nil && owed == model.PendingSignInPurposeSecondStep {
@@ -292,12 +285,6 @@ func (s *signInAdmission) stamp(session *model.Session) {
 	session.AddProp(model.SessionPropSignInBrowser, s.facts.Browser)
 	if s.setUpOwed {
 		session.AddProp(model.SessionPropMfaSetUpOwed, "true")
-	}
-	if s.emergency {
-		// Session policies and their limits never apply to emergency access.
-		session.SessionPolicyId = ""
-		session.AddProp(model.SessionPropEmergencyAccess, "true")
-		session.ExpiresAt = model.GetMillis() + model.EmergencyAccessSessionHours*time.Hour.Milliseconds()
 	}
 }
 

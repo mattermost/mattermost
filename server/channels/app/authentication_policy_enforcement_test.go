@@ -731,3 +731,11 @@ func TestMayCountAuthenticatorApp(t *testing.T) {
 		})
 	}
 }
+
+func requireAppErrorID(t *testing.T, err error, id string, status int) {
+	t.Helper()
+	require.Error(t, err)
+	appErr := model.AsAppError(err)
+	assert.Equal(t, id, appErr.Id)
+	assert.Equal(t, status, appErr.StatusCode)
+}

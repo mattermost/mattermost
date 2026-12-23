@@ -54,7 +54,6 @@ func TestAuthenticationPolicyIsValid(t *testing.T) {
 		{"unknown mode", func(p *AuthenticationPolicy) { p.Mode = "sometimes" }, "mode"},
 		{"no who", func(p *AuthenticationPolicy) { p.Who = "  " }, "who"},
 		{"long who", func(p *AuthenticationPolicy) { p.Who = strings.Repeat("a", AuthenticationPolicyExpressionMaxRunes+1) }, "who"},
-		{"named accounts", func(p *AuthenticationPolicy) { p.NamedAccountIds = StringArray{NewId()} }, "named_account_ids"},
 		{"too many conditions", func(p *AuthenticationPolicy) {
 			for range AuthenticationPolicyMaxConditions + 1 {
 				p.ExtraConditions = append(p.ExtraConditions, AuthenticationPolicyCondition{Expression: "true", Outcome: AuthenticationPolicyOutcomeRefuse})
@@ -113,7 +112,6 @@ func TestAuthenticationPolicyOnlyTurnsOff(t *testing.T) {
 		"mfa":        func(p *AuthenticationPolicy) { p.MfaRequired = false },
 		"fallback":   func(p *AuthenticationPolicy) { p.IfNoMethod = AuthenticationPolicyIfNoMethodRefuse },
 		"session":    func(p *AuthenticationPolicy) { p.SessionPolicyId = NewId() },
-		"accounts":   func(p *AuthenticationPolicy) { p.NamedAccountIds = StringArray{NewId()} },
 		"conditions": func(p *AuthenticationPolicy) { p.ExtraConditions = nil },
 		"methods":    func(p *AuthenticationPolicy) { p.MfaMethods = StringArray{SignInMfaTOTP} },
 		"providers":  func(p *AuthenticationPolicy) { p.AllowedProviderIds = StringArray{SignInProviderLdap} },

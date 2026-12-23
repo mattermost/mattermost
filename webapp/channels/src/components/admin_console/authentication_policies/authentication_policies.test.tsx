@@ -17,13 +17,12 @@ import AuthenticationPolicyEditor from './authentication_policy_editor';
 import {concurrentLabel, errorText, minutesLabel, onOffLabel, optionalLimitLabel, sessionLengthLabel} from './labels';
 import {defaultSessionPolicy, testPolicy, testSessionPolicy, testSignInEvent} from './test_data';
 
-import AuthenticationPoliciesPage, {EmergencyAccessPage, isAuthPolicyLicensed, isEnterpriseAdvancedOnly} from './index';
+import AuthenticationPoliciesPage, {isAuthPolicyLicensed, isEnterpriseAdvancedOnly} from './index';
 
 describe('AuthenticationPoliciesList', () => {
     const policies: AuthenticationPolicy[] = [
         testPolicy({id: 'def', name: 'Default', built_in: 'default', position: 99, allowed_provider_ids: []}),
         testPolicy({id: 'p2', name: 'Contractors', mode: 'report_only', position: 2, mfa_required: true, mfa_methods: ['totp'], session_policy_id: 'sp1', who: '"system_guest" in user.roles'}),
-        testPolicy({id: 'emerg', name: 'Emergency access', built_in: 'emergency_access', position: 0, mfa_required: true, mfa_methods: ['totp'], named_account_ids: ['u1']}),
         testPolicy({id: 'p1', name: 'Admins', position: 1, mfa_required: true, mfa_methods: ['totp']}),
         testPolicy({id: 'p3', name: 'Disabled policy', mode: 'off', position: 3, who: 'user.attributes.Dept == "Ops"'}),
     ];
@@ -32,9 +31,9 @@ describe('AuthenticationPoliciesList', () => {
         jest.restoreAllMocks();
     });
 
-    test('orders Emergency access first, custom policies by position, Default last', () => {
+    test('orders custom policies by position, Default last', () => {
         const ordered = orderPoliciesForDisplay(policies);
-        expect(ordered.map((p) => p.id)).toEqual(['emerg', 'p1', 'p2', 'p3', 'def']);
+        expect(ordered.map((p) => p.id)).toEqual(['p1', 'p2', 'p3', 'def']);
     });
 
     test('renders ordered list, report-only summary, search filter, and supports reorder', async () => {
@@ -42,10 +41,9 @@ describe('AuthenticationPoliciesList', () => {
         jest.spyOn(Client4, 'getSessionPolicies').mockResolvedValue([testSessionPolicy({id: 'sp1', name: 'Short sessions'})]);
         jest.spyOn(Client4, 'getSignInLog').mockResolvedValue([]);
         const reorderSpy = jest.spyOn(Client4, 'reorderAuthenticationPolicies').mockResolvedValue([
-            policies[2],
-            {...policies[1], position: 1},
-            {...policies[3], position: 2},
-            policies[4],
+            {...policies[1], position: 0},
+            {...policies[2], position: 1},
+            policies[3],
             policies[0],
         ]);
 
@@ -72,7 +70,7 @@ describe('AuthenticationPoliciesList', () => {
         expect(screen.getAllByText('Contractors').length).toBeGreaterThanOrEqual(1);
         expect(screen.queryByText('Admins')).not.toBeInTheDocument();
         const row = screen.getByTestId('auth-policy-row-p2');
-        expect(within(row).getAllByRole('cell').slice(0, 5).map((cell) => cell.textContent)).toEqual(['2', 'Contractors', 'Role is system_guest', 'Authenticator app', 'Short sessions']);
+        expect(within(row).getAllByRole('cell').slice(0, 5).map((cell) => cell.textContent)).toEqual(['1', 'Contractors', 'Role is system_guest', 'Authenticator app', 'Short sessions']);
     });
 
     test('counts report-only results over all pages of the log, weighted by repeats', async () => {
@@ -122,7 +120,7 @@ describe('AuthenticationPoliciesList', () => {
 
     test('licence-drop Option A disables Add but allows Turn off and Delete', async () => {
         jest.spyOn(Client4, 'getAuthenticationPolicies').mockResolvedValue(policies);
-        const updateSpy = jest.spyOn(Client4, 'updateAuthenticationPolicy').mockResolvedValue({...policies[3], mode: 'off'});
+        const updateSpy = jest.spyOn(Client4, 'updateAuthenticationPolicy').mockResolvedValue({...policies[2], mode: 'off'});
         const deleteSpy = jest.spyOn(Client4, 'deleteAuthenticationPolicy').mockResolvedValue({status: 'OK'});
 
         renderWithContext(
@@ -174,7 +172,6 @@ describe('AuthenticationPolicyEditor', () => {
             conditions_checked: false,
             system_admins: 0,
             system_admins_refused: 0,
-            emergency_accounts_ready: 0,
             truncated: false,
         });
         jest.spyOn(Client4, 'getProfilesByUsernames').mockResolvedValue([{id: 'u1', username: 'alice'} as any]);
@@ -345,9 +342,8 @@ describe('AuthenticationPolicyEditor', () => {
     });
 });
 
-describe('AuthenticationPoliciesPage & EmergencyAccessPage', () => {
+describe('AuthenticationPoliciesPage', () => {
     const policies = [
-        testPolicy({id: 'emerg', name: 'Emergency access', built_in: 'emergency_access', position: 0}),
         testPolicy({id: 'p1', name: 'Admins'}),
         testPolicy({id: 'def', name: 'Default', built_in: 'default', position: 99}),
     ];
@@ -369,15 +365,13 @@ describe('AuthenticationPoliciesPage & EmergencyAccessPage', () => {
         expect(isEnterpriseAdvancedOnly({IsLicensed: 'true', SkuShortName: LicenseSkus.EnterpriseAdvanced} as ClientLicense)).toBe(true);
     });
 
-    test('navigates between list, create, edit, and emergency access views', async () => {
+    test('navigates between list, create, and edit views', async () => {
         jest.spyOn(Client4, 'getAuthenticationPolicies').mockResolvedValue(policies);
         jest.spyOn(Client4, 'getSessionPolicies').mockResolvedValue([defaultSessionPolicy]);
-        jest.spyOn(Client4, 'getEmergencyAccessAccounts').mockResolvedValue([]);
 
         renderWithContext(
             <AuthenticationPoliciesPage
                 license={{IsLicensed: 'true', SkuShortName: LicenseSkus.Enterprise} as ClientLicense}
-                isCurrentUserSystemAdmin={true}
             />,
         );
 
@@ -395,43 +389,10 @@ describe('AuthenticationPoliciesPage & EmergencyAccessPage', () => {
             expect(screen.getByText('Admins')).toBeInTheDocument();
         });
 
-        const editButtons = screen.getAllByRole('button', {name: 'Edit'});
-        fireEvent.click(editButtons[0]);
-        await waitFor(() => {
-            expect(screen.getByRole('heading', {name: 'Emergency access'})).toBeInTheDocument();
-        });
-        fireEvent.click(screen.getByRole('button', {name: 'Back to Authentication Policies'}));
-
-        await waitFor(() => {
-            expect(screen.getByText('Admins')).toBeInTheDocument();
-        });
-
         jest.spyOn(Client4, 'getSessionPolicies').mockRejectedValueOnce(new Error('network'));
-        fireEvent.click(screen.getAllByRole('button', {name: 'Edit'})[1]);
+        fireEvent.click(screen.getByRole('button', {name: 'Edit'}));
         await waitFor(() => {
             expect(screen.getByDisplayValue('Admins')).toBeInTheDocument();
-        });
-    });
-
-    test('EmergencyAccessPage loads built-in emergency policy and handles missing/error states', async () => {
-        jest.spyOn(Client4, 'getAuthenticationPolicies').mockResolvedValueOnce(policies);
-        jest.spyOn(Client4, 'getEmergencyAccessAccounts').mockResolvedValue([]);
-
-        renderWithContext(<EmergencyAccessPage isCurrentUserSystemAdmin={true}/>);
-        await waitFor(() => {
-            expect(screen.getByRole('heading', {name: 'Emergency access'})).toBeInTheDocument();
-        });
-
-        jest.spyOn(Client4, 'getAuthenticationPolicies').mockResolvedValueOnce([]);
-        renderWithContext(<EmergencyAccessPage isCurrentUserSystemAdmin={false}/>);
-        await waitFor(() => {
-            expect(screen.getByText('The Emergency access policy was not found.')).toBeInTheDocument();
-        });
-
-        jest.spyOn(Client4, 'getAuthenticationPolicies').mockRejectedValueOnce(new Error('boom'));
-        renderWithContext(<EmergencyAccessPage isCurrentUserSystemAdmin={false}/>);
-        await waitFor(() => {
-            expect(screen.getByText('boom')).toBeInTheDocument();
         });
     });
 

@@ -159,28 +159,6 @@
     }
 }
 
-.AuthConsoleAddRow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    margin-top: var(--spacing-m);
-    gap: var(--spacing-s);
-
-    > :first-child {
-        max-width: 320px;
-    }
-}
-
-.AuthConsoleCode {
-    display: block;
-    padding: var(--spacing-xs) var(--spacing-s);
-    border-radius: var(--radius-s);
-    margin-top: var(--spacing-xs);
-    background: rgba(var(--center-channel-color-rgb), var(--opacity-8));
-    font-family: monospace;
-    word-break: break-all;
-}
-
 .AuthConsoleBannerWrap {
     margin-bottom: var(--spacing-m);
 }
@@ -240,14 +218,6 @@
 
 .AuthConsoleSetting--compact {
     padding: var(--spacing-s) 0;
-}
-
-.AuthConsoleSafeTable {
-    td:first-child {
-        width: 180px;
-        font-weight: var(--font-weight-semibold);
-        text-align: right;
-    }
 }
 
 .AuthConsoleEmptyText {

@@ -1,5 +1,5 @@
--- Ordered authentication policies. The built-in Default and Emergency access
--- policies are rows too, told apart by BuiltIn; list fields are JSON arrays.
+-- Ordered authentication policies. The built-in Default policy is a row too,
+-- told apart by BuiltIn; list fields are JSON arrays.
 -- Settings holds what a built-in policy keeps that has no column, such as the
 -- Default policy's MFA page.
 CREATE TABLE IF NOT EXISTS AuthenticationPolicies (
@@ -9,7 +9,6 @@ CREATE TABLE IF NOT EXISTS AuthenticationPolicies (
 	Mode varchar(32) NOT NULL,
 	BuiltIn varchar(32) NOT NULL DEFAULT '',
 	Who text NOT NULL DEFAULT '',
-	NamedAccountIds jsonb NOT NULL DEFAULT '[]',
 	ExtraConditions jsonb NOT NULL DEFAULT '[]',
 	MfaRequired boolean NOT NULL DEFAULT false,
 	MfaMethods jsonb NOT NULL DEFAULT '[]',

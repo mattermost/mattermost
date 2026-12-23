@@ -76,7 +76,7 @@ func TestSessionPolicyIsValid(t *testing.T) {
 		"Single sign-on with another desktop": {policy: sso(func(p *SessionPolicy) { p.MaxLengthDesktopHours = new(1) }), field: "sso"},
 		"Single sign-on with a mobile length": {policy: sso(func(p *SessionPolicy) { p.MaxLengthMobileHours = new(1) }), field: "sso"},
 		"Single sign-on with a limit":         {policy: sso(func(p *SessionPolicy) { p.WhenLimitReached = SessionPolicyWhenLimitEndLRU }), field: "sso"},
-		"an unknown built-in":                 {policy: custom(func(p *SessionPolicy) { p.BuiltIn = "emergency" }), field: "built_in"},
+		"an unknown built-in":                 {policy: custom(func(p *SessionPolicy) { p.BuiltIn = "unknown" }), field: "built_in"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			appErr := tc.policy.IsValid()

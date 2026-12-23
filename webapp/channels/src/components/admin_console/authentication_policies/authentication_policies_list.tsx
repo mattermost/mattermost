@@ -36,12 +36,11 @@ type Props = {
 };
 
 export function orderPoliciesForDisplay(policies: AuthenticationPolicy[]): AuthenticationPolicy[] {
-    const emergency = policies.filter((p) => p.built_in === 'emergency_access');
     const custom = policies.
         filter((p) => !p.built_in).
         sort((a, b) => a.position - b.position);
     const defaults = policies.filter((p) => p.built_in === 'default');
-    return [...emergency, ...custom, ...defaults];
+    return [...custom, ...defaults];
 }
 
 const modeLabels = defineMessages({
@@ -57,20 +56,15 @@ const modeTagTypes: Record<AuthenticationPolicyMode, TagType> = {
 };
 
 const summaries = defineMessages({
-    namedAccounts: {id: 'admin.auth_policies.applies_to.named', defaultMessage: '{count, plural, one {# named account} other {# named accounts}}'},
     everyoneElse: {id: 'admin.auth_policies.applies_to.everyone_else', defaultMessage: 'Everyone else'},
     roleIs: {id: 'admin.auth_policies.applies_to.role_is', defaultMessage: 'Role is {role}'},
     roleIsNot: {id: 'admin.auth_policies.applies_to.role_is_not', defaultMessage: 'Role is not {role}'},
     mfaPage: {id: 'admin.auth_policies.mfa.mfa_page', defaultMessage: 'Set on the MFA page'},
     mfaNotRequired: {id: 'admin.auth_policies.mfa.not_required', defaultMessage: 'Not required'},
-    emergencySession: {id: 'admin.auth_policies.session.emergency', defaultMessage: 'Fixed, 1 hour'},
     builtInSession: {id: 'admin.auth_policies.session.built_in', defaultMessage: 'Built in'},
 });
 
 function appliesTo(intl: IntlShape, policy: AuthenticationPolicy): string {
-    if (policy.built_in === 'emergency_access') {
-        return intl.formatMessage(summaries.namedAccounts, {count: policy.named_account_ids?.length ?? 0});
-    }
     if (policy.built_in === 'default') {
         return intl.formatMessage(summaries.everyoneElse);
     }
@@ -85,9 +79,6 @@ function mfaSummary(intl: IntlShape, policy: AuthenticationPolicy): string {
     if (policy.built_in === 'default') {
         return intl.formatMessage(summaries.mfaPage);
     }
-    if (policy.built_in === 'emergency_access') {
-        return mfaLabel(intl, 'totp');
-    }
     if (!policy.mfa_required) {
         return intl.formatMessage(summaries.mfaNotRequired);
     }
@@ -95,9 +86,6 @@ function mfaSummary(intl: IntlShape, policy: AuthenticationPolicy): string {
 }
 
 function sessionSummary(intl: IntlShape, policy: AuthenticationPolicy, sessionPolicyNames: Record<string, string>): string {
-    if (policy.built_in === 'emergency_access') {
-        return intl.formatMessage(summaries.emergencySession);
-    }
     if (policy.session_policy_id) {
         return sessionPolicyNames[policy.session_policy_id] || policy.session_policy_id;
     }
@@ -289,7 +277,7 @@ export default function AuthenticationPoliciesList({licensed, disabled = false, 
                     subtitle={
                         <FormattedMessage
                             id='admin.auth_policies.panel.subtitle'
-                            defaultMessage='Checked from the top. The first policy that applies to a person decides how they sign in and which session policy applies. Emergency access is always first and applies only to the accounts named in it. Default is always last and allows every enabled provider.'
+                            defaultMessage='Checked from the top. The first policy that applies to a person decides how they sign in and which session policy applies. Default is always last and allows every enabled provider.'
                         />
                     }
                     headerActions={
@@ -412,7 +400,7 @@ export default function AuthenticationPoliciesList({licensed, disabled = false, 
                                                         size='x-small'
                                                         onClick={() => onEditPolicy(policy)}
                                                     >
-                                                        {!disabled && (policy.built_in === 'emergency_access' || (licensed && !isBuiltIn)) ? (
+                                                        {!disabled && licensed && !isBuiltIn ? (
                                                             <FormattedMessage
                                                                 id='admin.auth_policies.edit'
                                                                 defaultMessage='Edit'

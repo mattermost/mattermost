@@ -64,10 +64,9 @@ func TestAuthenticationPoliciesAPI(t *testing.T) {
 
 		list, _, err := client.GetAuthenticationPolicies(ctx)
 		require.NoError(t, err)
-		require.Len(t, list, 4)
-		assert.Equal(t, model.AuthenticationPolicyBuiltInEmergencyAccess, list[0].BuiltIn)
-		assert.Equal(t, created.Id, list[1].Id)
-		assert.Equal(t, model.AuthenticationPolicyBuiltInDefault, list[3].BuiltIn)
+		require.Len(t, list, 3)
+		assert.Equal(t, created.Id, list[0].Id)
+		assert.Equal(t, model.AuthenticationPolicyBuiltInDefault, list[2].BuiltIn)
 
 		got, _, err := client.GetAuthenticationPolicy(ctx, created.Id)
 		require.NoError(t, err)
@@ -80,7 +79,7 @@ func TestAuthenticationPoliciesAPI(t *testing.T) {
 
 		ordered, _, err := client.ReorderAuthenticationPolicies(ctx, []string{other.Id, created.Id})
 		require.NoError(t, err)
-		assert.Equal(t, other.Id, ordered[1].Id)
+		assert.Equal(t, other.Id, ordered[0].Id)
 
 		_, err = client.DeleteAuthenticationPolicy(ctx, created.Id)
 		require.NoError(t, err)
@@ -92,15 +91,15 @@ func TestAuthenticationPoliciesAPI(t *testing.T) {
 	})
 
 	t.Run("built-in policies are refused here", func(t *testing.T) {
-		emergency := builtInPolicy(t, th, model.AuthenticationPolicyBuiltInEmergencyAccess)
+		defaultPolicy := builtInPolicy(t, th, model.AuthenticationPolicyBuiltInDefault)
 		changed := newAPITestPolicy("Mine")
-		changed.Id = emergency.Id
+		changed.Id = defaultPolicy.Id
 		_, resp, err := th.SystemAdminClient.UpdateAuthenticationPolicy(ctx, changed)
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
 		CheckErrorID(t, err, "app.authentication_policy.built_in.app_error")
 
-		resp, err = th.SystemAdminClient.DeleteAuthenticationPolicy(ctx, builtInPolicy(t, th, model.AuthenticationPolicyBuiltInDefault).Id)
+		resp, err = th.SystemAdminClient.DeleteAuthenticationPolicy(ctx, defaultPolicy.Id)
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
 	})
@@ -180,7 +179,7 @@ func TestAuthenticationPoliciesAPIPermissions(t *testing.T) {
 	t.Run("the read permission reads only", func(t *testing.T) {
 		list, _, err := client.GetAuthenticationPolicies(ctx)
 		require.NoError(t, err)
-		assert.Len(t, list, 3)
+		assert.Len(t, list, 2)
 		_, _, err = client.GetAuthenticationPolicy(ctx, existing.Id)
 		require.NoError(t, err)
 		_, resp, err := client.CreateAuthenticationPolicy(ctx, newAPITestPolicy("Mine"))
@@ -238,13 +237,13 @@ func TestAuthenticationPoliciesAPIPermissions(t *testing.T) {
 	})
 
 	t.Run("built-in policies stay out of reach of the page permission", func(t *testing.T) {
-		emergency := builtInPolicy(t, th, model.AuthenticationPolicyBuiltInEmergencyAccess)
+		defaultPolicy := builtInPolicy(t, th, model.AuthenticationPolicyBuiltInDefault)
 		changed := newAPITestPolicy("Mine")
-		changed.Id = emergency.Id
+		changed.Id = defaultPolicy.Id
 		_, resp, err := client.UpdateAuthenticationPolicy(ctx, changed)
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
-		assert.Equal(t, model.AuthenticationPolicyModeOff, builtInPolicy(t, th, model.AuthenticationPolicyBuiltInEmergencyAccess).Mode)
+		assert.Equal(t, "Default", builtInPolicy(t, th, model.AuthenticationPolicyBuiltInDefault).Name)
 	})
 
 	th.AddPermissionToRole(t, model.PermissionSysconsoleWriteAuthenticationSessionPolicies.Id, model.SystemUserRoleId)
@@ -346,7 +345,7 @@ func TestSimulateAuthenticationPoliciesAPI(t *testing.T) {
 		require.NoError(t, err)
 		policies, _, err := th.SystemAdminClient.GetAuthenticationPolicies(ctx)
 		require.NoError(t, err)
-		assert.Len(t, policies, 2)
+		assert.Len(t, policies, 1)
 	})
 
 	t.Run("bad requests", func(t *testing.T) {

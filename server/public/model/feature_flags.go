@@ -252,7 +252,7 @@ type FeatureFlags struct {
 
 	// MultiAuthPolicy turns on Release 1A of the multi-provider authentication
 	// rework: sign-in records, the sign-in log, the ID-token warning,
-	// authentication and session policies and emergency access. Off is today's
+	// and authentication and session policies. Off is today's
 	// behaviour. The server reads it once at start, so switching takes a
 	// restart; every node of a cluster must carry the same value.
 	MultiAuthPolicy bool

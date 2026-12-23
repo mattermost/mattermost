@@ -1,4 +1,4 @@
--- One row per sign-in, refusal or emergency access event. UserId is empty for
+-- One row per sign-in, refusal or ended session. UserId is empty for
 -- a sign-in name that matches no account; the name itself is never stored.
 -- Repeated refusals from one address for one reason share a row, counted in
 -- Count, with LastAt the latest of them.

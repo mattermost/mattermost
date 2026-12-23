@@ -28,7 +28,7 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
         const logSpy = jest.spyOn(Client4, 'getSignInLog').mockResolvedValue([
             testSignInEvent({id: 'e1', user_id: 'u1', provider_id: 'openid', policy_id: 'p1', report_only: [{policy_id: 'ro1', result: 'refused'}]}),
             testSignInEvent({id: 'e2', count: 7, result: 'refused', reason: 'policy_denied', user_id: 'u_deleted', provider_id: 'email', policy_id: 'p_deleted'}),
-            testSignInEvent({id: 'e3', event_type: 'emergency_setup_issued', user_id: ''}),
+            testSignInEvent({id: 'e3', event_type: 'session_evicted', user_id: ''}),
         ]);
 
         renderWithContext(<SignInLogPage/>);
@@ -47,7 +47,7 @@ describe('Sign-in Log, MFA toggle, config-drift & OIDC warning banners', () => {
         expect(screen.queryByText('p_deleted')).not.toBeInTheDocument();
         expect(screen.getByText('policy_denied')).toBeInTheDocument();
         expect(screen.getByText(/^7 times, last /)).toBeInTheDocument();
-        expect(screen.getByText('Emergency setup link created')).toBeInTheDocument();
+        expect(screen.getByText('Session ended by the session limit')).toBeInTheDocument();
         expect(screen.getByRole('link', {name: 'Export CSV'}).getAttribute('href')).toContain('format=csv');
 
         fireEvent.click(screen.getByLabelText('Filter by result'));

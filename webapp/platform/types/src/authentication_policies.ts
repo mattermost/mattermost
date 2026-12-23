@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 export type AuthenticationPolicyMode = 'enforced' | 'report_only' | 'off';
-export type AuthenticationPolicyBuiltIn = '' | 'default' | 'emergency_access';
+export type AuthenticationPolicyBuiltIn = '' | 'default';
 export type AuthenticationPolicyOutcomeType = 'require_mfa' | 'refuse';
 export type AuthenticationPolicyIfNoMethod = 'set_up' | 'refuse';
 
@@ -25,7 +25,6 @@ export type AuthenticationPolicy = {
     mode: AuthenticationPolicyMode;
     built_in: AuthenticationPolicyBuiltIn;
     who: string;
-    named_account_ids: string[] | null;
     extra_conditions: AuthenticationPolicyCondition[] | null;
     mfa_required: boolean;
     mfa_methods: string[] | null;
@@ -88,7 +87,7 @@ export type AuthenticationPolicySimulationCounts = {
     taken_by: Record<string, number> | null;
 };
 
-export type AuthenticationPolicySimulationWarningKind = 'never_applies' | 'hidden' | 'hides_stricter' | 'admins_locked_out' | 'no_emergency_account_ready';
+export type AuthenticationPolicySimulationWarningKind = 'never_applies' | 'hidden' | 'hides_stricter' | 'admins_locked_out';
 
 export type AuthenticationPolicySimulationWarning = {
     kind: AuthenticationPolicySimulationWarningKind;
@@ -104,35 +103,7 @@ export type AuthenticationPolicySimulation = {
     conditions_checked: boolean;
     system_admins: number;
     system_admins_refused: number;
-    emergency_accounts_ready: number;
     truncated: boolean;
-};
-
-export type EmergencyAccessAccount = {
-    user_id: string;
-    username: string;
-    active: boolean;
-    has_password: boolean;
-    authenticator_app: boolean;
-    ready: boolean;
-};
-
-export type EmergencyAccessPolicyPatch = {
-    mode: AuthenticationPolicyMode;
-    named_account_ids: string[];
-    allowed_provider_ids: string[];
-};
-
-export type EmergencySetupLinkIssue = {
-    link: string;
-    expires_at: number;
-};
-
-export type EmergencySetupStart = {
-    secret: string;
-    qr_code: string;
-    confirm_token: string;
-    confirm_expires_at: number;
 };
 
 export type SessionPolicyBuiltIn = '' | 'default' | 'sso';

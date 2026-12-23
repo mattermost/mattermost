@@ -31,7 +31,6 @@ type authenticationPolicyRow struct {
 	Mode               string
 	BuiltIn            string
 	Who                string
-	NamedAccountIds    string
 	ExtraConditions    string
 	MfaRequired        bool
 	MfaMethods         string
@@ -44,7 +43,7 @@ type authenticationPolicyRow struct {
 }
 
 var authenticationPolicyColumns = []string{
-	"Id", "Name", "Position", "Mode", "BuiltIn", "Who", "NamedAccountIds", "ExtraConditions", "MfaRequired",
+	"Id", "Name", "Position", "Mode", "BuiltIn", "Who", "ExtraConditions", "MfaRequired",
 	"MfaMethods", "IfNoMethod", "AllowedProviderIds", "SessionPolicyId", "Settings", "CreateAt", "UpdateAt",
 }
 
@@ -91,7 +90,6 @@ func (row *authenticationPolicyRow) toModel() (*model.AuthenticationPolicy, erro
 		text string
 		dest any
 	}{
-		{row.NamedAccountIds, &policy.NamedAccountIds},
 		{row.ExtraConditions, &policy.ExtraConditions},
 		{row.MfaMethods, &policy.MfaMethods},
 		{row.AllowedProviderIds, &policy.AllowedProviderIds},
@@ -125,7 +123,7 @@ func (s *SqlAuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model.Authen
 		query := s.getQueryBuilder().
 			Insert("AuthenticationPolicies").
 			Columns(authenticationPolicyColumns...).
-			Values(p.Id, p.Name, p.Position, p.Mode, p.BuiltIn, p.Who, stringList(p.NamedAccountIds), conditions,
+			Values(p.Id, p.Name, p.Position, p.Mode, p.BuiltIn, p.Who, conditions,
 				p.MfaRequired, stringList(p.MfaMethods), p.IfNoMethod, stringList(p.AllowedProviderIds), p.SessionPolicyId, settings,
 				p.CreateAt, p.UpdateAt).
 			Suffix("ON CONFLICT (BuiltIn) WHERE BuiltIn <> '' DO NOTHING")
@@ -155,7 +153,7 @@ func (s *SqlAuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model.Authen
 
 func (s *SqlAuthenticationPolicyStore) authenticationPolicySelect() sq.SelectBuilder {
 	return s.getQueryBuilder().
-		Select("Id", "Name", "Position", "Mode", "BuiltIn", "Who", "NamedAccountIds::text AS NamedAccountIds",
+		Select("Id", "Name", "Position", "Mode", "BuiltIn", "Who",
 			"ExtraConditions::text AS ExtraConditions", "MfaRequired", "MfaMethods::text AS MfaMethods", "IfNoMethod",
 			"AllowedProviderIds::text AS AllowedProviderIds", "SessionPolicyId", "Settings::text AS Settings", "CreateAt", "UpdateAt").
 		From("AuthenticationPolicies")
@@ -202,9 +200,8 @@ func (s *SqlAuthenticationPolicyStore) Get(id string) (*model.AuthenticationPoli
 
 // policyOrder is the order of the policies as locked by lockPolicyOrder.
 type policyOrder struct {
-	emergencyAccess string
-	custom          []string
-	defaultPolicy   string
+	custom        []string
+	defaultPolicy string
 }
 
 // lockPolicyOrder locks the policies until tx ends, so that changes to the
@@ -234,24 +231,19 @@ func (s *SqlAuthenticationPolicyStore) lockPolicyOrder(tx *sqlxTxWrapper) (*poli
 	order := &policyOrder{}
 	for _, row := range rows {
 		switch row.BuiltIn {
-		case model.AuthenticationPolicyBuiltInEmergencyAccess:
-			order.emergencyAccess = row.Id
 		case model.AuthenticationPolicyBuiltInDefault:
 			order.defaultPolicy = row.Id
 		default:
 			order.custom = append(order.custom, row.Id)
 		}
 	}
-	if order.emergencyAccess == "" || order.defaultPolicy == "" {
-		return nil, errors.New("the built-in authentication policies are missing")
-	}
 	return order, nil
 }
 
-// writePolicyOrder sets the positions: Emergency access first, the policies
-// admins created in order, Default last.
+// writePolicyOrder sets the positions: the policies admins created in order,
+// Default last.
 func (s *SqlAuthenticationPolicyStore) writePolicyOrder(tx *sqlxTxWrapper, order *policyOrder) error {
-	ids := append(append([]string{order.emergencyAccess}, order.custom...), order.defaultPolicy)
+	ids := append(slices.Clone(order.custom), order.defaultPolicy)
 	for position, id := range ids {
 		update := s.getQueryBuilder().Update("AuthenticationPolicies").Set("Position", position).Where(sq.Eq{"Id": id})
 		if err := execOneRow(tx, update); err != nil {
@@ -286,7 +278,7 @@ func (s *SqlAuthenticationPolicyStore) Save(policy *model.AuthenticationPolicy) 
 	insert := s.getQueryBuilder().
 		Insert("AuthenticationPolicies").
 		Columns(authenticationPolicyColumns...).
-		Values(policy.Id, policy.Name, len(order.custom)+1, policy.Mode, "", policy.Who, stringList(policy.NamedAccountIds), conditions,
+		Values(policy.Id, policy.Name, len(order.custom), policy.Mode, "", policy.Who, conditions,
 			policy.MfaRequired, stringList(policy.MfaMethods), policy.IfNoMethod, stringList(policy.AllowedProviderIds),
 			policy.SessionPolicyId, "{}", policy.CreateAt, policy.UpdateAt)
 	if _, err = tx.ExecBuilder(insert); err != nil {
@@ -300,7 +292,7 @@ func (s *SqlAuthenticationPolicyStore) Save(policy *model.AuthenticationPolicy) 
 		return nil, errors.Wrap(err, "failed to commit the authentication policy")
 	}
 	saved := policy.Clone()
-	saved.Position = len(order.custom)
+	saved.Position = len(order.custom) - 1
 	return saved, nil
 }
 
@@ -363,28 +355,6 @@ func (s *SqlAuthenticationPolicyStore) Update(policy *model.AuthenticationPolicy
 		return nil, errors.Wrap(err, "failed to commit the authentication policy")
 	}
 	return s.Get(policy.Id)
-}
-
-func (s *SqlAuthenticationPolicyStore) UpdateEmergencyAccess(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
-	update := s.getQueryBuilder().Update("AuthenticationPolicies").
-		Set("Mode", policy.Mode).
-		Set("NamedAccountIds", stringList(policy.NamedAccountIds)).
-		Set("MfaRequired", policy.MfaRequired).
-		Set("MfaMethods", stringList(policy.MfaMethods)).
-		Set("IfNoMethod", policy.IfNoMethod).
-		Set("AllowedProviderIds", stringList(policy.AllowedProviderIds)).
-		Set("UpdateAt", policy.UpdateAt).
-		Where(sq.Eq{"BuiltIn": model.AuthenticationPolicyBuiltInEmergencyAccess})
-	result, err := s.GetMaster().ExecBuilder(update)
-	if err != nil {
-		return nil, errors.Wrap(err, "failed to update the Emergency access policy")
-	}
-	if rows, err := result.RowsAffected(); err != nil {
-		return nil, errors.Wrap(err, "failed to update the Emergency access policy")
-	} else if rows != 1 {
-		return nil, store.NewErrNotFound("AuthenticationPolicy", model.AuthenticationPolicyBuiltInEmergencyAccess)
-	}
-	return s.GetBuiltIn(model.AuthenticationPolicyBuiltInEmergencyAccess)
 }
 
 func (s *SqlAuthenticationPolicyStore) Delete(id string) (err error) {

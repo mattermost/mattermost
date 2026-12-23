@@ -44,7 +44,6 @@ const warnings = defineMessages({
     hidden: {id: 'admin.auth_policies.simulation.warning.hidden', defaultMessage: '{policy} decides for none of the people tested, because {other} comes first.'},
     hides_stricter: {id: 'admin.auth_policies.simulation.warning.hides_stricter', defaultMessage: '{other} decides for {count, plural, one {# person} other {# people}} before the stricter {policy}.'},
     admins_locked_out: {id: 'admin.auth_policies.simulation.warning.admins_locked_out', defaultMessage: '{count, plural, one {# of the system admins tested} other {# of the system admins tested}} could not sign in.'},
-    no_emergency_account_ready: {id: 'admin.auth_policies.simulation.warning.no_emergency_account_ready', defaultMessage: 'No emergency access account is ready to use.'},
 });
 
 function outcomeOf(user: AuthenticationPolicySimulationUserResult) {

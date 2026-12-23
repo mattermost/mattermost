@@ -132,8 +132,6 @@ describe('components/Root', () => {
 
     test.each([
         ['/login/second_step', 'Enter your authenticator code'],
-        ['/login/emergency', 'Emergency access sign-in'],
-        ['/login/emergency/setup', 'Set up emergency access'],
     ])('should show %s only with multi-provider authentication policies on', async (path, title) => {
         jest.spyOn(Client4, 'getPendingSignIn').mockResolvedValue({purpose: 'second_step', desktop: false, expires_at: 1});
         const props = {...baseProps, location: {pathname: path} as Props['location']};

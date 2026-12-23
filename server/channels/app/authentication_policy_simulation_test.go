@@ -51,12 +51,11 @@ func TestSimulateAuthenticationPolicies(t *testing.T) {
 		require.NoError(t, err)
 		assert.Len(t, sim.Users, 3, "named people get their verdicts")
 		assert.Equal(t, signIn, checker.simSignIn)
-		require.Len(t, checker.simPolicies, 3)
-		assert.Equal(t, saved.Id, checker.simPolicies[1].Id)
+		require.Len(t, checker.simPolicies, 2)
+		assert.Equal(t, saved.Id, checker.simPolicies[0].Id)
 
 		basic := simulatedUser(t, checker, th.BasicUser.Id)
 		assert.Equal(t, model.SignInProviderEmail, basic.ProviderId)
-		assert.True(t, basic.HasPassword)
 		assert.Equal(t, []string{group.Id}, basic.Subject.Groups)
 		assert.Contains(t, basic.Subject.Roles, model.SystemUserRoleId)
 		assert.Equal(t, th.BasicUser.Email, basic.Subject.Email)
@@ -66,7 +65,6 @@ func TestSimulateAuthenticationPolicies(t *testing.T) {
 
 		ssoUser := simulatedUser(t, checker, sso.Id)
 		assert.Equal(t, model.SignInProviderSaml, ssoUser.ProviderId)
-		assert.False(t, ssoUser.HasPassword)
 		assert.True(t, ssoUser.MfaSetUp.ProviderMfa, "SAML has values mapped")
 		assert.Empty(t, ssoUser.Subject.Groups)
 	})
@@ -97,8 +95,8 @@ func TestSimulateAuthenticationPolicies(t *testing.T) {
 		draft.Name = "Draft"
 		_, err := th.App.SimulateAuthenticationPolicies(th.Context, &model.AuthenticationPolicySimulationRequest{Policy: draft, UserIds: []string{th.BasicUser.Id}})
 		require.NoError(t, err)
-		require.Len(t, checker.simPolicies, 3)
-		assert.Equal(t, "Draft", checker.simPolicies[1].Name)
+		require.Len(t, checker.simPolicies, 2)
+		assert.Equal(t, "Draft", checker.simPolicies[0].Name)
 		stored, err := th.App.GetAuthenticationPolicy(saved.Id)
 		require.NoError(t, err)
 		assert.Equal(t, "Saved", stored.Name, "nothing is saved")
@@ -108,15 +106,15 @@ func TestSimulateAuthenticationPolicies(t *testing.T) {
 		draft := newAppTestPolicy("New")
 		_, err := th.App.SimulateAuthenticationPolicies(th.Context, &model.AuthenticationPolicySimulationRequest{Policy: draft, UserIds: []string{th.BasicUser.Id}})
 		require.NoError(t, err)
-		require.Len(t, checker.simPolicies, 4)
-		assert.Equal(t, "New", checker.simPolicies[2].Name)
-		assert.True(t, model.IsValidId(checker.simPolicies[2].Id))
-		assert.Equal(t, model.AuthenticationPolicyBuiltInDefault, checker.simPolicies[3].BuiltIn)
+		require.Len(t, checker.simPolicies, 3)
+		assert.Equal(t, "New", checker.simPolicies[1].Name)
+		assert.True(t, model.IsValidId(checker.simPolicies[1].Id))
+		assert.Equal(t, model.AuthenticationPolicyBuiltInDefault, checker.simPolicies[2].BuiltIn)
 		assert.Empty(t, draft.Id, "the caller's draft is left alone")
 	})
 
 	t.Run("refusals", func(t *testing.T) {
-		emergency := builtInAuthPolicy(t, th, model.AuthenticationPolicyBuiltInEmergencyAccess)
+		defaultPolicy := builtInAuthPolicy(t, th, model.AuthenticationPolicyBuiltInDefault)
 		for name, tc := range map[string]struct {
 			request *model.AuthenticationPolicySimulationRequest
 			errId   string
@@ -140,7 +138,7 @@ func TestSimulateAuthenticationPolicies(t *testing.T) {
 			"a draft of a built-in policy": {
 				request: &model.AuthenticationPolicySimulationRequest{Policy: func() *model.AuthenticationPolicy {
 					p := newAppTestPolicy("Mine")
-					p.Id = emergency.Id
+					p.Id = defaultPolicy.Id
 					return p
 				}()},
 				errId: "app.authentication_policy.built_in.app_error",

@@ -96,15 +96,9 @@ components:
           enum:
             - ""
             - default
-            - emergency_access
         who:
           type: string
           description: A CEL expression that says whom the policy covers
-        named_account_ids:
-          type: array
-          items:
-            type: string
-          nullable: true
         extra_conditions:
           type: array
           items:
@@ -151,7 +145,6 @@ components:
           enum:
             - ""
             - default
-            - emergency_access
         refusal:
           type: string
           enum:
@@ -188,7 +181,6 @@ components:
           enum:
             - ""
             - default
-            - emergency_access
         refusal:
           type: string
           enum:
@@ -291,7 +283,6 @@ components:
             - hidden
             - hides_stricter
             - admins_locked_out
-            - no_emergency_account_ready
         policy_id:
           type: string
         other_policy_id:
@@ -319,63 +310,8 @@ components:
           type: integer
         system_admins_refused:
           type: integer
-        emergency_accounts_ready:
-          type: integer
         truncated:
           type: boolean
-    EmergencyAccessPolicyPatch:
-      type: object
-      properties:
-        mode:
-          type: string
-          enum:
-            - enforced
-            - report_only
-            - off
-        named_account_ids:
-          type: array
-          items:
-            type: string
-        allowed_provider_ids:
-          type: array
-          items:
-            type: string
-    EmergencyAccessAccount:
-      type: object
-      properties:
-        user_id:
-          type: string
-        username:
-          type: string
-        active:
-          type: boolean
-        has_password:
-          type: boolean
-        authenticator_app:
-          type: boolean
-        ready:
-          type: boolean
-    EmergencySetupLinkIssue:
-      type: object
-      properties:
-        link:
-          type: string
-        expires_at:
-          type: integer
-          format: int64
-    EmergencySetupStart:
-      type: object
-      properties:
-        secret:
-          type: string
-        qr_code:
-          type: string
-          description: A base64-encoded PNG
-        confirm_token:
-          type: string
-        confirm_expires_at:
-          type: integer
-          format: int64
     SessionPolicy:
       type: object
       properties:
@@ -479,9 +415,6 @@ components:
           enum:
             - sign_in
             - session_evicted
-            - emergency_setup_issued
-            - emergency_setup_redeemed
-            - emergency_setup_completed
         result:
           type: string
           enum:

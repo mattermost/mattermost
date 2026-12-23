@@ -9,8 +9,6 @@ import {Client4} from 'mattermost-redux/client';
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {navigateTo} from 'utils/browser_utils';
 
-import EmergencySetup from './emergency_setup';
-import EmergencySignIn from './emergency_sign_in';
 import SecondStep from './second_step';
 
 // The pages read and rewrite the URL, so they need the real router.
@@ -66,41 +64,5 @@ describe('multi-provider sign-in pages', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent('Expired');
         expect(screen.queryByLabelText('Authenticator code')).not.toBeInTheDocument();
         expect(screen.getByRole('link', {name: 'Back to sign-in'})).toHaveAttribute('href', '/login');
-    });
-
-    test('emergency sign-in sends all three values and opens the app', async () => {
-        const login = jest.spyOn(Client4, 'loginEmergency').mockResolvedValue({} as any);
-
-        renderWithContext(<EmergencySignIn/>);
-        await userEvent.type(screen.getByLabelText('Username or email'), 'bg1');
-        await userEvent.type(screen.getByLabelText('Password'), 'secret');
-        await userEvent.type(screen.getByLabelText('Authenticator code'), '654321');
-        await userEvent.click(screen.getByRole('button', {name: 'Sign in'}));
-
-        await waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/'));
-        expect(login).toHaveBeenCalledWith('bg1', 'secret', '654321');
-    });
-
-    test('emergency setup spends the link only when asked, then confirms the code', async () => {
-        const redeem = jest.spyOn(Client4, 'redeemEmergencySetupLink').mockResolvedValue({
-            secret: 'BASE32',
-            qr_code: 'ZmFrZQ==',
-            confirm_token: 'ctok',
-            confirm_expires_at: 1,
-        });
-        const confirm = jest.spyOn(Client4, 'confirmEmergencySetup').mockResolvedValue({status: 'OK'});
-        const history = createMemoryHistory({initialEntries: ['/login/emergency/setup?token=tok1']});
-
-        renderWithContext(<EmergencySetup/>, {}, {history});
-        expect(history.location.search).toBe('');
-        expect(redeem).not.toHaveBeenCalled();
-
-        await userEvent.click(screen.getByRole('button', {name: 'Start setup'}));
-        expect(redeem).toHaveBeenCalledWith('tok1');
-        await userEvent.type(await screen.findByLabelText('Authenticator code'), '111222');
-        await userEvent.click(screen.getByRole('button', {name: 'Confirm'}));
-
-        expect(await screen.findByRole('link', {name: 'Go to emergency access sign-in'})).toHaveAttribute('href', '/login/emergency');
-        expect(confirm).toHaveBeenCalledWith('ctok', '111222');
     });
 });
