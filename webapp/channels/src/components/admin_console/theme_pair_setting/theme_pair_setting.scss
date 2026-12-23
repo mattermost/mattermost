@@ -59,11 +59,14 @@
 // The custom theme modal: the colour pickers and paste box of Settings > Display > Theme > Custom theme. Their
 // styles there are scoped to the Settings modal.
 .CustomThemeModal {
-    // A fixed height keeps the dialog from resizing as the colour sections expand and collapse.
-    .modal-body {
-        height: min(480px, 60vh);
-        max-height: none;
-        overflow-y: auto;
+    // A fixed height keeps the dialog from resizing as the colour sections expand and collapse. Below 640px the
+    // modal is full-screen and its own layout sizes the body.
+    @media screen and (min-width: 641px) {
+        .modal-body {
+            height: min(480px, 60vh);
+            max-height: none;
+            overflow-y: auto;
+        }
     }
 
     .theme-elements__header {

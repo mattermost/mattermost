@@ -388,6 +388,21 @@ describe('AllowedThemesSetting warning', () => {
         expect(screen.queryByText('Organization theme')).not.toBeInTheDocument();
     });
 
+    test('says all themes are allowed when none is selected, even with the Organization theme chip', async () => {
+        renderWithContext(
+            <AllowedThemesSetting
+                id='ThemeSettings.AllowedThemes'
+                value={['denim']}
+                config={configWith({DefaultTheme: JSON.stringify(brandLight), DefaultLightTheme: '', DefaultDarkTheme: '', AllowedThemes: ['denim']})}
+                onChange={jest.fn()}
+            />,
+        );
+        expect(screen.queryByText('All themes are allowed')).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', {name: /^Denim/}).querySelector('button')!);
+        expect(screen.getByText('All themes are allowed')).toBeInTheDocument();
+    });
+
     test('names the theme users who sync get when no light theme is allowed', () => {
         renderAllowed({DefaultTheme: 'denim', DefaultLightTheme: '', DefaultDarkTheme: '', AllowedThemes: ['onyx']});
 

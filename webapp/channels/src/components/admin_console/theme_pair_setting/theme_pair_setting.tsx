@@ -332,6 +332,8 @@ export const AllowedThemesSetting = ({id, value, disabled, setByEnv, config, onC
         leadingVisual: <ThemeSwatch theme={live.defaultTheme}/>,
     };
 
+    const allAllowed = intl.formatMessage({id: 'admin.customization.allowedThemes.placeholder', defaultMessage: 'All themes are allowed'});
+
     return (
         <div className='AllowedThemesSetting'>
             {customOption && (
@@ -348,10 +350,12 @@ export const AllowedThemesSetting = ({id, value, disabled, setByEnv, config, onC
                 value={customOption ? [CUSTOM_DEFAULT_CHIP, ...allowed] : allowed}
                 onChange={handleChange}
                 disabled={disabled || setByEnv}
-                placeholder={allowed.length ? undefined : intl.formatMessage({id: 'admin.customization.allowedThemes.placeholder', defaultMessage: 'All themes are allowed'})}
+                placeholder={allowed.length ? undefined : allAllowed}
                 selectionsLabel={intl.formatMessage({id: 'admin.customization.allowedThemes.selections', defaultMessage: 'Allowed themes'})}
-                message={message}
-                messageTone='error'
+
+                // The chip hides the placeholder, so an empty list says so here.
+                message={message ?? (customOption && !allowed.length ? allAllowed : undefined)}
+                messageTone={message ? 'error' : 'info'}
             />
         </div>
     );
