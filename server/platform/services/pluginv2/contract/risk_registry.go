@@ -48,8 +48,6 @@ var ScopeRisk = map[string]RiskTier{
 	"commands:register_dynamic": TierElevated,
 
 	"files:read_all_bypass_membership": TierPrivileged,
-	"db:privileged":                    TierPrivileged,
-	"db:shared_role":                   TierPrivileged,
 }
 
 // ScopeTier returns the risk tier for a single scope. Unlisted scopes default to TierElevated.
@@ -72,9 +70,8 @@ func maxTier(a, b RiskTier) RiskTier {
 func ClassifyRiskTier(m ManifestPermissions) RiskTier {
 	tier := TierStandard
 
-	// An unknown database_access value counts as all_tables.
-	if m.LegacyFull || m.IsolationLevel == IsolationShared ||
-		(m.DatabaseAccess != "" && m.DatabaseAccess != DatabaseAccessOwnTables) {
+	// Any other database_access value is refused elsewhere, but must not look harmless here.
+	if m.LegacyFull || m.IsolationLevel == IsolationShared || m.DatabaseAccess != "" {
 		return TierPrivileged
 	}
 

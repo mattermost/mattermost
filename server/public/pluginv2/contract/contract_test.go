@@ -33,6 +33,13 @@ func TestPermissionsSHA256GoldenVectors(t *testing.T) {
 	}
 }
 
+func TestCheckDatabaseAccess(t *testing.T) {
+	require.NoError(t, CheckDatabaseAccess(""))
+	require.NoError(t, CheckDatabaseAccess(DatabaseAccessAllTables))
+	require.ErrorContains(t, CheckDatabaseAccess("own_tables"), "not supported yet")
+	require.ErrorContains(t, CheckDatabaseAccess("none"), "invalid database_access")
+}
+
 func TestPermissionsSHA256CoversPrefixesAndTriggersAndNormalization(t *testing.T) {
 	base := ManifestPermissions{
 		PluginID:                 "com.example.demo",

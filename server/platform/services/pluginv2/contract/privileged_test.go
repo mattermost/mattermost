@@ -25,8 +25,8 @@ func TestPrivilegedTier_ConsentWarningAuditAndAllSurfaces(t *testing.T) {
 	manifest := ManifestPermissions{
 		PluginID:       "com.mattermost.legal-hold",
 		DatabaseAccess: DatabaseAccessAllTables,
-		IsolationLevel: IsolationIsolated,
-		Scopes:         []string{ScopeDBPrivileged, "files:read_all_bypass_membership"},
+		IsolationLevel: IsolationShared,
+		Scopes:         []string{"files:read_all_bypass_membership"},
 	}
 
 	assert.True(t, IsPrivilegedManifest(manifest))
@@ -39,7 +39,7 @@ func TestPrivilegedTier_ConsentWarningAuditAndAllSurfaces(t *testing.T) {
 		assert.Equal(t, TierPrivileged, dec.RequiredTier)
 		assert.True(t, dec.RequiresReapproval)
 		assert.Equal(t, PrivilegedConsentWarning, dec.PrivilegedWarning)
-		assert.Contains(t, dec.PrivilegedWarning, "read and write all Core database tables")
+		assert.Contains(t, dec.PrivilegedWarning, "full access to the Mattermost database")
 	}
 
 	// 2. Approval WITHOUT explicit PrivilegedAcknowledged must still be rejected.

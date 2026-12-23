@@ -50,19 +50,16 @@ var AllSurfaces = []InstallSurface{
 type IsolationLevel = sdkcontract.IsolationLevel
 
 const (
-	IsolationNone     IsolationLevel = sdkcontract.IsolationNone
-	IsolationIsolated IsolationLevel = sdkcontract.IsolationIsolated
-	IsolationShared   IsolationLevel = sdkcontract.IsolationShared
+	IsolationNone   IsolationLevel = sdkcontract.IsolationNone
+	IsolationShared IsolationLevel = sdkcontract.IsolationShared
 )
 
 // ManifestPermissions is the canonical permission block hashed into permissions_sha256.
 type ManifestPermissions = sdkcontract.ManifestPermissions
 
 const (
-	DatabaseAccessOwnTables = sdkcontract.DatabaseAccessOwnTables
 	DatabaseAccessAllTables = sdkcontract.DatabaseAccessAllTables
 	ScopeKVOwn              = sdkcontract.ScopeKVOwn
-	ScopeDBPrivileged       = "db:privileged"
 
 	ApproverAutoStandard = "system:auto_standard"
 
@@ -70,7 +67,7 @@ const (
 	ApprovalStateApproved = "approved"
 	ApprovalStateRevoked  = "revoked"
 
-	PrivilegedConsentWarning = "WARNING: This plugin is privileged and can read and write all Core database tables. Explicit administrator acknowledgement is required before installation."
+	PrivilegedConsentWarning = "WARNING: This plugin gets full access to the Mattermost database: it can read, change and delete everything in it. An administrator must acknowledge this before the plugin is installed."
 )
 
 // ReasonPrivilegedNotAcknowledged is the Reason when a Privileged plugin was approved without the
@@ -98,10 +95,7 @@ type PrivilegedAuditEvent struct {
 
 // IsPrivilegedManifest reports whether a manifest requests direct access to all tables.
 func IsPrivilegedManifest(m ManifestPermissions) bool {
-	if m.DatabaseAccess == DatabaseAccessAllTables {
-		return true
-	}
-	return slices.Contains(m.Scopes, ScopeDBPrivileged)
+	return m.DatabaseAccess == DatabaseAccessAllTables
 }
 
 // ApprovalRecord stores an admin's approval (or pending request) for a specific permissions_sha256.
@@ -615,30 +609,6 @@ func tierRank(t RiskTier) int {
 	}
 }
 
-func databaseAccessRank(access string) int {
-	switch access {
-	case "":
-		return 0
-	case DatabaseAccessOwnTables:
-		return 1
-	case DatabaseAccessAllTables:
-		return 2
-	default:
-		return 3
-	}
-}
-
-func isolationRank(level IsolationLevel) int {
-	switch level {
-	case "", IsolationNone:
-		return 0
-	case IsolationIsolated:
-		return 1
-	default:
-		return 2
-	}
-}
-
 // isSubset reports whether every item of next is also in prev.
 func isSubset(next, prev []string) bool {
 	return !slices.ContainsFunc(next, func(s string) bool { return !slices.Contains(prev, s) })
@@ -646,8 +616,8 @@ func isSubset(next, prev []string) bool {
 
 func isStrictNarrowing(prev, next ManifestPermissions) bool {
 	return tierRank(ClassifyRiskTier(next)) <= tierRank(ClassifyRiskTier(prev)) &&
-		databaseAccessRank(next.DatabaseAccess) <= databaseAccessRank(prev.DatabaseAccess) &&
-		isolationRank(next.IsolationLevel) <= isolationRank(prev.IsolationLevel) &&
+		(next.DatabaseAccess == "" || next.DatabaseAccess == prev.DatabaseAccess) &&
+		(next.IsolationLevel != IsolationShared || prev.IsolationLevel == IsolationShared) &&
 		(prev.FailClosed || !next.FailClosed) &&
 		(prev.LegacyFull || !next.LegacyFull) &&
 		isSubset(next.Scopes, append(slices.Clone(prev.Scopes), ScopeKVOwn)) &&

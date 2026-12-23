@@ -30,30 +30,36 @@ const (
 type IsolationLevel string
 
 const (
-	IsolationNone     IsolationLevel = "none"
-	IsolationIsolated IsolationLevel = "isolated"
-	IsolationShared   IsolationLevel = "shared"
+	IsolationNone   IsolationLevel = "none"
+	IsolationShared IsolationLevel = "shared"
 )
 
-// Values of ManifestPermissions.DatabaseAccess. Empty means no direct database access.
-const (
-	DatabaseAccessOwnTables = "own_tables" // the plugin's own schema
-	DatabaseAccessAllTables = "all_tables" // the plugin's own schema and Mattermost's tables
-)
+// DatabaseAccessAllTables is the only value of ManifestPermissions.DatabaseAccess. It gives full
+// access to the whole Mattermost database. Empty means no direct database access.
+const DatabaseAccessAllTables = "all_tables"
+
+// CheckDatabaseAccess returns an error for a database_access value that Mattermost does not
+// support. Nothing may treat such a value as all_tables.
+func CheckDatabaseAccess(access string) error {
+	switch access {
+	case "", DatabaseAccessAllTables:
+		return nil
+	case "own_tables":
+		return fmt.Errorf("database_access %q is not supported yet", access)
+	default:
+		return fmt.Errorf("invalid database_access %q", access)
+	}
+}
 
 // ScopeKVOwn is granted to every plugin. Manifests may still list it, but it is never a request.
 const ScopeKVOwn = "kv:own"
 
 // IsolationForDatabaseAccess returns the database isolation that a database_access value gives.
 func IsolationForDatabaseAccess(access string) IsolationLevel {
-	switch access {
-	case "":
+	if access == "" {
 		return IsolationNone
-	case DatabaseAccessOwnTables:
-		return IsolationIsolated
-	default:
-		return IsolationShared
 	}
+	return IsolationShared
 }
 
 // Shared environment variable names injected by Core (Mode 3) and the Operator (Mode 2 / Mode 4).
@@ -68,7 +74,6 @@ const (
 	EnvAuthFD            = "MM_PLUGIN_AUTH_FD"
 	EnvDBDSNFile         = "MM_PLUGIN_DB_DSN_FILE"
 	EnvDBAccess          = "MM_PLUGIN_DB_ACCESS"
-	EnvDBIsolation       = "MM_PLUGIN_DB_ISOLATION"
 )
 
 // Default network ports and schema versions for the Plugin v2 contract.
@@ -111,7 +116,7 @@ func DNSSlug(pluginID string) string {
 type ManifestPermissions struct {
 	PluginID                 string         `json:"plugin_id"`
 	Scopes                   []string       `json:"scopes"`
-	DatabaseAccess           string         `json:"database_access"` // own_tables | all_tables | empty for none
+	DatabaseAccess           string         `json:"database_access"` // all_tables, or empty for none
 	IsolationLevel           IsolationLevel `json:"isolation_level"`
 	StaticHooks              []string       `json:"static_hooks,omitempty"`
 	FailClosed               bool           `json:"fail_closed,omitempty"`

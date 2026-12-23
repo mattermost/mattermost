@@ -20,8 +20,7 @@
         "commands:write",
         "config:site"
       ],
-      "database_access": "own_tables",
-      "isolation_level": "isolated",
+      "isolation_level": "none",
       "static_hooks": [
         "ExecuteCommand",
         "ServeHTTP"
@@ -33,21 +32,20 @@
         "metrics"
       ]
     },
-    "sha256": "53577b565372e5a43c28e8de7e98ebf0b8f9eee650ba21c4d484fc32350572c0"
+    "sha256": "4cec1ad762e917181a2f8f40026d233750266cb80f2ee69456be14ff389778af"
   },
   {
     "name": "all_tables",
     "permissions": {
       "plugin_id": "com.example.audit",
       "scopes": [
-        "db:privileged",
         "files:read_all_bypass_membership"
       ],
       "database_access": "all_tables",
       "isolation_level": "shared",
       "fail_closed": true
     },
-    "sha256": "d5bd57b2c7ff56f1458dd93ce3816ae308fda134dd03a43227447c2499f1181e"
+    "sha256": "dc48bca0591b538b3529a3d6d8afe71fdb757e425258c683a74fcd4db5348532"
   },
   {
     "name": "empty_scopes",
