@@ -26,7 +26,7 @@ To join a call, select **Join call** in a channel, group message, or direct mess
 
 <Tip>
 
-- You can share a call's link to use in a meeting request or share with other people. The link is unique to each channel, and contains the channel's ID, so it doesn't change between calls. To get a call link, in the channel header or in a user's profile popover, select the **Call options** arrow next to the call button, then select **Copy call link**, or use the `/call link` slash command. Copying a link doesn't start a call. The call link is valid for long as the channel is active. When a channel is archived or deleted, the share link becomes invalid.
+- You can share a call's link to use in a meeting request or share with other people. The link is unique to each channel, and contains the channel's ID, so it doesn't change between calls. To get a call link, in the channel header or in a user's profile popover, select the **Call options** arrow next to the call button, then select **Copy call link**, or use the `/call link` slash command. Copying a link doesn't start a call. The call link is valid for as long as the channel is active. When a channel is archived or deleted, the share link becomes invalid.
 - If someone from outside of the organization wants to join a call, you need to provide them with a guest account, and add them to the channel. Users who are archived or not registered can't join a call.
 
 </Tip>
@@ -41,7 +41,7 @@ From Mattermost v9.4:
 <Tabs>
 <TabItem value="web-desktop" label="Web/Desktop">
 
-To start a call, select **Start call** in the channel header. When you start a call, you become the call host by default. See the [host controls](#host-controls) section below for details on host controls available to ensure calls run smoothly.
+To start a call, select **Start call** in the channel header. To call someone directly, select **Start call** in their profile popover, which starts a call in your direct message with them. When you start a call, you become the call host by default. See the [host controls](#host-controls) section below for details on host controls available to ensure calls run smoothly.
 
 <Tip>
 
@@ -51,10 +51,21 @@ To start a call, select **Start call** in the channel header. When you start a c
 
 </Tip>
 
+### More ways to call
+
+Select the **Call options** arrow next to the call button, in the channel header or in a user's profile popover, to see more ways to call. Depending on how your system is set up, the menu can include:
+
+- **Copy call link**: Copies the channel's [call link](#join-a-call) without starting a call.
+- **Call settings**: Opens your Calls settings, such as your audio devices and whether to [share sound with your screen](#share-audio-during-screen-sharing).
+- **Phone call**: In a direct message, calls the other person on a phone number from their profile. Phone calling is available only when your system admin has enabled it, and only for numbers the person's profile shows.
+- **Others**: Starts a meeting with another calling app your system admin has installed, such as Zoom.
+
+If Mattermost Calls isn't available in a channel, but another calling app is, the call button shows only **Call options**, which opens those apps.
+
 </TabItem>
 <TabItem value="mobile" label="Mobile">
 
-To start a call, go the channel info menu. Then tap **Start Call**.
+To start a call, go to the channel info menu. Then tap **Start Call**.
 
 <Video src={useBaseUrl('/images/mobile-start-a-call-in-a-channel.mp4')} alt="Tap on Start Call to start a call in the channel." aspectRatio="600 / 1184" />
 
@@ -69,7 +80,7 @@ On iOS, audio will automatically come through a connected device. You can overri
 
 From Mattermost v9.9, and Mattermost mobile v2.17, call host controls are available and include the ability to [transfer host duties](#transfer-host-duties), [remove call participants](#remove-call-participants), [stop a screen share](#stop-a-screen-share), [mute or unmute participants](#mute-participants), [lower raised hands](#lower-raised-hands), and [end the call for everyone](#end-the-call-for-everyone).
 
-Host controls are available to call hosts and admins in both the call widget by selecting the **More** <img src={useBaseUrl('/img/ui/dots-horizontal_F01D8.svg')} alt="Use the More icon to access additional message options." className="theme-icon" /> icon next to a participant's name, and in the expanded the call window as hosts hover over a call participant in the list.
+Host controls are available to call hosts and admins in both the call widget by selecting the **More** <img src={useBaseUrl('/img/ui/dots-horizontal_F01D8.svg')} alt="Use the More icon to access additional message options." className="theme-icon" /> icon next to a participant's name, and in the expanded call window as hosts hover over a call participant in the list.
 
 ### Transfer host duties
 
@@ -85,9 +96,9 @@ Stop a call participant's screen share by accessing the host controls and select
 
 ### Mute participants
 
-Invite muted participants to unmute their microphone by accessing the host controls and selecting **Ask to unmute**. The call particpant is prompted to decide whether unmute or stay muted.
+Invite muted participants to unmute their microphone by accessing the host controls and selecting **Ask to unmute**. The call participant is prompted to decide whether to unmute or stay muted.
 
-You can mute the microphone of specific particpants by accessing the host controls and toggling the particpant's mute icon. Mute all call particpants by selecting **Mute all**.
+You can mute the microphone of specific participants by accessing the host controls and toggling the participant's mute icon. Mute all call participants by selecting **Mute all**.
 
 ### Lower raised hands
 
@@ -115,7 +126,7 @@ To share your screen:
 
 ### Share audio during screen sharing
 
-From Mattermost Calls plugin v1.9.0, you can share audio along with your screen during screen sharing. To enable this feature, you must first turn on the **Share sound with screen** preference in your Calls settings by going to **Settings \> Plugin Preferences \> Calls**. This setting is stored locally on each client and is not synchronized across devices.
+From Mattermost Calls plugin v1.9.0, you can share audio along with your screen during screen sharing. To enable this feature, you must first turn on the **Share sound with screen** preference in your Calls settings by going to **Settings \> Plugin Preferences \> Calls**, or by selecting **Call settings** from the [**Call options**](#more-ways-to-call) menu. This setting is stored locally on each client and is not synchronized across devices.
 
 <Note>
 
