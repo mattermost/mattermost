@@ -74,7 +74,7 @@ func (ch *Channels) RunV2ConfigurationWillBeSaved(newCfg *model.Config, opts pla
 	}
 	r := rt.V2()
 	for _, mp := range r.pluginsWithRequiredHook(hookConfigurationWillBeSaved) {
-		if !r.turnedOn(newCfg, mp) || (mp.pluginID == opts.PluginID && !r.IsActive(mp.pluginID)) {
+		if !r.privilegedTurnedOn(newCfg, mp) || (mp.pluginID == opts.PluginID && !r.IsActive(mp.pluginID)) {
 			continue
 		}
 		var cfg *model.Config
@@ -231,6 +231,12 @@ func (r *V2PluginRuntime) declaresHook(mp *managedV2Plugin, hook string) bool {
 	return entry != nil && slices.Contains(entry.Hooks, hook)
 }
 
+// privilegedTurnedOn is turnedOn for a plugin with a required hook, which makes it Privileged.
+func (r *V2PluginRuntime) privilegedTurnedOn(cfg *model.Config, mp *managedV2Plugin) bool {
+	allowed := cfg.PluginSettings.AllowPrivilegedPlugins
+	return (allowed == nil || *allowed) && r.turnedOn(cfg, mp)
+}
+
 // shouldRun reports whether a plugin is turned on and approved. If its approval cannot be read, it
 // counts as approved.
 func (r *V2PluginRuntime) shouldRun(mp *managedV2Plugin) bool {
@@ -238,7 +244,7 @@ func (r *V2PluginRuntime) shouldRun(mp *managedV2Plugin) bool {
 		return true
 	}
 	cfg := r.ch.cfgSvc.Config()
-	if !pluginV2Enabled(cfg) || !r.turnedOn(cfg, mp) {
+	if !pluginV2Enabled(cfg) || !r.privilegedTurnedOn(cfg, mp) {
 		return false
 	}
 	if err := r.ch.srv.ensurePluginV2Services(); err != nil {
