@@ -9,23 +9,19 @@ import (
 	"time"
 )
 
-var (
-	ErrConsentRequired         = errors.New("pluginv2/gateway: an administrator has not approved the permissions of this plugin")
-	ErrSharedDBConsentRequired = errors.New("pluginv2/gateway: explicit admin consent required for legacySharedDBOptIn")
-)
+var ErrConsentRequired = errors.New("pluginv2/gateway: an administrator has not approved the permissions of this plugin")
 
 // ConsentRecord records admin approval for a Mode 2 plugin's Privileged permissions.
 type ConsentRecord struct {
-	PluginID            string
-	ApprovedByUserID    string
-	ApprovedAt          time.Time
-	LegacyFullApproved  bool
-	LegacySharedDBOptIn bool
+	PluginID           string
+	ApprovedByUserID   string
+	ApprovedAt         time.Time
+	LegacyFullApproved bool
 }
 
 // ConsentStore tells whether the permissions of a plugin are approved.
 type ConsentStore interface {
-	Check(pluginID string, needsSharedDB bool) error
+	Check(pluginID string) error
 }
 
 // MemoryConsentStore is a ConsentStore for tests.
@@ -60,16 +56,13 @@ func (s *MemoryConsentStore) Revoke(pluginID string) error {
 	return nil
 }
 
-func (s *MemoryConsentStore) Check(pluginID string, needsSharedDB bool) error {
+func (s *MemoryConsentStore) Check(pluginID string) error {
 	s.mu.RLock()
 	rec, ok := s.records[pluginID]
 	s.mu.RUnlock()
 
 	if !ok || !rec.LegacyFullApproved {
 		return ErrConsentRequired
-	}
-	if needsSharedDB && !rec.LegacySharedDBOptIn {
-		return ErrSharedDBConsentRequired
 	}
 	return nil
 }

@@ -210,7 +210,7 @@ func (s *Server) authenticateAndAuthorize(ctx context.Context, fullMethod string
 		s.onBeforeAuthorize(entry.PluginID)
 	}
 	if s.consent != nil {
-		if consentErr := s.consent.Check(entry.PluginID, entry.LegacySharedDBOptIn); consentErr != nil {
+		if consentErr := s.consent.Check(entry.PluginID); consentErr != nil {
 			return ctx, nil, status.Error(codes.PermissionDenied, consentErr.Error())
 		}
 	}
@@ -439,8 +439,7 @@ func mapGatewayErrorToGRPC(err error) error {
 		errors.Is(err, contract.ErrActorTokenInvalidSig),
 		errors.Is(err, contract.ErrActorTokenExpired),
 		errors.Is(err, contract.ErrActorTokenPluginMatch),
-		errors.Is(err, ErrConsentRequired),
-		errors.Is(err, ErrSharedDBConsentRequired):
+		errors.Is(err, ErrConsentRequired):
 		return status.Error(codes.PermissionDenied, err.Error())
 	case errors.Is(err, contract.ErrRateLimited),
 		errors.Is(err, contract.ErrCacheQuotaExceeded):

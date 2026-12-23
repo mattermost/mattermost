@@ -17,7 +17,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
+	sdkcontract "github.com/mattermost/mattermost/server/public/pluginv2/contract"
 )
 
 type BundleSource string
@@ -220,8 +220,8 @@ func normalizeDesiredPlugin(plugin DesiredPlugin, bundleBytes []byte) (DesiredPl
 			plugin.ProtocolVersion = 2
 		}
 	}
-	if a := plugin.DatabaseAccess; a != "" && a != contract.DatabaseAccessOwnTables && a != contract.DatabaseAccessAllTables {
-		return DesiredPlugin{}, fmt.Errorf("%w: unsupported database_access %q", ErrInvalidInput, plugin.DatabaseAccess)
+	if err := sdkcontract.CheckDatabaseAccess(plugin.DatabaseAccess); err != nil {
+		return DesiredPlugin{}, fmt.Errorf("%w: %w", ErrInvalidInput, err)
 	}
 	if plugin.Replicas < 0 || plugin.MaxReplicas < 0 {
 		return DesiredPlugin{}, fmt.Errorf("%w: replicas and max_replicas must be non-negative", ErrInvalidInput)
