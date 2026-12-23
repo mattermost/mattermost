@@ -14,6 +14,18 @@ service BridgeService {
   rpc Call(BridgeCallRequest) returns (BridgeCallResponse);
   rpc Implemented(EmptyRequest) returns (ImplementedResponse);
   rpc ServeHTTP(stream HTTPStreamFrame) returns (stream HTTPStreamFrame);
+  rpc ServeMetrics(stream HTTPStreamFrame) returns (stream HTTPStreamFrame);
+  rpc FileWillBeUploaded(stream FileUploadFrame) returns (stream FileUploadFrame);
+}
+
+// Core sends the arguments and then the file. The runner answers the arguments with an empty frame,
+// and then sends the replacement file, if there is one, and the result.
+message FileUploadFrame {
+  oneof frame {
+    bytes arguments = 1;
+    bytes data = 2;
+    bytes result = 3;
+  }
 }
 
 message BridgeCallRequest {

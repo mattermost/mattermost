@@ -22,9 +22,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	BridgeService_Call_FullMethodName        = "/mattermost.plugin.v2.BridgeService/Call"
-	BridgeService_Implemented_FullMethodName = "/mattermost.plugin.v2.BridgeService/Implemented"
-	BridgeService_ServeHTTP_FullMethodName   = "/mattermost.plugin.v2.BridgeService/ServeHTTP"
+	BridgeService_Call_FullMethodName               = "/mattermost.plugin.v2.BridgeService/Call"
+	BridgeService_Implemented_FullMethodName        = "/mattermost.plugin.v2.BridgeService/Implemented"
+	BridgeService_ServeHTTP_FullMethodName          = "/mattermost.plugin.v2.BridgeService/ServeHTTP"
+	BridgeService_ServeMetrics_FullMethodName       = "/mattermost.plugin.v2.BridgeService/ServeMetrics"
+	BridgeService_FileWillBeUploaded_FullMethodName = "/mattermost.plugin.v2.BridgeService/FileWillBeUploaded"
 )
 
 // BridgeServiceClient is the client API for BridgeService service.
@@ -36,6 +38,8 @@ type BridgeServiceClient interface {
 	Call(ctx context.Context, in *BridgeCallRequest, opts ...grpc.CallOption) (*BridgeCallResponse, error)
 	Implemented(ctx context.Context, in *EmptyRequest, opts ...grpc.CallOption) (*ImplementedResponse, error)
 	ServeHTTP(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[HTTPStreamFrame, HTTPStreamFrame], error)
+	ServeMetrics(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[HTTPStreamFrame, HTTPStreamFrame], error)
+	FileWillBeUploaded(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[FileUploadFrame, FileUploadFrame], error)
 }
 
 type bridgeServiceClient struct {
@@ -79,6 +83,32 @@ func (c *bridgeServiceClient) ServeHTTP(ctx context.Context, opts ...grpc.CallOp
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type BridgeService_ServeHTTPClient = grpc.BidiStreamingClient[HTTPStreamFrame, HTTPStreamFrame]
 
+func (c *bridgeServiceClient) ServeMetrics(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[HTTPStreamFrame, HTTPStreamFrame], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &BridgeService_ServiceDesc.Streams[1], BridgeService_ServeMetrics_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[HTTPStreamFrame, HTTPStreamFrame]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type BridgeService_ServeMetricsClient = grpc.BidiStreamingClient[HTTPStreamFrame, HTTPStreamFrame]
+
+func (c *bridgeServiceClient) FileWillBeUploaded(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[FileUploadFrame, FileUploadFrame], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &BridgeService_ServiceDesc.Streams[2], BridgeService_FileWillBeUploaded_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[FileUploadFrame, FileUploadFrame]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type BridgeService_FileWillBeUploadedClient = grpc.BidiStreamingClient[FileUploadFrame, FileUploadFrame]
+
 // BridgeServiceServer is the server API for BridgeService service.
 // All implementations must embed UnimplementedBridgeServiceServer
 // for forward compatibility.
@@ -88,6 +118,8 @@ type BridgeServiceServer interface {
 	Call(context.Context, *BridgeCallRequest) (*BridgeCallResponse, error)
 	Implemented(context.Context, *EmptyRequest) (*ImplementedResponse, error)
 	ServeHTTP(grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]) error
+	ServeMetrics(grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]) error
+	FileWillBeUploaded(grpc.BidiStreamingServer[FileUploadFrame, FileUploadFrame]) error
 	mustEmbedUnimplementedBridgeServiceServer()
 }
 
@@ -106,6 +138,12 @@ func (UnimplementedBridgeServiceServer) Implemented(context.Context, *EmptyReque
 }
 func (UnimplementedBridgeServiceServer) ServeHTTP(grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]) error {
 	return status.Errorf(codes.Unimplemented, "method ServeHTTP not implemented")
+}
+func (UnimplementedBridgeServiceServer) ServeMetrics(grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]) error {
+	return status.Errorf(codes.Unimplemented, "method ServeMetrics not implemented")
+}
+func (UnimplementedBridgeServiceServer) FileWillBeUploaded(grpc.BidiStreamingServer[FileUploadFrame, FileUploadFrame]) error {
+	return status.Errorf(codes.Unimplemented, "method FileWillBeUploaded not implemented")
 }
 func (UnimplementedBridgeServiceServer) mustEmbedUnimplementedBridgeServiceServer() {}
 func (UnimplementedBridgeServiceServer) testEmbeddedByValue()                       {}
@@ -171,6 +209,20 @@ func _BridgeService_ServeHTTP_Handler(srv interface{}, stream grpc.ServerStream)
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type BridgeService_ServeHTTPServer = grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]
 
+func _BridgeService_ServeMetrics_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(BridgeServiceServer).ServeMetrics(&grpc.GenericServerStream[HTTPStreamFrame, HTTPStreamFrame]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type BridgeService_ServeMetricsServer = grpc.BidiStreamingServer[HTTPStreamFrame, HTTPStreamFrame]
+
+func _BridgeService_FileWillBeUploaded_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(BridgeServiceServer).FileWillBeUploaded(&grpc.GenericServerStream[FileUploadFrame, FileUploadFrame]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type BridgeService_FileWillBeUploadedServer = grpc.BidiStreamingServer[FileUploadFrame, FileUploadFrame]
+
 // BridgeService_ServiceDesc is the grpc.ServiceDesc for BridgeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -191,6 +243,18 @@ var BridgeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			StreamName:    "ServeHTTP",
 			Handler:       _BridgeService_ServeHTTP_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
+		},
+		{
+			StreamName:    "ServeMetrics",
+			Handler:       _BridgeService_ServeMetrics_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
+		},
+		{
+			StreamName:    "FileWillBeUploaded",
+			Handler:       _BridgeService_FileWillBeUploaded_Handler,
 			ServerStreams: true,
 			ClientStreams: true,
 		},

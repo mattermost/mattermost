@@ -24,6 +24,106 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Core sends the arguments and then the file. The runner answers the arguments with an empty frame,
+// and then sends the replacement file, if there is one, and the result.
+type FileUploadFrame struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Frame:
+	//
+	//	*FileUploadFrame_Arguments
+	//	*FileUploadFrame_Data
+	//	*FileUploadFrame_Result
+	Frame         isFileUploadFrame_Frame `protobuf_oneof:"frame"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FileUploadFrame) Reset() {
+	*x = FileUploadFrame{}
+	mi := &file_bridge_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FileUploadFrame) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FileUploadFrame) ProtoMessage() {}
+
+func (x *FileUploadFrame) ProtoReflect() protoreflect.Message {
+	mi := &file_bridge_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FileUploadFrame.ProtoReflect.Descriptor instead.
+func (*FileUploadFrame) Descriptor() ([]byte, []int) {
+	return file_bridge_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *FileUploadFrame) GetFrame() isFileUploadFrame_Frame {
+	if x != nil {
+		return x.Frame
+	}
+	return nil
+}
+
+func (x *FileUploadFrame) GetArguments() []byte {
+	if x != nil {
+		if x, ok := x.Frame.(*FileUploadFrame_Arguments); ok {
+			return x.Arguments
+		}
+	}
+	return nil
+}
+
+func (x *FileUploadFrame) GetData() []byte {
+	if x != nil {
+		if x, ok := x.Frame.(*FileUploadFrame_Data); ok {
+			return x.Data
+		}
+	}
+	return nil
+}
+
+func (x *FileUploadFrame) GetResult() []byte {
+	if x != nil {
+		if x, ok := x.Frame.(*FileUploadFrame_Result); ok {
+			return x.Result
+		}
+	}
+	return nil
+}
+
+type isFileUploadFrame_Frame interface {
+	isFileUploadFrame_Frame()
+}
+
+type FileUploadFrame_Arguments struct {
+	Arguments []byte `protobuf:"bytes,1,opt,name=arguments,proto3,oneof"`
+}
+
+type FileUploadFrame_Data struct {
+	Data []byte `protobuf:"bytes,2,opt,name=data,proto3,oneof"`
+}
+
+type FileUploadFrame_Result struct {
+	Result []byte `protobuf:"bytes,3,opt,name=result,proto3,oneof"`
+}
+
+func (*FileUploadFrame_Arguments) isFileUploadFrame_Frame() {}
+
+func (*FileUploadFrame_Data) isFileUploadFrame_Frame() {}
+
+func (*FileUploadFrame_Result) isFileUploadFrame_Frame() {}
+
 type BridgeCallRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MethodId      string                 `protobuf:"bytes,1,opt,name=method_id,json=methodId,proto3" json:"method_id,omitempty"`
@@ -37,7 +137,7 @@ type BridgeCallRequest struct {
 
 func (x *BridgeCallRequest) Reset() {
 	*x = BridgeCallRequest{}
-	mi := &file_bridge_proto_msgTypes[0]
+	mi := &file_bridge_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -49,7 +149,7 @@ func (x *BridgeCallRequest) String() string {
 func (*BridgeCallRequest) ProtoMessage() {}
 
 func (x *BridgeCallRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bridge_proto_msgTypes[0]
+	mi := &file_bridge_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -62,7 +162,7 @@ func (x *BridgeCallRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BridgeCallRequest.ProtoReflect.Descriptor instead.
 func (*BridgeCallRequest) Descriptor() ([]byte, []int) {
-	return file_bridge_proto_rawDescGZIP(), []int{0}
+	return file_bridge_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *BridgeCallRequest) GetMethodId() string {
@@ -111,7 +211,7 @@ type BridgeCallResponse struct {
 
 func (x *BridgeCallResponse) Reset() {
 	*x = BridgeCallResponse{}
-	mi := &file_bridge_proto_msgTypes[1]
+	mi := &file_bridge_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -123,7 +223,7 @@ func (x *BridgeCallResponse) String() string {
 func (*BridgeCallResponse) ProtoMessage() {}
 
 func (x *BridgeCallResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_bridge_proto_msgTypes[1]
+	mi := &file_bridge_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -136,7 +236,7 @@ func (x *BridgeCallResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BridgeCallResponse.ProtoReflect.Descriptor instead.
 func (*BridgeCallResponse) Descriptor() ([]byte, []int) {
-	return file_bridge_proto_rawDescGZIP(), []int{1}
+	return file_bridge_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *BridgeCallResponse) GetPayload() []byte {
@@ -170,7 +270,7 @@ type LegacyCallRequest struct {
 
 func (x *LegacyCallRequest) Reset() {
 	*x = LegacyCallRequest{}
-	mi := &file_bridge_proto_msgTypes[2]
+	mi := &file_bridge_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -182,7 +282,7 @@ func (x *LegacyCallRequest) String() string {
 func (*LegacyCallRequest) ProtoMessage() {}
 
 func (x *LegacyCallRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bridge_proto_msgTypes[2]
+	mi := &file_bridge_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -195,7 +295,7 @@ func (x *LegacyCallRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LegacyCallRequest.ProtoReflect.Descriptor instead.
 func (*LegacyCallRequest) Descriptor() ([]byte, []int) {
-	return file_bridge_proto_rawDescGZIP(), []int{2}
+	return file_bridge_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *LegacyCallRequest) GetMethod() string {
@@ -222,7 +322,7 @@ type LegacyCallResponse struct {
 
 func (x *LegacyCallResponse) Reset() {
 	*x = LegacyCallResponse{}
-	mi := &file_bridge_proto_msgTypes[3]
+	mi := &file_bridge_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -234,7 +334,7 @@ func (x *LegacyCallResponse) String() string {
 func (*LegacyCallResponse) ProtoMessage() {}
 
 func (x *LegacyCallResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_bridge_proto_msgTypes[3]
+	mi := &file_bridge_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -247,7 +347,7 @@ func (x *LegacyCallResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LegacyCallResponse.ProtoReflect.Descriptor instead.
 func (*LegacyCallResponse) Descriptor() ([]byte, []int) {
-	return file_bridge_proto_rawDescGZIP(), []int{3}
+	return file_bridge_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *LegacyCallResponse) GetPayload() []byte {
@@ -268,7 +368,12 @@ var File_bridge_proto protoreflect.FileDescriptor
 
 const file_bridge_proto_rawDesc = "" +
 	"\n" +
-	"\fbridge.proto\x12\x14mattermost.plugin.v2\x1a\fcommon.proto\"\xaf\x01\n" +
+	"\fbridge.proto\x12\x14mattermost.plugin.v2\x1a\fcommon.proto\"j\n" +
+	"\x0fFileUploadFrame\x12\x1e\n" +
+	"\targuments\x18\x01 \x01(\fH\x00R\targuments\x12\x14\n" +
+	"\x04data\x18\x02 \x01(\fH\x00R\x04data\x12\x18\n" +
+	"\x06result\x18\x03 \x01(\fH\x00R\x06resultB\a\n" +
+	"\x05frame\"\xaf\x01\n" +
 	"\x11BridgeCallRequest\x12\x1b\n" +
 	"\tmethod_id\x18\x01 \x01(\tR\bmethodId\x12\x1b\n" +
 	"\tplugin_id\x18\x02 \x01(\tR\bpluginId\x12%\n" +
@@ -285,11 +390,13 @@ const file_bridge_proto_rawDesc = "" +
 	"\apayload\x18\x02 \x01(\fR\apayload\"D\n" +
 	"\x12LegacyCallResponse\x12\x18\n" +
 	"\apayload\x18\x01 \x01(\fR\apayload\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error2\xa7\x02\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error2\xf1\x03\n" +
 	"\rBridgeService\x12Y\n" +
 	"\x04Call\x12'.mattermost.plugin.v2.BridgeCallRequest\x1a(.mattermost.plugin.v2.BridgeCallResponse\x12\\\n" +
 	"\vImplemented\x12\".mattermost.plugin.v2.EmptyRequest\x1a).mattermost.plugin.v2.ImplementedResponse\x12]\n" +
-	"\tServeHTTP\x12%.mattermost.plugin.v2.HTTPStreamFrame\x1a%.mattermost.plugin.v2.HTTPStreamFrame(\x010\x012\xe5\x01\n" +
+	"\tServeHTTP\x12%.mattermost.plugin.v2.HTTPStreamFrame\x1a%.mattermost.plugin.v2.HTTPStreamFrame(\x010\x01\x12`\n" +
+	"\fServeMetrics\x12%.mattermost.plugin.v2.HTTPStreamFrame\x1a%.mattermost.plugin.v2.HTTPStreamFrame(\x010\x01\x12f\n" +
+	"\x12FileWillBeUploaded\x12%.mattermost.plugin.v2.FileUploadFrame\x1a%.mattermost.plugin.v2.FileUploadFrame(\x010\x012\xe5\x01\n" +
 	"\x1aLegacyBridgeGatewayService\x12b\n" +
 	"\rCallLegacyAPI\x12'.mattermost.plugin.v2.LegacyCallRequest\x1a(.mattermost.plugin.v2.LegacyCallResponse\x12c\n" +
 	"\x0fRelayPluginHTTP\x12%.mattermost.plugin.v2.HTTPStreamFrame\x1a%.mattermost.plugin.v2.HTTPStreamFrame(\x010\x01BEZCgithub.com/mattermost/mattermost/server/public/pluginv2/proto/v2;v2b\x06proto3"
@@ -306,29 +413,34 @@ func file_bridge_proto_rawDescGZIP() []byte {
 	return file_bridge_proto_rawDescData
 }
 
-var file_bridge_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_bridge_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_bridge_proto_goTypes = []any{
-	(*BridgeCallRequest)(nil),   // 0: mattermost.plugin.v2.BridgeCallRequest
-	(*BridgeCallResponse)(nil),  // 1: mattermost.plugin.v2.BridgeCallResponse
-	(*LegacyCallRequest)(nil),   // 2: mattermost.plugin.v2.LegacyCallRequest
-	(*LegacyCallResponse)(nil),  // 3: mattermost.plugin.v2.LegacyCallResponse
-	(*EmptyRequest)(nil),        // 4: mattermost.plugin.v2.EmptyRequest
-	(*HTTPStreamFrame)(nil),     // 5: mattermost.plugin.v2.HTTPStreamFrame
-	(*ImplementedResponse)(nil), // 6: mattermost.plugin.v2.ImplementedResponse
+	(*FileUploadFrame)(nil),     // 0: mattermost.plugin.v2.FileUploadFrame
+	(*BridgeCallRequest)(nil),   // 1: mattermost.plugin.v2.BridgeCallRequest
+	(*BridgeCallResponse)(nil),  // 2: mattermost.plugin.v2.BridgeCallResponse
+	(*LegacyCallRequest)(nil),   // 3: mattermost.plugin.v2.LegacyCallRequest
+	(*LegacyCallResponse)(nil),  // 4: mattermost.plugin.v2.LegacyCallResponse
+	(*EmptyRequest)(nil),        // 5: mattermost.plugin.v2.EmptyRequest
+	(*HTTPStreamFrame)(nil),     // 6: mattermost.plugin.v2.HTTPStreamFrame
+	(*ImplementedResponse)(nil), // 7: mattermost.plugin.v2.ImplementedResponse
 }
 var file_bridge_proto_depIdxs = []int32{
-	0, // 0: mattermost.plugin.v2.BridgeService.Call:input_type -> mattermost.plugin.v2.BridgeCallRequest
-	4, // 1: mattermost.plugin.v2.BridgeService.Implemented:input_type -> mattermost.plugin.v2.EmptyRequest
-	5, // 2: mattermost.plugin.v2.BridgeService.ServeHTTP:input_type -> mattermost.plugin.v2.HTTPStreamFrame
-	2, // 3: mattermost.plugin.v2.LegacyBridgeGatewayService.CallLegacyAPI:input_type -> mattermost.plugin.v2.LegacyCallRequest
-	5, // 4: mattermost.plugin.v2.LegacyBridgeGatewayService.RelayPluginHTTP:input_type -> mattermost.plugin.v2.HTTPStreamFrame
-	1, // 5: mattermost.plugin.v2.BridgeService.Call:output_type -> mattermost.plugin.v2.BridgeCallResponse
-	6, // 6: mattermost.plugin.v2.BridgeService.Implemented:output_type -> mattermost.plugin.v2.ImplementedResponse
-	5, // 7: mattermost.plugin.v2.BridgeService.ServeHTTP:output_type -> mattermost.plugin.v2.HTTPStreamFrame
-	3, // 8: mattermost.plugin.v2.LegacyBridgeGatewayService.CallLegacyAPI:output_type -> mattermost.plugin.v2.LegacyCallResponse
-	5, // 9: mattermost.plugin.v2.LegacyBridgeGatewayService.RelayPluginHTTP:output_type -> mattermost.plugin.v2.HTTPStreamFrame
-	5, // [5:10] is the sub-list for method output_type
-	0, // [0:5] is the sub-list for method input_type
+	1, // 0: mattermost.plugin.v2.BridgeService.Call:input_type -> mattermost.plugin.v2.BridgeCallRequest
+	5, // 1: mattermost.plugin.v2.BridgeService.Implemented:input_type -> mattermost.plugin.v2.EmptyRequest
+	6, // 2: mattermost.plugin.v2.BridgeService.ServeHTTP:input_type -> mattermost.plugin.v2.HTTPStreamFrame
+	6, // 3: mattermost.plugin.v2.BridgeService.ServeMetrics:input_type -> mattermost.plugin.v2.HTTPStreamFrame
+	0, // 4: mattermost.plugin.v2.BridgeService.FileWillBeUploaded:input_type -> mattermost.plugin.v2.FileUploadFrame
+	3, // 5: mattermost.plugin.v2.LegacyBridgeGatewayService.CallLegacyAPI:input_type -> mattermost.plugin.v2.LegacyCallRequest
+	6, // 6: mattermost.plugin.v2.LegacyBridgeGatewayService.RelayPluginHTTP:input_type -> mattermost.plugin.v2.HTTPStreamFrame
+	2, // 7: mattermost.plugin.v2.BridgeService.Call:output_type -> mattermost.plugin.v2.BridgeCallResponse
+	7, // 8: mattermost.plugin.v2.BridgeService.Implemented:output_type -> mattermost.plugin.v2.ImplementedResponse
+	6, // 9: mattermost.plugin.v2.BridgeService.ServeHTTP:output_type -> mattermost.plugin.v2.HTTPStreamFrame
+	6, // 10: mattermost.plugin.v2.BridgeService.ServeMetrics:output_type -> mattermost.plugin.v2.HTTPStreamFrame
+	0, // 11: mattermost.plugin.v2.BridgeService.FileWillBeUploaded:output_type -> mattermost.plugin.v2.FileUploadFrame
+	4, // 12: mattermost.plugin.v2.LegacyBridgeGatewayService.CallLegacyAPI:output_type -> mattermost.plugin.v2.LegacyCallResponse
+	6, // 13: mattermost.plugin.v2.LegacyBridgeGatewayService.RelayPluginHTTP:output_type -> mattermost.plugin.v2.HTTPStreamFrame
+	7, // [7:14] is the sub-list for method output_type
+	0, // [0:7] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -340,13 +452,18 @@ func file_bridge_proto_init() {
 		return
 	}
 	file_common_proto_init()
+	file_bridge_proto_msgTypes[0].OneofWrappers = []any{
+		(*FileUploadFrame_Arguments)(nil),
+		(*FileUploadFrame_Data)(nil),
+		(*FileUploadFrame_Result)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_bridge_proto_rawDesc), len(file_bridge_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   2,
 		},
