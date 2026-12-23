@@ -175,3 +175,20 @@ func TestDeleteAllExpiredPluginKeysSweepsPluginV2Tables(t *testing.T) {
 	require.Equal(t, 1, count("plugin_leases"))
 	require.Equal(t, 1, count("plugin_cache_counters"))
 }
+
+func TestNetworkPermissionsFromManifestAndRegistry(t *testing.T) {
+	hosts := []string{"api.example.com", "*.example.org"}
+	manifest := ManifestPermissionsFromModel(&model.Manifest{
+		Id: "com.example.p", ProtocolVersion: 2, Permissions: &model.ManifestPermissions{EgressHosts: hosts, CoreMetrics: true},
+	})
+	entry := registry.PluginEntry{PluginID: "com.example.p", Placement: registry.PlacementRemote, Runtime: registry.RuntimeNative, EgressHosts: hosts, CoreMetrics: true}
+	fromRegistry := manifestPermissionsFromRegistryEntry(&entry)
+	require.Equal(t, hosts, fromRegistry.EgressHosts)
+	require.True(t, fromRegistry.CoreMetrics)
+	require.Equal(t, manifest.PermissionsSHA256(), fromRegistry.PermissionsSHA256())
+
+	entry.Runtime = registry.RuntimeRunner
+	runner := manifestPermissionsFromRegistryEntry(&entry)
+	require.Empty(t, runner.EgressHosts)
+	require.False(t, runner.CoreMetrics)
+}

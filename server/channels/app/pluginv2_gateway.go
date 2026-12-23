@@ -177,6 +177,8 @@ func ManifestPermissionsFromModel(manifest *model.Manifest) contract.ManifestPer
 		mp.AllowedFilestorePrefixes = trimmedNonEmpty(p.AllowedFilestorePrefixes)
 		mp.DeclaredCommandTriggers = trimmedNonEmpty(p.DeclaredCommandTriggers)
 		mp.HookFailPolicies = maps.Clone(p.HookFailPolicies)
+		mp.EgressHosts = trimmedNonEmpty(p.EgressHosts)
+		mp.CoreMetrics = p.CoreMetrics
 		mp.DatabaseAccess = strings.TrimSpace(p.DatabaseAccess)
 		mp.IsolationLevel = databaseIsolation(mp.DatabaseAccess, p.Privileged)
 	}
@@ -218,7 +220,7 @@ func manifestPermissionsFromRegistryEntry(entry *registry.PluginEntry) contract.
 		// A v1 plugin gets the whole configuration, which has the address of the database.
 		databaseAccess = contract.DatabaseAccessAllTables
 	}
-	return contract.ManifestPermissions{
+	mp := contract.ManifestPermissions{
 		PluginID:       entry.PluginID,
 		Scopes:         scopes,
 		DatabaseAccess: databaseAccess,
@@ -230,6 +232,11 @@ func manifestPermissionsFromRegistryEntry(entry *registry.PluginEntry) contract.
 		AllowedFilestorePrefixes: trimmedNonEmpty(entry.AllowedFilestorePrefixes),
 		DeclaredCommandTriggers:  trimmedNonEmpty(entry.DeclaredCommandTriggers),
 	}
+	if !entry.IsRunner() { // The Operator does not limit the network of a runner.
+		mp.EgressHosts = trimmedNonEmpty(entry.EgressHosts)
+		mp.CoreMetrics = entry.CoreMetrics
+	}
+	return mp
 }
 
 func (s *Server) PluginV2ConsentEvaluator() *contract.ConsentEvaluator {
