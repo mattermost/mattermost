@@ -101,16 +101,15 @@ func TestGetLogsSkipSendLines(t *testing.T) {
 }
 
 func TestGetLogsSkipSendEmptyFile(t *testing.T) {
-	// An empty file, or one holding a single newline, has always been reported as a read error.
+	// An empty file, or one holding a single newline, is what a rotation leaves until the next
+	// line is logged. With no backup to read either, there are no lines to return.
 	for _, content := range []string{"", "\n"} {
 		t.Run(fmt.Sprintf("%q", content), func(t *testing.T) {
 			ps := newGetLogsTestService(t, []byte(content))
 
 			lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 100, &model.LogFilter{})
-			assert.Nil(t, lines)
-			require.NotNil(t, appErr)
-			assert.Equal(t, "api.admin.file_read_error", appErr.Id)
-			assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+			require.Nil(t, appErr)
+			assert.Empty(t, lines)
 		})
 	}
 }

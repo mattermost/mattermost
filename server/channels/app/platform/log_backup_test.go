@@ -1,0 +1,415 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package platform
+
+import (
+	"bytes"
+	"compress/gzip"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/mattermost/logr/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/config"
+)
+
+// logBackupName returns the name the file log target gives a backup of mattermost.log made at t.
+func logBackupName(t time.Time, compressed bool) string {
+	name := "mattermost-" + t.In(time.Local).Format(logBackupTimeFormat) + ".log"
+	if compressed {
+		name += logBackupCompressSuffix
+	}
+	return name
+}
+
+func gzipBytes(tb testing.TB, content []byte) []byte {
+	tb.Helper()
+
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+	_, err := zw.Write(content)
+	require.NoError(tb, err)
+	require.NoError(tb, zw.Close())
+	return buf.Bytes()
+}
+
+// writeLogBackup writes content as a backup of the log file in dir made at t, compressed or not.
+func writeLogBackup(tb testing.TB, dir string, t time.Time, compressed bool, content string) {
+	tb.Helper()
+
+	data := []byte(content)
+	if compressed {
+		data = gzipBytes(tb, data)
+	}
+	require.NoError(tb, os.WriteFile(filepath.Join(dir, logBackupName(t, compressed)), data, 0600))
+}
+
+func TestNewestLogBackup(t *testing.T) {
+	rotated := time.Date(2026, 12, 22, 10, 0, 0, 0, time.Local)
+
+	t.Run("no backups", func(t *testing.T) {
+		dir := t.TempDir()
+		logFile := config.GetLogFileLocation(dir)
+		require.NoError(t, os.WriteFile(logFile, []byte("a\n"), 0600))
+
+		path, err := newestLogBackup(logFile)
+		require.NoError(t, err)
+		assert.Empty(t, path)
+	})
+
+	t.Run("newest of several", func(t *testing.T) {
+		dir := t.TempDir()
+		logFile := config.GetLogFileLocation(dir)
+		for _, offset := range []time.Duration{-48 * time.Hour, 0, -time.Hour} {
+			writeLogBackup(t, dir, rotated.Add(offset), true, "a\n")
+		}
+		// A millisecond older, so names compare the same as times
+		writeLogBackup(t, dir, rotated.Add(-time.Millisecond), false, "a\n")
+
+		path, err := newestLogBackup(logFile)
+		require.NoError(t, err)
+		assert.Equal(t, filepath.Join(dir, logBackupName(rotated, true)), path)
+	})
+
+	t.Run("uncompressed is preferred while it is being compressed", func(t *testing.T) {
+		dir := t.TempDir()
+		logFile := config.GetLogFileLocation(dir)
+		writeLogBackup(t, dir, rotated, true, "a\n")
+		writeLogBackup(t, dir, rotated, false, "a\n")
+		writeLogBackup(t, dir, rotated.Add(-time.Hour), false, "a\n")
+
+		path, err := newestLogBackup(logFile)
+		require.NoError(t, err)
+		assert.Equal(t, filepath.Join(dir, logBackupName(rotated, false)), path)
+	})
+
+	t.Run("files that aren't backups are ignored", func(t *testing.T) {
+		dir := t.TempDir()
+		logFile := config.GetLogFileLocation(dir)
+		writeLogBackup(t, dir, rotated.Add(-time.Hour), true, "a\n")
+
+		newer := rotated.Format(logBackupTimeFormat)
+		for _, name := range []string{
+			// the temp file the target compresses into
+			"mattermost-" + newer + ".log.gz.tmp12345",
+			"mattermost-latest.log",
+			"mattermost-" + newer + ".txt",
+			"audit-" + newer + ".log",
+			"mattermost-" + newer + ".log.zip",
+		} {
+			require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("a\n"), 0600))
+		}
+		require.NoError(t, os.Mkdir(filepath.Join(dir, "mattermost-"+rotated.Add(time.Hour).Format(logBackupTimeFormat)+".log"), 0700))
+
+		path, err := newestLogBackup(logFile)
+		require.NoError(t, err)
+		assert.Equal(t, filepath.Join(dir, logBackupName(rotated.Add(-time.Hour), true)), path)
+	})
+}
+
+func TestGzipLogReaderAt(t *testing.T) {
+	var content []byte
+	for i := range 3000 {
+		content = fmt.Appendf(content, "line %d %s\n", i, strings.Repeat("x", (i*37)%90))
+	}
+	path := filepath.Join(t.TempDir(), "backup.log.gz")
+	require.NoError(t, os.WriteFile(path, gzipBytes(t, content), 0600))
+
+	open := func(t *testing.T, window int, limit func(int64) error) *gzipLogReaderAt {
+		t.Helper()
+		file, err := os.Open(path)
+		require.NoError(t, err)
+		t.Cleanup(func() { file.Close() })
+
+		gz := &gzipLogReaderAt{file: file, window: window, limit: limit}
+		require.NoError(t, gz.fill(-1, 0))
+		return gz
+	}
+
+	t.Run("reads any range", func(t *testing.T) {
+		gz := open(t, 1000, nil)
+		require.Equal(t, int64(len(content)), gz.size)
+
+		for _, r := range [][2]int{{len(content) - 10, len(content)}, {0, 10}, {5000, 7000}, {4990, 5010}, {0, len(content)}} {
+			p := make([]byte, r[1]-r[0])
+			n, err := gz.ReadAt(p, int64(r[0]))
+			require.NoError(t, err)
+			assert.Equal(t, len(p), n)
+			assert.Equal(t, content[r[0]:r[1]], p)
+		}
+
+		_, err := gz.ReadAt(make([]byte, 2), int64(len(content)-1))
+		assert.Error(t, err)
+	})
+
+	t.Run("reads backwards one window per pass", func(t *testing.T) {
+		const window = 16 * 1024
+		gz := open(t, window, nil)
+		// the first pass leaves the last window in memory
+		assert.Equal(t, int64(len(content)), gz.work)
+
+		reader := newReverseLineReader(gz, int64(len(content)-1), 4096)
+		var lines []string
+		for {
+			line, err := reader.Next()
+			if err == io.EOF {
+				break
+			}
+			require.NoError(t, err)
+			lines = append(lines, string(line))
+		}
+		slices.Reverse(lines)
+		assert.Equal(t, referenceLogLines(string(content)), lines)
+
+		// every window but the last is decompressed from the file's start once more
+		passes := int64(len(content)) / window
+		assert.LessOrEqual(t, gz.work, (passes+2)*int64(len(content)))
+	})
+
+	t.Run("limit stops decompressing", func(t *testing.T) {
+		stop := errors.New("stop")
+		file, err := os.Open(path)
+		require.NoError(t, err)
+		defer file.Close()
+
+		gz := &gzipLogReaderAt{file: file, window: 1000, limit: func(work int64) error {
+			if work > 1000 {
+				return stop
+			}
+			return nil
+		}}
+		assert.ErrorIs(t, gz.fill(-1, 0), stop)
+	})
+
+	t.Run("corrupt file", func(t *testing.T) {
+		corrupt := filepath.Join(t.TempDir(), "backup.log.gz")
+		data := gzipBytes(t, content)
+		require.NoError(t, os.WriteFile(corrupt, data[:len(data)/2], 0600))
+
+		_, _, _, err := openLogBackup(corrupt, nil)
+		assert.Error(t, err)
+	})
+}
+
+// newRotatedLogsTestService returns a service whose log file holds current, with a backup made an
+// hour ago holding backup when it isn't empty.
+func newRotatedLogsTestService(tb testing.TB, current, backup string, compressed bool) (*PlatformService, string) {
+	tb.Helper()
+
+	ps := newGetLogsTestService(tb, []byte(current))
+	dir := *ps.Config().LogSettings.FileLocation
+	if backup != "" {
+		writeLogBackup(tb, dir, time.Now().Add(-time.Hour), compressed, backup)
+	}
+	return ps, dir
+}
+
+func TestGetLogsSkipSendRotated(t *testing.T) {
+	timestamp := func(i int) string {
+		return time.Date(2026, 10, 21, 10, 0, 0, 0, time.UTC).Add(time.Duration(i) * time.Second).Format(logr.DefTimestampFormat)
+	}
+	entries := func(from, to int, msg string) string {
+		var lines []string
+		for i := from; i < to; i++ {
+			lines = append(lines, logLine(timestamp(i), "info", fmt.Sprintf("%s %d", msg, i)))
+		}
+		return strings.Join(lines, "\n") + "\n"
+	}
+
+	backup := entries(0, 5, "backup")
+	current := entries(5, 8, "current")
+	backupLines := referenceLogLines(backup)
+	currentLines := referenceLogLines(current)
+	all := slices.Concat(backupLines, currentLines)
+
+	for _, compressed := range []bool{false, true} {
+		t.Run(fmt.Sprintf("compressed %t", compressed), func(t *testing.T) {
+			ps, _ := newRotatedLogsTestService(t, current, backup, compressed)
+
+			t.Run("page filled from the log file", func(t *testing.T) {
+				lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 3, &model.LogFilter{})
+				require.Nil(t, appErr)
+				assert.Equal(t, currentLines, lines)
+			})
+
+			t.Run("page continues into the backup", func(t *testing.T) {
+				lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 6, &model.LogFilter{})
+				require.Nil(t, appErr)
+				assert.Equal(t, all[2:], lines)
+
+				lines, appErr = ps.GetLogsSkipSend(request.TestContext(t), 0, 100, &model.LogFilter{})
+				require.Nil(t, appErr)
+				assert.Equal(t, all, lines)
+			})
+
+			t.Run("paging across the boundary", func(t *testing.T) {
+				for _, perPage := range []int{1, 2, 3, 4} {
+					for page := range 9 {
+						lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), page, perPage, &model.LogFilter{})
+						require.Nil(t, appErr)
+						assert.Equal(t, referenceLogPage(all, page, perPage), lines, "page %d per page %d", page, perPage)
+					}
+				}
+			})
+
+			t.Run("filters apply in the backup", func(t *testing.T) {
+				lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 100, &model.LogFilter{Search: "backup 3"})
+				require.Nil(t, appErr)
+				assert.Equal(t, []string{backupLines[3]}, lines)
+
+				lines, appErr = ps.GetLogsSkipSend(request.TestContext(t), 0, 100, &model.LogFilter{
+					DateFrom: "2026-10-21 10:00:02.000 +00:00",
+					DateTo:   "2026-10-21 10:00:06.000 +00:00",
+				})
+				require.Nil(t, appErr)
+				assert.Equal(t, all[2:7], lines)
+			})
+
+			t.Run("date to before the log file starts", func(t *testing.T) {
+				lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 100, &model.LogFilter{DateTo: "2026-10-21 10:00:01.000 +00:00"})
+				require.Nil(t, appErr)
+				assert.Equal(t, backupLines[:2], lines)
+			})
+		})
+	}
+
+	t.Run("empty log file reads the backup", func(t *testing.T) {
+		for _, content := range []string{"", "\n"} {
+			ps, _ := newRotatedLogsTestService(t, content, backup, true)
+
+			lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 100, &model.LogFilter{})
+			require.Nil(t, appErr)
+			assert.Equal(t, backupLines, lines)
+		}
+	})
+
+	t.Run("only the newest backup is read", func(t *testing.T) {
+		ps, dir := newRotatedLogsTestService(t, current, backup, true)
+		writeLogBackup(t, dir, time.Now().Add(-48*time.Hour), true, entries(0, 5, "older backup"))
+
+		lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 100, &model.LogFilter{})
+		require.Nil(t, appErr)
+		assert.Equal(t, all, lines)
+	})
+
+	t.Run("uncompressed copy is read while the backup is being compressed", func(t *testing.T) {
+		ps, dir := newRotatedLogsTestService(t, current, "", false)
+		rotated := time.Now().Add(-time.Hour)
+		writeLogBackup(t, dir, rotated, false, backup)
+		// a different backup under the same time, so the test can tell which one was read
+		writeLogBackup(t, dir, rotated, true, entries(0, 5, "compressed"))
+
+		lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 100, &model.LogFilter{})
+		require.Nil(t, appErr)
+		assert.Equal(t, all, lines)
+	})
+
+	t.Run("a backup that can't be read leaves the page from the log file", func(t *testing.T) {
+		ps, dir := newRotatedLogsTestService(t, current, "", true)
+		data := gzipBytes(t, []byte(backup))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, logBackupName(time.Now().Add(-time.Hour), true)), data[:len(data)/2], 0600))
+
+		lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 100, &model.LogFilter{})
+		require.Nil(t, appErr)
+		assert.Equal(t, currentLines, lines)
+	})
+
+	t.Run("date from stop counts across files", func(t *testing.T) {
+		filter := &model.LogFilter{DateFrom: "2026-10-21 10:00:01.000 +00:00"}
+		older := logLine(timestamp(0), "info", "older")
+		inRange := logLine(timestamp(1), "info", "in range")
+		newest := logLine(timestamp(2), "info", "newest")
+
+		for _, tc := range []struct {
+			name             string
+			olderInBackup    int
+			expectedInBackup bool
+		}{
+			{"enough older entries across both files end the scan", logDateFromStopEntries / 2, false},
+			{"fewer older entries do not", logDateFromStopEntries/2 - 1, true},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				backup := strings.Join(slices.Concat([]string{inRange}, slices.Repeat([]string{older}, tc.olderInBackup)), "\n")
+				current := strings.Join(slices.Concat(slices.Repeat([]string{older}, logDateFromStopEntries/2), []string{newest}), "\n")
+				ps, _ := newRotatedLogsTestService(t, current, backup, true)
+
+				lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 100, filter)
+				require.Nil(t, appErr)
+				expected := []string{"\n" + newest}
+				if tc.expectedInBackup {
+					expected = []string{inRange, "\n" + newest}
+				}
+				assert.Equal(t, expected, lines)
+			})
+		}
+	})
+}
+
+func TestGetLogsSkipSendRotatedScanBudget(t *testing.T) {
+	timestamp := func(i int) string {
+		return time.Date(2026, 10, 21, 10, 0, 0, 0, time.UTC).Add(time.Duration(i) * time.Second).Format(logr.DefTimestampFormat)
+	}
+	var backupEntries []string
+	for i := range 2000 {
+		msg := "routine work " + strings.Repeat("x", (i*37)%200)
+		if i == 0 {
+			msg = "rare event"
+		}
+		backupEntries = append(backupEntries, logLine(timestamp(i), "info", msg))
+	}
+	backup := strings.Join(backupEntries, "\n") + "\n"
+	require.Greater(t, len(backup), 4*logReadBlockSize)
+	current := logLine(timestamp(2000), "info", "rare event") + "\n"
+	rare := &model.LogFilter{Search: "rare event"}
+
+	for _, compressed := range []bool{false, true} {
+		t.Run(fmt.Sprintf("compressed %t", compressed), func(t *testing.T) {
+			ps, _ := newRotatedLogsTestService(t, current, backup, compressed)
+
+			t.Run("within budget", func(t *testing.T) {
+				lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 10, rare)
+				require.Nil(t, appErr)
+				assert.Equal(t, []string{backupEntries[0], current[:len(current)-1]}, lines)
+			})
+
+			t.Run("budget is shared by both files", func(t *testing.T) {
+				// Enough for the log file and part of the backup, decompressed or not
+				budget := logScanBudget{duration: time.Minute, bytes: int64(len(current)) + 2*logReadBlockSize}
+				lines, appErr := ps.getLogsSkipSend(request.TestContext(t), 0, 10, rare, budget)
+				require.Nil(t, appErr)
+				require.Len(t, lines, 2)
+				assert.Equal(t, current[:len(current)-1], lines[0])
+
+				marker := scanLimitMarker(t, lines)
+				require.NotNil(t, marker)
+				if compressed {
+					// decompressing the whole backup to find its end used up the budget
+					assert.Equal(t, timestamp(2000), marker["scanned_back_to"])
+				} else {
+					assert.NotEqual(t, timestamp(2000), marker["scanned_back_to"])
+				}
+			})
+
+			t.Run("budget spent on the log file leaves the backup unread", func(t *testing.T) {
+				budget := logScanBudget{duration: time.Minute, bytes: int64(len(current) - 1)}
+				lines, appErr := ps.getLogsSkipSend(request.TestContext(t), 0, 10, rare, budget)
+				require.Nil(t, appErr)
+				require.Len(t, lines, 2)
+				assert.Equal(t, current[:len(current)-1], lines[0])
+				require.NotNil(t, scanLimitMarker(t, lines))
+			})
+		})
+	}
+}
