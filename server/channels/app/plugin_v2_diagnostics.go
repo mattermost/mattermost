@@ -117,7 +117,11 @@ func (a *App) suspendPluginFilters(id string) (int, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	suspended, err := a.Srv().PluginV2FilterStore().SuspendClosedFilters(ctx, id)
+	var closedHooks []string
+	if rt := a.ch.GetPluginRuntime(); rt != nil {
+		closedHooks = rt.V2().closedRequiredHooks(id)
+	}
+	suspended, err := a.Srv().PluginV2FilterStore().SuspendClosedFilters(ctx, id, closedHooks...)
 	if err != nil {
 		a.Srv().Log().Error("A filter suspension may not reach the other servers or survive a restart",
 			mlog.String("plugin_id", id), mlog.Err(err))

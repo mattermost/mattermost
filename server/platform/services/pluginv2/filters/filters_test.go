@@ -134,6 +134,20 @@ func TestFilterStore_DisableSuspendAndUninstall(t *testing.T) {
 	require.NoError(t, store.ResumeForPlugin(ctx, testPlugin))
 	requireMatch(t, store, true, guarded)
 
+	// A hook without a filter is suspended too, also while the plugin is disabled.
+	store.DeactivateForPlugin(testPlugin)
+	for _, want := range []int{1, 0} {
+		suspended, err = store.SuspendClosedFilters(ctx, testPlugin, "OnSAMLLogin")
+		require.NoError(t, err)
+		require.Equal(t, want, suspended)
+		entry, ok := store.Entry(testPlugin, "OnSAMLLogin")
+		require.True(t, ok)
+		require.True(t, entry.Suspended)
+	}
+	require.NoError(t, store.ResumeForPlugin(ctx, testPlugin))
+	entry, _ := store.Entry(testPlugin, "OnSAMLLogin")
+	require.False(t, entry.Suspended)
+
 	require.NoError(t, store.DeleteForPlugin(context.Background(), testPlugin))
 	_, ok := store.Entry(testPlugin, guardHook)
 	require.False(t, ok)

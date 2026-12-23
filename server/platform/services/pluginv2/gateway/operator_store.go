@@ -52,6 +52,9 @@ type DesiredPlugin struct {
 	PrivilegedApproved bool         `json:"privileged_approved,omitempty"`
 	Replicas           int32        `json:"replicas,omitempty"`
 	MaxReplicas        int32        `json:"max_replicas,omitempty"`
+	// Hooks and HookFailPolicies are for the registry entry that the Operator writes.
+	Hooks            []string          `json:"hooks,omitempty"`
+	HookFailPolicies map[string]string `json:"hook_fail_policies,omitempty"`
 }
 
 // DesiredPluginsResponse is the JSON envelope returned by GET /v2/operator/desired-plugins.

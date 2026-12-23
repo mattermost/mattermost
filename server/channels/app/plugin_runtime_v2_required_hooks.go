@@ -167,6 +167,9 @@ func (r *V2PluginRuntime) pluginsWithRequiredHook(hook string) []*managedV2Plugi
 
 	var out []*managedV2Plugin
 	for _, mp := range found {
+		if r.isSuspended(mp.pluginID, hook) {
+			continue
+		}
 		if isRunning[mp.pluginID] {
 			if mp.implemented[hook] {
 				out = append(out, mp)
@@ -177,6 +180,29 @@ func (r *V2PluginRuntime) pluginsWithRequiredHook(hook string) []*managedV2Plugi
 	}
 	slices.SortFunc(out, func(a, b *managedV2Plugin) int { return strings.Compare(a.pluginID, b.pluginID) })
 	return out
+}
+
+// isSuspended reports whether an admin suspended the hook with break-glass.
+func (r *V2PluginRuntime) isSuspended(pluginID, hook string) bool {
+	fs := r.filterStore()
+	if fs == nil {
+		return false
+	}
+	entry, ok := fs.Entry(pluginID, hook)
+	return ok && entry.Suspended
+}
+
+// closedRequiredHooks returns the login and settings hooks of a plugin that fail closed.
+func (r *V2PluginRuntime) closedRequiredHooks(pluginID string) []string {
+	var hooks []string
+	for _, hook := range []string{hookOnSAMLLogin, hookConfigurationWillBeSaved} {
+		for _, mp := range r.pluginsWithRequiredHook(hook) {
+			if mp.pluginID == pluginID && !slices.Contains(r.enforcedPermissions(mp.manifest, mp.mode).FailOpenHooks(), hook) {
+				hooks = append(hooks, hook)
+			}
+		}
+	}
+	return hooks
 }
 
 // pluginsNeverStarted returns the installed and remote v2 plugins that are not in known, which has

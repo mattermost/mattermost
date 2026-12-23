@@ -7,8 +7,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -98,6 +100,13 @@ func pluginApprovalsListCmdF(c client.Client, cmd *cobra.Command, _ []string) er
 	for _, a := range approvals {
 		line := fmt.Sprintf("%s: state=%s allowed=%t tier=%s database_access=%s hash=%s scopes=[%s]",
 			a.PluginID, a.ApprovalState, a.Allowed, a.RiskTier, orNone(a.DatabaseAccess), a.PermissionsSHA256, strings.Join(a.Scopes, ","))
+		if len(a.HookFailPolicies) > 0 {
+			policies := make([]string, 0, len(a.HookFailPolicies))
+			for _, hook := range slices.Sorted(maps.Keys(a.HookFailPolicies)) {
+				policies = append(policies, hook+"="+a.HookFailPolicies[hook])
+			}
+			line += fmt.Sprintf(" hook_fail_policies=[%s]", strings.Join(policies, ","))
+		}
 		if a.Reason != "" {
 			line += fmt.Sprintf(" reason=%q", a.Reason)
 		}

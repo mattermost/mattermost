@@ -23,7 +23,7 @@ var PluginFiltersCmd = &cobra.Command{
 var PluginFiltersSuspendCmd = &cobra.Command{
 	Use:   "suspend [plugins]",
 	Short: "Suspend fail-closed hook filters for plugins (local break-glass)",
-	Long:  "Immediately suspend active fail-closed hook filters for one or more plugins via the local UNIX socket, restoring traffic even while plugin pods crash-loop. Only available in local mode.",
+	Long:  "Immediately suspend the fail-closed hook filters, login checks and settings checks of one or more plugins via the local UNIX socket, restoring traffic even while plugin pods crash-loop. Enabling a plugin ends its suspension. Only available in local mode.",
 	Example: `  plugin filters suspend --local com.mattermost.dlp-guard
   plugin filters suspend --local com.mattermost.dlp-guard com.mattermost.compliance`,
 	Args:              cobra.MinimumNArgs(1),
@@ -61,38 +61,6 @@ var PluginDBDoctorCmd = &cobra.Command{
 	ValidArgsFunction: validateArgsWithClient(pluginIDCompletionF),
 }
 
-var PluginDBRotateCmd = &cobra.Command{
-	Use:   "rotate [plugin-id]",
-	Short: "Verify and report database credential rotation readiness for a Plugin v2 plugin",
-	Long:  "Inspect active database roles and rotation readiness for a Plugin v2 plugin and verify gatekeeper health.",
-	Example: `  plugin db rotate com.mattermost.plugin-boards
-  plugin db rotate com.mattermost.plugin-boards --json`,
-	Args:              cobra.ExactArgs(1),
-	RunE:              withClient(pluginDBDoctorCmdF),
-	ValidArgsFunction: validateArgsWithClient(pluginIDCompletionF),
-}
-
-var PluginDBRevokeCmd = &cobra.Command{
-	Use:               "revoke [plugin-id]",
-	Short:             "Revoke Plugin v2 database access by suspending filters and disabling the plugin",
-	Long:              "Revoke active database runtime access for a Plugin v2 plugin by suspending fail-closed filters and disabling the plugin.",
-	Example:           `  plugin db revoke com.mattermost.plugin-boards`,
-	Args:              cobra.ExactArgs(1),
-	RunE:              withClient(pluginDisableCmdF),
-	ValidArgsFunction: validateArgsWithClient(pluginIDCompletionF),
-}
-
-var PluginDBGrantsCmd = &cobra.Command{
-	Use:   "grants [plugin-id]",
-	Short: "Inspect Plugin v2 database schema and role grants",
-	Long:  "Show database access, schema, role names, and Core-table privilege isolation grants for one or all plugins.",
-	Example: `  plugin db grants
-  plugin db grants com.mattermost.plugin-boards --json`,
-	Args:              cobra.MaximumNArgs(1),
-	RunE:              withClient(pluginDBStatusCmdF),
-	ValidArgsFunction: validateArgsWithClient(pluginIDCompletionF),
-}
-
 var PluginV2Cmd = &cobra.Command{
 	Use:   "v2",
 	Short: "Plugin v2 runtime diagnostics",
@@ -115,9 +83,6 @@ func init() {
 	PluginDBCmd.AddCommand(
 		PluginDBStatusCmd,
 		PluginDBDoctorCmd,
-		PluginDBRotateCmd,
-		PluginDBRevokeCmd,
-		PluginDBGrantsCmd,
 	)
 	PluginV2Cmd.AddCommand(PluginV2StatusCmd)
 
