@@ -452,6 +452,41 @@ describe('components/drafts/drafts_row', () => {
         });
     });
 
+    describe('opening the message', () => {
+        // useHistory is replaced with this shared mock in tests/react-router-dom_mock.
+        const historyPush = (global as any).historyMock.push as jest.Mock;
+
+        beforeEach(() => {
+            historyPush.mockClear();
+        });
+
+        it('opens a scheduled post from the keyboard through its title button, not a link-role card', async () => {
+            renderWithContext(
+                <DraftRow
+                    {...baseProps}
+                    item={scheduledPost}
+                />,
+                initialState,
+            );
+
+            expect(screen.queryByRole('link')).not.toBeInTheDocument();
+
+            await userEvent.tab();
+            expect(screen.getByRole('button', {name: 'scheduled post in Channel Name'})).toHaveFocus();
+
+            await userEvent.keyboard('{Enter}');
+            expect(historyPush).toHaveBeenCalledTimes(1);
+            expect(historyPush).toHaveBeenCalledWith('/team-name/channels/channel-name');
+        });
+
+        it('still opens a draft when the card body is clicked', async () => {
+            renderWithContext(<DraftRow {...baseProps}/>, initialState);
+
+            await userEvent.click(screen.getByText('Panel Body'));
+            expect(historyPush).toHaveBeenCalledWith('/team-name/channels/channel-name');
+        });
+    });
+
     describe('burn-on-read drafts', () => {
         // DraftActions is stubbed, so the prop it was handed is the observable result.
         const lastCanSend = () => jest.mocked(DraftActions).mock.calls.at(-1)?.[0].canSend;
