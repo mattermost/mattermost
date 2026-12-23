@@ -81,35 +81,18 @@ func TestPluginV2BreakGlassAndDiagnosticsAPI(t *testing.T) {
 		assert.Equal(t, 1, suspended)
 	})
 
-	t.Run("v2 status and db endpoints enforce sysconsole read permissions", func(t *testing.T) {
+	t.Run("v2 status enforces sysconsole read permissions", func(t *testing.T) {
 		_, resp, err := th.Client.GetPluginV2Statuses(ctx, "")
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
 
-		_, resp, err = th.Client.GetPluginV2DBStatus(ctx, "")
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-
-		_, resp, err = th.Client.RunPluginV2DBDoctor(ctx, "")
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
 	})
 
-	t.Run("system admin and local client can query v2 status, db status, and db doctor", func(t *testing.T) {
+	t.Run("system admin and local client can query v2 status", func(t *testing.T) {
 		statuses, resp, err := th.SystemAdminClient.GetPluginV2Statuses(ctx, "")
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 		require.NotNil(t, statuses)
 
-		dbStatuses, resp, err := th.SystemAdminClient.GetPluginV2DBStatus(ctx, "")
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-		require.NotNil(t, dbStatuses)
-
-		report, resp, err := th.LocalClient.RunPluginV2DBDoctor(ctx, "")
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-		require.NotNil(t, report)
-		require.NotEmpty(t, report.Checks)
 	})
 }

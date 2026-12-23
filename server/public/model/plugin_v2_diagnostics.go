@@ -39,37 +39,3 @@ type PluginV2Diagnostic struct {
 	ClosedFilters    int    `json:"closed_filters"`
 	SuspendedFilters int    `json:"suspended_filters"`
 }
-
-// PluginV2DBStatus describes the database access and provisioning diagnostics for a plugin.
-type PluginV2DBStatus struct {
-	PluginId           string `json:"plugin_id"`
-	DatabaseAccess     string `json:"database_access,omitempty"`
-	IsolationLevel     string `json:"isolation_level"`
-	Privileged         bool   `json:"privileged"`
-	PrivilegedApproved bool   `json:"privileged_approved"`
-	PGSlug             string `json:"pg_slug"`
-	SchemaName         string `json:"schema_name,omitempty"`
-	OwnerRole          string `json:"owner_role,omitempty"`
-	LoginRoleA         string `json:"login_role_a,omitempty"`
-	LoginRoleB         string `json:"login_role_b,omitempty"`
-	Provisioned        bool   `json:"provisioned"`
-	BootstrapReady     bool   `json:"bootstrap_ready"`
-	DatabaseEngine     string `json:"database_engine,omitempty"`
-}
-
-// PluginV2DBDoctorCheck records one diagnostic check in a plugin DB doctor run.
-type PluginV2DBDoctorCheck struct {
-	PluginId   string   `json:"plugin_id,omitempty"`
-	Check      string   `json:"check"`
-	Status     string   `json:"status"` // "pass" | "warn" | "fail"
-	Message    string   `json:"message"`
-	Violations []string `json:"violations,omitempty"`
-}
-
-// PluginV2DBDoctorReport summarizes DB provisioning and privilege isolation checks.
-type PluginV2DBDoctorReport struct {
-	Healthy        bool                     `json:"healthy"`
-	BootstrapReady bool                     `json:"bootstrap_ready"`
-	PGVersionNum   int                      `json:"pg_version_num,omitempty"`
-	Checks         []*PluginV2DBDoctorCheck `json:"checks"`
-}

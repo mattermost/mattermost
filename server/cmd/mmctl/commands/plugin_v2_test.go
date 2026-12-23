@@ -122,8 +122,8 @@ func (s *MmctlUnitTestSuite) TestPluginV2StatusCmd() {
 				Runtime:          "runner",
 				ProtocolVersion:  1,
 				Placement:        "remote",
-				DatabaseAccess:   "own_tables",
-				IsolationLevel:   "isolated",
+				DatabaseAccess:   "all_tables",
+				IsolationLevel:   "shared",
 				Endpoints:        []string{},
 				Health:           "unhealthy",
 				HealthError:      "connection refused",
@@ -148,7 +148,7 @@ func (s *MmctlUnitTestSuite) TestPluginV2StatusCmd() {
 			printer.GetLines()[0],
 		)
 		s.Require().Equal(
-			`com.mattermost.plugin-boards: mode=mode2-v1-remote-runner runtime=runner database_access=own_tables health=unhealthy state=failed_to_start endpoints=[none] filters=(active=0 closed=0 suspended=1) error="connection refused"`,
+			`com.mattermost.plugin-boards: mode=mode2-v1-remote-runner runtime=runner database_access=all_tables health=unhealthy state=failed_to_start endpoints=[none] filters=(active=0 closed=0 suspended=1) error="connection refused"`,
 			printer.GetLines()[1],
 		)
 	})
@@ -232,204 +232,6 @@ func (s *MmctlUnitTestSuite) TestPluginV2StatusCmd() {
 		s.Require().NoError(err)
 		s.Require().Len(printer.GetLines(), 1)
 		s.Require().Contains(printer.GetLines()[0], "mode=mode3-v2-local-uds")
-	})
-}
-
-func (s *MmctlUnitTestSuite) TestPluginDBStatusCmd() {
-	s.Run("Plain output for none, own_tables, and all_tables", func() {
-		printer.Clean()
-		statuses := []*model.PluginV2DBStatus{
-			{
-				PluginId:       "com.mattermost.plugin-jira",
-				DatabaseAccess: "",
-				IsolationLevel: "none",
-				PGSlug:         "plugin_jira_1a2b3c4d",
-				BootstrapReady: true,
-			},
-			{
-				PluginId:       "com.mattermost.plugin-boards",
-				DatabaseAccess: "own_tables",
-				IsolationLevel: "isolated",
-				PGSlug:         "plugin_boar_deadbeef",
-				SchemaName:     "mm_p_plugin_boar_deadbeef",
-				OwnerRole:      "mm_p_plugin_boar_deadbeef_o",
-				Provisioned:    true,
-				BootstrapReady: true,
-			},
-			{
-				PluginId:           "com.mattermost.plugin-legacy",
-				DatabaseAccess:     "all_tables",
-				IsolationLevel:     "shared",
-				PGSlug:             "plugin_lega_cafebabe",
-				SchemaName:         "mm_p_plugin_lega_cafebabe",
-				OwnerRole:          "mm_p_plugin_lega_cafebabe_o",
-				Privileged:         true,
-				PrivilegedApproved: true,
-				Provisioned:        true,
-				BootstrapReady:     true,
-			},
-		}
-
-		s.client.
-			EXPECT().
-			GetPluginV2DBStatus(context.TODO(), "").
-			Return(statuses, &model.Response{StatusCode: http.StatusOK}, nil).
-			Times(1)
-
-		cmd := newTestCmd(s.T(), PluginDBStatusCmd)
-		err := pluginDBStatusCmdF(s.client, cmd, nil)
-		s.Require().NoError(err)
-		s.Require().Len(printer.GetLines(), 3)
-		s.Require().Equal(
-			"com.mattermost.plugin-jira: database_access=none isolation=none pg_slug=plugin_jira_1a2b3c4d schema=- owner=- provisioned=false bootstrap_ready=true",
-			printer.GetLines()[0],
-		)
-		s.Require().Equal(
-			"com.mattermost.plugin-boards: database_access=own_tables isolation=isolated pg_slug=plugin_boar_deadbeef schema=mm_p_plugin_boar_deadbeef owner=mm_p_plugin_boar_deadbeef_o provisioned=true bootstrap_ready=true",
-			printer.GetLines()[1],
-		)
-		s.Require().Equal(
-			"com.mattermost.plugin-legacy: database_access=all_tables isolation=shared pg_slug=plugin_lega_cafebabe schema=mm_p_plugin_lega_cafebabe owner=mm_p_plugin_lega_cafebabe_o provisioned=true bootstrap_ready=true privileged_approved=true",
-			printer.GetLines()[2],
-		)
-	})
-
-	s.Run("JSON output for single plugin", func() {
-		printer.Clean()
-		statuses := []*model.PluginV2DBStatus{
-			{
-				PluginId:       "com.mattermost.plugin-boards",
-				DatabaseAccess: "own_tables",
-			},
-		}
-
-		s.client.
-			EXPECT().
-			GetPluginV2DBStatus(context.TODO(), "com.mattermost.plugin-boards").
-			Return(statuses, &model.Response{StatusCode: http.StatusOK}, nil).
-			Times(1)
-
-		cmd := &cobra.Command{}
-		cmd.Flags().Bool("json", true, "")
-		err := pluginDBStatusCmdF(s.client, cmd, []string{"com.mattermost.plugin-boards"})
-		s.Require().NoError(err)
-		s.Require().Equal([]any{statuses}, printer.GetLines())
-	})
-
-	s.Run("API error", func() {
-		printer.Clean()
-		s.client.
-			EXPECT().
-			GetPluginV2DBStatus(context.TODO(), "").
-			Return(nil, &model.Response{StatusCode: http.StatusInternalServerError}, errors.New("db err")).
-			Times(1)
-
-		cmd := newTestCmd(s.T(), PluginDBStatusCmd)
-		err := pluginDBStatusCmdF(s.client, cmd, nil)
-		s.Require().EqualError(err, "unable to get plugin db status: db err")
-	})
-}
-
-func (s *MmctlUnitTestSuite) TestPluginDBDoctorCmd() {
-	s.Run("Healthy doctor report in plain mode", func() {
-		printer.Clean()
-		report := &model.PluginV2DBDoctorReport{
-			Healthy:        true,
-			BootstrapReady: true,
-			PGVersionNum:   160004,
-			Checks: []*model.PluginV2DBDoctorCheck{
-				{
-					Check:   "postgres_version",
-					Status:  "pass",
-					Message: "PostgreSQL server_version_num=160004 (>= 160000 required)",
-				},
-				{
-					PluginId: "com.mattermost.plugin-boards",
-					Check:    "core_table_privilege_isolation",
-					Status:   "pass",
-					Message:  "own_tables roles have 0 privileges on public schema",
-				},
-			},
-		}
-
-		s.client.
-			EXPECT().
-			RunPluginV2DBDoctor(context.TODO(), "").
-			Return(report, &model.Response{StatusCode: http.StatusOK}, nil).
-			Times(1)
-
-		cmd := newTestCmd(s.T(), PluginDBDoctorCmd)
-		err := pluginDBDoctorCmdF(s.client, cmd, nil)
-		s.Require().NoError(err)
-		s.Require().Len(printer.GetLines(), 3)
-		s.Require().Equal("Plugin DB Doctor: HEALTHY (bootstrap_ready=true pg_version_num=160004)", printer.GetLines()[0])
-		s.Require().Contains(printer.GetLines()[1], "PASS [global] postgres_version")
-		s.Require().Contains(printer.GetLines()[2], "PASS [com.mattermost.plugin-boards] core_table_privilege_isolation")
-	})
-
-	s.Run("Unhealthy doctor report with violations returns error", func() {
-		printer.Clean()
-		report := &model.PluginV2DBDoctorReport{
-			Healthy:        false,
-			BootstrapReady: true,
-			PGVersionNum:   160004,
-			Checks: []*model.PluginV2DBDoctorCheck{
-				{
-					PluginId:   "com.mattermost.bad-plugin",
-					Check:      "core_table_privilege_isolation",
-					Status:     "fail",
-					Message:    "own_tables plugin role has 1 unauthorized grant(s) on public schema",
-					Violations: []string{"mm_p_bad_o:users:SELECT"},
-				},
-			},
-		}
-
-		s.client.
-			EXPECT().
-			RunPluginV2DBDoctor(context.TODO(), "com.mattermost.bad-plugin").
-			Return(report, &model.Response{StatusCode: http.StatusOK}, nil).
-			Times(1)
-
-		cmd := newTestCmd(s.T(), PluginDBDoctorCmd)
-		err := pluginDBDoctorCmdF(s.client, cmd, []string{"com.mattermost.bad-plugin"})
-		s.Require().EqualError(err, "plugin db doctor reported one or more failing checks")
-		s.Require().Len(printer.GetLines(), 2)
-		s.Require().Contains(printer.GetLines()[0], "UNHEALTHY")
-		s.Require().Contains(printer.GetLines()[1], "violations=[mm_p_bad_o:users:SELECT]")
-	})
-
-	s.Run("JSON output", func() {
-		printer.Clean()
-		report := &model.PluginV2DBDoctorReport{
-			Healthy:        true,
-			BootstrapReady: true,
-			PGVersionNum:   160004,
-		}
-
-		s.client.
-			EXPECT().
-			RunPluginV2DBDoctor(context.TODO(), "").
-			Return(report, &model.Response{StatusCode: http.StatusOK}, nil).
-			Times(1)
-
-		cmd := &cobra.Command{}
-		cmd.Flags().Bool("json", true, "")
-		err := pluginDBDoctorCmdF(s.client, cmd, nil)
-		s.Require().NoError(err)
-		s.Require().Equal([]any{report}, printer.GetLines())
-	})
-
-	s.Run("API error", func() {
-		printer.Clean()
-		s.client.
-			EXPECT().
-			RunPluginV2DBDoctor(context.TODO(), "").
-			Return(nil, &model.Response{StatusCode: http.StatusInternalServerError}, errors.New("doctor err")).
-			Times(1)
-
-		cmd := newTestCmd(s.T(), PluginDBDoctorCmd)
-		err := pluginDBDoctorCmdF(s.client, cmd, nil)
-		s.Require().EqualError(err, "unable to run plugin db doctor: doctor err")
 	})
 }
 

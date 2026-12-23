@@ -37,7 +37,7 @@ func TestPluginV2BuildOperatorDesiredPlugin(t *testing.T) {
 		return &model.Manifest{Id: "com.example.plugin", Version: "2.0.0", ProtocolVersion: 2, Permissions: &p, Props: props}
 	}
 	v1 := &model.Manifest{Id: "com.example.plugin", Version: "1.0.0"}
-	ownTables := model.ManifestPermissions{APIScopes: []string{"posts:read", "posts:write"}, DatabaseAccess: "own_tables"}
+	elevated := model.ManifestPermissions{APIScopes: []string{"posts:read", "posts:write"}}
 	allTables := model.ManifestPermissions{DatabaseAccess: "all_tables", Privileged: true}
 
 	tests := []struct {
@@ -87,13 +87,12 @@ func TestPluginV2BuildOperatorDesiredPlugin(t *testing.T) {
 			wantMaxReplicas: 6,
 		},
 		{
-			name:            "approved own_tables; settings override the manifest's replicas",
-			manifest:        v2(ownTables, map[string]any{"replicas": 1, "max_replicas": 2}),
+			name:            "approved Elevated plugin; settings override the manifest's replicas",
+			manifest:        v2(elevated, map[string]any{"replicas": 1, "max_replicas": 2}),
 			pluginCfg:       map[string]any{"replicas": float64(3), "max_replicas": float64(8)},
 			approve:         true,
 			wantProtocol:    2,
 			wantRuntime:     "native",
-			wantAccess:      "own_tables",
 			wantConsent:     true,
 			wantReplicas:    3,
 			wantMaxReplicas: 8,
@@ -496,17 +495,16 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 		assert.Greater(t, desired.Revision, revAfterDisable)
 	})
 
-	t.Run("native v2 own_tables and privileged approval propagation", func(t *testing.T) {
-		v2ID := "com.example.console-v2-db"
+	t.Run("native v2 elevated and privileged plugins", func(t *testing.T) {
+		v2ID := "com.example.console-v2-elevated"
 		v2Manifest := &model.Manifest{
 			Id:              v2ID,
-			Name:            "Console V2 Own Tables",
+			Name:            "Console V2 Elevated",
 			Version:         "2.0.0",
 			ProtocolVersion: 2,
 			Runtime:         "native",
 			Permissions: &model.ManifestPermissions{
-				APIScopes:      []string{"posts:read"},
-				DatabaseAccess: "own_tables",
+				APIScopes: []string{"posts:read"},
 			},
 			Props: map[string]any{
 				"replicas":     2,
@@ -547,7 +545,7 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 		v2Got := byID[v2ID]
 		assert.Equal(t, 2, v2Got.ProtocolVersion)
 		assert.Equal(t, "native", v2Got.Runtime)
-		assert.Equal(t, "own_tables", v2Got.DatabaseAccess)
+		assert.Empty(t, v2Got.DatabaseAccess)
 		assert.False(t, v2Got.PrivilegedApproved)
 		assert.Equal(t, int32(2), v2Got.Replicas)
 		assert.Equal(t, int32(5), v2Got.MaxReplicas)

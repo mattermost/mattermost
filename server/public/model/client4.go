@@ -7087,36 +7087,6 @@ func (c *Client4) GetPluginV2Statuses(ctx context.Context, pluginID string) ([]*
 	return DecodeJSONFromResponse[[]*PluginV2Diagnostic](r)
 }
 
-// GetPluginV2DBStatus returns database access and provisioning diagnostics for plugins.
-// If pluginID is non-empty, results are filtered to that plugin.
-func (c *Client4) GetPluginV2DBStatus(ctx context.Context, pluginID string) ([]*PluginV2DBStatus, *Response, error) {
-	q := url.Values{}
-	if pluginID != "" {
-		q.Set("plugin_id", pluginID)
-	}
-	r, err := c.doAPIGetWithQuery(ctx, c.pluginsRoute().Join("v2", "db", "status"), q, "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[[]*PluginV2DBStatus](r)
-}
-
-// RunPluginV2DBDoctor runs database provisioning and privilege isolation checks for plugins.
-// If pluginID is non-empty, checks are scoped to that plugin.
-func (c *Client4) RunPluginV2DBDoctor(ctx context.Context, pluginID string) (*PluginV2DBDoctorReport, *Response, error) {
-	q := url.Values{}
-	if pluginID != "" {
-		q.Set("plugin_id", pluginID)
-	}
-	r, err := c.doAPIGetWithQuery(ctx, c.pluginsRoute().Join("v2", "db", "doctor"), q, "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*PluginV2DBDoctorReport](r)
-}
-
 // GetMarketplacePlugins will return a list of plugins that an admin can install.
 func (c *Client4) GetMarketplacePlugins(ctx context.Context, filter *MarketplacePluginFilter) ([]*MarketplacePlugin, *Response, error) {
 	r, err := c.doAPIGetWithQuery(ctx, c.pluginsRoute().Join("marketplace"), filter.ToValues(), "")

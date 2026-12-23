@@ -109,7 +109,7 @@ func testOperatorBundleStore(t *testing.T, store OperatorBundleStore) {
 
 	first, err := store.UpsertPlugin(ctx, DesiredPlugin{
 		PluginID: "com.example.a", Version: "1.0.0", Enabled: true, ConsentApproved: true,
-		ProtocolVersion: 2, DatabaseAccess: "own_tables", Replicas: 2, MaxReplicas: 4,
+		ProtocolVersion: 2, DatabaseAccess: "all_tables", Replicas: 2, MaxReplicas: 4,
 		Hooks: []string{"OnSAMLLogin"}, HookFailPolicies: map[string]string{"OnSAMLLogin": "fail_open"},
 	}, bundle)
 	require.NoError(t, err)

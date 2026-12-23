@@ -1392,22 +1392,6 @@ func (mr *MockClientMockRecorder) GetPluginV2Approvals(ctx any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPluginV2Approvals", reflect.TypeOf((*MockClient)(nil).GetPluginV2Approvals), ctx)
 }
 
-// GetPluginV2DBStatus mocks base method.
-func (m *MockClient) GetPluginV2DBStatus(ctx context.Context, pluginID string) ([]*model.PluginV2DBStatus, *model.Response, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetPluginV2DBStatus", ctx, pluginID)
-	ret0, _ := ret[0].([]*model.PluginV2DBStatus)
-	ret1, _ := ret[1].(*model.Response)
-	ret2, _ := ret[2].(error)
-	return ret0, ret1, ret2
-}
-
-// GetPluginV2DBStatus indicates an expected call of GetPluginV2DBStatus.
-func (mr *MockClientMockRecorder) GetPluginV2DBStatus(ctx, pluginID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPluginV2DBStatus", reflect.TypeOf((*MockClient)(nil).GetPluginV2DBStatus), ctx, pluginID)
-}
-
 // GetPluginV2Statuses mocks base method.
 func (m *MockClient) GetPluginV2Statuses(ctx context.Context, pluginID string) ([]*model.PluginV2Diagnostic, *model.Response, error) {
 	m.ctrl.T.Helper()
@@ -2618,22 +2602,6 @@ func (m *MockClient) RotateUserAccessToken(ctx context.Context, tokenID string, 
 func (mr *MockClientMockRecorder) RotateUserAccessToken(ctx, tokenID, expiresAt any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RotateUserAccessToken", reflect.TypeOf((*MockClient)(nil).RotateUserAccessToken), ctx, tokenID, expiresAt)
-}
-
-// RunPluginV2DBDoctor mocks base method.
-func (m *MockClient) RunPluginV2DBDoctor(ctx context.Context, pluginID string) (*model.PluginV2DBDoctorReport, *model.Response, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RunPluginV2DBDoctor", ctx, pluginID)
-	ret0, _ := ret[0].(*model.PluginV2DBDoctorReport)
-	ret1, _ := ret[1].(*model.Response)
-	ret2, _ := ret[2].(error)
-	return ret0, ret1, ret2
-}
-
-// RunPluginV2DBDoctor indicates an expected call of RunPluginV2DBDoctor.
-func (mr *MockClientMockRecorder) RunPluginV2DBDoctor(ctx, pluginID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunPluginV2DBDoctor", reflect.TypeOf((*MockClient)(nil).RunPluginV2DBDoctor), ctx, pluginID)
 }
 
 // SearchPropertyFields mocks base method.

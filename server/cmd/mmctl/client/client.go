@@ -70,8 +70,6 @@ type Client interface {
 	DisablePlugin(ctx context.Context, id string) (*model.Response, error)
 	SuspendPluginFilters(ctx context.Context, id string) (*model.PluginFilterSuspendResponse, *model.Response, error)
 	GetPluginV2Statuses(ctx context.Context, pluginID string) ([]*model.PluginV2Diagnostic, *model.Response, error)
-	GetPluginV2DBStatus(ctx context.Context, pluginID string) ([]*model.PluginV2DBStatus, *model.Response, error)
-	RunPluginV2DBDoctor(ctx context.Context, pluginID string) (*model.PluginV2DBDoctorReport, *model.Response, error)
 	GetPluginV2Approvals(ctx context.Context) ([]*model.PluginV2ApprovalStatus, *model.Response, error)
 	ApprovePluginV2Permissions(ctx context.Context, pluginID string, req *model.PluginV2ApproveRequest) (*model.PluginV2ApprovalStatus, *model.Response, error)
 	RevokePluginV2Permissions(ctx context.Context, pluginID, permissionsSHA256 string) (*model.Response, error)
