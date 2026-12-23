@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Masterminds/semver/v3"
@@ -252,6 +253,36 @@ type ManifestPermissions struct {
 	// and Mattermost's tables). Empty means no direct database access.
 	DatabaseAccess string `json:"database_access,omitempty" yaml:"database_access,omitempty"`
 	Privileged     bool   `json:"privileged,omitempty" yaml:"privileged,omitempty"`
+	// HookFailPolicies maps OnSAMLLogin and ConfigurationWillBeSaved to what happens when the
+	// plugin does not answer: "fail_closed" (the default) blocks the login or the save, "fail_open"
+	// lets it through.
+	HookFailPolicies map[string]string `json:"hook_fail_policies,omitempty" yaml:"hook_fail_policies,omitempty"`
+}
+
+const (
+	HookFailClosed = "fail_closed"
+	HookFailOpen   = "fail_open"
+)
+
+// HookFailsClosed reports whether a hook blocks, by default, when a v2 plugin does not answer.
+func HookFailsClosed(hookName string) bool {
+	return hookName == "OnSAMLLogin" || hookName == "ConfigurationWillBeSaved"
+}
+
+// ValidateHookFailPolicies checks the policies of a plugin that declares hooks.
+func ValidateHookFailPolicies(policies map[string]string, hooks []string) error {
+	for hook, policy := range policies {
+		if !HookFailsClosed(hook) {
+			return fmt.Errorf("hook_fail_policies: %q has no fail policy", hook)
+		}
+		if policy != HookFailOpen && policy != HookFailClosed {
+			return fmt.Errorf("hook_fail_policies: invalid policy %q for %s", policy, hook)
+		}
+		if !slices.Contains(hooks, hook) {
+			return fmt.Errorf("hook_fail_policies: %s is not in hooks", hook)
+		}
+	}
+	return nil
 }
 
 // IsV2 reports whether the manifest declares a native Plugin v2 plugin.
@@ -444,6 +475,9 @@ func (m *Manifest) IsValid() error {
 		case "", "own_tables", "all_tables":
 		default:
 			return fmt.Errorf("invalid database_access %q", m.Permissions.DatabaseAccess)
+		}
+		if err := ValidateHookFailPolicies(m.Permissions.HookFailPolicies, m.Hooks); err != nil {
+			return err
 		}
 	}
 

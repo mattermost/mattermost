@@ -950,3 +950,31 @@ func TestManifestMeetMinServerVersion(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateHookFailPolicies(t *testing.T) {
+	hooks := []string{"OnSAMLLogin", "ConfigurationWillBeSaved", "UserWillLogIn"}
+	for name, tc := range map[string]struct {
+		policies map[string]string
+		err      string
+	}{
+		"none":              {nil, ""},
+		"both values":       {map[string]string{"OnSAMLLogin": HookFailOpen, "ConfigurationWillBeSaved": HookFailClosed}, ""},
+		"other hook":        {map[string]string{"UserWillLogIn": HookFailOpen}, "has no fail policy"},
+		"unknown value":     {map[string]string{"OnSAMLLogin": "open"}, "invalid policy"},
+		"empty value":       {map[string]string{"OnSAMLLogin": ""}, "invalid policy"},
+		"hook not declared": {map[string]string{"OnSAMLLogin": HookFailOpen}, "not in hooks"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			declared := hooks
+			if name == "hook not declared" {
+				declared = hooks[1:]
+			}
+			manifest := &Manifest{Id: "com.example.p", Name: "p", Hooks: declared, Permissions: &ManifestPermissions{HookFailPolicies: tc.policies}}
+			if tc.err == "" {
+				require.NoError(t, manifest.IsValid())
+				return
+			}
+			require.ErrorContains(t, manifest.IsValid(), tc.err)
+		})
+	}
+}
