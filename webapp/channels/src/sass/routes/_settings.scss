@@ -350,12 +350,13 @@
                     }
 
                     .premade-themes {
+                        // A long name wraps under its thumbnail instead of widening the grid cell and scaling the thumbnail.
+                        min-width: 0;
+
                         .theme-label {
-                            overflow: hidden;
                             margin-top: 5px;
                             font-weight: 400;
-                            text-overflow: ellipsis;
-                            white-space: nowrap;
+                            overflow-wrap: anywhere;
                         }
 
                         .premadeThemeButton {
@@ -425,23 +426,18 @@
                             background: none;
                         }
 
-                        .fa-minus {
-                            display: none;
-                        }
-
-                        &.open {
-                            .fa-minus {
-                                display: inline-block;
-                            }
-
-                            .fa-plus {
-                                display: none;
-                            }
-                        }
-
-                        .header__icon {
-                            float: right;
+                        .header__chevron {
+                            fill: currentcolor;
                             opacity: 0.5;
+                            transition: transform 0.2s ease-out;
+
+                            @media (prefers-reduced-motion: reduce) {
+                                transition: none;
+                            }
+                        }
+
+                        &.open .header__chevron {
+                            transform: rotate(180deg);
                         }
                     }
 

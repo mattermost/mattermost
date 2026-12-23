@@ -37,7 +37,7 @@ describe('getSyncedDefaultTheme with Automatic', () => {
 describe('SyncThemesSetting', () => {
     afterEach(clearThemeSettings);
 
-    test('shows Automatic with the theme it resolves to, and changes nothing when the page loads', () => {
+    test('shows Same as Default theme where it fits and the resolved preset where it does not, and changes nothing when the page loads', () => {
         const onChange = jest.fn();
         renderWithContext(
             <SyncThemesSetting
@@ -48,8 +48,8 @@ describe('SyncThemesSetting', () => {
             />,
         );
 
-        expect(screen.getByText('Automatic (Sapphire)')).toBeInTheDocument();
-        expect(screen.getByText('Automatic (Indigo)')).toBeInTheDocument();
+        expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Same as Default theme');
+        expect(screen.getAllByRole('combobox')[1]).toHaveTextContent('Indigo');
         expect(onChange).not.toHaveBeenCalled();
     });
 
@@ -62,12 +62,13 @@ describe('SyncThemesSetting', () => {
                 onChange={jest.fn()}
             />,
         );
-        expect(screen.getByText('Automatic (Quartz)')).toBeInTheDocument();
+        expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Same as Default theme');
+        expect(screen.getAllByRole('combobox')[1]).toHaveTextContent('Onyx');
 
         act(() => publishThemeSettings({defaultTheme: Preferences.THEMES.indigo}));
 
-        expect(screen.getByText('Automatic (Denim)')).toBeInTheDocument();
-        expect(screen.getByText('Automatic (Indigo)')).toBeInTheDocument();
+        expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Denim');
+        expect(screen.getAllByRole('combobox')[1]).toHaveTextContent('Same as Default theme');
     });
 
     test('switches a chosen theme that the admin stops allowing, and leaves Automatic alone', () => {
@@ -89,10 +90,10 @@ describe('SyncThemesSetting', () => {
     });
 });
 
-describe('SyncThemesSetting Automatic option', () => {
+describe('SyncThemesSetting Same as Default theme option', () => {
     afterEach(clearThemeSettings);
 
-    test('lists Automatic in the menu and saves it as an empty value', async () => {
+    test('lists Same as Default theme in the menu and saves it as an empty value', async () => {
         const onChange = jest.fn();
         renderWithContext(
             <SyncThemesSetting
@@ -104,7 +105,7 @@ describe('SyncThemesSetting Automatic option', () => {
         );
 
         await userEvent.click(screen.getAllByRole('combobox')[0]);
-        await userEvent.click(screen.getByRole('option', {name: 'Automatic (Quartz)'}));
+        await userEvent.click(screen.getByRole('option', {name: 'Same as Default theme'}));
 
         expect(onChange).toHaveBeenCalledWith('ThemeSettings.DefaultLightTheme', '');
     });
@@ -219,12 +220,13 @@ describe('custom default themes', () => {
             />,
         );
         pasteTheme(screen.getByLabelText('Copy and paste to share theme colors:'), {sidebarBg: '#7A1F3D', centerChannelBg: '#fff8f0'});
+        await userEvent.click(screen.getByRole('button', {name: 'Done'}));
 
         const pasted = JSON.parse(onChange.mock.lastCall[1]);
         expect(pasted).toMatchObject({type: 'custom', sidebarBg: '#7a1f3d', centerChannelBg: '#fff8f0', buttonBg: Preferences.THEMES.denim.buttonBg});
     });
 
-    test('shows a saved custom Default Theme as Custom, with its editor, and changes nothing when the page loads', () => {
+    test('shows a saved custom Default Theme as Custom, with an Edit button for its editor, and changes nothing when the page loads', async () => {
         const onChange = jest.fn();
         renderWithContext(
             <DefaultThemeSetting
@@ -236,7 +238,15 @@ describe('custom default themes', () => {
         );
 
         expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Custom');
+        expect(screen.queryByLabelText('Copy and paste to share theme colors:')).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', {name: 'Edit custom default theme'}));
+        expect(screen.getByRole('dialog')).toHaveTextContent('Custom default theme');
         expect((screen.getByLabelText('Copy and paste to share theme colors:') as HTMLTextAreaElement).value).toContain('"sidebarBg":"#3d0f1f"');
+
+        // Closing without Done discards the draft.
+        await userEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+        expect(screen.queryByLabelText('Copy and paste to share theme colors:')).not.toBeInTheDocument();
         expect(onChange).not.toHaveBeenCalled();
     });
 
@@ -257,7 +267,7 @@ describe('custom default themes', () => {
         expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Custom');
     });
 
-    test('offers a custom Default Theme of the scheme as Automatic', () => {
+    test('offers a custom Default Theme of the scheme as Same as Default theme', () => {
         renderWithContext(
             <SyncThemesSetting
                 id='ThemeSettings.DefaultLightTheme'
@@ -267,8 +277,8 @@ describe('custom default themes', () => {
             />,
         );
 
-        expect(screen.getByText('Automatic (Custom)')).toBeInTheDocument();
-        expect(screen.getByText('Automatic (Onyx)')).toBeInTheDocument();
+        expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Same as Default theme');
+        expect(screen.getAllByRole('combobox')[1]).toHaveTextContent('Onyx');
     });
 
     test('saves a custom dark theme from the Dark picker, and warns when its colours make it light', async () => {
@@ -286,10 +296,11 @@ describe('custom default themes', () => {
         await userEvent.click(screen.getByRole('option', {name: 'Custom'}));
 
         expect(onChange).toHaveBeenLastCalledWith('ThemeSettings.DefaultDarkTheme', JSON.stringify({...Preferences.THEMES.indigo, type: 'custom'}));
-        expect(screen.getByText('Custom dark theme')).toBeInTheDocument();
+        expect(screen.getByRole('dialog')).toHaveTextContent('Custom dark theme');
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
         pasteTheme(screen.getByLabelText('Copy and paste to share theme colors:'), {centerChannelBg: '#ffffff'});
+        await userEvent.click(screen.getByRole('button', {name: 'Done'}));
 
         expect(JSON.parse(onChange.mock.lastCall[1])).toMatchObject({type: 'custom', centerChannelBg: '#ffffff'});
         expect(screen.getByRole('alert')).toHaveTextContent('This theme is light. Choose a darker Center Channel BG.');
@@ -309,7 +320,7 @@ describe('custom default themes', () => {
         await userEvent.click(screen.getAllByRole('combobox')[0]);
         await userEvent.click(screen.getByRole('option', {name: 'Quartz'}));
         expect(onChange).toHaveBeenLastCalledWith('ThemeSettings.DefaultLightTheme', 'quartz');
-        expect(screen.queryByText('Custom light theme')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Edit custom light theme'})).not.toBeInTheDocument();
 
         await userEvent.click(screen.getAllByRole('combobox')[0]);
         await userEvent.click(screen.getByRole('option', {name: 'Custom'}));
@@ -329,13 +340,13 @@ describe('custom default themes', () => {
 
         const light = screen.getAllByRole('combobox')[0];
         expect(light.hasAttribute('disabled') || light.getAttribute('aria-disabled') === 'true').toBe(false);
-        expect(screen.getByText('Custom light theme')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Edit custom light theme'})).toBeInTheDocument();
 
-        // Only Automatic and Custom: no light preset is allowed.
+        // Only Same as Default theme and Custom: no light preset is allowed.
         await userEvent.click(light);
-        expect(within(screen.getByRole('listbox')).getAllByRole('option').map((option) => option.textContent)).toEqual(['Automatic (Onyx)', 'Custom']);
+        expect(within(screen.getByRole('listbox')).getAllByRole('option').map((option) => option.textContent)).toEqual(['Same as Default theme', 'Custom']);
 
-        await userEvent.click(screen.getByRole('option', {name: 'Automatic (Onyx)'}));
+        await userEvent.click(screen.getByRole('option', {name: 'Same as Default theme'}));
         expect(onChange).toHaveBeenLastCalledWith('ThemeSettings.DefaultLightTheme', '');
 
         await userEvent.click(screen.getAllByRole('combobox')[0]);
@@ -355,6 +366,42 @@ describe('AllowedThemesSetting warning', () => {
             onChange={jest.fn()}
         />,
     );
+
+    test('shows an Organization theme chip only while the Default theme is custom, and keeps it when others change', async () => {
+        const onChange = jest.fn();
+        const {unmount} = renderWithContext(
+            <AllowedThemesSetting
+                id='ThemeSettings.AllowedThemes'
+                value={['denim', 'onyx']}
+                config={configWith({DefaultTheme: JSON.stringify(brandLight), DefaultLightTheme: '', DefaultDarkTheme: '', AllowedThemes: ['denim', 'onyx']})}
+                onChange={onChange}
+            />,
+        );
+        expect(screen.getByText('Organization theme')).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', {name: /^Denim/}).querySelector('button')!);
+        expect(onChange).toHaveBeenLastCalledWith('ThemeSettings.AllowedThemes', ['onyx']);
+        expect(screen.getByText('Organization theme')).toBeInTheDocument();
+        unmount();
+
+        renderAllowed({DefaultTheme: 'denim', DefaultLightTheme: '', DefaultDarkTheme: '', AllowedThemes: []});
+        expect(screen.queryByText('Organization theme')).not.toBeInTheDocument();
+    });
+
+    test('says all themes are allowed when none is selected, even with the Organization theme chip', async () => {
+        renderWithContext(
+            <AllowedThemesSetting
+                id='ThemeSettings.AllowedThemes'
+                value={['denim']}
+                config={configWith({DefaultTheme: JSON.stringify(brandLight), DefaultLightTheme: '', DefaultDarkTheme: '', AllowedThemes: ['denim']})}
+                onChange={jest.fn()}
+            />,
+        );
+        expect(screen.queryByText('All themes are allowed')).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', {name: /^Denim/}).querySelector('button')!);
+        expect(screen.getByText('All themes are allowed')).toBeInTheDocument();
+    });
 
     test('names the theme users who sync get when no light theme is allowed', () => {
         renderAllowed({DefaultTheme: 'denim', DefaultLightTheme: '', DefaultDarkTheme: '', AllowedThemes: ['onyx']});

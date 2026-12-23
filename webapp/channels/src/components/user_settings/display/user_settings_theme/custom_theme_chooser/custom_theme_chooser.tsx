@@ -6,6 +6,7 @@ import type {ChangeEvent, ClipboardEvent, JSX, MouseEvent, RefObject} from 'reac
 import {defineMessages, FormattedMessage} from 'react-intl';
 import type {IntlShape, MessageDescriptor} from 'react-intl';
 
+import {ChevronDownIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
@@ -278,7 +279,7 @@ export class CustomThemeChooser extends React.PureComponent<Props> {
     };
 
     render() {
-        const {idPrefix = '', intl, theme} = this.props;
+        const {idPrefix = '', theme} = this.props;
         const sidebarElements: JSX.Element[] = [];
         const centerChannelElements: JSX.Element[] = [];
         const linkAndButtonElements: JSX.Element[] = [];
@@ -389,6 +390,7 @@ export class CustomThemeChooser extends React.PureComponent<Props> {
                 />
                 <div className='mt-3'>
                     <Button
+                        size='small'
                         emphasis='tertiary'
                         onClick={this.copyTheme}
                     >
@@ -432,18 +434,11 @@ export class CustomThemeChooser extends React.PureComponent<Props> {
                                 id='user.settings.custom_theme.sidebarTitle'
                                 defaultMessage='Sidebar Styles'
                             />
-                            <div className='header__icon'>
-                                <i
-                                    className='fa fa-plus'
-                                    aria-hidden={true}
-                                    title={intl.formatMessage({id: 'generic_icons.expand', defaultMessage: 'Expand Icon'})}
-                                />
-                                <i
-                                    className='fa fa-minus'
-                                    aria-hidden={true}
-                                    title={intl.formatMessage({id: 'generic_icons.collapse', defaultMessage: 'Collapse Icon'})}
-                                />
-                            </div>
+                            <ChevronDownIcon
+                                className='header__chevron'
+                                size={16}
+                                aria-hidden={true}
+                            />
                         </button>
                     </h4>
                     <div
@@ -469,18 +464,11 @@ export class CustomThemeChooser extends React.PureComponent<Props> {
                                 id='user.settings.custom_theme.centerChannelTitle'
                                 defaultMessage='Center Channel Styles'
                             />
-                            <div className='header__icon'>
-                                <i
-                                    className='fa fa-plus'
-                                    aria-hidden={true}
-                                    title={intl.formatMessage({id: 'generic_icons.expand', defaultMessage: 'Expand Icon'})}
-                                />
-                                <i
-                                    className='fa fa-minus'
-                                    aria-hidden={true}
-                                    title={intl.formatMessage({id: 'generic_icons.collapse', defaultMessage: 'Collapse Icon'})}
-                                />
-                            </div>
+                            <ChevronDownIcon
+                                className='header__chevron'
+                                size={16}
+                                aria-hidden={true}
+                            />
                         </button>
                     </h4>
                     <div
@@ -506,18 +494,11 @@ export class CustomThemeChooser extends React.PureComponent<Props> {
                                 id='user.settings.custom_theme.linkButtonTitle'
                                 defaultMessage='Link and Button Styles'
                             />
-                            <div className='header__icon'>
-                                <i
-                                    className='fa fa-plus'
-                                    aria-hidden={true}
-                                    title={intl.formatMessage({id: 'generic_icons.expand', defaultMessage: 'Expand Icon'})}
-                                />
-                                <i
-                                    className='fa fa-minus'
-                                    aria-hidden={true}
-                                    title={intl.formatMessage({id: 'generic_icons.collapse', defaultMessage: 'Collapse Icon'})}
-                                />
-                            </div>
+                            <ChevronDownIcon
+                                className='header__chevron'
+                                size={16}
+                                aria-hidden={true}
+                            />
                         </button>
                     </h4>
                     <div

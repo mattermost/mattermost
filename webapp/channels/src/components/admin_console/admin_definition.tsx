@@ -2824,7 +2824,7 @@ const AdminDefinition: AdminDefinitionType = {
                                     component: AllowedThemesSetting,
                                     showTitle: true,
                                     label: defineMessage({id: 'admin.customization.allowedThemesTitle', defaultMessage: 'Allowed themes:'}),
-                                    help_text: defineMessage({id: 'admin.customization.allowedThemesDesc', defaultMessage: 'The themes users can choose from.'}),
+                                    help_text: defineMessage({id: 'admin.customization.allowedThemesDesc', defaultMessage: 'The themes users can choose from. A custom Default theme is always available, shown as Organization theme.'}),
                                     help_text_markdown: true,
                                     isHidden: it.any(
                                         it.not(it.licensed),
@@ -2838,8 +2838,8 @@ const AdminDefinition: AdminDefinitionType = {
                                 {
                                     type: 'bool',
                                     key: 'ThemeSettings.AllowCustomThemes',
-                                    label: defineMessage({id: 'admin.customization.allowCustomThemesTitle', defaultMessage: 'Allow custom themes:'}),
-                                    help_text: defineMessage({id: 'admin.customization.allowCustomThemesDesc', defaultMessage: 'Enables the **Display > Theme > Custom Theme** section in Settings.'}),
+                                    label: defineMessage({id: 'admin.customization.allowCustomThemesTitle', defaultMessage: 'Allow users to create custom themes:'}),
+                                    help_text: defineMessage({id: 'admin.customization.allowCustomThemesDesc', defaultMessage: 'Lets users create their own theme in **Settings > Display > Theme**. A custom Default theme is always available.'}),
                                     help_text_markdown: true,
                                     isHidden: it.any(
                                         it.not(it.licensed),
@@ -2849,6 +2849,20 @@ const AdminDefinition: AdminDefinitionType = {
                                         it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
                                         it.stateIsFalse('ThemeSettings.EnableThemeSelection'),
                                     ),
+                                },
+                                {
+                                    type: 'custom',
+                                    key: 'ThemeSettings.DefaultTheme',
+                                    component: DefaultThemeSetting,
+                                    showTitle: true,
+                                    label: defineMessage({id: 'admin.customization.defaultThemeTitle', defaultMessage: 'Default theme:'}),
+                                    help_text: defineMessage({id: 'admin.customization.defaultThemeDesc', defaultMessage: 'Used by users who don\'t sync with their OS, and by the mobile apps. Users who sync start from it too, when it is light or dark to match.'}),
+                                    help_text_markdown: true,
+                                    isHidden: it.any(
+                                        it.not(it.licensed),
+                                        it.licensedForSku('starter'),
+                                    ),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
                                 },
                                 {
                                     type: 'bool',
@@ -2890,20 +2904,6 @@ const AdminDefinition: AdminDefinitionType = {
                                     key: 'ThemeSettings.DefaultDarkTheme',
                                     label: defineMessage({id: 'admin.customization.defaultDarkThemeTitle', defaultMessage: 'Default Dark Theme:'}),
                                     isHidden: () => true,
-                                },
-                                {
-                                    type: 'custom',
-                                    key: 'ThemeSettings.DefaultTheme',
-                                    component: DefaultThemeSetting,
-                                    showTitle: true,
-                                    label: defineMessage({id: 'admin.customization.defaultThemeTitle', defaultMessage: 'Default theme when not syncing:'}),
-                                    help_text: defineMessage({id: 'admin.customization.defaultThemeDesc', defaultMessage: 'Used by users who don\'t sync with their OS, and by the mobile apps.'}),
-                                    help_text_markdown: true,
-                                    isHidden: it.any(
-                                        it.not(it.licensed),
-                                        it.licensedForSku('starter'),
-                                    ),
-                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
                                 },
                             ],
                         },

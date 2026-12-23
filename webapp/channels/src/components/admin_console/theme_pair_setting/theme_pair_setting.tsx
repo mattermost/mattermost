@@ -2,13 +2,16 @@
 // See LICENSE.txt for license information.
 
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {FormattedMessage, useIntl} from 'react-intl';
+import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 import {useSelector} from 'react-redux';
 
+import {Button} from '@mattermost/compass-ui/components/button';
 import {Combobox} from '@mattermost/compass-ui/components/combobox';
 import type {ComboboxOption} from '@mattermost/compass-ui/components/combobox';
 import {Select} from '@mattermost/compass-ui/components/select';
 import type {SelectOption} from '@mattermost/compass-ui/components/select';
+import {GenericModal} from '@mattermost/components';
 import type {AdminConfig} from '@mattermost/types/config';
 import type {GlobalState} from '@mattermost/types/store';
 
@@ -52,8 +55,9 @@ const themeName = (key: ThemeKey) => THEME_NAMES[key];
 const SCHEME_KEYS: Record<ThemeScheme, ThemeKey[]> = {light: LIGHT_THEME_KEYS, dark: DARK_THEME_KEYS};
 
 // ThemeSwatch is a square preview of a theme (16px, or 24px when large): its sidebar, center channel text
-// lines and button color.
-const ThemeSwatch = ({theme, large}: {theme: Theme; large?: boolean}) => (
+// lines and button color. Without a theme it is an empty dashed square, the Custom option before a custom
+// theme has been set.
+const ThemeSwatch = ({theme, large}: {theme?: Theme; large?: boolean}) => (theme ? (
     <span
         className={'ThemeSwatch' + (large ? ' ThemeSwatch--large' : '')}
         aria-hidden='true'
@@ -72,12 +76,19 @@ const ThemeSwatch = ({theme, large}: {theme: Theme; large?: boolean}) => (
             <span style={{background: theme.centerChannelColor + '3d', width: '75%'}}/>
         </span>
     </span>
-);
+) : (
+    <span
+        className={'ThemeSwatch ThemeSwatch--empty' + (large ? ' ThemeSwatch--large' : '')}
+        aria-hidden='true'
+    />
+));
 
 type PickerOption = {
     value: string;
     label: string;
-    theme: Theme;
+
+    // Undefined for the Custom option before a custom theme has been set.
+    theme?: Theme;
 };
 
 const presetOption = (key: ThemeKey): PickerOption => ({value: key, label: themeName(key), theme: Preferences.THEMES[key]});
@@ -87,14 +98,10 @@ function useThemeOptions() {
     const customLabel = intl.formatMessage({
         id: 'admin.customization.themePair.custom',
         defaultMessage: 'Custom',
-        description: 'Option in the default theme pickers in System Console > Site Configuration > Customization that opens a custom theme editor. Also stands in for a theme name in "Automatic ({theme})" when the Default Theme is custom.',
+        description: 'Option in the default theme pickers in System Console > Site Configuration > Customization that opens a custom theme editor.',
     });
     return {
-        themeLabel: (theme: Theme) => {
-            const key = getPresetKey(theme);
-            return key ? themeName(key) : customLabel;
-        },
-        customOption: (theme: Theme): PickerOption => ({value: CUSTOM_OPTION, label: customLabel, theme}),
+        customOption: (theme?: Theme): PickerOption => ({value: CUSTOM_OPTION, label: customLabel, theme}),
     };
 }
 
@@ -112,10 +119,13 @@ type FieldProps = {
 // ThemeSelectField is a theme select with a swatch of the selected theme inside it, an optional label
 // inside the field, and an optional note below.
 const ThemeSelectField = ({id, caption, note, noteIsError, value, options, disabled, onChange}: FieldProps) => {
-    const selectOptions: SelectOption[] = options.map((option) => ({
+    const selectOptions: SelectOption[] = options.map((option, index) => ({
         value: option.value,
         label: option.label,
         leadingVisual: <ThemeSwatch theme={option.theme}/>,
+
+        // A divider sets the Custom option apart from the themes above it.
+        dividerAfter: index < options.length - 1 && options[index + 1].value === CUSTOM_OPTION,
     }));
     const selected = options.find((option) => option.value === value) ?? options[0];
 
@@ -148,35 +158,101 @@ const ThemeSelectField = ({id, caption, note, noteIsError, value, options, disab
     );
 };
 
+// The headings of the custom theme editors, named for the picker each edits.
+const CUSTOM_LIGHT_HEADING = defineMessage({
+    id: 'admin.customization.themePair.customLight',
+    defaultMessage: 'Custom light theme',
+    description: 'Heading above the colour editor for a custom Light default theme in System Console > Site Configuration > Customization.',
+});
+
+const CUSTOM_DARK_HEADING = defineMessage({
+    id: 'admin.customization.themePair.customDark',
+    defaultMessage: 'Custom dark theme',
+    description: 'Heading above the colour editor for a custom Dark default theme in System Console > Site Configuration > Customization.',
+});
+
+const CUSTOM_DEFAULT_HEADING = defineMessage({
+    id: 'admin.customization.themePair.customDefault',
+    defaultMessage: 'Custom default theme',
+    description: 'Heading above the colour editor for a custom Default Theme in System Console > Site Configuration > Customization.',
+});
+
 type EditorProps = {
     id: string;
-    heading?: React.ReactNode;
+    scheme?: ThemeScheme;
+    heading: MessageDescriptor;
     theme: Theme;
-    onChange: (theme: Theme) => void;
+    onDone: (theme: Theme) => void;
+    open: boolean;
+    onOpen: () => void;
+    onClose: () => void;
+    className?: string;
 };
 
-// CustomThemeEditor is the colour pickers and paste box of the user's custom theme page, for a custom default.
-const CustomThemeEditor = ({id, heading, theme, onChange}: EditorProps) => (
-    <div
-        className='CustomThemeEditor'
-        role='group'
-        aria-labelledby={heading ? `${id}-heading` : undefined}
-    >
-        {heading && (
-            <p
-                id={`${id}-heading`}
-                className='CustomThemeEditor__heading'
+// CustomThemeModal edits a draft of a custom theme in the colour pickers and paste box of the user's custom theme
+// page. Done hands the draft back, and closing any other way discards it. The System Console saves its changes
+// with the page, so nothing is saved by the modal itself.
+const CustomThemeModal = ({id, heading, theme, onDone, onClose}: Pick<EditorProps, 'id' | 'heading' | 'theme' | 'onDone' | 'onClose'>) => {
+    const [draft, setDraft] = useState(theme);
+    return (
+        <GenericModal
+            className='CustomThemeModal a11y__modal'
+            id={`${id}-modal`}
+            show={true}
+            compassDesign={true}
+            modalHeaderText={<FormattedMessage {...heading}/>}
+            onHide={onClose}
+            autoCloseOnCancelButton={false}
+            autoCloseOnConfirmButton={false}
+            handleCancel={onClose}
+            handleConfirm={() => onDone(draft)}
+            confirmButtonText={
+                <FormattedMessage
+                    id='admin.customization.themePair.done'
+                    defaultMessage='Done'
+                    description='Button that closes the custom theme editor in System Console > Site Configuration > Customization and keeps the colours the admin chose. The page is saved separately.'
+                />
+            }
+        >
+            <CustomThemeChooser
+                idPrefix={`${id}-modal-`}
+                theme={draft}
+                updateTheme={setDraft}
+            />
+        </GenericModal>
+    );
+};
+
+// CustomThemeEditor is the Edit custom theme button under a default theme picker that holds a custom theme, and
+// the modal it opens. The button sits in the picker's own column, so it reads as that picker's.
+const CustomThemeEditor = ({id, scheme, heading, theme, onDone, open, onOpen, onClose, className}: EditorProps) => {
+    const intl = useIntl();
+    return (
+        <div className={'CustomThemeEditor' + (className ? ` ${className}` : '')}>
+            <Button
+                size='small'
+                emphasis='link'
+                aria-haspopup='dialog'
+                onClick={onOpen}
             >
-                {heading}
-            </p>
-        )}
-        <CustomThemeChooser
-            idPrefix={`${id}-`}
-            theme={theme}
-            updateTheme={onChange}
-        />
-    </div>
-);
+                {intl.formatMessage({
+                    id: 'admin.customization.themePair.editCustom',
+                    defaultMessage: 'Edit custom {scheme, select, light {light} dark {dark} other {default}} theme',
+                    description: 'Button under a default theme picker in System Console > Site Configuration > Customization that opens the custom theme editor, when the picker holds a custom theme. Scheme is light for the Light picker, dark for the Dark picker, and anything else for the Default theme picker.',
+                }, {scheme: scheme ?? 'default'})}
+            </Button>
+            {open && (
+                <CustomThemeModal
+                    id={id}
+                    heading={heading}
+                    theme={theme}
+                    onDone={onDone}
+                    onClose={onClose}
+                />
+            )}
+        </div>
+    );
+};
 
 type SettingProps = {
     id: string;
@@ -186,6 +262,8 @@ type SettingProps = {
     config: Partial<AdminConfig>;
     onChange: (id: string, value: unknown) => void;
 };
+
+const CUSTOM_DEFAULT_CHIP = '__custom_default__';
 
 // AllowedThemesSetting edits ThemeSettings.AllowedThemes as chips, and publishes its value so the
 // default theme pickers below only offer allowed themes, even before the page is saved.
@@ -240,21 +318,46 @@ export const AllowedThemesSetting = ({id, value, disabled, setByEnv, config, onC
         }, {theme: themeName(noDark)});
     }
 
+    // TODO: Combobox can't lock a chip. A custom Default theme is always allowed, so it shows as a chip that is
+    // always in the value, which handleChange never lets go of, with its remove button hidden by CSS. Remove this
+    // when Combobox can lock a chip. It comes first so Backspace removes the presets, not this chip.
+    const customName = intl.formatMessage({
+        id: 'admin.customization.allowedThemes.customDefault',
+        defaultMessage: 'Organization theme',
+        description: "Chip in the 'Allowed themes' field in System Console > Site Configuration > Customization, shown while the Default theme is a custom theme. It stands for that theme, which is always allowed and can't be removed here.",
+    });
+    const customOption: ComboboxOption | undefined = getPresetKey(live.defaultTheme) ? undefined : {
+        value: CUSTOM_DEFAULT_CHIP,
+        label: customName,
+        leadingVisual: <ThemeSwatch theme={live.defaultTheme}/>,
+    };
+
+    const allAllowed = intl.formatMessage({id: 'admin.customization.allowedThemes.placeholder', defaultMessage: 'All themes are allowed'});
+
     return (
-        <Combobox
-            id={id}
-            className='AllowedThemesSetting'
-            multiple={true}
-            size='medium'
-            options={options}
-            value={allowed}
-            onChange={handleChange}
-            disabled={disabled || setByEnv}
-            placeholder={allowed.length ? undefined : intl.formatMessage({id: 'admin.customization.allowedThemes.placeholder', defaultMessage: 'All themes are allowed'})}
-            selectionsLabel={intl.formatMessage({id: 'admin.customization.allowedThemes.selections', defaultMessage: 'Allowed themes'})}
-            message={message}
-            messageTone='error'
-        />
+        <div className='AllowedThemesSetting'>
+            {customOption && (
+
+                // Compass names a removable chip "{label}. Press Delete to remove." and has no hook for hiding one.
+                <style>{`.AllowedThemesSetting [aria-label^="${customName.replace(/["\\]/g, '\\$&')}. "] button{display:none}`}</style>
+            )}
+            <Combobox
+                id={id}
+                multiple={true}
+                size='medium'
+                options={options}
+                selectedOptions={customOption ? [customOption, ...options] : undefined}
+                value={customOption ? [CUSTOM_DEFAULT_CHIP, ...allowed] : allowed}
+                onChange={handleChange}
+                disabled={disabled || setByEnv}
+                placeholder={allowed.length ? undefined : allAllowed}
+                selectionsLabel={intl.formatMessage({id: 'admin.customization.allowedThemes.selections', defaultMessage: 'Allowed themes'})}
+
+                // The chip hides the placeholder, so an empty list says so here.
+                message={message ?? (customOption && !allowed.length ? allAllowed : undefined)}
+                messageTone={message ? 'error' : 'info'}
+            />
+        </div>
     );
 };
 
@@ -297,12 +400,13 @@ function useAllowedValue(current: ThemeKey | undefined, choices: ThemeKey[], onS
     return [note, clear] as const;
 }
 
-// useSchemePicker holds one picker of SyncThemesSetting, for Default Light Theme or Default Dark Theme: Automatic
-// (empty), which follows the Default Theme, a preset of its scheme, or a custom theme of its scheme. It returns
-// the props of its select and, while it holds a custom theme, of the colour editor.
-function useSchemePicker(id: string, scheme: ThemeScheme, saved: string | undefined, live: LiveThemeSettings, disabled: boolean, onSave: (value: string) => void) {
+// useSchemePicker holds one picker of SyncThemesSetting, for Default Light Theme or Default Dark Theme: Same as
+// Default theme (empty), offered only when the Default Theme has this picker's scheme, a preset of the scheme,
+// or a custom theme of the scheme. An empty value whose scheme doesn't fit shows the preset it resolves to. It
+// returns the props of its select and, while it holds a custom theme, of the colour editor.
+function useSchemePicker(id: string, scheme: ThemeScheme, saved: string | undefined, live: LiveThemeSettings, disabled: boolean, onSave: (value: string) => void, onPickCustom: () => void) {
     const intl = useIntl();
-    const {themeLabel, customOption} = useThemeOptions();
+    const {customOption} = useThemeOptions();
     const schemeKeys = SCHEME_KEYS[scheme];
     const [value, setValue] = useState(() => schemeValue(saved, schemeKeys));
     const theme = useMemo(() => parseConfiguredTheme(value), [value]);
@@ -310,9 +414,14 @@ function useSchemePicker(id: string, scheme: ThemeScheme, saved: string | undefi
     const custom = key ? undefined : theme;
 
     // The last custom theme comes back when the admin picks Custom again. The first starts from the colours shown,
-    // or from Denim or Onyx when those have the other scheme, as Automatic can when no preset of the scheme is allowed.
+    // or from Denim or Onyx when those have the other scheme, as can happen when no preset of the scheme is allowed.
     const [lastCustom, setLastCustom] = useState(custom);
     const automatic = getSyncedDefaultTheme(undefined, live.defaultTheme, scheme, live.allowed);
+
+    // The Default Theme can be this picker's theme only when it has the picker's scheme. Otherwise an empty value
+    // gets a preset of the scheme, which the picker then shows as a plain theme.
+    const followsDefault = getThemeScheme(live.defaultTheme) === scheme;
+    const unsetKey = value === AUTOMATIC && !followsDefault ? getPresetKey(automatic) : undefined;
     const shownTheme = theme ?? automatic;
     const seed = getThemeScheme(shownTheme) === scheme ? shownTheme : resolveConfiguredTheme(undefined, scheme);
     const nextCustom = lastCustom ?? {...seed, type: 'custom'};
@@ -336,21 +445,26 @@ function useSchemePicker(id: string, scheme: ThemeScheme, saved: string | undefi
     }, {scheme}) : undefined;
 
     // A saved theme that isn't allowed stays selectable, so the picker shows what is saved. With no allowed
-    // preset of the scheme, Automatic and Custom are still choices, since a custom default is always allowed.
-    const shown = key && !choices.includes(key) ? [...choices, key] : choices;
+    // preset of the scheme, Custom is still a choice, since a custom default is always allowed.
+    const current = key ?? unsetKey;
+    const shown = current && !choices.includes(current) ? [...choices, current] : choices;
     const options: PickerOption[] = [
-        {
+        ...(followsDefault ? [{
             value: AUTOMATIC_OPTION,
-            label: intl.formatMessage({id: 'admin.customization.themePair.automatic', defaultMessage: 'Automatic ({theme})'}, {theme: themeLabel(automatic)}),
+            label: intl.formatMessage({
+                id: 'admin.customization.themePair.sameAsDefault',
+                defaultMessage: 'Same as Default theme',
+                description: 'Option in the Light and Dark default theme pickers in System Console > Site Configuration > Customization, shown only when the Default theme has the same light or dark appearance as the picker. Choosing it leaves the setting unset, so it follows the Default theme.',
+            }),
             theme: automatic,
-        },
+        }] : []),
         ...shown.map(presetOption),
-        customOption(nextCustom),
+        customOption(lastCustom ?? custom),
     ];
 
     let option = value;
     if (value === AUTOMATIC) {
-        option = AUTOMATIC_OPTION;
+        option = unsetKey ?? AUTOMATIC_OPTION;
     } else if (custom) {
         option = CUSTOM_OPTION;
     }
@@ -368,6 +482,7 @@ function useSchemePicker(id: string, scheme: ThemeScheme, saved: string | undefi
                 save(AUTOMATIC);
             } else if (picked === CUSTOM_OPTION) {
                 saveCustom(nextCustom);
+                onPickCustom();
             } else {
                 save(picked);
             }
@@ -384,12 +499,15 @@ export const SyncThemesSetting = ({id, value, disabled, setByEnv, config, onChan
     // The System Console passes setByEnv for this setting's own key, DefaultLightTheme, only.
     const darkSetByEnv = useSelector((state: GlobalState) => Boolean(getEnvironmentConfig(state)?.ThemeSettings?.DefaultDarkTheme));
 
-    const light = useSchemePicker(id, 'light', value as string | undefined, live, Boolean(disabled || setByEnv), (next) => onChange(id, next));
-    const dark = useSchemePicker(id, 'dark', config.ThemeSettings?.DefaultDarkTheme, live, Boolean(disabled || darkSetByEnv), (next) => onChange(DARK_THEME_SETTING_KEY, next));
+    // One editor is open at a time. Picking Custom opens its editor, since that is what the admin wants next.
+    const [openEditor, setOpenEditor] = useState<ThemeScheme>();
+
+    const light = useSchemePicker(id, 'light', value as string | undefined, live, Boolean(disabled || setByEnv), (next) => onChange(id, next), () => setOpenEditor('light'));
+    const dark = useSchemePicker(id, 'dark', config.ThemeSettings?.DefaultDarkTheme, live, Boolean(disabled || darkSetByEnv), (next) => onChange(DARK_THEME_SETTING_KEY, next), () => setOpenEditor('dark'));
 
     return (
         <div className='DefaultThemeSetting'>
-            <div className='ThemePairSetting'>
+            <div className='ThemePairSetting ThemePairSetting--grid'>
                 <ThemeSelectField
                     {...light.field}
                     caption={
@@ -408,31 +526,39 @@ export const SyncThemesSetting = ({id, value, disabled, setByEnv, config, onChan
                         />
                     }
                 />
+                {light.editor && (
+                    <CustomThemeEditor
+                        id={light.editor.id}
+                        scheme='light'
+                        theme={light.editor.theme}
+                        heading={CUSTOM_LIGHT_HEADING}
+                        open={openEditor === 'light'}
+                        onOpen={() => setOpenEditor('light')}
+                        onClose={() => setOpenEditor(undefined)}
+                        onDone={(next) => {
+                            light.editor?.onChange(next);
+                            setOpenEditor(undefined);
+                        }}
+                        className='CustomThemeEditor--light'
+                    />
+                )}
+                {dark.editor && (
+                    <CustomThemeEditor
+                        id={dark.editor.id}
+                        scheme='dark'
+                        theme={dark.editor.theme}
+                        heading={CUSTOM_DARK_HEADING}
+                        open={openEditor === 'dark'}
+                        onOpen={() => setOpenEditor('dark')}
+                        onClose={() => setOpenEditor(undefined)}
+                        onDone={(next) => {
+                            dark.editor?.onChange(next);
+                            setOpenEditor(undefined);
+                        }}
+                        className='CustomThemeEditor--dark'
+                    />
+                )}
             </div>
-            {light.editor && (
-                <CustomThemeEditor
-                    {...light.editor}
-                    heading={
-                        <FormattedMessage
-                            id='admin.customization.themePair.customLight'
-                            defaultMessage='Custom light theme'
-                            description='Heading above the colour editor for a custom Light default theme in System Console > Site Configuration > Customization.'
-                        />
-                    }
-                />
-            )}
-            {dark.editor && (
-                <CustomThemeEditor
-                    {...dark.editor}
-                    heading={
-                        <FormattedMessage
-                            id='admin.customization.themePair.customDark'
-                            defaultMessage='Custom dark theme'
-                            description='Heading above the colour editor for a custom Dark default theme in System Console > Site Configuration > Customization.'
-                        />
-                    }
-                />
-            )}
         </div>
     );
 };
@@ -468,6 +594,7 @@ export const DefaultThemeSetting = ({id, value, disabled, setByEnv, config, onCh
         publishThemeSettings({defaultTheme: resolveConfiguredTheme(next)});
         onChange(id, next);
     };
+    const [editorOpen, setEditorOpen] = useState(false);
     const setCustomTheme = (theme: Theme) => {
         setLastCustom(theme);
         setValue(serializeCustomTheme(theme));
@@ -482,12 +609,12 @@ export const DefaultThemeSetting = ({id, value, disabled, setByEnv, config, onCh
     const shown = !current || allowed.includes(current) ? allowed : [...allowed, current];
     const options = [
         ...shown.map(presetOption),
-        customOption(nextCustom),
+        customOption(lastCustom ?? customTheme),
     ];
 
     return (
         <div className='DefaultThemeSetting'>
-            <div className='ThemePairSetting'>
+            <div className='ThemePairSetting ThemePairSetting--grid'>
                 <ThemeSelectField
                     id={id}
                     note={note}
@@ -498,6 +625,7 @@ export const DefaultThemeSetting = ({id, value, disabled, setByEnv, config, onCh
                         clearNote();
                         if (picked === CUSTOM_OPTION) {
                             setCustomTheme(nextCustom);
+                            setEditorOpen(true);
                         } else {
                             setValue(picked);
                         }
@@ -506,14 +634,22 @@ export const DefaultThemeSetting = ({id, value, disabled, setByEnv, config, onCh
 
                 {/* Keeps this select the width of the Light select above it. */}
                 <span className='ThemePairSetting__spacer'/>
+                {customTheme && !disabled && !setByEnv && (
+                    <CustomThemeEditor
+                        id={`${id}_custom`}
+                        theme={customTheme}
+                        heading={CUSTOM_DEFAULT_HEADING}
+                        open={editorOpen}
+                        onOpen={() => setEditorOpen(true)}
+                        onClose={() => setEditorOpen(false)}
+                        onDone={(next) => {
+                            setCustomTheme(next);
+                            setEditorOpen(false);
+                        }}
+                        className='CustomThemeEditor--default'
+                    />
+                )}
             </div>
-            {customTheme && !disabled && !setByEnv && (
-                <CustomThemeEditor
-                    id={`${id}_custom`}
-                    theme={customTheme}
-                    onChange={setCustomTheme}
-                />
-            )}
         </div>
     );
 };
