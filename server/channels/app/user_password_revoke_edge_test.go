@@ -187,11 +187,20 @@ func TestResetPasswordFromTokenDeletesTokenWhenRevokingSessionsFails(t *testing.
 	token, appErr := th.App.CreatePasswordRecoveryToken(th.Context, user.Id, user.Email)
 	require.Nil(t, appErr)
 
+	sent := make(chan struct{}, 1)
 	mockEmail := &emailmocks.ServiceInterface{}
-	mockEmail.On("SendPasswordChangeEmail", user.Email, mock.Anything, user.Locale, mock.Anything).Return(nil)
+	mockEmail.On("SendPasswordChangeEmail", user.Email, mock.Anything, user.Locale, mock.Anything).
+		Run(func(mock.Arguments) { sent <- struct{}{} }).
+		Return(nil).Once()
 	originalEmail := th.App.Srv().EmailService
 	th.App.Srv().EmailService = mockEmail
-	t.Cleanup(func() { th.App.Srv().EmailService = originalEmail })
+	t.Cleanup(func() {
+		select {
+		case <-sent:
+		case <-time.After(10 * time.Second):
+		}
+		th.App.Srv().EmailService = originalEmail
+	})
 
 	newPassword := model.NewTestPassword()
 	appErr = th.App.ResetPasswordFromToken(th.Context, token.Token, newPassword)
