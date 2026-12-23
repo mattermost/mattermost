@@ -8,7 +8,7 @@ import type {match} from 'react-router-dom';
 
 import {CollapsedThreads} from '@mattermost/types/config';
 
-import {joinChannel} from 'mattermost-redux/actions/channels';
+import {getChannelMember, joinChannel} from 'mattermost-redux/actions/channels';
 import {getPostThread} from 'mattermost-redux/actions/posts';
 import {Client4} from 'mattermost-redux/client';
 import {Preferences} from 'mattermost-redux/constants';
@@ -72,6 +72,7 @@ jest.mock('mattermost-redux/actions/channels', () => ({
     selectChannel: (...args: any) => ({type: 'MOCK_SELECT_CHANNEL', args}),
     joinChannel: jest.fn((...args: any) => ({type: 'MOCK_JOIN_CHANNEL', args})),
     getChannelStats: (...args: any) => ({type: 'MOCK_GET_CHANNEL_STATS', args}),
+    getChannelMember: jest.fn(() => ({type: 'MOCK_GET_CHANNEL_MEMBER', error: {status_code: 404}})),
     getChannel: jest.fn((channelId) => {
         switch (channelId) {
         case 'channelid2':
@@ -590,8 +591,47 @@ describe('components/PermalinkView', () => {
                     await testStore.dispatch(focusPost(postId, undefined, baseProps.currentUserId));
 
                     expect(handleChannelJoinFailure).toHaveBeenCalledWith(expect.objectContaining({id: 'current_team_id'}), error);
+                    expect(getChannelMember).toHaveBeenCalledTimes(1);
                     expect(getPostThread).not.toHaveBeenCalled();
                     expect(getHistory().replace).not.toHaveBeenCalled();
+                });
+
+                test('should continue to the post when the join reports an error but the user is already a member', async () => {
+                    const testState = {
+                        ...initialState,
+                        entities: {
+                            ...initialState.entities,
+                            users: {
+                                ...initialState.entities.users,
+                                profiles: {
+                                    ...initialState.entities.users.profiles,
+                                    current_user_id: {
+                                        roles: 'system_admin',
+                                    },
+                                },
+                            },
+                            channels: {
+                                ...initialState.entities.channels,
+                                myMembers: {
+                                    privatechannelid: {channel_id: 'privatechannelid', user_id: 'current_user_id'},
+                                },
+                            },
+                        },
+                    };
+
+                    jest.mocked(joinPrivateChannelPrompt).mockReturnValueOnce(async () => ({data: {join: true}}));
+                    jest.mocked(joinChannel).mockReturnValueOnce({type: 'MOCK_JOIN_CHANNEL', error: {status_code: 500}} as any);
+                    jest.mocked(getChannelMember).mockReturnValueOnce({type: 'MOCK_GET_CHANNEL_MEMBER', data: {channel_id: 'privatechannelid', user_id: 'current_user'}} as any);
+
+                    const postId = 'privatepostid1';
+                    nockInfoForPrivatePost(postId);
+
+                    const testStore = await mockStore(testState);
+                    await testStore.dispatch(focusPost(postId, undefined, baseProps.currentUserId));
+
+                    expect(handleChannelJoinFailure).not.toHaveBeenCalled();
+                    expect(getPostThread).toHaveBeenCalledWith(postId);
+                    expect(testStore.getActions()).toContainEqual({type: 'RECEIVED_FOCUSED_POST', channelId: 'privatechannelid', data: postId});
                 });
             });
         });

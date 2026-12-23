@@ -120,8 +120,11 @@ export function focusPost(postId: string, returnTo = '', currentUserId: string, 
             }
             const joinChannelResult = await dispatch(joinChannel(currentUserId, '', postInfo.channel_id));
             if ('error' in joinChannelResult) {
-                await dispatch(handleChannelJoinFailure(currentTeam, joinChannelResult.error));
-                return;
+                const membershipResult = await dispatch(getChannelMember(postInfo.channel_id, currentUserId));
+                if (!('data' in membershipResult) || !membershipResult.data) {
+                    await dispatch(handleChannelJoinFailure(currentTeam, joinChannelResult.error));
+                    return;
+                }
             }
         }
 

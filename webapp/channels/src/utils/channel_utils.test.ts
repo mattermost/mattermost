@@ -339,7 +339,7 @@ describe('Channel Utils', () => {
 
             // The redirect must happen before the modal opens, so the modal never sits over the channel being left.
             jest.mocked(getHistory().replace).mockImplementationOnce(() => {
-                expect(testStore.getActions()).toEqual([]);
+                expect(testStore.getActions()).toEqual([{type: 'MOCK_FETCH_CHANNELS_AND_MEMBERS'}]);
             });
 
             await testStore.dispatch(Utils.handleChannelJoinFailure(team, {
@@ -350,13 +350,14 @@ describe('Channel Utils', () => {
 
             expect(getHistory().replace).toHaveBeenCalledWith('/team1/channels/town-square');
             expect(testStore.getActions()).toEqual([
+                {type: 'MOCK_FETCH_CHANNELS_AND_MEMBERS'},
                 expect.objectContaining({
                     type: ActionTypes.MODAL_OPEN,
                     modalId: ModalIdentifiers.JOIN_CHANNEL_REJECTED,
                 }),
             ]);
             expect(getHistory().push).not.toHaveBeenCalled();
-            expect(fetchChannelsAndMembers).not.toHaveBeenCalled();
+            expect(fetchChannelsAndMembers).toHaveBeenCalledWith('team_id1');
         });
 
         test('only opens the modal when told not to redirect', async () => {
@@ -376,6 +377,7 @@ describe('Channel Utils', () => {
                     modalId: ModalIdentifiers.JOIN_CHANNEL_REJECTED,
                 }),
             ]);
+            expect(fetchChannelsAndMembers).not.toHaveBeenCalled();
         });
 
         test('shows the Channel Not Found page for any other join error', async () => {

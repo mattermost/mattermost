@@ -201,6 +201,7 @@ export function handleChannelJoinFailure(team: Team, error: ServerError, {redire
     return async (dispatch, getState) => {
         if (error?.server_error_id === CHANNEL_JOIN_REJECTED_ERROR_ID) {
             if (redirectOnReject) {
+                await dispatch(fetchChannelsAndMembers(team.id));
                 const redirectChannelName = getRedirectChannelNameForTeam(getState(), team.id);
                 getHistory().replace(`/${team.name}/channels/${redirectChannelName}`);
             }
