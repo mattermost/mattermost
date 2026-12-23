@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -74,6 +75,11 @@ func TestHookDispatchMatrixMatchesTheRuntime(t *testing.T) {
 		if m.Name == "OnDeactivate" {
 			continue
 		}
+		if m.Name == "ServeMetrics" {
+			require.Equal(t, HookDispatchUnsupported, entry.Mode3)
+			require.Equal(t, HookDispatchUnsupported, entry.Mode4)
+			continue
+		}
 		require.Equal(t, declared[m.Name], entry.Mode3 != HookDispatchUnsupported, "%s in Mode 3", m.Name)
 		require.Equal(t, declared[m.Name], entry.Mode4 != HookDispatchUnsupported, "%s in Mode 4", m.Name)
 	}
@@ -89,17 +95,8 @@ func TestCheckDeclaredHooks(t *testing.T) {
 
 	rt := NewV2PluginRuntime(nil, nil)
 	defer rt.Shutdown()
-	hooks, err := rt.mode2ImplementedHooks("p", []string{"OnActivate", "ServeMetrics", "FileWillBeDownloaded"}, nil)
-	require.NoError(t, err)
-	require.Equal(t, []string{"OnActivate", "FileWillBeDownloaded"}, hooks)
-	_, err = rt.mode2ImplementedHooks("p", []string{"FileWillBeUploaded"}, nil)
-	require.ErrorContains(t, err, "FileWillBeUploaded")
-
-	_, err = rt.mode2ImplementedHooks("p", []string{"OnSAMLLogin"}, []string{"ConfigurationWillBeSaved"})
-	require.ErrorContains(t, err, "OnSAMLLogin")
-	hooks, err = rt.mode2ImplementedHooks("p", []string{"OnSAMLLogin"}, []string{"OnSAMLLogin"})
-	require.NoError(t, err)
-	require.Equal(t, []string{"OnSAMLLogin"}, hooks)
+	hooks := []string{"OnActivate", "ServeMetrics", "FileWillBeDownloaded", "FileWillBeUploaded", "OnSAMLLogin", "ConfigurationWillBeSaved"}
+	require.Equal(t, hooks, rt.mode2ImplementedHooks("p", append(slices.Clone(hooks), "OnEvent")))
 }
 
 func TestLoginAndConfigHooksArePrivileged(t *testing.T) {

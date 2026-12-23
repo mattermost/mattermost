@@ -48,7 +48,8 @@ type platformMetrics struct {
 	cfgFn      func() *model.Config
 	listenAddr string
 
-	getPluginsEnv func() *plugin.Environment
+	getPluginsEnv  func() *plugin.Environment
+	hooksForPlugin func(id string) (plugin.Hooks, error)
 }
 
 // resetMetrics resets the metrics server. Clears the metrics if the metrics are disabled by the config.
@@ -76,6 +77,7 @@ func (ps *PlatformService) resetMetrics() error {
 			}
 			return ps.pluginEnv.GetPluginsEnvironment()
 		},
+		hooksForPlugin: func(id string) (plugin.Hooks, error) { return ps.pluginEnv.HooksForPlugin(id) },
 	}
 
 	if err := ps.metrics.initMetricsRouter(); err != nil {
@@ -201,8 +203,7 @@ func (pm *platformMetrics) initMetricsRouter() error {
 func (pm *platformMetrics) servePluginMetricsRequest(w http.ResponseWriter, r *http.Request) {
 	pluginID := mux.Vars(r)["plugin_id"]
 
-	pluginsEnvironment := pm.getPluginsEnv()
-	if pluginsEnvironment == nil {
+	if pm.getPluginsEnv() == nil {
 		appErr := model.NewAppError("ServePluginMetricsRequest", "app.plugin.disabled.app_error",
 			nil, "Enable plugins to serve plugin metric requests", http.StatusNotImplemented)
 		mlog.Error(appErr.Error())
@@ -214,7 +215,7 @@ func (pm *platformMetrics) servePluginMetricsRequest(w http.ResponseWriter, r *h
 		return
 	}
 
-	hooks, err := pluginsEnvironment.HooksForPlugin(pluginID)
+	hooks, err := pm.hooksForPlugin(pluginID)
 	if err != nil {
 		mlog.Debug("Access to route for non-existent plugin",
 			mlog.String("missing_plugin_id", pluginID),
@@ -269,8 +270,8 @@ func (ps *PlatformService) wrapMetricsHandler(h http.Handler) http.Handler {
 		buf.Write(rec.Body.Bytes())
 
 		if ps.pluginEnv != nil {
-			if env := ps.pluginEnv.GetPluginsEnvironment(); env != nil {
-				env.RunMultiPluginHook(func(hooks plugin.Hooks, manifest *model.Manifest) bool {
+			if ps.pluginEnv.GetPluginsEnvironment() != nil {
+				ps.pluginEnv.RunMultiHook(func(hooks plugin.Hooks, manifest *model.Manifest) bool {
 					pluginRec := httptest.NewRecorder()
 					pluginReq, err := http.NewRequestWithContext(r.Context(), "GET", "/metrics", nil)
 					if err != nil {

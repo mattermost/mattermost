@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -19,12 +20,15 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/status"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
+	pb "github.com/mattermost/mattermost/server/public/pluginv2/proto/v2"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
@@ -145,6 +149,21 @@ func resolverFor(addrs ...string) *transport.EndpointResolver {
 	return resolver
 }
 
+// serveBridge starts what a runner serves and returns a client for it.
+func serveBridge(t *testing.T, pluginID string, cfg transport.BridgeServerConfig) *transport.BridgeClient {
+	t.Helper()
+	srvReloader, cliReloader := setupMode4MTLSFixtures(t, pluginID, "mm")
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	srv := grpc.NewServer(grpc.Creds(credentials.NewTLS(srvReloader.ServerTLSConfig())))
+	pb.RegisterBridgeServiceServer(srv, transport.NewBridgeGRPCService(cfg))
+	go func() { _ = srv.Serve(ln) }()
+	t.Cleanup(srv.Stop)
+	client := transport.NewBridgeClient(pluginID, registry.SANForPlugin(pluginID, "mm"), cliReloader, resolverFor(ln.Addr().String()))
+	t.Cleanup(func() { _ = client.Close() })
+	return client
+}
+
 func attachRemotePlugin(rt *V2PluginRuntime, mp *managedV2Plugin) {
 	mp.state = model.PluginStateRunning
 	mp.bundle = &model.BundleInfo{Manifest: mp.manifest}
@@ -178,6 +197,13 @@ func attachProbe(t *testing.T, th *TestHelper, mode PluginMode, probe *hookProbe
 			return dispatch(ctx, method, payload)
 		}
 		mp := &managedV2Plugin{pluginID: probePluginID, mode: mode, manifest: manifest, implemented: map[string]bool{}}
+		mp.bridgeClient = serveBridge(t, probePluginID, transport.BridgeServerConfig{
+			MetricsHandler: http.HandlerFunc(func(http.ResponseWriter, *http.Request) { probe.record("ServeMetrics") }),
+			UploadHandler: func(_ context.Context, arguments []byte, file io.Reader, output io.Writer) ([]byte, error) {
+				probe.record("FileWillBeUploaded")
+				return plugin.ServeFileWillBeUploaded(plugin.NewNoopHooks(), arguments, file, output)
+			},
+		})
 		for _, hook := range hooks {
 			mp.implemented[hook] = true
 		}
@@ -285,6 +311,11 @@ func probeSteps(t *testing.T, th *TestHelper) map[string]func() {
 		"FileWillBeUploaded": func() {
 			_, appErr := th.App.UploadFile(th.Context, []byte("data"), th.BasicChannel.Id, "a.txt")
 			ok(appErr)
+		},
+		"ServeMetrics": func() {
+			hooks, err := th.App.ch.HooksForPlugin(probePluginID)
+			require.NoError(t, err)
+			hooks.ServeMetrics(&plugin.Context{}, httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/metrics", nil))
 		},
 		"GenerateSupportData": func() { th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{}) },
 		"ConfigurationWillBeSaved": func() {
@@ -486,3 +517,77 @@ func TestFileWillBeUploadedWhenAReplicaDiesMidFile(t *testing.T) {
 type errReader struct{ err error }
 
 func (r errReader) Read([]byte) (int, error) { return 0, r.err }
+
+type uploadHookPlugin struct {
+	plugin.Hooks
+	upload func(info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string)
+}
+
+func (p *uploadHookPlugin) FileWillBeUploaded(_ *plugin.Context, info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string) {
+	return p.upload(info, file, output)
+}
+
+func (p *uploadHookPlugin) ServeMetrics(_ *plugin.Context, w http.ResponseWriter, _ *http.Request) {
+	_, _ = io.WriteString(w, "uploads_total 3\n")
+}
+
+func TestUploadsAndMetricsOfAV1PluginInAPod(t *testing.T) {
+	const pluginID = "com.example.upload"
+	for name, tc := range map[string]struct {
+		upload      func(info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string)
+		wantInfo    *model.FileInfo
+		wantReason  string
+		wantContent string
+	}{
+		"reads only": {
+			upload: func(_ *model.FileInfo, file io.Reader, _ io.Writer) (*model.FileInfo, string) {
+				_, _ = io.ReadAll(file)
+				return nil, ""
+			},
+			wantInfo: &model.FileInfo{Name: "a.txt", Size: 5},
+		},
+		"replaces content and details": {
+			upload: func(info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string) {
+				data, _ := io.ReadAll(file)
+				_, _ = output.Write(bytes.ToUpper(data))
+				info.Name = "b.txt"
+				return info, ""
+			},
+			wantInfo:    &model.FileInfo{Name: "b.txt", Size: 5},
+			wantContent: "HELLO",
+		},
+		"rejects": {
+			upload:     func(*model.FileInfo, io.Reader, io.Writer) (*model.FileInfo, string) { return nil, "not allowed" },
+			wantInfo:   &model.FileInfo{Name: "a.txt", Size: 5},
+			wantReason: "not allowed",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			v1 := &uploadHookPlugin{Hooks: plugin.NewNoopHooks(), upload: tc.upload}
+			rt := NewV2PluginRuntime(nil, nil)
+			t.Cleanup(rt.Shutdown)
+			mp := &managedV2Plugin{
+				pluginID: pluginID, mode: PluginMode2RemoteRunner, manifest: &model.Manifest{Id: pluginID},
+				implemented: map[string]bool{"FileWillBeUploaded": true, "ServeMetrics": true},
+				bridgeClient: serveBridge(t, pluginID, transport.BridgeServerConfig{
+					MetricsHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { v1.ServeMetrics(nil, w, r) }),
+					UploadHandler: func(_ context.Context, arguments []byte, file io.Reader, output io.Writer) ([]byte, error) {
+						return plugin.ServeFileWillBeUploaded(v1, arguments, file, output)
+					},
+				}),
+			}
+			attachRemotePlugin(rt, mp)
+
+			var output bytes.Buffer
+			info, reason := mp.hooks.FileWillBeUploaded(&plugin.Context{}, &model.FileInfo{Name: "a.txt", Size: 5}, strings.NewReader("hello"), &output)
+			require.Equal(t, tc.wantInfo, info)
+			require.Equal(t, tc.wantReason, reason)
+			require.Equal(t, tc.wantContent, output.String())
+
+			w := httptest.NewRecorder()
+			mp.hooks.ServeMetrics(&plugin.Context{}, w, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+			require.Equal(t, http.StatusOK, w.Code)
+			require.Equal(t, "uploads_total 3\n", w.Body.String())
+		})
+	}
+}

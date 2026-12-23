@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -74,7 +75,7 @@ func HookDispatchMatrix() []HookParityEntry {
 		{HookName: "TeamMemberWillBeAdded", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "UserHasJoinedTeam", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
 		{HookName: "UserHasLeftTeam", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "FileWillBeUploaded", Mode2: HookDispatchUnsupported, Mode3: HookDispatchStreamingRPC, Mode4: HookDispatchStreamingRPC},
+		{HookName: "FileWillBeUploaded", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchStreamingRPC, Mode4: HookDispatchStreamingRPC},
 		{HookName: "FileWillBeDownloaded", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "ReactionHasBeenAdded", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
 		{HookName: "ReactionHasBeenRemoved", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
@@ -91,7 +92,7 @@ func HookDispatchMatrix() []HookParityEntry {
 		{HookName: "EmailNotificationWillBeSent", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "NotificationWillBePushed", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "UserHasBeenDeactivated", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
-		{HookName: "ServeMetrics", Mode2: HookDispatchUnsupported, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
+		{HookName: "ServeMetrics", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "OnSharedChannelsSyncMsg", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "OnSharedChannelsPing", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchUnsupported, Mode4: HookDispatchUnsupported},
 		{HookName: "PreferencesHaveChanged", Mode2: HookDispatchMode2Bridge, Mode3: HookDispatchEventBus, Mode4: HookDispatchEventBus},
@@ -155,26 +156,16 @@ func checkDeclaredHooks(manifest *model.Manifest, mode PluginMode) error {
 	return nil
 }
 
-// mode2ImplementedHooks returns the hooks of a v1 plugin that Core calls in Mode 2. It refuses a
-// plugin that checks uploads, because its uploads would go through unchecked. It also refuses one
-// whose login or settings hook is not in the registry, because Core could not tell that a check is
-// missing while the plugin is down, and the admin did not see the hook when approving.
-func (r *V2PluginRuntime) mode2ImplementedHooks(pluginID string, hooks, registered []string) ([]string, error) {
-	supported := make([]string, 0, len(hooks))
-	for _, hook := range hooks {
-		switch {
-		case model.HookFailsClosed(hook) && !slices.Contains(registered, hook):
-			return nil, fmt.Errorf("the plugin implements %s, but its registry entry does not list it in hooks", hook)
-		case hookSupported(hook, PluginMode2RemoteRunner):
-			supported = append(supported, hook)
-		case hook == sdk.HookFileWillBeUploaded:
-			return nil, fmt.Errorf("the plugin implements %s, which is not available when a v1 plugin runs remotely", hook)
-		default:
-			r.log().Warn("A remote v1 plugin implements a hook that Mattermost will not call",
-				mlog.String("plugin_id", pluginID), mlog.String("hook", hook))
+// mode2ImplementedHooks returns the hooks of a v1 plugin that Core calls in Mode 2.
+func (r *V2PluginRuntime) mode2ImplementedHooks(pluginID string, hooks []string) []string {
+	return slices.DeleteFunc(slices.Clone(hooks), func(hook string) bool {
+		if hookSupported(hook, PluginMode2RemoteRunner) {
+			return false
 		}
-	}
-	return supported, nil
+		r.log().Warn("A remote v1 plugin implements a hook that Mattermost will not call",
+			mlog.String("plugin_id", pluginID), mlog.String("hook", hook))
+		return true
+	})
 }
 
 // EventDispatcher returns (and lazily initializes) the runtime's bounded in-memory
@@ -506,9 +497,12 @@ func (h *v2PluginHooks) EntityLookup(c *plugin.Context, req *model.EntityLookupR
 	}, nil
 }
 
-func (h *v2PluginHooks) FileWillBeUploaded(_ *plugin.Context, info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string) {
+func (h *v2PluginHooks) FileWillBeUploaded(c *plugin.Context, info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string) {
 	if !h.rt.mayCall(h.mp, sdk.HookFileWillBeUploaded) || info == nil || file == nil {
 		return info, ""
+	}
+	if h.mp.mode == PluginMode2RemoteRunner {
+		return h.fileWillBeUploadedMode2(c, info, file, output)
 	}
 	ctx, cancel := h.hookContext(sdk.HookFileWillBeUploaded)
 	defer cancel()
@@ -552,6 +546,58 @@ func (h *v2PluginHooks) FileWillBeUploaded(_ *plugin.Context, info *model.FileIn
 		}
 	}
 	return info, ""
+}
+
+// fileWillBeUploadedMode2 lets the plugin read the file and write its replacement at the same time.
+func (h *v2PluginHooks) fileWillBeUploadedMode2(c *plugin.Context, info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string) {
+	start := time.Now()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	// A large file may take long, so the limit starts again with every part of it.
+	limit := h.rt.effectiveTimeout(h.mp, mode2HookTimeout(sdk.HookFileWillBeUploaded))
+	timer := time.AfterFunc(limit, cancel)
+	defer timer.Stop()
+
+	replacement := &limitedBuffer{max: h.rt.maxUploadSize()}
+	changed, rejectReason, err := plugin.CallFileWillBeUploaded(func(arguments []byte, file io.Reader, output io.Writer) ([]byte, error) {
+		return h.mp.bridgeClient.FileWillBeUploaded(ctx, arguments, file, output, func() { timer.Reset(limit) })
+	}, c, info, file, replacement)
+	h.rt.observeHook(ctx, h.mp.pluginID, sdk.HookFileWillBeUploaded, start, err)
+	if err != nil {
+		h.rt.logHookFailed(h.mp.pluginID, sdk.HookFileWillBeUploaded, err)
+		return info, ""
+	}
+	if rejectReason == "" && output != nil {
+		if _, err = replacement.WriteTo(output); err != nil {
+			h.rt.logHookFailed(h.mp.pluginID, sdk.HookFileWillBeUploaded, err)
+		}
+	}
+	return changed, rejectReason
+}
+
+func (h *v2PluginHooks) ServeMetrics(_ *plugin.Context, w http.ResponseWriter, r *http.Request) {
+	if h.mp.mode != PluginMode2RemoteRunner || !h.mp.implemented["ServeMetrics"] {
+		http.NotFound(w, r)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), h.rt.effectiveTimeout(h.mp, mode2HookTimeout("ServeMetrics")))
+	defer cancel()
+	if err := h.mp.bridgeClient.ServeMetrics(ctx, w, r.WithContext(ctx)); err != nil {
+		h.rt.logHookFailed(h.mp.pluginID, "ServeMetrics", err)
+		http.Error(w, "the metrics of the plugin are not available", http.StatusBadGateway)
+	}
+}
+
+type limitedBuffer struct {
+	bytes.Buffer
+	max int64
+}
+
+func (b *limitedBuffer) Write(p []byte) (int, error) {
+	if int64(b.Len()+len(p)) > b.max {
+		return 0, errReplacementTooLarge
+	}
+	return b.Buffer.Write(p)
 }
 
 var (
@@ -835,9 +881,16 @@ func (h *v2PluginHooks) OnSAMLLogin(c *plugin.Context, user *model.User, asserti
 	return nil
 }
 
-// ConfigurationWillBeSaved does not show the plugin how to connect to the database, which it also
+// ConfigurationWillBeSaved does not show a v2 plugin how to connect to the database, which it also
 // cannot change.
 func (h *v2PluginHooks) ConfigurationWillBeSaved(newCfg *model.Config) (*model.Config, error) {
+	if h.mp.mode == PluginMode2RemoteRunner {
+		cfg, err := h.configurationWillBeSaved(newCfg)
+		if err == nil && cfg != nil {
+			keepUnsentSettings(cfg, newCfg)
+		}
+		return cfg, err
+	}
 	shown := newCfg.Clone()
 	shown.SqlSettings.DataSource = model.NewPointer("")
 	shown.SqlSettings.DataSourceReplicas = []string{}

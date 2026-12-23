@@ -82,6 +82,7 @@ func mode2HookTimeout(hookName string) time.Duration {
 		return hookPolicyFor(hookName).Timeout
 	case "OnActivate", sdk.HookOnInstall, sdk.HookOnConfigurationChange, sdk.HookGenerateSupportData,
 		"RunDataRetention", "OnSendDailyTelemetry",
+		sdk.HookFileWillBeUploaded,
 		"OnSharedChannelsSyncMsg", "OnSharedChannelsAttachmentSyncMsg", "OnSharedChannelsProfileImageSyncMsg":
 		return 5 * time.Minute
 	case sdk.HookExecuteCommand,
@@ -824,11 +825,7 @@ func (r *V2PluginRuntime) activateMode2RemoteRunner(ctx context.Context, bundle 
 		stopEndpointDiscovery(resolver, informer)
 		return nil, fmt.Errorf("pluginv2 mode2: query Implemented for %q: %w", pluginID, err)
 	}
-	if implList, err = r.mode2ImplementedHooks(pluginID, implList, entry.Hooks); err != nil {
-		_ = bridgeClient.Close()
-		stopEndpointDiscovery(resolver, informer)
-		return nil, err
-	}
+	implList = r.mode2ImplementedHooks(pluginID, implList)
 
 	implMap := make(map[string]bool, len(implList))
 	for _, h := range implList {
@@ -1099,6 +1096,7 @@ func (r *V2PluginRuntime) deactivateLocked(pluginID string) bool {
 // disconnect stops pluginID on this server only. A remote plugin goes on for the other servers.
 func (r *V2PluginRuntime) disconnect(pluginID string) bool {
 	defer r.lockPlugin(pluginID)()
+	r.pluginLock(pluginID).firstStart = time.Time{}
 	return r.stopLocked(pluginID, r.stopLimit(), false)
 }
 
