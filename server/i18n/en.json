@@ -6018,11 +6018,6 @@
     "description": "Subject line of the welcome email for new users; {{ .SiteName }} is the site name and {{ .ServerURL }} the server address."
   },
   {
-    "id": "api.unable_to_create_zip_file",
-    "translation": "Error creating zip file.",
-    "description": "API error when the server fails to create a zip archive (e.g. when packaging logs or support data for download); admin-facing."
-  },
-  {
     "id": "api.unmarshal_error",
     "translation": "Failed to unmarshal.",
     "description": "Generic technical error when the server fails to parse JSON data; 'unmarshal' is a deserialization term, developer-facing."
