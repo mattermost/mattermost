@@ -22,7 +22,6 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/entities"
-	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
@@ -146,7 +145,9 @@ func (api *PluginAPI) GetUnsanitizedConfig() *model.Config {
 }
 
 func (api *PluginAPI) SaveConfig(config *model.Config) *model.AppError {
-	_, _, err := api.app.Srv().platform.SaveConfigWithOptions(config, true, platform.SaveConfigOptions{PluginID: api.manifest.Id})
+	opts, done := api.app.ch.beginSaveByPlugin(api.manifest.Id)
+	defer done()
+	_, _, err := api.app.Srv().platform.SaveConfigWithOptions(config, true, opts)
 	return model.AsAppError(err)
 }
 
@@ -164,9 +165,11 @@ func (api *PluginAPI) GetPluginConfig() map[string]any {
 }
 
 func (api *PluginAPI) SavePluginConfig(pluginConfig map[string]any) *model.AppError {
+	opts, done := api.app.ch.beginSaveByPlugin(api.manifest.Id)
+	defer done()
 	cfg := api.app.Config().Clone()
 	cfg.PluginSettings.Plugins[api.manifest.Id] = pluginConfig
-	_, _, err := api.app.Srv().platform.SaveConfigWithOptions(cfg, true, platform.SaveConfigOptions{PluginID: api.manifest.Id})
+	_, _, err := api.app.Srv().platform.SaveConfigWithOptions(cfg, true, opts)
 	return model.AsAppError(err)
 }
 

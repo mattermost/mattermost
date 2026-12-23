@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"reflect"
 	"strconv"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
@@ -91,6 +92,9 @@ type SaveConfigOptions struct {
 	// PluginID is the plugin that saves its own settings or is being enabled. It is asked only if it
 	// is already running.
 	PluginID string
+	// StartDeadline is set when PluginID saves while it is starting. After it, the save goes ahead
+	// without the plugins that are still starting too.
+	StartDeadline time.Time
 	// IgnoreFailingPlugins saves even if a plugin does not answer. A plugin can still reject the save.
 	IgnoreFailingPlugins bool
 }

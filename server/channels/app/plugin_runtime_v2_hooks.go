@@ -819,7 +819,7 @@ func (h *v2PluginHooks) OnSAMLLogin(c *plugin.Context, user *model.User, asserti
 	if h.mp.mode2HooksErr != nil {
 		rejected, err := h.mp.mode2HooksErr.OnSAMLLoginWithRPCErr(c, user, assertion)
 		if err != nil {
-			return &hookCallError{err}
+			return &hookCallError{err: err}
 		}
 		return rejected
 	}
@@ -859,7 +859,7 @@ func (h *v2PluginHooks) configurationWillBeSaved(newCfg *model.Config) (*model.C
 	if h.mp.mode2HooksErr != nil {
 		cfg, rejected, err := h.mp.mode2HooksErr.ConfigurationWillBeSavedWithRPCErr(newCfg)
 		if err != nil {
-			return nil, &hookCallError{err}
+			return nil, &hookCallError{err: err}
 		}
 		return cfg, rejected
 	}
@@ -888,7 +888,7 @@ func (h *v2PluginHooks) invokeRequiredHook(hookName string, reqPayload any, resp
 		err = h.invokeRawHook(hookName, reqPayload, respOut)
 	}
 	if err != nil {
-		return &hookCallError{err}
+		return &hookCallError{err: err}
 	}
 	return nil
 }
