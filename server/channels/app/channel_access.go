@@ -510,7 +510,23 @@ func (a *App) evaluateChannelAccessGoverned(rctx request.CTX, channel *model.Cha
 		}
 	}
 
-	return channelGovernance{governed: bySystemPolicy || byChannelPolicy, byChannelPolicy: byChannelPolicy}
+	// The team's own policy carries the team permission rules. A channel with no team
+	// is a DM or GM, which the team lane never governs.
+	var byTeamPolicy bool
+	if channel.TeamId != "" && a.Config().FeatureFlags.IsTeamPermissionPoliciesEnabled() {
+		byTeamPolicy, appErr = acs.ResourcePolicyGovernsAction(rctx, channel.TeamId, action)
+		if appErr != nil {
+			rctx.Logger().Debug("Failed to check whether the team's policy governs the channel action; evaluating anyway",
+				mlog.String("action", action),
+				mlog.String("channel_id", channel.Id),
+				mlog.String("team_id", channel.TeamId),
+				mlog.Err(appErr),
+			)
+			byTeamPolicy = true
+		}
+	}
+
+	return channelGovernance{governed: bySystemPolicy || byChannelPolicy || byTeamPolicy, byChannelPolicy: byChannelPolicy}
 }
 
 func isChannelAccessAction(action string) bool {
