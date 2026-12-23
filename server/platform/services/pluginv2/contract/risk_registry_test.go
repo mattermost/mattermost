@@ -123,6 +123,11 @@ func TestD1RiskTierClassification(t *testing.T) {
 			want: TierElevated,
 		},
 		{
+			name: "properties:write is Elevated",
+			m:    ManifestPermissions{PluginID: "p1", Scopes: []string{"properties:write"}},
+			want: TierElevated,
+		},
+		{
 			name: "commands:register_dynamic is Elevated",
 			m:    ManifestPermissions{PluginID: "p1", Scopes: []string{"commands:register_dynamic"}},
 			want: TierElevated,

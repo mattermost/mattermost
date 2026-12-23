@@ -29,7 +29,6 @@ var ScopeRisk = map[string]RiskTier{
 	"reactions:write":    TierStandard,
 	"bots:write":         TierStandard,
 	"properties:read":    TierStandard,
-	"properties:write":   TierStandard,
 	"files:read":         TierStandard,
 	"files:write":        TierStandard,
 	"commands:write":     TierStandard, // declared triggers only
@@ -43,6 +42,7 @@ var ScopeRisk = map[string]RiskTier{
 	"posts:write":               TierElevated,
 	"posts:delete":              TierElevated,
 	"users:write":               TierElevated,
+	"properties:write":          TierElevated,
 	"files:write_prefix":        TierElevated, // Privileged when any prefix is outside plugins/<plugin_id>/
 	"hooks:filter":              TierElevated,
 	"commands:register_dynamic": TierElevated,
