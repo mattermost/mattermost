@@ -50,6 +50,16 @@ const systemSettingMessages = defineMessages({
         defaultMessage: 'Enforce biometric authentication (with PIN/passcode fallback) before accessing the mobile app',
         description: 'Setting description in Scoped Configuration explaining mobile biometric authentication override',
     },
+    mobilePreventScreenCaptureLabel: {
+        id: 'admin.scoped_configuration.setting.mobile_prevent_screen_capture.label',
+        defaultMessage: 'Prevent Screen Capture',
+        description: 'Setting name in Scoped Configuration for blocking screenshots and screen recordings on mobile apps',
+    },
+    mobilePreventScreenCaptureDescription: {
+        id: 'admin.scoped_configuration.setting.mobile_prevent_screen_capture.description',
+        defaultMessage: 'Block screenshots and screen recordings when using the mobile app',
+        description: 'Setting description in Scoped Configuration explaining mobile screen capture prevention override',
+    },
 });
 
 export const AVAILABLE_SYSTEM_SETTINGS: SystemSettingConfigDefinition[] = [
@@ -57,6 +67,13 @@ export const AVAILABLE_SYSTEM_SETTINGS: SystemSettingConfigDefinition[] = [
         key: 'MobileEnableBiometrics',
         label: systemSettingMessages.mobileEnableBiometricsLabel,
         description: systemSettingMessages.mobileEnableBiometricsDescription,
+        valueType: 'bool',
+        defaultValue: 'true',
+    },
+    {
+        key: 'MobilePreventScreenCapture',
+        label: systemSettingMessages.mobilePreventScreenCaptureLabel,
+        description: systemSettingMessages.mobilePreventScreenCaptureDescription,
         valueType: 'bool',
         defaultValue: 'true',
     },

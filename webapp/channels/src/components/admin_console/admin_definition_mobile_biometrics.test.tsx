@@ -5,19 +5,25 @@ import AdminDefinition from './admin_definition';
 import {getSystemSettingDefinition} from './scoped_configuration/settings';
 import type {AdminDefinitionConfigSchemaSection, AdminDefinitionSetting} from './types';
 
-describe('AdminDefinition - MobileEnableBiometrics Policy Scoping', () => {
-    test('links NativeAppSettings.MobileEnableBiometrics to MobileEnableBiometrics policy_setting_key', () => {
+describe('AdminDefinition - Mobile Security Policy Scoping', () => {
+    test.each([
+        ['NativeAppSettings.MobileEnableBiometrics', 'MobileEnableBiometrics'],
+        ['NativeAppSettings.MobilePreventScreenCapture', 'MobilePreventScreenCapture'],
+    ])('links %s to %s policy_setting_key', (settingKey, policySettingKey) => {
         const mobileSecuritySection = AdminDefinition.environment.subsections.mobile_security;
         const sections = 'sections' in mobileSecuritySection.schema! ? mobileSecuritySection.schema.sections : undefined;
         const generalSection = sections?.find((section: AdminDefinitionConfigSchemaSection) => section.key === 'MobileSecuritySettings.General');
-        const biometricsSetting = generalSection?.settings.find((setting: AdminDefinitionSetting) => setting.key === 'NativeAppSettings.MobileEnableBiometrics');
+        const setting = generalSection?.settings.find((item: AdminDefinitionSetting) => item.key === settingKey);
 
-        expect(biometricsSetting).toBeDefined();
-        expect(biometricsSetting?.policy_setting_key).toBe('MobileEnableBiometrics');
+        expect(setting).toBeDefined();
+        expect(setting?.policy_setting_key).toBe(policySettingKey);
     });
 
-    test('registers MobileEnableBiometrics in AVAILABLE_SYSTEM_SETTINGS as a boolean setting', () => {
-        const def = getSystemSettingDefinition('MobileEnableBiometrics');
+    test.each([
+        'MobileEnableBiometrics',
+        'MobilePreventScreenCapture',
+    ])('registers %s in AVAILABLE_SYSTEM_SETTINGS as a boolean setting', (policySettingKey) => {
+        const def = getSystemSettingDefinition(policySettingKey);
 
         expect(def).toBeDefined();
         expect(def?.valueType).toBe('bool');
