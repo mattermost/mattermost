@@ -1,13 +1,8 @@
 # Mattermost Plugin v2 Operations & SRE Runbook
 
-## 1. Prerequisites & PostgreSQL 16 Gate
+## 1. Prerequisites
 
-- Plugin v2 requires **PostgreSQL 16 or newer** (`model.PluginV2MinimumPostgresMajorVersion = 16`).
-- Whenever `PluginSettings.EnablePluginV2` or `FeatureFlags.PluginV2Gateway` is enabled, Core verifies `server_version_num >= 160000` at startup (before binding the gateway listener) and on `SaveConfig`.
-- Run the database gatekeeper preflight before enabling Plugin v2 in production:
-  ```bash
-  mmctl plugin db doctor --json
-  ```
+Plugin v2 has no database requirement of its own. It runs on every PostgreSQL version that Mattermost supports.
 
 ## 2. Kill Switch & Rollback to v1
 
@@ -18,9 +13,9 @@
 
 | Tier | Approval Path | Examples |
 | --- | --- | --- |
-| **Standard** | Stored as approved automatically (no prompt) | `config:site`, `websocket:write`, `cluster:read`, `cluster:broadcast`, `commands:write` (declared triggers), `plugins:read`, `plugins:write`, `database_access: own_tables` (Mode 4 only) |
+| **Standard** | Stored as approved automatically (no prompt) | `config:site`, `websocket:write`, `cluster:read`, `cluster:broadcast`, `commands:write` (declared triggers), `plugins:read`, `plugins:write` |
 | **Elevated** | One System Admin confirmation (or GitOps CR with matching `permissions_sha256`) | `posts:read`, `posts:write`, `posts:delete`, `users:write`, the hook `FileWillBeUploaded`, `files:write_prefix` under `plugins/<plugin_id>/`, `hooks:filter`, `commands:register_dynamic`, any unlisted scope |
-| **Privileged** | `PluginSettings.AllowPrivilegedPlugins = true` and an explicit acknowledgement | `database_access: all_tables`, `"privileged": true`, `files:read_all_bypass_membership`, `db:privileged`, `db:shared_role`, `files:write_prefix` outside `plugins/<plugin_id>/`, every v1 plugin in a runner (Mode 2), `UserWillLogIn`/`OnSAMLLogin`/`ConfigurationWillBeSaved` |
+| **Privileged** | `PluginSettings.AllowPrivilegedPlugins = true` and an explicit acknowledgement | `database_access: all_tables`, `"privileged": true`, `files:read_all_bypass_membership`, `files:write_prefix` outside `plugins/<plugin_id>/`, every v1 plugin in a runner (Mode 2), `UserWillLogIn`/`OnSAMLLogin`/`ConfigurationWillBeSaved` |
 
 Mattermost calls only the hooks that a v2 plugin declares in its manifest. If the plugin implements a hook that it does not declare, the server log has a warning.
 
@@ -66,6 +61,10 @@ mmctl plugin approvals revoke <plugin-id>
 mmctl plugin manifest-hash <path-to-plugin.json>
 ```
 
+After a revoke, a plugin loses access on all servers at once. If a server misses the message, it reads the approval again within 10 seconds.
+
+While the database is down, a server keeps an approval that it read within the last minute. It does not extend one that is revoked or expired, and it approves nothing new.
+
 ## 4. Break-Glass Filter Suspension
 
 If a plugin with fail-closed `MessageWillBePosted` / `MessageWillBeUpdated` filters is crash-looping and blocking posts:
@@ -85,19 +84,28 @@ These always work, also while the plugin does not answer:
 - Turn off `EnablePluginV2`, `AllowPrivilegedPlugins` or all plugins.
 - If no admin can log in, use the two `--local` commands above on the server. `filters suspend` also stops the login and settings checks that fail closed.
 
-## 5. Database Gatekeeper
+## 5. Database Access
 
-```bash
-mmctl plugin db status [plugin-id]
-mmctl plugin db doctor [plugin-id]
-```
+A plugin has one of two kinds of database access:
 
-A plugin with `database_access: all_tables` that runs outside the server gets Mattermost's own database role, under its own login. This has two requirements:
+- **None.** The manifest has no `database_access`. The plugin gets no connection settings.
+- **`all_tables`. This gives the plugin full access to the Mattermost database.** It connects with Mattermost's own login, so it can read, change and delete everything. Mattermost cannot limit it. Approve such a plugin only if you trust it like Mattermost itself.
 
-- Mattermost must not connect as a superuser.
-- On managed PostgreSQL, such as Amazon RDS, Mattermost must not connect as the master user. A role cannot give itself to other roles.
+`own_tables` is not supported yet. Mattermost refuses such a plugin.
 
-`mmctl plugin db doctor` reports a plugin that does not have the access it needs.
+An approved `all_tables` plugin gets two environment variables, always together:
+
+| Variable | Value |
+| --- | --- |
+| `MM_PLUGIN_DB_ACCESS` | `all_tables` |
+| `MM_PLUGIN_DB_DSN_FILE` | the file with Mattermost's connection string |
+
+- `MM_PLUGIN_DB_CONN_LIMIT` limits the open connections of each replica. The default is 4. Count them when you set `max_connections` in PostgreSQL.
+- A plugin reads the file again for each new connection. It uses a new password without a restart if the file is updated in place.
+- A v1 plugin in a runner without `all_tables` has no database. With it, reads for a replica database go to the primary.
+- A v2 plugin inside the Mattermost server (Mode 3) runs as the same system user as Mattermost. Mattermost gives it no connection settings, but this does not stop a malicious plugin.
+
+After a revoke, a plugin that has read the connection string still knows it. Change the database password if you no longer trust the plugin.
 
 ## 6. Side-by-Side Webapp Assets
 
@@ -111,9 +119,18 @@ A plugin with `database_access: all_tables` that runs outside the server gets Ma
 - Prometheus alert rules: `server/platform/services/pluginv2/observability/alerts.yaml`
 - Key series: `mattermost_pluginv2_gateway_rpc_requests_total`, `mattermost_pluginv2_gateway_rpc_duration_seconds_bucket`, `mattermost_pluginv2_sdk_hook_requests_total`, `mattermost_pluginv2_sdk_panics_total`.
 
+- Mattermost serves the `gateway` series on its own `/metrics`. Each plugin serves the `sdk` series on port 9090 at `/metrics`.
+
+### Plugins that stop working
+
+- **Inside the server (Mode 3):** Mattermost checks the plugin every 30 seconds and restarts it after a crash, with the same limits as for v1 plugins. After 3 restarts in one hour it stops the plugin. Enable the plugin to start it again. The plugin's output is in the server log with its `plugin_id`.
+- **In a runner (Mode 2):** if the v1 plugin crashes, `/livez` and `/readyz` fail and the runner exits. Kubernetes restarts the pod.
+
+When you disable or upgrade a Mode 3 plugin, it has 25 seconds to finish its open requests. When Mattermost itself stops, it has 5 seconds.
+
 ## 8. Remote Plugins Without the Operator
 
-The Operator prepares the database, certificates, pods and registry of remote plugins. You can do these steps yourself.
+The Operator prepares the certificates, pods and registry of remote plugins. You can do these steps yourself.
 
 1. **Create the certificates.** Use one CA. Mattermost and each plugin get a directory with `tls.crt`, `tls.key` and `ca.crt`. The DNS name of the Mattermost certificate is your choice, for example `mm-core-gateway.<namespace>.svc`. Step 3 shows the name for each plugin.
 2. **Describe the plugins in a file** on every Mattermost server:
@@ -131,41 +148,24 @@ The Operator prepares the database, certificates, pods and registry of remote pl
        runtime: runner
        namespace: mattermost
        endpoints: ["10.0.0.12:8443"]
-       database_access: all_tables          # leave out if the plugin has no tables
+       database_access: all_tables          # full access to the Mattermost database; leave out if not needed
        hooks: [ConfigurationWillBeSaved]    # only if the plugin implements this hook or OnSAMLLogin
    ```
+   `runtime` is required. The file can be empty but must exist. If an entry is wrong, Mattermost refuses the whole file.
+
    Set `PluginSettings.PluginV2RegistryPath` to the file, `PluginV2GatewayTLSDir` to the certificate directory and `EnablePluginV2` to `true`. Set `AllowPrivilegedPlugins` to `true` for v1 plugins. Restart Mattermost. Restart it again after you change the file.
-3. **Read the names** that Mattermost expects: `certificate_name` for the plugin's certificate and `pg_slug` for its database roles.
+3. **Read the name** for each plugin's certificate, `certificate_name`.
    ```bash
    mmctl plugin v2 status --json
-   mmctl plugin db status --json
    ```
-4. **Prepare the database** if the plugin has database access. Run the bootstrap once as a PostgreSQL administrator:
-   ```bash
-   psql "$ADMIN_DSN" -v db=mattermost -v ns_mode=fixed -v fixed_ns=mm -v core_role=mmuser \
-     -f server/scripts/plugin-v2/mm_provision_bootstrap.sql
-   psql "$ADMIN_DSN" -c 'GRANT mm_provision_callers, mm_provision_privileged_callers TO mmuser'
-   ```
-   Then, as `mmuser`, create the roles. PostgreSQL gets a SCRAM verifier, never the password. `make_scram` in `server/scripts/plugin-v2/smoke_test_gatekeeper.sh` creates one.
-   ```sql
-   -- p_own_schema is false for a v1 plugin and true for a v2 plugin
-   SELECT mm_provision.plugin_ensure('<pg_slug>', p_own_schema => false);
-   SELECT mm_provision.plugin_set_login('<pg_slug>', 'a', '<verifier>');
-   -- only for all_tables; prints the role for the next command
-   SELECT mm_provision.plugin_grant_privileged('<pg_slug>');
-   ```
-   Last, connect as the new login `mm_p_<pg_slug>_a`. The role is the one that `plugin_grant_privileged` printed, or `mm_p_<pg_slug>_o` for `own_tables`.
-   ```sql
-   SET ROLE NONE;
-   ALTER ROLE CURRENT_USER IN DATABASE mattermost SET role = '<role>';
-   ```
-   Write the connection string of this login to a file with mode `0600`.
+4. **Prepare the database access** of an `all_tables` plugin: write Mattermost's connection string to a file that only the plugin can read (mode `0600`).
 5. **Approve the plugin.** It cannot connect to Mattermost before that. The list shows the hash.
    ```bash
    mmctl plugin approvals list
    mmctl plugin approvals approve com.example.native --hash <hash>
    mmctl plugin approvals approve com.example.v1 --hash <hash> --acknowledge-privileged
    ```
+   You can approve it in the file instead, with `consent_approved: true` and `permissions_sha256: <hash>`. A Privileged plugin also needs `privileged_approved: true`. The hash must match exactly. The file cannot approve a plugin again after an admin revoked it.
 6. **Start the plugin.** A v2 plugin is its own program. A v1 plugin runs in `plugin-runner`, with its unpacked bundle in `PLUGIN_BUNDLE_DIR`.
 
    | Variable | Value |
@@ -174,15 +174,14 @@ The Operator prepares the database, certificates, pods and registry of remote pl
    | `MM_PLUGIN_PERMISSIONS_SHA256` | the approved hash (v2 only) |
    | `MM_PLUGIN_TLS_DIR` | the plugin's certificate directory |
    | `MM_CORE_GATEWAY_URL` | `https://<mattermost>:8444` |
-   | `MM_CORE_GATEWAY_SAN` | the DNS name in the Mattermost certificate |
-   | `MM_PLUGIN_DB_ACCESS`, `MM_PLUGIN_DB_DSN_FILE` | the database access and the file from step 4 |
+   | `MM_CORE_GATEWAY_SAN` | the DNS name in the Mattermost certificate. The plugin accepts calls only from this name. The default is the host in `MM_CORE_GATEWAY_URL` |
+   | `MM_PLUGIN_DB_ACCESS`, `MM_PLUGIN_DB_DSN_FILE` | `all_tables` and the file from step 4. Set both or neither |
 
    The plugin listens on port 8443. `/readyz` on port 9090 shows whether it is ready.
 7. **Enable the plugin** and check it:
    ```bash
    mmctl plugin enable com.example.native
    mmctl plugin v2 status
-   mmctl plugin db doctor
    ```
 
-Install the plugin's bundle in Mattermost too if it has a webapp or settings. `TestRemotePluginsWithoutAnOperator` runs these steps, except for the database.
+Install the plugin's bundle in Mattermost too if it has a webapp or settings. `TestRemotePluginsWithoutAnOperator` runs these steps, without a database plugin.
