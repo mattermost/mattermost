@@ -150,6 +150,31 @@ describe('a translation run', () => {
         }
     });
 
+    test('a worklist offers no term for a word that is only message syntax', () => {
+        const originals = ['webapp/channels/src/i18n/en.json', 'server/i18n/en.json'].map((rel) => [rel, repo.read(rel)]);
+        const en = JSON.parse(originals[0][1]);
+        en['app.argument'] = {defaultMessage: 'Open the {Mattermost, select, web {web} other {desktop}} app', description: 'Menu item'};
+        en['app.prose'] = {defaultMessage: 'Open {Mattermost, select, web {the web} other {the desktop}} Mattermost app', description: 'Menu item'};
+        repo.write('webapp/channels/src/i18n/en.json', json(en));
+        const server = JSON.parse(originals[1][1]);
+        server.push({id: 'api.field', translation: 'Welcome, {{.Mattermost}}.', description: 'Greeting'});
+        repo.write('server/i18n/en.json', json(server));
+        const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-run-'));
+        try {
+            const r = repo.run('plan_translations.mjs', scratch, '--base', base);
+            assert.equal(r.status, 0, r.stderr);
+            const w = worklist('ru', scratch);
+            assert.equal(w.webapp['app.argument'].terms, undefined);
+            assert.deepEqual(w.webapp['app.prose'].terms.map((t) => t.term), ['Mattermost']);
+            assert.equal(w.server['api.field'].terms, undefined);
+        } finally {
+            for (const [rel, text] of originals) {
+                repo.write(rel, text);
+            }
+            fs.rmSync(scratch, {recursive: true, force: true});
+        }
+    });
+
     test('find_new_strings lists, once, every string some locale will translate', () => {
         const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-run-'));
         try {

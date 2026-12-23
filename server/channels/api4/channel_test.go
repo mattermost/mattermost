@@ -23,6 +23,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
+	"github.com/mattermost/mattermost/server/v8/channels/utils"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/testutils"
 	einterfacesmocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
@@ -3166,7 +3167,7 @@ func TestCanEditChannelBanner(t *testing.T) {
 		canEditChannelBanner(webContext, channel)
 
 		require.NotNil(t, webContext.Err)
-		assert.Equal(t, "api.context.permissions.app_error", webContext.Err.Id)
+		assert.Equal(t, "license_error.feature_unavailable.specific", webContext.Err.Id)
 		assert.Equal(t, http.StatusForbidden, webContext.Err.StatusCode)
 	})
 
@@ -3189,7 +3190,7 @@ func TestCanEditChannelBanner(t *testing.T) {
 		canEditChannelBanner(webContext, channel)
 
 		require.NotNil(t, webContext.Err)
-		assert.Equal(t, "api.context.permissions.app_error", webContext.Err.Id)
+		assert.Equal(t, "license_error.feature_unavailable.specific", webContext.Err.Id)
 		assert.Equal(t, http.StatusForbidden, webContext.Err.StatusCode)
 	})
 
@@ -10724,4 +10725,12 @@ func TestPatchChannelManagedCategory(t *testing.T) {
 		_, exists := mappings2[channel.Id]
 		assert.False(t, exists, "managed category should be cleared")
 	})
+}
+
+func TestAddChannelMemberBodyComplexity(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	body := `{"user_id":"` + th.BasicUser2.Id + `","x":` + jsonValues(utils.MaxJSONValues) + `}`
+	checkBodyTooComplex(t, th.Client, "/channels/"+th.BasicChannel.Id+"/members", body)
 }

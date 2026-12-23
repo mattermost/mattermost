@@ -1099,10 +1099,17 @@ func testAttributesStoreSearchUsersBySubjectID(t *testing.T, rctx request.CTX, s
 			Cursor:                model.SubjectCursor{TargetID: users[1].Id},
 		})
 		require.NoError(t, err)
-		for _, s := range subjects {
-			require.Greater(t, s.Id, users[1].Id)
-			require.NotEqual(t, users[0].Id, s.Id)
+		var expected []string
+		for _, id := range ids {
+			if id != users[0].Id && id > users[1].Id {
+				expected = append(expected, id)
+			}
 		}
+		returned := make([]string, 0, len(subjects))
+		for _, s := range subjects {
+			returned = append(returned, s.Id)
+		}
+		require.ElementsMatch(t, expected, returned)
 	})
 
 	t.Run("Count users counts as search does, past the hydration chunk", func(t *testing.T) {
@@ -1361,6 +1368,18 @@ func testAttributesStoreGetAttributeChangesSince(t *testing.T, rctx request.CTX,
 	changes, err = ss.Attributes().GetAttributeChangesSince(rctx, group.ID, model.PropertyFieldObjectTypeUser, afterWrite)
 	require.NoError(t, err)
 	require.Equal(t, []string{target}, changes.TargetIDs, "a delete is a change")
+
+	cleared := model.NewId()
+	_, err = ss.PropertyValue().Create(&model.PropertyValue{
+		TargetID: cleared, TargetType: model.PropertyFieldObjectTypeUser, GroupID: group.ID, FieldID: field.ID, Value: json.RawMessage(`"x"`),
+	})
+	require.NoError(t, err)
+	time.Sleep(2 * time.Millisecond)
+	beforeClear := model.GetMillis()
+	require.NoError(t, ss.PropertyValue().DeleteForTarget(group.ID, model.PropertyFieldObjectTypeUser, cleared))
+	changes, err = ss.Attributes().GetAttributeChangesSince(rctx, group.ID, model.PropertyFieldObjectTypeUser, beforeClear)
+	require.NoError(t, err)
+	require.Equal(t, []string{cleared}, changes.TargetIDs, "deleting a target's values is a change")
 
 	time.Sleep(2 * time.Millisecond)
 	beforeSchema := model.GetMillis()

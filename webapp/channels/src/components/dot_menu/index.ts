@@ -41,6 +41,7 @@ import {quoteTextFromPost} from 'actions/views/drafts';
 import {openModal, closeModal} from 'actions/views/modals';
 import {isBurnOnReadPost, isThisPostBurnOnReadPost, shouldDisplayConcealedPlaceholder} from 'selectors/burn_on_read_posts';
 import {canQuoteFromPost} from 'selectors/drafts';
+import {makeGetAbsoluteTeamURL} from 'selectors/urls';
 import {getIsMobileView} from 'selectors/views/browser';
 
 import {canEditPostAttributeValue, getCurrentUserSystemRoles, isChannelPropertyAdmin} from 'components/post_attributes/permissions';
@@ -52,7 +53,6 @@ import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 import * as PostUtils from 'utils/post_utils';
 import {matchUserMentionTriggersWithMessageMentions} from 'utils/post_utils';
 import {allAtMentions} from 'utils/text_formatting';
-import {getSiteURL} from 'utils/url';
 
 import type {GlobalState} from 'types/store';
 
@@ -63,9 +63,10 @@ type Props = {
     location?: ComponentProps<typeof DotMenu>['location'];
 };
 
-function makeMapStateToProps() {
+export function makeMapStateToProps() {
     const getThreadOrSynthetic = makeGetThreadOrSynthetic();
     const getPostAttributeFields = makeGetPostAttributeFields();
+    const getTeamUrl = makeGetAbsoluteTeamURL();
 
     return function mapStateToProps(state: GlobalState, ownProps: Props) {
         const {post} = ownProps;
@@ -76,7 +77,7 @@ function makeMapStateToProps() {
         const channel = getChannel(state, post.channel_id);
         const currentTeam = getCurrentTeam(state);
         const team = channel ? getTeam(state, channel.team_id) : undefined;
-        const teamUrl = `${getSiteURL()}/${team?.name || currentTeam?.name}`;
+        const teamUrl = getTeamUrl(state, team?.name || currentTeam?.name);
         const isMilitaryTime = getBool(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.USE_MILITARY_TIME, false);
 
         const systemMessage = isSystemMessage(post);

@@ -221,6 +221,9 @@ type ProductNoticeViewState struct {
 	Timestamp int64
 }
 
+// MaxProductNoticeViewIDs is the maximum number of notice IDs that can be marked as viewed in a single request.
+const MaxProductNoticeViewIDs = 1000
+
 type ExternalDependency struct {
 	Name           string `json:"name"`
 	MinimumVersion string `json:"minimum_version"`

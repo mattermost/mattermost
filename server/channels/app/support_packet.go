@@ -17,7 +17,20 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/public/utils/timeutils"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
+	"github.com/mattermost/mattermost/server/v8/config"
+)
+
+const (
+	// supportPacketConfigHistoryMaxAge is how far back the Support Packet lists saved
+	// configurations. The history is kept forever by default, and older changes are rarely
+	// related to the problem the packet is for.
+	supportPacketConfigHistoryMaxAge = 14 * 24 * time.Hour
+
+	// supportPacketConfigHistoryLimit is the most saved configurations the Support Packet lists,
+	// in case the configuration was saved many times in that time.
+	supportPacketConfigHistoryLimit = 10
 )
 
 func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) []model.FileData {
@@ -41,6 +54,12 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 			return supportPacketPluginsFile(a.getPluginsList(rctx))
 		},
 		"schema": a.getSupportPacketDatabaseSchema,
+		"config_history": func(rctx request.CTX) (*model.FileData, error) {
+			return supportPacketConfigHistoryFile(a.getSupportPacketConfigHistory(rctx))
+		},
+	}
+	if a.Config().FeatureFlags.PluginEventBus {
+		functions["plugin_event_bus"] = a.getSupportPacketPluginEventBus
 	}
 
 	var (
@@ -156,6 +175,11 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 	return fileDatas
 }
 
+// getSupportPacketPluginEventBus describes this node's plugin event bus.
+func (a *App) getSupportPacketPluginEventBus(_ request.CTX) (*model.FileData, error) {
+	return platform.YAMLFile("plugin_event_bus.yaml", a.ch.eventBus.Diagnostics(), nil)
+}
+
 func supportPacketMetadataFile(m *model.PacketMetadata, err error) (*model.FileData, error) {
 	return platform.YAMLFile(model.PacketMetadataFileName, m, err)
 }
@@ -179,6 +203,42 @@ func supportPacketPermissionsFile(p *model.SupportPacketPermissionInfo, err erro
 
 func supportPacketPluginsFile(p *model.SupportPacketPluginList, err error) (*model.FileData, error) {
 	return platform.JSONFile(model.SupportPacketPluginsFileName, p, err)
+}
+
+func supportPacketConfigHistoryFile(h *model.SupportPacketConfigHistory, err error) (*model.FileData, error) {
+	return platform.JSONFile(model.SupportPacketConfigHistoryFileName, h, err)
+}
+
+// getSupportPacketConfigHistory returns the configurations saved in the last
+// supportPacketConfigHistoryMaxAge, at most supportPacketConfigHistoryLimit of them, each with the
+// settings that changed from the one saved before it, sanitized as sanitized_config.json is. A
+// configuration stored in a file keeps no history, so it returns nil without an error.
+func (a *App) getSupportPacketConfigHistory(rctx request.CTX) (*model.SupportPacketConfigHistory, error) {
+	since := model.GetMillisForTime(time.Now().Add(-supportPacketConfigHistoryMaxAge))
+
+	sanitize := a.ConfigSanitizer(&model.SanitizeOptions{PartiallyRedactDataSources: true})
+	entries, err := a.GetConfigHistoryChanges(rctx, 0, supportPacketConfigHistoryLimit, nil, sanitize)
+	if err != nil {
+		if errors.Is(err, config.ErrHistoryNotSupported) {
+			return nil, nil
+		}
+		return nil, errors.Wrap(err, "failed to get the configuration history")
+	}
+
+	// The entries are newest first, and the oldest one kept was compared with the one saved before
+	// it, so its changes are complete.
+	history := model.SupportPacketConfigHistory{}
+	for _, entry := range entries {
+		if entry.CreateAt < since {
+			break
+		}
+		history = append(history, &model.SupportPacketConfigHistoryEntry{
+			SavedAt:            timeutils.FormatMillis(entry.CreateAt),
+			ConfigHistoryEntry: entry,
+		})
+	}
+
+	return &history, nil
 }
 
 func (a *App) getSupportPacketStats(rctx request.CTX) (*model.SupportPacketStats, error) {

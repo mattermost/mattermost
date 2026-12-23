@@ -34,8 +34,9 @@ A run translates what `en.json` says, into every locale at once, so a defect in
 the English is multiplied by the number of locales. Three things come first.
 
 1. **Every key has a description.** CI fails a pull request that adds a key
-   to either `en.json` without one, and `find_empty_descriptions.mjs` lists
-   the older keys that still have none. Say where the string appears and what
+   to either `en.json` without one, or changes a key's English and leaves it
+   without one, and `find_empty_descriptions.mjs` lists the older keys that
+   still have none. Say where the string appears and what
    the variables refer to, not what the English says. Find the actual call
    site rather than paraphrasing; it is the only point in the process where
    somebody reads every new string next to the code that shows it. Two rules
@@ -48,6 +49,17 @@ the English is multiplied by the number of locales. Three things come first.
    - **When you resolve an ambiguity, put the answer in the description.** The
      description is read by every locale's translator; a question you answer
      once there is a question nobody re-derives.
+   - **Changing a string's English empties its description; write it again.**
+     `npm run i18n-extract` and `make i18n-extract` empty the description when
+     the English changes by more than case, punctuation or whitespace, since
+     it was written for the old English. Reuse the old text only if it still
+     fits the new string. On the server, extraction compares with the merge
+     base, so it empties a reused description again each time it runs: write
+     descriptions after extracting.
+   - **Renaming a page, setting or label means searching the descriptions for
+     the old name**, not only the strings. A description that names the old
+     page is wrong even on a key whose English did not change, and nothing
+     empties it.
 
    A listed key may carry a `suggested` description: that of a key `en.json`
    dropped with identical English of more than one word, probably the same
@@ -84,7 +96,8 @@ The pass, over the `strings.json` that `find_new_strings.mjs` writes before
 planning, which holds every English string the run will translate:
 
 1. Pull out the noun phrases that name a product concept: a feature, a UI
-   surface, an entity, a role, a state. Ignore ordinary English.
+   surface, an entity, a role, a state. Ignore ordinary English, by the
+   inclusion rule in the [glossary README](./glossary/README.md).
 2. Drop any term already in `glossary/en.json`, including its `aliases`.
 3. Drop any term that already appears in shipped strings and has a settled
    rendering in the catalogs. Search for it before deciding it is new. An
@@ -112,8 +125,8 @@ planning, which holds every English string the run will translate:
    evidence: the keys whose rendering it follows, such as "As in
    `admin.cluster.nodes` and `health.rule.cluster_not_enabled.remediation`",
    or "No precedent in the catalogs". A target that departs from the catalogs,
-   because they are wrong or inconsistent, names the keys it departs from and
-   says why.
+   because they are wrong or inconsistent, names a key or two it departs from
+   and says why.
 
    `node i18n/scripts/check_glossary.mjs --upstream origin/<target>` checks
    it: for each term added since the base, where the catalogs translate
@@ -132,6 +145,30 @@ planning, which holds every English string the run will translate:
 `node i18n/scripts/check_glossary.mjs` checks the files. If a term is genuinely
 one-off, appearing in a single string that will never recur, skip it. The
 glossary is for vocabulary, not for every noun.
+
+### Writing and correcting an entry
+
+An entry is guidance for every string that will ever use the term, not a record
+of the strings that prompted it. Write it so it holds for the next string,
+which nobody has seen yet. This matters most when correcting a term after a
+run's notes, where the easy fix is to make each note go away.
+
+- **Fix a false match with the rule, not the string.** Where a run offered a
+  term for a word that is only ordinary English there, say in the definition
+  which sense is not the term: "Not the ordinary word for the state of a job,
+  sync or request." Add to `excludes` only a phrase that recurs across many
+  strings, such as `status code` or `group sync`, never one copied from the
+  single string that raised the note. The next string will word it differently.
+- **Keep keys and quoted strings out of `en.json`.** A definition describes the
+  sense and how to tell it apart. It names no message key, and quotes no
+  catalog string.
+- **Keep a locale's note short.** Its reader is a translator about to use the
+  target, not a reviewer auditing it. Give the reasoning and an example or two,
+  "As in `a`, `b` and 8 more", and for a departure, a key or two and why.
+  `check_glossary.mjs` needs only one of the keys it reports. Do not list every
+  key, or say which run or pull request wrote a translation.
+- **Test the rule with sentences you write.** A test that quotes the strings
+  an `excludes` phrase was copied from passes by construction.
 
 ## What a translator receives and returns
 
@@ -209,13 +246,12 @@ The hints are drawn from the locale's own catalog. `terms` lists the glossary
 entries the English uses, with the term's definition and this locale's target
 and note. A term is matched by its words, less the phrases its entry
 `excludes`, so check the definition. Where the word is only ordinary English,
-as "follow" is in "the following steps" or "leave" in "leave the field
-empty", ignore the hint and write no note. Where the string uses another
-product or technical sense of the word, such as an operating-system thread
-rather than a message thread, use the word the sense needs, and say so in a
-`glossary` note, since the glossary may need that sense too. `siblings` gives
-translations of the nearest keys under the same prefix. Use them to match what
-the product already says.
+as "follow" is in "the following steps", ignore the hint and write no note.
+Where the string uses another product or technical sense of the word, such as
+an operating-system thread rather than a message thread, use the word the sense
+needs, and say so in a `glossary` note, since the glossary may need that sense
+too. `siblings` gives translations of the nearest keys under the same prefix.
+Use them to match what the product already says.
 
 `labels` is for a string that points the user through the UI, as in "Settings >
 Display > Rich text editing". For each step it gives the locale's translations

@@ -14,7 +14,9 @@ import (
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -1782,6 +1784,7 @@ var userMetadataTables = []string{
 	"Recaps",
 	"RecapChannels",
 	"ChannelJoinRequests",
+	"Passkeys",
 }
 
 // userMetadataQueries counts a user's rows in the userMetadataTables that are not keyed by UserId.
@@ -1958,6 +1961,8 @@ func seedUserMetadata(t *testing.T, th *TestHelper, userID, postID, termsOfServi
 		Message:   "please let me in",
 	})
 	require.NoError(t, nErr)
+
+	savePasskey(t, th, userID, "Passkey", model.GetMillis())
 
 	for _, table := range userMetadataTables {
 		require.NotZero(t, countUserMetadataRows(t, th, table, userID),
@@ -2238,6 +2243,44 @@ func TestPermanentDeleteUserFailureCanBeRetried(t *testing.T) {
 	require.Nil(t, th.App.PermanentDeleteUser(th.Context, user))
 	fixture.fileInfos = append(fixture.fileInfos, blocked)
 	fixture.requireFullyDeleted(t, th)
+}
+
+type valuesGoneObserver struct {
+	*recordingSearchIndexObserver
+	t        *testing.T
+	th       *TestHelper
+	userID   string
+	hintedOn atomic.Bool
+}
+
+func (o *valuesGoneObserver) ObserveAttributesChanged(objectType string, targetIDs []string) {
+	if objectType == model.PropertyFieldObjectTypeUser && slices.Contains(targetIDs, o.userID) &&
+		countRowsForUser(o.t, o.th, "PropertyValues", "TargetID", o.userID) == 0 {
+		o.hintedOn.Store(true)
+	}
+}
+
+func TestPermanentDeleteUserFailureHintsTheSearchIndex(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	user := th.CreateUser(t)
+	_, err := th.App.Srv().Store().PropertyValue().Create(&model.PropertyValue{
+		TargetID: user.Id, TargetType: model.PropertyValueTargetTypeUser, GroupID: model.NewId(), FieldID: model.NewId(), Value: json.RawMessage(`"v"`),
+	})
+	require.NoError(t, err)
+	require.NoError(t, th.App.Srv().Store().Audit().Save(&model.Audit{UserId: user.Id, Action: "test"}))
+	// The audit delete runs after the property values are gone.
+	blockWrites(t, th, "test_block_audit_delete", "DELETE", "Audits", "OLD.UserId = '"+user.Id+"'")
+
+	observer := &valuesGoneObserver{recordingSearchIndexObserver: &recordingSearchIndexObserver{}, t: t, th: th, userID: user.Id}
+	th.App.Srv().Platform().SetAccessControlSearchIndexObserver(observer)
+	t.Cleanup(func() { th.App.Srv().Platform().SetAccessControlSearchIndexObserver(nil) })
+
+	appErr := th.App.PermanentDeleteUser(th.Context, user)
+	require.NotNil(t, appErr)
+	require.Equal(t, "app.user.permanent_delete.incomplete.app_error", appErr.Id)
+	require.True(t, observer.hintedOn.Load(), "the index must reread the user once its values are gone")
 }
 
 func TestPermanentDeleteUserRemovesHalfRemovedProfileImageDirectory(t *testing.T) {
@@ -3438,6 +3481,52 @@ func TestCreateUserWithInitialPreferences(t *testing.T) {
 		require.Nil(t, appErr)
 		assert.Equal(t, "GMasDM", gmASdmNoticeViewedPref.Name)
 		assert.Equal(t, "true", gmASdmNoticeViewedPref.Value)
+	})
+
+	t.Run("new accounts follow the OS appearance only when the default allows it", func(t *testing.T) {
+		th.Server.platform.SetConfigReadOnlyFF(false)
+		defer th.Server.platform.SetConfigReadOnlyFF(true)
+		defer th.App.Srv().SetLicense(nil)
+		defer th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ThemeSettings.DefaultFollowOSAppearance = true })
+
+		hasSyncPreference := func(t *testing.T, userID string) bool {
+			settings, err := th.App.Srv().Store().Preference().GetCategory(userID, model.PreferenceCategoryDisplaySettings)
+			require.NoError(t, err)
+			for _, setting := range settings {
+				if setting.Name == model.PreferenceNameSyncThemeWithOS {
+					require.Equal(t, "true", setting.Value)
+					return true
+				}
+			}
+			return false
+		}
+
+		for _, tc := range []struct {
+			name    string
+			license *model.License
+			follow  bool
+			synced  bool
+		}{
+			{"licensed, following by default", model.NewTestLicense(), true, true},
+			{"licensed, fixed theme by default", model.NewTestLicense(), false, false},
+			{"unlicensed ignores the setting", nil, false, true},
+			{"licensed without theme management ignores the setting", model.NewTestLicenseWithFalseDefaults("theme_management"), false, true},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				th.App.Srv().SetLicense(tc.license)
+				th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ThemeSettings.DefaultFollowOSAppearance = tc.follow })
+
+				user := th.CreateUser(t)
+				guest := th.CreateGuest(t)
+				defer func() {
+					require.Nil(t, th.App.PermanentDeleteUser(th.Context, user))
+					require.Nil(t, th.App.PermanentDeleteUser(th.Context, guest))
+				}()
+
+				assert.Equal(t, tc.synced, hasSyncPreference(t, user.Id))
+				assert.Equal(t, tc.synced, hasSyncPreference(t, guest.Id))
+			})
+		}
 	})
 
 	t.Run("successfully create a guest user with initial tutorial and recommended steps preferences", func(t *testing.T) {

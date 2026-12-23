@@ -98,10 +98,6 @@
     "target": "message",
     "note": "Use 'publication' only for the root message of a thread or integration-posted content."
   },
-  "message": {
-    "target": "message",
-    "note": "Masculine. A user 'envoie' (sends) a message; the system 'publie' (posts) system messages."
-  },
   "thread": {
     "target": "fil de discussion",
     "note": "Masculine. 'fil' alone is acceptable when space is tight or on repeat mentions."
@@ -186,14 +182,6 @@
     "target": "utilisateur invité",
     "note": "Not 'invité' alone, which produces awkward phrases like 'inviter des invités'."
   },
-  "member": {
-    "target": "membre",
-    "note": "Masculine."
-  },
-  "user": {
-    "target": "utilisateur",
-    "note": "Masculine; no inclusive middot forms."
-  },
   "system admin": {
     "target": "administrateur système",
     "note": "Plural: 'administrateurs système' (invariable 'système')."
@@ -216,13 +204,6 @@
     "target": "se déconnecter",
     "note": "Noun/label: 'Déconnexion'. Translate 'log out' identically."
   },
-  "join": {
-    "target": "rejoindre",
-    "note": "For channels/teams/calls. 'joindre' is reserved for attaching files."
-  },
-  "leave": {
-    "target": "quitter"
-  },
   "archive": {
     "target": "archiver",
     "note": "Adjective: 'archivé'."
@@ -243,10 +224,6 @@
   "favorite": {
     "target": "favori",
     "note": "Noun: 'favori' (m.); category: 'Favoris'. Verb: 'mettre en favori' / 'ajouter aux favoris'."
-  },
-  "search": {
-    "target": "recherche",
-    "note": "Noun: 'recherche' (f.); verb/button: 'rechercher'."
   },
   "integration": {
     "target": "intégration",
@@ -305,21 +282,9 @@
     "target": "espace de travail",
     "note": "Masculine."
   },
-  "subscription": {
-    "target": "abonnement",
-    "note": "Masculine."
-  },
   "deactivate": {
     "target": "désactiver",
     "note": "Deactivated: 'désactivé'."
-  },
-  "invite": {
-    "target": "inviter",
-    "note": "Verb: 'inviter'; noun: 'invitation' (f.)."
-  },
-  "invitation": {
-    "target": "invitation",
-    "note": "'invitation par e-mail' (never 'adresse électronique' — use 'e-mail')."
   },
   "sidebar": {
     "target": "barre latérale",
@@ -328,10 +293,6 @@
   "unread": {
     "target": "non lu",
     "note": "No hyphen; plural 'non lus'."
-  },
-  "attachment": {
-    "target": "pièce jointe",
-    "note": "Feminine. Verb attach (files): 'joindre'."
   },
   "public channel": {
     "target": "canal public"
@@ -388,10 +349,6 @@
   },
   "channel banner": {
     "target": "bannière de canal"
-  },
-  "keyword": {
-    "target": "mot-clé",
-    "note": "Masculine; plural 'mots-clés'."
   },
   "user group": {
     "target": "groupe d'utilisateurs"
@@ -450,13 +407,6 @@
   "Off-Topic": {
     "target": "Hors-sujet",
     "note": "Established default-channel name in server fr.json."
-  },
-  "read-only": {
-    "target": "en lecture seule"
-  },
-  "server": {
-    "target": "serveur",
-    "note": "Masculine."
   },
   "health dashboard": {
     "target": "tableau de bord Santé du site",
@@ -573,5 +523,13 @@
   "server level": {
     "target": "niveau du serveur",
     "note": "Masculine. No translated string uses the term yet. Short form of the server classification level: \"niveau\" as in admin.classification_markings.global_banner.level.title and channel_modal.classification.level_label (\"Niveau de classification\"); \"serveur\" as in admin.environment.webServer. Not \"niveau global\"."
+  },
+  "exposure report": {
+    "target": "rapport d'exposition",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "fournisseur d'identité",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 29 more."
   }
 }

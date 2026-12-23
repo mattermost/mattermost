@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -32,6 +33,15 @@ func refusedBreaches(t *testing.T, err error, id string) (int64, []string) {
 	n, convErr := strconv.ParseInt(m[1], 10, 64)
 	require.NoError(t, convErr)
 	return n, strings.Split(m[2], ", ")
+}
+
+// translatedMessage is the English a client is shown for err.
+func translatedMessage(t *testing.T, err error) string {
+	t.Helper()
+	var appErr *model.AppError
+	require.ErrorAs(t, err, &appErr)
+	appErr.Translate(i18n.GetUserTranslations("en"))
+	return appErr.Message
 }
 
 func targetIDs(values []*model.PropertyValue) []string {
@@ -107,9 +117,11 @@ func TestFieldBoundsBreaches(t *testing.T) {
 		assert.Equal(t, wantCounts, counts)
 		assert.Equal(t, want[1:3], targetIDs(values))
 
-		count, examples := refusedBreaches(t, save(channel, below, ""), "app.property_field.bounds_stored_values.app_error")
+		err = save(channel, below, "")
+		count, examples := refusedBreaches(t, err, "app.property_field.bounds_stored_values.app_error")
 		assert.EqualValues(t, 4, count)
 		assert.Equal(t, want, examples)
+		assert.Equal(t, "4 stored values already break this rule, for example on "+strings.Join(want, ", ")+". Change those values first.", translatedMessage(t, err))
 	})
 
 	t.Run("a lock over values naming a deleted option lists those values", func(t *testing.T) {
@@ -124,9 +136,11 @@ func TestFieldBoundsBreaches(t *testing.T) {
 		assert.Equal(t, map[string]int64{model.PropertyValueTargetTypeChannel: 1}, counts)
 		assert.Equal(t, []string{stuck}, targetIDs(values))
 
-		count, examples := refusedBreaches(t, save(channel, nil, model.PropertyFieldMutabilityWriteOnce), "app.property_field.mutability_deleted_options.app_error")
+		err = save(channel, nil, model.PropertyFieldMutabilityWriteOnce)
+		count, examples := refusedBreaches(t, err, "app.property_field.mutability_deleted_options.app_error")
 		assert.EqualValues(t, 1, count)
 		assert.Equal(t, []string{stuck}, examples)
+		assert.Equal(t, "1 value names a deleted option, on "+stuck+". Fix or clear it before locking the field.", translatedMessage(t, err))
 	})
 
 	t.Run("a change the save refuses for another reason gets that refusal", func(t *testing.T) {

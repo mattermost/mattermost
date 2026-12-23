@@ -397,6 +397,49 @@ func (d AccessDecision) WithMembership(other AccessDecision) AccessDecision {
 	return d
 }
 
+// AccessSubjectTypeUser is the subject type for a Mattermost user.
+const AccessSubjectTypeUser = "user"
+
+// AccessSubject is an AuthZEN subject. The server resolves the subject's
+// attributes itself.
+type AccessSubject struct {
+	Type string `json:"type"`
+	ID   string `json:"id"`
+}
+
+// AccessResource is an AuthZEN resource.
+type AccessResource struct {
+	Type string `json:"type"`
+	ID   string `json:"id"`
+}
+
+// AccessAction is an AuthZEN action.
+type AccessAction struct {
+	Name string `json:"name"`
+}
+
+// AccessEvaluationItem is one evaluation in an AccessEvaluationsRequest. A
+// field left nil takes the request's top-level value.
+type AccessEvaluationItem struct {
+	Resource *AccessResource `json:"resource,omitempty"`
+	Action   *AccessAction   `json:"action,omitempty"`
+}
+
+// AccessEvaluationsRequest follows the OpenID AuthZEN Access Evaluations API:
+// Subject, Resource and Action are defaults for every item in Evaluations.
+type AccessEvaluationsRequest struct {
+	Subject     AccessSubject          `json:"subject"`
+	Resource    *AccessResource        `json:"resource,omitempty"`
+	Action      *AccessAction          `json:"action,omitempty"`
+	Evaluations []AccessEvaluationItem `json:"evaluations"`
+}
+
+// AccessEvaluationsResponse holds one decision per item of the request, in
+// request order.
+type AccessEvaluationsResponse struct {
+	Evaluations []AccessDecision `json:"evaluations"`
+}
+
 type QueryExpressionParams struct {
 	Expression string `json:"expression"`
 	Term       string `json:"term"`
