@@ -92,6 +92,10 @@ func (r *V2PluginRuntime) checkAllowed(manifest *model.Manifest, mode PluginMode
 		}
 	}
 
+	if err := model.ValidateEgressHosts(mp.EgressHosts); err != nil {
+		return err
+	}
+
 	eval := r.ch.srv.PluginV2ConsentEvaluator()
 	if eval == nil {
 		return errors.New("plugin approvals are not available")
