@@ -117,24 +117,33 @@ func (b *PluginV2GatewayBackend) manifest(pluginID string) *model.Manifest {
 	return b.manifests[strings.ToLower(pluginID)]
 }
 
-type sanitizedLegacyAPI struct {
-	*PluginAPI
-}
+// runnerManifestTTL is how long an updated plugin may see the manifest of its earlier version.
+const runnerManifestTTL = 10 * time.Second
 
-func (s *sanitizedLegacyAPI) GetUnsanitizedConfig() *model.Config {
-	return SanitizeLegacyBridgeConfig(s.PluginAPI.GetUnsanitizedConfig())
-}
-
+// PluginV2LegacyAPIHandler gives a v1 plugin in the runner the same API as on the server.
 func (a *App) PluginV2LegacyAPIHandler() gateway.LegacyAPIHandler {
+	type dispatcher struct {
+		call    plugin.LegacyCallFunc
+		created time.Time
+	}
 	var dispatchers sync.Map
 	return func(ctx context.Context, pluginID, method string, payload []byte) ([]byte, error) {
-		if fn, ok := dispatchers.Load(pluginID); ok {
-			return fn.(plugin.LegacyCallFunc)(ctx, method, payload)
+		if d, ok := dispatchers.Load(pluginID); ok && time.Since(d.(dispatcher).created) < runnerManifestTTL {
+			return d.(dispatcher).call(ctx, method, payload)
 		}
-		api := &sanitizedLegacyAPI{PluginAPI: NewPluginAPI(a, request.EmptyContext(a.Log()), &model.Manifest{Id: pluginID})}
-		created := plugin.NewLegacyAPIDispatcher(api)
-		actual, _ := dispatchers.LoadOrStore(pluginID, created)
-		return actual.(plugin.LegacyCallFunc)(ctx, method, payload)
+		manifest := &model.Manifest{Id: pluginID}
+		if env := a.GetPluginsEnvironment(); env != nil {
+			installed, err := env.GetManifest(pluginID)
+			if err != nil && !errors.Is(err, plugin.ErrNotFound) {
+				return nil, err
+			}
+			if err == nil {
+				manifest = installed
+			}
+		}
+		call := plugin.NewLegacyAPIDispatcher(&runnerAPI{PluginAPI: NewPluginAPI(a, request.EmptyContext(a.Log()), manifest)})
+		dispatchers.Store(pluginID, dispatcher{call: call, created: time.Now()})
+		return call(ctx, method, payload)
 	}
 }
 
@@ -205,6 +214,10 @@ func manifestPermissionsFromRegistryEntry(entry *registry.PluginEntry) contract.
 		scopes = append(scopes, "lifecycle:register")
 	}
 	databaseAccess := strings.TrimSpace(entry.DatabaseAccess)
+	if entry.IsRunner() {
+		// A v1 plugin gets the whole configuration, which has the address of the database.
+		databaseAccess = contract.DatabaseAccessAllTables
+	}
 	return contract.ManifestPermissions{
 		PluginID:       entry.PluginID,
 		Scopes:         scopes,

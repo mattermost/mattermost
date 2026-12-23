@@ -48,25 +48,6 @@ func (s *Server) deleteExpiredPluginV2Rows() error {
 	return errors.Join(errs...)
 }
 
-// SanitizeLegacyBridgeConfig returns a deep copy of cfg with all Core credentials
-// (database DSNs, file store keys, SMTP passwords, Redis/cluster secrets, salts) stripped
-// so the legacy bridge can never leak Core credentials to a plugin.
-func SanitizeLegacyBridgeConfig(cfg *model.Config) *model.Config {
-	if cfg == nil {
-		return nil
-	}
-	cp := cfg.Clone()
-	cp.Sanitize(nil, nil)
-	cp.SqlSettings.DataSource = model.NewPointer("")
-	cp.SqlSettings.DataSourceReplicas = nil
-	cp.SqlSettings.DataSourceSearchReplicas = nil
-	cp.FileSettings.AmazonS3SecretAccessKey = model.NewPointer("")
-	cp.FileSettings.AmazonS3AccessKeyId = model.NewPointer("")
-	cp.EmailSettings.SMTPPassword = model.NewPointer("")
-	cp.EmailSettings.SMTPUsername = model.NewPointer("")
-	return cp
-}
-
 func (s *Server) clusterPluginV2ConsentInvalidateHandler(msg *model.ClusterMessage) {
 	s.InvalidatePluginV2ConsentCache(msg.Props["plugin_id"], false)
 }

@@ -148,6 +148,11 @@ func (api *PluginAPI) SaveConfig(config *model.Config) *model.AppError {
 	return err
 }
 
+func (api *runnerAPI) SaveConfig(config *model.Config) *model.AppError {
+	keepUnsentSettings(config, api.app.Config())
+	return api.PluginAPI.SaveConfig(config)
+}
+
 func (api *PluginAPI) GetPluginConfig() map[string]any {
 	cfg := api.app.GetSanitizedConfig()
 	if pluginConfig, isOk := cfg.PluginSettings.Plugins[api.manifest.Id]; isOk {

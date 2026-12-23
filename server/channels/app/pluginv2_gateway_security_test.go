@@ -30,21 +30,6 @@ func TestPluginV2EnabledSwitchAndFeatureFlag(t *testing.T) {
 	require.True(t, pluginV2Enabled(cfgSetting), "PluginSettings.EnablePluginV2 turns v2 on")
 }
 
-func TestSanitizeLegacyBridgeConfigStripsCredentials(t *testing.T) {
-	cfg := &model.Config{}
-	cfg.SetDefaults()
-	cfg.SqlSettings.DataSource = model.NewPointer("postgres://mmuser:supersecret@db:5432/mattermost")
-	cfg.SqlSettings.DataSourceReplicas = []string{"postgres://replica:secret@db2:5432/mattermost"}
-	cfg.FileSettings.AmazonS3SecretAccessKey = model.NewPointer("s3-secret")
-	cfg.EmailSettings.SMTPPassword = model.NewPointer("smtp-secret")
-
-	sanitized := SanitizeLegacyBridgeConfig(cfg)
-	require.Empty(t, model.SafeDereference(sanitized.SqlSettings.DataSource))
-	require.Empty(t, sanitized.SqlSettings.DataSourceReplicas)
-	require.Empty(t, model.SafeDereference(sanitized.FileSettings.AmazonS3SecretAccessKey))
-	require.Empty(t, model.SafeDereference(sanitized.EmailSettings.SMTPPassword))
-}
-
 func TestBroadcastReplicaEventDoesNotReachBrowsers(t *testing.T) {
 	var gotPlugin, gotTopic string
 	var gotPayload []byte
