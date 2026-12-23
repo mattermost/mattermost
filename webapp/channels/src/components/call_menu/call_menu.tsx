@@ -9,7 +9,6 @@ import PhoneIcon from '@mattermost/compass-icons/components/phone';
 import PhoneInTalkIcon from '@mattermost/compass-icons/components/phone-in-talk';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
-import {Spinner} from '@mattermost/compass-ui/components/spinner';
 import {SplitButtonTrigger, SplitIconButton} from '@mattermost/compass-ui/components/split-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {Channel} from '@mattermost/types/channels';
@@ -35,9 +34,6 @@ import type {DialablePhone} from './use_phone_call';
 import './call_menu.scss';
 
 const SIZE = 'small';
-
-// The icon size of a small IconButton, which it would give its own spinner.
-const SPINNER_SIZE = '16';
 
 type Props = {
     menuId: string;
@@ -199,41 +195,22 @@ export const CallMenu = (props: Props) => {
     const onCall = canJoin || canStartNewCall ? handleMattermostCall : undefined;
     const callOngoing = callStatus === 'connected' || canJoin;
 
-    let icon;
-    if (connecting) {
-        icon = (
-            <Spinner
-                size={SPINNER_SIZE}
-                aria-hidden={true}
-            />
-        );
-    } else {
-        icon = <Icon glyph={callOngoing ? <PhoneInTalkIcon/> : <PhoneIcon/>}/>;
-    }
-
-    // The phone stays natively enabled, so it keeps keyboard focus as it becomes unavailable. Through asChild, it is
-    // aria-disabled with Compass's disabled style instead. It draws the spinner itself, since a loading
-    // IconButton would disable the chevron.
-    // TODO(compass-design#454): once compass-ui includes #456, pass loading={connecting} to IconButton and drop
-    // asChild, the inner <button> and the hand-placed Spinner: loading then keeps focus and leaves the chevron usable.
+    // The phone stays natively enabled, so it keeps keyboard focus as it becomes unavailable: it is aria-disabled,
+    // which Compass styles as disabled, and while connecting, loading draws the spinner, sets aria-busy and ignores
+    // clicks without disabling the chevron.
     const phone = (
         <WithTooltip title={unavailableReason || label}>
             <IconButton
-                asChild={true}
+                ref={setPhone}
+                id={props.buttonId}
                 size={SIZE}
                 aria-label={label}
-                icon={icon}
-                disabled={!onCall}
-            >
-                <button
-                    ref={setPhone}
-                    id={props.buttonId}
-                    type='button'
-                    aria-busy={connecting || undefined}
-                    aria-describedby={unavailableReason ? reasonId : undefined}
-                    onClick={onCall}
-                />
-            </IconButton>
+                aria-disabled={onCall ? undefined : true}
+                aria-describedby={unavailableReason ? reasonId : undefined}
+                icon={<Icon glyph={callOngoing ? <PhoneInTalkIcon/> : <PhoneIcon/>}/>}
+                loading={connecting}
+                onClick={onCall}
+            />
         </WithTooltip>
     );
 
