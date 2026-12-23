@@ -380,7 +380,8 @@ export default class PluginRegistry {
     });
 
     /**
-     * Add a calling service to the channel header and profile popover. All registrations share the Start call menu.
+     * Add a calling service to the channel header and profile popover. All registrations share the call button's
+     * Call options menu.
      * Accepts the following:
      * - icon - A React element that Mattermost takes the plugin's icon from. Formerly `button`.
      * - labels - A React element that Mattermost takes the plugin's label and secondary label from. Formerly
@@ -403,7 +404,7 @@ export default class PluginRegistry {
      *   When given, Calls' EnableSIPOutbound setting is on, and the other person in a DM or profile popover has a
      *   phone number, the menu offers a phone call to each number. Formerly `phoneAction`, which is still accepted.
      * - getCallLink - Optional. Returns the link to join a call in the given channel, including DMs and GMs.
-     *   When provided, the Start call menu offers Copy call link without starting a call.
+     *   When provided, the Call options menu offers Copy call link without starting a call.
      * - callSettingsAction - Optional. A function that opens the user's call settings.
      * Whether this client is starting, joining or in a call, whether a channel has a call, and whether calls can run
      * in a channel, Mattermost reads from the Calls plugin's state.
