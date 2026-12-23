@@ -98,7 +98,7 @@ plugins:
 	entry, ok := reg.Get("github")
 	require.True(t, ok)
 	require.Equal(t, PlacementRemote, entry.Placement)
-	require.Equal(t, 8443, entry.Port)
+	require.Equal(t, RunnerPort, entry.Port)
 	require.True(t, entry.ShouldDispatchHook("MessageWillBePosted", FilterInput{Message: "see github.com/a/b"}))
 	require.False(t, entry.ShouldDispatchHook("MessageWillBePosted", FilterInput{Message: "plain message"}))
 
