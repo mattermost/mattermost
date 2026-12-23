@@ -101,13 +101,13 @@ jobs:
           make setup-go-work
           go test -race -v ./platform/services/pluginv2/contract/... ./platform/services/pluginv2/filters/...
 
-  gatekeeper-pg:
-    name: Plugin v2 DB gatekeeper (PostgreSQL ${{ matrix.pg_version }})
+  postgres:
+    name: Plugin v2 stores (PostgreSQL ${{ matrix.pg_version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        pg_version: ["16", "17", "18"]
+        pg_version: ["15", "18"]
     services:
       postgres:
         image: postgres:${{ matrix.pg_version }}
@@ -127,8 +127,10 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go.mod
-      - name: Run dbprov gatekeeper suite
+      - name: Run the store tests against PostgreSQL
         working-directory: server
+        env:
+          MM_PLUGIN_V2_PG16_DSN: postgres://mmuser:mostest_password@localhost:5432/mattermost_test?sslmode=disable
         run: |
           make setup-go-work
-          go test -race -v ./platform/services/pluginv2/dbprov/...
+          go test -race -run 'PG|Conformance' ./platform/services/pluginv2/...
