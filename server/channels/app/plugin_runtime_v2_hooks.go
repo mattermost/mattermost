@@ -835,7 +835,27 @@ func (h *v2PluginHooks) OnSAMLLogin(c *plugin.Context, user *model.User, asserti
 	return nil
 }
 
+// ConfigurationWillBeSaved does not show the plugin how to connect to the database, which it also
+// cannot change.
 func (h *v2PluginHooks) ConfigurationWillBeSaved(newCfg *model.Config) (*model.Config, error) {
+	shown := newCfg.Clone()
+	shown.SqlSettings.DataSource = model.NewPointer("")
+	shown.SqlSettings.DataSourceReplicas = []string{}
+	shown.SqlSettings.DataSourceSearchReplicas = []string{}
+	shown.SqlSettings.ReplicaLagSettings = []*model.ReplicaLagSettings{}
+
+	cfg, err := h.configurationWillBeSaved(shown)
+	if err != nil || cfg == nil {
+		return cfg, err
+	}
+	cfg.SqlSettings.DataSource = newCfg.SqlSettings.DataSource
+	cfg.SqlSettings.DataSourceReplicas = newCfg.SqlSettings.DataSourceReplicas
+	cfg.SqlSettings.DataSourceSearchReplicas = newCfg.SqlSettings.DataSourceSearchReplicas
+	cfg.SqlSettings.ReplicaLagSettings = newCfg.SqlSettings.ReplicaLagSettings
+	return cfg, nil
+}
+
+func (h *v2PluginHooks) configurationWillBeSaved(newCfg *model.Config) (*model.Config, error) {
 	if h.mp.mode2HooksErr != nil {
 		cfg, rejected, err := h.mp.mode2HooksErr.ConfigurationWillBeSavedWithRPCErr(newCfg)
 		if err != nil {

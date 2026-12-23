@@ -25,6 +25,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/transport"
@@ -287,8 +288,11 @@ func probeSteps(t *testing.T, th *TestHelper) map[string]func() {
 		},
 		"GenerateSupportData": func() { th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{}) },
 		"ConfigurationWillBeSaved": func() {
-			_, _, appErr := th.App.SaveConfig(th.App.Config().Clone(), true)
-			ok(appErr)
+			cfg := th.App.Config().Clone()
+			cfg.PluginSettings.PluginStates[probePluginID] = &model.PluginState{Enable: true}
+			// Saving this would make the settings listener stop the probe, which has no approval.
+			_, err := th.App.ch.RunV2ConfigurationWillBeSaved(cfg, platform.SaveConfigOptions{})
+			require.NoError(t, err)
 		},
 		"OnSAMLLogin": func() { ok(model.AsAppError(th.App.ch.RunV2OnSAMLLogin(&plugin.Context{}, th.BasicUser, nil))) },
 		"OnConfigurationChange": func() {

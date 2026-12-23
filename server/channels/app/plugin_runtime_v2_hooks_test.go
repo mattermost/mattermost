@@ -255,6 +255,10 @@ func TestV2PluginHooks_TypedEventAndPrivilegedHooks(t *testing.T) {
 	srv.HandleHook("ConfigurationWillBeSaved", func(_ context.Context, _ string, raw []byte) ([]byte, error) {
 		var cfg model.Config
 		_ = json.Unmarshal(raw, &cfg)
+		if strings.Contains(string(raw), "s3cret") {
+			return json.Marshal(map[string]any{"error": "the plugin sees the database password"})
+		}
+		cfg.TeamSettings.SiteName = model.NewPointer("changed by the plugin")
 		return json.Marshal(map[string]any{"config": &cfg})
 	})
 
@@ -323,9 +327,16 @@ func TestV2PluginHooks_TypedEventAndPrivilegedHooks(t *testing.T) {
 
 	// Privileged sync hooks.
 	require.Equal(t, "mfa required", hooks.UserWillLogIn(nil, &model.User{Id: "u42"}))
-	savedCfg, err := hooks.ConfigurationWillBeSaved(&model.Config{})
+	newCfg := &model.Config{}
+	newCfg.SetDefaults()
+	newCfg.SqlSettings.DataSource = model.NewPointer("postgres://mmuser:s3cret@db/mm")
+	newCfg.SqlSettings.DataSourceReplicas = []string{"postgres://mmuser:s3cret@replica/mm"}
+	newCfg.SqlSettings.DataSourceSearchReplicas = []string{"postgres://mmuser:s3cret@search/mm"}
+	newCfg.SqlSettings.ReplicaLagSettings = []*model.ReplicaLagSettings{{DataSource: model.NewPointer("postgres://mmuser:s3cret@lag/mm")}}
+	savedCfg, err := hooks.ConfigurationWillBeSaved(newCfg)
 	require.NoError(t, err)
-	require.NotNil(t, savedCfg)
+	require.Equal(t, "changed by the plugin", *savedCfg.TeamSettings.SiteName)
+	require.Equal(t, newCfg.SqlSettings, savedCfg.SqlSettings)
 
 	// Multi-plugin fan-out.
 	var fanned []string
