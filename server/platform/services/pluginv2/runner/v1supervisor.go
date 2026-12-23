@@ -6,6 +6,7 @@ package runner
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"io"
@@ -34,20 +35,9 @@ type V1SupervisorConfig struct {
 	// GatewayClient forwards every v1 plugin.API call over mTLS to Core's :8444 Gateway.
 	GatewayClient *gateway.Client
 
-	// LegacySharedOptIn preserves Core DB/Redis env vars when explicitly opted in;
-	// default false scrubs all Core DB/Redis credentials via SanitizeChildEnv.
-	LegacySharedOptIn bool
-
-	// DSNFile is an optional 0600/0400 Postgres DSN file (MM_PLUGIN_DB_DSN_FILE)
-	// opened via sdk.OpenStableDB inside plugin-runner and never exposed to the v1 child.
-	DSNFile string
-
-	// DatabaseAccess (MM_PLUGIN_DB_ACCESS) is empty for no database access, or all_tables.
-	// It must match whether DSNFile is set.
-	DatabaseAccess string
-
-	// SQLDriverName overrides the database/sql driver name (defaults to "postgres").
-	SQLDriverName string
+	// DB is the Mattermost database for an all_tables plugin, nil without database access. The
+	// child uses it through the v1 driver API and never sees the connection string.
+	DB *sql.DB
 
 	// Logger receives child stdout/stderr and supervisor lifecycle logs.
 	Logger *mlog.Logger
@@ -73,7 +63,7 @@ type V1Supervisor struct {
 	sup        *plugin.BundleSupervisor
 	dispatcher plugin.LegacyCallFunc
 	apiCloser  io.Closer
-	dbDriver   *StableDBDriver
+	dbDriver   *sqlDriver
 	activated  atomic.Bool
 	stopped    atomic.Bool
 }
@@ -103,16 +93,9 @@ func NewV1Supervisor(cfg V1SupervisorConfig) (*V1Supervisor, error) {
 		return nil, err
 	}
 
-	var dbDriver *StableDBDriver
-	dsnFile := strings.TrimSpace(cfg.DSNFile)
-	if err = checkDatabaseAccess(strings.TrimSpace(cfg.DatabaseAccess), dsnFile); err != nil {
-		return nil, fmt.Errorf("v1supervisor: plugin %q: %w", bundleInfo.Manifest.Id, err)
-	}
-	if dsnFile != "" {
-		dbDriver, err = NewStableDBDriverFromFile(cfg.SQLDriverName, dsnFile)
-		if err != nil {
-			return nil, fmt.Errorf("v1supervisor: init DB driver for %q: %w", bundleInfo.Manifest.Id, err)
-		}
+	var dbDriver *sqlDriver
+	if cfg.DB != nil {
+		dbDriver = newSQLDriver(cfg.DB)
 	}
 
 	return &V1Supervisor{
@@ -173,9 +156,9 @@ func (s *V1Supervisor) OnActivate(ctx context.Context) error {
 	}
 
 	gwAPI, apiCloser := newGatewayBackedAPI(s.bundleRoot, s.cfg.GatewayClient)
-	childEnv := SanitizeChildEnv(os.Environ(), s.cfg.LegacySharedOptIn)
+	childEnv := SanitizeChildEnv(os.Environ())
 
-	// A nil *StableDBDriver must reach the supervisor as a nil interface.
+	// A nil *sqlDriver must reach the supervisor as a nil interface.
 	var driver plugin.AppDriver
 	if s.dbDriver != nil {
 		driver = s.dbDriver
@@ -261,17 +244,13 @@ func (s *V1Supervisor) Stop() error {
 	if sup != nil {
 		sup.Shutdown()
 	}
-	var firstErr error
 	if dbDriver != nil {
-		dbDriver.ShutdownConns(s.bundleInfo.Manifest.Id)
-		firstErr = dbDriver.Close()
+		dbDriver.closeAllHandles()
 	}
 	if apiCloser != nil {
-		if err := apiCloser.Close(); err != nil && firstErr == nil {
-			firstErr = err
-		}
+		return apiCloser.Close()
 	}
-	return firstErr
+	return nil
 }
 
 // HandleBridgeCall forwards an inbound :8443 mTLS Bridge v1 RPC (slash commands, hooks,

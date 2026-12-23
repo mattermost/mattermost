@@ -79,13 +79,8 @@ var scrubbedEnvPrefixes = []string{
 }
 
 // SanitizeChildEnv strips all Mattermost Core database and Redis credentials from the
-// child plugin process environment unless legacySharedOptIn is explicitly true.
-func SanitizeChildEnv(env []string, legacySharedOptIn bool) []string {
-	if legacySharedOptIn {
-		out := make([]string, len(env))
-		copy(out, env)
-		return out
-	}
+// child plugin process environment.
+func SanitizeChildEnv(env []string) []string {
 	out := make([]string, 0, len(env))
 	for _, kv := range env {
 		key, _, _ := strings.Cut(kv, "=")

@@ -20,13 +20,12 @@ import (
 
 	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
-	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/dbprov"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
-// TestGC5_ConformanceSuiteAllNineCriteria is the SDK conformance suite.
-func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
+// TestGC5_ConformanceSuite is the SDK conformance suite.
+func TestGC5_ConformanceSuite(t *testing.T) {
 	// Socket path < 108 bytes, including very long tarball fallback path.
 	longBase := "/var/lib/mattermost/very/deeply/nested/tarball/unpack/directory/with/extremely/long/path/components/plugins"
 	sockPath := sdk.SocketPathForPlugin(longBase, "com-mattermost-plugin-legal-hold")
@@ -125,63 +124,6 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 	}
 	wg.Wait()
 	require.Equal(t, int64(1), onInstallRuns.Load(), "OnInstall must run exactly once across 3 HA nodes")
-
-	// Mode 3 DSN hot reload works without restart.
-	adminDB := openAdminPG(t)
-	ctx := context.Background()
-	_, err = adminDB.ExecContext(ctx, dbprov.ProductionMMProvisionSQL)
-	require.NoError(t, err)
-	_, err = adminDB.ExecContext(ctx, `GRANT mm_provision_callers TO mmuser`)
-	require.NoError(t, err)
-
-	var owner, loginA, loginB string
-	sdkVerifierA, err := dbprov.SCRAMSHA256Verifier("sdk_pass_a")
-	require.NoError(t, err)
-	sdkVerifierB, err := dbprov.SCRAMSHA256Verifier("sdk_pass_b")
-	require.NoError(t, err)
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_ensure('sdk_c5', 8, true, 30000, false)`).Scan(&owner))
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_c5', 'a', $1, 8)`, sdkVerifierA).Scan(&loginA))
-	require.NoError(t, adminDB.QueryRowContext(ctx, `SELECT mm_provision.plugin_set_login('sdk_c5', 'b', $1, 8)`, sdkVerifierB).Scan(&loginB))
-
-	dsnA := "postgres://" + loginA + ":sdk_pass_a@127.0.0.1:5432/mattermost_test?sslmode=disable"
-	dsnB := "postgres://" + loginB + ":sdk_pass_b@127.0.0.1:5432/mattermost_test?sslmode=disable"
-	require.NoError(t, dbprov.AdoptLoginRole(ctx, dsnA, owner))
-	require.NoError(t, dbprov.AdoptLoginRole(ctx, dsnB, owner))
-
-	dsnFile := filepath.Join(t.TempDir(), "plugin.dsn")
-	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, dsnA))
-
-	sdb, err := sdk.OpenStableDB("postgres", dsnFile, "isolated")
-	require.NoError(t, err)
-	defer func() { _ = sdb.Close() }()
-
-	// Pre-DDL owner assertion passes, schema-salted Lock + SET LOCAL inside Session pass.
-	require.NoError(t, sdb.AssertOwnerBeforeDDL(ctx, owner))
-	require.NoError(t, sdb.Session(ctx, func(tx *sql.Tx) error {
-		if lockErr := sdb.Lock(ctx, tx, "migration_lock"); lockErr != nil {
-			return lockErr
-		}
-		_, execErr := tx.ExecContext(ctx, `SET LOCAL statement_timeout = 0`)
-		return execErr
-	}))
-
-	// Verify session_user is loginA, then hot-reload DSN file to loginB WITHOUT restarting!
-	var sessUser string
-	require.NoError(t, sdb.Primary().QueryRowContext(ctx, `SELECT session_user`).Scan(&sessUser))
-	require.Equal(t, loginA, sessUser)
-
-	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, dsnB))
-	require.NoError(t, sdb.Reload())
-	require.NoError(t, sdb.Primary().QueryRowContext(ctx, `SELECT session_user`).Scan(&sessUser))
-	require.Equal(t, loginB, sessUser, "StableDB must hot-reload to slot _b without restart")
-
-	// A shared-role plugin boots cleanly.
-	sharedDSNFile := filepath.Join(t.TempDir(), "shared.dsn")
-	require.NoError(t, sdk.WriteDSNFile0600(sharedDSNFile, adminPGDSN))
-	sharedDB, err := sdk.OpenStableDB("postgres", sharedDSNFile, "shared")
-	require.NoError(t, err)
-	defer func() { _ = sharedDB.Close() }()
-	require.NoError(t, sharedDB.AssertOwnerBeforeDDL(ctx, "some_other_owner"), "S13: shared-role plugin skips schema-owner assertion")
 }
 
 // BenchmarkGC5_Mode3UDSHookLatency measures Mode 3 Linux UDS hook overhead.
@@ -215,14 +157,15 @@ func BenchmarkGC5_Mode3UDSHookLatency(b *testing.B) {
 }
 
 // BenchmarkGC5_IncrWithTTLPostgresFallback records IncrWithTTL throughput and hot-key contention
-// on the live Docker PG 16 UNLOGGED counter table.
+// on the PostgreSQL UNLOGGED counter table.
 func BenchmarkGC5_IncrWithTTLPostgresFallback(b *testing.B) {
-	db, err := sql.Open("postgres", adminPGDSN)
+	dsn := os.Getenv("MM_PLUGIN_V2_PG16_DSN")
+	if dsn == "" {
+		b.Skip("MM_PLUGIN_V2_PG16_DSN not set")
+	}
+	db, err := sql.Open("postgres", dsn)
 	require.NoError(b, err)
 	defer db.Close()
-	if err = db.Ping(); err != nil {
-		b.Skipf("local Docker PG 16 not reachable: %v", err)
-	}
 	migSQL, err := os.ReadFile(filepath.Join("..", "..", "..", "channels", "db", "migrations", "postgres", "000253_create_plugin_cache_counters.up.sql"))
 	require.NoError(b, err)
 	_, err = db.ExecContext(context.Background(), string(migSQL))

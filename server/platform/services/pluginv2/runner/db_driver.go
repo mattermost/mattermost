@@ -7,51 +7,28 @@ import (
 	"context"
 	"database/sql"
 	"database/sql/driver"
-	"errors"
-	"fmt"
 	"io"
-	"strings"
 	"sync"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
-	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
-	sdkcontract "github.com/mattermost/mattermost/server/public/pluginv2/contract"
 )
 
 const defaultDBConnTimeout = 30 * time.Second
 
-// checkDatabaseAccess accepts what a v1 plugin can have. It uses Mattermost's tables, or its own
-// tables next to them in the same schema, so it needs all_tables or no database at all.
-func checkDatabaseAccess(access, dsnFile string) error {
-	switch access {
-	case "":
-		if dsnFile != "" {
-			return fmt.Errorf("a DSN file is set but %s is not", sdkcontract.EnvDBAccess)
-		}
-	case sdkcontract.DatabaseAccessAllTables:
-		if dsnFile == "" {
-			return fmt.Errorf("%s is all_tables but no DSN file is set", sdkcontract.EnvDBAccess)
-		}
-	case sdkcontract.DatabaseAccessOwnTables:
-		return errors.New("a v1 plugin cannot use own_tables; own_tables needs a v2 plugin running in its own pod (Mode 4)")
-	default:
-		return fmt.Errorf("unknown %s value %q", sdkcontract.EnvDBAccess, access)
-	}
-	return nil
-}
-
-type stableConnEntry struct {
+type connEntry struct {
 	pluginID string
 	conn     *sql.Conn
 }
 
-type StableDBDriver struct {
-	db *sdk.StableDB
+// sqlDriver gives a v1 plugin the database of an all_tables plugin through the v1 driver API. It
+// has no read replica.
+type sqlDriver struct {
+	db *sql.DB
 
 	connMu  sync.RWMutex
-	connMap map[string]*stableConnEntry
+	connMap map[string]*connEntry
 	txMu    sync.Mutex
 	txMap   map[string]driver.Tx
 	stMu    sync.RWMutex
@@ -60,38 +37,19 @@ type StableDBDriver struct {
 	rowsMap map[string]driver.Rows
 }
 
-var _ plugin.AppDriver = (*StableDBDriver)(nil)
+var _ plugin.AppDriver = (*sqlDriver)(nil)
 
-func NewStableDBDriverFromFile(driverName, dsnFile string) (*StableDBDriver, error) {
-	if strings.TrimSpace(dsnFile) == "" {
-		return nil, errors.New("runner/db: DSN file path is required")
-	}
-	if strings.TrimSpace(driverName) == "" {
-		driverName = model.DatabaseDriverPostgres
-	}
-	sdb, err := sdk.OpenStableDB(driverName, dsnFile, "shared")
-	if err != nil {
-		return nil, fmt.Errorf("runner/db: open stable DB: %w", err)
-	}
-	return &StableDBDriver{
-		db:      sdb,
-		connMap: make(map[string]*stableConnEntry),
+func newSQLDriver(db *sql.DB) *sqlDriver {
+	return &sqlDriver{
+		db:      db,
+		connMap: make(map[string]*connEntry),
 		txMap:   make(map[string]driver.Tx),
 		stMap:   make(map[string]driver.Stmt),
 		rowsMap: make(map[string]driver.Rows),
-	}, nil
+	}
 }
 
-func (d *StableDBDriver) StableDB() *sdk.StableDB {
-	return d.db
-}
-
-func (d *StableDBDriver) Close() error {
-	d.closeAllHandles()
-	return d.db.Close()
-}
-
-func (d *StableDBDriver) closeAllHandles() {
+func (d *sqlDriver) closeAllHandles() {
 	d.rowsMu.Lock()
 	for id, r := range d.rowsMap {
 		_ = r.Close()
@@ -121,36 +79,25 @@ func (d *StableDBDriver) closeAllHandles() {
 	d.connMu.Unlock()
 }
 
-func (d *StableDBDriver) targetDB(isMaster bool) *sql.DB {
-	if isMaster {
-		return d.db.Primary()
-	}
-	return d.db.Replica()
-}
-
-func (d *StableDBDriver) Conn(isMaster bool) (string, error) {
+func (d *sqlDriver) Conn(isMaster bool) (string, error) {
 	return d.ConnWithPluginID(isMaster, "")
 }
 
-func (d *StableDBDriver) ConnWithPluginID(isMaster bool, pluginID string) (string, error) {
-	pool := d.targetDB(isMaster)
-	if pool == nil {
-		return "", driver.ErrBadConn
-	}
+func (d *sqlDriver) ConnWithPluginID(_ bool, pluginID string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), defaultDBConnTimeout)
 	defer cancel()
-	conn, err := pool.Conn(ctx)
+	conn, err := d.db.Conn(ctx)
 	if err != nil {
 		return "", err
 	}
 	connID := model.NewId()
 	d.connMu.Lock()
-	d.connMap[connID] = &stableConnEntry{pluginID: pluginID, conn: conn}
+	d.connMap[connID] = &connEntry{pluginID: pluginID, conn: conn}
 	d.connMu.Unlock()
 	return connID, nil
 }
 
-func (d *StableDBDriver) conn(connID string) (*sql.Conn, bool) {
+func (d *sqlDriver) conn(connID string) (*sql.Conn, bool) {
 	d.connMu.RLock()
 	defer d.connMu.RUnlock()
 	entry, ok := d.connMap[connID]
@@ -160,21 +107,21 @@ func (d *StableDBDriver) conn(connID string) (*sql.Conn, bool) {
 	return entry.conn, true
 }
 
-func (d *StableDBDriver) stmt(stID string) (driver.Stmt, bool) {
+func (d *sqlDriver) stmt(stID string) (driver.Stmt, bool) {
 	d.stMu.RLock()
 	defer d.stMu.RUnlock()
 	st, ok := d.stMap[stID]
 	return st, ok
 }
 
-func (d *StableDBDriver) openRows(rowsID string) (driver.Rows, bool) {
+func (d *sqlDriver) openRows(rowsID string) (driver.Rows, bool) {
 	d.rowsMu.RLock()
 	defer d.rowsMu.RUnlock()
 	rows, ok := d.rowsMap[rowsID]
 	return rows, ok
 }
 
-func (d *StableDBDriver) addRows(rows driver.Rows) string {
+func (d *sqlDriver) addRows(rows driver.Rows) string {
 	rowsID := model.NewId()
 	d.rowsMu.Lock()
 	defer d.rowsMu.Unlock()
@@ -189,7 +136,7 @@ func resultContainer(res driver.Result) plugin.ResultContainer {
 	return ret
 }
 
-func (d *StableDBDriver) ShutdownConns(pluginID string) {
+func (d *sqlDriver) ShutdownConns(pluginID string) {
 	d.connMu.Lock()
 	defer d.connMu.Unlock()
 	for connID, entry := range d.connMap {
@@ -200,7 +147,7 @@ func (d *StableDBDriver) ShutdownConns(pluginID string) {
 	}
 }
 
-func (d *StableDBDriver) ConnPing(connID string) error {
+func (d *sqlDriver) ConnPing(connID string) error {
 	conn, ok := d.conn(connID)
 	if !ok {
 		return driver.ErrBadConn
@@ -214,7 +161,7 @@ func (d *StableDBDriver) ConnPing(connID string) error {
 	})
 }
 
-func (d *StableDBDriver) ConnClose(connID string) error {
+func (d *sqlDriver) ConnClose(connID string) error {
 	d.connMu.Lock()
 	entry, ok := d.connMap[connID]
 	if !ok {
@@ -226,7 +173,7 @@ func (d *StableDBDriver) ConnClose(connID string) error {
 	return entry.conn.Close()
 }
 
-func (d *StableDBDriver) ConnQuery(connID, q string, args []driver.NamedValue) (string, error) {
+func (d *sqlDriver) ConnQuery(connID, q string, args []driver.NamedValue) (string, error) {
 	conn, ok := d.conn(connID)
 	if !ok {
 		return "", driver.ErrBadConn
@@ -251,7 +198,7 @@ func (d *StableDBDriver) ConnQuery(connID, q string, args []driver.NamedValue) (
 	return d.addRows(rows), nil
 }
 
-func (d *StableDBDriver) ConnExec(connID, q string, args []driver.NamedValue) (plugin.ResultContainer, error) {
+func (d *sqlDriver) ConnExec(connID, q string, args []driver.NamedValue) (plugin.ResultContainer, error) {
 	conn, ok := d.conn(connID)
 	if !ok {
 		return plugin.ResultContainer{}, driver.ErrBadConn
@@ -276,7 +223,7 @@ func (d *StableDBDriver) ConnExec(connID, q string, args []driver.NamedValue) (p
 	return resultContainer(res), nil
 }
 
-func (d *StableDBDriver) Tx(connID string, opts driver.TxOptions) (string, error) {
+func (d *sqlDriver) Tx(connID string, opts driver.TxOptions) (string, error) {
 	conn, ok := d.conn(connID)
 	if !ok {
 		return "", driver.ErrBadConn
@@ -301,7 +248,7 @@ func (d *StableDBDriver) Tx(connID string, opts driver.TxOptions) (string, error
 	return txID, nil
 }
 
-func (d *StableDBDriver) TxCommit(txID string) error {
+func (d *sqlDriver) TxCommit(txID string) error {
 	d.txMu.Lock()
 	tx, ok := d.txMap[txID]
 	delete(d.txMap, txID)
@@ -312,7 +259,7 @@ func (d *StableDBDriver) TxCommit(txID string) error {
 	return tx.Commit()
 }
 
-func (d *StableDBDriver) TxRollback(txID string) error {
+func (d *sqlDriver) TxRollback(txID string) error {
 	d.txMu.Lock()
 	tx, ok := d.txMap[txID]
 	delete(d.txMap, txID)
@@ -323,7 +270,7 @@ func (d *StableDBDriver) TxRollback(txID string) error {
 	return tx.Rollback()
 }
 
-func (d *StableDBDriver) Stmt(connID, q string) (string, error) {
+func (d *sqlDriver) Stmt(connID, q string) (string, error) {
 	conn, ok := d.conn(connID)
 	if !ok {
 		return "", driver.ErrBadConn
@@ -344,7 +291,7 @@ func (d *StableDBDriver) Stmt(connID, q string) (string, error) {
 	return stID, nil
 }
 
-func (d *StableDBDriver) StmtClose(stID string) error {
+func (d *sqlDriver) StmtClose(stID string) error {
 	d.stMu.Lock()
 	st, ok := d.stMap[stID]
 	delete(d.stMap, stID)
@@ -355,7 +302,7 @@ func (d *StableDBDriver) StmtClose(stID string) error {
 	return st.Close()
 }
 
-func (d *StableDBDriver) StmtNumInput(stID string) int {
+func (d *sqlDriver) StmtNumInput(stID string) int {
 	st, ok := d.stmt(stID)
 	if !ok {
 		return -1
@@ -363,7 +310,7 @@ func (d *StableDBDriver) StmtNumInput(stID string) int {
 	return st.NumInput()
 }
 
-func (d *StableDBDriver) StmtQuery(stID string, args []driver.NamedValue) (string, error) {
+func (d *sqlDriver) StmtQuery(stID string, args []driver.NamedValue) (string, error) {
 	st, ok := d.stmt(stID)
 	if !ok {
 		return "", driver.ErrBadConn
@@ -383,7 +330,7 @@ func (d *StableDBDriver) StmtQuery(stID string, args []driver.NamedValue) (strin
 	return d.addRows(rows), nil
 }
 
-func (d *StableDBDriver) StmtExec(stID string, args []driver.NamedValue) (plugin.ResultContainer, error) {
+func (d *sqlDriver) StmtExec(stID string, args []driver.NamedValue) (plugin.ResultContainer, error) {
 	st, ok := d.stmt(stID)
 	if !ok {
 		return plugin.ResultContainer{}, driver.ErrBadConn
@@ -403,7 +350,7 @@ func (d *StableDBDriver) StmtExec(stID string, args []driver.NamedValue) (plugin
 	return resultContainer(res), nil
 }
 
-func (d *StableDBDriver) RowsColumns(rowsID string) []string {
+func (d *sqlDriver) RowsColumns(rowsID string) []string {
 	rows, ok := d.openRows(rowsID)
 	if !ok {
 		return nil
@@ -411,7 +358,7 @@ func (d *StableDBDriver) RowsColumns(rowsID string) []string {
 	return rows.Columns()
 }
 
-func (d *StableDBDriver) RowsClose(rowsID string) error {
+func (d *sqlDriver) RowsClose(rowsID string) error {
 	d.rowsMu.Lock()
 	rows, ok := d.rowsMap[rowsID]
 	delete(d.rowsMap, rowsID)
@@ -422,7 +369,7 @@ func (d *StableDBDriver) RowsClose(rowsID string) error {
 	return rows.Close()
 }
 
-func (d *StableDBDriver) RowsNext(rowsID string, dest []driver.Value) error {
+func (d *sqlDriver) RowsNext(rowsID string, dest []driver.Value) error {
 	rows, ok := d.openRows(rowsID)
 	if !ok {
 		return io.EOF
@@ -430,7 +377,7 @@ func (d *StableDBDriver) RowsNext(rowsID string, dest []driver.Value) error {
 	return rows.Next(dest)
 }
 
-func (d *StableDBDriver) RowsHasNextResultSet(rowsID string) bool {
+func (d *sqlDriver) RowsHasNextResultSet(rowsID string) bool {
 	rows, ok := d.openRows(rowsID)
 	if !ok {
 		return false
@@ -442,7 +389,7 @@ func (d *StableDBDriver) RowsHasNextResultSet(rowsID string) bool {
 	return nrs.HasNextResultSet()
 }
 
-func (d *StableDBDriver) RowsNextResultSet(rowsID string) error {
+func (d *sqlDriver) RowsNextResultSet(rowsID string) error {
 	rows, ok := d.openRows(rowsID)
 	if !ok {
 		return io.EOF
@@ -454,7 +401,7 @@ func (d *StableDBDriver) RowsNextResultSet(rowsID string) error {
 	return nrs.NextResultSet()
 }
 
-func (d *StableDBDriver) RowsColumnTypeDatabaseTypeName(rowsID string, index int) string {
+func (d *sqlDriver) RowsColumnTypeDatabaseTypeName(rowsID string, index int) string {
 	rows, ok := d.openRows(rowsID)
 	if !ok {
 		return ""
@@ -466,7 +413,7 @@ func (d *StableDBDriver) RowsColumnTypeDatabaseTypeName(rowsID string, index int
 	return tn.ColumnTypeDatabaseTypeName(index)
 }
 
-func (d *StableDBDriver) RowsColumnTypePrecisionScale(rowsID string, index int) (int64, int64, bool) {
+func (d *sqlDriver) RowsColumnTypePrecisionScale(rowsID string, index int) (int64, int64, bool) {
 	rows, ok := d.openRows(rowsID)
 	if !ok {
 		return 0, 0, false
