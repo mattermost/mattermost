@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -171,6 +172,8 @@ func (ch *Channels) buildOperatorDesiredPlugin(manifest *model.Manifest, enabled
 		MaxReplicas:        maxReplicas,
 		Hooks:              perms.StaticHooks,
 		HookFailPolicies:   perms.HookFailPolicies,
+		EgressHosts:        slices.Sorted(slices.Values(perms.EgressHosts)),
+		CoreMetrics:        perms.CoreMetrics,
 	}
 
 	if hasNewBundle {

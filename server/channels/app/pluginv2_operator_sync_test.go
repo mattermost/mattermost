@@ -214,6 +214,21 @@ func TestOperatorDesiredPluginHasTheHooks(t *testing.T) {
 	}
 }
 
+func TestOperatorDesiredPluginHasTheNetworkAccess(t *testing.T) {
+	th := Setup(t)
+	permissions := &model.ManifestPermissions{EgressHosts: []string{"api.example.com", "*.example.org"}, CoreMetrics: true}
+
+	v2 := th.App.ch.buildOperatorDesiredPlugin(&model.Manifest{Id: "com.example.v2", ProtocolVersion: 2, Permissions: permissions}, true, nil, false)
+	require.Equal(t, []string{"*.example.org", "api.example.com"}, v2.EgressHosts)
+	require.True(t, v2.CoreMetrics)
+	entry := &registry.PluginEntry{PluginID: v2.PluginID, Placement: registry.PlacementRemote, Runtime: v2.Runtime, EgressHosts: v2.EgressHosts, CoreMetrics: v2.CoreMetrics}
+	require.Equal(t, v2.PermissionsSHA256, manifestPermissionsFromRegistryEntry(entry).PermissionsSHA256())
+
+	v1 := th.App.ch.buildOperatorDesiredPlugin(&model.Manifest{Id: "com.example.v1", Permissions: permissions}, true, nil, false)
+	require.Empty(t, v1.EgressHosts)
+	require.False(t, v1.CoreMetrics)
+}
+
 // The Operator runs a plugin only with both approvals for the hash that Core sends.
 func TestOperatorGetsOnlyACurrentApproval(t *testing.T) {
 	th := Setup(t)

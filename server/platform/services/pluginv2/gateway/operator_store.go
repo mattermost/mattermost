@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	sdkcontract "github.com/mattermost/mattermost/server/public/pluginv2/contract"
 )
 
@@ -55,6 +56,9 @@ type DesiredPlugin struct {
 	// Hooks and HookFailPolicies are for the registry entry that the Operator writes.
 	Hooks            []string          `json:"hooks,omitempty"`
 	HookFailPolicies map[string]string `json:"hook_fail_policies,omitempty"`
+	// EgressHosts (sorted) and CoreMetrics are for the network policy of the plugin's pods.
+	EgressHosts []string `json:"egress_hosts,omitempty"`
+	CoreMetrics bool     `json:"core_metrics,omitempty"`
 }
 
 // DesiredPluginsResponse is the JSON envelope returned by GET /v2/operator/desired-plugins.
@@ -224,6 +228,9 @@ func normalizeDesiredPlugin(plugin DesiredPlugin, bundleBytes []byte) (DesiredPl
 		}
 	}
 	if err := sdkcontract.CheckDatabaseAccess(plugin.DatabaseAccess); err != nil {
+		return DesiredPlugin{}, fmt.Errorf("%w: %w", ErrInvalidInput, err)
+	}
+	if err := model.ValidateEgressHosts(plugin.EgressHosts); err != nil {
 		return DesiredPlugin{}, fmt.Errorf("%w: %w", ErrInvalidInput, err)
 	}
 	if plugin.Replicas < 0 || plugin.MaxReplicas < 0 {
