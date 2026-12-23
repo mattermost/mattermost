@@ -35,6 +35,8 @@ type Props = {
     timestamp: number;
     remote: boolean;
     title: React.ReactNode;
+    onTitleClick?: () => void;
+    titleAriaLabel?: string;
     error?: string;
     repeatsWeekly?: boolean;
 };
@@ -45,6 +47,8 @@ function PanelHeader({
     timestamp,
     remote,
     title,
+    onTitleClick,
+    titleAriaLabel,
     error,
     repeatsWeekly,
 }: Props) {
@@ -55,7 +59,18 @@ function PanelHeader({
             className='PanelHeader'
             data-testid='draft-panel-header'
         >
-            <div className='PanelHeader__left'>{title}</div>
+            {onTitleClick ? (
+                <button
+                    type='button'
+                    className='PanelHeader__left PanelHeader__title-button'
+                    onClick={onTitleClick}
+                    aria-label={titleAriaLabel}
+                >
+                    {title}
+                </button>
+            ) : (
+                <div className='PanelHeader__left'>{title}</div>
+            )}
             <div className='PanelHeader__right'>
                 <div className='PanelHeader__actions'>
                     {actions}

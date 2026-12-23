@@ -62,6 +62,12 @@ export type Props = {
     bodyPadding?: boolean;
     bodyDivider?: boolean;
     bodyOverflowVisible?: boolean;
+
+    /**
+     * Makes the scrollable body a labelled region in the tab order, so keyboard users can scroll content
+     * that has nothing focusable in it (such as a long table).
+     */
+    bodyAriaLabel?: string;
     footerContent?: React.ReactNode;
     footerDivider?: boolean;
     appendedContent?: React.ReactNode;
@@ -143,6 +149,7 @@ export const GenericModal: React.FC<Props> = ({
     headerInput,
     bodyDivider,
     bodyOverflowVisible,
+    bodyAriaLabel,
     footerContent,
     footerDivider,
     appendedContent,
@@ -362,7 +369,12 @@ export const GenericModal: React.FC<Props> = ({
                         )}
                     </Modal.Header>
                 )}
-                <Modal.Body className={classNames({divider: bodyDivider, 'overflow-visible': bodyOverflowVisible})}>
+                <Modal.Body
+                    className={classNames({divider: bodyDivider, 'overflow-visible': bodyOverflowVisible})}
+                    role={bodyAriaLabel ? 'region' : undefined}
+                    aria-label={bodyAriaLabel}
+                    tabIndex={bodyAriaLabel ? 0 : undefined}
+                >
                     {compassDesign ? (
                         errorText && (
                             <div className='genericModalError'>

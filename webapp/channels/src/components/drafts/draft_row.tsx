@@ -394,22 +394,23 @@ function DraftRow({
             hasError={Boolean(postError)}
             isHighlighted={highlight}
             className={containerClassName}
-            ariaLabel={isScheduledPost ? intl.formatMessage({
-                id: 'drafts.draft_row.aria_label.scheduled_post',
-                defaultMessage: 'scheduled post in {channelName}',
-            }, {
-                channelName: channel?.display_name,
-            }) : intl.formatMessage({
-                id: 'drafts.draft_row.aria_label.draft',
-                defaultMessage: 'draft in {channelName}',
-            }, {
-                channelName: channel?.display_name,
-            })}
         >
             <Header
                 kind={kind}
                 actions={actions}
                 title={title}
+                onTitleClick={goToMessage}
+                titleAriaLabel={isScheduledPost ? intl.formatMessage({
+                    id: 'drafts.draft_row.aria_label.scheduled_post',
+                    defaultMessage: 'scheduled post in {channelName}',
+                }, {
+                    channelName: channel?.display_name,
+                }) : intl.formatMessage({
+                    id: 'drafts.draft_row.aria_label.draft',
+                    defaultMessage: 'draft in {channelName}',
+                }, {
+                    channelName: channel?.display_name,
+                })}
                 timestamp={timestamp}
                 remote={isRemote || false}
                 error={postError || serverError?.message}
