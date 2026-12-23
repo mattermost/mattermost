@@ -140,7 +140,7 @@ func TestPluginV2ApprovalsLifecycle(t *testing.T) {
 	t.Run("pre-approve elevated and privileged plugins then revoke", func(t *testing.T) {
 		elevatedSHA := strings.Repeat("1", 64)
 		privSHA := strings.Repeat("2", 64)
-		recordPending(t, "com.example.elevated", elevatedSHA, contract.TierElevated, contract.IsolationIsolated)
+		recordPending(t, "com.example.elevated", elevatedSHA, contract.TierElevated, contract.IsolationNone)
 		recordPending(t, "com.example.priv", privSHA, contract.TierPrivileged, contract.IsolationShared)
 
 		st, resp, err := th.SystemAdminClient.ApprovePluginV2Permissions(ctx, "com.example.elevated", &model.PluginV2ApproveRequest{
@@ -218,7 +218,7 @@ func TestPluginV2ApprovalsWithInstalledManifestAndRace(t *testing.T) {
 		ProtocolVersion: 2,
 		Runtime:         "native",
 		Permissions: &model.ManifestPermissions{
-			APIScopes:      []string{"posts:read", "db:privileged"},
+			APIScopes:      []string{"posts:read"},
 			DatabaseAccess: contract.DatabaseAccessAllTables,
 			Privileged:     true,
 		},
