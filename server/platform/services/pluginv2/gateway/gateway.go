@@ -571,6 +571,8 @@ func NewClient(endpoint, coreServerSAN string, reloader *mtls.CertReloader) *Cli
 	conn, err := grpc.NewClient(
 		"passthrough:///"+target,
 		grpc.WithTransportCredentials(creds),
+		// The proxy in the environment is for the plugin's requests to the internet.
+		grpc.WithNoProxy(),
 		grpc.WithDefaultCallOptions(
 			grpc.MaxCallRecvMsgSize(maxGRPCMsgSize),
 			grpc.MaxCallSendMsgSize(maxGRPCMsgSize),
