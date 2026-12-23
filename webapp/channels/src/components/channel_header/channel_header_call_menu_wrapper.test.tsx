@@ -119,7 +119,7 @@ describe('ChannelHeaderCallMenuWrapper', () => {
         expect(screen.getByRole('button', {name: 'Start call'})).toBeInTheDocument();
     });
 
-    test('hides the button when calls are disabled in the channel, but keeps other providers behind a phone that says why', async () => {
+    test('hides the button when calls are disabled in the channel, but keeps other providers behind a menu button', async () => {
         const callButton = makeStartMenuCallButton();
         const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', labels: <span>{'Meet elsewhere'}</span>});
         const disabledHere = {channels: {[openChannel.id]: {enabled: false}}};
@@ -130,9 +130,8 @@ describe('ChannelHeaderCallMenuWrapper', () => {
         unmount();
 
         renderHeaderButton([callButton, other], openChannel, makeState({callButtons: [callButton, other], ...disabledHere}));
-        const button = screen.getByRole('button', {name: 'Start call'});
-        expect(button).toHaveAttribute('aria-disabled', 'true');
-        expect(button).toHaveAccessibleDescription('Mattermost Calls is not available here.');
+        expect(screen.queryByRole('button', {name: 'Start call'})).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Call options'})).toHaveAttribute('id', 'startCallMenuButton');
         await openHeaderMenu();
         expect(menuItemNames()).toEqual(['Meet elsewhere']);
     });
@@ -141,7 +140,7 @@ describe('ChannelHeaderCallMenuWrapper', () => {
         const zoom = makeCallButton(false, {pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
         renderHeaderButton([zoom], openChannel, makeState({callButtons: [zoom], callsInstalled: false}));
 
-        expect(screen.getByRole('button', {name: 'Start call'})).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.queryByRole('button', {name: 'Start call'})).not.toBeInTheDocument();
         await openHeaderMenu();
         expect(menuItemNames()).toEqual(['Zoom meeting']);
 

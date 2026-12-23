@@ -117,18 +117,16 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         const zoom = makeCallButton(false, {pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
         renderPopoverButton(makeState({callButtons: [zoom], callsInstalled: false}));
 
-        expect(screen.getByRole('button', {name: 'Start call'})).toHaveAccessibleDescription('Mattermost Calls is not installed.');
+        expect(screen.queryByRole('button', {name: 'Start call'})).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', {name: 'Call options'}));
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Zoom meeting']);
     });
 
-    test('offers other calling plugins in the DM, saying why the phone can\'t call, when the Calls plugin is on but registered no call button', async () => {
+    test('offers other calling plugins in the DM from a menu button when the Calls plugin is on but registered no call button', async () => {
         const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
         renderPopoverButton(makeState({callButtons: [zoom]}));
 
-        const button = screen.getByRole('button', {name: 'Start call'});
-        expect(button).toHaveAttribute('aria-disabled', 'true');
-        expect(button).toHaveAccessibleDescription('Mattermost Calls is not available here.');
+        expect(screen.queryByRole('button', {name: 'Start call'})).not.toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', {name: 'Call options'}));
         await userEvent.click(screen.getByRole('menuitem', {name: 'Zoom meeting'}));

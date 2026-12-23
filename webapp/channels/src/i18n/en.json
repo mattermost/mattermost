@@ -20255,17 +20255,9 @@
     "defaultMessage": "This call is full.",
     "description": "Why a call going in the channel cannot be joined: it already has as many participants as the server allows. Read by screen readers with the call button, and shown as its tooltip."
   },
-  "call_menu.unavailable.calls_not_installed": {
-    "defaultMessage": "Mattermost Calls is not installed.",
-    "description": "Why the call button cannot start a call: the Mattermost Calls plugin is not installed or enabled on the server, so only other calling plugins, such as Zoom, can be used from the menu beside it. Read by screen readers with the call button, and shown as its tooltip."
-  },
   "call_menu.unavailable.deactivated_user": {
     "defaultMessage": "Calls are not available with a deactivated user.",
     "description": "Why a call cannot be started with a deactivated user, in their direct message or profile popover. Read by screen readers with the call button, and shown as its tooltip in the channel header."
-  },
-  "call_menu.unavailable.no_mattermost_calls": {
-    "defaultMessage": "Mattermost Calls is not available here.",
-    "description": "Why the call button cannot start a call: Mattermost Calls is on the server but cannot be used in this channel, such as when it is turned off for the channel, so only other calling plugins, such as Zoom, can be used from the menu beside it. Read by screen readers with the call button, and shown as its tooltip."
   },
   "call_options.phone": {
     "defaultMessage": "Call {label}",

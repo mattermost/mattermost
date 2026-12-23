@@ -35,6 +35,9 @@ import './call_menu.scss';
 
 const SIZE = 'small';
 
+// The one button shown without Mattermost Calls, which opens the menu of other plugins' rows.
+const CallOptionsMenuTrigger = Menu.createMenuIconButtonTrigger({size: SIZE, menu: true});
+
 type Props = {
     menuId: string;
     buttonId: string;
@@ -214,10 +217,28 @@ export const CallMenu = (props: Props) => {
         </WithTooltip>
     );
 
-    // With nothing else to offer, the phone stands alone as a plain icon button. Otherwise it is the split button's
-    // first half, and its chevron opens the menu.
+    // Without Mattermost Calls there is no call of its own to start, only other plugins' rows: one icon button, marked
+    // with a chevron, opens them. With nothing else to offer, the phone stands alone as a plain icon button. Otherwise
+    // it is the split button's first half, and its chevron opens the menu.
     let callButton;
-    if (items.length === 0) {
+    if (!mattermostCallsPlugin) {
+        callButton = (
+            <Menu.Container
+                menuButton={{
+                    id: props.buttonId,
+                    as: CallOptionsMenuTrigger,
+                    'aria-label': callOptionsLabel,
+                    children: <Icon glyph={<PhoneIcon/>}/>,
+                }}
+                menuButtonTooltip={{text: callOptionsLabel}}
+                menu={getCallMenuListProps(menuId, callOptionsLabel)}
+                anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
+                transformOrigin={{vertical: 'top', horizontal: 'right'}}
+            >
+                {items}
+            </Menu.Container>
+        );
+    } else if (items.length === 0) {
         callButton = phone;
     } else {
         callButton = (

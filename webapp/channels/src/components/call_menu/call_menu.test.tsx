@@ -496,23 +496,26 @@ describe('CallMenu', () => {
     });
 
     describe.each([
-        ['the plugin is not installed', {callsInstalled: false}, {}, 'Mattermost Calls is not installed.'],
-        ['calls are turned off in the channel', {channels: {[dmChannel.id]: {enabled: false}}}, {}, 'Mattermost Calls is not available here.'],
-        ['the license only allows DM calls and the channel is a group message', {groupCallsAllowed: false}, {channel: groupChannel, dmUserId: undefined}, 'Mattermost Calls is not available here.'],
-    ])('where Mattermost Calls can\'t run because %s', (_label, stateOptions, props, reason) => {
-        test('makes the phone ignore clicks and say why, keeping the other plugins behind the chevron', async () => {
+        ['the plugin is not installed', {callsInstalled: false}, {}],
+        ['calls are turned off in the channel', {channels: {[dmChannel.id]: {enabled: false}}}, {}],
+        ['the license only allows DM calls and the channel is a group message', {groupCallsAllowed: false}, {channel: groupChannel, dmUserId: undefined}],
+    ])('where Mattermost Calls can\'t run because %s', (_label, stateOptions, props) => {
+        test('shows one menu button, with a chevron, that opens the other plugins', async () => {
             const calls = makeStartMenuCallButton();
             const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
             const {onStartCall} = renderCallMenu(makeState({callButtons: [calls, zoom], ...stateOptions}), props);
 
-            const button = phone('Start call');
-            expect(button).toHaveAttribute('aria-disabled', 'true');
-            expect(button).toHaveAccessibleDescription(reason);
-            await userEvent.click(button);
-            expect(onStartCall).not.toHaveBeenCalled();
+            expect(screen.getAllByRole('button')).toHaveLength(1);
+            const button = screen.getByRole('button', {name: 'Call options'});
+            expect(button).toHaveAttribute('id', 'callMenuButton');
+            expect(button).toHaveAttribute('aria-haspopup', 'true');
+            expect(button).not.toHaveAttribute('aria-disabled');
+            expect(button.querySelectorAll('svg')).toHaveLength(2);
 
-            await openMenu();
+            await userEvent.click(button);
             expect(menuItemNames()).toEqual(['Zoom meeting']);
+            await userEvent.click(screen.getByRole('menuitem', {name: 'Zoom meeting'}));
+            await waitFor(() => expect(onStartCall).toHaveBeenCalledWith(zoom));
         });
 
         test('renders nothing when no other plugin is registered', () => {
@@ -522,17 +525,13 @@ describe('CallMenu', () => {
         });
     });
 
-    test('without Mattermost Calls, says why on keyboard focus, and starts another plugin from the chevron', async () => {
+    test('without Mattermost Calls, names the menu button in its tooltip on keyboard focus', async () => {
         const zoom = makeCallButton(false, {pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
-        const {onStartCall} = renderCallMenu(makeState({callButtons: [zoom]}));
+        renderCallMenu(makeState({callButtons: [zoom]}));
 
         await userEvent.tab();
-        expect(phone('Start call')).toHaveFocus();
-        expect(await screen.findByRole('tooltip')).toHaveTextContent('Mattermost Calls is not available here.');
-
-        await openMenu();
-        await userEvent.click(screen.getByRole('menuitem', {name: 'Zoom meeting'}));
-        await waitFor(() => expect(onStartCall).toHaveBeenCalledWith(zoom));
+        expect(screen.getByRole('button', {name: 'Call options'})).toHaveFocus();
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('Call options');
     });
 
     test('offers Mattermost Calls in a group message with a Calls version too old to send GroupCallsAllowed', () => {

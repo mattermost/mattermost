@@ -71,7 +71,7 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
                     <FormattedMessage
                         id='call_menu.mattermost_call'
                         defaultMessage='Mattermost Calls'
-                        description='Heading of the call menu group with ways to call someone within Mattermost.'
+                        description='Heading of the call menu group with ways to call someone with Mattermost Calls, the product name of the Calls plugin.'
                     />
                 </span>
             </Menu.Title>,
