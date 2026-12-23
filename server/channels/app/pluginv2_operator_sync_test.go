@@ -75,11 +75,12 @@ func TestPluginV2BuildOperatorDesiredPlugin(t *testing.T) {
 			manifest:     v1,
 			wantProtocol: 1,
 			wantRuntime:  "runner",
+			wantAccess:   "all_tables",
 		},
 		{
-			name:         "v1 database access comes from the plugin's settings",
+			name:         "the settings of a v1 plugin do not change its database access",
 			manifest:     v1,
-			pluginCfg:    map[string]any{"database_access": "all_tables"},
+			pluginCfg:    map[string]any{"database_access": ""},
 			wantProtocol: 1,
 			wantRuntime:  "runner",
 			wantAccess:   "all_tables",
@@ -90,6 +91,7 @@ func TestPluginV2BuildOperatorDesiredPlugin(t *testing.T) {
 			approve:          true,
 			wantProtocol:     1,
 			wantRuntime:      "runner",
+			wantAccess:       "all_tables",
 			wantPrivApproved: true,
 			wantConsent:      true,
 		},
@@ -219,7 +221,7 @@ func TestOperatorDesiredPluginHasTheHooks(t *testing.T) {
 
 			// Core asks for approval of the same permissions once the Operator has written the entry.
 			if name == "v1" {
-				entry := &registry.PluginEntry{PluginID: got.PluginID, Runtime: got.Runtime, Hooks: got.Hooks, HookFailPolicies: got.HookFailPolicies}
+				entry := &registry.PluginEntry{PluginID: got.PluginID, Placement: registry.PlacementRemote, Runtime: got.Runtime, Hooks: got.Hooks, HookFailPolicies: got.HookFailPolicies}
 				require.Equal(t, got.PermissionsSHA256, manifestPermissionsFromRegistryEntry(entry).PermissionsSHA256())
 			} else {
 				require.Equal(t, policies, got.HookFailPolicies)
@@ -278,13 +280,6 @@ func TestOperatorGetsOnlyACurrentApproval(t *testing.T) {
 	requireApproved(false)
 	approve(second.PermissionsSHA256, time.Time{})
 	requireApproved(true)
-
-	// So does access to the database.
-	th.App.UpdateConfig(func(cfg *model.Config) {
-		cfg.PluginSettings.Plugins = map[string]map[string]any{id: {"database_access": "all_tables"}}
-	})
-	require.Equal(t, "all_tables", requireApproved(false).DatabaseAccess)
-	th.App.UpdateConfig(func(cfg *model.Config) { delete(cfg.PluginSettings.Plugins, id) })
 
 	require.NoError(t, th.Server.RevokePluginV2Permissions(id, second.PermissionsSHA256))
 	requireApproved(false)
@@ -434,7 +429,7 @@ func TestPluginV2OperatorConsoleSyncLifecycleE2E(t *testing.T) {
 		assert.Equal(t, gateway.OperatorBundlesPathPrefix+v1ID+"/"+v1SHA, p.BundleURL)
 		assert.Equal(t, 1, p.ProtocolVersion)
 		assert.Equal(t, "runner", p.Runtime)
-		assert.Empty(t, p.DatabaseAccess)
+		assert.Equal(t, "all_tables", p.DatabaseAccess)
 		assert.False(t, p.PrivilegedApproved)
 		assert.Len(t, p.PermissionsSHA256, 64)
 

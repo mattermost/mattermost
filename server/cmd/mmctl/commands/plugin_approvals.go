@@ -70,7 +70,7 @@ var PluginManifestHashCmd = &cobra.Command{
 func init() {
 	PluginApprovalsApproveCmd.Flags().String("hash", "", "Hash of the permissions to approve")
 	_ = PluginApprovalsApproveCmd.MarkFlagRequired("hash")
-	PluginApprovalsApproveCmd.Flags().Bool("acknowledge-privileged", false, "Confirm that a Privileged plugin may get full access to the server's data")
+	PluginApprovalsApproveCmd.Flags().Bool("acknowledge-privileged", false, "Confirm that a Privileged plugin may get full access to the server's data. A plugin with full_config=true also gets the whole configuration, including the database password, the S3 keys and all other secrets")
 	PluginApprovalsRevokeCmd.Flags().String("hash", "", "Revoke only the approval for this permissions hash")
 
 	PluginApprovalsCmd.AddCommand(
@@ -100,6 +100,9 @@ func pluginApprovalsListCmdF(c client.Client, cmd *cobra.Command, _ []string) er
 	for _, a := range approvals {
 		line := fmt.Sprintf("%s: state=%s allowed=%t tier=%s database_access=%s hash=%s scopes=[%s]",
 			a.PluginID, a.ApprovalState, a.Allowed, a.RiskTier, orNone(a.DatabaseAccess), a.PermissionsSHA256, strings.Join(a.Scopes, ","))
+		if a.FullConfig {
+			line += " full_config=true"
+		}
 		if len(a.HookFailPolicies) > 0 {
 			policies := make([]string, 0, len(a.HookFailPolicies))
 			for _, hook := range slices.Sorted(maps.Keys(a.HookFailPolicies)) {

@@ -300,6 +300,9 @@ func (a *App) GetPluginV2Diagnostics(pluginID string) ([]*model.PluginV2Diagnost
 	out := make([]*model.PluginV2Diagnostic, 0, len(entries))
 	for _, e := range entries {
 		mode := ResolvePluginPlacement(e.manifest, e.regEntry)
+		if rt != nil {
+			mode = rt.V2().effectiveMode(e.manifest, e.regEntry, e.manifest != nil)
+		}
 		if e.v2State != nil {
 			mode = e.v2State.mode
 		}

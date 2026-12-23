@@ -43,10 +43,18 @@ func (a *App) ListPluginV2Approvals(ctx context.Context) ([]*model.PluginV2Appro
 
 	addInstalled := func(plugins []*model.PluginInfo, active bool) {
 		for _, m := range plugins {
-			if m == nil || (!m.IsV2() && m.Permissions == nil) || seenPlugin[m.Id] {
+			if m == nil || seenPlugin[m.Id] {
+				continue
+			}
+			entry := a.ch.pluginV2RegistryEntry(m.Id)
+			inRunner := entry != nil && entry.IsRunner()
+			if !m.IsV2() && m.Permissions == nil && !inRunner {
 				continue
 			}
 			mp := ManifestPermissionsFromModel(&m.Manifest)
+			if inRunner {
+				mp = a.ch.operatorPermissions(&m.Manifest)
+			}
 			st := buildPluginV2ApprovalStatus(eval, mp, m.Name, m.Version, true, active, recsByPlugin[m.Id], now)
 			out = append(out, st)
 			seenPlugin[m.Id] = true

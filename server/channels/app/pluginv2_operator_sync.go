@@ -227,15 +227,12 @@ func (ch *Channels) operatorPermissions(manifest *model.Manifest) contract.Manif
 	if manifest.IsV2() {
 		return ManifestPermissionsFromModel(manifest)
 	}
-	entry := registry.PluginEntry{PluginID: strings.ToLower(strings.TrimSpace(manifest.Id)), Runtime: registry.RuntimeRunner}
-	regEntry, pluginCfg := ch.operatorPluginSettings(manifest)
+	entry := registry.PluginEntry{PluginID: strings.ToLower(strings.TrimSpace(manifest.Id))}
+	regEntry, _ := ch.operatorPluginSettings(manifest)
 	if regEntry != nil {
 		entry = *regEntry
 	}
-	// The Operator wrote the entry for an earlier version of the plugin or of its settings.
-	if access, ok := lookupString(pluginCfg, "database_access"); ok {
-		entry.DatabaseAccess = access
-	}
+	entry.Placement, entry.Runtime = registry.PlacementRemote, registry.RuntimeRunner
 	if fromManifest := ManifestPermissionsFromModel(manifest); len(fromManifest.StaticHooks) > 0 {
 		entry.Hooks, entry.HookFailPolicies = fromManifest.StaticHooks, fromManifest.HookFailPolicies
 	}
@@ -286,15 +283,6 @@ func lookupValue(m map[string]any, key string) (any, bool) {
 		}
 	}
 	return nil, false
-}
-
-func lookupString(m map[string]any, key string) (string, bool) {
-	raw, ok := lookupValue(m, key)
-	if !ok {
-		return "", false
-	}
-	s, ok := raw.(string)
-	return s, ok
 }
 
 func lookupInt32(m map[string]any, key string) (int32, bool) {
