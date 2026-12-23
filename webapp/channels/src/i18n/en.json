@@ -13731,6 +13731,14 @@
     "defaultMessage": "Check server settings",
     "description": "Name of a permission that a plugin can ask for. Completes the sentence \"The plugin will be able to: …\"."
   },
+  "admin.plugin_approvals.permission.hook_file_will_be_uploaded.description": {
+    "defaultMessage": "Sees each file that someone uploads, including in private channels and direct messages. It can change the file or stop the upload.",
+    "description": "Explains what a plugin with this permission does. The subject is the plugin."
+  },
+  "admin.plugin_approvals.permission.hook_file_will_be_uploaded.name": {
+    "defaultMessage": "Check every upload",
+    "description": "Name of a permission that a plugin can ask for. Completes the sentence \"The plugin will be able to: …\"."
+  },
   "admin.plugin_approvals.permission.hook_on_saml_login.description": {
     "defaultMessage": "Sees what the SAML identity provider sends about each user who logs in, and can stop the login.",
     "description": "Explains what a plugin with this permission does. The subject is the plugin."

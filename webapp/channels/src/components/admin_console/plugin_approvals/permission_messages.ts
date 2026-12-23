@@ -41,6 +41,10 @@ export const permissionMessages: Record<string, PermissionMessages> = {
         name: {id: 'admin.plugin_approvals.permission.hook_configuration_will_be_saved.name', defaultMessage: 'Check server settings'},
         description: {id: 'admin.plugin_approvals.permission.hook_configuration_will_be_saved.description', defaultMessage: 'Sees all server settings before they are saved, including passwords and keys. It can change them or stop the save.'},
     }),
+    'hook:FileWillBeUploaded': defineMessages({
+        name: {id: 'admin.plugin_approvals.permission.hook_file_will_be_uploaded.name', defaultMessage: 'Check every upload'},
+        description: {id: 'admin.plugin_approvals.permission.hook_file_will_be_uploaded.description', defaultMessage: 'Sees each file that someone uploads, including in private channels and direct messages. It can change the file or stop the upload.'},
+    }),
     'files:read_all_bypass_membership': defineMessages({
         name: {id: 'admin.plugin_approvals.permission.files_read_all.name', defaultMessage: 'Read every file'},
         description: {id: 'admin.plugin_approvals.permission.files_read_all.description', defaultMessage: 'Opens any file on the server, including files in private channels and direct messages.'},

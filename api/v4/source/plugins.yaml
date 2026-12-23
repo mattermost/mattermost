@@ -537,7 +537,7 @@
         - plugins
       summary: Get the approvals of v2 plugins
       description: |
-        Get the permissions that installed and remote v2 plugins ask for, and whether an administrator approved them.
+        Get the permissions that installed and remote v2 plugins ask for, and whether an administrator approved them. The list also has other versions that are approved or wait for approval.
 
         ##### Permissions
         Must have `sysconsole_read_plugins` permission.
@@ -652,13 +652,19 @@
           application/json:
             schema:
               type: object
+              required:
+                - permissions_sha256
+                - review_digest
               properties:
                 permissions_sha256:
-                  description: The hash of the permissions to approve. If it is empty, the permissions of the installed version are approved.
+                  description: The hash of the permissions to approve
                   type: string
-                privileged_acknowledged:
-                  description: Confirms that the administrator accepts the risk. Required for a plugin whose risk tier is `privileged`.
-                  type: boolean
+                review_digest:
+                  description: The `review_digest` from the list of approvals. The approval is refused if the plugin changed since.
+                  type: string
+                confirm_plugin_id:
+                  description: The ID of the plugin again. Required for a plugin whose risk tier is `privileged`.
+                  type: string
                 expires_at:
                   description: The time in milliseconds at which the approval ends. Without it, the approval has no end.
                   type: integer
@@ -678,6 +684,12 @@
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          description: The plugin changed since it was reviewed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "501":
@@ -711,6 +723,53 @@
             application/json:
               schema:
                 $ref: "#/components/schemas/StatusOK"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  "/api/v4/plugins/{plugin_id}/approvals/history":
+    get:
+      tags:
+        - plugins
+      summary: Get the approval history of a v2 plugin
+      description: |
+        Get who approved and revoked the permissions of a plugin, newest first.
+
+        ##### Permissions
+        Must have `sysconsole_read_plugins` permission.
+      operationId: GetPluginV2ApprovalHistory
+      parameters:
+        - name: plugin_id
+          in: path
+          description: The ID of the plugin
+          required: true
+          schema:
+            type: string
+        - name: before
+          in: query
+          description: The ID of the last entry of the previous page
+          schema:
+            type: string
+        - name: per_page
+          in: query
+          description: The number of entries per page
+          schema:
+            type: integer
+            default: 60
+      responses:
+        "200":
+          description: Retrieval successful
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PluginV2ApprovalEvent"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
