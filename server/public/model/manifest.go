@@ -11,6 +11,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -260,9 +261,15 @@ type ManifestPermissions struct {
 	// plugin does not answer: "fail_closed" (the default) blocks the login or the save, "fail_open"
 	// lets it through.
 	HookFailPolicies map[string]string `json:"hook_fail_policies,omitempty" yaml:"hook_fail_policies,omitempty"`
+	// EgressHosts lists the public hosts a plugin in its own pod may reach on ports 80 and 443:
+	// "api.example.com", "*.example.com" for all names below it, or "*" for every public host.
+	EgressHosts []string `json:"egress_hosts,omitempty" yaml:"egress_hosts,omitempty"`
+	// CoreMetrics lets a plugin in its own pod reach Mattermost's metrics port.
+	CoreMetrics bool `json:"core_metrics,omitempty" yaml:"core_metrics,omitempty"`
 
 	// Justifications explains why the plugin needs each permission. System admins read it before approving.
-	// Keys are an API scope, "database_access", "fail_closed" or "hook:<HookName>".
+	// Keys are an API scope, "database_access", "egress_hosts", "core_metrics", "fail_closed" or
+	// "hook:<HookName>".
 	Justifications map[string]string `json:"justifications,omitempty" yaml:"justifications,omitempty"`
 }
 
@@ -287,6 +294,28 @@ func ValidateHookFailPolicies(policies map[string]string, hooks []string) error 
 		}
 		if !slices.Contains(hooks, hook) {
 			return fmt.Errorf("hook_fail_policies: %s is not in hooks", hook)
+		}
+	}
+	return nil
+}
+
+var (
+	egressHostRegexp = regexp.MustCompile(`^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$`)
+	// Only a cluster admin can open private addresses.
+	privateHostSuffixes = []string{".internal", ".local", ".localhost", ".svc"}
+)
+
+// ValidateEgressHosts checks that each entry is a public host name, a wildcard below a domain or "*".
+func ValidateEgressHosts(hosts []string) error {
+	for _, host := range hosts {
+		if host == "*" {
+			continue
+		}
+		if len(host) > 253 || !egressHostRegexp.MatchString(host) {
+			return fmt.Errorf(`egress_hosts: %q is not a lowercase host name, "*.<domain>" or "*"`, host)
+		}
+		if slices.ContainsFunc(privateHostSuffixes, func(suffix string) bool { return strings.HasSuffix(host, suffix) }) {
+			return fmt.Errorf("egress_hosts: %q is not a public host", host)
 		}
 	}
 	return nil
@@ -516,6 +545,9 @@ func (m *Manifest) IsValid() error {
 			return fmt.Errorf("invalid database_access %q", m.Permissions.DatabaseAccess)
 		}
 		if err := ValidateHookFailPolicies(m.Permissions.HookFailPolicies, m.Hooks); err != nil {
+			return err
+		}
+		if err := ValidateEgressHosts(m.Permissions.EgressHosts); err != nil {
 			return err
 		}
 	}

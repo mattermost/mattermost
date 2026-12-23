@@ -978,3 +978,20 @@ func TestValidateHookFailPolicies(t *testing.T) {
 		})
 	}
 }
+
+func TestManifestEgressHosts(t *testing.T) {
+	validate := func(host string) error {
+		manifest := &Manifest{Id: "com.example.p", Name: "p", Permissions: &ManifestPermissions{EgressHosts: []string{host}}}
+		return manifest.IsValid()
+	}
+	for _, host := range []string{"api.example.com", "*.example.com", "*", "xn--bcher-kva.example", "a.xn--p1ai"} {
+		assert.NoError(t, validate(host), host)
+	}
+	for _, host := range []string{
+		"", "example", "*example.com", "a.*.com", "*.", "**", "*.com", "API.example.com", "example.com.", "-a.example.com",
+		"https://example.com", "example.com:443", "example.com/path", "192.0.2.1", "*.0.2.1", "2001:db8::1", "10.0.0.0/8",
+		"metadata.google.internal", "postgres.db.svc", "postgres.db.svc.cluster.local", "*.local",
+	} {
+		assert.Error(t, validate(host), host)
+	}
+}
