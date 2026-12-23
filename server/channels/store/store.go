@@ -1393,7 +1393,12 @@ type PropertyValueStore interface {
 	Upsert(values []*model.PropertyValue) ([]*model.PropertyValue, error)
 	Delete(groupID string, id string) error
 	DeleteForField(groupID, fieldID string) error
+	// DeleteForTarget soft-deletes a target's live values, moving UpdateAt with
+	// DeleteAt so that readers of changes by UpdateAt see the deletion.
 	DeleteForTarget(groupID string, targetType string, targetID string) error
+	// PermanentDeleteForTarget removes every row of a target in every group,
+	// for permanently deleting the target itself.
+	PermanentDeleteForTarget(targetType string, targetID string) error
 	// DeleteForTargetExceptFields does what DeleteForTarget does, but leaves
 	// the rows whose field is in keepFieldIDs alone, whatever their value.
 	// Rows are kept by field, which never changes, so a row written while

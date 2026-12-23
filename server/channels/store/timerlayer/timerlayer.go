@@ -10209,6 +10209,22 @@ func (s *TimerLayerPropertyValueStore) ListValuesOutsideOptions(queries []store.
 	return result, resultVar1, err
 }
 
+func (s *TimerLayerPropertyValueStore) PermanentDeleteForTarget(targetType string, targetID string) error {
+	start := time.Now()
+
+	err := s.PropertyValueStore.PermanentDeleteForTarget(targetType, targetID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PropertyValueStore.PermanentDeleteForTarget", success, elapsed)
+	}
+	return err
+}
+
 func (s *TimerLayerPropertyValueStore) SearchPropertyValues(rctx request.CTX, opts model.PropertyValueSearchOpts) ([]*model.PropertyValue, error) {
 	start := time.Now()
 

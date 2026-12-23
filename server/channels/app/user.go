@@ -2360,7 +2360,7 @@ func (a *App) permanentDeleteUserData(rctx request.CTX, userID string) error {
 	if err := ss.SharedChannel().PermanentDeleteUsersByUser(userID); err != nil {
 		return err
 	}
-	if err := ss.PropertyValue().DeleteForTarget("", model.PropertyValueTargetTypeUser, userID); err != nil {
+	if err := ss.PropertyValue().PermanentDeleteForTarget(model.PropertyValueTargetTypeUser, userID); err != nil {
 		return err
 	}
 

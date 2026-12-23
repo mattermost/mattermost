@@ -31,6 +31,7 @@ func TestPropertyValueStore(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 	t.Run("SearchPropertyValues", func(t *testing.T) { testSearchPropertyValues(t, rctx, ss, s) })
 	t.Run("DeleteForField", func(t *testing.T) { testDeleteForField(t, rctx, ss) })
 	t.Run("DeleteForTarget", func(t *testing.T) { testDeleteForTarget(t, rctx, ss) })
+	t.Run("PermanentDeleteForTarget", func(t *testing.T) { testPermanentDeleteForTarget(t, rctx, ss) })
 	t.Run("DeleteForTargetExceptFields", func(t *testing.T) { testDeleteForTargetExceptFields(t, rctx, ss) })
 	t.Run("UpsertIfUnchanged", func(t *testing.T) { testUpsertIfUnchanged(t, rctx, ss) })
 	t.Run("UpdateIfUnchanged", func(t *testing.T) { testUpdateIfUnchanged(t, rctx, ss) })
@@ -2123,10 +2124,12 @@ func testDeleteForTarget(t *testing.T, _ request.CTX, ss store.Store) {
 		err := ss.PropertyValue().DeleteForTarget(groupID1, targetType, targetID1)
 		require.NoError(t, err)
 
-		// Verify values from first group and first target were hard-deleted
 		deletedValues, err := ss.PropertyValue().GetMany("", []string{value1.ID, value2.ID})
-		require.Error(t, err)
-		require.Zero(t, deletedValues)
+		require.NoError(t, err)
+		for _, v := range deletedValues {
+			require.NotZero(t, v.DeleteAt)
+			require.Equal(t, v.DeleteAt, v.UpdateAt, "readers of changes by UpdateAt must see the deletion")
+		}
 
 		// Verify value from second group was not deleted
 		nonDeletedGroupValue, err := ss.PropertyValue().Get("", value3.ID)
@@ -2148,10 +2151,11 @@ func testDeleteForTarget(t *testing.T, _ request.CTX, ss store.Store) {
 		err := ss.PropertyValue().DeleteForTarget("", targetType, targetID1)
 		require.NoError(t, err)
 
-		// Verify values from other groups with targetID1 were deleted
 		deletedValues, err := ss.PropertyValue().GetMany("", []string{value3.ID, value6.ID})
-		require.Error(t, err)
-		require.Zero(t, deletedValues)
+		require.NoError(t, err)
+		for _, v := range deletedValues {
+			require.NotZero(t, v.DeleteAt)
+		}
 
 		// Verify value with different target ID was not deleted
 		nonDeletedValue, err := ss.PropertyValue().Get("", value4.ID)
@@ -2163,6 +2167,43 @@ func testDeleteForTarget(t *testing.T, _ request.CTX, ss store.Store) {
 		require.NoError(t, err)
 		require.NotNil(t, nonDeletedTypeValue)
 	})
+
+	t.Run("a soft-deleted value can be written again", func(t *testing.T) {
+		_, err := ss.PropertyValue().Upsert([]*model.PropertyValue{{
+			TargetID: targetID1, TargetType: targetType, GroupID: groupID1, FieldID: value1.FieldID, Value: json.RawMessage(`"again"`),
+		}})
+		require.NoError(t, err)
+	})
+}
+
+func testPermanentDeleteForTarget(t *testing.T, _ request.CTX, ss store.Store) {
+	targetID := model.NewId()
+	var ids []string
+	for _, groupID := range []string{model.NewId(), model.NewId()} {
+		value, err := ss.PropertyValue().Create(&model.PropertyValue{
+			TargetID: targetID, TargetType: "test_type", GroupID: groupID, FieldID: model.NewId(), Value: json.RawMessage(`"v"`),
+		})
+		require.NoError(t, err)
+		ids = append(ids, value.ID)
+	}
+	other, err := ss.PropertyValue().Create(&model.PropertyValue{
+		TargetID: model.NewId(), TargetType: "test_type", GroupID: model.NewId(), FieldID: model.NewId(), Value: json.RawMessage(`"v"`),
+	})
+	require.NoError(t, err)
+
+	var eii *store.ErrInvalidInput
+	require.ErrorAs(t, ss.PropertyValue().PermanentDeleteForTarget("", targetID), &eii)
+	require.ErrorAs(t, ss.PropertyValue().PermanentDeleteForTarget("test_type", ""), &eii)
+
+	require.NoError(t, ss.PropertyValue().DeleteForTarget("", "test_type", targetID))
+	require.NoError(t, ss.PropertyValue().PermanentDeleteForTarget("test_type", targetID))
+	for _, id := range ids {
+		_, getErr := ss.PropertyValue().Get("", id)
+		var nfe *store.ErrNotFound
+		require.ErrorAs(t, getErr, &nfe, "live and soft-deleted rows are both removed")
+	}
+	_, err = ss.PropertyValue().Get("", other.ID)
+	require.NoError(t, err)
 }
 
 func testGetReferencedOptionIDs(t *testing.T, _ request.CTX, ss store.Store) {

@@ -757,11 +757,15 @@ func (s *SqlPropertyValueStore) deleteForTarget(groupID, targetType, targetID st
 		return store.NewErrInvalidInput("PropertyValue", "target", "type or id empty")
 	}
 
+	now := model.GetMillis()
 	builder := s.getQueryBuilder().
-		Delete("PropertyValues").
+		Update("PropertyValues").
+		Set("DeleteAt", now).
+		Set("UpdateAt", now).
 		Where(sq.Eq{
 			"TargetType": targetType,
 			"TargetID":   targetID,
+			"DeleteAt":   0,
 		})
 
 	if groupID != "" {
@@ -774,6 +778,22 @@ func (s *SqlPropertyValueStore) deleteForTarget(groupID, targetType, targetID st
 
 	if _, err := s.GetMaster().ExecBuilder(builder); err != nil {
 		return errors.Wrap(err, "property_value_delete_for_target_exec")
+	}
+
+	return nil
+}
+
+func (s *SqlPropertyValueStore) PermanentDeleteForTarget(targetType string, targetID string) error {
+	if targetType == "" || targetID == "" {
+		return store.NewErrInvalidInput("PropertyValue", "target", "type or id empty")
+	}
+
+	builder := s.getQueryBuilder().
+		Delete("PropertyValues").
+		Where(sq.Eq{"TargetType": targetType, "TargetID": targetID})
+
+	if _, err := s.GetMaster().ExecBuilder(builder); err != nil {
+		return errors.Wrap(err, "property_value_permanent_delete_for_target_exec")
 	}
 
 	return nil
