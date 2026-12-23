@@ -8,6 +8,15 @@ Plugin v2 has no database requirement of its own. It runs on every PostgreSQL ve
 
 - **Disable Plugin v2 immediately**: set `PluginSettings.EnablePluginV2 = false` and `FeatureFlags.PluginV2Gateway = false` via System Console or `mmctl config set`.
 - With both off, `PluginRuntimeManager` delegates all plugin lifecycle and hook calls to Mode 1 (`V1PluginRuntime`) and the gRPC gateway listener does not bind.
+- v1 plugins that ran in a pod (Mode 2) then run in the server again. v2 plugins stop.
+
+### v1 plugins move to a pod by themselves
+
+A v1 plugin with a pod keeps running in the server (Mode 1) until its permissions are approved and the pod's plugin process has started. Mattermost then stops it on every server, and the pod starts it. It is unavailable in between. If it does not start within 3 minutes, it runs in the server again. Mattermost tries again after you disable and enable, approve or update the plugin. The server log says why it failed.
+
+After the move the plugin stays in its pod, also while the pod is down. It returns to the server when its registry entry is no longer remote or when you turn Plugin v2 off.
+
+Calls (`com.mattermost.calls`) moves only if `rtcd` is set up: its address in the setting `RTCDServiceURL` or in `MM_CALLS_RTCD_SERVICE_URL` on the Mattermost servers, and a license that includes it. Set the same variable in the pod. Without an address, Calls stays in the server.
 
 ## 3. Consent & Risk Tiers
 
@@ -31,7 +40,7 @@ A hook that receives data needs the scope to read that data. A plugin that decla
 | `reactions:read` | `ReactionHasBeenAdded`, `ReactionHasBeenRemoved` |
 | `properties:read` | `PropertyValuesHaveBeenUpdated` |
 
-A plugin that changes messages in a hook also needs `posts:write`. Without it, a change counts as a failed hook call: the message stays as it was, or is rejected if the plugin's filter is fail-closed. The plugin can still reject a message itself. A v1 plugin in a runner (Mode 2) has no scopes. It is always Privileged.
+A plugin that changes messages in a hook also needs `posts:write`. Without it, a change counts as a failed hook call: the message stays as it was, or is rejected if the plugin's filter is fail-closed. The plugin can still reject a message itself. A v1 plugin in a runner (Mode 2) has no scopes. It is always Privileged, and it gets the whole Mattermost configuration, including the database password, the S3 keys and all other secrets, as it does inside the server.
 
 ### Logins and settings changes
 
@@ -47,7 +56,7 @@ A plugin can opt out for each hook in its manifest:
 
 - The values are `fail_closed` (the default) and `fail_open`. If the plugin itself rejects a login or a change, both block it.
 - `mmctl plugin approvals list` shows the values. Changing one needs a new approval. A plugin cannot change them while it runs.
-- A v1 plugin in a runner (Mode 2) has the same rules. Its `hooks` and `hook_fail_policies` are in the registry entry. The plugin does not start if it implements one of the two hooks and the entry does not list it.
+- A v1 plugin in a runner (Mode 2) has the same rules. Mattermost learns its hooks from the runner. `hook_fail_policies` is in the registry entry.
 - v1 plugins inside the server (Mode 1) are not affected.
 
 There is one exception. Two plugins that both check settings, and both save their own settings while they start, would otherwise wait for each other until both fail to start. When a starting plugin saves settings, Mattermost waits up to 5 seconds for the other plugins that check settings. It then saves without asking those that are still starting, and logs this warning with both plugin IDs (`saving_plugin_id`, `skipped_plugin_id`):
@@ -119,7 +128,7 @@ The plugin connects directly to PostgreSQL. It gets two environment variables, a
   ```
 - A plugin can change these settings for itself. They do not stop a malicious plugin.
 - A plugin reads the file again for each new connection. It uses a new password without a restart if the file is updated in place.
-- A v1 plugin in a runner without `all_tables` has no database. With it, reads for a replica database go to the primary.
+- A v1 plugin in a runner always has `all_tables`. Its reads for a replica database go to the primary.
 - A v2 plugin inside the Mattermost server (Mode 3) runs as the same system user as Mattermost. Without `all_tables`, Mattermost gives it no connection settings, but this does not stop a malicious plugin.
 
 After a revoke, a plugin that has read the connection string still knows it. Change the database password if you no longer trust the plugin.
@@ -164,9 +173,7 @@ The Operator prepares the certificates, pods and registry of remote plugins. You
        placement: remote
        runtime: runner
        namespace: mattermost
-       endpoints: ["10.0.0.12:8443"]
-       database_access: all_tables          # full access to the Mattermost database; leave out if not needed
-       hooks: [ConfigurationWillBeSaved]    # only if the plugin implements this hook or OnSAMLLogin
+       endpoints: ["10.0.0.12:9443"]
    ```
    `runtime` is required. The file can be empty but must exist. If an entry is wrong, Mattermost refuses the whole file.
 
@@ -175,7 +182,7 @@ The Operator prepares the certificates, pods and registry of remote plugins. You
    ```bash
    mmctl plugin v2 status --json
    ```
-4. **Prepare the database access** of an `all_tables` plugin: write Mattermost's connection string to a file that only the plugin can read (mode `0600`). See section 5.
+4. **Prepare the database access** of an `all_tables` plugin and of every v1 plugin: write Mattermost's connection string to a file that only the plugin can read (mode `0600`). See section 5.
 5. **Approve the plugin.** It cannot connect to Mattermost before that. The list shows the hash.
    ```bash
    mmctl plugin approvals list
@@ -193,8 +200,11 @@ The Operator prepares the certificates, pods and registry of remote plugins. You
    | `MM_CORE_GATEWAY_URL` | `https://<mattermost>:8444` |
    | `MM_CORE_GATEWAY_SAN` | the DNS name in the Mattermost certificate. The plugin accepts calls only from this name. The default is the host in `MM_CORE_GATEWAY_URL` |
    | `MM_PLUGIN_DB_ACCESS`, `MM_PLUGIN_DB_DSN_FILE` | `all_tables` and the file from step 4. Set both or neither |
+   | `MM_PLUGIN_WORK_DIR` | a writable folder for the plugin's files (v1 only). The default is the temporary folder |
 
-   The plugin listens on port 8443. `/readyz` on port 9090 shows whether it is ready.
+   A v1 plugin also needs the variables that it reads on the Mattermost server, such as `MM_CALLS_*`.
+
+   A v2 plugin listens on port 8443, the runner on 9443. A v1 plugin is not ready until step 7. `/readyz` on port 9090 shows whether it is ready.
 7. **Enable the plugin** and check it:
    ```bash
    mmctl plugin enable com.example.native
