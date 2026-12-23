@@ -186,6 +186,26 @@ func TestV2PluginSavesItsSettingsWhileItStarts(t *testing.T) {
 	p.requireRunning(t, 1)
 }
 
+// A plugin already counts as running just before its start ends.
+func TestSettingsChangeDoesNotEndTheStartOfAnAllowedPlugin(t *testing.T) {
+	th := Setup(t)
+	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"posts:read"}})
+	p.approve(t)
+	_, err := p.activate()
+	require.NoError(t, err)
+
+	rt := th.App.ch.GetPluginRuntime().V2()
+	canceled := false
+	rt.pluginLock(p.bundle.Manifest.Id).start.Store(&pluginStart{cancel: func() { canceled = true }})
+	require.Empty(t, rt.StopDisallowed(""))
+	require.False(t, canceled)
+
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.PluginSettings.EnablePluginV2Mode3 = false })
+	rt.StopDisallowed("")
+	p.requireRunning(t, 0)
+	require.True(t, canceled)
+}
+
 func TestV2PluginNeedsItsMinimumServerVersion(t *testing.T) {
 	th := Setup(t)
 	p := setupPolicyPlugin(t, th, &model.ManifestPermissions{APIScopes: []string{"posts:read"}})

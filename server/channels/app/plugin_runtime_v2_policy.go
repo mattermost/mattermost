@@ -154,6 +154,10 @@ func (r *V2PluginRuntime) StopDisallowed(pluginID string) []*model.Manifest {
 }
 
 func (r *V2PluginRuntime) stopIfDisallowed(mp *managedV2Plugin) bool {
+	// Taking the lock ends a start that is about to finish, so an allowed plugin is left alone.
+	if r.checkAllowed(mp.manifest, mp.mode) == nil {
+		return false
+	}
 	defer r.lockPlugin(mp.pluginID)()
 	if current, err := r.activePlugin(mp.pluginID); err != nil || current != mp {
 		return false
