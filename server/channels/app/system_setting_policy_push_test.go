@@ -260,8 +260,8 @@ func TestClientConfigOverridesPush(t *testing.T) {
 		changed, changedSessionID := connect(t, th.BasicUser.Id)
 		untouched, _ := connect(t, th.BasicUser.Id)
 
-		session, appErr := th.App.GetSessionById(th.Context, changedSessionID)
-		require.Nil(t, appErr)
+		session, err := th.App.GetSessionById(th.Context, changedSessionID)
+		require.NoError(t, err)
 		rctx := th.Context.WithSession(session)
 
 		reqWithVPN := func(vpn, addr string) *http.Request {
@@ -293,8 +293,8 @@ func TestClientConfigOverridesPush(t *testing.T) {
 		th.ConfigStore.SetReadOnlyFF(false)
 
 		messages, sessionID := connect(t, th.BasicUser.Id)
-		session, appErr := th.App.GetSessionById(th.Context, sessionID)
-		require.Nil(t, appErr)
+		session, err := th.App.GetSessionById(th.Context, sessionID)
+		require.NoError(t, err)
 
 		r := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
 		r.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
@@ -1411,29 +1411,7 @@ func TestClientConfigOverridesPushReadsAttributesFromMaster(t *testing.T) {
 	th := SetupConfig(t, useCustomPushNotificationServer).InitBasic(t)
 	th.ConfigStore.SetReadOnlyFF(false)
 	acsSlot := installSwappableACS(th)
-
-	var fieldName atomic.Value
-	mockACS := &mocks.AccessControlServiceInterface{}
-	mockACS.On("RoleHasSystemSettingPolicies", mock.Anything, mock.Anything, mock.Anything).Return(true, nil).Maybe()
-	mockACS.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).Return([]string{model.SystemUserRoleId}, nil).Maybe()
-	mockACS.On("EvaluateSystemSettingPolicies", mock.Anything, mock.Anything).Return(
-		func(_ request.CTX, sub model.Subject) (map[string]string, *model.AppError) {
-			name, _ := fieldName.Load().(string)
-			if name != "" && sub.Attributes[name] == "fresh" {
-				return map[string]string{testSettingKeyBiometrics: "true"}, nil
-			}
-			return map[string]string{}, nil
-		},
-	).Maybe()
-	mockACS.On("OnPropertyFieldOptionsChanged", mock.Anything, mock.Anything).Return().Maybe()
-	acsSlot.swap(mockACS)
-	t.Cleanup(func() { acsSlot.swap(nil) })
-
 	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
-	th.App.UpdateConfig(func(cfg *model.Config) {
-		cfg.FeatureFlags.SystemSettingPolicies = true
-		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
-	})
 
 	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
 	require.Nil(t, appErr)
@@ -1445,7 +1423,6 @@ func TestClientConfigOverridesPushReadsAttributesFromMaster(t *testing.T) {
 		TargetType: string(model.PropertyFieldTargetLevelSystem),
 	}, false, "")
 	require.Nil(t, appErr)
-	fieldName.Store(field.Name)
 
 	rawVal, err := json.Marshal("fresh")
 	require.NoError(t, err)
@@ -1468,6 +1445,26 @@ func TestClientConfigOverridesPushReadsAttributesFromMaster(t *testing.T) {
 	})
 	t.Cleanup(func() { th.App.Srv().SetStore(originalStore) })
 	originalStore.Attributes().InvalidateUserAttributes(th.BasicUser.Id)
+
+	mockACS := &mocks.AccessControlServiceInterface{}
+	mockACS.On("RoleHasSystemSettingPolicies", mock.Anything, mock.Anything, mock.Anything).Return(true, nil).Maybe()
+	mockACS.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).Return([]string{model.SystemUserRoleId}, nil).Maybe()
+	mockACS.On("EvaluateSystemSettingPolicies", mock.Anything, mock.Anything).Return(
+		func(_ request.CTX, sub model.Subject) (map[string]string, *model.AppError) {
+			if sub.Attributes[field.Name] == "fresh" {
+				return map[string]string{testSettingKeyBiometrics: "true"}, nil
+			}
+			return map[string]string{}, nil
+		},
+	).Maybe()
+	mockACS.On("OnPropertyFieldOptionsChanged", mock.Anything, mock.Anything).Return().Maybe()
+	acsSlot.swap(mockACS)
+	t.Cleanup(func() { acsSlot.swap(nil) })
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.SystemSettingPolicies = true
+		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+	})
 
 	messages, _ := connectSystemSettingWebSocket(t, th, th.BasicUser.Id)
 	th.App.pushClientConfigOverridesForUser(th.Context, th.BasicUser.Id, "", false)

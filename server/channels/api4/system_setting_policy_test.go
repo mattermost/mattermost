@@ -614,15 +614,8 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		_, _, err := client2.Login(context.Background(), th.BasicUser2.Email, th.BasicUser2.Password)
 		require.NoError(t, err)
 
-		wsUser1, err := th.CreateWebSocketClient()
-		require.NoError(t, err)
-		defer wsUser1.Close()
-		wsUser1.Listen()
-
-		wsUser2, err := th.CreateWebSocketClientWithClient(client2)
-		require.NoError(t, err)
-		defer wsUser2.Close()
-		wsUser2.Listen()
+		wsUser1 := th.CreateConnectedWebSocketClient(t)
+		wsUser2 := th.CreateConnectedWebSocketClientWithClient(t, client2)
 
 		baseBiometrics := th.App.Srv().Platform().ClientConfigWithComputed()[settingKeyBiometrics]
 
