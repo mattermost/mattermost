@@ -68,6 +68,8 @@ const (
 	ApprovalStateRevoked  = "revoked"
 
 	PrivilegedConsentWarning = "WARNING: This plugin gets full access to the Mattermost database: it can read, change and delete everything in it. An administrator must acknowledge this before the plugin is installed."
+
+	FullConfigConsentWarning = "WARNING: This plugin gets the whole Mattermost configuration, including the database address and password, the S3 keys and all other secrets, and full access to the database: it can read, change and delete everything in it. An administrator must acknowledge this before the plugin is installed."
 )
 
 // ReasonPrivilegedNotAcknowledged is the Reason when a Privileged plugin was approved without the
@@ -457,6 +459,9 @@ func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPe
 	warning := ""
 	if IsPrivilegedManifest(candidate) {
 		warning = PrivilegedConsentWarning
+		if candidate.LegacyFull {
+			warning = FullConfigConsentWarning
+		}
 	}
 
 	e.mu.RLock()
