@@ -125,6 +125,10 @@ type ManifestPermissions struct {
 	DeclaredCommandTriggers  []string       `json:"declared_command_triggers,omitempty"`
 
 	HookFailPolicies map[string]string `json:"hook_fail_policies,omitempty"`
+
+	// EgressHosts and CoreMetrics are what a plugin pod may reach besides Core, DNS and the database.
+	EgressHosts []string `json:"egress_hosts,omitempty"`
+	CoreMetrics bool     `json:"core_metrics,omitempty"`
 }
 
 // FailOpenHooks returns the hooks, sorted, for which the plugin asks to let logins or settings
@@ -140,8 +144,7 @@ func (m ManifestPermissions) FailOpenHooks() []string {
 }
 
 // PermissionsSHA256 returns the deterministic canonical SHA-256 hex digest of a manifest's
-// permissions. Ordering of Scopes, StaticHooks, AllowedFilestorePrefixes, and
-// DeclaredCommandTriggers is normalized so equivalent manifests always produce the same hash.
+// permissions. Ordering of the lists is normalized so equivalent manifests always produce the same hash.
 // ScopeKVOwn is left out because every plugin has it, and a fail_closed policy because it is the default.
 func (m ManifestPermissions) PermissionsSHA256() string {
 	norm := m
@@ -149,6 +152,7 @@ func (m ManifestPermissions) PermissionsSHA256() string {
 	norm.StaticHooks = sortedUnique(m.StaticHooks)
 	norm.AllowedFilestorePrefixes = sortedUnique(m.AllowedFilestorePrefixes)
 	norm.DeclaredCommandTriggers = sortedUnique(m.DeclaredCommandTriggers)
+	norm.EgressHosts = sortedUnique(m.EgressHosts)
 	norm.HookFailPolicies = map[string]string{}
 	for _, hook := range m.FailOpenHooks() {
 		norm.HookFailPolicies[hook] = "fail_open"

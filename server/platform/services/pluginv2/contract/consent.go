@@ -615,5 +615,7 @@ func isStrictNarrowing(prev, next ManifestPermissions) bool {
 		// Both policies can hurt: one lets logins through, the other blocks them.
 		slices.Equal(next.FailOpenHooks(), prev.FailOpenHooks()) &&
 		isSubset(next.AllowedFilestorePrefixes, prev.AllowedFilestorePrefixes) &&
-		isSubset(next.DeclaredCommandTriggers, prev.DeclaredCommandTriggers)
+		isSubset(next.DeclaredCommandTriggers, prev.DeclaredCommandTriggers) &&
+		isSubset(next.EgressHosts, prev.EgressHosts) &&
+		(prev.CoreMetrics || !next.CoreMetrics)
 }

@@ -142,3 +142,22 @@ func TestReviewDigest(t *testing.T) {
 		require.NotEqual(t, digest, s.ReviewDigest(), name)
 	}
 }
+
+func TestNetworkPermissions(t *testing.T) {
+	approved := ManifestPermissions{PluginID: "com.example.plugin", Scopes: []string{"config:site"}, EgressHosts: []string{"api.example.com", "*.example.org"}}
+	require.Equal(t, TierElevated, ClassifyRiskTier(approved))
+	require.Contains(t, ListPermissions(approved), Permission{Key: PermissionEgressHosts, Tier: TierElevated, Values: []string{"*.example.org", "api.example.com"}})
+	require.Equal(t, []string{PermissionEgressHosts}, MissingJustifications(approved, nil))
+
+	fewer, more, metrics := approved, approved, approved
+	fewer.EgressHosts = approved.EgressHosts[:1]
+	more.EgressHosts = []string{"api.example.com", "*.example.org", "example.net"}
+	metrics.CoreMetrics = true
+	require.True(t, isStrictNarrowing(approved, fewer))
+	require.False(t, isStrictNarrowing(approved, more))
+	require.False(t, isStrictNarrowing(approved, metrics))
+	require.True(t, isStrictNarrowing(metrics, approved))
+
+	require.Equal(t, TierPrivileged, ClassifyRiskTier(metrics))
+	require.Equal(t, Permission{Key: PermissionCoreMetrics, Tier: TierPrivileged}, ListPermissions(metrics)[0])
+}

@@ -75,6 +75,14 @@ func ClassifyRiskTier(m ManifestPermissions) RiskTier {
 		return TierPrivileged
 	}
 
+	// The metrics port also serves memory dumps, which can contain secrets.
+	if m.CoreMetrics {
+		return TierPrivileged
+	}
+	if len(m.EgressHosts) > 0 {
+		tier = TierElevated
+	}
+
 	for _, hook := range m.StaticHooks {
 		switch hook {
 		case "UserWillLogIn", "OnSAMLLogin", "ConfigurationWillBeSaved":

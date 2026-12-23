@@ -17,6 +17,8 @@ import (
 // Permission keys that are not API scopes. A manifest uses the same keys in its justifications.
 const (
 	PermissionDatabaseAccess = "database_access"
+	PermissionEgressHosts    = "egress_hosts"
+	PermissionCoreMetrics    = "core_metrics"
 	PermissionFailClosed     = "fail_closed"
 	PermissionLegacyFull     = "legacy_full"
 	PermissionHookPrefix     = "hook:"
@@ -29,7 +31,7 @@ var implicitScopes = []string{ScopeKVOwn, "lifecycle:register"}
 type Permission struct {
 	Key    string   `json:"key"`
 	Tier   RiskTier `json:"tier"`
-	Values []string `json:"values,omitempty"` // Folders, slash commands, the database access level or a hook's fail policy.
+	Values []string `json:"values,omitempty"` // Folders, slash commands, hosts, the database access level or a hook's fail policy.
 }
 
 // PermissionSnapshot is what an admin reviews: the permissions of one plugin version and the author's reasons.
@@ -54,6 +56,12 @@ func ListPermissions(m ManifestPermissions) []Permission {
 	}
 	if m.LegacyFull {
 		add(PermissionLegacyFull, TierPrivileged)
+	}
+	if m.CoreMetrics {
+		add(PermissionCoreMetrics, TierPrivileged)
+	}
+	if len(m.EgressHosts) > 0 {
+		add(PermissionEgressHosts, TierElevated, m.EgressHosts...)
 	}
 	if m.FailClosed {
 		add(PermissionFailClosed, TierElevated)

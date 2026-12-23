@@ -134,5 +134,32 @@
       }
     },
     "sha256": "61449886d69b0840dc367b0cd22809be4e0d1360863b8d3dafd7dbea996cbd8e"
+  },
+  {
+    "name": "egress_hosts",
+    "permissions": {
+      "plugin_id": "com.example.egress",
+      "scopes": [
+        "config:site"
+      ],
+      "isolation_level": "none",
+      "egress_hosts": [
+        "api.example.com",
+        "*.example.org"
+      ]
+    },
+    "sha256": "5697cc03b3140d9bc537c1321f1548e54387e5438cc79096cc7df0aeb1beff97"
+  },
+  {
+    "name": "core_metrics",
+    "permissions": {
+      "plugin_id": "com.example.egress",
+      "scopes": [
+        "config:site"
+      ],
+      "isolation_level": "none",
+      "core_metrics": true
+    },
+    "sha256": "652499f9949fcc1f8b104f6cd64aad38ebc35e335b531d4aa3848d6d2f11f66b"
   }
 ]
