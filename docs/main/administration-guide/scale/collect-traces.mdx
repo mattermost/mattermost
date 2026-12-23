@@ -59,7 +59,8 @@ A job has a span only once its run has ended. A job that's still running, or tha
         "OTLPHeaders": "",
         "SamplingRatio": 0.01,
         "ServiceName": "mattermost",
-        "TrustIncomingTraceContext": false
+        "TrustIncomingTraceContext": false,
+        "IncludeUserAndSessionIDs": true
       }
     }
     ```
@@ -100,14 +101,40 @@ Spans contain:
 - The time, duration and outcome.
 - The HTTP method, the route's template, and the status code. A template contains placeholders such as `{user_id}` and not the values.
 - The name of the server function that handled the request, the request ID, and the kind of client (web, mobile or desktop).
+- For requests: the client's name, version and operating system, how the request was authenticated, the size of the request and the response, and the [user and session IDs](#user-and-session-ids).
 - The ID of a Mattermost error, such as `api.context.session_expired.app_error`, but not its text.
 - Plugin IDs and hook names.
 - The type, ID and status of a job.
 - The server's version, build, host name and cluster node ID.
 
-Spans don't contain message or file content, names, email addresses, IP addresses, user agents, user or session IDs, tokens, cookies, request headers, full URLs, query strings, SQL, configuration values, job data, or error text.
+Spans don't contain message or file content, the names of users, teams or channels, email addresses, IP addresses, the full `User-Agent` header, tokens, cookies, request headers, full URLs, query strings, SQL, configuration values, job data, or error text.
 
 This applies only to spans from the Mattermost server. Plugins and proxies that send their own traces decide what those contain.
+
+### Attributes of a request
+
+The spans of API, page and plugin requests have these attributes:
+
+| Attribute | Value |
+|---|---|
+| `user_agent.name` | The browser or app, such as `Chrome`, `Desktop App` or `Mobile App`. Absent if the server doesn't recognize it. |
+| `user_agent.version` | Up to three numbers of its version, such as `6.0.1`. |
+| `user_agent.os.name` | The operating system, such as `Windows 10` or `iOS`. |
+| `mattermost.login_type` | How the request was authenticated: `session`, `personal_access_token`, `oauth`, `bot`, `local` (mmctl in local mode), `cloud_key`, `remote_cluster`, or `none`. |
+| `http.request.body.size` | The size of the request's body in bytes, if the client announced it. |
+| `http.response.body.size` | The size of the response's body in bytes, before compression. Absent for WebSocket connections. |
+| `user_id` | The ID of the user who sent the request, if there is a session. |
+| `session_id` | The ID of the session. This isn't the session's token, and can't be used to log in. |
+
+### User and session IDs
+
+By default, spans contain the IDs of the user and the session, so that you can find the requests of one user or one session. Anyone who can read your traces can then connect requests to a person. To leave both IDs out, set `IncludeUserAndSessionIDs` to `false`:
+
+``` sh
+mmctl config set TracingSettings.IncludeUserAndSessionIDs false
+```
+
+This takes effect without a restart, and applies to new spans only. Traces that your backend already stores keep the IDs.
 
 ## Join the traces of a reverse proxy
 

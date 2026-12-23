@@ -3649,12 +3649,13 @@ With self-hosted deployments, you can send traces of requests and background job
     "OTLPHeaders": "",
     "SamplingRatio": 0.01,
     "ServiceName": "mattermost",
-    "TrustIncomingTraceContext": false
+    "TrustIncomingTraceContext": false,
+    "IncludeUserAndSessionIDs": true
   }
 }
 ```
 
-Changes to `SamplingRatio` and `TrustIncomingTraceContext` take effect immediately. Changes to the other settings in this section require a server restart.
+Changes to `SamplingRatio`, `TrustIncomingTraceContext` and `IncludeUserAndSessionIDs` take effect immediately. Changes to the other settings in this section require a server restart.
 
 See the [collect traces](/administration-guide/scale/collect-traces) documentation to learn more about setting up tracing and what traces contain.
 
@@ -3768,6 +3769,21 @@ See the [collect traces](/administration-guide/scale/collect-traces) documentati
 Turn this on only behind a proxy that replaces the `traceparent` header that clients send. See [join the traces of a reverse proxy](/administration-guide/scale/collect-traces#join-the-traces-of-a-reverse-proxy).
 
 </Warning>
+
+### Include user and session IDs
+
+<table>
+<colgroup>
+<col style={{width: '50%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Control whether the traces of requests contain the IDs of the user and the session.</p><ul><li><strong>true</strong>: <strong>(Default)</strong> The spans of requests with a session have the attributes <code>user_id</code> and <code>session_id</code>.</li><li><strong>false</strong>: Traces don't contain the IDs. Traces that were already sent keep them.</li></ul></td>
+<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>TracingSettings</code> &gt; <code>IncludeUserAndSessionIDs</code> &gt; <code>true</code></li><li>Environment variable: <code>MM_TRACINGSETTINGS_INCLUDEUSERANDSESSIONIDS</code></li></ul></td>
+</tr>
+</tbody>
+</table>
 
 ------------------------------------------------------------------------------------------------------------------------
 
