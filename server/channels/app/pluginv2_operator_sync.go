@@ -234,7 +234,7 @@ func (ch *Channels) operatorPermissions(manifest *model.Manifest) contract.Manif
 	}
 	// The Operator wrote the entry for an earlier version of the plugin or of its settings.
 	if access, ok := lookupString(pluginCfg, "database_access"); ok {
-		entry.DatabaseAccess, entry.LegacySharedDBOptIn = access, false
+		entry.DatabaseAccess = access
 	}
 	if fromManifest := ManifestPermissionsFromModel(manifest); len(fromManifest.StaticHooks) > 0 {
 		entry.Hooks, entry.HookFailPolicies = fromManifest.StaticHooks, fromManifest.HookFailPolicies

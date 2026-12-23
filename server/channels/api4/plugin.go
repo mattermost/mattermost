@@ -36,8 +36,6 @@ func (api *API) InitPlugin() {
 	api.BaseRoutes.Plugin.Handle("/approvals", api.APISessionRequired(approvePluginV2Permissions)).Methods(http.MethodPost)
 	api.BaseRoutes.Plugin.Handle("/approvals", api.APISessionRequired(revokePluginV2Permissions)).Methods(http.MethodDelete)
 	api.BaseRoutes.Plugins.Handle("/v2/status", api.APISessionRequired(getPluginV2Statuses)).Methods(http.MethodGet)
-	api.BaseRoutes.Plugins.Handle("/v2/db/status", api.APISessionRequired(getPluginV2DBStatus)).Methods(http.MethodGet)
-	api.BaseRoutes.Plugins.Handle("/v2/db/doctor", api.APISessionRequired(runPluginV2DBDoctor)).Methods(http.MethodGet)
 	api.BaseRoutes.Plugin.Handle("/enable", api.APISessionRequired(enablePlugin)).Methods(http.MethodPost)
 	api.BaseRoutes.Plugin.Handle("/disable", api.APISessionRequired(disablePlugin)).Methods(http.MethodPost)
 
@@ -236,42 +234,6 @@ func getPluginV2Statuses(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	pluginID := r.URL.Query().Get("plugin_id")
 	response, err := c.App.GetPluginV2Diagnostics(pluginID)
-	if err != nil {
-		c.Err = model.AsAppError(err)
-		return
-	}
-
-	if err := json.NewEncoder(w).Encode(response); err != nil {
-		c.Logger.Warn("Error while writing response", mlog.Err(err))
-	}
-}
-
-func getPluginV2DBStatus(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleReadPlugins) {
-		c.SetPermissionError(model.PermissionSysconsoleReadPlugins)
-		return
-	}
-
-	pluginID := r.URL.Query().Get("plugin_id")
-	response, err := c.App.GetPluginV2DBStatus(pluginID)
-	if err != nil {
-		c.Err = model.AsAppError(err)
-		return
-	}
-
-	if err := json.NewEncoder(w).Encode(response); err != nil {
-		c.Logger.Warn("Error while writing response", mlog.Err(err))
-	}
-}
-
-func runPluginV2DBDoctor(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleReadPlugins) {
-		c.SetPermissionError(model.PermissionSysconsoleReadPlugins)
-		return
-	}
-
-	pluginID := r.URL.Query().Get("plugin_id")
-	response, err := c.App.RunPluginV2DBDoctor(r.Context(), pluginID)
 	if err != nil {
 		c.Err = model.AsAppError(err)
 		return

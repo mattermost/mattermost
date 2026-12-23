@@ -32,35 +32,6 @@ var PluginFiltersSuspendCmd = &cobra.Command{
 	ValidArgsFunction: validateArgsWithClient(pluginIDCompletionF),
 }
 
-var PluginDBCmd = &cobra.Command{
-	Use:   "db",
-	Short: "Inspect Plugin v2 database access and provisioning diagnostics",
-}
-
-var PluginDBStatusCmd = &cobra.Command{
-	Use:   "status [plugin-id]",
-	Short: "Show Plugin v2 database access and provisioning status",
-	Long:  "Inspect the database access (none, own_tables, all_tables), isolation level, PG slug, schema, roles, and gatekeeper provisioning status for all plugins or a single plugin.",
-	Example: `  plugin db status
-  plugin db status com.mattermost.plugin-boards
-  plugin db status --local --json`,
-	Args:              cobra.MaximumNArgs(1),
-	RunE:              withClient(pluginDBStatusCmdF),
-	ValidArgsFunction: validateArgsWithClient(pluginIDCompletionF),
-}
-
-var PluginDBDoctorCmd = &cobra.Command{
-	Use:   "doctor [plugin-id]",
-	Short: "Verify Plugin v2 database provisioning and Core-table privilege isolation",
-	Long:  "Run PostgreSQL 16+ gatekeeper and privilege isolation checks (verifying own_tables plugin roles hold zero grants on Core public tables and privileged plugins have explicit approval).",
-	Example: `  plugin db doctor
-  plugin db doctor com.mattermost.plugin-boards
-  plugin db doctor --local --json`,
-	Args:              cobra.MaximumNArgs(1),
-	RunE:              withClient(pluginDBDoctorCmdF),
-	ValidArgsFunction: validateArgsWithClient(pluginIDCompletionF),
-}
-
 var PluginV2Cmd = &cobra.Command{
 	Use:   "v2",
 	Short: "Plugin v2 runtime diagnostics",
@@ -80,15 +51,10 @@ var PluginV2StatusCmd = &cobra.Command{
 
 func init() {
 	PluginFiltersCmd.AddCommand(PluginFiltersSuspendCmd)
-	PluginDBCmd.AddCommand(
-		PluginDBStatusCmd,
-		PluginDBDoctorCmd,
-	)
 	PluginV2Cmd.AddCommand(PluginV2StatusCmd)
 
 	PluginCmd.AddCommand(
 		PluginFiltersCmd,
-		PluginDBCmd,
 		PluginV2Cmd,
 	)
 }
@@ -166,93 +132,6 @@ func pluginV2StatusCmdF(c client.Client, cmd *cobra.Command, args []string) erro
 			line += fmt.Sprintf(" error=%q", d.HealthError)
 		}
 		printer.Print(line)
-	}
-	return nil
-}
-
-func pluginDBStatusCmdF(c client.Client, cmd *cobra.Command, args []string) error {
-	pluginID := ""
-	if len(args) > 0 {
-		pluginID = args[0]
-	}
-
-	statuses, _, err := c.GetPluginV2DBStatus(context.TODO(), pluginID)
-	if err != nil {
-		return fmt.Errorf("unable to get plugin db status: %w", err)
-	}
-
-	if isJSONOutput(cmd) {
-		printer.Print(statuses)
-		return nil
-	}
-
-	if len(statuses) == 0 {
-		printer.Print("No plugins found")
-		return nil
-	}
-
-	for _, st := range statuses {
-		schema := st.SchemaName
-		if schema == "" {
-			schema = "-"
-		}
-		owner := st.OwnerRole
-		if owner == "" {
-			owner = "-"
-		}
-		line := fmt.Sprintf(
-			"%s: database_access=%s isolation=%s pg_slug=%s schema=%s owner=%s provisioned=%t bootstrap_ready=%t",
-			st.PluginId,
-			orNone(st.DatabaseAccess),
-			st.IsolationLevel,
-			st.PGSlug,
-			schema,
-			owner,
-			st.Provisioned,
-			st.BootstrapReady,
-		)
-		if st.Privileged {
-			line += fmt.Sprintf(" privileged_approved=%t", st.PrivilegedApproved)
-		}
-		printer.Print(line)
-	}
-	return nil
-}
-
-func pluginDBDoctorCmdF(c client.Client, cmd *cobra.Command, args []string) error {
-	pluginID := ""
-	if len(args) > 0 {
-		pluginID = args[0]
-	}
-
-	report, _, err := c.RunPluginV2DBDoctor(context.TODO(), pluginID)
-	if err != nil {
-		return fmt.Errorf("unable to run plugin db doctor: %w", err)
-	}
-
-	if isJSONOutput(cmd) {
-		printer.Print(report)
-	} else {
-		overall := "HEALTHY"
-		if !report.Healthy {
-			overall = "UNHEALTHY"
-		}
-		printer.Print(fmt.Sprintf("Plugin DB Doctor: %s (bootstrap_ready=%t pg_version_num=%d)", overall, report.BootstrapReady, report.PGVersionNum))
-		for _, chk := range report.Checks {
-			prefix := "[global]"
-			if chk.PluginId != "" {
-				prefix = "[" + chk.PluginId + "]"
-			}
-			line := fmt.Sprintf("  %s %s %s: %s", strings.ToUpper(chk.Status), prefix, chk.Check, chk.Message)
-			if len(chk.Violations) > 0 {
-				line += fmt.Sprintf(" violations=[%s]", strings.Join(chk.Violations, ", "))
-			}
-			printer.Print(line)
-		}
-	}
-
-	if !report.Healthy {
-		return fmt.Errorf("plugin db doctor reported one or more failing checks")
 	}
 	return nil
 }

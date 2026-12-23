@@ -3807,13 +3807,11 @@ components:
         database_access:
           type: string
           enum:
-            - own_tables
             - all_tables
         isolation_level:
           type: string
           enum:
             - none
-            - isolated
             - shared
         privileged:
           type: boolean
@@ -3843,74 +3841,6 @@ components:
           type: integer
         suspended_filters:
           type: integer
-    PluginV2DBStatus:
-      type: object
-      properties:
-        plugin_id:
-          type: string
-        database_access:
-          type: string
-          enum:
-            - own_tables
-            - all_tables
-        isolation_level:
-          type: string
-          enum:
-            - none
-            - isolated
-            - shared
-        privileged:
-          type: boolean
-        privileged_approved:
-          type: boolean
-        pg_slug:
-          type: string
-        schema_name:
-          type: string
-        owner_role:
-          type: string
-        login_role_a:
-          type: string
-        login_role_b:
-          type: string
-        provisioned:
-          type: boolean
-        bootstrap_ready:
-          type: boolean
-        database_engine:
-          type: string
-    PluginV2DBDoctorReport:
-      type: object
-      properties:
-        healthy:
-          type: boolean
-        bootstrap_ready:
-          type: boolean
-        pg_version_num:
-          type: integer
-        checks:
-          type: array
-          items:
-            $ref: "#/components/schemas/PluginV2DBDoctorCheck"
-    PluginV2DBDoctorCheck:
-      type: object
-      properties:
-        plugin_id:
-          type: string
-        check:
-          type: string
-        status:
-          type: string
-          enum:
-            - pass
-            - warn
-            - fail
-        message:
-          type: string
-        violations:
-          type: array
-          items:
-            type: string
     PluginV2ApprovalStatus:
       type: object
       properties:
@@ -3937,7 +3867,6 @@ components:
           description: The database access the plugin asks for. Not set if it asks for none.
           type: string
           enum:
-            - own_tables
             - all_tables
         full_config:
           description: Whether the plugin gets the whole configuration of the server, including the database address and password, the S3 keys and all other secrets. This is so for every plugin with the old plugin API that runs outside of the server.

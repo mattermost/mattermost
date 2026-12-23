@@ -39,7 +39,6 @@ SEE ALSO
 * `mmctl <mmctl.rst>`_ 	 - Remote client for the Open Source, self-hosted Slack-alternative
 * `mmctl plugin add <mmctl_plugin_add.rst>`_ 	 - Add plugins
 * `mmctl plugin approvals <mmctl_plugin_approvals.rst>`_ 	 - Manage permission approvals of Plugin v2 plugins
-* `mmctl plugin db <mmctl_plugin_db.rst>`_ 	 - Inspect Plugin v2 database access and provisioning diagnostics
 * `mmctl plugin delete <mmctl_plugin_delete.rst>`_ 	 - Delete plugins
 * `mmctl plugin disable <mmctl_plugin_disable.rst>`_ 	 - Disable plugins
 * `mmctl plugin enable <mmctl_plugin_enable.rst>`_ 	 - Enable plugins

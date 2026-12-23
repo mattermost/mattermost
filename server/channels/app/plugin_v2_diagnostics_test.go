@@ -26,12 +26,6 @@ func TestPluginDatabaseAccess(t *testing.T) {
 	}{
 		{name: "no database access", wantIsolation: "none"},
 		{
-			name:          "own tables",
-			manifest:      permissions(model.ManifestPermissions{DatabaseAccess: "own_tables"}),
-			wantAccess:    "own_tables",
-			wantIsolation: "isolated",
-		},
-		{
 			name:           "all tables is always Privileged",
 			manifest:       permissions(model.ManifestPermissions{DatabaseAccess: "all_tables"}),
 			wantAccess:     "all_tables",
