@@ -136,9 +136,7 @@ func TestPluginV2GatewayServerLive(t *testing.T) {
 
 	t.Run("V2PropertyBackend is wired (not ErrPropertiesNotConfigured)", func(t *testing.T) {
 		_, err := cli.GetPropertyGroup(ctx, model.DeprecatedCPAPropertyGroupName)
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "deprecated")
-		assert.NotContains(t, err.Error(), gateway.ErrPropertiesNotConfigured.Error())
+		assert.Equal(t, codes.PermissionDenied, status.Code(err))
 	})
 
 	t.Run("ungranted scope rejected with PermissionDenied", func(t *testing.T) {

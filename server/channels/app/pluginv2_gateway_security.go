@@ -7,9 +7,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 )
 
@@ -68,4 +70,78 @@ func (s *Server) InvalidatePluginV2ConsentCache(pluginID string, broadcast bool)
 			Props:    map[string]string{"plugin_id": pluginID},
 		})
 	}
+}
+
+// requireActorOrOwnBot returns the user that a call may act as: a bot of the plugin, or the user of
+// the actor token. An empty userID means the user of the token.
+func (b *PluginV2GatewayBackend) requireActorOrOwnBot(ctx context.Context, pluginID, userID string) (string, error) {
+	if userID != "" {
+		own, err := b.ownsBot(ctx, pluginID, userID)
+		if err != nil {
+			return "", err
+		}
+		if own {
+			return userID, nil
+		}
+	}
+	claims, err := b.verifiedActorClaims(ctx, pluginID)
+	if err != nil {
+		return "", err
+	}
+	if claims == nil || claims.ActingUserID == "" {
+		return "", fmt.Errorf("%w: user %q is not a bot of this plugin", contract.ErrActorTokenRequired, userID)
+	}
+	return b.enforceActorUserMatch(ctx, pluginID, userID)
+}
+
+// ownsBot asks the primary database, because a plugin can post as a bot right after creating it.
+func (b *PluginV2GatewayBackend) ownsBot(ctx context.Context, pluginID, userID string) (bool, error) {
+	var own bool
+	err := b.app.Srv().Store().GetInternalMasterDB().QueryRowContext(ctx,
+		"SELECT EXISTS (SELECT 1 FROM Bots WHERE UserId = $1 AND OwnerId = $2 AND DeleteAt = 0)", userID, pluginID).Scan(&own)
+	if err != nil {
+		return false, fmt.Errorf("pluginv2: look up the bots of the plugin: %w", err)
+	}
+	return own, nil
+}
+
+// checkPropertyGroupName keeps v2 plugins away from the attributes that access policies use.
+func checkPropertyGroupName(name string) error {
+	if name == model.AccessControlPropertyGroupName || name == model.DeprecatedCPAPropertyGroupName {
+		return fmt.Errorf("%w: plugins cannot use the property group %q", contract.ErrScopeDenied, name)
+	}
+	return nil
+}
+
+// checkPropertyGroup applies checkPropertyGroupName to a group and to the real group of a field. The
+// store does not filter on an empty group ID, and an upsert does not check the group of its field.
+func (b *PluginV2GatewayBackend) checkPropertyGroup(groupID string, fieldIDs ...string) error {
+	var groupIDs []string
+	if groupID != "" {
+		groupIDs = append(groupIDs, groupID)
+	}
+	rctx := RequestContextWithMaster(request.EmptyContext(b.app.Log()))
+	for _, fieldID := range fieldIDs {
+		if fieldID == "" {
+			continue
+		}
+		field, err := b.app.Srv().Store().PropertyField().Get(rctx, "", fieldID)
+		if err != nil {
+			return err
+		}
+		groupIDs = append(groupIDs, field.GroupID)
+	}
+	if len(groupIDs) == 0 {
+		return errors.New("pluginv2: group_id is required")
+	}
+	for _, id := range groupIDs {
+		group, err := b.app.Srv().propertyService.GroupByID(id)
+		if err != nil {
+			return err
+		}
+		if err := checkPropertyGroupName(group.Name); err != nil {
+			return err
+		}
+	}
+	return nil
 }

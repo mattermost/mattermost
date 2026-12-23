@@ -5,6 +5,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/x509"
@@ -101,7 +102,7 @@ func (b *PluginV2GatewayBackend) SetReplicaBroadcaster(fn func(ctx context.Conte
 	b.broadcaster = fn
 }
 
-// SetManifest records a plugin's manifest for secret key sanitization in GetOwnPluginConfig.
+// SetManifest records a plugin's manifest, which tells GetOwnPluginConfig its declared secrets.
 func (b *PluginV2GatewayBackend) SetManifest(m *model.Manifest) {
 	if m == nil || m.Id == "" {
 		return
@@ -786,9 +787,9 @@ func (b *PluginV2GatewayBackend) declaredSecretKeysFor(pluginID string) map[stri
 	return out
 }
 
-// GetOwnPluginConfig returns only the caller plugin's own configuration with v1 secret
-// sanitization (replacing manifest secret:true keys with model.FakeSetting), omission of
-// undeclared secret-looking keys, and unconditional 403 denial of Core secret config paths.
+// GetOwnPluginConfig returns the plugin's own settings, including the values of the secrets that its
+// manifest declares. It leaves out keys that look like a secret but are not declared, and refuses
+// Core secret config paths. Never log the result.
 func (b *PluginV2GatewayBackend) GetOwnPluginConfig(_ context.Context, pluginID string, req *gateway.V2GetOwnPluginConfigRequest) (*gateway.V2GetOwnPluginConfigResponse, error) {
 	if req != nil && req.PluginID != "" && !strings.EqualFold(req.PluginID, pluginID) {
 		return nil, fmt.Errorf("%w: plugin %q requested config for %q", contract.ErrCrossPluginDeny, pluginID, req.PluginID)
@@ -805,12 +806,7 @@ func (b *PluginV2GatewayBackend) GetOwnPluginConfig(_ context.Context, pluginID 
 		if contract.IsCoreSecretConfigPath(k) {
 			return nil, fmt.Errorf("%w: %s", contract.ErrConfigSecretDeny, k)
 		}
-		if _, isDeclaredSecret := declaredSecrets[strings.ToLower(k)]; isDeclaredSecret {
-			// Match v1 PluginSettings.Sanitize: mask declared secret settings with model.FakeSetting.
-			filtered[k] = model.FakeSetting
-			continue
-		}
-		if contract.IsSecretConfigKey(k) {
+		if _, declared := declaredSecrets[strings.ToLower(k)]; !declared && contract.IsSecretConfigKey(k) {
 			b.app.Log().Warn("Omitting undeclared secret-looking key from GetOwnPluginConfig",
 				mlog.String("plugin_id", pluginID),
 				mlog.String("key", k),
@@ -850,7 +846,7 @@ func (b *PluginV2GatewayBackend) GetPost(_ context.Context, pluginID string, req
 }
 
 func (b *PluginV2GatewayBackend) CreatePost(ctx context.Context, pluginID string, req *gateway.V2CreatePostRequest) (*gateway.V2Post, error) {
-	userID, err := b.enforceActorUserMatch(ctx, pluginID, req.UserID)
+	userID, err := b.requireActorOrOwnBot(ctx, pluginID, req.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -876,14 +872,18 @@ func (b *PluginV2GatewayBackend) CreatePost(ctx context.Context, pluginID string
 }
 
 func (b *PluginV2GatewayBackend) UpdatePost(ctx context.Context, pluginID string, req *gateway.V2UpdatePostRequest) (*gateway.V2Post, error) {
-	userID, err := b.enforceActorUserMatch(ctx, pluginID, req.UserID)
+	// The stored author decides, because req.UserID is only what the plugin claims.
+	stored, err := b.app.Srv().Store().Post().GetSingle(RequestContextWithMaster(request.EmptyContext(b.app.Log())), req.ID, false)
 	if err != nil {
+		return nil, err
+	}
+	if _, err = b.requireActorOrOwnBot(ctx, pluginID, stored.UserId); err != nil {
 		return nil, err
 	}
 	post := &model.Post{
 		Id:        req.ID,
 		ChannelId: req.ChannelID,
-		UserId:    userID,
+		UserId:    stored.UserId,
 		Message:   req.Message,
 		Type:      req.Type,
 		RootId:    req.RootID,
@@ -1170,15 +1170,8 @@ func (b *PluginV2GatewayBackend) SetProfileImage(ctx context.Context, pluginID s
 	if req == nil || strings.TrimSpace(req.UserID) == "" {
 		return errors.New("pluginv2: user_id is required for SetProfileImage")
 	}
-	// Allow SetProfileImage only for the plugin's own bot user or the acting user.
-	allowed := false
-	if bot, appErr := b.app.GetBot(request.EmptyContext(b.app.Log()), req.UserID, false); appErr == nil && bot != nil && bot.OwnerId == pluginID {
-		allowed = true
-	}
-	if !allowed {
-		if _, err := b.enforceActorUserMatch(ctx, pluginID, req.UserID); err != nil {
-			return fmt.Errorf("%w: SetProfileImage restricted to acting user or plugin-owned bot", contract.ErrScopeDenied)
-		}
+	if _, err := b.requireActorOrOwnBot(ctx, pluginID, req.UserID); err != nil {
+		return err
 	}
 	if appErr := b.apiFor(pluginID).SetProfileImage(req.UserID, req.ImageData); appErr != nil {
 		return appErr
@@ -1268,6 +1261,9 @@ func (b *PluginV2GatewayBackend) UnregisterCommand(_ context.Context, pluginID s
 }
 
 func (b *PluginV2GatewayBackend) GetPropertyGroup(_ context.Context, pluginID string, req *gateway.V2GetPropertyGroupRequest) (*gateway.V2PropertyGroup, error) {
+	if err := checkPropertyGroupName(req.Name); err != nil {
+		return nil, err
+	}
 	pg, err := b.apiFor(pluginID).GetPropertyGroup(req.Name)
 	if err != nil {
 		return nil, err
@@ -1276,6 +1272,9 @@ func (b *PluginV2GatewayBackend) GetPropertyGroup(_ context.Context, pluginID st
 }
 
 func (b *PluginV2GatewayBackend) GetPropertyField(_ context.Context, pluginID string, req *gateway.V2GetPropertyFieldRequest) (*gateway.V2PropertyField, error) {
+	if err := b.checkPropertyGroup(req.GroupID, req.FieldID); err != nil {
+		return nil, err
+	}
 	pf, err := b.apiFor(pluginID).GetPropertyField(req.GroupID, req.FieldID)
 	if err != nil {
 		return nil, err
@@ -1284,6 +1283,9 @@ func (b *PluginV2GatewayBackend) GetPropertyField(_ context.Context, pluginID st
 }
 
 func (b *PluginV2GatewayBackend) CreatePropertyField(_ context.Context, pluginID string, field *gateway.V2PropertyField) (*gateway.V2PropertyField, error) {
+	if err := b.checkPropertyGroup(field.GroupID); err != nil {
+		return nil, err
+	}
 	mf, err := v2PropertyFieldToModel(field)
 	if err != nil {
 		return nil, err
@@ -1296,6 +1298,9 @@ func (b *PluginV2GatewayBackend) CreatePropertyField(_ context.Context, pluginID
 }
 
 func (b *PluginV2GatewayBackend) UpdatePropertyField(_ context.Context, pluginID string, field *gateway.V2PropertyField) (*gateway.V2PropertyField, error) {
+	if err := b.checkPropertyGroup(field.GroupID, field.ID); err != nil {
+		return nil, err
+	}
 	mf, err := v2PropertyFieldToModel(field)
 	if err != nil {
 		return nil, err
@@ -1308,10 +1313,16 @@ func (b *PluginV2GatewayBackend) UpdatePropertyField(_ context.Context, pluginID
 }
 
 func (b *PluginV2GatewayBackend) DeletePropertyField(_ context.Context, pluginID string, req *gateway.V2DeletePropertyFieldRequest) error {
+	if err := b.checkPropertyGroup(req.GroupID, req.FieldID); err != nil {
+		return err
+	}
 	return b.apiFor(pluginID).DeletePropertyField(req.GroupID, req.FieldID)
 }
 
 func (b *PluginV2GatewayBackend) SearchPropertyFields(_ context.Context, pluginID string, req *gateway.V2SearchPropertyFieldsRequest) (*gateway.V2PropertyFieldsListResponse, error) {
+	if err := b.checkPropertyGroup(req.GroupID); err != nil {
+		return nil, err
+	}
 	opts := model.PropertyFieldSearchOpts{
 		GroupID:        req.GroupID,
 		TargetType:     req.TargetType,
@@ -1335,6 +1346,9 @@ func (b *PluginV2GatewayBackend) SearchPropertyFields(_ context.Context, pluginI
 }
 
 func (b *PluginV2GatewayBackend) GetPropertyFieldOptions(_ context.Context, pluginID string, req *gateway.V2GetPropertyFieldOptionsRequest) (*gateway.V2PropertyFieldOptionsResponse, error) {
+	if err := b.checkPropertyGroup("", req.FieldID); err != nil {
+		return nil, err
+	}
 	page, err := b.apiFor(pluginID).GetPropertyFieldOptions("", req.FieldID, 0, "", 0)
 	if err != nil {
 		return nil, err
@@ -1347,6 +1361,9 @@ func (b *PluginV2GatewayBackend) GetPropertyFieldOptions(_ context.Context, plug
 }
 
 func (b *PluginV2GatewayBackend) SearchPropertyValues(_ context.Context, pluginID string, req *gateway.V2SearchPropertyValuesRequest) (*gateway.V2PropertyValuesListResponse, error) {
+	if err := b.checkPropertyGroup(req.GroupID, req.FieldID); err != nil {
+		return nil, err
+	}
 	opts := model.PropertyValueSearchOpts{
 		GroupID:        req.GroupID,
 		TargetType:     req.TargetType,
@@ -1371,6 +1388,9 @@ func (b *PluginV2GatewayBackend) SearchPropertyValues(_ context.Context, pluginI
 }
 
 func (b *PluginV2GatewayBackend) UpsertPropertyValue(_ context.Context, pluginID string, val *gateway.V2PropertyValue) (*gateway.V2PropertyValue, error) {
+	if err := b.checkPropertyGroup(val.GroupID, val.FieldID); err != nil {
+		return nil, err
+	}
 	mv := v2PropertyValueToModel(val)
 	upserted, err := b.apiFor(pluginID).UpsertPropertyValue(mv)
 	if err != nil {
@@ -1382,6 +1402,9 @@ func (b *PluginV2GatewayBackend) UpsertPropertyValue(_ context.Context, pluginID
 func (b *PluginV2GatewayBackend) UpsertPropertyValues(_ context.Context, pluginID string, req *gateway.V2UpsertPropertyValuesRequest) (*gateway.V2PropertyValuesListResponse, error) {
 	mvs := make([]*model.PropertyValue, 0, len(req.Values))
 	for _, v := range req.Values {
+		if err := b.checkPropertyGroup(v.GroupID, v.FieldID); err != nil {
+			return nil, err
+		}
 		mvs = append(mvs, v2PropertyValueToModel(v))
 	}
 	upserted, err := b.apiFor(pluginID).UpsertPropertyValues(mvs)
@@ -1396,6 +1419,9 @@ func (b *PluginV2GatewayBackend) UpsertPropertyValues(_ context.Context, pluginI
 }
 
 func (b *PluginV2GatewayBackend) DeletePropertyValue(_ context.Context, pluginID string, req *gateway.V2DeletePropertyValueRequest) error {
+	if err := b.checkPropertyGroup(req.GroupID); err != nil {
+		return err
+	}
 	return b.apiFor(pluginID).DeletePropertyValue(req.GroupID, req.ValueID)
 }
 
@@ -1527,15 +1553,25 @@ func (b *PluginV2GatewayBackend) UpdateUser(ctx context.Context, pluginID string
 	if req == nil || req.User == nil {
 		return nil, errors.New("pluginv2: user is required")
 	}
-	userID, err := b.enforceActorUserMatch(ctx, pluginID, req.User.ID)
-	if err != nil {
-		return nil, err
+	userID, actorErr := b.requireActorOrOwnBot(ctx, pluginID, req.User.ID)
+	if actorErr != nil {
+		if !errors.Is(actorErr, contract.ErrActorTokenRequired) {
+			return nil, actorErr
+		}
+		userID = req.User.ID
 	}
 	existing, appErr := b.apiFor(pluginID).GetUser(userID)
 	if appErr != nil {
 		return nil, appErr
 	}
+	newUsername := req.User.Username != "" && req.User.Username != existing.Username
+	newEmail := req.User.Email != "" && req.User.Email != existing.Email
+	if actorErr != nil && (newUsername || newEmail) {
+		// Whoever controls these can take over the account.
+		return nil, actorErr
+	}
 	// Copy only profile fields: a plugin may not change Roles, Password, AuthData, AuthService, or MFA.
+	// An empty field stays as it is.
 	u := existing.DeepCopy()
 	if req.User.Username != "" {
 		u.Username = req.User.Username
@@ -1543,9 +1579,9 @@ func (b *PluginV2GatewayBackend) UpdateUser(ctx context.Context, pluginID string
 	if req.User.Email != "" {
 		u.Email = req.User.Email
 	}
-	u.FirstName = req.User.FirstName
-	u.LastName = req.User.LastName
-	u.Nickname = req.User.Nickname
+	u.FirstName = cmp.Or(req.User.FirstName, u.FirstName)
+	u.LastName = cmp.Or(req.User.LastName, u.LastName)
+	u.Nickname = cmp.Or(req.User.Nickname, u.Nickname)
 	if req.User.Locale != "" {
 		u.Locale = req.User.Locale
 	}
