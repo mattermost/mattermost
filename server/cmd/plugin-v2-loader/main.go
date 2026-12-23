@@ -28,6 +28,13 @@ func main() {
 		os.Exit(1)
 	}
 
+	if cfg.ExecutableLink != "" {
+		if err := loader.LinkExecutable(cfg.BundleDir, cfg.ExecutableLink); err != nil {
+			fmt.Fprintf(os.Stderr, "plugin-v2-loader failed: %v\n", err)
+			os.Exit(1)
+		}
+	}
+
 	// Default mode (initContainer): exit 0 after verified extraction into PLUGIN_BUNDLE_DIR.
 	if cfg.Entrypoint == "" {
 		return
