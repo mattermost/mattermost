@@ -104,6 +104,13 @@ func TestPluginV2GatewayServerLive(t *testing.T) {
 		resp, err := cli.GetConfig(ctx)
 		require.NoError(t, err)
 		assert.Equal(t, "https://mm.example.test", resp.SiteURL)
+
+		for _, show := range []bool{true, false} {
+			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.PrivacySettings.ShowEmailAddress = show })
+			resp, err = cli.GetConfig(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, show, resp.ShowEmailAddress)
+		}
 	})
 
 	t.Run("GetServerVersion live returns non-empty semver", func(t *testing.T) {

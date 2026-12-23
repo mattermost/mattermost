@@ -1957,6 +1957,7 @@ type SiteConfigResponse struct {
 	EnablePostUsernameOverride bool                   `protobuf:"varint,9,opt,name=enable_post_username_override,json=enablePostUsernameOverride,proto3" json:"enable_post_username_override,omitempty"`
 	EnablePostIconOverride     bool                   `protobuf:"varint,10,opt,name=enable_post_icon_override,json=enablePostIconOverride,proto3" json:"enable_post_icon_override,omitempty"`
 	EnableUserAccessTokens     bool                   `protobuf:"varint,11,opt,name=enable_user_access_tokens,json=enableUserAccessTokens,proto3" json:"enable_user_access_tokens,omitempty"`
+	ShowEmailAddress           bool                   `protobuf:"varint,12,opt,name=show_email_address,json=showEmailAddress,proto3" json:"show_email_address,omitempty"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
@@ -2064,6 +2065,13 @@ func (x *SiteConfigResponse) GetEnablePostIconOverride() bool {
 func (x *SiteConfigResponse) GetEnableUserAccessTokens() bool {
 	if x != nil {
 		return x.EnableUserAccessTokens
+	}
+	return false
+}
+
+func (x *SiteConfigResponse) GetShowEmailAddress() bool {
+	if x != nil {
+		return x.ShowEmailAddress
 	}
 	return false
 }
@@ -3426,7 +3434,7 @@ const file_gateway_messages_a_proto_rawDesc = "" +
 	"\x19RecordPostDeliveryRequest\x12\x17\n" +
 	"\apost_id\x18\x01 \x01(\tR\x06postId\x12\x1d\n" +
 	"\n" +
-	"plugin_ids\x18\x02 \x03(\tR\tpluginIds\"\xae\x04\n" +
+	"plugin_ids\x18\x02 \x03(\tR\tpluginIds\"\xdc\x04\n" +
 	"\x12SiteConfigResponse\x12\x19\n" +
 	"\bsite_url\x18\x01 \x01(\tR\asiteUrl\x12\"\n" +
 	"\rmax_file_size\x18\x02 \x01(\x03R\vmaxFileSize\x126\n" +
@@ -3439,7 +3447,8 @@ const file_gateway_messages_a_proto_rawDesc = "" +
 	"\x1denable_post_username_override\x18\t \x01(\bR\x1aenablePostUsernameOverride\x129\n" +
 	"\x19enable_post_icon_override\x18\n" +
 	" \x01(\bR\x16enablePostIconOverride\x129\n" +
-	"\x19enable_user_access_tokens\x18\v \x01(\bR\x16enableUserAccessTokens\"\xa3\x03\n" +
+	"\x19enable_user_access_tokens\x18\v \x01(\bR\x16enableUserAccessTokens\x12,\n" +
+	"\x12show_email_address\x18\f \x01(\bR\x10showEmailAddress\"\xa3\x03\n" +
 	"\x11UpdatePostRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +

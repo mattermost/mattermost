@@ -220,6 +220,7 @@ type V2SiteConfigResponse struct {
 	EnablePostUsernameOverride bool   `json:"enable_post_username_override,omitempty"`
 	EnablePostIconOverride     bool   `json:"enable_post_icon_override,omitempty"`
 	EnableUserAccessTokens     bool   `json:"enable_user_access_tokens,omitempty"`
+	ShowEmailAddress           bool   `json:"show_email_address,omitempty"`
 }
 
 type V2EnsureBotUserRequest struct {

@@ -888,6 +888,7 @@ func (b *PluginV2GatewayBackend) GetConfig(_ context.Context, _ string) (*gatewa
 		if cfg.ServiceSettings.EnableUserAccessTokens != nil {
 			resp.EnableUserAccessTokens = *cfg.ServiceSettings.EnableUserAccessTokens
 		}
+		resp.ShowEmailAddress = model.SafeDereference(cfg.PrivacySettings.ShowEmailAddress)
 	}
 	return resp, nil
 }
