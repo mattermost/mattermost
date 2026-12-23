@@ -55,22 +55,21 @@ func expandAnnouncement(text string) string {
 	return text
 }
 
+var slackUserMentionRegex = regexp.MustCompile("<@([a-zA-Z0-9]+)>")
+
 // Replaces user IDs mentioned like this <@userID> to a normal username (eg. @bob)
 // This is required so that Mattermost maintains Slack compatibility
 // Refer to: https://api.slack.com/changelog/2017-09-the-one-about-usernames
 func replaceUserIds(rctx request.CTX, userStore store.UserStore, text string) string {
-	rgx, err := regexp.Compile("<@([a-zA-Z0-9]+)>")
-	if err == nil {
-		userIDs := make([]string, 0)
-		matches := rgx.FindAllStringSubmatch(text, -1)
-		for _, match := range matches {
-			userIDs = append(userIDs, match[1])
-		}
+	userIDs := make([]string, 0)
+	matches := slackUserMentionRegex.FindAllStringSubmatch(text, -1)
+	for _, match := range matches {
+		userIDs = append(userIDs, match[1])
+	}
 
-		if users, err := userStore.GetProfileByIds(rctx, userIDs, nil, true); err == nil {
-			for _, user := range users {
-				text = strings.Replace(text, "<@"+user.Id+">", "@"+user.Username, -1)
-			}
+	if users, err := userStore.GetProfileByIds(rctx, userIDs, nil, true); err == nil {
+		for _, user := range users {
+			text = strings.Replace(text, "<@"+user.Id+">", "@"+user.Username, -1)
 		}
 	}
 	return text

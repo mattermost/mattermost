@@ -468,4 +468,27 @@ describe('PostAttributesModalRow', () => {
             expect(screen.getByTestId(`post-attribute-row-${name}`)).toHaveTextContent(text as string);
         });
     });
+
+    test('the value menu shows a swatch before each coloured option and none before the others', async () => {
+        renderRow({
+            field: makeField({
+                attrs: {
+                    display_name: 'Classification',
+                    options: [
+                        {id: 'opt_hex', name: 'RED HEX', color: '#C8102E'},
+                        {id: 'opt_none', name: 'NO COLOUR'},
+                        {id: 'opt_grey', name: 'GREY', color: 'light_grey'},
+                    ],
+                },
+            }),
+            value: makeValue({value: 'opt_none'}),
+        });
+
+        await userEvent.click(screen.getByTestId('post-attribute-trigger-classification'));
+
+        const swatchIn = (name: string) => screen.getByRole('menuitemradio', {name}).querySelector<HTMLElement>('.PostAttributeOptionSwatch');
+        expect(swatchIn('RED HEX')?.style.getPropertyValue('--post-attribute-chip-bg')).toBe('#C8102E');
+        expect(swatchIn('NO COLOUR')).toBeNull();
+        expect(swatchIn('GREY')).toBeNull();
+    });
 });

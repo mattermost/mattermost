@@ -15,6 +15,11 @@ server:
   # Machine
   os: linux
   architecture: amd64
+  os_release: # a custom image on an old base
+    id: rocky
+    version_id: "8.10"
+    platform_id: platform:el8
+    pretty_name: Rocky Linux 8.10 (Green Obsidian)
   hostname: app-2.example.com
   installation_type: docker
   # Capacity (hardware → effective quota)

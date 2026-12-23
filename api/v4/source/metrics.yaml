@@ -5,6 +5,7 @@
       summary: Report client performance metrics
       description: >
         Uploads client performance measurements to the server as part of the Client Performance Monitoring feature.
+        The server accepts but discards reports unless client performance monitoring is enabled and the license includes the Metrics feature.
 
         __Minimum server version__: 9.9.0
       operationId: SubmitPerformanceReport

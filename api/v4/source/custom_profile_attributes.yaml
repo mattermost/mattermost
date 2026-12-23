@@ -130,13 +130,19 @@
                       default: ""
                     protected:
                       type: boolean
-                      description: "If true, the field is read-only and cannot be modified."
+                      description: >
+                        If true, the field is read-only and cannot be modified.
+                        From server version 12.2, converted into the field's
+                        `permissions`. These endpoints don't return
+                        `permissions`; use the properties endpoints to read it.
                     source_plugin_id:
                       type: string
                       description: "The ID of the plugin that created this field. This attribute cannot be changed."
                     access_mode:
                       type: string
-                      description: "Access mode of the field"
+                      description: >
+                        Access mode of the field. From server version 12.2,
+                        converted into the field's `permissions`.
                       enum: ["", "source_only", "shared_only"]
                       default: ""
                     display_name:
@@ -276,13 +282,19 @@
                       default: ""
                     protected:
                       type: boolean
-                      description: "If true, the field is read-only and cannot be modified."
+                      description: >
+                        If true, the field is read-only and cannot be modified.
+                        From server version 12.2, converted into the field's
+                        `permissions`. These endpoints don't return
+                        `permissions`; use the properties endpoints to read it.
                     source_plugin_id:
                       type: string
                       description: "The ID of the plugin that created this field. This attribute cannot be changed."
                     access_mode:
                       type: string
-                      description: "Access mode of the field"
+                      description: >
+                        Access mode of the field. From server version 12.2,
+                        converted into the field's `permissions`.
                       enum: ["", "source_only", "shared_only"]
                       default: ""
                     display_name:

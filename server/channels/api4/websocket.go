@@ -62,6 +62,11 @@ func connectWebSocket(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if c.App.Srv().IsDraining() {
+		c.Err = model.NewAppError("connect", "api.web_socket.connect.draining.app_error", nil, "server is shutting down", http.StatusServiceUnavailable)
+		return
+	}
+
 	upgrader := websocket.Upgrader{
 		ReadBufferSize:  model.SocketMaxMessageSizeKb,
 		WriteBufferSize: model.SocketMaxMessageSizeKb,

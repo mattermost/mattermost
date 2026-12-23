@@ -99,10 +99,6 @@
     "target": "bericht",
     "note": "'post' is an anglicism. Use 'publiceren' only for system/integration posts, 'versturen' for user messages."
   },
-  "message": {
-    "target": "bericht",
-    "note": "Plural: berichten."
-  },
   "thread": {
     "target": "draadje",
     "note": "Consistently 'draadje' (89 of 92 occurrences); plural 'draadjes'. Do not use 'discussie' or keep English."
@@ -185,14 +181,6 @@
     "target": "gast",
     "note": "Both 'gast' and 'gastgebruiker' are in use; 'gastgebruiker' appears in admin screens. Use 'gast' in short UI labels and 'gastgebruiker' when disambiguation from a visitor is needed."
   },
-  "member": {
-    "target": "lid",
-    "note": "Plural 'leden'; 'channel member' = 'kanaallid', 'team member' = 'teamlid'."
-  },
-  "user": {
-    "target": "gebruiker",
-    "note": "Plural 'gebruikers'."
-  },
   "system admin": {
     "target": "systeembeheerder",
     "note": "Plural 'systeembeheerders'."
@@ -214,13 +202,6 @@
   "sign out": {
     "target": "afmelden",
     "note": "Use for both 'sign out' and 'log out' ('Log Out' = 'Afmelden')."
-  },
-  "join": {
-    "target": "lid worden",
-    "note": "For channels/teams: 'lid worden (van)'. For calls use 'deelnemen (aan)'."
-  },
-  "leave": {
-    "target": "verlaten"
   },
   "archive": {
     "target": "archiveren",
@@ -244,10 +225,6 @@
   "favorite": {
     "target": "favoriet",
     "note": "Noun/adjective 'favoriet' (plural 'Favorieten' for the sidebar category); verb 'markeren als favoriet', 'unfavorite' = 'verwijderen uit favorieten'."
-  },
-  "search": {
-    "target": "zoeken",
-    "note": "Verb/label 'zoeken'; noun (a search) 'zoekopdracht'."
   },
   "integration": {
     "target": "integratie",
@@ -306,30 +283,15 @@
     "target": "werkruimte",
     "note": "Majority rendering (78 vs 8 English); plural 'werkruimten'."
   },
-  "subscription": {
-    "target": "abonnement"
-  },
   "deactivate": {
     "target": "deactiveren",
     "note": "Past participle 'gedeactiveerd'."
-  },
-  "invite": {
-    "target": "uitnodigen",
-    "note": "Verb 'uitnodigen'; noun 'uitnodiging'."
-  },
-  "invitation": {
-    "target": "uitnodiging",
-    "note": "Plural 'uitnodigingen'; e-mail invitations = 'e-mailuitnodigingen' (note the 'e-mail' spelling)."
   },
   "sidebar": {
     "target": "zijbalk"
   },
   "unread": {
     "target": "ongelezen"
-  },
-  "attachment": {
-    "target": "bijlage",
-    "note": "Plural 'bijlagen'; verb 'attach' for files = 'toevoegen'/'bijvoegen', 'koppelen' otherwise."
   },
   "public channel": {
     "target": "publiek kanaal",
@@ -392,10 +354,6 @@
   "channel banner": {
     "target": "kanaalbanner"
   },
-  "keyword": {
-    "target": "trefwoord",
-    "note": "Plural 'trefwoorden'."
-  },
   "user group": {
     "target": "gebruikersgroep",
     "note": "Plural 'gebruikersgroepen'; plain 'group' = 'groep'."
@@ -450,14 +408,6 @@
   "Off-Topic": {
     "target": "Off-Topic",
     "note": "Existing server translation keeps the English channel name."
-  },
-  "read-only": {
-    "target": "alleen-lezen",
-    "note": "Predicative use: 'alleen lezen' ('Kanaal is alleen lezen')."
-  },
-  "server": {
-    "target": "server",
-    "note": "Plural 'servers'."
   },
   "health dashboard": {
     "target": "Sitegezondheid",
@@ -575,5 +525,13 @@
   "server level": {
     "target": "serverniveau",
     "note": "Het serverniveau. Short form of serverclassificatieniveau: level = niveau as in `admin.classification_markings.global_banner.level.missing_error`, server compounded solid like `about.serverVersion` (Serverversie). The 'server level' strings in System Console > Attributes (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title`) have no translations yet."
+  },
+  "exposure report": {
+    "target": "blootstellingsrapport",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "identiteitsprovider",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 12 more. Departs from the English left in `admin.saml.idpCertificateFileTitle`, `admin.saml.privateKeyFileFileDesc` and 13 more: a sentence that translates around the term should translate the term too. Departs from 'Identiteitsaanbieder' in `ent.saml.do_login.invalid_signature.app_error` and `ent.saml.do_login.invalid_time.app_error`."
   }
 }

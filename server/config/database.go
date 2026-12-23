@@ -136,12 +136,11 @@ func (ds *DatabaseStore) initializeConfigurationsTable() error {
 // name along with the DSN unmodified.
 func parseDSN(dsn string) (string, string, error) {
 	// Treat the DSN as the URL that it is.
-	s := strings.SplitN(dsn, "://", 2)
-	if len(s) != 2 {
+	scheme, _, found := strings.Cut(dsn, "://")
+	if !found {
 		return "", "", errors.New("failed to parse DSN as URL")
 	}
 
-	scheme := s[0]
 	switch scheme {
 	case "postgres", "postgresql":
 		return model.DatabaseDriverPostgres, dsn, nil

@@ -525,3 +525,30 @@ func TestLocalBackend_GetImageDirect(t *testing.T) {
 		assert.Equal(t, bytes.Repeat([]byte("1"), int(maxImageSize)), respBody)
 	})
 }
+
+func TestNewProxyRequest(t *testing.T) {
+	newRequest := func(t *testing.T, target string) *http.Request {
+		t.Helper()
+		r, err := http.NewRequest(http.MethodGet, target, nil)
+		require.NoError(t, err)
+		return r
+	}
+
+	t.Run("absolute remote URL", func(t *testing.T) {
+		req, err := newProxyRequest(newRequest(t, "http://localhost/https://example.com/image.png"), nil)
+		require.NoError(t, err)
+		assert.Equal(t, "https://example.com/image.png", req.URL.String())
+	})
+
+	t.Run("options segment before remote URL", func(t *testing.T) {
+		req, err := newProxyRequest(newRequest(t, "http://localhost/opts/https://example.com/image.png"), nil)
+		require.NoError(t, err)
+		assert.Equal(t, "https://example.com/image.png", req.URL.String())
+	})
+
+	t.Run("too few path segments", func(t *testing.T) {
+		_, err := newProxyRequest(newRequest(t, "http://localhost/image.png"), nil)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "too few path segments")
+	})
+}

@@ -11,10 +11,13 @@ import {
     addFieldOptions,
     countLoads,
     createField,
+    createOverflowFields,
     deleteFields,
     fieldName,
+    hoverForTooltip,
     openModalFromPostMenu,
     optionId,
+    overflowValues,
     patchFieldAttrs,
     purgeFields,
     setPostValues,
@@ -79,17 +82,18 @@ test(
             }
 
             const {page, channelsPage} = await pw.testBrowser.login(user);
+            await page.setViewportSize({width: 1600, height: 1000});
             await channelsPage.goto(team.name, channel.name);
             await channelsPage.toBeVisible();
 
-            // * Verify both posts draw alpha then beta (same sort order, so by name) and put
-            // the other two behind the badge
+            // * Verify both posts draw alpha then beta (same sort order, so by name), then zeta,
+            // and put the last behind the badge
             for (const post of posts) {
                 const onScreen = await channelsPage.centerView.getPostById(post.id);
 
-                await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['A1', 'B1']);
+                await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['A1', 'B1', 'Z1']);
 
-                await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveText('+2');
+                await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveText('+1');
             }
 
             // # Move the field that came third to the front, from another session
@@ -100,9 +104,9 @@ test(
             for (const post of posts) {
                 const onScreen = await channelsPage.centerView.getPostById(post.id);
 
-                await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['Z1', 'A1']);
+                await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['Z1', 'A1', 'B1']);
 
-                await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveText('+2');
+                await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveText('+1');
             }
             expect(loads()).toBe(0);
         } finally {
@@ -156,21 +160,20 @@ test(
                 {field_id: level.id, value: optionId(level, 'SECRET')},
             ]);
 
-            const {channelsPage} = await pw.testBrowser.login(user);
+            const {page, channelsPage} = await pw.testBrowser.login(user);
             await channelsPage.goto(team.name, channel.name);
             await channelsPage.toBeVisible();
 
             const onScreen = await channelsPage.centerView.getPostById(post.id);
 
             // * Verify the multiselect is one chip counting its three entries, with all three in its
-            // title, and the select behind it took the second slot
+            // tooltip, and the select behind it took the second slot
             await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['NOFORN + 2 more', 'SECRET']);
-            await expect(onScreen.container.getByTestId(OPTION_CHIP).first()).toHaveAttribute(
-                'title',
-                'NOFORN, ORCON, RELIDO',
+            await expect(await hoverForTooltip(page, onScreen.container.getByTestId(OPTION_CHIP).first())).toHaveText(
+                `${caveats.name}: NOFORN, ORCON, RELIDO`,
             );
 
-            // * Verify nothing overflowed: two attributes fit the budget of two
+            // * Verify nothing overflowed: two attributes fit the line
             await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveCount(0);
         } finally {
             await deleteFields(adminClient, created);
@@ -215,7 +218,8 @@ test(
                 visibility: 'when_set',
                 sortOrder: 3,
             });
-            created.push(always, hidden, whenSet);
+            const fillers = await createOverflowFields(adminClient, suffix, 3);
+            created.push(always, hidden, whenSet, ...fillers);
 
             // # Two posts: one with nothing set, and one with the hidden field set and the
             // `when_set` one still empty
@@ -252,21 +256,25 @@ test(
             await page.keyboard.press('Escape');
             await expect(page.locator(MODAL)).toBeHidden();
 
-            // # Set the `when_set` field
-            await setPostValues(adminClient, post.id, [{field_id: whenSet.id, value: optionId(whenSet, 'SET2')}]);
+            // # Set the `when_set` field, and the three more that keep the card from closing for
+            // want of a badge
+            await setPostValues(adminClient, post.id, [
+                {field_id: whenSet.id, value: optionId(whenSet, 'SET2')},
+                ...overflowValues(fillers),
+            ]);
 
-            // * Verify only that field drew a chip, and the card lists it alone: the hidden
-            // and unset `always` fields have no row there either
+            // * Verify the `when_set` field drew a chip and the hidden and unset `always` fields
+            // did not, and the card lists the four set attributes with no row for those two
             const chips = postOnScreen.container.getByTestId(CHIPS);
-            await expect(chips.getByTestId(OPTION_CHIP)).toHaveText(['SET2']);
-            await expect(postOnScreen.container.getByTestId(OVERFLOW)).toHaveCount(0);
+            await expect(chips.getByTestId(OPTION_CHIP)).toHaveText(['SET2', 'Filler 1', 'Filler 2']);
+            await expect(postOnScreen.container.getByTestId(OVERFLOW)).toHaveText('+1');
 
             await chips.hover();
 
             const card = page.getByTestId(CARD);
             await expect(card).toBeVisible();
-            await expect(card.getByRole('listitem')).toHaveCount(1);
-            await expect(card.getByRole('listitem')).toContainText('SET2');
+            await expect(card.getByRole('listitem')).toHaveCount(4);
+            await expect(card.getByRole('listitem').first()).toContainText('SET2');
             await expect(card).not.toContainText(always.name);
             await expect(card).not.toContainText(hidden.name);
         } finally {
@@ -359,47 +367,52 @@ test('resolves channel, team and linked post values', {tag: '@post_attributes'},
 
 /**
  * @objective Verify a long text value is capped by width in the chip while its full text
- * stays in the chip's title.
+ * stays in the chip's tooltip.
  *
  * @precondition The PostAttributes feature flag is enabled.
  */
-test('caps a long text chip by width and keeps the full text in its title', {tag: '@post_attributes'}, async ({pw}) => {
-    await skipIfNoPostAttributesLicense();
-    await pw.ensureFeatureFlag('PostAttributes', true);
+test(
+    'caps a long text chip by width and keeps the full text in its tooltip',
+    {tag: '@post_attributes'},
+    async ({pw}) => {
+        await skipIfNoPostAttributesLicense();
+        await pw.ensureFeatureFlag('PostAttributes', true);
 
-    // # Provision a text field and set a value far wider than a chip may be
-    const {adminClient, user, userClient, team} = await pw.initSetup();
-    const suffix = pw.random.id();
-    const created: PropertyField[] = [];
+        // # Provision a text field and set a value far wider than a chip may be
+        const {adminClient, user, userClient, team} = await pw.initSetup();
+        const suffix = pw.random.id();
+        const created: PropertyField[] = [];
 
-    try {
-        await purgeFields(adminClient);
+        try {
+            await purgeFields(adminClient);
 
-        const note = await createField(adminClient, fieldName('note', suffix), {type: 'text'});
-        created.push(note);
+            const note = await createField(adminClient, fieldName('note', suffix), {type: 'text'});
+            created.push(note);
 
-        // The access_control group caps a text value at 64 characters
-        const long = 'A long note that keeps going well past what fits in one chip.';
-        const channel = await adminClient.getChannelByName(team.id, 'town-square');
-        const post = await userClient.createTestPost({channel_id: channel.id, message: 'long text'});
-        await setPostValues(adminClient, post.id, [{field_id: note.id, value: long}]);
+            // The access_control group caps a text value at 64 characters
+            const long = 'A long note that keeps going well past what fits in one chip.';
+            const channel = await adminClient.getChannelByName(team.id, 'town-square');
+            const post = await userClient.createTestPost({channel_id: channel.id, message: 'long text'});
+            await setPostValues(adminClient, post.id, [{field_id: note.id, value: long}]);
 
-        const {channelsPage} = await pw.testBrowser.login(user);
-        await channelsPage.goto(team.name, channel.name);
-        await channelsPage.toBeVisible();
+            const {page, channelsPage} = await pw.testBrowser.login(user);
+            await channelsPage.goto(team.name, channel.name);
+            await channelsPage.toBeVisible();
 
-        const chip = (await channelsPage.centerView.getPostById(post.id)).container.getByTestId('text-property');
+            const chip = (await channelsPage.centerView.getPostById(post.id)).container.getByTestId('text-property');
 
-        // * Verify the full text is in the title, and the chip is no wider than its cap
-        await expect(chip).toHaveAttribute('title', long);
+            // * Verify the full text is in the tooltip, after the attribute's name, and the chip is no
+            // wider than its cap
+            await expect(await hoverForTooltip(page, chip)).toHaveText(`${note.name}: ${long}`);
 
-        const box = await chip.boundingBox();
-        expect(box).not.toBeNull();
-        expect(box!.width).toBeLessThanOrEqual(124);
-    } finally {
-        await deleteFields(adminClient, created);
-    }
-});
+            const box = await chip.boundingBox();
+            expect(box).not.toBeNull();
+            expect(box!.width).toBeLessThanOrEqual(124);
+        } finally {
+            await deleteFields(adminClient, created);
+        }
+    },
+);
 
 /**
  * @objective Verify a value whose option was deleted from its field stops drawing, and
@@ -411,7 +424,7 @@ test('drops a chip and its badge count when an option is deleted', {tag: '@post_
     await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
-    // # Provision three select fields and set all three, so one lands in the badge
+    // # Provision four select fields and set all four, so one lands in the badge
     const {adminClient, user, userClient, team} = await pw.initSetup();
     const suffix = pw.random.id();
     const created: PropertyField[] = [];
@@ -425,7 +438,11 @@ test('drops a chip and its badge count when an option is deleted', {tag: '@post_
             sortOrder: 2,
         });
         const third = await createField(adminClient, fieldName('third', suffix), {options: ['Z1', 'Z2'], sortOrder: 3});
-        created.push(first, second, third);
+        const fourth = await createField(adminClient, fieldName('fourth', suffix), {
+            options: ['W1', 'W2'],
+            sortOrder: 4,
+        });
+        created.push(first, second, third, fourth);
 
         const channel = await adminClient.getChannelByName(team.id, 'town-square');
         const post = await userClient.createTestPost({channel_id: channel.id, message: 'options go away'});
@@ -433,28 +450,31 @@ test('drops a chip and its badge count when an option is deleted', {tag: '@post_
             {field_id: first.id, value: optionId(first, 'X1')},
             {field_id: second.id, value: optionId(second, 'Y1')},
             {field_id: third.id, value: optionId(third, 'Z1')},
+            {field_id: fourth.id, value: optionId(fourth, 'W1')},
         ]);
 
         const {page, channelsPage} = await pw.testBrowser.login(user);
+        await page.setViewportSize({width: 1600, height: 1000});
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
 
         const onScreen = await channelsPage.centerView.getPostById(post.id);
-        await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['X1', 'Y1']);
+        await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['X1', 'Y1', 'Z1']);
         await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveText('+1');
 
         // # Delete the option behind the badge
         const loads = countLoads(page);
-        await patchFieldAttrs(adminClient, third, {options: withoutOption(third, 'Z1')});
+        await patchFieldAttrs(adminClient, fourth, {options: withoutOption(fourth, 'W1')});
 
         // * Verify the badge is gone and the chips are as they were
         await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveCount(0);
-        await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['X1', 'Y1']);
+        await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['X1', 'Y1', 'Z1']);
 
         // # Delete the option of a chip that is drawn
+        await patchFieldAttrs(adminClient, third, {options: withoutOption(third, 'Z1')});
         await patchFieldAttrs(adminClient, second, {options: withoutOption(second, 'Y1')});
 
-        // * Verify that chip went, without a reload
+        // * Verify those chips went, without a reload
         await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['X1']);
         expect(loads()).toBe(0);
 

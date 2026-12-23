@@ -601,7 +601,7 @@ describe('ClassificationAttribute', () => {
                 }
                 return objectType === 'channel' ? [channelField()] : [];
             });
-            const refusal = '1 stored values already break this rule, for example on c1. Change those values first.';
+            const refusal = '1 stored value already breaks this rule, on c1. Change that value first.';
             jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
                 message: refusal,
                 server_error_id: 'app.property_field.bounds_stored_values.app_error',
@@ -1566,7 +1566,7 @@ describe('ClassificationAttribute posts', () => {
 
         it('shows the server\'s message, not a channels-above notice, when the post limit is refused', async () => {
             mockScopes({channel: channelField(), post: postField()});
-            const refusal = '1 stored values already break this rule, for example on p1. Change those values first.';
+            const refusal = '1 stored value already breaks this rule, on p1. Change that value first.';
             const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
                 message: refusal,
                 server_error_id: 'app.property_field.bounds_stored_values.app_error',

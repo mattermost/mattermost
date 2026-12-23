@@ -71,6 +71,11 @@ func SetCommand(cmd *cobra.Command) {
 	printer.cmd = cmd
 }
 
+// SetErrorWriter sets where errors and warnings are written. It is stderr by default.
+func SetErrorWriter(w io.Writer) {
+	printer.eWriter = w
+}
+
 func SetServerAddres(addr string) {
 	printer.serverAddr = addr
 }
