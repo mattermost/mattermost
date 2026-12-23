@@ -607,6 +607,8 @@ func NewMTLSPluginClient(endpoint, serverSAN string, tlsProvider ClientTLSProvid
 	conn, err := grpc.NewClient(
 		"passthrough:///"+target,
 		grpc.WithTransportCredentials(creds),
+		// The proxy in the environment is for the plugin's requests to the internet.
+		grpc.WithNoProxy(),
 		grpc.WithDefaultCallOptions(
 			grpc.MaxCallRecvMsgSize(maxGRPCMsgSize),
 			grpc.MaxCallSendMsgSize(maxGRPCMsgSize),
