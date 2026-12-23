@@ -54,6 +54,7 @@ type PrepackagedPlugin struct {
 type Environment struct {
 	registeredPlugins                sync.Map
 	pluginHealthCheckJob             *PluginHealthCheckJob
+	healthCheckTarget                HealthCheckTarget
 	logger                           *mlog.Logger
 	metrics                          metricsInterface
 	newAPIImpl                       apiImplCreatorFunc
@@ -593,6 +594,18 @@ func (env *Environment) RestartPlugin(id string) error {
 	env.Deactivate(id)
 	_, _, err := env.Activate(id)
 	return err
+}
+
+// DeactivateFailed stops a plugin that failed its health checks too often.
+func (env *Environment) DeactivateFailed(id string) {
+	// Deactivate sets the state too, so it must come first.
+	env.Deactivate(id)
+	env.setPluginState(id, model.PluginStateFailedToStayRunning)
+}
+
+// SetHealthCheckTarget adds other plugins to the health check job. Call it before the job starts.
+func (env *Environment) SetHealthCheckTarget(target HealthCheckTarget) {
+	env.healthCheckTarget = target
 }
 
 // Shutdown deactivates all plugins and gracefully shuts down the environment.

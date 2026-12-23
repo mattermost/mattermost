@@ -60,16 +60,30 @@ func setupPolicyPlugin(t *testing.T, th *TestHelper, perms *model.ManifestPermis
 
 import (
 	"context"
+	"log/slog"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 )
 
-type policy struct{ gw *sdk.GatewayClient }
+type policy struct {
+	gw  *sdk.GatewayClient
+	log *slog.Logger
+}
 
-func (p *policy) SetRuntime(rt *sdk.Runtime) { p.gw = rt.Gateway }
+func (p *policy) SetRuntime(rt *sdk.Runtime) { p.gw, p.log = rt.Gateway, rt.Logger }
+
+// ServeHTTP answers after the time in the query.
+func (p *policy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	p.log.Warn("request started", "path", r.URL.Path)
+	d, _ := time.ParseDuration(r.URL.Query().Get("wait"))
+	time.Sleep(d)
+	_, _ = w.Write([]byte("done"))
+}
 
 func (p *policy) OnActivate(ctx context.Context) error {
 	// Refused unless the test grants config:own.
@@ -85,9 +99,7 @@ func (*policy) MessageWillBePosted(_ context.Context, req *sdk.MessageHookReques
 }
 
 func main() {
-	if err := sdk.Run(context.Background(), &policy{}, sdk.WithDBDSNFile("")); err != nil {
-		os.Exit(1)
-	}
+	sdk.Main(&policy{}, sdk.WithDBDSNFile(""))
 }
 `, filepath.Join(bundleDir, "plugin-v2"))
 	raw, err := json.Marshal(manifest)

@@ -309,10 +309,14 @@ func NewPluginRuntimeManager(ch *Channels, env *plugin.Environment) *PluginRunti
 	if ch != nil && ch.srv != nil {
 		log = ch.srv.Log()
 	}
+	v2 := NewV2PluginRuntime(ch, env)
+	if env != nil {
+		env.SetHealthCheckTarget(mode3HealthCheck{rt: v2})
+	}
 	return &PluginRuntimeManager{
 		ch: ch,
 		v1: NewV1PluginRuntime(env, log),
-		v2: NewV2PluginRuntime(ch, env),
+		v2: v2,
 	}
 }
 
