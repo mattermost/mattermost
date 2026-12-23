@@ -23,6 +23,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/eventbus"
 	"github.com/mattermost/mattermost/server/v8/channels/app/imaging"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs"
 	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
@@ -35,7 +36,7 @@ type configService interface {
 	AddConfigListener(listener func(*model.Config, *model.Config)) string
 	RemoveConfigListener(id string)
 	UpdateConfig(f func(*model.Config))
-	SaveConfig(newCfg *model.Config, sendConfigChangeClusterMessage bool) (*model.Config, *model.Config, *model.AppError)
+	SaveConfigWithOptions(newCfg *model.Config, sendConfigChangeClusterMessage bool, opts platform.SaveConfigOptions) (*model.Config, *model.Config, error)
 }
 
 // Channels contains all channels related state.

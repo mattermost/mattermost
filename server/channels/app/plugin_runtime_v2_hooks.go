@@ -156,11 +156,15 @@ func checkDeclaredHooks(manifest *model.Manifest, mode PluginMode) error {
 }
 
 // mode2ImplementedHooks returns the hooks of a v1 plugin that Core calls in Mode 2. It refuses a
-// plugin that checks uploads, because its uploads would go through unchecked.
-func (r *V2PluginRuntime) mode2ImplementedHooks(pluginID string, hooks []string) ([]string, error) {
+// plugin that checks uploads, because its uploads would go through unchecked. It also refuses one
+// whose login or settings hook is not in the registry, because Core could not tell that a check is
+// missing while the plugin is down, and the admin did not see the hook when approving.
+func (r *V2PluginRuntime) mode2ImplementedHooks(pluginID string, hooks, registered []string) ([]string, error) {
 	supported := make([]string, 0, len(hooks))
 	for _, hook := range hooks {
 		switch {
+		case model.HookFailsClosed(hook) && !slices.Contains(registered, hook):
+			return nil, fmt.Errorf("the plugin implements %s, but its registry entry does not list it in hooks", hook)
 		case hookSupported(hook, PluginMode2RemoteRunner):
 			supported = append(supported, hook)
 		case hook == sdk.HookFileWillBeUploaded:
@@ -252,6 +256,8 @@ var hooksWithOwnDispatch = map[string]bool{
 	sdk.HookMessageWillBeUpdated:  true,
 	sdk.HookMessageHasBeenPosted:  true,
 	sdk.HookOnConfigurationChange: true,
+	hookOnSAMLLogin:               true,
+	hookConfigurationWillBeSaved:  true,
 }
 
 // DispatchHookToActive calls fn for every active v2 plugin that implements hookName, in plugin ID
@@ -308,10 +314,10 @@ func userID(user *model.User) string {
 	return user.Id
 }
 
-// logHookFailed records a hook that failed and, as in v1, did not stop the operation.
-func (h *v2PluginHooks) logHookFailed(hookName string, err error) {
-	h.rt.log().Warn("Plugin v2 hook failed; continuing without it",
-		mlog.String("plugin_id", h.mp.pluginID), mlog.String("hook", hookName), mlog.Err(err))
+// logHookFailed records a hook that failed and did not stop the operation.
+func (r *V2PluginRuntime) logHookFailed(pluginID, hookName string, err error) {
+	r.log().Warn("Plugin v2 hook failed; continuing without it",
+		mlog.String("plugin_id", pluginID), mlog.String("hook", hookName), mlog.Err(err))
 }
 
 func (h *v2PluginHooks) invokeRawHook(hookName string, reqPayload any, respOut any) error {
@@ -369,7 +375,7 @@ type channelHookCall func(*sdk.UDSClient, context.Context, *sdk.ChannelHookReque
 func (h *v2PluginHooks) vetoChannelChange(hookName string, c *plugin.Context, channel *model.Channel, call channelHookCall) string {
 	reason, err := h.rt.askChannelHook(h.mp, hookName, c, channel, call)
 	if err != nil {
-		h.logHookFailed(hookName, err)
+		h.rt.logHookFailed(h.mp.pluginID, hookName, err)
 	}
 	return reason
 }
@@ -533,7 +539,7 @@ func (h *v2PluginHooks) FileWillBeUploaded(_ *plugin.Context, info *model.FileIn
 		return callErr
 	})
 	if err != nil {
-		h.logHookFailed(sdk.HookFileWillBeUploaded, err)
+		h.rt.logHookFailed(h.mp.pluginID, sdk.HookFileWillBeUploaded, err)
 		return info, ""
 	}
 	if rejectReason != "" {
@@ -541,7 +547,7 @@ func (h *v2PluginHooks) FileWillBeUploaded(_ *plugin.Context, info *model.FileIn
 	}
 	if output != nil {
 		if _, err := replacement.WriteTo(output); err != nil {
-			h.logHookFailed(sdk.HookFileWillBeUploaded, err)
+			h.rt.logHookFailed(h.mp.pluginID, sdk.HookFileWillBeUploaded, err)
 		}
 	}
 	return info, ""
@@ -801,25 +807,26 @@ func (h *v2PluginHooks) UserWillLogIn(c *plugin.Context, user *model.User) strin
 		RejectReason string `json:"reject_reason"`
 	}
 	if err := h.invokeRawHook("UserWillLogIn", userForV2Plugin(user), &out); err != nil {
-		h.logHookFailed("UserWillLogIn", err)
+		h.rt.logHookFailed(h.mp.pluginID, "UserWillLogIn", err)
 		return ""
 	}
 	return out.RejectReason
 }
 
+// OnSAMLLogin and ConfigurationWillBeSaved return a *hookCallError if the plugin did not answer.
 func (h *v2PluginHooks) OnSAMLLogin(c *plugin.Context, user *model.User, assertion *saml2.AssertionInfo) error {
-	if h.mp.mode2Hooks != nil {
-		return h.mp.mode2Hooks.OnSAMLLogin(c, user, assertion)
-	}
-	if !h.rt.mayCall(h.mp, "OnSAMLLogin") {
-		return nil
+	if h.mp.mode2HooksErr != nil {
+		rejected, err := h.mp.mode2HooksErr.OnSAMLLoginWithRPCErr(c, user, assertion)
+		if err != nil {
+			return &hookCallError{err}
+		}
+		return rejected
 	}
 	var out struct {
 		Error string `json:"error"`
 	}
-	if err := h.invokeRawHook("OnSAMLLogin", map[string]any{"user": userForV2Plugin(user)}, &out); err != nil {
-		h.logHookFailed("OnSAMLLogin", err)
-		return nil
+	if err := h.invokeRequiredHook(hookOnSAMLLogin, map[string]any{"user": userForV2Plugin(user)}, &out); err != nil {
+		return err
 	}
 	if out.Error != "" {
 		return errors.New(out.Error)
@@ -828,20 +835,19 @@ func (h *v2PluginHooks) OnSAMLLogin(c *plugin.Context, user *model.User, asserti
 }
 
 func (h *v2PluginHooks) ConfigurationWillBeSaved(newCfg *model.Config) (*model.Config, error) {
-	if h.mp.mode2Hooks != nil {
-		return h.mp.mode2Hooks.ConfigurationWillBeSaved(newCfg)
-	}
-	if !h.rt.mayCall(h.mp, "ConfigurationWillBeSaved") {
-		return newCfg, nil
+	if h.mp.mode2HooksErr != nil {
+		cfg, rejected, err := h.mp.mode2HooksErr.ConfigurationWillBeSavedWithRPCErr(newCfg)
+		if err != nil {
+			return nil, &hookCallError{err}
+		}
+		return cfg, rejected
 	}
 	var out struct {
 		Config *model.Config `json:"config"`
 		Error  string        `json:"error"`
 	}
-	if err := h.invokeRawHook("ConfigurationWillBeSaved", newCfg, &out); err != nil {
-		// Refusing here would also refuse the save that disables this plugin.
-		h.logHookFailed("ConfigurationWillBeSaved", err)
-		return newCfg, nil
+	if err := h.invokeRequiredHook(hookConfigurationWillBeSaved, newCfg, &out); err != nil {
+		return nil, err
 	}
 	if out.Error != "" {
 		return nil, errors.New(out.Error)
@@ -850,6 +856,20 @@ func (h *v2PluginHooks) ConfigurationWillBeSaved(newCfg *model.Config) (*model.C
 		return out.Config, nil
 	}
 	return newCfg, nil
+}
+
+func (h *v2PluginHooks) invokeRequiredHook(hookName string, reqPayload any, respOut any) error {
+	if !h.mp.implemented[hookName] {
+		return nil
+	}
+	err := h.rt.checkHookScope(h.mp, hookName)
+	if err == nil {
+		err = h.invokeRawHook(hookName, reqPayload, respOut)
+	}
+	if err != nil {
+		return &hookCallError{err}
+	}
+	return nil
 }
 
 func requestIDFromPluginCtx(c *plugin.Context) string {

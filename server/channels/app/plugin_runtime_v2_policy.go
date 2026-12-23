@@ -92,6 +92,9 @@ func (r *V2PluginRuntime) checkAllowed(manifest *model.Manifest, mode PluginMode
 		}
 	}
 
+	if err := model.ValidateHookFailPolicies(mp.HookFailPolicies, mp.StaticHooks); err != nil {
+		return err
+	}
 	if err := model.ValidateEgressHosts(mp.EgressHosts); err != nil {
 		return err
 	}

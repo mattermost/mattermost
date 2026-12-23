@@ -819,7 +819,7 @@ func (r *V2PluginRuntime) activateMode2RemoteRunner(ctx context.Context, bundle 
 		stopEndpointDiscovery(resolver, informer)
 		return nil, fmt.Errorf("pluginv2 mode2: query Implemented for %q: %w", pluginID, err)
 	}
-	if implList, err = r.mode2ImplementedHooks(pluginID, implList); err != nil {
+	if implList, err = r.mode2ImplementedHooks(pluginID, implList, entry.Hooks); err != nil {
 		_ = bridgeClient.Close()
 		stopEndpointDiscovery(resolver, informer)
 		return nil, err

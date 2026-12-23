@@ -6178,6 +6178,11 @@
     "description": "Login error shown when a plugin's OnSamlLogin hook fails during SAML sign-in; 'OnSamlLogin' is a code identifier."
   },
   {
+    "id": "api.user.authorize_oauth_user.saml_plugin_unavailable.app_error",
+    "translation": "Your sign-in could not be checked, because a required service did not respond. Try again later or contact your System Administrator.",
+    "description": "Login error shown to end users during SAML sign-in when a plugin that must check the sign-in is down or too slow."
+  },
+  {
     "id": "api.user.authorize_oauth_user.saml_response_too_long.app_error",
     "translation": "SAML response is too long",
     "description": "Login error when the SAML response posted by the identity provider exceeds the maximum allowed size; SAML is a protocol name."
@@ -12785,6 +12790,11 @@
     "id": "app.save_config.plugin_hook_error",
     "translation": "An error occurred running the plugin hook on configuration save.",
     "description": "API error when a plugin's configuration-change hook fails while the server config is being saved; shown to admins."
+  },
+  {
+    "id": "app.save_config.plugin_unavailable.app_error",
+    "translation": "The settings were not saved. The plugin {{.Plugin}} has to check settings changes, but it did not respond. Try again, or disable the plugin.",
+    "description": "API error shown to admins when a plugin that must check configuration changes is down or too slow; {{.Plugin}} is the plugin ID."
   },
   {
     "id": "app.save_csv_chunk.write_error",
