@@ -100,7 +100,7 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 	defer func() { _ = cRel.Close() }()
 
 	mtlsSrv := sdk.NewServer(handler)
-	addr, err := mtlsSrv.ServeMTLS("127.0.0.1:0", pRel)
+	addr, err := mtlsSrv.ServeMTLS("127.0.0.1:0", pRel, cSAN)
 	require.NoError(t, err)
 	defer func() { _ = mtlsSrv.Close() }()
 

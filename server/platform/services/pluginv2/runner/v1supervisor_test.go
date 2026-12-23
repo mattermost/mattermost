@@ -571,6 +571,7 @@ func TestV1Supervisor_UnmodifiedWranglerEndToEnd(t *testing.T) {
 		TLSAddr:   "127.0.0.1:0",
 		ProbeAddr: "127.0.0.1:0",
 		Reloader:  h.pluginRel,
+		CoreSAN:   h.coreSAN,
 		Target:    sup,
 	})
 	require.NoError(t, r.Start())
@@ -672,6 +673,7 @@ func TestV1Supervisor_UnmodifiedZoomEndToEnd(t *testing.T) {
 		TLSAddr:   "127.0.0.1:0",
 		ProbeAddr: "127.0.0.1:0",
 		Reloader:  h.pluginRel,
+		CoreSAN:   h.coreSAN,
 		Target:    sup,
 	})
 	require.NoError(t, r.Start())
@@ -923,6 +925,7 @@ func TestV1Supervisor_LifecycleHygieneEnvScrubDeactivateAndBinary(t *testing.T) 
 		TLSAddr:   "127.0.0.1:0",
 		ProbeAddr: "127.0.0.1:0",
 		Reloader:  h.pluginRel,
+		CoreSAN:   h.coreSAN,
 		Target:    sup,
 	})
 	require.NoError(t, r.Start())
@@ -990,6 +993,7 @@ func TestV1Supervisor_LifecycleHygieneEnvScrubDeactivateAndBinary(t *testing.T) 
 		TLSAddr:   "127.0.0.1:0",
 		ProbeAddr: "127.0.0.1:0",
 		Reloader:  h.pluginRel,
+		CoreSAN:   h.coreSAN,
 		Target:    sup2,
 	})
 	require.NoError(t, r2.Start())
@@ -1032,11 +1036,29 @@ func TestV1Supervisor_RejectsPathTraversalExecutable(t *testing.T) {
 
 func TestPluginRunnerBinary_SIGTERMHygieneEndToEnd(t *testing.T) {
 	const pluginID = "com.mattermost.synthbin"
-	bundleDir := buildSyntheticV1Bundle(t, pluginID, false)
-
 	coreAPI := newFakeCoreAPI("https://mm.example.test", map[string]any{"Greeting": "from-binary"})
 	h := newV1TestHarness(t, pluginID, coreAPI)
+	proc, stderrBuf, bc, _ := startRunnerBinary(t, h, buildSyntheticV1Bundle(t, pluginID, false))
 
+	hooks, _, closer := plugin.NewRPCClientHooks(bc.Call, nil, nil)
+	defer func() { _ = closer.Close() }()
+
+	cmdResp, appErr := hooks.ExecuteCommand(&plugin.Context{}, &model.CommandArgs{Command: "/synth"})
+	require.Nil(t, appErr)
+	require.Contains(t, cmdResp.Text, "greeting=from-binary")
+
+	// Send SIGTERM -> plugin-runner must drain cleanly, exit 0, and NOT invoke OnDeactivate.
+	require.NoError(t, proc.Process.Signal(syscall.SIGTERM))
+	require.NoError(t, proc.Wait(), "plugin-runner stderr: %s", stderrBuf.String())
+
+	deactVal, _ := coreAPI.KVGet("deactivated")
+	require.Empty(t, string(deactVal), "SIGTERM to plugin-runner must NOT fire OnDeactivate")
+}
+
+// startRunnerBinary builds and starts plugin-runner and waits until it is ready. It also returns the
+// address of the probes.
+func startRunnerBinary(t *testing.T, h *v1TestHarness, bundleDir string) (*exec.Cmd, *lockedBuffer, *transport.BridgeClient, string) {
+	t.Helper()
 	// Compile cmd/plugin-runner binary.
 	runnerBin := filepath.Join(t.TempDir(), "plugin-runner")
 	buildCmd := exec.Command("go", "build", "-o", runnerBin, "./cmd/plugin-runner")
@@ -1058,9 +1080,10 @@ func TestPluginRunnerBinary_SIGTERMHygieneEndToEnd(t *testing.T) {
 		"MM_CORE_GATEWAY_URL="+h.gwURL,
 		"MM_CORE_GATEWAY_SAN="+h.coreSAN,
 	)
-	var stderrBuf lockedBuffer
-	proc.Stderr = &stderrBuf
+	stderrBuf := &lockedBuffer{}
+	proc.Stderr = stderrBuf
 	require.NoError(t, proc.Start())
+	t.Cleanup(func() { _ = proc.Process.Kill() })
 
 	// Wait for /readyz -> 200 OK.
 	require.Eventually(t, func() bool {
@@ -1072,24 +1095,34 @@ func TestPluginRunnerBinary_SIGTERMHygieneEndToEnd(t *testing.T) {
 		return resp.StatusCode == http.StatusOK
 	}, 15*time.Second, 50*time.Millisecond)
 
-	// Execute slash command over mTLS :8443 against the running plugin-runner binary.
 	res := transport.NewEndpointResolver(transport.ResolverConfig{Mode: transport.ModeEndpointSlice})
-	defer res.Close()
+	t.Cleanup(res.Close)
 	res.UpdateEndpoints([]string{tlsAddr})
-	bc := transport.NewBridgeClient(pluginID, h.pluginSAN, h.coreRel, res)
-	hooks, _, closer := plugin.NewRPCClientHooks(bc.Call, nil, nil)
+	bc := transport.NewBridgeClient(h.pluginID, h.pluginSAN, h.coreRel, res)
+	return proc, stderrBuf, bc, probeAddr
+}
+
+func TestPluginRunnerBinary_ExitsWhenThePluginDied(t *testing.T) {
+	const pluginID = "com.mattermost.synthdies"
+	h := newV1TestHarness(t, pluginID, newFakeCoreAPI("https://mm.example.test", nil))
+	proc, stderrBuf, bc, _ := startRunnerBinary(t, h, buildSyntheticV1Bundle(t, pluginID, true))
+	_, hooks, closer := plugin.NewRPCClientHooks(bc.Call, nil, nil)
 	defer func() { _ = closer.Close() }()
 
-	cmdResp, appErr := hooks.ExecuteCommand(&plugin.Context{}, &model.CommandArgs{Command: "/synth"})
-	require.Nil(t, appErr)
-	require.Contains(t, cmdResp.Text, "greeting=from-binary")
+	_, _, err := hooks.ExecuteCommandWithRPCErr(&plugin.Context{}, &model.CommandArgs{Command: "/crash"})
+	require.Error(t, err)
 
-	// Send SIGTERM -> plugin-runner must drain cleanly, exit 0, and NOT invoke OnDeactivate.
-	require.NoError(t, proc.Process.Signal(syscall.SIGTERM))
-	require.NoError(t, proc.Wait(), "plugin-runner stderr: %s", stderrBuf.String())
-
-	deactVal, _ := coreAPI.KVGet("deactivated")
-	require.Empty(t, string(deactVal), "SIGTERM to plugin-runner must NOT fire OnDeactivate")
+	exited := make(chan error, 1)
+	go func() { exited <- proc.Wait() }()
+	select {
+	case err := <-exited:
+		var exitErr *exec.ExitError
+		require.ErrorAs(t, err, &exitErr)
+		require.Equal(t, 1, exitErr.ExitCode())
+		require.Contains(t, stderrBuf.String(), "the plugin stopped working")
+	case <-time.After(30 * time.Second):
+		require.Fail(t, "plugin-runner still runs without its plugin")
+	}
 }
 
 type lockedBuffer struct {
