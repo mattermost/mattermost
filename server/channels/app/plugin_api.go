@@ -145,6 +145,7 @@ func (api *PluginAPI) GetUnsanitizedConfig() *model.Config {
 }
 
 func (api *PluginAPI) SaveConfig(config *model.Config) *model.AppError {
+	keepPluginV2Settings(&config.PluginSettings, &api.app.Config().Clone().PluginSettings)
 	opts, done := api.app.ch.beginSaveByPlugin(api.manifest.Id)
 	defer done()
 	_, _, err := api.app.Srv().platform.SaveConfigWithOptions(config, true, opts)
