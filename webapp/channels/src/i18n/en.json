@@ -13328,15 +13328,11 @@
     "description": ""
   },
   "admin.plugin_approvals.all_tables_warning": {
-    "defaultMessage": "This plugin can read and write all Mattermost database tables. Explicit administrator acknowledgement is required before approval.",
+    "defaultMessage": "This plugin gets full access to the Mattermost database. It can read, change and delete everything in it, including private messages and user accounts. Approve it only if you trust it completely.",
     "description": ""
   },
   "admin.plugin_approvals.database_access.all_tables": {
-    "defaultMessage": "Database access: All tables",
-    "description": ""
-  },
-  "admin.plugin_approvals.database_access.own_tables": {
-    "defaultMessage": "Database access: Own tables",
+    "defaultMessage": "Full access to the Mattermost database",
     "description": ""
   },
   "admin.plugin_approvals.details.approved_by": {
@@ -13384,7 +13380,7 @@
     "description": ""
   },
   "admin.plugin_approvals.modal.acknowledge_all_tables": {
-    "defaultMessage": "I understand this plugin can read and write all Mattermost database tables and I approve this permissions hash",
+    "defaultMessage": "I understand that this plugin gets full access to the Mattermost database, and I approve this permissions hash",
     "description": ""
   },
   "admin.plugin_approvals.modal.acknowledge_full_config": {

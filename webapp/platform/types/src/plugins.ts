@@ -191,7 +191,7 @@ export type NewChannelFormResult =
 
 export type PluginV2RiskTier = 'standard' | 'elevated' | 'privileged';
 
-export type PluginV2DatabaseAccess = 'own_tables' | 'all_tables';
+export type PluginV2DatabaseAccess = 'all_tables';
 
 export type PluginV2ApprovalState = 'approved' | 'pending' | 'revoked' | 'expired' | 'auto_allowed';
 

@@ -131,7 +131,7 @@ const messages = defineMessages({
     },
     allTablesWarning: {
         id: 'admin.plugin_approvals.all_tables_warning',
-        defaultMessage: 'This plugin can read and write all Mattermost database tables. Explicit administrator acknowledgement is required before approval.',
+        defaultMessage: 'This plugin gets full access to the Mattermost database. It can read, change and delete everything in it, including private messages and user accounts. Approve it only if you trust it completely.',
     },
     fullConfigTitle: {
         id: 'admin.plugin_approvals.full_config.title',
@@ -155,11 +155,7 @@ const messages = defineMessages({
     },
     databaseAccessAllTables: {
         id: 'admin.plugin_approvals.database_access.all_tables',
-        defaultMessage: 'Database access: All tables',
-    },
-    databaseAccessOwnTables: {
-        id: 'admin.plugin_approvals.database_access.own_tables',
-        defaultMessage: 'Database access: Own tables',
+        defaultMessage: 'Full access to the Mattermost database',
     },
     approveAction: {
         id: 'admin.plugin_approvals.action.approve',
@@ -195,7 +191,7 @@ const messages = defineMessages({
     },
     acknowledgeAllTables: {
         id: 'admin.plugin_approvals.modal.acknowledge_all_tables',
-        defaultMessage: 'I understand this plugin can read and write all Mattermost database tables and I approve this permissions hash',
+        defaultMessage: 'I understand that this plugin gets full access to the Mattermost database, and I approve this permissions hash',
     },
     acknowledgePrivileged: {
         id: 'admin.plugin_approvals.modal.acknowledge_privileged',
@@ -274,8 +270,6 @@ function getDatabaseAccessLabel(access?: PluginV2DatabaseAccess) {
     switch (access) {
     case 'all_tables':
         return <FormattedMessage {...messages.databaseAccessAllTables}/>;
-    case 'own_tables':
-        return <FormattedMessage {...messages.databaseAccessOwnTables}/>;
     default:
         return undefined;
     }

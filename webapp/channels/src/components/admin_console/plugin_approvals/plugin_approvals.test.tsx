@@ -34,8 +34,7 @@ const sampleApprovals: PluginV2ApprovalStatus[] = [
         active: false,
         risk_tier: 'elevated',
         permissions_sha256: '1'.repeat(64),
-        database_access: 'own_tables',
-        isolation_level: 'isolated',
+        isolation_level: 'none',
         scopes: ['posts:write', 'lifecycle:register'],
         privileged: false,
         approval_state: 'pending',
@@ -54,7 +53,7 @@ const sampleApprovals: PluginV2ApprovalStatus[] = [
         permissions_sha256: '2'.repeat(64),
         database_access: 'all_tables',
         isolation_level: 'shared',
-        scopes: ['db:privileged', 'lifecycle:register'],
+        scopes: ['lifecycle:register'],
         privileged: true,
         approval_state: 'pending',
         allowed: false,
@@ -70,8 +69,7 @@ const sampleApprovals: PluginV2ApprovalStatus[] = [
         active: true,
         risk_tier: 'elevated',
         permissions_sha256: '3'.repeat(64),
-        database_access: 'own_tables',
-        isolation_level: 'isolated',
+        isolation_level: 'none',
         scopes: ['commands:write'],
         privileged: false,
         approval_state: 'approved',
@@ -125,8 +123,8 @@ describe('PluginApprovals', () => {
         expect(screen.getByText('Approved Plugin')).toBeInTheDocument();
 
         expect(screen.getByText('Privileged plugins awaiting approval')).toBeInTheDocument();
-        expect(screen.getAllByText('Database access: All tables')).toHaveLength(2);
-        expect(screen.getByText(/can read and write all Mattermost database tables/)).toBeInTheDocument();
+        expect(screen.getAllByText('Full access to the Mattermost database')).toHaveLength(2);
+        expect(screen.getByText(/can read, change and delete everything in it/)).toBeInTheDocument();
 
         expect(screen.getByTestId('plugin-approval-sha-com.example.elevated')).toHaveTextContent('111111111111…');
         expect(screen.getByTestId('plugin-approval-sha-com.example.privileged')).toHaveTextContent('222222222222…');
