@@ -4176,7 +4176,30 @@ func (a *App) MoveChannel(rctx request.CTX, team *model.Team, channel *model.Cha
 		}
 	}
 
+	// The channel now answers to the new team's permission rules, not the old team's.
+	if a.Config().FeatureFlags.IsTeamPermissionPoliciesEnabled() &&
+		(a.teamHasPermissionRules(rctx, previousTeam.Id) || a.teamHasPermissionRules(rctx, team.Id)) {
+		a.publishChannelPolicyEnforcedUpdate(rctx, channel.Id)
+	}
+
 	return nil
+}
+
+// teamHasPermissionRules reports whether teamID's policy carries permission rules. It
+// only decides whether clients are told to refresh, so a failed read counts as yes.
+func (a *App) teamHasPermissionRules(rctx request.CTX, teamID string) bool {
+	policy, err := a.Srv().Store().AccessControlPolicy().Get(rctx, teamID)
+	if err != nil {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
+			return false
+		}
+		rctx.Logger().Warn("Failed to read the team policy after a channel move; notifying clients anyway",
+			mlog.String("team_id", teamID),
+			mlog.Err(err),
+		)
+		return true
+	}
+	return policy.HasPermissionRuleAction()
 }
 
 func (a *App) postChannelMoveMessage(rctx request.CTX, user *model.User, channel *model.Channel, previousTeam *model.Team) error {

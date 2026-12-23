@@ -463,3 +463,100 @@ func TestTeamPolicyWebSocketEvent(t *testing.T) {
 		require.NotContains(t, events[0].GetData(), "team_id")
 	})
 }
+
+// saveTeamPolicy stores a team policy row directly, as the enterprise SavePolicy would.
+func saveTeamPolicy(t *testing.T, th *TestHelper, teamID string, rules []model.AccessControlPolicyRule) {
+	t.Helper()
+	version := model.AccessControlPolicyVersionV0_3
+	if (&model.AccessControlPolicy{Rules: rules}).HasPermissionRuleAction() {
+		version = model.AccessControlPolicyVersionV0_4
+	}
+	_, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, &model.AccessControlPolicy{
+		ID:       teamID,
+		Name:     "team " + teamID,
+		Type:     model.AccessControlPolicyTypeTeam,
+		Revision: 1,
+		Version:  version,
+		Active:   true,
+		Rules:    rules,
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, teamID) })
+}
+
+func publishedChannelAccessUpdates(t *testing.T, cluster *testlib.FakeClusterInterface, channelID string) int {
+	t.Helper()
+	count := 0
+	for _, msg := range cluster.SelectMessages(func(msg *model.ClusterMessage) bool {
+		return msg.Event == model.ClusterEventPublish
+	}) {
+		event, err := model.WebSocketEventFromJSON(bytes.NewReader(msg.Data))
+		require.NoError(t, err)
+		if event.EventType() == model.WebsocketEventChannelAccessControlUpdated && event.GetBroadcast().ChannelId == channelID {
+			count++
+		}
+	}
+	return count
+}
+
+func TestTeamPolicyChannelMove(t *testing.T) {
+	setup := func(t *testing.T) (*channelReadAccessHarness, *eMocks.AccessControlServiceInterface, *model.Team, *model.Channel) {
+		t.Helper()
+		h := setupTeamPolicyTest(t, true)
+		ungoverned := h.th.CreateTeam(t)
+		h.th.LinkUserToTeam(t, h.th.BasicUser, ungoverned)
+
+		mockACS := h.mockACS(t)
+		mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(false, nil)
+		teamPolicyDeclares(mockACS, h.th.BasicTeam.Id, model.AccessControlPolicyActionChannelWriteAccess)
+		teamPolicyDeclares(mockACS, ungoverned.Id)
+		mockACS.On("GetPolicyActions", mock.Anything, mock.Anything).Return([]string{}, nil).Maybe()
+		decides(mockACS, false)
+
+		channel, appErr := h.th.App.CreateChannel(h.th.Context, &model.Channel{
+			DisplayName: "moving",
+			Name:        "moving-" + model.NewId(),
+			Type:        model.ChannelTypePrivate,
+			TeamId:      h.th.BasicTeam.Id,
+			CreatorId:   h.th.BasicUser.Id,
+		}, true)
+		require.Nil(t, appErr)
+		return h, mockACS, ungoverned, channel
+	}
+
+	t.Run("moving to an ungoverned team lifts the old team's rule on the next request", func(t *testing.T) {
+		h, _, ungoverned, channel := setup(t)
+		saveTeamPolicy(t, h.th, h.th.BasicTeam.Id, teamPolicyRules("false"))
+		require.False(t, h.th.App.EnforceChannelWriteAccessByID(h.rctx, h.th.BasicUser.Id, channel.Id))
+
+		cluster := &testlib.FakeClusterInterface{}
+		h.th.Server.Platform().SetCluster(cluster)
+		require.Nil(t, h.th.App.MoveChannel(h.th.Context, ungoverned, channel, h.th.BasicUser))
+
+		next := WithChannelAccessMemo(h.th.Context.WithSession(h.rctx.Session()))
+		require.True(t, h.th.App.EnforceChannelWriteAccessByID(next, h.th.BasicUser.Id, channel.Id))
+		require.Equal(t, 1, publishedChannelAccessUpdates(t, cluster, channel.Id))
+	})
+
+	t.Run("moving between teams without permission rules publishes nothing", func(t *testing.T) {
+		h, _, ungoverned, channel := setup(t)
+		saveTeamPolicy(t, h.th, h.th.BasicTeam.Id, []model.AccessControlPolicyRule{
+			{Actions: []string{model.AccessControlPolicyActionMembership}, Expression: "true"},
+		})
+
+		cluster := &testlib.FakeClusterInterface{}
+		h.th.Server.Platform().SetCluster(cluster)
+		require.Nil(t, h.th.App.MoveChannel(h.th.Context, ungoverned, channel, h.th.BasicUser))
+		require.Zero(t, publishedChannelAccessUpdates(t, cluster, channel.Id))
+	})
+
+	t.Run("moving into a team with permission rules publishes the update", func(t *testing.T) {
+		h, _, ungoverned, channel := setup(t)
+		saveTeamPolicy(t, h.th, ungoverned.Id, teamPolicyRules("false"))
+
+		cluster := &testlib.FakeClusterInterface{}
+		h.th.Server.Platform().SetCluster(cluster)
+		require.Nil(t, h.th.App.MoveChannel(h.th.Context, ungoverned, channel, h.th.BasicUser))
+		require.Equal(t, 1, publishedChannelAccessUpdates(t, cluster, channel.Id))
+	})
+}
