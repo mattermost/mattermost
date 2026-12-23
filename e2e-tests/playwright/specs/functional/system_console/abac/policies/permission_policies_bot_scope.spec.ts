@@ -139,8 +139,14 @@ test.describe('Permission Policies - Bot accounts scope', () => {
             return;
         }
 
+        // beforeAll runs ahead of the per-test config reset, so clear any token lifetime cap an earlier spec left
+        // set: the bot tokens below are created without an expiry.
         await adminClient.patchConfig({
-            ServiceSettings: {EnableBotAccountCreation: true, EnableUserAccessTokens: true},
+            ServiceSettings: {
+                EnableBotAccountCreation: true,
+                EnableUserAccessTokens: true,
+                MaximumPersonalAccessTokenLifetimeDays: 0,
+            },
             AccessControlSettings: {EnableAttributeBasedAccessControl: true, EnableUserManagedAttributes: true},
         } as any);
         await ensureABACEnabled(adminClient);

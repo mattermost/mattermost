@@ -94,10 +94,6 @@
     "target": "публикация",
     "note": "Established. Distinct from 'message' = съобщение."
   },
-  "message": {
-    "target": "съобщение",
-    "note": "Plural: съобщения."
-  },
   "thread": {
     "target": "разговор",
     "note": "Established majority ('Разговор', 'непрочетени разговори'). A few strings use 'тема'; avoid the calque 'нишка'."
@@ -185,14 +181,6 @@
     "target": "гост",
     "note": "Plural: гости. Guest access = 'достъп за гости'."
   },
-  "member": {
-    "target": "член",
-    "note": "Plural: членове."
-  },
-  "user": {
-    "target": "потребител",
-    "note": "Plural: потребители."
-  },
   "system admin": {
     "target": "системен администратор"
   },
@@ -214,14 +202,6 @@
   "sign out": {
     "target": "излизане",
     "note": "Button: 'Излез' (established). Translate 'log out' identically."
-  },
-  "join": {
-    "target": "присъединяване",
-    "note": "Button: 'Присъедини се' / 'Присъедини' (established)."
-  },
-  "leave": {
-    "target": "напускане",
-    "note": "Button: 'Напусни' (established)."
   },
   "archive": {
     "target": "архивиране",
@@ -246,10 +226,6 @@
   "favorite": {
     "target": "любим",
     "note": "Sidebar category: 'Любими' (established). Verb: 'Добави в любими'; unfavorite: 'Премахни от любими'."
-  },
-  "search": {
-    "target": "търсене",
-    "note": "Established. Verb/command: 'търси'."
   },
   "integration": {
     "target": "интеграция",
@@ -307,20 +283,9 @@
   "workspace": {
     "target": "работно пространство"
   },
-  "subscription": {
-    "target": "абонамент"
-  },
   "deactivate": {
     "target": "деактивиране",
     "note": "Button: 'Деактивирай' (established)."
-  },
-  "invite": {
-    "target": "покана",
-    "note": "Noun; verb/button: 'покани' (established slash command name)."
-  },
-  "invitation": {
-    "target": "покана",
-    "note": "Same word as 'invite' noun; plural 'покани'."
   },
   "sidebar": {
     "target": "странична лента",
@@ -329,10 +294,6 @@
   "unread": {
     "target": "непрочетен",
     "note": "Inflects: 'непрочетено' (neuter), 'непрочетени' (plural, used for the Unreads filter)."
-  },
-  "attachment": {
-    "target": "прикачен файл",
-    "note": "Established. Plural: прикачени файлове."
   },
   "public channel": {
     "target": "публичен канал",
@@ -393,10 +354,6 @@
   "channel banner": {
     "target": "банер на канала"
   },
-  "keyword": {
-    "target": "ключова дума",
-    "note": "Established: 'Ключови думи'."
-  },
   "user group": {
     "target": "потребителска група",
     "note": "Group = 'група' established; plural 'потребителски групи'."
@@ -451,13 +408,6 @@
   "Off-Topic": {
     "target": "Извън темата",
     "note": "Established default channel name in server bg.json."
-  },
-  "read-only": {
-    "target": "само за четене"
-  },
-  "server": {
-    "target": "сървър",
-    "note": "Established. Plural: сървъри."
   },
   "health dashboard": {
     "target": "Състояние на сайта",
@@ -575,5 +525,13 @@
   "server level": {
     "target": "ниво на сървъра",
     "note": "No catalog translates the strings that use the term yet (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title` and the other value_rules strings). The short form of „класификационно ниво на сървъра“: ниво as in `admin.classification_markings.global_banner.level.description` and `channel_settings.classification.level_label`, „на сървъра“ as in `about.serverVersion`. Definite: нивото на сървъра (e.g. „над нивото на сървъра“)."
+  },
+  "exposure report": {
+    "target": "отчет за разкриване",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "доставчик на идентичност",
+    "note": "As in `admin.saml.idpDescriptorUrlDesc`, `admin.saml.idpMetadataUrlTitle` and 21 more. Departs from 'доставчик на самоличност' in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 5 more, the minority rendering. Other renderings, in `api.admin.saml.invalid_xml_missing_keydescriptor.app_error` and `api.admin.saml.invalid_xml_missing_ssoservices.app_error`, are one-offs."
   }
 }

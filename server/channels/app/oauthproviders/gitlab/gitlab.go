@@ -41,7 +41,7 @@ func userFromGitLabUser(logger mlog.LoggerIFace, glu *GitLabUser, settings *mode
 	if settings != nil && model.SafeDereference(settings.UsePreferredUsername) && glu.PreferredUsername != "" {
 		// to maintain consistency with other providers, we split the username by @ (if present) and
 		// take the first part (but only for the preferred username)
-		username = strings.Split(glu.PreferredUsername, "@")[0]
+		username, _, _ = strings.Cut(glu.PreferredUsername, "@")
 	} else if glu.Username != "" {
 		username = glu.Username
 	} else {

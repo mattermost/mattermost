@@ -104,6 +104,7 @@ type Store interface {
 	DeliveryTracking() DeliveryTrackingStore
 	Recap() RecapStore
 	ScheduledRecap() ScheduledRecapStore
+	Passkey() PasskeyStore
 	ReadReceipt() ReadReceiptStore
 	TemporaryPost() TemporaryPostStore
 	ChannelJoinRequest() ChannelJoinRequestStore
@@ -643,6 +644,8 @@ type SessionStore interface {
 	GetMobileSessionMetadata() ([]*model.MobileSessionMetadata, error)
 	GetSessionsWithActiveDeviceIds(userID string) ([]*model.Session, error)
 	GetAllSessionsWithActiveDeviceIds() ([]*model.Session, error)
+	GetSessionsByLoginMethod(loginMethod string) ([]*model.Session, error)
+	GetSessionsByPasskeyId(userID, passkeyID string) ([]*model.Session, error)
 	GetSessionsExpired(thresholdMillis int64, mobileOnly bool, unnotifiedOnly bool) ([]*model.Session, error)
 	// GetScopedSessions returns every unexpired session that carries a scope.
 	GetScopedSessions(rctx request.CTX) ([]*model.Session, error)
@@ -1390,7 +1393,12 @@ type PropertyValueStore interface {
 	Upsert(values []*model.PropertyValue) ([]*model.PropertyValue, error)
 	Delete(groupID string, id string) error
 	DeleteForField(groupID, fieldID string) error
+	// DeleteForTarget soft-deletes a target's live values, moving UpdateAt with
+	// DeleteAt so that readers of changes by UpdateAt see the deletion.
 	DeleteForTarget(groupID string, targetType string, targetID string) error
+	// PermanentDeleteForTarget removes every row of a target in every group,
+	// for permanently deleting the target itself.
+	PermanentDeleteForTarget(targetType string, targetID string) error
 	// DeleteForTargetExceptFields does what DeleteForTarget does, but leaves
 	// the rows whose field is in keepFieldIDs alone, whatever their value.
 	// Rows are kept by field, which never changes, so a row written while
@@ -1771,6 +1779,30 @@ type RecapStore interface {
 	// soft-deleted recaps so deleting a recap does not bypass cooldown.
 	// Returns nil, nil if no manual recap exists.
 	GetLastCompletedManualRecap(userId string) (*model.Recap, error)
+}
+
+type PasskeyStore interface {
+	// SaveIfUnderLimit inserts the passkey unless the user already has limit of them
+	// (ErrLimitExceeded), its user handle differs from the user's oldest passkey's
+	// (ErrInvalidInput), or its credential id is already registered (ErrConflict).
+	SaveIfUnderLimit(passkey *model.Passkey, limit int) (*model.Passkey, error)
+	// GetForUser returns the user's passkeys, oldest first.
+	GetForUser(userID string) ([]*model.Passkey, error)
+	// GetByCredentialId returns the passkey with the given credential id, or ErrNotFound.
+	GetByCredentialId(credentialID []byte) (*model.Passkey, error)
+	// UpdateUsage sets the sign count and last-used time only if the stored sign count is still
+	// prevSignCount, so a cloned authenticator racing the real one cannot both succeed; otherwise ErrNotFound.
+	UpdateUsage(id string, prevSignCount, signCount, lastUsedAt int64) error
+	// UpdateName renames the passkey only if userID owns it; otherwise ErrNotFound.
+	UpdateName(userID, passkeyID, name string) error
+	// Delete removes the passkey only if userID owns it; otherwise ErrNotFound.
+	Delete(userID, passkeyID string) error
+	PermanentDeleteByUser(userID string) error
+	// GetCoverage counts the users who could add a passkey and those of them with none.
+	GetCoverage() (*model.PasskeyCoverage, error)
+	// GetCoveragePage returns up to limit of the users GetCoverage counts, ordered by username and
+	// starting after afterUsername ("" for the first page), with their passkey count and last use.
+	GetCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, error)
 }
 
 type ScheduledRecapStore interface {

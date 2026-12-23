@@ -95,8 +95,8 @@ test('Follows OS appearance and restores the manual team theme', {tag: '@display
         await display.container.getByLabel('Sync with OS appearance').setChecked(enabled);
         if (enabled) {
             const picker = display.container.getByRole('group', {name: 'Choose a dark theme'});
-            await expect(picker.getByRole('button', {name: 'Onyx'})).toHaveAttribute('aria-pressed', 'true');
-            await picker.getByRole('button', {name: 'Indigo'}).click();
+            await expect(picker.getByRole('radio', {name: 'Onyx'})).toBeChecked();
+            await picker.getByRole('radio', {name: 'Indigo'}).click();
         }
         await display.container.getByRole('button', {name: 'Save', exact: true}).click();
         await expect(display.themeEditButton).toBeVisible();
@@ -232,7 +232,7 @@ test('Keeps the discard prompt for a draft reactivated by a remote save', {tag: 
     await sync.check();
     const quartz = display.container
         .getByRole('group', {name: 'Choose a light theme'})
-        .getByRole('button', {name: 'Quartz'});
+        .getByRole('radio', {name: 'Quartz'});
     await quartz.click();
     await sync.uncheck();
     await userClient.savePreferences(user.id, [
@@ -240,7 +240,7 @@ test('Keeps the discard prompt for a draft reactivated by a remote save', {tag: 
     ]);
 
     // * The draft is active again, so closing the editor must ask before discarding it.
-    await expect(quartz).toHaveAttribute('aria-pressed', 'true');
+    await expect(quartz).toBeChecked();
     await modal.closeButton.click();
     const discard = page.getByRole('button', {name: 'Yes, Discard'});
     await expect(discard).toBeVisible();
@@ -270,11 +270,11 @@ test('Updates the team theme preview while disabling sync', {tag: '@display_sett
     const display = await modal.openDisplayTab();
     await display.themeEditButton.click();
     await display.container.getByLabel('Sync with OS appearance').uncheck();
-    await expect(display.container.getByRole('button', {name: 'Sapphire', pressed: true})).toBeVisible();
+    await expect(display.container.getByRole('radio', {name: 'Sapphire', checked: true})).toBeVisible();
     await setTeamTheme('Indigo');
 
     // * The page and picker agree, and cancel still restores the committed synced appearance.
-    await expect(display.container.getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
+    await expect(display.container.getByRole('radio', {name: 'Indigo', checked: true})).toBeVisible();
     await expect(root).toHaveCSS('--center-channel-bg', '#111827');
     await modal.closeButton.click();
     await page.getByRole('button', {name: 'Yes, Discard'}).click();

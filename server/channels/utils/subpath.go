@@ -22,6 +22,12 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 )
 
+var (
+	webpackPublicPathScriptRegex  = regexp.MustCompile("window.publicPath='([^']+/)static/'")
+	cspMetaTagRegex               = regexp.MustCompile(`<meta http-equiv="Content-Security-Policy" content="script-src 'self'([^"]*)">`)
+	publicPathInWindowScriptRegex = regexp.MustCompile(`(?s)<script id="publicPathInWindowScript">(.*?)</script>`)
+)
+
 // getSubpathScript renders the inline script that defines window.publicPath to change how webpack loads assets.
 func getSubpathScript(subpath string) string {
 	if subpath == "" || subpath == "/" {
@@ -78,9 +84,8 @@ func UpdateAssetsSubpathInDir(subpath, directory string) error {
 	oldSubpath := "/"
 
 	// Determine if a previous subpath had already been rewritten into the assets.
-	reWebpackPublicPathScript := regexp.MustCompile("window.publicPath='([^']+/)static/'")
 	alreadyRewritten := false
-	if matches := reWebpackPublicPathScript.FindStringSubmatch(string(oldRootHTML)); matches != nil {
+	if matches := webpackPublicPathScriptRegex.FindStringSubmatch(string(oldRootHTML)); matches != nil {
 		oldSubpath = matches[1]
 		alreadyRewritten = true
 	}
@@ -105,12 +110,11 @@ func UpdateAssetsSubpathInDir(subpath, directory string) error {
 func updateRootFile(oldRootHTML string, rootHTMLPath string, alreadyRewritten bool, pathToReplace, newPath, subpath string) error {
 	newRootHTML := oldRootHTML
 
-	reCSP := regexp.MustCompile(`<meta http-equiv="Content-Security-Policy" content="script-src 'self'([^"]*)">`)
-	if results := reCSP.FindAllString(newRootHTML, -1); len(results) == 0 {
+	if results := cspMetaTagRegex.FindAllString(newRootHTML, -1); len(results) == 0 {
 		return fmt.Errorf("failed to find 'Content-Security-Policy' meta tag to rewrite")
 	}
 
-	newRootHTML = reCSP.ReplaceAllLiteralString(newRootHTML, fmt.Sprintf(
+	newRootHTML = cspMetaTagRegex.ReplaceAllLiteralString(newRootHTML, fmt.Sprintf(
 		`<meta http-equiv="Content-Security-Policy" content="script-src 'self'%s">`,
 		GetStaticScriptHashes(subpath),
 	))
@@ -120,14 +124,13 @@ func updateRootFile(oldRootHTML string, rootHTMLPath string, alreadyRewritten bo
 	// be updated (and isn't covered by the cases above).
 	newRootHTML = strings.Replace(newRootHTML, pathToReplace, newPath, -1)
 
-	publicPathInWindowsScriptRegex := regexp.MustCompile(`(?s)<script id="publicPathInWindowScript">(.*?)</script>`)
 	if alreadyRewritten && subpath == "/" {
 		// Remove window global publicPath definition if subpath is root
-		newRootHTML = publicPathInWindowsScriptRegex.ReplaceAllLiteralString(newRootHTML, "<script id=\"publicPathInWindowScript\"></script>")
+		newRootHTML = publicPathInWindowScriptRegex.ReplaceAllLiteralString(newRootHTML, "<script id=\"publicPathInWindowScript\"></script>")
 	} else if !alreadyRewritten && subpath != "/" {
 		// Inject the script to define `window.publicPath` for the specified subpath
 		subpathScript := getSubpathScript(subpath)
-		newRootHTML = publicPathInWindowsScriptRegex.ReplaceAllLiteralString(newRootHTML, fmt.Sprintf("<script id=\"publicPathInWindowScript\">%s</script>", subpathScript))
+		newRootHTML = publicPathInWindowScriptRegex.ReplaceAllLiteralString(newRootHTML, fmt.Sprintf("<script id=\"publicPathInWindowScript\">%s</script>", subpathScript))
 	}
 
 	if newRootHTML == oldRootHTML {

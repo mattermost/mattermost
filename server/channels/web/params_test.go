@@ -3,8 +3,10 @@
 package web
 
 import (
+	"math"
 	"net/http"
 	"net/url"
+	"strconv"
 	"testing"
 
 	"github.com/gorilla/mux"
@@ -12,6 +14,8 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 )
+
+const testUserID = "abcdefghijklmnopqrstuvwxyz"
 
 func TestParamsFromRequest(t *testing.T) {
 	testCases := []struct {
@@ -105,6 +109,45 @@ func TestParamsFromRequest(t *testing.T) {
 			nil,
 			&Params{
 				Page:        PageDefault,
+				PerPage:     PerPageDefault,
+				LogsPerPage: LogsPerPageDefault,
+				LimitAfter:  LimitDefault,
+				LimitBefore: LimitDefault,
+			},
+		},
+		{
+			"page negative on a user route",
+			mustURL("/api/v4/users/" + testUserID + "/audits?page=-1"),
+			map[string]string{"user_id": testUserID},
+			&Params{
+				UserId:      testUserID,
+				Page:        PageDefault,
+				PerPage:     PerPageDefault,
+				LogsPerPage: LogsPerPageDefault,
+				LimitAfter:  LimitDefault,
+				LimitBefore: LimitDefault,
+			},
+		},
+		{
+			// The handler reads page=-1 from the raw query itself.
+			"page -1 on the channel members streaming route",
+			mustURL("/api/v4/users/" + testUserID + "/channel_members?page=-1"),
+			map[string]string{"user_id": testUserID},
+			&Params{
+				UserId:      testUserID,
+				Page:        PageDefault,
+				PerPage:     PerPageDefault,
+				LogsPerPage: LogsPerPageDefault,
+				LimitAfter:  LimitDefault,
+				LimitBefore: LimitDefault,
+			},
+		},
+		{
+			"page too big",
+			mustURL("?page=" + strconv.Itoa(math.MaxInt)),
+			nil,
+			&Params{
+				Page:        PageMaximum,
 				PerPage:     PerPageDefault,
 				LogsPerPage: LogsPerPageDefault,
 				LimitAfter:  LimitDefault,
@@ -495,4 +538,42 @@ func mustURL(u string) *url.URL {
 		panic(err)
 	}
 	return parsed
+}
+
+func TestParamHelpersDoNotAllocateForAbsentParams(t *testing.T) {
+	allocs := testing.AllocsPerRun(100, func() {
+		ParseBoolParam("")
+		AtoiParam("")
+		ParseInt64Param("")
+	})
+	require.Zero(t, allocs)
+}
+
+func TestParamHelpersMatchStrconv(t *testing.T) {
+	for _, v := range []string{"", "true", "false", "1", "0", "T", "yes", "-1", "42", " 42", "9223372036854775808", "abc"} {
+		wantBool, boolErr := strconv.ParseBool(v)
+		gotBool, ok := ParseBoolParam(v)
+		require.Equal(t, wantBool, gotBool, v)
+		require.Equal(t, boolErr == nil, ok, v)
+
+		wantInt, intErr := strconv.Atoi(v)
+		gotInt, ok := AtoiParam(v)
+		require.Equal(t, intErr == nil, ok, v)
+		require.Equal(t, wantInt, gotInt, v)
+
+		wantInt64, int64Err := strconv.ParseInt(v, 10, 64)
+		gotInt64, ok := ParseInt64Param(v)
+		require.Equal(t, int64Err == nil, ok, v)
+		require.Equal(t, wantInt64, gotInt64, v)
+	}
+}
+
+func BenchmarkParamsFromRequest(b *testing.B) {
+	r, err := http.NewRequest(http.MethodGet, "/api/v4/users/status/ids", nil)
+	require.NoError(b, err)
+
+	b.ReportAllocs()
+	for b.Loop() {
+		ParamsFromRequest(r)
+	}
 }

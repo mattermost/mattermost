@@ -197,7 +197,8 @@ func (a *App) AuthenticateUserForGuestMagicLink(rctx request.CTX, tokenString st
 	}
 
 	// Generate username from email
-	username := model.CleanUsername(rctx.Logger(), strings.Split(email, "@")[0])
+	localPart, _, _ := strings.Cut(email, "@")
+	username := model.CleanUsername(rctx.Logger(), localPart)
 	// Ensure username is unique by appending random suffix if needed
 	// Try up to 10 times to find a unique username
 	originalUsername := username
@@ -345,6 +346,16 @@ func (a *App) CreateGuest(rctx request.CTX, user *model.User) (*model.User, *mod
 	return a.createUserOrGuest(rctx, user, true)
 }
 
+// followOSAppearanceByDefault reports whether new accounts start synced with the OS appearance.
+// Like the other theme settings, the admin's choice applies only with theme management licensed.
+func (a *App) followOSAppearanceByDefault() bool {
+	license := a.License()
+	if license == nil || !*license.Features.ThemeManagement {
+		return true
+	}
+	return *a.Config().ThemeSettings.DefaultFollowOSAppearance
+}
+
 func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) (*model.User, *model.AppError) {
 	atUserLimit, limitErr := a.isAtUserLimit()
 	if limitErr != nil {
@@ -433,7 +444,7 @@ func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) 
 	}
 
 	preferences := model.Preferences{recommendedNextStepsPref, tutorialStepPref, gmASdmPref, wysiwygEditorPref}
-	if !ruser.IsBot && !ruser.IsRemote() {
+	if !ruser.IsBot && !ruser.IsRemote() && a.followOSAppearanceByDefault() {
 		preferences = append(preferences, model.Preference{
 			UserId:   ruser.Id,
 			Category: model.PreferenceCategoryDisplaySettings,
@@ -1312,7 +1323,7 @@ func (a *App) UpdateActive(rctx request.CTX, user *model.User, active bool) (*mo
 
 	if !active {
 		if err := a.RevokeAllSessions(rctx, ruser.Id); err != nil {
-			return nil, err
+			return nil, model.AsAppError(err)
 		}
 		if err := a.userDeactivated(rctx, ruser.Id); err != nil {
 			return nil, err
@@ -1361,7 +1372,7 @@ func (a *App) DeactivateGuests(rctx request.CTX) *model.AppError {
 
 	for _, userID := range userIDs {
 		if err := a.RevokeAllSessions(rctx, userID); err != nil {
-			return err
+			return model.AsAppError(err)
 		}
 	}
 
@@ -1388,7 +1399,7 @@ func (a *App) DeactivateMagicLinkGuests(rctx request.CTX) *model.AppError {
 
 	for _, userID := range userIDs {
 		if err := a.RevokeAllSessions(rctx, userID); err != nil {
-			return err
+			return model.AsAppError(err)
 		}
 	}
 
@@ -1544,7 +1555,7 @@ func (a *App) UpdateUserAuth(rctx request.CTX, userID string, userAuth *model.Us
 	a.InvalidateCacheForUser(userID)
 
 	if err := a.RevokeAllSessions(rctx, userID); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	return userAuth, nil
@@ -2259,6 +2270,9 @@ func (a *App) permanentDeleteUserData(rctx request.CTX, userID string) error {
 	if err := ss.UserAccessToken().DeleteAllForUser(userID); err != nil {
 		return err
 	}
+	if err := ss.Passkey().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
 	if err := ss.OAuth().PermanentDeleteAuthDataByUser(userID); err != nil {
 		return err
 	}
@@ -2346,7 +2360,7 @@ func (a *App) permanentDeleteUserData(rctx request.CTX, userID string) error {
 	if err := ss.SharedChannel().PermanentDeleteUsersByUser(userID); err != nil {
 		return err
 	}
-	if err := ss.PropertyValue().DeleteForTarget("", model.PropertyValueTargetTypeUser, userID); err != nil {
+	if err := ss.PropertyValue().PermanentDeleteForTarget(model.PropertyValueTargetTypeUser, userID); err != nil {
 		return err
 	}
 

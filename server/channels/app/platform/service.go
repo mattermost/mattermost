@@ -680,6 +680,19 @@ func (ps *PlatformService) SetSqlStore(s *sqlstore.SqlStore) {
 	ps.sqlStore = s
 }
 
+// PingMasterDB pings the underlying master SQL database with the given context.
+// It returns nil when no SQL store is attached (e.g. in tests using mock stores).
+func (ps *PlatformService) PingMasterDB(ctx context.Context) error {
+	if ps.sqlStore == nil {
+		return nil
+	}
+	db := ps.sqlStore.GetInternalMasterDB()
+	if db == nil {
+		return nil
+	}
+	return db.PingContext(ctx)
+}
+
 func (ps *PlatformService) SetSharedChannelService(s SharedChannelServiceIFace) {
 	ps.shareChannelServiceMux.Lock()
 	defer ps.shareChannelServiceMux.Unlock()

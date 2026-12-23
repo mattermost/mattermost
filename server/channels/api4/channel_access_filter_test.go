@@ -581,8 +581,8 @@ func TestRecapChannelReadAccessFiltersStoredSummaries(t *testing.T) {
 		require.Empty(t, decodeRecapChannelIDs(t, res))
 	})
 
-	stored, appErr := f.th.App.GetRecap(f.th.Context, recap.Id)
-	require.Nil(t, appErr)
+	stored, err := f.th.App.GetRecap(f.th.Context, recap.Id)
+	require.NoError(t, err)
 	require.Len(t, stored.Channels, 2,
 		"the filter shapes the response only; the summaries must be intact once access returns")
 }
@@ -628,8 +628,8 @@ func TestRecapChannelReadAccessRegenerateDeniesWhenEveryChannelIsDenied(t *testi
 	require.NoError(t, jobErr)
 	require.Empty(t, jobs, "a refused regenerate must not enqueue a job")
 
-	stored, appErr := f.th.App.GetRecap(f.th.Context, recap.Id)
-	require.Nil(t, appErr)
+	stored, err := f.th.App.GetRecap(f.th.Context, recap.Id)
+	require.NoError(t, err)
 	require.Len(t, stored.Channels, 1, "a refused regenerate must not delete the stored summaries")
 }
 
@@ -641,7 +641,7 @@ func TestScheduledRecapUpdateKeepsExistingDeniedChannels(t *testing.T) {
 
 	kept := f.th.CreatePublicChannel(t)
 	temporarilyDenied := f.th.CreatePublicChannel(t)
-	saved, appErr := f.th.App.CreateScheduledRecap(f.th.Context.WithSession(&model.Session{UserId: f.th.BasicUser.Id}), &model.ScheduledRecap{
+	saved, err := f.th.App.CreateScheduledRecap(f.th.Context.WithSession(&model.Session{UserId: f.th.BasicUser.Id}), &model.ScheduledRecap{
 		Title:       "policy filter",
 		DaysOfWeek:  model.ScheduledRecapMaxDaysOfWeek,
 		TimeOfDay:   "09:00",
@@ -651,7 +651,7 @@ func TestScheduledRecapUpdateKeepsExistingDeniedChannels(t *testing.T) {
 		ChannelIds:  []string{kept.Id, temporarilyDenied.Id},
 		AgentId:     "test-agent-id",
 	})
-	require.Nil(t, appErr)
+	require.NoError(t, err)
 	f.deny(temporarilyDenied.Id)
 
 	update := func(t *testing.T, channelIDs []string) *model.ScheduledRecap {

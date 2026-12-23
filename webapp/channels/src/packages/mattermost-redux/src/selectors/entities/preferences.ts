@@ -169,6 +169,33 @@ function getDefaultThemeKey(state: GlobalState): ThemeKey {
 
 const getDefaultTheme = (state: GlobalState): Theme => Preferences.THEMES[getDefaultThemeKey(state)];
 
+// getDefaultSchemeThemeKey returns the configured default light or dark theme, or else the default theme if
+// it has that scheme, or else Denim (light) or Onyx (dark).
+function getDefaultSchemeThemeKey(configured: string | undefined, defaultKey: ThemeKey, scheme: ThemeScheme): ThemeKey {
+    const key = configured?.trim().toLowerCase();
+    if (key && Object.hasOwn(Preferences.THEMES, key) && getThemeScheme(Preferences.THEMES[key as ThemeKey]) === scheme) {
+        return key as ThemeKey;
+    }
+    if (getThemeScheme(Preferences.THEMES[defaultKey]) === scheme) {
+        return defaultKey;
+    }
+    return scheme === 'light' ? 'denim' : 'onyx';
+}
+
+const getDefaultLightTheme: (state: GlobalState) => Theme = createSelector(
+    'getDefaultLightTheme',
+    (state: GlobalState) => getConfig(state).DefaultLightTheme,
+    getDefaultThemeKey,
+    (configured, defaultKey) => Preferences.THEMES[getDefaultSchemeThemeKey(configured, defaultKey, 'light')],
+);
+
+const getDefaultDarkTheme: (state: GlobalState) => Theme = createSelector(
+    'getDefaultDarkTheme',
+    (state: GlobalState) => getConfig(state).DefaultDarkTheme,
+    getDefaultThemeKey,
+    (configured, defaultKey) => Preferences.THEMES[getDefaultSchemeThemeKey(configured, defaultKey, 'dark')],
+);
+
 function resolveTheme(preference: PreferenceType | undefined, defaultTheme: Theme): Theme {
     if (!preference?.value) {
         return defaultTheme;
@@ -198,10 +225,12 @@ function resolveTheme(preference: PreferenceType | undefined, defaultTheme: Them
     return setThemeDefaults(theme as Partial<Theme>);
 }
 
+const getGlobalThemePreference = (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_THEME, '');
+
 // The global manual theme, used when OS sync is off and the current team has no theme of its own.
 export const getGlobalTheme: (state: GlobalState) => Theme = createShallowSelector(
     'getGlobalTheme',
-    (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_THEME, ''),
+    getGlobalThemePreference,
     getDefaultTheme,
     resolveTheme,
 );
@@ -216,26 +245,28 @@ export const getManualTheme: (state: GlobalState) => Theme = createShallowSelect
     resolveTheme,
 );
 
-// Until a light theme is saved, it is the global manual theme if that is light, or else the default light theme.
+// Until a light theme is saved, it is the saved global manual theme if that is light, or else the default light theme.
 export const getLightTheme: (state: GlobalState) => Theme = createShallowSelector(
     'getLightTheme',
     (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_LIGHT_THEME, ''),
-    getGlobalTheme,
-    getDefaultTheme,
-    (preference, globalTheme, defaultTheme) => {
-        if (!isDarkTheme(globalTheme)) {
-            return resolveTheme(preference, globalTheme);
-        }
-        return resolveTheme(preference, isDarkTheme(defaultTheme) ? Preferences.THEMES.denim : defaultTheme);
+    getGlobalThemePreference,
+    getDefaultLightTheme,
+    (preference, globalPreference, defaultTheme) => {
+        const manualTheme = resolveTheme(globalPreference, defaultTheme);
+        return resolveTheme(preference, isDarkTheme(manualTheme) ? defaultTheme : manualTheme);
     },
 );
 
-// Until a dark theme is saved, it is the global manual theme if that is dark, or else Onyx.
+// Until a dark theme is saved, it is the saved global manual theme if that is dark, or else the default dark theme.
 export const getDarkTheme: (state: GlobalState) => Theme = createShallowSelector(
     'getDarkTheme',
     (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_DARK_THEME, ''),
-    getGlobalTheme,
-    (preference, globalTheme) => resolveTheme(preference, isDarkTheme(globalTheme) ? globalTheme : Preferences.THEMES.onyx),
+    getGlobalThemePreference,
+    getDefaultDarkTheme,
+    (preference, globalPreference, defaultTheme) => {
+        const manualTheme = resolveTheme(globalPreference, defaultTheme);
+        return resolveTheme(preference, isDarkTheme(manualTheme) ? manualTheme : defaultTheme);
+    },
 );
 
 export function getIsSystemThemeEnabled(state: GlobalState): boolean {
@@ -287,21 +318,19 @@ export const getAllowCustomThemes = (state: GlobalState) => getConfig(state).All
 export const getSyncedLightTheme = createSelector(
     'getSyncedLightTheme',
     getLightTheme,
-    getDefaultTheme,
+    getDefaultLightTheme,
     getAllowedThemeKeys,
     getAllowCustomThemes,
-    (theme, defaultTheme, allowedKeys, allowCustom) => {
-        const fallback = isDarkTheme(defaultTheme) ? Preferences.THEMES.denim : defaultTheme;
-        return getAllowedTheme(theme, fallback, 'light', allowedKeys, allowCustom);
-    },
+    (theme, defaultTheme, allowedKeys, allowCustom) => getAllowedTheme(theme, defaultTheme, 'light', allowedKeys, allowCustom),
 );
 
 export const getSyncedDarkTheme = createSelector(
     'getSyncedDarkTheme',
     getDarkTheme,
+    getDefaultDarkTheme,
     getAllowedThemeKeys,
     getAllowCustomThemes,
-    (theme, allowedKeys, allowCustom) => getAllowedTheme(theme, Preferences.THEMES.onyx, 'dark', allowedKeys, allowCustom),
+    (theme, defaultTheme, allowedKeys, allowCustom) => getAllowedTheme(theme, defaultTheme, 'dark', allowedKeys, allowCustom),
 );
 
 export function getTheme(state: GlobalState): Theme {
@@ -310,6 +339,11 @@ export function getTheme(state: GlobalState): Theme {
     }
 
     return getSystemDarkMode(state) ? getSyncedDarkTheme(state) : getSyncedLightTheme(state);
+}
+
+// getGlobalUserTheme is getTheme for pages outside any team, such as the System Console: it ignores team themes.
+export function getGlobalUserTheme(state: GlobalState): Theme {
+    return getIsSystemThemeEnabled(state) ? getTheme(state) : getGlobalTheme(state);
 }
 
 export function makeGetStyleFromTheme<Style>(): (state: GlobalState, getStyleFromTheme: (theme: Theme) => Style) => Style {

@@ -917,6 +917,18 @@ func testAttributesStoreGetAttributeChangesSince(t *testing.T, rctx request.CTX,
 	require.NoError(t, err)
 	require.Equal(t, []string{target}, changes.TargetIDs, "a delete is a change")
 
+	cleared := model.NewId()
+	_, err = ss.PropertyValue().Create(&model.PropertyValue{
+		TargetID: cleared, TargetType: model.PropertyFieldObjectTypeUser, GroupID: group.ID, FieldID: field.ID, Value: json.RawMessage(`"x"`),
+	})
+	require.NoError(t, err)
+	time.Sleep(2 * time.Millisecond)
+	beforeClear := model.GetMillis()
+	require.NoError(t, ss.PropertyValue().DeleteForTarget(group.ID, model.PropertyFieldObjectTypeUser, cleared))
+	changes, err = ss.Attributes().GetAttributeChangesSince(rctx, group.ID, model.PropertyFieldObjectTypeUser, beforeClear)
+	require.NoError(t, err)
+	require.Equal(t, []string{cleared}, changes.TargetIDs, "deleting a target's values is a change")
+
 	time.Sleep(2 * time.Millisecond)
 	beforeSchema := model.GetMillis()
 	current, err := ss.PropertyField().Get(rctx, group.ID, field.ID)

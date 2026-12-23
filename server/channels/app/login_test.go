@@ -345,6 +345,112 @@ func TestGetUserForLogin(t *testing.T) {
 	})
 }
 
+func TestDoLoginMethodProp(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+
+	for name, opts := range map[string]model.LoginOptions{
+		"web":    {},
+		"mobile": {IsMobile: true},
+	} {
+		t.Run(name+" sign-in is marked standard", func(t *testing.T) {
+			session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, opts)
+			require.Nil(t, err)
+
+			stored, err := th.App.GetSession(session.Token)
+			require.Nil(t, err)
+			assert.Equal(t, model.SessionLoginMethodStandard, stored.Props[model.SessionPropLoginMethod])
+		})
+	}
+
+	t.Run("passkey sign-in is marked passkey", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
+		session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, model.LoginOptions{IsPasskey: true})
+		require.Nil(t, err)
+
+		stored, err := th.App.GetSession(session.Token)
+		require.Nil(t, err)
+		assert.Equal(t, model.SessionLoginMethodPasskey, stored.Props[model.SessionPropLoginMethod])
+	})
+
+	t.Run("passkey sign-in records the passkey id", func(t *testing.T) {
+		id := model.NewId()
+		session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, model.LoginOptions{IsPasskey: true, PasskeyId: id})
+		require.Nil(t, err)
+
+		stored, err := th.App.GetSession(session.Token)
+		require.Nil(t, err)
+		assert.Equal(t, id, stored.Props[model.SessionPropPasskeyId])
+	})
+
+	t.Run("passkey sign-in without an id adds no passkey id", func(t *testing.T) {
+		session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, model.LoginOptions{IsPasskey: true})
+		require.Nil(t, err)
+
+		stored, err := th.App.GetSession(session.Token)
+		require.Nil(t, err)
+		assert.Equal(t, model.SessionLoginMethodPasskey, stored.Props[model.SessionPropLoginMethod])
+		assert.NotContains(t, stored.Props, model.SessionPropPasskeyId)
+	})
+
+	t.Run("standard sign-in ignores a passkey id", func(t *testing.T) {
+		session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, model.LoginOptions{PasskeyId: model.NewId()})
+		require.Nil(t, err)
+
+		stored, err := th.App.GetSession(session.Token)
+		require.Nil(t, err)
+		assert.NotContains(t, stored.Props, model.SessionPropPasskeyId)
+	})
+
+	t.Run("personal access token session is not marked", func(t *testing.T) {
+		token := createPersonalAccessToken(t, th, th.BasicUser.Id)
+		session, err := th.App.createSessionForUserAccessToken(th.Context, token.Token)
+		require.Nil(t, err)
+		assert.NotContains(t, session.Props, model.SessionPropLoginMethod)
+	})
+}
+
+func TestAttachSessionCookies(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	attach := func(t *testing.T, loginMethod string) map[string]*http.Cookie {
+		t.Helper()
+		session := &model.Session{Token: model.NewId(), UserId: th.BasicUser.Id}
+		session.AddProp(model.SessionPropLoginMethod, loginMethod)
+		rec := httptest.NewRecorder()
+		th.App.AttachSessionCookies(th.Context.WithSession(session), rec, &http.Request{})
+
+		cookies := map[string]*http.Cookie{}
+		for _, c := range rec.Result().Cookies() {
+			cookies[c.Name] = c
+		}
+		return cookies
+	}
+
+	t.Run("passkey session sets the login method cookie like the user id cookie", func(t *testing.T) {
+		cookies := attach(t, model.SessionLoginMethodPasskey)
+
+		c := cookies[model.SessionCookieLoginMethod]
+		require.NotNil(t, c)
+		assert.Equal(t, model.SessionLoginMethodPasskey, c.Value)
+		assert.False(t, c.HttpOnly)
+		assert.Equal(t, cookies[model.SessionCookieUser].Path, c.Path)
+		assert.Equal(t, cookies[model.SessionCookieUser].MaxAge, c.MaxAge)
+		assert.Greater(t, c.MaxAge, 0)
+	})
+
+	t.Run("standard session expires the login method cookie", func(t *testing.T) {
+		cookies := attach(t, model.SessionLoginMethodStandard)
+
+		c := cookies[model.SessionCookieLoginMethod]
+		require.NotNil(t, c)
+		assert.Less(t, c.MaxAge, 0)
+		assert.Equal(t, cookies[model.SessionCookieUser].Path, c.Path)
+	})
+}
+
 func TestDoLoginVoIPDeviceId(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -479,10 +585,10 @@ func TestDoLoginVoIPDeviceId(t *testing.T) {
 
 		// Prior session matching the VoIP token must be gone; the new one stays.
 		_, getErr := th.App.GetSessionById(th.Context, prior.Id)
-		require.NotNil(t, getErr, "prior session with the same VoIP token must be revoked")
+		require.Error(t, getErr, "prior session with the same VoIP token must be revoked")
 
 		fresh, getErr := th.App.GetSessionById(th.Context, session.Id)
-		require.Nil(t, getErr)
+		require.NoError(t, getErr)
 		require.NotNil(t, fresh)
 	})
 
@@ -513,9 +619,9 @@ func TestDoLoginVoIPDeviceId(t *testing.T) {
 		assert.Equal(t, voIPToken, session.VoIPDeviceId)
 
 		_, getErr := th.App.GetSessionById(th.Context, priorStandard.Id)
-		require.NotNil(t, getErr, "prior session matched by DeviceId must be revoked")
+		require.Error(t, getErr, "prior session matched by DeviceId must be revoked")
 		_, getErr = th.App.GetSessionById(th.Context, priorVoIP.Id)
-		require.NotNil(t, getErr, "prior session matched by VoIPDeviceId must be revoked")
+		require.Error(t, getErr, "prior session matched by VoIPDeviceId must be revoked")
 	})
 }
 

@@ -18,7 +18,7 @@ import (
 func requireScheduledRecapOwnership(c *Context) *model.ScheduledRecap {
 	recap, err := c.App.GetScheduledRecap(c.AppContext, c.Params.ScheduledRecapId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return nil
 	}
 
@@ -100,7 +100,7 @@ func createScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	savedRecap, err := c.App.CreateScheduledRecap(c.AppContext, &recap)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -155,7 +155,7 @@ func getScheduledRecaps(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	recaps, err := c.App.GetScheduledRecapsForUser(c.AppContext, c.Params.Page, c.Params.PerPage)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -217,7 +217,7 @@ func updateScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	updatedRecap, err := c.App.UpdateScheduledRecap(c.AppContext, &recap)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -252,7 +252,7 @@ func deleteScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventPriorState(existingRecap)
 
 	if err := c.App.DeleteScheduledRecap(c.AppContext, c.Params.ScheduledRecapId); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -284,7 +284,7 @@ func pauseScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	pausedRecap, err := c.App.PauseScheduledRecap(c.AppContext, c.Params.ScheduledRecapId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -320,7 +320,7 @@ func resumeScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	resumedRecap, err := c.App.ResumeScheduledRecap(c.AppContext, c.Params.ScheduledRecapId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 

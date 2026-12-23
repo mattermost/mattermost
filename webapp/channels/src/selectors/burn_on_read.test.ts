@@ -13,6 +13,8 @@ import {
     isBurnOnReadEnabled,
     getBurnOnReadDurationMinutes,
     hasSeenBurnOnReadTourTip,
+    isBurnOnReadAllowedForChannel,
+    isBurnOnReadAllowedInChannel,
     BURN_ON_READ_TOUR_TIP_PREFERENCE,
 } from './burn_on_read';
 
@@ -176,6 +178,88 @@ describe('selectors/burn_on_read', () => {
 
             const result = hasSeenBurnOnReadTourTip(state);
             expect(result).toBe(false);
+        });
+    });
+
+    describe('isBurnOnReadAllowedForChannel', () => {
+        const openChannel = WebappTestHelper.getChannelMock({
+            id: 'channel-id',
+            type: 'O',
+            name: 'town-square',
+            shared: false,
+        });
+
+        it('should return false when channel or current user is missing', () => {
+            expect(isBurnOnReadAllowedForChannel(undefined, user, null)).toBe(false);
+            expect(isBurnOnReadAllowedForChannel(openChannel, undefined, null)).toBe(false);
+        });
+
+        it('should allow public channels', () => {
+            expect(isBurnOnReadAllowedForChannel(openChannel, user, null)).toBe(true);
+        });
+
+        it('should block shared channels', () => {
+            expect(isBurnOnReadAllowedForChannel({...openChannel, shared: true}, user, null)).toBe(false);
+        });
+
+        it('should block self-DMs', () => {
+            const selfDM = WebappTestHelper.getChannelMock({
+                id: 'self-dm',
+                type: 'D',
+                name: `${user.id}__${user.id}`,
+            });
+            expect(isBurnOnReadAllowedForChannel(selfDM, user, null)).toBe(false);
+        });
+
+        it('should block DMs with bots', () => {
+            const bot = TestHelper.fakeUserWithId();
+            bot.is_bot = true;
+            const botDM = WebappTestHelper.getChannelMock({
+                id: 'bot-dm',
+                type: 'D',
+                name: `${user.id}__${bot.id}`,
+            });
+            expect(isBurnOnReadAllowedForChannel(botDM, user, bot)).toBe(false);
+        });
+
+        it('should allow DMs with another user', () => {
+            const other = TestHelper.fakeUserWithId();
+            const dm = WebappTestHelper.getChannelMock({
+                id: 'dm',
+                type: 'D',
+                name: `${user.id}__${other.id}`,
+            });
+            expect(isBurnOnReadAllowedForChannel(dm, user, other)).toBe(true);
+        });
+    });
+
+    describe('isBurnOnReadAllowedInChannel', () => {
+        beforeEach(() => {
+            state = {
+                ...state,
+                entities: {
+                    ...state.entities,
+                    channels: {
+                        channels: {},
+                    },
+                },
+            } as unknown as GlobalState;
+        });
+
+        it('should return false when the channel is missing from state', () => {
+            expect(isBurnOnReadAllowedInChannel(state, 'missing-channel')).toBe(false);
+        });
+
+        it('should return true for a normal open channel', () => {
+            const channel = WebappTestHelper.getChannelMock({
+                id: 'town-square',
+                type: 'O',
+                name: 'town-square',
+                shared: false,
+            });
+            state.entities.channels.channels[channel.id] = channel;
+
+            expect(isBurnOnReadAllowedInChannel(state, channel.id)).toBe(true);
         });
     });
 });

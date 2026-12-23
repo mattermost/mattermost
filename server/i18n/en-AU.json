@@ -64,14 +64,6 @@
     "translation": "Windows 11+"
   },
   {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 14+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Version 26.2+"
-  },
-  {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
     "translation": "Version 153+"
   },
@@ -1028,10 +1020,6 @@
     "translation": "Available Languages must contain Default Client Language."
   },
   {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Invalid listen address for service settings. Must be set."
-  },
-  {
     "id": "model.config.is_valid.ldap_username",
     "translation": "AD/LDAP field 'Username Attribute' is required."
   },
@@ -1076,20 +1064,12 @@
     "translation": "Invalid value for Directory."
   },
   {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "Invalid image proxy type. Must be 'local' or 'atmos/camo'."
-  },
-  {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "Invalid group unread channels for service settings. Must be 'disabled', 'default_on', or 'default_off'."
   },
   {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "Invalid public link salt for file settings. Must be 32 chars or more."
-  },
-  {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "Invalid driver name for file settings. Must be 'local' or 'amazons3'."
   },
   {
     "id": "model.config.is_valid.export.retention_days_too_low.app_error",
@@ -1162,10 +1142,6 @@
   {
     "id": "model.config.is_valid.data_retention.deletion_job_start_time.app_error",
     "translation": "Data retention job start time must be a 24-hour time stamp in the form HH:MM."
-  },
-  {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "CollapsedThreads setting must be either disabled,default_on or default_off"
   },
   {
     "id": "model.config.is_valid.cluster_email_batching.app_error",
@@ -1776,14 +1752,6 @@
     "translation": "Invalid old value, it shouldn't be set when the operation is not atomic."
   },
   {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Invalid plugin ID, must be more than {{.Min}} and a of maximum {{.Max}} characters long."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Invalid key, must be more than {{.Min}} and a of maximum {{.Max}} characters long."
-  },
-  {
     "id": "model.plugin_command_error.error.app_error",
     "translation": "Plugin for /{{.Command}} is not working. Please contact your system administrator"
   },
@@ -2014,10 +1982,6 @@
   {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "Invalid roles for User's Team Membership."
-  },
-  {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Missing require user property: username."
   },
   {
     "id": "app.import.validate_user_import_data.username_invalid.error",
@@ -2604,10 +2568,6 @@
     "translation": "Unable to create default team membership because no more members are allowed in that team"
   },
   {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Unable to create default team membership because they already exists"
-  },
-  {
     "id": "model.channel.is_valid.update_at.app_error",
     "translation": "Update at must be a valid time."
   },
@@ -2784,10 +2744,6 @@
     "translation": "Failed to sign generated trigger ID for interactive dialog."
   },
   {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Signature verification failed of trigger ID for interactive dialog."
-  },
-  {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Failed to decode base64 signature of trigger ID for interactive dialog."
   },
@@ -2818,10 +2774,6 @@
   {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "Unable to process import: import_file parameter is missing."
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Unable to process import: file does not exists."
   },
   {
     "id": "groups.unsupported_syncable_type",
@@ -3032,10 +2984,6 @@
     "translation": "Unable to bind to AD/LDAP server. Check BindUsername and BindPassword."
   },
   {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP disabled or licence does not support AD/LDAP."
-  },
-  {
     "id": "ent.ldap.create_fail",
     "translation": "Unable to create LDAP user."
   },
@@ -3128,10 +3076,6 @@
     "translation": "Unable to get the files batch for indexing."
   },
   {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} is not started"
-  },
-  {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
     "translation": "Trying to index a new batch when all the entities are completed"
   },
@@ -3142,10 +3086,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.parse_end_time.error",
     "translation": "{{.Backend}} indexing worker failed to parse the end time"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "The oldest entity (user, channel or post), could not be retrieved from the database"
   },
   {
     "id": "ent.elasticsearch.index_user.error",
@@ -3216,20 +3156,12 @@
     "translation": "Failed to create {{.Backend}} template for users"
   },
   {
-    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
-    "translation": "Failed to create {{.Backend}} template for posts"
-  },
-  {
     "id": "ent.elasticsearch.create_template_file_info_if_not_exists.template_create_failed",
     "translation": "Failed to create {{.Backend}} template for files"
   },
   {
     "id": "ent.elasticsearch.create_template_channels_if_not_exists.template_create_failed",
     "translation": "Failed to create {{.Backend}} template for channels"
-  },
-  {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Setting up {{.Backend}} Client Failed"
   },
   {
     "id": "ent.elasticsearch.aggregator_worker.index_job_failed.error",
@@ -3542,10 +3474,6 @@
   {
     "id": "app.user.get_new_users.app_error",
     "translation": "An error occurred while finding the new users."
-  },
-  {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "Unable to get known users from the database."
   },
   {
     "id": "app.user.get_by_username.app_error",
@@ -4828,20 +4756,12 @@
     "translation": "Unable to read the team icon file."
   },
   {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Invalid driver name for file settings.  Must be 'local' or 'amazons3'."
-  },
-  {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "Invite is invalid because this is not an open team."
   },
   {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Invalid ChannelId for RootId parameter."
-  },
-  {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Cannot post to deleted channel."
   },
   {
     "id": "api.post.check_for_out_of_channel_mentions.message.one",
@@ -5012,10 +4932,6 @@
     "translation": "Failed to marshal."
   },
   {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Unable to get a trial licence, please try again or contact with support@mattermost.com."
-  },
-  {
     "id": "api.license.request-trial.bad-request.terms-not-accepted",
     "translation": "You must accept the Mattermost Software Evaluation Agreement and Privacy Policy to request a licence."
   },
@@ -5094,10 +5010,6 @@
   {
     "id": "api.job.unable_to_create_job.incorrect_job_type",
     "translation": "The job type of the job you are trying to create is invalid"
-  },
-  {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "The job types of a job you are trying to retrieve does not contain permissions"
   },
   {
     "id": "api.io_error",
@@ -5372,10 +5284,6 @@
     "translation": "The reset password token does not appear to be valid."
   },
   {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Unable to convert the guest to regular user because is not a guest."
-  },
-  {
     "id": "api.user.patch_user.login_provider_attribute_set.app_error",
     "translation": "Field '{{.Field}}' must be set through user's login provider."
   },
@@ -5432,10 +5340,6 @@
     "translation": "Enter a valid email and/or password"
   },
   {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Login failed because your account has been deactivated.  Please contact an administrator."
-  },
-  {
     "id": "api.user.login.guest_accounts.license.error",
     "translation": "Your licence does not support guest accounts"
   },
@@ -5480,10 +5384,6 @@
     "translation": "AD/LDAP not available on this server."
   },
   {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Unable to convert the user to guest because is already a guest."
-  },
-  {
     "id": "api.user.delete_user.not_enabled.app_error",
     "translation": "Permanent user deletion feature is not enabled. Please contact your System Administrator."
   },
@@ -5506,10 +5406,6 @@
   {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "User sign-up with email is disabled."
-  },
-  {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "This server does not allow open signups.  Please speak with your Administrator to receive an invitation."
   },
   {
     "id": "api.user.create_user.invalid_invitation_type.app_error",
@@ -5962,10 +5858,6 @@
     "translation": "This channel is no longer shared."
   },
   {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] - 'Y' or 'N'.  Defaults to 'N'"
-  },
-  {
     "id": "api.command_share.share_read_only.help",
     "translation": "Channel will be shared in read-only mode"
   },
@@ -6349,10 +6241,6 @@
     "translation": "Could not find the channel {{.Channel}}. Please use the [channel handle](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel) to identify channels."
   },
   {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Error retrieving the current channel."
-  },
-  {
     "id": "api.command_help.name",
     "translation": "help"
   },
@@ -6508,10 +6396,6 @@
     "translation": "Unable to parse the request body."
   },
   {
-    "id": "api.team.add_members.user_denied",
-    "translation": "This team is managed by groups.  This user is not part of a group that is synced to this team."
-  },
-  {
     "id": "api.team.add_members.error",
     "translation": "Error adding team member(s)."
   },
@@ -6564,20 +6448,12 @@
     "translation": "Must enable Forward80To443 when using LetsEncrypt"
   },
   {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Your licence does not support updating permissions schemes"
-  },
-  {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Unable to get the teams for scheme because the supplied scheme is not a team scheme."
   },
   {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Unable to get the channels for scheme because the supplied scheme is not a channel scheme."
-  },
-  {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Your licence not support deleting permissions schemes"
   },
   {
     "id": "api.scheme.create_scheme.license.error",
@@ -6712,10 +6588,6 @@
     "translation": "Already deleted ID={{.PostId}}."
   },
   {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Cannot update a post in a deleted channel."
-  },
-  {
     "id": "api.post.send_notifications_and_forget.push_message",
     "translation": "sent you a message."
   },
@@ -6750,10 +6622,6 @@
   {
     "id": "api.post.search_files.invalid_body.app_error",
     "translation": "Unable to parse the request body."
-  },
-  {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Cannot update a post in a deleted channel."
   },
   {
     "id": "api.post.get_message_for_notification.images_sent",
@@ -6792,10 +6660,6 @@
   {
     "id": "api.post.disabled_all",
     "translation": "@all notifications are disabled in channels with more than {{.Users}} users. Contact your system administrator for further information."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Cannot delete a post in a deleted channel."
   },
   {
     "id": "api.post.deduplicate_create_post.pending",
@@ -6842,10 +6706,6 @@
     "translation": "Display text as a code block"
   },
   {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Error to update the current channel."
-  },
-  {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Channel name must be {{.Length}} or more characters."
   },
@@ -6876,10 +6736,6 @@
   {
     "id": "api.command_channel_rename.desc",
     "translation": "Rename the channel"
-  },
-  {
-    "id": "api.command_channel_rename.channel.app_error",
-    "translation": "Error to retrieve the current channel."
   },
   {
     "id": "api.command_channel_remove.channel.app_error",
@@ -6916,10 +6772,6 @@
   {
     "id": "api.command_channel_purpose.desc",
     "translation": "Edit the channel purpose"
-  },
-  {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Error retrieving the current channel."
   },
   {
     "id": "api.command_channel_header.update_channel.max_length",
@@ -7124,10 +6976,6 @@
   {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
     "translation": "You cannot rename a direct message channel."
-  },
-  {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Cannot remove user from this channel type."
   },
   {
     "id": "api.channel.remove_members.denied",
@@ -7450,10 +7298,6 @@
     "translation": "This channel has been converted to a Public Channel and can be joined by any team member."
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Cannot add user to this channel type."
-  },
-  {
     "id": "api.channel.add_user.to.channel.failed.deleted.app_error",
     "translation": "Failed to add user to channel because they have been removed from the team."
   },
@@ -7706,10 +7550,6 @@
     "translation": "Data retention job failed."
   },
   {
-    "id": "api.templates.license_up_for_renewal_title",
-    "translation": "Your Mattermost subscription is up for renewal"
-  },
-  {
     "id": "api.server.license_up_for_renewal.error_sending_email",
     "translation": "Failed to send licence renewal notification email"
   },
@@ -7914,14 +7754,6 @@
     "translation": "error counting groups"
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Unable to get the all jobs by type and status."
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "A prepackged plugin version could not be parsed."
-  },
-  {
     "id": "api.team.invite_members.unable_to_send_email_with_defaults.app_error",
     "translation": "SMTP is not configured in the System Console"
   },
@@ -7948,10 +7780,6 @@
   {
     "id": "api.getThreadsForUser.bad_only_params",
     "translation": "OnlyThreads and OnlyTotals parameters to getThreadsForUser are mutually exclusive"
-  },
-  {
-    "id": "api.file.test_connection_email_settings_nil.app_error",
-    "translation": "The email settings have unset values."
   },
   {
     "id": "model.member.is_valid.emails.app_error",
@@ -8008,14 +7836,6 @@
   {
     "id": "api.cloud.notify_admin_to_upgrade_error.already_notified",
     "translation": "Already notified admin"
-  },
-  {
-    "id": "common.parse_error_int64",
-    "translation": "Failed to parse the value:{{.Value}} to int64"
-  },
-  {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Can't fetch the post as it is past the cloud's plan limit."
   },
   {
     "id": "app.last_accessible_post.app_error",
@@ -8234,10 +8054,6 @@
     "translation": "Unable to retrieve acknowledgement."
   },
   {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Cannot save a draft to a deleted channel"
-  },
-  {
     "id": "api.acknowledgement.delete.deadline.app_error",
     "translation": "You cannot delete an acknowledgment after 5 minutes have elapsed."
   },
@@ -8330,10 +8146,6 @@
     "translation": "Persistent notification post must have at minimum 1 recipient."
   },
   {
-    "id": "api.command_exportlink.desc",
-    "translation": "Generate a link to download a export."
-  },
-  {
     "id": "api.command_exportlink.driver.app_error",
     "translation": "The file store driver does not support link generation."
   },
@@ -8422,10 +8234,6 @@
     "translation": "Invalid channel-auto-follow-threads value."
   },
   {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Invalid total number of persistent notification per post. Must be a positive number."
-  },
-  {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
     "translation": "Invalid frequency of persistent notifications. Must be at least two minutes."
   },
@@ -8442,16 +8250,8 @@
     "translation": "You are not allowed to update the name, display_name and purpose of direct or group messages."
   },
   {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "This channel is managed by groups.  This user is not part of a group that is synced to this channel."
-  },
-  {
     "id": "api.command_invite.user_not_in_team.messageOverflow",
     "translation": "You can add {{.FirstUser}} and {{.Others}} others to this channel once they are members of the **{{.Team}}** team."
-  },
-  {
-    "id": "api.user.login.remote_users.login.error",
-    "translation": "Login failed because remote users are not allow to log in."
   },
   {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
@@ -8776,10 +8576,6 @@
   {
     "id": "api.acknowledgement.save.archived_channel.app_error",
     "translation": "You cannot save an acknowledgment in an archived channel."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Invalid team member update: a guest cannot be made team member or team admin, please promote as a user first."
   },
   {
     "id": "app.report.date_range.previous_month",
@@ -9338,10 +9134,6 @@
     "translation": "Could not determine if channel is shared with the remote"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Could not invite remote to channel"
-  },
-  {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
     "translation": "Could not uninvite remote from channel."
   },
@@ -9608,20 +9400,12 @@
     "translation": "Failed to handle the payload of media type {{.media_type}} for incoming webhook {{.hook_id}}."
   },
   {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Failed to parse media incoming webhook {{.hook_id}}."
-  },
-  {
     "id": "model.draft.is_valid.message_length.app_error",
     "translation": "Draft Message property is longer than the maximum permitted length."
   },
   {
     "id": "model.post.is_valid.message_length.app_error",
     "translation": "Post Message property is longer than the maximum permitted length."
-  },
-  {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Command can't be executed in a deleted channel."
   },
   {
     "id": "api.filter_config_error",
@@ -9796,10 +9580,6 @@
     "translation": "Failed to remove certificate."
   },
   {
-    "id": "app.custom_profile_attributes.property_field_conversion.app_error",
-    "translation": "Unable to convert the property field to a custom profile attribute field"
-  },
-  {
     "id": "ent.saml.update_cpa.empty_attribute_statement",
     "translation": "SAML assertion attribute statement is invalid"
   },
@@ -9882,10 +9662,6 @@
   {
     "id": "ent.saml.login.ldap_user_missing",
     "translation": "No user registered on AD/LDAP server that matches the SAML user."
-  },
-  {
-    "id": "api.custom_profile_attributes.invalid_field_patch",
-    "translation": "invalid custom profile attribute field patch"
   },
   {
     "id": "app.import.validate_attachment_import_data.invalid_path.error",
@@ -10000,10 +9776,6 @@
     "translation": "Could not unassign access control policy from channels."
   },
   {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Failed evaluate access control policy."
-  },
-  {
     "id": "app.pap.normalize_policy.app_error",
     "translation": "Could not normalise policy expression."
   },
@@ -10076,10 +9848,6 @@
     "translation": "Unable to delete access control policy."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Could not genereate visual AST from expression."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Could not get access control auto complete."
   },
@@ -10114,10 +9882,6 @@
   {
     "id": "model.channel.is_valid.banner_info.background_color.invalid.app_error",
     "translation": "Channel banner colour must be a valid hex colour (e.g. #FF0000 or #F00)"
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Cannot invite guests users to this channel because it has access restrictions based on user attributes."
   },
   {
     "id": "ent.ldap.connection.test_failed",
@@ -10162,10 +9926,6 @@
   {
     "id": "model.config.is_valid.content_flagging.team_reviewers_not_set.app_error",
     "translation": "Team reviewers or additional reviewers must be set when setting 'Enabled' for a team."
-  },
-  {
-    "id": "model.config.is_valid.notification_settings.invalid_target",
-    "translation": "Invalid flagging event target specified."
   },
   {
     "id": "model.config.is_valid.notification_settings.reviewer_flagged_notification_disabled",
@@ -10254,10 +10014,6 @@
   {
     "id": "app.access_control.insufficient_permissions",
     "translation": "You do not have permission to manage this access control policy."
-  },
-  {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Error get common teams for channel"
   },
   {
     "id": "app.lookup_interactive_dialog.decode_json_error",
@@ -11082,10 +10838,6 @@
   {
     "id": "model.config.is_valid.autotranslation.timeout.app_error",
     "translation": "Invalid timeout for autotranslation settings. Must be a positive number."
-  },
-  {
-    "id": "model.config.is_valid.autotranslation.workers.app_error",
-    "translation": "Workers must be between 1 and 32."
   },
   {
     "id": "model.translation.is_valid.lang.app_error",
@@ -12394,18 +12146,6 @@
     "translation": "Failed to search Property Values for the flagged post."
   },
   {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Failed to search the search term in System Admin Reviewers."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Failed to search the search term in Team Admin Reviewers."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Failed to search the search term in Team Reviewers."
-  },
-  {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
     "translation": "Failed to set property values on thread replies for the flagged post."
   },
@@ -12574,10 +12314,6 @@
     "translation": "This access rule uses channel attributes, which teams do not have. Remove the teams assigned to this policy before saving."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Could not initialise attribute resolver for policy save."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Access rules cannot use channel attributes on this server. This capability is not enabled."
   },
@@ -12628,10 +12364,6 @@
   {
     "id": "app.pap.simulate.missing_users",
     "translation": "At least one user is required for simulation."
-  },
-  {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Could not initialise attribute resolver for policy simulation."
   },
   {
     "id": "app.pap.simulate.too_many_users",
@@ -13184,10 +12916,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.bulk_failures.error",
     "translation": "Indexing job completed but {{.NumFailed}} document(s) were rejected by the search backend and not indexed"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Indexing worker failed to initialise the bulk processor"
   },
   {
     "id": "ent.elasticsearch.update_posts_channel_type.error",

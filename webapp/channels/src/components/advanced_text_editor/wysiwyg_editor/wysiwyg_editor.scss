@@ -74,9 +74,12 @@
             }
         }
 
+        // :only-child ignores text nodes, so a plain `br` would also match a
+        // hard break between lines of text. ProseMirror renders its trailing
+        // break alone only in an empty paragraph.
         > p:last-child:not(:only-child) {
             &:empty,
-            &:has(> br:only-child) {
+            &:has(> br.ProseMirror-trailingBreak:only-child) {
                 display: none;
             }
         }
@@ -85,7 +88,7 @@
             color: var(--center-channel-color);
 
             + p:last-child:empty,
-            + p:last-child:has(> br:only-child),
+            + p:last-child:has(> br.ProseMirror-trailingBreak:only-child),
             + p.is-editor-empty:last-child {
                 margin: 0;
                 font-size: 0;

@@ -300,6 +300,9 @@ func (a *App) GetProductNotices(rctx request.CTX, userID, teamID string, client 
 
 // UpdateViewedProductNotices is called from the frontend to mark a set of notices as 'viewed' by user
 func (a *App) UpdateViewedProductNotices(userID string, noticeIds []string) *model.AppError {
+	if len(noticeIds) > model.MaxProductNoticeViewIDs {
+		return model.NewAppError("UpdateViewedProductNotices", "api.system.update_viewed_notices.too_many_ids.app_error", map[string]any{"MaxLength": model.MaxProductNoticeViewIDs}, "", http.StatusBadRequest)
+	}
 	if err := a.Srv().Store().ProductNotices().View(userID, noticeIds); err != nil {
 		return model.NewAppError("UpdateViewedProductNotices", "api.system.update_viewed_notices.failed", nil, "", http.StatusBadRequest).Wrap(err)
 	}
@@ -342,7 +345,7 @@ func (a *App) UpdateProductNotices() *model.AppError {
 		mlog.Warn("Failed to get DBMS version", mlog.String("error", err.Error()))
 	}
 
-	a.ch.cachedDBMSVersion = strings.Split(a.ch.cachedDBMSVersion, " ")[0] // get rid of trailing strings attached to the version
+	a.ch.cachedDBMSVersion, _, _ = strings.Cut(a.ch.cachedDBMSVersion, " ") // get rid of trailing strings attached to the version
 
 	data, err := utils.GetURLWithCache(url, &noticesCache, skip)
 	if err != nil {

@@ -86,8 +86,8 @@ func TestScheduledRecap_OverLimitCanManageExisting(t *testing.T) {
 
 	t.Run("over-limit user can view existing scheduled recap", func(t *testing.T) {
 		// ENF-07: Get operations should NOT check limits
-		fetchedRecap, getErr := th.App.GetScheduledRecap(ctx, savedRecap.Id)
-		require.Nil(t, getErr, "GetScheduledRecap should succeed regardless of limits")
+		fetchedRecap, err := th.App.GetScheduledRecap(ctx, savedRecap.Id)
+		require.NoError(t, err, "GetScheduledRecap should succeed regardless of limits")
 		require.NotNil(t, fetchedRecap)
 		assert.Equal(t, savedRecap.Id, fetchedRecap.Id)
 		assert.Equal(t, savedRecap.Title, fetchedRecap.Title)
@@ -95,8 +95,8 @@ func TestScheduledRecap_OverLimitCanManageExisting(t *testing.T) {
 
 	t.Run("over-limit user can list existing scheduled recaps", func(t *testing.T) {
 		// ENF-07: List operations should NOT check limits
-		recaps, listErr := th.App.GetScheduledRecapsForUser(ctx, 0, 10)
-		require.Nil(t, listErr, "GetScheduledRecapsForUser should succeed regardless of limits")
+		recaps, err := th.App.GetScheduledRecapsForUser(ctx, 0, 10)
+		require.NoError(t, err, "GetScheduledRecapsForUser should succeed regardless of limits")
 		require.NotNil(t, recaps)
 		assert.Len(t, recaps, 2, "Should return all user's scheduled recaps")
 	})
@@ -106,8 +106,8 @@ func TestScheduledRecap_OverLimitCanManageExisting(t *testing.T) {
 		savedRecap.Title = "Updated Title By Over-Limit User"
 		savedRecap.TimeOfDay = "14:00"
 
-		updatedRecap, updateErr := th.App.UpdateScheduledRecap(ctx, savedRecap)
-		require.Nil(t, updateErr, "UpdateScheduledRecap should succeed regardless of limits")
+		updatedRecap, err := th.App.UpdateScheduledRecap(ctx, savedRecap)
+		require.NoError(t, err, "UpdateScheduledRecap should succeed regardless of limits")
 		require.NotNil(t, updatedRecap)
 		assert.Equal(t, "Updated Title By Over-Limit User", updatedRecap.Title)
 		assert.Equal(t, "14:00", updatedRecap.TimeOfDay)
@@ -115,16 +115,16 @@ func TestScheduledRecap_OverLimitCanManageExisting(t *testing.T) {
 
 	t.Run("over-limit user can pause existing scheduled recap", func(t *testing.T) {
 		// ENF-07: Pause operations should NOT check limits
-		pausedRecap, pauseErr := th.App.PauseScheduledRecap(ctx, savedRecap.Id)
-		require.Nil(t, pauseErr, "PauseScheduledRecap should succeed regardless of limits")
+		pausedRecap, err := th.App.PauseScheduledRecap(ctx, savedRecap.Id)
+		require.NoError(t, err, "PauseScheduledRecap should succeed regardless of limits")
 		require.NotNil(t, pausedRecap)
 		assert.False(t, pausedRecap.Enabled)
 	})
 
 	t.Run("over-limit user can resume existing scheduled recap", func(t *testing.T) {
 		// ENF-07: Resume operations should NOT check limits
-		resumedRecap, resumeErr := th.App.ResumeScheduledRecap(ctx, savedRecap.Id)
-		require.Nil(t, resumeErr, "ResumeScheduledRecap should succeed regardless of limits")
+		resumedRecap, err := th.App.ResumeScheduledRecap(ctx, savedRecap.Id)
+		require.NoError(t, err, "ResumeScheduledRecap should succeed regardless of limits")
 		require.NotNil(t, resumedRecap)
 		assert.True(t, resumedRecap.Enabled)
 	})
@@ -132,8 +132,8 @@ func TestScheduledRecap_OverLimitCanManageExisting(t *testing.T) {
 	t.Run("over-limit user can delete existing scheduled recap", func(t *testing.T) {
 		// ENF-07: Delete operations should NOT check limits
 		// Deleting allows user to get back under limit
-		deleteErr := th.App.DeleteScheduledRecap(ctx, savedRecap.Id)
-		require.Nil(t, deleteErr, "DeleteScheduledRecap should succeed regardless of limits")
+		err := th.App.DeleteScheduledRecap(ctx, savedRecap.Id)
+		require.NoError(t, err, "DeleteScheduledRecap should succeed regardless of limits")
 		// Note: Soft delete - record still exists but has DeleteAt set
 	})
 }
@@ -190,8 +190,8 @@ func TestRecap_OverLimitCanManageExisting(t *testing.T) {
 
 	t.Run("over-limit user can view existing recap", func(t *testing.T) {
 		// ENF-07: Get operations should NOT check limits
-		fetchedRecap, getErr := th.App.GetRecap(ctx, recap.Id)
-		require.Nil(t, getErr, "GetRecap should succeed regardless of limits")
+		fetchedRecap, err := th.App.GetRecap(ctx, recap.Id)
+		require.NoError(t, err, "GetRecap should succeed regardless of limits")
 		require.NotNil(t, fetchedRecap)
 		assert.Equal(t, recap.Id, fetchedRecap.Id)
 		assert.Equal(t, recap.Title, fetchedRecap.Title)
@@ -200,16 +200,16 @@ func TestRecap_OverLimitCanManageExisting(t *testing.T) {
 
 	t.Run("over-limit user can list existing recaps", func(t *testing.T) {
 		// ENF-07: List operations should NOT check limits
-		recaps, listErr := th.App.GetRecapsForUser(ctx, 0, 10)
-		require.Nil(t, listErr, "GetRecapsForUser should succeed regardless of limits")
+		recaps, err := th.App.GetRecapsForUser(ctx, 0, 10)
+		require.NoError(t, err, "GetRecapsForUser should succeed regardless of limits")
 		require.NotNil(t, recaps)
 		assert.GreaterOrEqual(t, len(recaps), 1)
 	})
 
 	t.Run("over-limit user can mark recap as read", func(t *testing.T) {
 		// ENF-07: Mark read operations should NOT check limits
-		readRecap, markErr := th.App.MarkRecapAsRead(ctx, savedRecap)
-		require.Nil(t, markErr, "MarkRecapAsRead should succeed regardless of limits")
+		readRecap, err := th.App.MarkRecapAsRead(ctx, savedRecap)
+		require.NoError(t, err, "MarkRecapAsRead should succeed regardless of limits")
 		require.NotNil(t, readRecap)
 		assert.Greater(t, readRecap.ReadAt, int64(0))
 	})
@@ -217,8 +217,8 @@ func TestRecap_OverLimitCanManageExisting(t *testing.T) {
 	t.Run("over-limit user can delete existing recap", func(t *testing.T) {
 		// ENF-07: Delete operations should NOT check limits
 		// Deleting allows user to get back under limit
-		deleteErr := th.App.DeleteRecap(ctx, recap.Id)
-		require.Nil(t, deleteErr, "DeleteRecap should succeed regardless of limits")
+		err := th.App.DeleteRecap(ctx, recap.Id)
+		require.NoError(t, err, "DeleteRecap should succeed regardless of limits")
 	})
 }
 
@@ -253,8 +253,8 @@ func TestScheduledRecap_CreateBlockedWhenOverLimit(t *testing.T) {
 		Enabled:     true,
 	}
 
-	createdRecap, createErr := th.App.CreateScheduledRecap(ctx, firstRecap)
-	require.Nil(t, createErr, "First scheduled recap should be created successfully")
+	createdRecap, err := th.App.CreateScheduledRecap(ctx, firstRecap)
+	require.NoError(t, err, "First scheduled recap should be created successfully")
 	require.NotNil(t, createdRecap)
 
 	// Try to create second scheduled recap (should fail - over limit)
@@ -271,14 +271,16 @@ func TestScheduledRecap_CreateBlockedWhenOverLimit(t *testing.T) {
 		Enabled:     true,
 	}
 
-	_, createErr = th.App.CreateScheduledRecap(ctx, secondRecap)
-	require.NotNil(t, createErr, "Second scheduled recap should be blocked by limit")
-	assert.Equal(t, "app.scheduled_recap.max_scheduled_reached.app_error", createErr.Id)
+	_, err = th.App.CreateScheduledRecap(ctx, secondRecap)
+	require.Error(t, err, "Second scheduled recap should be blocked by limit")
+	var appErr *model.AppError
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, "app.scheduled_recap.max_scheduled_reached.app_error", appErr.Id)
 
 	// But user can still update and delete their existing recap
 	createdRecap.Title = "Updated Title"
-	updatedRecap, updateErr := th.App.UpdateScheduledRecap(ctx, createdRecap)
-	require.Nil(t, updateErr, "Update should succeed for over-limit user")
+	updatedRecap, err := th.App.UpdateScheduledRecap(ctx, createdRecap)
+	require.NoError(t, err, "Update should succeed for over-limit user")
 	assert.Equal(t, "Updated Title", updatedRecap.Title)
 }
 
@@ -301,8 +303,8 @@ func TestScheduledRecapCreateAndUpdateState(t *testing.T) {
 		IsRecurring: true,
 	}
 
-	createdRecap, createErr := th.App.CreateScheduledRecap(ctx, recap)
-	require.Nil(t, createErr)
+	createdRecap, err := th.App.CreateScheduledRecap(ctx, recap)
+	require.NoError(t, err)
 	require.NotNil(t, createdRecap)
 	assert.True(t, createdRecap.Enabled)
 
@@ -323,8 +325,8 @@ func TestScheduledRecapCreateAndUpdateState(t *testing.T) {
 		IsRecurring: true,
 	}
 
-	updatedRecap, updateErr := th.App.UpdateScheduledRecap(ctx, staleUpdate)
-	require.Nil(t, updateErr)
+	updatedRecap, err := th.App.UpdateScheduledRecap(ctx, staleUpdate)
+	require.NoError(t, err)
 	require.NotNil(t, updatedRecap)
 	assert.Equal(t, "Updated Without State Fields", updatedRecap.Title)
 	assert.True(t, updatedRecap.Enabled)
@@ -414,10 +416,12 @@ func TestCreateScheduledRecapMasterToggleDisabled(t *testing.T) {
 		IsRecurring: true,
 	}
 
-	createdRecap, createErr := th.App.CreateScheduledRecap(ctx, recap)
-	require.NotNil(t, createErr)
+	createdRecap, err := th.App.CreateScheduledRecap(ctx, recap)
+	require.Error(t, err)
 	require.Nil(t, createdRecap)
-	assert.Equal(t, "api.recap.disabled.app_error", createErr.Id)
+	var appErr *model.AppError
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, "api.recap.disabled.app_error", appErr.Id)
 
 	scheduledRecap := &model.ScheduledRecap{
 		Id:          model.NewId(),
@@ -459,10 +463,12 @@ func TestCreateScheduledRecapFeatureFlagDisabled(t *testing.T) {
 		IsRecurring: true,
 	}
 
-	createdRecap, createErr := th.App.CreateScheduledRecap(ctx, recap)
-	require.NotNil(t, createErr)
+	createdRecap, err := th.App.CreateScheduledRecap(ctx, recap)
+	require.Error(t, err)
 	require.Nil(t, createdRecap)
-	assert.Equal(t, "api.recap.disabled.app_error", createErr.Id)
+	var appErr *model.AppError
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, "api.recap.disabled.app_error", appErr.Id)
 
 	scheduledRecap := &model.ScheduledRecap{
 		Id:          model.NewId(),
@@ -509,10 +515,12 @@ func TestScheduledRecapChannelValidationAndDeduplication(t *testing.T) {
 			Enabled:     true,
 		}
 
-		createdRecap, createErr := th.App.CreateScheduledRecap(ctx, recap)
-		require.NotNil(t, createErr)
+		createdRecap, err := th.App.CreateScheduledRecap(ctx, recap)
+		require.Error(t, err)
 		require.Nil(t, createdRecap)
-		assert.Equal(t, "app.recap.permission_denied", createErr.Id)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "app.recap.permission_denied", appErr.Id)
 	})
 
 	t.Run("update rejects channel without read permission", func(t *testing.T) {
@@ -529,8 +537,8 @@ func TestScheduledRecapChannelValidationAndDeduplication(t *testing.T) {
 			Enabled:     true,
 		}
 
-		createdRecap, createErr := th.App.CreateScheduledRecap(ctx, recap)
-		require.Nil(t, createErr)
+		createdRecap, err := th.App.CreateScheduledRecap(ctx, recap)
+		require.NoError(t, err)
 		require.NotNil(t, createdRecap)
 
 		privateChannel := th.CreatePrivateChannel(t, th.BasicTeam)
@@ -538,10 +546,12 @@ func TestScheduledRecapChannelValidationAndDeduplication(t *testing.T) {
 		th.AddUserToChannel(t, th.BasicUser2, privateChannel)
 
 		createdRecap.ChannelIds = []string{privateChannel.Id}
-		updatedRecap, updateErr := th.App.UpdateScheduledRecap(ctx, createdRecap)
-		require.NotNil(t, updateErr)
+		updatedRecap, err := th.App.UpdateScheduledRecap(ctx, createdRecap)
+		require.Error(t, err)
 		require.Nil(t, updatedRecap)
-		assert.Equal(t, "app.recap.permission_denied", updateErr.Id)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "app.recap.permission_denied", appErr.Id)
 	})
 
 	t.Run("create deduplicates repeated channel ids before limit checks", func(t *testing.T) {
@@ -563,8 +573,8 @@ func TestScheduledRecapChannelValidationAndDeduplication(t *testing.T) {
 			Enabled:     true,
 		}
 
-		createdRecap, createErr := th.App.CreateScheduledRecap(ctx, recap)
-		require.Nil(t, createErr)
+		createdRecap, err := th.App.CreateScheduledRecap(ctx, recap)
+		require.NoError(t, err)
 		require.NotNil(t, createdRecap)
 		assert.Equal(t, model.StringArray{th.BasicChannel.Id}, createdRecap.ChannelIds)
 	})
