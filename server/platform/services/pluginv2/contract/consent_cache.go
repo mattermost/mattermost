@@ -120,6 +120,10 @@ func (e *ConsentEvaluator) EvaluateCall(m ManifestPermissions, sha string) Conse
 
 func (e *ConsentEvaluator) refreshDecision(m ManifestPermissions, sha string, cached cachedDecision, generation uint64) ConsentDecision {
 	start := e.clock()
+	// Another call may have finished the lookup since the caller read the cache.
+	if fresh, ok, current := e.decisions.get(m.PluginID, sha); ok && current == generation && start.Before(fresh.refreshAt) && !fresh.expired(start) {
+		return fresh.ConsentDecision
+	}
 	d := cachedDecision{ConsentDecision: e.Evaluate(SurfaceReplicaReg, m), readAt: start}
 	end := e.clock()
 	d.refreshAt = end.Add(decisionRetry)
