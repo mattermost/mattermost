@@ -209,7 +209,7 @@ func (r *V2PluginRuntime) pluginsNeverStarted(known map[string]*managedV2Plugin)
 		if b.Manifest == nil || known[b.Manifest.Id] != nil {
 			continue
 		}
-		mode := ResolvePluginPlacement(b.Manifest, r.ch.pluginV2RegistryEntry(b.Manifest.Id))
+		mode := r.effectiveMode(b.Manifest, r.ch.pluginV2RegistryEntry(b.Manifest.Id), !isRemoteBundle(b))
 		if mode == PluginMode1InProcessV1 {
 			continue
 		}
@@ -219,31 +219,16 @@ func (r *V2PluginRuntime) pluginsNeverStarted(known map[string]*managedV2Plugin)
 }
 
 // declaresHook reports whether a plugin that is not running has the hook. A v1 plugin has no list of
-// its hooks in its manifest, so they come from the registry; see mode2ImplementedHooks.
+// its hooks in its manifest, so they come from its runner or the registry.
 func (r *V2PluginRuntime) declaresHook(mp *managedV2Plugin, hook string) bool {
 	if mp.mode != PluginMode2RemoteRunner {
 		return slices.Contains(mp.manifest.Hooks, hook)
 	}
+	if rec := r.runners.lastRecord(mp.pluginID); rec != nil && slices.Contains(rec.Hooks, hook) {
+		return true
+	}
 	entry := r.ch.pluginV2RegistryEntry(mp.pluginID)
 	return entry != nil && slices.Contains(entry.Hooks, hook)
-}
-
-// turnedOn reports whether cfg lets a plugin with one of the two hooks run, approval aside.
-func (r *V2PluginRuntime) turnedOn(cfg *model.Config, mp *managedV2Plugin) bool {
-	s := cfg.PluginSettings
-	isOff := func(setting *bool) bool { return setting != nil && !*setting }
-	if isOff(s.Enable) || isOff(s.EnablePluginV2) || isOff(s.AllowPrivilegedPlugins) ||
-		(mp.mode == PluginMode3LocalUDS && isOff(s.EnablePluginV2Mode3)) {
-		return false
-	}
-	if hasOverride, enabled := r.ch.getPluginStateOverride(mp.manifest); hasOverride {
-		return enabled
-	}
-	if state := s.PluginStates[mp.pluginID]; state != nil {
-		return state.Enable
-	}
-	// SyncRemoteRegistryPlugins starts remote plugins without a state.
-	return mp.mode != PluginMode3LocalUDS
 }
 
 // shouldRun reports whether a plugin is turned on and approved. If its approval cannot be read, it
