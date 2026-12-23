@@ -500,14 +500,30 @@ func (a *App) SessionHasPermissionToUserOrBot(rctx request.CTX, session model.Se
 }
 
 func (a *App) HasPermissionTo(rctx request.CTX, askingUserId string, permission *model.Permission) bool {
+	if permission == nil {
+		return false
+	}
+
 	user, err := a.GetUser(rctx, askingUserId)
 	if err != nil {
 		return false
 	}
 
-	roles := user.GetRoles()
+	if !a.RolesGrantPermission(user.GetRoles(), permission.Id) {
+		return false
+	}
 
-	return a.RolesGrantPermission(roles, permission.Id)
+	if entry, registered := model.ActionForPermission(permission.Id); registered && permission.Id != model.PermissionManageSystem.Id {
+		if entry.ResourceType != model.AccessControlPolicyTypePermission {
+			return false
+		}
+		governed, storeErr := a.hasStoredPolicy(rctx, entry.Name, model.Resource{Type: entry.ResourceType})
+		if storeErr != nil || governed {
+			return false
+		}
+	}
+
+	return true
 }
 
 func (a *App) HasPermissionToTeam(rctx request.CTX, askingUserId string, teamID string, permission *model.Permission) bool {

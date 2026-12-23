@@ -19,6 +19,7 @@ import {
     ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS,
     ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS,
     ACCESS_CONTROL_ACTION_CREATE_BURN_ON_READ,
+    ACCESS_CONTROL_ACTION_COMPLIANCE_EXPORT,
     ACCESS_CONTROL_CHANNEL_PERMISSION_ACTIONS,
 } from '@mattermost/types/access_control';
 import type {AccessControlSettings} from '@mattermost/types/config';
@@ -83,6 +84,16 @@ const permissionMessages = defineMessages({
     channelManagementAccessDescription: {id: 'admin.permission_policies.permission.channel_management_access.description', defaultMessage: "Allow users to change the channel's settings, bookmarks, members and access rules"},
     createBorLabel: {id: 'admin.permission_policies.permission.create_bor.label', defaultMessage: 'Create Burn-on-Read Message'},
     createBorDescription: {id: 'admin.permission_policies.permission.create_bor.description', defaultMessage: 'Allow users to send burn-on-read messages'},
+    complianceExportLabel: {
+        id: 'admin.permission_policies.permission.compliance_export.label',
+        defaultMessage: 'Compliance Export',
+        description: 'Name of a permission policy action in the System Console permission policy editor, shown as a picker option and in rule summaries. Matches the System Console > Compliance > Compliance Export feature name in Title Case.',
+    },
+    complianceExportDescription: {
+        id: 'admin.permission_policies.permission.compliance_export.description',
+        defaultMessage: 'Allow users to configure compliance exports, run export jobs, and download export results',
+        description: "Description under the 'Compliance Export' option in the permission picker of the System Console permission policy editor. Explains what the action grants.",
+    },
 });
 
 const whoSubtitleMessages = defineMessages({
@@ -177,6 +188,11 @@ const AVAILABLE_PERMISSIONS: PermissionDefinition[] = [
         value: ACCESS_CONTROL_ACTION_CREATE_BURN_ON_READ,
         label: permissionMessages.createBorLabel,
         description: permissionMessages.createBorDescription,
+    },
+    {
+        value: ACCESS_CONTROL_ACTION_COMPLIANCE_EXPORT,
+        label: permissionMessages.complianceExportLabel,
+        description: permissionMessages.complianceExportDescription,
     },
 ];
 
@@ -927,6 +943,7 @@ function PermissionPolicyDetails({
                                 [ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS]: formatMessage(permissionMessages.channelWriteAccessLabel),
                                 [ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS]: formatMessage(permissionMessages.channelManagementAccessLabel),
                                 [ACCESS_CONTROL_ACTION_CREATE_BURN_ON_READ]: formatMessage(permissionMessages.createBorLabel),
+                                [ACCESS_CONTROL_ACTION_COMPLIANCE_EXPORT]: formatMessage(permissionMessages.complianceExportLabel),
                             }}
                             targetRole={selectedRole}
                             targetScope='system'

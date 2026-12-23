@@ -9,6 +9,7 @@ import {Link} from 'react-router-dom';
 import semver from 'semver';
 
 import {AccountMultipleOutlineIcon, ChartBarIcon, CogOutlineIcon, CreditCardOutlineIcon, FlaskOutlineIcon, FormatListBulletedIcon, InformationOutlineIcon, PowerPlugOutlineIcon, ServerVariantIcon, ShieldOutlineIcon, SitemapIcon, TableLargeIcon} from '@mattermost/compass-icons/components';
+import {ACCESS_CONTROL_ACTION_COMPLIANCE_EXPORT} from '@mattermost/types/access_control';
 
 import {Posts} from 'mattermost-redux/constants';
 import {RESOURCE_KEYS} from 'mattermost-redux/constants/permissions_sysconsole';
@@ -6669,7 +6670,13 @@ const AdminDefinition: AdminDefinitionType = {
             />
         ),
         sectionTitle: defineMessage({id: 'admin.sidebar.compliance', defaultMessage: 'Compliance'}),
-        isHidden: it.not(it.userHasReadPermissionOnSomeResources(RESOURCE_KEYS.COMPLIANCE)),
+        isHidden: it.all(
+            it.not(it.userHasReadPermissionOnSomeResources(RESOURCE_KEYS.COMPLIANCE)),
+            it.not(it.all(
+                it.licensedForFeature('MessageExport'),
+                it.hasAdminAction(ACCESS_CONTROL_ACTION_COMPLIANCE_EXPORT),
+            )),
+        ),
         subsections: {
             custom_policy_form_edit: {
                 url: `compliance/data_retention_settings/custom_policy/:policy_id(${ID_PATH_PATTERN})`,
@@ -6733,6 +6740,7 @@ const AdminDefinition: AdminDefinitionType = {
                 title: defineMessage({id: 'admin.sidebar.dataRetentionPolicy', defaultMessage: 'Data Retention Policy'}),
                 isHidden: it.any(
                     it.licensedForFeature('DataRetention'),
+                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.COMPLIANCE.DATA_RETENTION_POLICY)),
                 ),
                 schema: {
                     id: 'DataRetentionSettings',
@@ -6754,9 +6762,15 @@ const AdminDefinition: AdminDefinitionType = {
                 searchableStrings: messageExportSearchableStrings,
                 isHidden: it.any(
                     it.not(it.licensedForFeature('MessageExport')),
-                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.COMPLIANCE.COMPLIANCE_EXPORT)),
+                    it.all(
+                        it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.COMPLIANCE.COMPLIANCE_EXPORT)),
+                        it.not(it.hasAdminAction(ACCESS_CONTROL_ACTION_COMPLIANCE_EXPORT)),
+                    ),
                 ),
-                isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.COMPLIANCE.COMPLIANCE_EXPORT)),
+                isDisabled: it.all(
+                    it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.COMPLIANCE.COMPLIANCE_EXPORT)),
+                    it.not(it.hasAdminAction(ACCESS_CONTROL_ACTION_COMPLIANCE_EXPORT)),
+                ),
                 schema: {
                     id: 'MessageExportSettings',
                     component: MessageExportSettings,
@@ -6769,6 +6783,7 @@ const AdminDefinition: AdminDefinitionType = {
                 title: defineMessage({id: 'admin.sidebar.complianceExport', defaultMessage: 'Compliance Export'}),
                 isHidden: it.any(
                     it.licensedForFeature('MessageExport'),
+                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.COMPLIANCE.COMPLIANCE_EXPORT)),
                 ),
                 schema: {
                     id: 'MessageExportSettings',
@@ -6967,6 +6982,7 @@ const AdminDefinition: AdminDefinitionType = {
                 title: defineMessage({id: 'admin.sidebar.customTermsOfService', defaultMessage: 'Custom Terms of Service'}),
                 isHidden: it.any(
                     it.licensedForFeature('CustomTermsOfService'),
+                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.COMPLIANCE.CUSTOM_TERMS_OF_SERVICE)),
                 ),
                 schema: {
                     id: 'TermsOfServiceSettings',

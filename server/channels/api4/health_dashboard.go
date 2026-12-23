@@ -86,11 +86,11 @@ func readableFindings(c *Context, findings []*model.HealthFinding) []*model.Heal
 			if !ok {
 				permission = model.PermissionManageSystem
 			}
-			if !c.App.SessionHasPermissionTo(session, permission) {
+			if decision, err := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{Action: permission.Id}); err != nil || !decision.Decision {
 				continue
 			}
 		case model.AreaJobs:
-			if ok, _ := c.App.SessionHasPermissionToReadJob(session, finding.Subject); !ok {
+			if ok, _ := c.App.SessionHasPermissionToReadJob(c.AppContext, session, finding.Subject); !ok {
 				continue
 			}
 		}

@@ -1435,16 +1435,24 @@ func (wc *WebConn) ShouldSendEvent(msg *model.WebSocketEvent, channelKey [16]byt
 
 	// If the event contains sanitized data, only send to users that don't have permission to
 	// see sensitive data. Prevents admin clients from receiving events with bad data
-	var hasReadPrivateDataPermission *bool
+	var hasManageSystem, checkedManageSystem bool
 	sessionRoles := wc.getSessionRoles()
 	sessionHasPermission := func(permissionId string) bool {
 		if permissionId == model.PermissionManageSystem.Id {
 			// Cache the manage_system lookup because multiple broadcast filters can require it.
-			if hasReadPrivateDataPermission == nil {
-				hasPermission := wc.Suite.RolesGrantPermission(sessionRoles, model.PermissionManageSystem.Id)
-				hasReadPrivateDataPermission = &hasPermission
+			if !checkedManageSystem {
+				hasManageSystem = wc.Suite.RolesGrantPermission(sessionRoles, model.PermissionManageSystem.Id)
+				checkedManageSystem = true
 			}
-			return *hasReadPrivateDataPermission
+			return hasManageSystem
+		}
+
+		if _, registered := model.ActionForPermission(permissionId); registered {
+			if s := wc.session.Load(); s != nil && s.rctx != nil {
+				decision, err := wc.Suite.AccessEvaluation(s.rctx, model.AccessRequest{Action: permissionId})
+				return err == nil && decision.Decision
+			}
+			return false
 		}
 
 		return wc.Suite.RolesGrantPermission(sessionRoles, permissionId)

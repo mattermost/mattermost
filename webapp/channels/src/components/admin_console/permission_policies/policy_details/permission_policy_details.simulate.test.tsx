@@ -185,5 +185,26 @@ describe('components/admin_console/permission_policies/policy_details/Permission
             expect(lastTableProps().testButtonDisabled).toBe(false);
             expect(lastTableProps().testButtonTooltip).toBeUndefined();
         });
+
+        test('passes Compliance Export label to SimulateAccessModal', async () => {
+            mockFetchPolicy.mockResolvedValue({
+                data: {id: 'policy1', name: 'Policy 1', type: 'permission', roles: ['system_user'], rules: [{actions: ['compliance_export'], expression: E}]},
+            });
+            renderWithContext(<PermissionPolicyDetails {...baseProps}/>, SIM_STATE);
+            await screen.findByTestId('table-editor');
+
+            await triggerTest();
+
+            expect(await screen.findByTestId('simulate-modal')).toBeInTheDocument();
+            expect(jest.mocked(SimulateAccessModal)).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    actions: ['compliance_export'],
+                    actionLabels: expect.objectContaining({
+                        compliance_export: 'Compliance Export',
+                    }),
+                }),
+                undefined,
+            );
+        });
     });
 });

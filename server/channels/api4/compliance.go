@@ -32,7 +32,9 @@ func createComplianceReport(c *Context, w http.ResponseWriter, r *http.Request) 
 	model.AddEventParameterAuditableToAuditRec(auditRec, "compliance", &job)
 	defer c.LogAuditRec(auditRec)
 
-	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionCreateComplianceExportJob) {
+	if decision, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
+		Action: model.PermissionCreateComplianceExportJob.Id,
+	}); evalErr != nil || !decision.Decision {
 		c.SetPermissionError(model.PermissionCreateComplianceExportJob)
 		return
 	}
@@ -59,7 +61,9 @@ func createComplianceReport(c *Context, w http.ResponseWriter, r *http.Request) 
 }
 
 func getComplianceReports(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionReadComplianceExportJob) {
+	if decision, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
+		Action: model.PermissionReadComplianceExportJob.Id,
+	}); evalErr != nil || !decision.Decision {
 		c.SetPermissionError(model.PermissionReadComplianceExportJob)
 		return
 	}
@@ -88,7 +92,9 @@ func getComplianceReport(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventGetComplianceReport, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 
-	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionReadComplianceExportJob) {
+	if decision, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
+		Action: model.PermissionReadComplianceExportJob.Id,
+	}); evalErr != nil || !decision.Decision {
 		c.SetPermissionError(model.PermissionReadComplianceExportJob)
 		return
 	}
@@ -119,7 +125,9 @@ func downloadComplianceReport(c *Context, w http.ResponseWriter, r *http.Request
 	defer c.LogAuditRec(auditRec)
 	model.AddEventParameterToAuditRec(auditRec, "compliance_id", c.Params.ReportId)
 
-	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionDownloadComplianceExportResult) {
+	if decision, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
+		Action: model.PermissionDownloadComplianceExportResult.Id,
+	}); evalErr != nil || !decision.Decision {
 		c.SetPermissionError(model.PermissionDownloadComplianceExportResult)
 		return
 	}

@@ -16,6 +16,34 @@ type SuiteIFace struct {
 	mock.Mock
 }
 
+// AccessEvaluation provides a mock function with given fields: rctx, req
+func (_m *SuiteIFace) AccessEvaluation(rctx request.CTX, req model.AccessRequest) (model.AccessDecision, error) {
+	ret := _m.Called(rctx, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for AccessEvaluation")
+	}
+
+	var r0 model.AccessDecision
+	var r1 error
+	if rf, ok := ret.Get(0).(func(request.CTX, model.AccessRequest) (model.AccessDecision, error)); ok {
+		return rf(rctx, req)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, model.AccessRequest) model.AccessDecision); ok {
+		r0 = rf(rctx, req)
+	} else {
+		r0 = ret.Get(0).(model.AccessDecision)
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, model.AccessRequest) error); ok {
+		r1 = rf(rctx, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetSession provides a mock function with given fields: token
 func (_m *SuiteIFace) GetSession(token string) (*model.Session, *model.AppError) {
 	ret := _m.Called(token)

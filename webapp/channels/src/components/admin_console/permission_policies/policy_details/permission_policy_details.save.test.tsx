@@ -639,4 +639,29 @@ describe('components/admin_console/permission_policies/policy_details/Permission
             await waitFor(() => expect(mockHistoryPush).toHaveBeenCalledWith(POLICIES_PATH));
         });
     });
+
+    describe('compliance export permission', () => {
+        test('can add Compliance Export and save without confirmation modal', async () => {
+            mockCreatePolicy.mockResolvedValue({
+                data: {
+                    id: 'policy1',
+                    roles: ['system_user'],
+                    rules: [{actions: ['download_file_attachment', 'compliance_export'], expression: E}],
+                },
+            });
+            renderWithExpression(E);
+            await screen.findByTestId('table-editor');
+
+            await chooseMenuItem('pp-add-permission-btn', 'pp-add-permission-menu', 'pp-add-permission-compliance_export');
+            expect(screen.getByText('Compliance Export')).toBeInTheDocument();
+
+            await clickSave();
+
+            await waitFor(() => expect(mockCreatePolicy).toHaveBeenCalledWith(expect.objectContaining({
+                type: 'permission',
+                roles: ['system_user'],
+                rules: [{actions: ['download_file_attachment', 'compliance_export'], expression: E}],
+            })));
+        });
+    });
 });
