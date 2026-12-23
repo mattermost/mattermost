@@ -4,7 +4,9 @@
 package plugin
 
 import (
+	"bytes"
 	"context"
+	"encoding/gob"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -58,4 +60,34 @@ func TestNewRPCClientHooks_ClosesOwnedFallbackLogger(t *testing.T) {
 		runtime.GC()
 		return runtime.NumGoroutine()-before <= 4
 	}, 3*time.Second, 20*time.Millisecond, "NewRPCClientHooks leaked goroutines after Close")
+}
+
+func TestLegacyAPIDispatcherRefusesStreamingMethods(t *testing.T) {
+	// The embedded nil API panics if a refused method reaches it.
+	dispatch := NewLegacyAPIDispatcher(struct{ API }{})
+
+	encode := func(args any) []byte {
+		var buf bytes.Buffer
+		require.NoError(t, gob.NewEncoder(&buf).Encode(args))
+		return buf.Bytes()
+	}
+	for method, args := range map[string]any{
+		"InstallPlugin":                         &Z_InstallPluginArgs{PluginStreamID: 1},
+		"PluginHTTPStream":                      &Z_PluginHTTPStreamArgs{ResponseBodyStream: 1, Request: &HTTPRequestSubset{}},
+		"ReceiveSharedChannelAttachmentSyncMsg": &Z_ReceiveSharedChannelAttachmentSyncMsgArgs{DataStreamID: 1},
+		"UploadData":                            &Z_UploadDataArgs{PluginStreamID: 1},
+	} {
+		t.Run(method, func(t *testing.T) {
+			for name, payload := range map[string][]byte{"no arguments": nil, "a stream": encode(args)} {
+				require.NotPanics(t, func() {
+					_, err := dispatch(context.Background(), method, payload)
+					require.ErrorContains(t, err, errNoStreams.Error(), name)
+				})
+			}
+		})
+	}
+	t.Run("a request context stream", func(t *testing.T) {
+		_, err := dispatch(context.Background(), "PluginHTTPStream", encode(&Z_PluginHTTPStreamArgs{RequestContextStream: 1, ResponseBodyStream: 1}))
+		require.ErrorContains(t, err, errNoStreams.Error())
+	})
 }

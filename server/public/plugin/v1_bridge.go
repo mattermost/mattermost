@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/rpc"
 	"strings"
 	"sync"
@@ -317,11 +318,23 @@ func NewRPCClientAPI(call LegacyCallFunc) (API, io.Closer) {
 	return &apiRPCClient{client: rpcClient}, rpcClient
 }
 
+var errNoStreams = errors.New("this plugin API method streams data and is not available to a remote plugin")
+
+// noStreams makes the API methods that need a go-plugin stream fail with an error. The bridge
+// carries single calls only, so there is no stream to open.
+type noStreams struct{}
+
+func (noStreams) NextId() uint32                  { return 0 }
+func (noStreams) Accept(uint32) (net.Conn, error) { return nil, errNoStreams }
+func (noStreams) Dial(uint32) (net.Conn, error)   { return nil, errNoStreams }
+func (noStreams) AcceptAndServe(uint32, any)      {}
+
 // NewLegacyAPIDispatcher adapts a Core plugin.API implementation into a LegacyCallFunc
-// suitable for gateway.ServerConfig.LegacyHandler.
+// suitable for gateway.ServerConfig.LegacyHandler. Methods that stream data, such as
+// InstallPlugin and PluginHTTP, return an error.
 func NewLegacyAPIDispatcher(apiImpl API) LegacyCallFunc {
 	srv := rpc.NewServer()
-	_ = srv.RegisterName("Plugin", &apiRPCServer{impl: apiImpl})
+	_ = srv.RegisterName("Plugin", &apiRPCServer{impl: apiImpl, muxBroker: noStreams{}})
 	return func(_ context.Context, method string, payload []byte) ([]byte, error) {
 		return serveBridgeRequest(srv, method, payload)
 	}
