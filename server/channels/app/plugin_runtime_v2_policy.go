@@ -189,10 +189,10 @@ func (r *V2PluginRuntime) setFailed(bundle *model.BundleInfo, mode PluginMode, e
 	}
 }
 
-// Remove stops pluginID and forgets it, so it no longer appears in the statuses.
+// Remove disconnects pluginID and forgets it, so it no longer appears in the statuses.
 func (r *V2PluginRuntime) Remove(pluginID string) {
 	defer r.lockPlugin(pluginID)()
-	r.deactivateLocked(pluginID)
+	r.stopLocked(pluginID, r.stopLimit(), false)
 	r.mu.Lock()
 	delete(r.plugins, pluginID)
 	r.mu.Unlock()
@@ -204,6 +204,11 @@ func (ch *Channels) stopDisallowedV2Plugins(pluginID string) {
 	rt := ch.GetPluginRuntime()
 	if rt == nil {
 		return
+	}
+	turnedOff := pluginID == "" && !pluginV2Enabled(ch.cfgSvc.Config())
+	if turnedOff && ch.srv.PluginV2Registry() != nil {
+		// Mode 1 may start only after the pods have stopped.
+		rt.leaveAllRunners()
 	}
 	stopped := rt.V2().StopDisallowed(pluginID)
 	ids := make([]string, 0, len(stopped))
@@ -220,7 +225,7 @@ func (ch *Channels) stopDisallowedV2Plugins(pluginID string) {
 		ch.notifyPluginStatusesChanged()
 	}
 	// Remote plugins call the gateway on their own, so stopping dispatch to them is not enough.
-	if pluginID == "" && !pluginV2Enabled(ch.cfgSvc.Config()) {
+	if turnedOff {
 		ch.srv.stopPluginV2Gateway()
 	}
 }

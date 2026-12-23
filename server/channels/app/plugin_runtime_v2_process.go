@@ -254,7 +254,7 @@ func (h mode3HealthCheck) DeactivateFailed(id string) {
 	if mp == nil || mp.process == nil {
 		return
 	}
-	h.rt.stopLocked(id, mode3ShutdownLimit)
+	h.rt.stopLocked(id, mode3ShutdownLimit, true)
 	h.rt.mu.Lock()
 	defer h.rt.mu.Unlock()
 	h.rt.plugins[id].state = model.PluginStateFailedToStayRunning

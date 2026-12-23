@@ -23,6 +23,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/utils"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
 const (
@@ -342,6 +343,31 @@ func TestPluginV2UpgradeApproval(t *testing.T) {
 	// History outlives the plugin.
 	require.Nil(t, th.App.ch.RemovePlugin(approvalTestPluginID))
 	assert.Nil(t, approvalStatus(t, th, "1.1.0"), "a removal clears waiting versions")
+}
+
+// The registry decides what a plugin in the runner may do, also when its bundle asks for permissions.
+func TestApprovePluginInTheRunner(t *testing.T) {
+	th := setupPluginV2Approvals(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.PluginSettings.AllowPrivilegedPlugins = new(true) })
+	manifest := approvalTestManifest("1.0.0", "posts:read")
+	manifest.ProtocolVersion = 1
+	require.Nil(t, installApprovalTestPlugin(t, th, manifest))
+
+	reg := registry.NewOperatorRegistry()
+	entry := registry.PluginEntry{
+		PluginID: approvalTestPluginID, Placement: registry.PlacementRemote, Runtime: registry.RuntimeRunner,
+		Endpoints: []string{"127.0.0.1:1"},
+	}
+	require.NoError(t, reg.Upsert(entry))
+	th.Server.pluginV2Mu.Lock()
+	th.Server.pluginV2Registry = reg
+	th.Server.pluginV2Mu.Unlock()
+
+	require.NotNil(t, th.App.EnablePlugin(approvalTestPluginID))
+	st := approveListedPlugin(t, th, approvalTestPluginID)
+	assert.True(t, st.Installed)
+	assert.Equal(t, manifestPermissionsFromRegistryEntry(&entry).PermissionsSHA256(), st.PermissionsSHA256)
+	require.Nil(t, th.App.EnablePlugin(approvalTestPluginID))
 }
 
 func TestListPluginV2ApprovalsDoesNotWrite(t *testing.T) {

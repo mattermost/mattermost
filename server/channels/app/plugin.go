@@ -201,6 +201,7 @@ func (ch *Channels) syncPluginsActiveState() {
 			ch.revokeScopedSessionsForPlugins(ids)
 		}
 	} else { // If plugins are disabled, shutdown plugins.
+		ch.stopDisallowedV2Plugins("")
 		if rt := ch.GetPluginRuntime(); rt != nil {
 			rt.Shutdown()
 		} else {
@@ -238,6 +239,9 @@ func (ch *Channels) initPlugins(rctx request.CTX, pluginDir, webappPluginDir str
 	}
 
 	ch.srv.Log().Info("Starting up plugins")
+	if !pluginV2Enabled(ch.cfgSvc.Config()) {
+		ch.srv.forgetRunnersWhileV2IsOff()
+	}
 
 	if err := os.Mkdir(pluginDir, 0744); err != nil && !os.IsExist(err) {
 		ch.srv.Log().Error("Failed to start up plugins", mlog.Err(err))
@@ -269,7 +273,8 @@ func (ch *Channels) initPlugins(rctx request.CTX, pluginDir, webappPluginDir str
 	}
 	ch.pluginsLock.Lock()
 	ch.pluginsEnvironment = env
-	ch.pluginRuntime = NewPluginRuntimeManager(ch, env)
+	runtime := NewPluginRuntimeManager(ch, env)
+	ch.pluginRuntime = runtime
 	ch.pluginsLock.Unlock()
 
 	ch.pluginsEnvironment.TogglePluginHealthCheckJob(*ch.cfgSvc.Config().PluginSettings.EnableHealthCheck)
@@ -285,9 +290,13 @@ func (ch *Channels) initPlugins(rctx request.CTX, pluginDir, webappPluginDir str
 		ch.persistTransitionallyPrepackagedPlugins()
 	})
 	ch.persistTransitionallyPrepackagedPlugins()
+	runtime.started.Store(true)
+	stopSync := make(chan struct{})
+	ch.srv.Go(func() { ch.keepRemotePluginsSynced(runtime, stopSync) })
 
 	// Sync plugin active state when config changes. Also notify plugins.
 	ch.pluginsLock.Lock()
+	ch.stopRemotePluginSync = sync.OnceFunc(func() { close(stopSync) })
 	ch.RemoveConfigListener(ch.pluginConfigListenerID)
 	ch.pluginConfigListenerID = ch.AddConfigListener(func(oldCfg, newCfg *model.Config) {
 		// If plugin status remains unchanged, only then run this.
@@ -430,6 +439,13 @@ func (ch *Channels) ShutDownPlugins() {
 
 	ch.srv.Log().Info("Shutting down plugins")
 
+	ch.pluginsLock.RLock()
+	stopSync := ch.stopRemotePluginSync
+	ch.pluginsLock.RUnlock()
+	if stopSync != nil {
+		stopSync()
+	}
+
 	if rt := ch.GetPluginRuntime(); rt != nil {
 		rt.Shutdown()
 	} else {
@@ -539,11 +555,10 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 		return model.NewAppError("EnablePlugin", "app.plugin.addon_not_licensed.app_error", map[string]any{"AddOn": addOn}, "", http.StatusForbidden)
 	}
 
-	// The registry has the permissions of a plugin in the runner and of one without a bundle here.
-	entry := ch.pluginV2RegistryEntry(id)
-	if entry != nil && (!installed || ResolvePluginPlacement(manifest, entry) == PluginMode2RemoteRunner) {
+	// An installed v1 plugin runs in Mode 1 until it is approved for its pod.
+	if !installed {
 		snapshot := pluginV2SnapshotFromManifest(manifest)
-		snapshot.Permissions = manifestPermissionsFromRegistryEntry(entry)
+		snapshot.Permissions = manifestPermissionsFromRegistryEntry(ch.pluginV2RegistryEntry(id))
 		err = ch.checkPluginV2Permissions(snapshot, nil, "EnablePlugin")
 	} else {
 		err = ch.checkPluginV2Consent(manifest, nil, "EnablePlugin")

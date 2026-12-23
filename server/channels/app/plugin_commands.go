@@ -41,12 +41,38 @@ func (a *App) RegisterPluginCommandWithOwner(pluginID string, owner PluginComman
 	if owner == "" {
 		owner = PluginCommandOwnerV1
 	}
+	command, err := normalizePluginCommand(pluginID, owner, command)
+	if err != nil {
+		return err
+	}
+
+	a.ch.pluginCommandsLock.Lock()
+	defer a.ch.pluginCommandsLock.Unlock()
+	if err := a.ch.checkPluginCommandConflictLocked(pluginID, owner, command); err != nil {
+		return err
+	}
+	for _, pc := range a.ch.pluginCommands {
+		if pc.PluginId == pluginID && pc.Command.Trigger == command.Trigger && pc.Command.TeamId == command.TeamId {
+			pc.Command = command
+			pc.Owner = owner
+			return nil
+		}
+	}
+	a.ch.pluginCommands = append(a.ch.pluginCommands, &PluginCommand{
+		Command:  command,
+		PluginId: pluginID,
+		Owner:    owner,
+	})
+	return nil
+}
+
+func normalizePluginCommand(pluginID string, owner PluginCommandOwner, command *model.Command) (*model.Command, error) {
 	if command.Trigger == "" {
-		return errors.New("invalid command")
+		return nil, errors.New("invalid command")
 	}
 	if command.AutocompleteData != nil {
 		if err := command.AutocompleteData.IsValid(); err != nil {
-			return errors.Wrap(err, "invalid autocomplete data in command")
+			return nil, errors.Wrap(err, "invalid autocomplete data in command")
 		}
 	}
 
@@ -55,11 +81,11 @@ func (a *App) RegisterPluginCommandWithOwner(pluginID string, owner PluginComman
 	} else {
 		baseURL, err := url.Parse("/plugins/" + pluginID)
 		if err != nil {
-			return errors.Wrapf(err, "Can't parse url %s", "/plugins/"+pluginID)
+			return nil, errors.Wrapf(err, "Can't parse url %s", "/plugins/"+pluginID)
 		}
 		err = command.AutocompleteData.UpdateRelativeURLsForPluginCommands(baseURL)
 		if err != nil {
-			return errors.Wrap(err, "Can't update relative urls for plugin commands")
+			return nil, errors.Wrap(err, "Can't update relative urls for plugin commands")
 		}
 	}
 
@@ -67,12 +93,12 @@ func (a *App) RegisterPluginCommandWithOwner(pluginID string, owner PluginComman
 	if owner == PluginCommandOwnerV2 {
 		for _, builtIn := range commandProviders {
 			if strings.ToLower(builtIn.GetTrigger()) == trigger {
-				return fmt.Errorf("command trigger %q collides with a built-in command", trigger)
+				return nil, fmt.Errorf("command trigger %q collides with a built-in command", trigger)
 			}
 		}
 	}
 
-	command = &model.Command{
+	return &model.Command{
 		Trigger:              trigger,
 		TeamId:               command.TeamId,
 		AutoComplete:         command.AutoComplete,
@@ -81,31 +107,23 @@ func (a *App) RegisterPluginCommandWithOwner(pluginID string, owner PluginComman
 		DisplayName:          command.DisplayName,
 		AutocompleteData:     command.AutocompleteData,
 		AutocompleteIconData: command.AutocompleteIconData,
-	}
+	}, nil
+}
 
-	a.ch.pluginCommandsLock.Lock()
-	defer a.ch.pluginCommandsLock.Unlock()
+func (ch *Channels) checkPluginCommandConflict(pluginID string, owner PluginCommandOwner, command *model.Command) error {
+	ch.pluginCommandsLock.RLock()
+	defer ch.pluginCommandsLock.RUnlock()
+	return ch.checkPluginCommandConflictLocked(pluginID, owner, command)
+}
 
-	for _, pc := range a.ch.pluginCommands {
-		if pc.Command.Trigger != command.Trigger {
-			continue
-		}
-		if pc.PluginId == pluginID && pc.Command.TeamId == command.TeamId {
-			pc.Command = command
-			pc.Owner = owner
-			return nil
-		}
+func (ch *Channels) checkPluginCommandConflictLocked(pluginID string, owner PluginCommandOwner, command *model.Command) error {
+	for _, pc := range ch.pluginCommands {
 		involvesV2 := owner == PluginCommandOwnerV2 || pc.Owner == PluginCommandOwnerV2
-		if involvesV2 && pc.PluginId != pluginID && (pc.Command.TeamId == "" || command.TeamId == "" || pc.Command.TeamId == command.TeamId) {
+		if involvesV2 && pc.Command.Trigger == command.Trigger && pc.PluginId != pluginID &&
+			(pc.Command.TeamId == "" || command.TeamId == "" || pc.Command.TeamId == command.TeamId) {
 			return fmt.Errorf("command trigger %q is already registered by plugin %q", command.Trigger, pc.PluginId)
 		}
 	}
-
-	a.ch.pluginCommands = append(a.ch.pluginCommands, &PluginCommand{
-		Command:  command,
-		PluginId: pluginID,
-		Owner:    owner,
-	})
 	return nil
 }
 
@@ -125,6 +143,11 @@ func (a *App) UnregisterPluginCommand(pluginID, teamID, trigger string) {
 }
 
 func (ch *Channels) unregisterPluginCommands(pluginID string) {
+	ch.setPluginCommands(pluginID, nil)
+}
+
+// setPluginCommands replaces all commands of a plugin.
+func (ch *Channels) setPluginCommands(pluginID string, commands []*PluginCommand) {
 	ch.pluginCommandsLock.Lock()
 	defer ch.pluginCommandsLock.Unlock()
 
@@ -134,7 +157,7 @@ func (ch *Channels) unregisterPluginCommands(pluginID string) {
 			remaining = append(remaining, pc)
 		}
 	}
-	ch.pluginCommands = remaining
+	ch.pluginCommands = append(remaining, commands...)
 }
 
 // CommandsForTeam returns all the plugin commands for the given team.

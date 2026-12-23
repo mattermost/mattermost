@@ -494,6 +494,9 @@ func (a *App) ApprovePluginV2PermissionsFromAPI(ctx context.Context, pluginID st
 	if event != nil {
 		a.Srv().pluginV2ApprovalChanged(pluginID, sha, contract.ApprovalEventApproved)
 	}
+	if rt := a.ch.GetPluginRuntime(); rt != nil {
+		rt.V2().runners.allowAnotherSwitch(pluginID)
+	}
 
 	statuses, err := a.ListPluginV2Approvals(ctx)
 	if err != nil {

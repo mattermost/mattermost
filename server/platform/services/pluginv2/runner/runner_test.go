@@ -39,7 +39,30 @@ func (h *healthTarget) PerformHealthCheck() error {
 	return nil
 }
 
-func startHealthRunner(t *testing.T, h *v1TestHarness, target *healthTarget) *runner.Runner {
+// startRunner runs r with a Core that allows everything.
+func startRunner(t *testing.T, r *runner.Runner) (stopped chan error) {
+	t.Helper()
+	core := &answerCore{answer: func(string, int) (transport.RunnerAnswer, error) { return yes, nil }}
+	stopped = make(chan error, 1)
+	go func() { stopped <- r.Run(t.Context(), core, "") }()
+	return stopped
+}
+
+// activate returns when the plugin is active, or why it is not.
+func activate(t *testing.T, r *runner.Runner) error {
+	t.Helper()
+	stopped := startRunner(t, r)
+	for httpGetStatus(t, "http://"+r.ProbeAddr()+"/readyz") != http.StatusOK {
+		select {
+		case err := <-stopped:
+			return err
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	return nil
+}
+
+func startHealthRunner(t *testing.T, h *v1TestHarness, target *healthTarget) (*runner.Runner, chan error) {
 	t.Helper()
 	target.Handler = http.NotFoundHandler()
 	r := runner.NewRunner(runner.Config{
@@ -53,8 +76,9 @@ func startHealthRunner(t *testing.T, h *v1TestHarness, target *healthTarget) *ru
 	})
 	require.NoError(t, r.Start())
 	t.Cleanup(func() { _ = r.Drain(context.Background()) })
-	require.NoError(t, r.Activate(t.Context()))
-	return r
+	stopped := startRunner(t, r)
+	require.Eventually(t, func() bool { return httpGetStatus(t, "http://"+r.ProbeAddr()+"/readyz") == http.StatusOK }, 5*time.Second, 10*time.Millisecond)
+	return r, stopped
 }
 
 func TestRunnerIsUnhealthyWhenThePluginStopped(t *testing.T) {
@@ -67,7 +91,7 @@ func TestRunnerIsUnhealthyWhenThePluginStopped(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			h := newV1TestHarness(t, "com.example.health", newFakeCoreAPI("https://mm.example.test", nil))
 			target := &healthTarget{}
-			r := startHealthRunner(t, h, target)
+			r, stopped := startHealthRunner(t, h, target)
 			probes := "http://" + r.ProbeAddr()
 
 			conn, err := grpc.NewClient(r.TLSAddr(), grpc.WithTransportCredentials(credentials.NewTLS(h.coreRel.ClientTLSConfig(h.pluginSAN))))
@@ -80,18 +104,12 @@ func TestRunnerIsUnhealthyWhenThePluginStopped(t *testing.T) {
 			}
 
 			time.Sleep(100 * time.Millisecond)
-			require.NoError(t, r.Err())
 			require.Equal(t, http.StatusOK, httpGetStatus(t, probes+"/livez"))
 			require.Equal(t, http.StatusOK, httpGetStatus(t, probes+"/readyz"))
 			require.Equal(t, grpc_health_v1.HealthCheckResponse_SERVING, grpcHealth())
 
 			target.check.Store(&check)
-			select {
-			case <-r.Failed():
-			case <-time.After(5 * time.Second):
-				require.Fail(t, "the runner did not notice")
-			}
-			require.ErrorContains(t, r.Err(), "the plugin stopped working")
+			require.ErrorContains(t, wait(t, stopped), "the plugin stopped working")
 			require.Equal(t, http.StatusServiceUnavailable, httpGetStatus(t, probes+"/livez"))
 			require.Equal(t, http.StatusServiceUnavailable, httpGetStatus(t, probes+"/readyz"))
 			require.Equal(t, grpc_health_v1.HealthCheckResponse_NOT_SERVING, grpcHealth())
@@ -101,7 +119,7 @@ func TestRunnerIsUnhealthyWhenThePluginStopped(t *testing.T) {
 
 func TestOnlyCoreMayCallTheRunner(t *testing.T) {
 	h := newV1TestHarness(t, "com.example.identity", newFakeCoreAPI("https://mm.example.test", nil))
-	r := startHealthRunner(t, h, &healthTarget{})
+	r, _ := startHealthRunner(t, h, &healthTarget{})
 	call := func(rel *mtls.CertReloader) error {
 		res := transport.NewEndpointResolver(transport.ResolverConfig{Mode: transport.ModeEndpointSlice})
 		defer res.Close()

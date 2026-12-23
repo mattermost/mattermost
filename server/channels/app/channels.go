@@ -53,6 +53,7 @@ type Channels struct {
 	pluginsLock                   sync.RWMutex
 	pluginsEnvironment            *plugin.Environment
 	pluginRuntime                 *PluginRuntimeManager
+	stopRemotePluginSync          func()
 	pluginConfigListenerID        string
 	pluginLicenseListenerID       string
 	pluginClusterLeaderListenerID string

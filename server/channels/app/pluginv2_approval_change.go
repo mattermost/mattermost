@@ -61,7 +61,8 @@ func (s *Server) applyPluginV2ApprovalChange(pluginID, sha string) {
 
 	ch.stopDisallowedV2Plugins(pluginID)
 	if entry := ch.pluginV2RegistryEntry(pluginID); entry != nil && entry.Placement == registry.PlacementRemote {
-		rt.SyncRemoteRegistryPlugins()
+		// This leaves a v1 plugin alone that still runs in Mode 1, where it needs no approval.
+		ch.runnerChanged(entry.PluginID)
 		return
 	}
 

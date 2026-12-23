@@ -150,7 +150,7 @@ func (a *App) PluginV2LegacyAPIHandler() gateway.LegacyAPIHandler {
 				manifest = installed
 			}
 		}
-		call := plugin.NewLegacyAPIDispatcher(&runnerAPI{PluginAPI: NewPluginAPI(a, request.EmptyContext(a.Log()), manifest)})
+		call := a.legacyDispatcher(&runnerAPI{PluginAPI: NewPluginAPI(a, request.EmptyContext(a.Log()), manifest)})
 		dispatchers.Store(pluginID, dispatcher{call: call, created: time.Now()})
 		return call(ctx, method, payload)
 	}

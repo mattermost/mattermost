@@ -93,6 +93,7 @@ func (s *Server) registerClusterHandlers() {
 	s.platform.RegisterClusterMessageHandler(model.ClusterEventReloadSaml, s.clusterReloadSamlHandler)
 	s.platform.RegisterClusterMessageHandler(model.ClusterEventSharedChannelSyncTask, s.clusterSharedChannelSyncTaskHandler)
 	s.platform.RegisterClusterMessageHandler(clusterEventPluginV2ApprovalChanged, s.clusterPluginV2ApprovalChangedHandler)
+	s.platform.RegisterClusterMessageHandler(clusterEventPluginV2RunnerChanged, s.clusterPluginV2RunnerChangedHandler)
 	s.platform.RegisterClusterMessageHandler(clusterEventPluginV2ReplicaEvent, s.clusterPluginV2ReplicaEventHandler)
 
 	s.platform.RegisterClusterHandlers()
