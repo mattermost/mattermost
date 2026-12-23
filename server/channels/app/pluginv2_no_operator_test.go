@@ -142,7 +142,7 @@ func main() { plugin.ClientMain(&v1{}) }
 	require.NoError(t, r.Start())
 	t.Cleanup(func() { _ = r.Drain(context.Background()) })
 
-	require.NoError(t, r.Activate(t.Context()))
+	go func() { _ = r.Run(t.Context(), gw, "1.0.0") }()
 	for _, id := range []string{nativeID, runnerID} {
 		require.Nil(t, th.App.EnablePlugin(id))
 		require.Eventually(t, func() bool { return th.App.ch.GetPluginRuntime().IsActive(id) }, 20*time.Second, 50*time.Millisecond, id)
