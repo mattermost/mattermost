@@ -465,7 +465,8 @@
         "OTLPHeaders": "",
         "SamplingRatio": 0.01,
         "ServiceName": "mattermost",
-        "TrustIncomingTraceContext": false
+        "TrustIncomingTraceContext": false,
+        "IncludeUserAndSessionIDs": true
     },
     "ExperimentalSettings": {
         "LinkMetadataTimeoutMilliseconds": 5000,

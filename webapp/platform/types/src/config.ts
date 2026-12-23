@@ -900,6 +900,7 @@ export type TracingSettings = {
     SamplingRatio: number;
     ServiceName: string;
     TrustIncomingTraceContext: boolean;
+    IncludeUserAndSessionIDs: boolean;
 };
 
 export type ExperimentalSettings = {

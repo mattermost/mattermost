@@ -6117,6 +6117,17 @@ func TestTracingSettingsIsValid(t *testing.T) {
 	}
 }
 
+func TestTracingSettingsDefaults(t *testing.T) {
+	s := TracingSettings{}
+	s.SetDefaults()
+	assert.False(t, *s.Enable)
+	assert.True(t, *s.IncludeUserAndSessionIDs)
+
+	s = TracingSettings{IncludeUserAndSessionIDs: new(false)}
+	s.SetDefaults()
+	assert.False(t, *s.IncludeUserAndSessionIDs)
+}
+
 func TestTracingSettingsParseOTLPHeaders(t *testing.T) {
 	s := TracingSettings{OTLPHeaders: new("Authorization=Bearer%20a%2Cb, x-tenant=a=b,")}
 	headers, err := s.ParseOTLPHeaders()

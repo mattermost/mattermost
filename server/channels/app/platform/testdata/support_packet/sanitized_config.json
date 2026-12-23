@@ -551,7 +551,8 @@
         "OTLPHeaders": null,
         "SamplingRatio": null,
         "ServiceName": null,
-        "TrustIncomingTraceContext": null
+        "TrustIncomingTraceContext": null,
+        "IncludeUserAndSessionIDs": null
     },
     "ExperimentalSettings": {
         "LinkMetadataTimeoutMilliseconds": null,
