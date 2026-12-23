@@ -31,7 +31,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// BridgeService is how Core calls a remote v1 plugin (Mode 2) over mTLS gRPC on :8443.
+// BridgeService is how Core calls a remote v1 plugin (Mode 2) over mTLS gRPC on :9443.
 type BridgeServiceClient interface {
 	Call(ctx context.Context, in *BridgeCallRequest, opts ...grpc.CallOption) (*BridgeCallResponse, error)
 	Implemented(ctx context.Context, in *EmptyRequest, opts ...grpc.CallOption) (*ImplementedResponse, error)
@@ -83,7 +83,7 @@ type BridgeService_ServeHTTPClient = grpc.BidiStreamingClient[HTTPStreamFrame, H
 // All implementations must embed UnimplementedBridgeServiceServer
 // for forward compatibility.
 //
-// BridgeService is how Core calls a remote v1 plugin (Mode 2) over mTLS gRPC on :8443.
+// BridgeService is how Core calls a remote v1 plugin (Mode 2) over mTLS gRPC on :9443.
 type BridgeServiceServer interface {
 	Call(context.Context, *BridgeCallRequest) (*BridgeCallResponse, error)
 	Implemented(context.Context, *EmptyRequest) (*ImplementedResponse, error)

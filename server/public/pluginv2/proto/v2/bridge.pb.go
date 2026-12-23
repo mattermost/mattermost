@@ -29,9 +29,8 @@ type BridgeCallRequest struct {
 	MethodId      string                 `protobuf:"bytes,1,opt,name=method_id,json=methodId,proto3" json:"method_id,omitempty"`
 	PluginId      string                 `protobuf:"bytes,2,opt,name=plugin_id,json=pluginId,proto3" json:"plugin_id,omitempty"`
 	SchemaVersion uint32                 `protobuf:"varint,3,opt,name=schema_version,json=schemaVersion,proto3" json:"schema_version,omitempty"`
-	TraceCarrier  map[string]string      `protobuf:"bytes,4,rep,name=trace_carrier,json=traceCarrier,proto3" json:"trace_carrier,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	DeadlineMs    int64                  `protobuf:"varint,5,opt,name=deadline_ms,json=deadlineMs,proto3" json:"deadline_ms,omitempty"`
-	Payload       []byte                 `protobuf:"bytes,6,opt,name=payload,proto3" json:"payload,omitempty"`
+	DeadlineMs    int64                  `protobuf:"varint,4,opt,name=deadline_ms,json=deadlineMs,proto3" json:"deadline_ms,omitempty"`
+	Payload       []byte                 `protobuf:"bytes,5,opt,name=payload,proto3" json:"payload,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -85,13 +84,6 @@ func (x *BridgeCallRequest) GetSchemaVersion() uint32 {
 		return x.SchemaVersion
 	}
 	return 0
-}
-
-func (x *BridgeCallRequest) GetTraceCarrier() map[string]string {
-	if x != nil {
-		return x.TraceCarrier
-	}
-	return nil
 }
 
 func (x *BridgeCallRequest) GetDeadlineMs() int64 {
@@ -276,18 +268,14 @@ var File_bridge_proto protoreflect.FileDescriptor
 
 const file_bridge_proto_rawDesc = "" +
 	"\n" +
-	"\fbridge.proto\x12\x14mattermost.plugin.v2\x1a\fcommon.proto\"\xd0\x02\n" +
+	"\fbridge.proto\x12\x14mattermost.plugin.v2\x1a\fcommon.proto\"\xaf\x01\n" +
 	"\x11BridgeCallRequest\x12\x1b\n" +
 	"\tmethod_id\x18\x01 \x01(\tR\bmethodId\x12\x1b\n" +
 	"\tplugin_id\x18\x02 \x01(\tR\bpluginId\x12%\n" +
-	"\x0eschema_version\x18\x03 \x01(\rR\rschemaVersion\x12^\n" +
-	"\rtrace_carrier\x18\x04 \x03(\v29.mattermost.plugin.v2.BridgeCallRequest.TraceCarrierEntryR\ftraceCarrier\x12\x1f\n" +
-	"\vdeadline_ms\x18\x05 \x01(\x03R\n" +
+	"\x0eschema_version\x18\x03 \x01(\rR\rschemaVersion\x12\x1f\n" +
+	"\vdeadline_ms\x18\x04 \x01(\x03R\n" +
 	"deadlineMs\x12\x18\n" +
-	"\apayload\x18\x06 \x01(\fR\apayload\x1a?\n" +
-	"\x11TraceCarrierEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"m\n" +
+	"\apayload\x18\x05 \x01(\fR\apayload\"m\n" +
 	"\x12BridgeCallResponse\x12\x18\n" +
 	"\apayload\x18\x01 \x01(\fR\apayload\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\x12'\n" +
@@ -318,34 +306,32 @@ func file_bridge_proto_rawDescGZIP() []byte {
 	return file_bridge_proto_rawDescData
 }
 
-var file_bridge_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_bridge_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_bridge_proto_goTypes = []any{
 	(*BridgeCallRequest)(nil),   // 0: mattermost.plugin.v2.BridgeCallRequest
 	(*BridgeCallResponse)(nil),  // 1: mattermost.plugin.v2.BridgeCallResponse
 	(*LegacyCallRequest)(nil),   // 2: mattermost.plugin.v2.LegacyCallRequest
 	(*LegacyCallResponse)(nil),  // 3: mattermost.plugin.v2.LegacyCallResponse
-	nil,                         // 4: mattermost.plugin.v2.BridgeCallRequest.TraceCarrierEntry
-	(*EmptyRequest)(nil),        // 5: mattermost.plugin.v2.EmptyRequest
-	(*HTTPStreamFrame)(nil),     // 6: mattermost.plugin.v2.HTTPStreamFrame
-	(*ImplementedResponse)(nil), // 7: mattermost.plugin.v2.ImplementedResponse
+	(*EmptyRequest)(nil),        // 4: mattermost.plugin.v2.EmptyRequest
+	(*HTTPStreamFrame)(nil),     // 5: mattermost.plugin.v2.HTTPStreamFrame
+	(*ImplementedResponse)(nil), // 6: mattermost.plugin.v2.ImplementedResponse
 }
 var file_bridge_proto_depIdxs = []int32{
-	4, // 0: mattermost.plugin.v2.BridgeCallRequest.trace_carrier:type_name -> mattermost.plugin.v2.BridgeCallRequest.TraceCarrierEntry
-	0, // 1: mattermost.plugin.v2.BridgeService.Call:input_type -> mattermost.plugin.v2.BridgeCallRequest
-	5, // 2: mattermost.plugin.v2.BridgeService.Implemented:input_type -> mattermost.plugin.v2.EmptyRequest
-	6, // 3: mattermost.plugin.v2.BridgeService.ServeHTTP:input_type -> mattermost.plugin.v2.HTTPStreamFrame
-	2, // 4: mattermost.plugin.v2.LegacyBridgeGatewayService.CallLegacyAPI:input_type -> mattermost.plugin.v2.LegacyCallRequest
-	6, // 5: mattermost.plugin.v2.LegacyBridgeGatewayService.RelayPluginHTTP:input_type -> mattermost.plugin.v2.HTTPStreamFrame
-	1, // 6: mattermost.plugin.v2.BridgeService.Call:output_type -> mattermost.plugin.v2.BridgeCallResponse
-	7, // 7: mattermost.plugin.v2.BridgeService.Implemented:output_type -> mattermost.plugin.v2.ImplementedResponse
-	6, // 8: mattermost.plugin.v2.BridgeService.ServeHTTP:output_type -> mattermost.plugin.v2.HTTPStreamFrame
-	3, // 9: mattermost.plugin.v2.LegacyBridgeGatewayService.CallLegacyAPI:output_type -> mattermost.plugin.v2.LegacyCallResponse
-	6, // 10: mattermost.plugin.v2.LegacyBridgeGatewayService.RelayPluginHTTP:output_type -> mattermost.plugin.v2.HTTPStreamFrame
-	6, // [6:11] is the sub-list for method output_type
-	1, // [1:6] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	0, // 0: mattermost.plugin.v2.BridgeService.Call:input_type -> mattermost.plugin.v2.BridgeCallRequest
+	4, // 1: mattermost.plugin.v2.BridgeService.Implemented:input_type -> mattermost.plugin.v2.EmptyRequest
+	5, // 2: mattermost.plugin.v2.BridgeService.ServeHTTP:input_type -> mattermost.plugin.v2.HTTPStreamFrame
+	2, // 3: mattermost.plugin.v2.LegacyBridgeGatewayService.CallLegacyAPI:input_type -> mattermost.plugin.v2.LegacyCallRequest
+	5, // 4: mattermost.plugin.v2.LegacyBridgeGatewayService.RelayPluginHTTP:input_type -> mattermost.plugin.v2.HTTPStreamFrame
+	1, // 5: mattermost.plugin.v2.BridgeService.Call:output_type -> mattermost.plugin.v2.BridgeCallResponse
+	6, // 6: mattermost.plugin.v2.BridgeService.Implemented:output_type -> mattermost.plugin.v2.ImplementedResponse
+	5, // 7: mattermost.plugin.v2.BridgeService.ServeHTTP:output_type -> mattermost.plugin.v2.HTTPStreamFrame
+	3, // 8: mattermost.plugin.v2.LegacyBridgeGatewayService.CallLegacyAPI:output_type -> mattermost.plugin.v2.LegacyCallResponse
+	5, // 9: mattermost.plugin.v2.LegacyBridgeGatewayService.RelayPluginHTTP:output_type -> mattermost.plugin.v2.HTTPStreamFrame
+	5, // [5:10] is the sub-list for method output_type
+	0, // [0:5] is the sub-list for method input_type
+	0, // [0:0] is the sub-list for extension type_name
+	0, // [0:0] is the sub-list for extension extendee
+	0, // [0:0] is the sub-list for field type_name
 }
 
 func init() { file_bridge_proto_init() }
@@ -360,7 +346,7 @@ func file_bridge_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_bridge_proto_rawDesc), len(file_bridge_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   2,
 		},
