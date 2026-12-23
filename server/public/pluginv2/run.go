@@ -386,7 +386,7 @@ func Run(ctx context.Context, plugin any, opts ...RunOption) error {
 		defer func() { _ = db.Close() }()
 	}
 
-	srv := NewServer(nil)
+	srv := NewServer(nil, WithServerPluginID(cfg.PluginID))
 	if spawnToken != "" {
 		srv.SetSpawnToken(spawnToken)
 	}

@@ -8,6 +8,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -349,8 +350,29 @@ func (s *Server) ImplementedHooks() []string {
 	return out
 }
 
+// serveMetrics writes the SDK's metrics, after the plugin's own if it has a metrics handler.
+func (s *Server) serveMetrics(w http.ResponseWriter, req *http.Request) {
+	if metricsH := registered(s, &s.metricsHandler); metricsH != nil {
+		// Only the plain text format can be extended after the plugin wrote its part.
+		req = req.Clone(req.Context())
+		req.Header.Del("Accept")
+		req.Header.Del("Accept-Encoding")
+		metricsH.ServeHTTP(w, req)
+		_, _ = io.WriteString(w, "\n")
+	} else {
+		w.Header().Set("Content-Type", "text/plain; version=0.0.4")
+	}
+	readyVal := 0
+	if s.ready.Load() && !s.draining.Load() {
+		readyVal = 1
+	}
+	fmt.Fprintf(w, "mm_plugin_sdk_ready %d\nmm_plugin_sdk_inflight %d\nmm_plugin_sdk_calls_total %d\n",
+		readyVal, s.inFlight.Load(), s.totalCalls.Load())
+	_ = s.metrics.WritePrometheus(w)
+}
+
 // StartProbeServer binds the plaintext :9090 probe/metrics listener serving
-// /livez, /healthz, /readyz, and /metrics (delegating to MetricsHandler if configured).
+// /livez, /healthz, /readyz, and /metrics.
 func (s *Server) StartProbeServer(addr string) (string, error) {
 	if addr == "" {
 		addr = DefaultProbeAddr
@@ -375,19 +397,7 @@ func (s *Server) StartProbeServer(addr string) (string, error) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ready\n"))
 	})
-	probeMux.HandleFunc("/metrics", func(w http.ResponseWriter, req *http.Request) {
-		if metricsH := registered(s, &s.metricsHandler); metricsH != nil {
-			metricsH.ServeHTTP(w, req)
-			return
-		}
-		w.Header().Set("Content-Type", "text/plain; version=0.0.4")
-		readyVal := 0
-		if s.ready.Load() && !s.draining.Load() {
-			readyVal = 1
-		}
-		fmt.Fprintf(w, "mm_plugin_sdk_ready %d\nmm_plugin_sdk_inflight %d\nmm_plugin_sdk_calls_total %d\n",
-			readyVal, s.inFlight.Load(), s.totalCalls.Load())
-	})
+	probeMux.HandleFunc("/metrics", s.serveMetrics)
 
 	s.srvMu.Lock()
 	s.probeLn = ln

@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -164,4 +166,54 @@ func TestServer_Probes_Metrics_OnConfigBeforeActivate_ServeHTTP_AndDrain(t *test
 
 	require.NoError(t, <-inFlightErrCh)
 	require.NoError(t, <-drainDone)
+}
+
+func TestMetricsEndpointServesTheSDKSeries(t *testing.T) {
+	const custom = "my_plugin_metric 1"
+	for name, opts := range map[string][]ServerOption{
+		"without a metrics handler": nil,
+		"with a metrics handler": {WithMetricsHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Accept-Encoding") != "" || r.Header.Get("Accept") != "" {
+				http.Error(w, "only plain text can be extended", http.StatusNotAcceptable)
+				return
+			}
+			_, _ = w.Write([]byte(custom))
+		}))},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := NewServer(nil, append(opts, WithServerPluginID("com.example.metrics"))...)
+			srv.OnMessageWillBePosted(func(context.Context, *MessageHookRequest) (*MessageHookResponse, error) {
+				panic("boom")
+			})
+			sock := filepath.Join(t.TempDir(), "p.sock")
+			require.NoError(t, srv.ServeUDS(sock))
+			defer func() { _ = srv.Close() }()
+			probe, err := srv.StartProbeServer("127.0.0.1:0")
+			require.NoError(t, err)
+
+			cli := NewUDSClient(sock)
+			defer func() { _ = cli.Close() }()
+			_, err = cli.MessageWillBePosted(context.Background(), &MessageHookRequest{})
+			require.Error(t, err)
+
+			req, err := http.NewRequest(http.MethodGet, "http://"+probe+"/metrics", nil)
+			require.NoError(t, err)
+			req.Header.Set("Accept", "application/openmetrics-text")
+			resp, err := http.DefaultClient.Do(req)
+			require.NoError(t, err)
+			defer resp.Body.Close()
+			body, err := io.ReadAll(resp.Body)
+			require.NoError(t, err)
+			require.Equal(t, http.StatusOK, resp.StatusCode)
+			for _, series := range []string{
+				"mattermost_pluginv2_sdk_hook_requests_total{plugin_id=\"com.example.metrics\"",
+				"mattermost_pluginv2_sdk_hook_duration_seconds_sum{plugin_id=\"com.example.metrics\"",
+				"mattermost_pluginv2_sdk_panics_total{plugin_id=\"com.example.metrics\"",
+				"mm_plugin_sdk_calls_total 1",
+			} {
+				require.Contains(t, string(body), "\n"+series)
+			}
+			require.Equal(t, opts != nil, strings.HasPrefix(string(body), custom+"\n"))
+		})
+	}
 }
