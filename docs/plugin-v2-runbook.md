@@ -104,17 +104,23 @@ A plugin has one of two kinds of database access:
 
 `own_tables` is not supported yet. Mattermost refuses such a plugin.
 
-The way a plugin outside the Mattermost server (Modes 2 and 4) reaches the database is not final. The plan is to send its SQL through Mattermost, so that the pod needs no connection string. Until then, an approved `all_tables` plugin gets two environment variables, always together:
+The plugin connects directly to PostgreSQL. It gets two environment variables, always together. Inside the server (Mode 3), Mattermost sets them. For a remote plugin (Modes 2 and 4), the Operator or you do:
 
 | Variable | Value |
 | --- | --- |
 | `MM_PLUGIN_DB_ACCESS` | `all_tables` |
 | `MM_PLUGIN_DB_DSN_FILE` | the file with Mattermost's connection string |
 
-- `MM_PLUGIN_DB_CONN_LIMIT` limits the open connections of each replica. The default is 4. Count them when you set `max_connections` in PostgreSQL.
+- `MM_PLUGIN_DB_CONN_LIMIT` limits the open connections of each replica. The default is 4. Do not use 1: a plugin that runs a second query during a transaction then waits for itself. In Mode 3, set it on the Mattermost server. It applies to every plugin there, on each server.
+- For `max_connections` in PostgreSQL, add for each SQL plugin the limit times its number of replicas, plus one replica during an update. With the default, 15 plugins with 2 replicas add 120 connections, or up to 180 during updates.
+- A v2 plugin closes a connection that is idle for 1 minute. PostgreSQL shows the plugin ID as the `application_name` of its connections:
+  ```sql
+  SELECT application_name, count(*) FROM pg_stat_activity GROUP BY 1;
+  ```
+- A plugin can change these settings for itself. They do not stop a malicious plugin.
 - A plugin reads the file again for each new connection. It uses a new password without a restart if the file is updated in place.
 - A v1 plugin in a runner without `all_tables` has no database. With it, reads for a replica database go to the primary.
-- A v2 plugin inside the Mattermost server (Mode 3) runs as the same system user as Mattermost. Mattermost gives it no connection settings, but this does not stop a malicious plugin.
+- A v2 plugin inside the Mattermost server (Mode 3) runs as the same system user as Mattermost. Without `all_tables`, Mattermost gives it no connection settings, but this does not stop a malicious plugin.
 
 After a revoke, a plugin that has read the connection string still knows it. Change the database password if you no longer trust the plugin.
 
@@ -169,7 +175,7 @@ The Operator prepares the certificates, pods and registry of remote plugins. You
    ```bash
    mmctl plugin v2 status --json
    ```
-4. **Prepare the database access** of an `all_tables` plugin: write Mattermost's connection string to a file that only the plugin can read (mode `0600`). This step is not final, see section 5.
+4. **Prepare the database access** of an `all_tables` plugin: write Mattermost's connection string to a file that only the plugin can read (mode `0600`). See section 5.
 5. **Approve the plugin.** It cannot connect to Mattermost before that. The list shows the hash.
    ```bash
    mmctl plugin approvals list
