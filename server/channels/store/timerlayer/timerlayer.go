@@ -10161,10 +10161,10 @@ func (s *TimerLayerPropertyValueStore) ListValuesOutsideOptions(queries []store.
 	return result, resultVar1, err
 }
 
-func (s *TimerLayerPropertyValueStore) PermanentDeleteForTarget(targetType string, targetID string) error {
+func (s *TimerLayerPropertyValueStore) PermanentDeleteForTarget(groupID string, targetType string, targetID string) error {
 	start := time.Now()
 
-	err := s.PropertyValueStore.PermanentDeleteForTarget(targetType, targetID)
+	err := s.PropertyValueStore.PermanentDeleteForTarget(groupID, targetType, targetID)
 
 	elapsed := float64(time.Since(start)) / float64(time.Second)
 	if s.Root.Metrics != nil {

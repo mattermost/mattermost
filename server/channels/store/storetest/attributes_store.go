@@ -763,10 +763,17 @@ func testAttributesStoreSearchUsersBySubjectID(t *testing.T, rctx request.CTX, s
 			Cursor:                model.SubjectCursor{TargetID: users[1].Id},
 		})
 		require.NoError(t, err)
-		for _, s := range subjects {
-			require.Greater(t, s.Id, users[1].Id)
-			require.NotEqual(t, users[0].Id, s.Id)
+		var expected []string
+		for _, id := range ids {
+			if id != users[0].Id && id > users[1].Id {
+				expected = append(expected, id)
+			}
 		}
+		returned := make([]string, 0, len(subjects))
+		for _, s := range subjects {
+			returned = append(returned, s.Id)
+		}
+		require.ElementsMatch(t, expected, returned)
 	})
 
 	t.Run("Count users counts as search does, past the hydration chunk", func(t *testing.T) {
