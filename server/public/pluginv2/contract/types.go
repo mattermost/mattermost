@@ -74,6 +74,7 @@ const (
 	EnvAuthFD            = "MM_PLUGIN_AUTH_FD"
 	EnvDBDSNFile         = "MM_PLUGIN_DB_DSN_FILE"
 	EnvDBAccess          = "MM_PLUGIN_DB_ACCESS"
+	EnvDBConnLimit       = "MM_PLUGIN_DB_CONN_LIMIT"
 )
 
 // Default network ports and schema versions for the Plugin v2 contract.
