@@ -550,6 +550,8 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 		return model.AsAppError(err)
 	}
 
+	state := ch.cfgSvc.Config().PluginSettings.PluginStates[id]
+	alreadyEnabled := state != nil && state.Enable
 	ch.cfgSvc.UpdateConfig(func(cfg *model.Config) {
 		cfg.PluginSettings.PluginStates[id] = &model.PluginState{Enable: true}
 	})
@@ -562,6 +564,10 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 		return model.NewAppError("EnablePlugin", "app.plugin.config.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	if alreadyEnabled {
+		// The settings did not change, so nothing else starts a plugin that has crashed.
+		ch.syncPluginsActiveState()
+	}
 	return nil
 }
 

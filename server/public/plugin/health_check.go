@@ -4,6 +4,7 @@
 package plugin
 
 import (
+	"slices"
 	"sync"
 	"time"
 
@@ -17,6 +18,16 @@ const (
 	HealthCheckPingFailLimit      = 3                // How many times we call RPC ping in a row before it is considered a failure
 	HealthCheckNumRestartsLimit   = 3                // How many times we restart a plugin before we deactivate it
 )
+
+// HealthCheckTarget holds plugins that do not run in the Environment but that the health check job
+// restarts under the same rules.
+type HealthCheckTarget interface {
+	Active() []*model.BundleInfo
+	PerformHealthCheck(id string) error
+	RestartPlugin(id string) error
+	// DeactivateFailed stops a plugin that failed too often.
+	DeactivateFailed(id string)
+}
 
 type PluginHealthCheckJob struct {
 	cancel            chan struct{}
@@ -38,6 +49,9 @@ func (job *PluginHealthCheckJob) run() {
 		select {
 		case <-ticker.C:
 			activePlugins := job.env.Active()
+			if other := job.env.healthCheckTarget; other != nil {
+				activePlugins = append(activePlugins, other.Active()...)
+			}
 			for _, plugin := range activePlugins {
 				job.CheckPlugin(plugin.Manifest.Id)
 			}
@@ -51,7 +65,8 @@ func (job *PluginHealthCheckJob) run() {
 // If the plugin passes the health check, do nothing.
 // If the plugin fails the health check, the function either restarts or deactivates the plugin, based on the quantity and frequency of its failures.
 func (job *PluginHealthCheckJob) CheckPlugin(id string) {
-	err := job.env.PerformHealthCheck(id)
+	target := job.targetFor(id)
+	err := target.PerformHealthCheck(id)
 	if err == nil {
 		return
 	}
@@ -61,22 +76,29 @@ func (job *PluginHealthCheckJob) CheckPlugin(id string) {
 	timestamps = append(timestamps, time.Now())
 
 	if shouldDeactivatePlugin(timestamps) {
-		// Order matters here, must deactivate first and then set plugin state
 		mlog.Debug("Deactivating plugin due to multiple crashes", mlog.String("plugin_id", id))
-		job.env.Deactivate(id)
+		target.DeactivateFailed(id)
 
 		// Reset timestamp state for this plugin
 		job.failureTimestamps.Delete(id)
-		job.env.setPluginState(id, model.PluginStateFailedToStayRunning)
 	} else {
 		mlog.Debug("Restarting plugin due to failed health check", mlog.String("plugin_id", id))
-		if err := job.env.RestartPlugin(id); err != nil {
+		if err := target.RestartPlugin(id); err != nil {
 			mlog.Error("Failed to restart plugin", mlog.String("plugin_id", id), mlog.Err(err))
 		}
 
 		// Store this failure so we can continue to monitor the plugin
 		job.failureTimestamps.Store(id, removeStaleTimestamps(timestamps))
 	}
+}
+
+func (job *PluginHealthCheckJob) targetFor(id string) HealthCheckTarget {
+	if other := job.env.healthCheckTarget; other != nil {
+		if slices.ContainsFunc(other.Active(), func(b *model.BundleInfo) bool { return b.Manifest.Id == id }) {
+			return other
+		}
+	}
+	return job.env
 }
 
 // getStoredTimestamps returns the stored failure timestamps for a plugin.

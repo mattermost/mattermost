@@ -4,7 +4,6 @@
 package app
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"crypto/sha256"
@@ -22,7 +21,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"google.golang.org/grpc"
@@ -224,8 +222,7 @@ type managedV2Plugin struct {
 	dsnFile      string
 	gwSrv        *grpc.Server
 	gwLn         net.Listener
-	cmd          *exec.Cmd
-	procDone     chan struct{}
+	process      *pluginProcess // nil when Core did not start the plugin
 	pluginClient *sdk.UDSClient
 
 	// Mode 4 (remote native v2 mTLS gRPC) fields.
@@ -384,6 +381,12 @@ func (r *V2PluginRuntime) Activate(pluginID string) (*model.Manifest, bool, erro
 }
 
 func (r *V2PluginRuntime) ActivateWithBundle(bundle *model.BundleInfo, mode PluginMode) (*model.Manifest, bool, error) {
+	return r.activate(bundle, mode, nil)
+}
+
+// activate starts a plugin. With failed set it replaces only that run, which the health check found
+// broken, and does nothing if somebody stopped or started the plugin since.
+func (r *V2PluginRuntime) activate(bundle *model.BundleInfo, mode PluginMode, failed *managedV2Plugin) (*model.Manifest, bool, error) {
 	if bundle == nil || bundle.Manifest == nil {
 		return nil, false, errors.New("pluginv2 runtime: nil bundle or manifest")
 	}
@@ -404,11 +407,20 @@ func (r *V2PluginRuntime) ActivateWithBundle(bundle *model.BundleInfo, mode Plug
 	lock.start.Store(&pluginStart{bundlePath: bundle.Path, version: bundle.Manifest.Version, mode: mode, cancel: cancel})
 	defer lock.start.Store(nil)
 
-	if existing, err := r.activePlugin(pluginID); err == nil && existing.mode == mode {
+	stopLimit := r.stopLimit()
+	if failed != nil {
+		r.mu.RLock()
+		current := r.plugins[pluginID]
+		r.mu.RUnlock()
+		if current != failed {
+			return bundle.Manifest, false, nil
+		}
+		stopLimit = mode3ShutdownLimit
+	} else if existing, err := r.activePlugin(pluginID); err == nil && existing.mode == mode {
 		return existing.manifest, false, nil
 	}
 	// Whatever is left of an earlier run, in another mode or crashed, is stopped first.
-	r.deactivateLocked(pluginID)
+	r.stopLocked(pluginID, stopLimit)
 
 	if r.ch != nil && r.ch.srv != nil {
 		if err := r.ch.srv.ensurePluginV2Services(); err != nil {
@@ -454,6 +466,9 @@ func (r *V2PluginRuntime) ActivateWithBundle(bundle *model.BundleInfo, mode Plug
 	r.mu.Lock()
 	r.plugins[pluginID] = mp
 	r.mu.Unlock()
+	if mp.process != nil {
+		go r.watchProcess(mp)
+	}
 
 	// The settings or the approval may have changed meanwhile.
 	err = r.checkAllowed(mp.manifest, mode)
@@ -665,10 +680,9 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(ctx context.Context, bundle *mod
 	configureMode3SysProcAttr(cmd)
 	cmd.ExtraFiles = []*os.File{authR} // Inherited by child as fd 3 (MM_PLUGIN_AUTH_FD=3).
 	cmd.Env = sdk.BuildMode3ChildEnv(os.Environ(), childEnvVars)
-	var stderrBuf bytes.Buffer
-	cmd.Stderr = &stderrBuf
 
-	if err := cmd.Start(); err != nil {
+	process, err := startPluginProcess(cmd, bundle.WrapLogger(r.serverLogger()))
+	if err != nil {
 		_ = authR.Close()
 		abortGateway()
 		if dsnFile != "" {
@@ -678,12 +692,6 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(ctx context.Context, bundle *mod
 	}
 	_ = authR.Close()
 	gwPeerLn.SetAllowedPID(int32(cmd.Process.Pid))
-
-	procDone := make(chan struct{})
-	go func() {
-		_ = cmd.Wait()
-		close(procDone)
-	}()
 
 	pluginClient := sdk.NewUDSClientWithSpawnToken(pluginSock, spawnToken)
 	removeSpawn := func() {
@@ -701,10 +709,10 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(ctx context.Context, bundle *mod
 	ready := false
 	for ctx.Err() == nil && time.Now().Before(deadline) {
 		select {
-		case <-procDone:
+		case <-process.done:
 			_ = pluginClient.Close()
 			removeSpawn()
-			return nil, fmt.Errorf("pluginv2 mode3: plugin %q exited before ready: %s", pluginID, strings.TrimSpace(stderrBuf.String()))
+			return nil, fmt.Errorf("pluginv2 mode3: plugin %q exited before ready: %s", pluginID, process.stderr.tail())
 		default:
 		}
 		reqCtx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
@@ -718,17 +726,12 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(ctx context.Context, bundle *mod
 	}
 	if !ready {
 		_ = pluginClient.Close()
-		_ = cmd.Process.Signal(syscall.SIGTERM)
-		select {
-		case <-procDone:
-		case <-time.After(2 * time.Second):
-			_ = cmd.Process.Kill()
-		}
+		process.stop(2 * time.Second)
 		removeSpawn()
 		if ctx.Err() != nil {
 			return nil, errPluginStartEnded
 		}
-		return nil, fmt.Errorf("pluginv2 mode3: plugin %q timed out waiting for gRPC health SERVING (%v): %s", pluginID, timeout, strings.TrimSpace(stderrBuf.String()))
+		return nil, fmt.Errorf("pluginv2 mode3: plugin %q timed out waiting for gRPC health SERVING (%v): %s", pluginID, timeout, process.stderr.tail())
 	}
 
 	mp := &managedV2Plugin{
@@ -743,8 +746,7 @@ func (r *V2PluginRuntime) activateMode3LocalUDS(ctx context.Context, bundle *mod
 		dsnFile:      dsnFile,
 		gwSrv:        gwSrv,
 		gwLn:         gwPeerLn,
-		cmd:          cmd,
-		procDone:     procDone,
+		process:      process,
 		pluginClient: pluginClient,
 		httpProxy:    r.buildMode3StreamingProxy(pluginClient),
 	}
@@ -1047,6 +1049,10 @@ func (r *V2PluginRuntime) Deactivate(pluginID string) bool {
 }
 
 func (r *V2PluginRuntime) deactivateLocked(pluginID string) bool {
+	return r.stopLocked(pluginID, r.stopLimit())
+}
+
+func (r *V2PluginRuntime) stopLocked(pluginID string, limit time.Duration) bool {
 	r.mu.Lock()
 	mp, ok := r.plugins[pluginID]
 	if !ok {
@@ -1099,6 +1105,10 @@ func (r *V2PluginRuntime) deactivateLocked(pluginID string) bool {
 	if mp.bridgeClient != nil {
 		_ = mp.bridgeClient.Close()
 	}
+	if mp.process != nil {
+		// The connections stay open until the plugin has answered the requests in progress.
+		mp.process.stop(limit)
+	}
 	if mp.pluginClient != nil {
 		_ = mp.pluginClient.Close()
 	}
@@ -1107,21 +1117,10 @@ func (r *V2PluginRuntime) deactivateLocked(pluginID string) bool {
 	}
 	stopEndpointDiscovery(mp.resolver, mp.informer)
 
-	if mp.cmd != nil && mp.cmd.Process != nil {
-		_ = mp.cmd.Process.Signal(syscall.SIGTERM)
-		if mp.procDone != nil {
-			select {
-			case <-mp.procDone:
-			case <-time.After(5 * time.Second):
-				_ = mp.cmd.Process.Kill()
-				<-mp.procDone
-			}
-		}
-	}
 	if mp.gwSrv != nil {
 		mp.gwSrv.Stop()
 	}
-	if mp.pluginSock != "" && mp.cmd != nil {
+	if mp.pluginSock != "" && mp.process != nil {
 		_ = os.Remove(mp.pluginSock)
 	}
 	if mp.gatewaySock != "" {
@@ -1166,10 +1165,12 @@ func (r *V2PluginRuntime) Active() []*model.BundleInfo {
 
 func (r *V2PluginRuntime) Shutdown() {
 	// Every plugin that was ever started has a lock, even one whose start is still in progress.
+	var wg sync.WaitGroup
 	r.locks.Range(func(id, _ any) bool {
-		r.Deactivate(id.(string))
+		wg.Go(func() { r.Deactivate(id.(string)) })
 		return true
 	})
+	wg.Wait()
 	r.mu.Lock()
 	runDir := r.runDir
 	r.runDir = ""
@@ -1216,12 +1217,9 @@ func (r *V2PluginRuntime) PerformHealthCheck(pluginID string) error {
 	defer cancel()
 	switch mp.mode {
 	case PluginMode3LocalUDS:
-		if mp.procDone != nil {
+		if mp.process != nil {
 			select {
-			case <-mp.procDone:
-				r.mu.Lock()
-				mp.state = model.PluginStateFailedToStart
-				r.mu.Unlock()
+			case <-mp.process.done:
 				return fmt.Errorf("pluginv2 mode3: plugin %q process exited", pluginID)
 			default:
 			}
