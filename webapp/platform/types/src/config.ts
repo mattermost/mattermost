@@ -178,6 +178,8 @@ export type ClientConfig = {
     MaxPostSize: string;
     MaxNotificationsPerChannel: string;
     MinimumHashtagLength: string;
+    MobileEnableBiometrics?: string;
+    MobilePreventScreenCapture?: string;
     NoAccounts: string;
     GitLabButtonText: string;
     GitLabButtonColor: string;
