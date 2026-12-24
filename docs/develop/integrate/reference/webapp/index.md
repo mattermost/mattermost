@@ -129,12 +129,12 @@ The theme object has the following properties:
 
 ## Exported libraries and functions
 
-The web app exposes a number of [exported libraries and functions](https://github.com/mattermost/mattermost/blob/master/webapp/channels/src/plugins/export.js) on the `window` object for plugins to use. To avoid bloating your plugin, we recommend depending on these using [Webpack externals](https://webpack.js.org/configuration/externals/) or importing them manually from the window. Below is a list of the exposed libraries and functions:
+The web app exposes a number of [exported libraries and functions](https://github.com/mattermost/mattermost/blob/master/webapp/channels/src/plugins/export.ts) on the `window` object for plugins to use. To avoid bloating your plugin, we recommend depending on these using [Webpack externals](https://webpack.js.org/configuration/externals/) or importing them manually from the window. Below is a list of the exposed libraries and functions:
 
 | Library         | Exported Name         | Description                                                        |
 |-----------------|-----------------------|--------------------------------------------------------------------|
 | react           | window.React          | [ReactJS](https://react.dev/)                                    |
-| react-dom       | window.ReactDOM       | [ReactDOM](https://react.dev/docs/react-dom.html)                |
+| react-dom       | window.ReactDOM       | [ReactDOM](https://react.dev/reference/react-dom)                |
 | redux           | window.Redux          | [Redux](https://redux.js.org/)                                     |
 | react-redux     | window.ReactRedux     | [React bindings for Redux](https://github.com/reactjs/react-redux) |
 | react-bootstrap | window.ReactBootstrap | [Bootstrap for React](https://react-bootstrap.github.io/)          |
@@ -143,7 +143,7 @@ The web app exposes a number of [exported libraries and functions](https://githu
 
 
 <Note title="Note">
-Some sets of functions like "Functions exposed on window for plugin to use" and "Components exposed on window for internal plugin use only" are not listed here. You can refer to [export.js](https://github.com/mattermost/mattermost/blob/master/webapp/channels/src/plugins/export.js) file which contains all the exports.
+Some sets of functions like "Functions exposed on window for plugin to use" and "Components exposed on window for internal plugin use only" are not listed here. You can refer to [export.ts](https://github.com/mattermost/mattermost/blob/master/webapp/channels/src/plugins/export.ts) file which contains all the exports.
 </Note>
 
 

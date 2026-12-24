@@ -164,7 +164,7 @@ Below is a brief guide on how to do component testing:
 
 * If you get an error similar to `UnhandledPromiseRejectionWarning: TypeError: Cannot read property 'filter' of undefined`:
 
-    - Check if the code being tested uses native timer functions (i.e., `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval`). You can mock the timers and/or run fake timers (e.g. `jest.useFakeTimers()`) if necessary. Note that `jest.useFakeTimers()` is already used in the [Jest global setup](https://github.com/mattermost/mattermost/blob/master/webapp/channels/src/tests/setup.js), but there are cases where it needs to run specifically depending on how the component uses the native timer functions.
+    - Check if the code being tested uses native timer functions (i.e., `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval`). You can mock the timers and/or run fake timers (e.g. `jest.useFakeTimers()`) if necessary. Note that fake timers aren't enabled globally in the [Jest configuration](https://github.com/mattermost/mattermost/blob/master/webapp/channels/jest.config.js), so call `jest.useFakeTimers()` in the tests that need it.
     <br/><br/>
 
 * If you get an error similar to `UnhandledPromiseRejectionWarning: TypeError: (0 , \_fff.hhh) is not a function`:
