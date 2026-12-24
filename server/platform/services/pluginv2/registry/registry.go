@@ -31,13 +31,15 @@ const (
 
 // PluginEntry describes a single plugin's placement, identity, endpoints, and Mode 2/4 policy.
 type PluginEntry struct {
-	PluginID            string                  `yaml:"plugin_id" json:"plugin_id"`
-	Placement           string                  `yaml:"placement" json:"placement"`
-	Runtime             string                  `yaml:"runtime,omitempty" json:"runtime,omitempty"`
-	ProtocolVersion     int                     `yaml:"protocol_version,omitempty" json:"protocol_version,omitempty"`
-	Namespace           string                  `yaml:"namespace,omitempty" json:"namespace,omitempty"`
-	ServiceName         string                  `yaml:"service_name,omitempty" json:"service_name,omitempty"`
-	Port                int                     `yaml:"port,omitempty" json:"port,omitempty"`
+	PluginID        string `yaml:"plugin_id" json:"plugin_id"`
+	Placement       string `yaml:"placement" json:"placement"`
+	Runtime         string `yaml:"runtime,omitempty" json:"runtime,omitempty"`
+	ProtocolVersion int    `yaml:"protocol_version,omitempty" json:"protocol_version,omitempty"`
+	Namespace       string `yaml:"namespace,omitempty" json:"namespace,omitempty"`
+	ServiceName     string `yaml:"service_name,omitempty" json:"service_name,omitempty"`
+	Port            int    `yaml:"port,omitempty" json:"port,omitempty"`
+	// MaxReplicas is the largest number of pods outside of an update. 0 means that it is not known.
+	MaxReplicas         int                     `yaml:"max_replicas,omitempty" json:"max_replicas,omitempty"`
 	Endpoints           []string                `yaml:"endpoints,omitempty" json:"endpoints,omitempty"`
 	BridgeSchemaVersion string                  `yaml:"bridge_schema_version,omitempty" json:"bridge_schema_version,omitempty"`
 	StaticFilters       map[string]StaticFilter `yaml:"static_filters,omitempty" json:"static_filters,omitempty"`
