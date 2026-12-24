@@ -209,18 +209,20 @@ type V2PermissionResponse struct {
 }
 
 type V2SiteConfigResponse struct {
-	SiteURL                    string `json:"site_url"`
-	MaxFileSize                int64  `json:"max_file_size,omitempty"`
-	EnableFileAttachments      bool   `json:"enable_file_attachments,omitempty"`
-	ChimeraOAuthProxyURL       string `json:"chimera_oauth_proxy_url,omitempty"`
-	SiteName                   string `json:"site_name,omitempty"`
-	DefaultClientLocale        string `json:"default_client_locale,omitempty"`
-	EnableCustomEmoji          bool   `json:"enable_custom_emoji,omitempty"`
-	EnableLinkPreviews         bool   `json:"enable_link_previews,omitempty"`
-	EnablePostUsernameOverride bool   `json:"enable_post_username_override,omitempty"`
-	EnablePostIconOverride     bool   `json:"enable_post_icon_override,omitempty"`
-	EnableUserAccessTokens     bool   `json:"enable_user_access_tokens,omitempty"`
-	ShowEmailAddress           bool   `json:"show_email_address,omitempty"`
+	SiteURL                             string `json:"site_url"`
+	MaxFileSize                         int64  `json:"max_file_size,omitempty"`
+	EnableFileAttachments               bool   `json:"enable_file_attachments,omitempty"`
+	ChimeraOAuthProxyURL                string `json:"chimera_oauth_proxy_url,omitempty"`
+	SiteName                            string `json:"site_name,omitempty"`
+	DefaultClientLocale                 string `json:"default_client_locale,omitempty"`
+	EnableCustomEmoji                   bool   `json:"enable_custom_emoji,omitempty"`
+	EnableLinkPreviews                  bool   `json:"enable_link_previews,omitempty"`
+	EnablePostUsernameOverride          bool   `json:"enable_post_username_override,omitempty"`
+	EnablePostIconOverride              bool   `json:"enable_post_icon_override,omitempty"`
+	EnableUserAccessTokens              bool   `json:"enable_user_access_tokens,omitempty"`
+	ShowEmailAddress                    bool   `json:"show_email_address,omitempty"`
+	AllowedUntrustedInternalConnections string `json:"allowed_untrusted_internal_connections,omitempty"`
+	EnableInsecureOutgoingConnections   bool   `json:"enable_insecure_outgoing_connections,omitempty"`
 }
 
 type V2EnsureBotUserRequest struct {

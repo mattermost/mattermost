@@ -106,10 +106,16 @@ func TestPluginV2GatewayServerLive(t *testing.T) {
 		assert.Equal(t, "https://mm.example.test", resp.SiteURL)
 
 		for _, show := range []bool{true, false} {
-			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.PrivacySettings.ShowEmailAddress = show })
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.PrivacySettings.ShowEmailAddress = show
+				*cfg.ServiceSettings.AllowedUntrustedInternalConnections = "jira.internal 10.0.0.0/8"
+				*cfg.ServiceSettings.EnableInsecureOutgoingConnections = show
+			})
 			resp, err = cli.GetConfig(ctx)
 			require.NoError(t, err)
 			assert.Equal(t, show, resp.ShowEmailAddress)
+			assert.Equal(t, "jira.internal 10.0.0.0/8", resp.AllowedUntrustedInternalConnections)
+			assert.Equal(t, show, resp.EnableInsecureOutgoingConnections)
 		}
 	})
 

@@ -1945,21 +1945,23 @@ func (x *RecordPostDeliveryRequest) GetPluginIds() []string {
 }
 
 type SiteConfigResponse struct {
-	state                      protoimpl.MessageState `protogen:"open.v1"`
-	SiteUrl                    string                 `protobuf:"bytes,1,opt,name=site_url,json=siteUrl,proto3" json:"site_url,omitempty"`
-	MaxFileSize                int64                  `protobuf:"varint,2,opt,name=max_file_size,json=maxFileSize,proto3" json:"max_file_size,omitempty"`
-	EnableFileAttachments      bool                   `protobuf:"varint,3,opt,name=enable_file_attachments,json=enableFileAttachments,proto3" json:"enable_file_attachments,omitempty"`
-	ChimeraOauthProxyUrl       string                 `protobuf:"bytes,4,opt,name=chimera_oauth_proxy_url,json=chimeraOauthProxyUrl,proto3" json:"chimera_oauth_proxy_url,omitempty"`
-	SiteName                   string                 `protobuf:"bytes,5,opt,name=site_name,json=siteName,proto3" json:"site_name,omitempty"`
-	DefaultClientLocale        string                 `protobuf:"bytes,6,opt,name=default_client_locale,json=defaultClientLocale,proto3" json:"default_client_locale,omitempty"`
-	EnableCustomEmoji          bool                   `protobuf:"varint,7,opt,name=enable_custom_emoji,json=enableCustomEmoji,proto3" json:"enable_custom_emoji,omitempty"`
-	EnableLinkPreviews         bool                   `protobuf:"varint,8,opt,name=enable_link_previews,json=enableLinkPreviews,proto3" json:"enable_link_previews,omitempty"`
-	EnablePostUsernameOverride bool                   `protobuf:"varint,9,opt,name=enable_post_username_override,json=enablePostUsernameOverride,proto3" json:"enable_post_username_override,omitempty"`
-	EnablePostIconOverride     bool                   `protobuf:"varint,10,opt,name=enable_post_icon_override,json=enablePostIconOverride,proto3" json:"enable_post_icon_override,omitempty"`
-	EnableUserAccessTokens     bool                   `protobuf:"varint,11,opt,name=enable_user_access_tokens,json=enableUserAccessTokens,proto3" json:"enable_user_access_tokens,omitempty"`
-	ShowEmailAddress           bool                   `protobuf:"varint,12,opt,name=show_email_address,json=showEmailAddress,proto3" json:"show_email_address,omitempty"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	state                               protoimpl.MessageState `protogen:"open.v1"`
+	SiteUrl                             string                 `protobuf:"bytes,1,opt,name=site_url,json=siteUrl,proto3" json:"site_url,omitempty"`
+	MaxFileSize                         int64                  `protobuf:"varint,2,opt,name=max_file_size,json=maxFileSize,proto3" json:"max_file_size,omitempty"`
+	EnableFileAttachments               bool                   `protobuf:"varint,3,opt,name=enable_file_attachments,json=enableFileAttachments,proto3" json:"enable_file_attachments,omitempty"`
+	ChimeraOauthProxyUrl                string                 `protobuf:"bytes,4,opt,name=chimera_oauth_proxy_url,json=chimeraOauthProxyUrl,proto3" json:"chimera_oauth_proxy_url,omitempty"`
+	SiteName                            string                 `protobuf:"bytes,5,opt,name=site_name,json=siteName,proto3" json:"site_name,omitempty"`
+	DefaultClientLocale                 string                 `protobuf:"bytes,6,opt,name=default_client_locale,json=defaultClientLocale,proto3" json:"default_client_locale,omitempty"`
+	EnableCustomEmoji                   bool                   `protobuf:"varint,7,opt,name=enable_custom_emoji,json=enableCustomEmoji,proto3" json:"enable_custom_emoji,omitempty"`
+	EnableLinkPreviews                  bool                   `protobuf:"varint,8,opt,name=enable_link_previews,json=enableLinkPreviews,proto3" json:"enable_link_previews,omitempty"`
+	EnablePostUsernameOverride          bool                   `protobuf:"varint,9,opt,name=enable_post_username_override,json=enablePostUsernameOverride,proto3" json:"enable_post_username_override,omitempty"`
+	EnablePostIconOverride              bool                   `protobuf:"varint,10,opt,name=enable_post_icon_override,json=enablePostIconOverride,proto3" json:"enable_post_icon_override,omitempty"`
+	EnableUserAccessTokens              bool                   `protobuf:"varint,11,opt,name=enable_user_access_tokens,json=enableUserAccessTokens,proto3" json:"enable_user_access_tokens,omitempty"`
+	ShowEmailAddress                    bool                   `protobuf:"varint,12,opt,name=show_email_address,json=showEmailAddress,proto3" json:"show_email_address,omitempty"`
+	AllowedUntrustedInternalConnections string                 `protobuf:"bytes,13,opt,name=allowed_untrusted_internal_connections,json=allowedUntrustedInternalConnections,proto3" json:"allowed_untrusted_internal_connections,omitempty"`
+	EnableInsecureOutgoingConnections   bool                   `protobuf:"varint,14,opt,name=enable_insecure_outgoing_connections,json=enableInsecureOutgoingConnections,proto3" json:"enable_insecure_outgoing_connections,omitempty"`
+	unknownFields                       protoimpl.UnknownFields
+	sizeCache                           protoimpl.SizeCache
 }
 
 func (x *SiteConfigResponse) Reset() {
@@ -2072,6 +2074,20 @@ func (x *SiteConfigResponse) GetEnableUserAccessTokens() bool {
 func (x *SiteConfigResponse) GetShowEmailAddress() bool {
 	if x != nil {
 		return x.ShowEmailAddress
+	}
+	return false
+}
+
+func (x *SiteConfigResponse) GetAllowedUntrustedInternalConnections() string {
+	if x != nil {
+		return x.AllowedUntrustedInternalConnections
+	}
+	return ""
+}
+
+func (x *SiteConfigResponse) GetEnableInsecureOutgoingConnections() bool {
+	if x != nil {
+		return x.EnableInsecureOutgoingConnections
 	}
 	return false
 }
@@ -3434,7 +3450,7 @@ const file_gateway_messages_a_proto_rawDesc = "" +
 	"\x19RecordPostDeliveryRequest\x12\x17\n" +
 	"\apost_id\x18\x01 \x01(\tR\x06postId\x12\x1d\n" +
 	"\n" +
-	"plugin_ids\x18\x02 \x03(\tR\tpluginIds\"\xdc\x04\n" +
+	"plugin_ids\x18\x02 \x03(\tR\tpluginIds\"\x82\x06\n" +
 	"\x12SiteConfigResponse\x12\x19\n" +
 	"\bsite_url\x18\x01 \x01(\tR\asiteUrl\x12\"\n" +
 	"\rmax_file_size\x18\x02 \x01(\x03R\vmaxFileSize\x126\n" +
@@ -3448,7 +3464,9 @@ const file_gateway_messages_a_proto_rawDesc = "" +
 	"\x19enable_post_icon_override\x18\n" +
 	" \x01(\bR\x16enablePostIconOverride\x129\n" +
 	"\x19enable_user_access_tokens\x18\v \x01(\bR\x16enableUserAccessTokens\x12,\n" +
-	"\x12show_email_address\x18\f \x01(\bR\x10showEmailAddress\"\xa3\x03\n" +
+	"\x12show_email_address\x18\f \x01(\bR\x10showEmailAddress\x12S\n" +
+	"&allowed_untrusted_internal_connections\x18\r \x01(\tR#allowedUntrustedInternalConnections\x12O\n" +
+	"$enable_insecure_outgoing_connections\x18\x0e \x01(\bR!enableInsecureOutgoingConnections\"\xa3\x03\n" +
 	"\x11UpdatePostRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +

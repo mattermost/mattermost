@@ -889,6 +889,8 @@ func (b *PluginV2GatewayBackend) GetConfig(_ context.Context, _ string) (*gatewa
 			resp.EnableUserAccessTokens = *cfg.ServiceSettings.EnableUserAccessTokens
 		}
 		resp.ShowEmailAddress = model.SafeDereference(cfg.PrivacySettings.ShowEmailAddress)
+		resp.AllowedUntrustedInternalConnections = model.SafeDereference(cfg.ServiceSettings.AllowedUntrustedInternalConnections)
+		resp.EnableInsecureOutgoingConnections = model.SafeDereference(cfg.ServiceSettings.EnableInsecureOutgoingConnections)
 	}
 	return resp, nil
 }

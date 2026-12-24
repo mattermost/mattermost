@@ -214,6 +214,8 @@ message SiteConfigResponse {
   bool enable_post_icon_override = 10;
   bool enable_user_access_tokens = 11;
   bool show_email_address = 12;
+  string allowed_untrusted_internal_connections = 13;
+  bool enable_insecure_outgoing_connections = 14;
 }
 
 message UpdatePostRequest {

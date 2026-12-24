@@ -26,15 +26,17 @@ type fakeCompletionServer struct {
 
 func (f *fakeCompletionServer) GetConfig(_ context.Context, _ *pb.EmptyRequest) (*pb.SiteConfigResponse, error) {
 	return &pb.SiteConfigResponse{
-		SiteUrl:                    "https://mm.example.invalid",
-		SiteName:                   "Mattermost Test",
-		DefaultClientLocale:        "en",
-		EnableCustomEmoji:          true,
-		EnableLinkPreviews:         true,
-		EnablePostUsernameOverride: true,
-		EnablePostIconOverride:     true,
-		EnableUserAccessTokens:     true,
-		ShowEmailAddress:           true,
+		SiteUrl:                             "https://mm.example.invalid",
+		SiteName:                            "Mattermost Test",
+		DefaultClientLocale:                 "en",
+		EnableCustomEmoji:                   true,
+		EnableLinkPreviews:                  true,
+		EnablePostUsernameOverride:          true,
+		EnablePostIconOverride:              true,
+		EnableUserAccessTokens:              true,
+		ShowEmailAddress:                    true,
+		AllowedUntrustedInternalConnections: "10.0.0.0/8",
+		EnableInsecureOutgoingConnections:   true,
 	}, nil
 }
 
@@ -115,6 +117,8 @@ func TestCompatAPI_AllCompletionMethods(t *testing.T) {
 	require.True(t, cfg.EnableCustomEmoji)
 	require.True(t, cfg.EnableUserAccessTokens)
 	require.True(t, cfg.ShowEmailAddress)
+	require.Equal(t, "10.0.0.0/8", cfg.AllowedUntrustedInternalConnections)
+	require.True(t, cfg.EnableInsecureOutgoingConnections)
 
 	diagID, err := api.GetDiagnosticId()
 	require.NoError(t, err)

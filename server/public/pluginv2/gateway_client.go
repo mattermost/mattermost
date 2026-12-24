@@ -248,6 +248,10 @@ type SiteConfig struct {
 	EnablePostIconOverride     bool   `json:"enable_post_icon_override,omitempty"`
 	EnableUserAccessTokens     bool   `json:"enable_user_access_tokens,omitempty"`
 	ShowEmailAddress           bool   `json:"show_email_address,omitempty"`
+	// AllowedUntrustedInternalConnections and EnableInsecureOutgoingConnections apply to the
+	// plugin's own HTTP requests.
+	AllowedUntrustedInternalConnections string `json:"allowed_untrusted_internal_connections,omitempty"`
+	EnableInsecureOutgoingConnections   bool   `json:"enable_insecure_outgoing_connections,omitempty"`
 }
 
 type License struct {
@@ -501,18 +505,20 @@ func (c *GatewayClient) GetConfig(ctx context.Context) (*SiteConfig, error) {
 		return nil, mapGRPCError(err)
 	}
 	return &SiteConfig{
-		SiteURL:                    resp.GetSiteUrl(),
-		MaxFileSize:                resp.GetMaxFileSize(),
-		EnableFileAttachments:      resp.GetEnableFileAttachments(),
-		ChimeraOAuthProxyURL:       resp.GetChimeraOauthProxyUrl(),
-		SiteName:                   resp.GetSiteName(),
-		DefaultClientLocale:        resp.GetDefaultClientLocale(),
-		EnableCustomEmoji:          resp.GetEnableCustomEmoji(),
-		EnableLinkPreviews:         resp.GetEnableLinkPreviews(),
-		EnablePostUsernameOverride: resp.GetEnablePostUsernameOverride(),
-		EnablePostIconOverride:     resp.GetEnablePostIconOverride(),
-		EnableUserAccessTokens:     resp.GetEnableUserAccessTokens(),
-		ShowEmailAddress:           resp.GetShowEmailAddress(),
+		SiteURL:                             resp.GetSiteUrl(),
+		MaxFileSize:                         resp.GetMaxFileSize(),
+		EnableFileAttachments:               resp.GetEnableFileAttachments(),
+		ChimeraOAuthProxyURL:                resp.GetChimeraOauthProxyUrl(),
+		SiteName:                            resp.GetSiteName(),
+		DefaultClientLocale:                 resp.GetDefaultClientLocale(),
+		EnableCustomEmoji:                   resp.GetEnableCustomEmoji(),
+		EnableLinkPreviews:                  resp.GetEnableLinkPreviews(),
+		EnablePostUsernameOverride:          resp.GetEnablePostUsernameOverride(),
+		EnablePostIconOverride:              resp.GetEnablePostIconOverride(),
+		EnableUserAccessTokens:              resp.GetEnableUserAccessTokens(),
+		ShowEmailAddress:                    resp.GetShowEmailAddress(),
+		AllowedUntrustedInternalConnections: resp.GetAllowedUntrustedInternalConnections(),
+		EnableInsecureOutgoingConnections:   resp.GetEnableInsecureOutgoingConnections(),
 	}, nil
 }
 
