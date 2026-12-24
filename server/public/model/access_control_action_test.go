@@ -74,6 +74,14 @@ func TestActionEntryIsValid(t *testing.T) {
 			},
 			wantErr: true,
 		},
+		"channel permission action": {
+			entry: ActionEntry{
+				Name:         AccessControlPolicyActionChannelWriteAccess,
+				ResourceType: AccessControlPolicyTypeChannel,
+				Permissions:  []string{PermissionCreatePost.Id},
+			},
+			wantErr: true,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			err := tc.entry.IsValid()
