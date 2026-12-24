@@ -1108,6 +1108,28 @@ func TestWebConnShouldSendEventDecisions(t *testing.T) {
 			assert.Equal(t, tc.expected, wc.ShouldSendEvent(tc.event, decodeChannelID(tc.event.GetBroadcast().ChannelId)))
 		})
 	}
+
+	t.Run("registered permission delegates to AccessEvaluation", func(t *testing.T) {
+		exportJobEvent := model.NewWebSocketEvent(model.WebsocketEventJobUpdated, "", "", "", nil, "").SetBroadcast(&model.WebsocketBroadcast{
+			RequiredPermissions: []string{model.PermissionReadComplianceExportJob.Id},
+		})
+		emptyChannelKey := decodeChannelID("")
+
+		mockSuite.On("AccessEvaluation", mock.Anything, model.AccessRequest{
+			Action: model.PermissionReadComplianceExportJob.Id,
+		}).Return(model.AccessDecision{Decision: true}, nil).Once()
+		assert.True(t, wc.ShouldSendEvent(exportJobEvent, emptyChannelKey))
+
+		mockSuite.On("AccessEvaluation", mock.Anything, model.AccessRequest{
+			Action: model.PermissionReadComplianceExportJob.Id,
+		}).Return(model.AccessDecision{Decision: false}, nil).Once()
+		assert.False(t, wc.ShouldSendEvent(exportJobEvent, emptyChannelKey))
+
+		mockSuite.On("AccessEvaluation", mock.Anything, model.AccessRequest{
+			Action: model.PermissionReadComplianceExportJob.Id,
+		}).Return(model.AccessDecision{Decision: true}, model.NewAppError("AccessEvaluation", "app.pdp.access_evaluation.app_error", nil, "", http.StatusInternalServerError)).Once()
+		assert.False(t, wc.ShouldSendEvent(exportJobEvent, emptyChannelKey))
+	})
 }
 
 // TestWebConnShouldSendEventAllocs asserts that the per-connection filtering the hub does

@@ -52,6 +52,9 @@ func (ms *mockSuite) GetSession(token string) (*model.Session, *model.AppError) 
 	return &model.Session{}, nil
 }
 func (ms *mockSuite) RolesGrantPermission(roleNames []string, permissionId string) bool { return true }
+func (ms *mockSuite) AccessEvaluation(rctx request.CTX, req model.AccessRequest) (model.AccessDecision, error) {
+	return model.AccessDecision{Decision: true}, nil
+}
 func (ms *mockSuite) UserCanSeeOtherUser(rctx request.CTX, userID string, otherUserId string) (bool, *model.AppError) {
 	return true, nil
 }

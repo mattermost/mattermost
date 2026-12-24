@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import type {AccessControlPolicy} from '@mattermost/types/access_control';
+import {ACCESS_CONTROL_ACTION_COMPLIANCE_EXPORT, type AccessControlPolicy} from '@mattermost/types/access_control';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
@@ -106,6 +106,19 @@ describe('components/admin_console/permission_policies/PermissionPolicyList', ()
 
         expect(screen.getAllByText('Bot accounts')).toHaveLength(1);
         expect(screen.getAllByText('Members')).toHaveLength(1);
+    });
+
+    test('renders Compliance Export in the permissions column', async () => {
+        renderWithPolicies([{
+            id: 'compliance1',
+            name: 'Policy compliance',
+            type: 'permission',
+            roles: ['system_user'],
+            rules: [{actions: [ACCESS_CONTROL_ACTION_COMPLIANCE_EXPORT], expression: SEARCH_MEMBER_EXPRESSION}],
+        }]);
+
+        const row = await getRow('Policy compliance');
+        expect(within(row).getByText('Compliance Export')).toBeInTheDocument();
     });
 });
 

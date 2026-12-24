@@ -11,7 +11,11 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/jobs"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
 	"github.com/stretchr/testify/require"
 )
 
@@ -489,5 +493,255 @@ func TestGetDelegatedAdminActions(t *testing.T) {
 			"restrict_only_admin":   {Allowed: true, Evaluated: true},
 			"errored_action":        {Allowed: false, Evaluated: true},
 		}, restrictedAdminOut.Decisions)
+	})
+}
+
+func TestComplianceExportDelegation(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PermissionPolicies = true
+		cfg.FeatureFlags.SessionAttributes = true
+		cfg.FeatureFlags.HealthDashboard = true
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		*cfg.MessageExportSettings.EnableExport = true
+		*cfg.MessageExportSettings.DownloadExportResults = true
+		*cfg.MessageExportSettings.DailyRunTime = "01:00"
+		*cfg.ComplianceSettings.Enable = true
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+	worker := jobs.NewSimpleWorker(model.JobTypeMessageExport, th.Server.Jobs, func(mlog.LoggerIFace, *model.Job) error { return nil }, func(*model.Config) bool { return false })
+	th.Server.Jobs.RegisterJobType(model.JobTypeMessageExport, worker, nil)
+
+	mockCompliance := &mocks.ComplianceInterface{}
+	mockCompliance.On("RunComplianceJob", mock.Anything, mock.Anything).Return((*model.AppError)(nil)).Maybe()
+	origCompliance := th.App.Srv().Channels().Compliance
+	th.App.Srv().Channels().Compliance = mockCompliance
+	t.Cleanup(func() {
+		th.App.Srv().Channels().Compliance = origCompliance
+	})
+
+	deniedClient := th.CreateClient()
+	th.LoginBasic2WithClient(t, deniedClient)
+	th.LoginSystemManager(t)
+
+	mockACS := &mocks.AccessControlServiceInterface{}
+	origACS := th.App.Srv().Channels().AccessControl
+	th.App.Srv().Channels().AccessControl = mockACS
+	t.Cleanup(func() {
+		th.App.Srv().Channels().AccessControl = origACS
+	})
+
+	delegatedUsers := map[string]bool{
+		th.BasicUser.Id: true,
+	}
+	mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+		return req.Action == model.AccessControlPolicyActionComplianceExport &&
+			req.Resource.Type == model.AccessControlPolicyTypePermission &&
+			req.Resource.ID == ""
+	})).Return(func(_ request.CTX, req model.AccessRequest) model.AccessDecision {
+		return model.AccessDecision{Decision: delegatedUsers[req.Subject.ID]}
+	}, (*model.AppError)(nil))
+
+	t.Run("admin action decisions reflect policy delegation and admin restriction", func(t *testing.T) {
+		delegatedOut, resp, err := th.Client.GetDelegatedAdminActions(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, model.RenderPermissionDecision{Allowed: true, Evaluated: true}, delegatedOut.Decisions[model.AccessControlPolicyActionComplianceExport])
+
+		deniedOut, resp, err := deniedClient.GetDelegatedAdminActions(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, model.RenderPermissionDecision{Allowed: false, Evaluated: true}, deniedOut.Decisions[model.AccessControlPolicyActionComplianceExport])
+
+		restrictedAdminOut, resp, err := th.SystemAdminClient.GetDelegatedAdminActions(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, model.RenderPermissionDecision{Allowed: false, Evaluated: true}, restrictedAdminOut.Decisions[model.AccessControlPolicyActionComplianceExport])
+	})
+
+	t.Run("config read and patch follow compliance_export policy", func(t *testing.T) {
+		cfg, resp, err := th.Client.GetConfig(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.NotNil(t, cfg.MessageExportSettings.DailyRunTime)
+		require.Equal(t, "01:00", *cfg.MessageExportSettings.DailyRunTime)
+
+		patch := &model.Config{}
+		patch.MessageExportSettings.DailyRunTime = model.NewPointer("03:30")
+		patched, resp, err := th.Client.PatchConfig(context.Background(), patch)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.NotNil(t, patched.MessageExportSettings.DailyRunTime)
+		require.Equal(t, "03:30", *patched.MessageExportSettings.DailyRunTime)
+
+		_, resp, err = deniedClient.GetConfig(context.Background())
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = deniedClient.PatchConfig(context.Background(), patch)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		adminCfg, resp, err := th.SystemAdminClient.GetConfig(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Nil(t, adminCfg.MessageExportSettings.DailyRunTime)
+	})
+
+	t.Run("job create, read, manage, cancel, and download follow compliance_export policy", func(t *testing.T) {
+		created, resp, err := th.Client.CreateJob(context.Background(), &model.Job{Type: model.JobTypeMessageExport})
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+		t.Cleanup(func() {
+			_, _ = th.App.Srv().Store().Job().Delete(created.Id)
+		})
+
+		got, resp, err := th.Client.GetJob(context.Background(), created.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, created.Id, got.Id)
+
+		byType, resp, err := th.Client.GetJobsByType(context.Background(), model.JobTypeMessageExport, 0, 10)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.NotEmpty(t, byType)
+
+		resp, err = th.Client.UpdateJobStatus(context.Background(), created.Id, model.JobStatusCancelRequested, false)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		second, resp, err := th.Client.CreateJob(context.Background(), &model.Job{Type: model.JobTypeMessageExport})
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+		t.Cleanup(func() {
+			_, _ = th.App.Srv().Store().Job().Delete(second.Id)
+		})
+
+		resp, err = th.Client.CancelJob(context.Background(), second.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		// Download passes the permission gate and reaches the is_downloadable check (400, not 403).
+		dlResp, err := th.Client.DoAPIGet(context.Background(), "/jobs/"+created.Id+"/download", "")
+		require.Error(t, err)
+		if dlResp != nil {
+			dlResp.Body.Close()
+		}
+		require.Equal(t, http.StatusBadRequest, dlResp.StatusCode)
+
+		for name, client := range map[string]*model.Client4{
+			"non-matching member":     deniedClient,
+			"restricted system admin": th.SystemAdminClient,
+		} {
+			t.Run(name+" is denied", func(t *testing.T) {
+				_, resp, err := client.CreateJob(context.Background(), &model.Job{Type: model.JobTypeMessageExport})
+				require.Error(t, err)
+				CheckForbiddenStatus(t, resp)
+
+				_, resp, err = client.GetJob(context.Background(), created.Id)
+				require.Error(t, err)
+				CheckForbiddenStatus(t, resp)
+
+				_, resp, err = client.GetJobsByType(context.Background(), model.JobTypeMessageExport, 0, 10)
+				require.Error(t, err)
+				CheckForbiddenStatus(t, resp)
+
+				resp, err = client.UpdateJobStatus(context.Background(), created.Id, model.JobStatusCanceled, true)
+				require.Error(t, err)
+				CheckForbiddenStatus(t, resp)
+
+				resp, err = client.CancelJob(context.Background(), created.Id)
+				require.Error(t, err)
+				CheckForbiddenStatus(t, resp)
+
+				dlResp, err := client.DoAPIGet(context.Background(), "/jobs/"+created.Id+"/download", "")
+				require.Error(t, err)
+				if dlResp != nil {
+					dlResp.Body.Close()
+				}
+				require.Equal(t, http.StatusForbidden, dlResp.StatusCode)
+			})
+		}
+	})
+
+	t.Run("legacy compliance report endpoints follow compliance_export policy", func(t *testing.T) {
+		report, resp, err := th.Client.CreateComplianceReport(context.Background(), &model.Compliance{
+			Desc:    "Delegated compliance report",
+			Type:    model.ComplianceTypeAdhoc,
+			StartAt: model.GetMillis() - 60_000,
+			EndAt:   model.GetMillis(),
+		})
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+
+		reports, resp, err := th.Client.GetComplianceReports(context.Background(), 0, 10)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.NotEmpty(t, reports)
+
+		gotReport, resp, err := th.Client.GetComplianceReport(context.Background(), report.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, report.Id, gotReport.Id)
+
+		for name, client := range map[string]*model.Client4{
+			"non-matching member":     deniedClient,
+			"restricted system admin": th.SystemAdminClient,
+		} {
+			t.Run(name+" is denied", func(t *testing.T) {
+				_, resp, err := client.CreateComplianceReport(context.Background(), &model.Compliance{
+					Desc:    "Denied report",
+					Type:    model.ComplianceTypeAdhoc,
+					StartAt: model.GetMillis() - 60_000,
+					EndAt:   model.GetMillis(),
+				})
+				require.Error(t, err)
+				CheckForbiddenStatus(t, resp)
+
+				_, resp, err = client.GetComplianceReports(context.Background(), 0, 10)
+				require.Error(t, err)
+				CheckForbiddenStatus(t, resp)
+
+				_, resp, err = client.GetComplianceReport(context.Background(), report.Id)
+				require.Error(t, err)
+				CheckForbiddenStatus(t, resp)
+
+				dlResp, err := client.DoAPIGet(context.Background(), "/compliance/reports/"+report.Id+"/download", "")
+				require.Error(t, err)
+				if dlResp != nil {
+					dlResp.Body.Close()
+				}
+				require.Equal(t, http.StatusForbidden, dlResp.StatusCode)
+			})
+		}
+	})
+
+	t.Run("health findings include compliance export findings when delegated", func(t *testing.T) {
+		exportFinding := newHealthFinding("EXPORT_GR_TIMEOUT_LOW", healthcheck.SurfaceProduct)
+		exportFinding.Area = model.AreaCompliance
+		exportFinding.Subject = "MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout"
+		exportFinding.Fingerprint = healthcheck.Fingerprint(exportFinding.Code, exportFinding.Subject, "")
+
+		exportJobFinding := newHealthFinding("JOB_FAILED", healthcheck.SurfaceProduct)
+		exportJobFinding.Area = model.AreaJobs
+		exportJobFinding.Subject = model.JobTypeMessageExport
+		exportJobFinding.Fingerprint = healthcheck.Fingerprint(exportJobFinding.Code, exportJobFinding.Subject, "")
+
+		storeHealthFindings(t, th, exportFinding, exportJobFinding)
+
+		before, resp, err := th.SystemManagerClient.GetHealthFindings(context.Background(), model.HealthFindingFilter{})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Empty(t, findingFingerprints(before.Findings))
+
+		delegatedUsers[th.SystemManagerUser.Id] = true
+		t.Cleanup(func() {
+			delete(delegatedUsers, th.SystemManagerUser.Id)
+		})
+
+		after, resp, err := th.SystemManagerClient.GetHealthFindings(context.Background(), model.HealthFindingFilter{})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.ElementsMatch(t, []string{exportFinding.Fingerprint, exportJobFinding.Fingerprint}, findingFingerprints(after.Findings))
 	})
 }

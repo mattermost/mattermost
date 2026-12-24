@@ -11623,6 +11623,14 @@
     "defaultMessage": "Channel Write Access",
     "description": "Name of a permission policy action in the System Console permission policy editor, shown as a picker option and in rule summaries. A feature name in Title Case (a noun phrase)."
   },
+  "admin.permission_policies.permission.compliance_export.description": {
+    "defaultMessage": "Allow users to configure compliance exports, run export jobs, and download export results",
+    "description": "Description under the 'Compliance Export' option in the permission picker of the System Console permission policy editor. Explains what the action grants."
+  },
+  "admin.permission_policies.permission.compliance_export.label": {
+    "defaultMessage": "Compliance Export",
+    "description": "Name of a permission policy action in the System Console permission policy editor, shown as a picker option and in rule summaries. Matches the System Console > Compliance > Compliance Export feature name in Title Case."
+  },
   "admin.permission_policies.permission.create_bor.description": {
     "defaultMessage": "Allow users to send burn-on-read messages",
     "description": "Description under the 'Create Burn-on-Read Message' permission toggle in the permission policy editor."

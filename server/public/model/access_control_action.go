@@ -39,8 +39,28 @@ func (e ActionEntry) IsValid() error {
 }
 
 // AccessControlActions lists the server's ABAC-governed actions and the RBAC
-// permissions each one covers.
-var AccessControlActions = []ActionEntry{}
+// permissions each one covers. Populated by initializeAccessControlActions
+// after initializePermissions sets the Permission variables.
+var AccessControlActions []ActionEntry
+
+func initializeAccessControlActions() {
+	AccessControlActions = []ActionEntry{
+		{
+			Name:         AccessControlPolicyActionComplianceExport,
+			ResourceType: AccessControlPolicyTypePermission,
+			Grantable:    true,
+			Admin:        true,
+			Permissions: []string{
+				PermissionSysconsoleReadComplianceComplianceExport.Id,
+				PermissionSysconsoleWriteComplianceComplianceExport.Id,
+				PermissionCreateComplianceExportJob.Id,
+				PermissionReadComplianceExportJob.Id,
+				PermissionManageComplianceExportJob.Id,
+				PermissionDownloadComplianceExportResult.Id,
+			},
+		},
+	}
+}
 
 // ActionForPermission returns the action entry governing permissionID, if any.
 func ActionForPermission(permissionID string) (ActionEntry, bool) {

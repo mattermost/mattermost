@@ -400,12 +400,12 @@ func TestSessionHasPermissionToTeamSyncJob(t *testing.T) {
 			Roles:  model.SystemUserRoleId,
 		}
 
-		hasPermission, permissionRequired := th.App.SessionHasPermissionToReadJob(adminSession, model.JobTypeAccessControlTeamSync)
+		hasPermission, permissionRequired := th.App.SessionHasPermissionToReadJob(th.Context, adminSession, model.JobTypeAccessControlTeamSync)
 		assert.True(t, hasPermission)
 		require.NotNil(t, permissionRequired)
 		assert.Equal(t, model.PermissionManageSystem.Id, permissionRequired.Id)
 
-		hasPermission, permissionRequired = th.App.SessionHasPermissionToReadJob(regularSession, model.JobTypeAccessControlTeamSync)
+		hasPermission, permissionRequired = th.App.SessionHasPermissionToReadJob(th.Context, regularSession, model.JobTypeAccessControlTeamSync)
 		assert.False(t, hasPermission)
 		require.NotNil(t, permissionRequired)
 		assert.Equal(t, model.PermissionManageTeamAccessRules.Id, permissionRequired.Id)
@@ -421,12 +421,12 @@ func TestSessionHasPermissionToTeamSyncJob(t *testing.T) {
 			Roles:  model.SystemUserRoleId,
 		}
 
-		hasPermission, permissionRequired := th.App.SessionHasPermissionToManageJob(adminSession, &teamSyncJob)
+		hasPermission, permissionRequired := th.App.SessionHasPermissionToManageJob(th.Context, adminSession, &teamSyncJob)
 		assert.True(t, hasPermission)
 		require.NotNil(t, permissionRequired)
 		assert.Equal(t, model.PermissionManageSystem.Id, permissionRequired.Id)
 
-		hasPermission, permissionRequired = th.App.SessionHasPermissionToManageJob(regularSession, &teamSyncJob)
+		hasPermission, permissionRequired = th.App.SessionHasPermissionToManageJob(th.Context, regularSession, &teamSyncJob)
 		assert.False(t, hasPermission)
 		require.NotNil(t, permissionRequired)
 		assert.Equal(t, model.PermissionManageSystem.Id, permissionRequired.Id)
@@ -733,14 +733,14 @@ func TestSessionHasPermissionToReadJob(t *testing.T) {
 
 	// Check to see if admin has permission to all the jobs
 	for _, testCase := range testCases {
-		hasPermission, permissionRequired := th.App.SessionHasPermissionToReadJob(session, testCase.JobType)
+		hasPermission, permissionRequired := th.App.SessionHasPermissionToReadJob(th.Context, session, testCase.JobType)
 		assert.Equal(t, true, hasPermission)
 		require.NotNil(t, permissionRequired)
 		assert.Equal(t, testCase.PermissionRequired.Id, permissionRequired.Id)
 	}
 
 	// Unknown job types have no read permission, even for admins
-	hasPermission, permissionRequired := th.App.SessionHasPermissionToReadJob(session, "unknown")
+	hasPermission, permissionRequired := th.App.SessionHasPermissionToReadJob(th.Context, session, "unknown")
 	assert.False(t, hasPermission)
 	assert.Nil(t, permissionRequired)
 
@@ -750,7 +750,7 @@ func TestSessionHasPermissionToReadJob(t *testing.T) {
 
 	// Initially the system manager should not have access to read these jobs
 	for _, testCase := range testCases {
-		hasPermission, permissionRequired := th.App.SessionHasPermissionToReadJob(session, testCase.JobType)
+		hasPermission, permissionRequired := th.App.SessionHasPermissionToReadJob(th.Context, session, testCase.JobType)
 		assert.Equal(t, false, hasPermission)
 		require.NotNil(t, permissionRequired)
 		assert.Equal(t, testCase.PermissionRequired.Id, permissionRequired.Id)
@@ -765,7 +765,7 @@ func TestSessionHasPermissionToReadJob(t *testing.T) {
 
 	// Now system manager should have ability to read data retention jobs
 	for _, testCase := range testCases {
-		hasPermission, permissionRequired := th.App.SessionHasPermissionToReadJob(session, testCase.JobType)
+		hasPermission, permissionRequired := th.App.SessionHasPermissionToReadJob(th.Context, session, testCase.JobType)
 		expectedHasPermission := testCase.JobType == model.JobTypeDataRetention
 		assert.Equal(t, expectedHasPermission, hasPermission)
 		require.NotNil(t, permissionRequired)
@@ -779,7 +779,7 @@ func TestSessionHasPermissionToReadJob(t *testing.T) {
 
 	// Now system read only admin should have ability to read all jobs
 	for _, testCase := range testCases {
-		hasPermission, permissionRequired := th.App.SessionHasPermissionToReadJob(session, testCase.JobType)
+		hasPermission, permissionRequired := th.App.SessionHasPermissionToReadJob(th.Context, session, testCase.JobType)
 		assert.Equal(t, true, hasPermission)
 		require.NotNil(t, permissionRequired)
 		assert.Equal(t, testCase.PermissionRequired.Id, permissionRequired.Id)

@@ -93,6 +93,7 @@ string | MessageDescriptor | [MessageDescriptor, {[key: string]: any}]
 
 export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedComponentProps, State> {
     getConfigFromState = (config: AdminConfig) => {
+        config.MessageExportSettings ??= {} as AdminConfig['MessageExportSettings'];
         config.MessageExportSettings.EnableExport = this.state.enableComplianceExport;
         config.MessageExportSettings.ExportFormat = this.state.exportFormat;
         config.MessageExportSettings.DailyRunTime = this.state.exportJobStartTime;
@@ -115,10 +116,11 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
     };
 
     getStateFromConfig(config: AdminConfig) {
+        const messageExportSettings = config.MessageExportSettings;
         const state: State = {
-            enableComplianceExport: config.MessageExportSettings.EnableExport,
-            exportFormat: config.MessageExportSettings.ExportFormat,
-            exportJobStartTime: config.MessageExportSettings.DailyRunTime,
+            enableComplianceExport: Boolean(messageExportSettings?.EnableExport),
+            exportFormat: messageExportSettings?.ExportFormat ?? exportFormats.EXPORT_FORMAT_ACTIANCE,
+            exportJobStartTime: messageExportSettings?.DailyRunTime ?? '',
             globalRelayCustomerType: '',
             globalRelaySMTPUsername: '',
             globalRelaySMTPPassword: '',
@@ -133,16 +135,16 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
             saving: false,
             serverError: null,
         };
-        if (config.MessageExportSettings.GlobalRelaySettings) {
-            state.globalRelayCustomerType = config.MessageExportSettings.GlobalRelaySettings.CustomerType;
-            state.globalRelaySMTPUsername = config.MessageExportSettings.GlobalRelaySettings.SMTPUsername;
-            state.globalRelaySMTPPassword = config.MessageExportSettings.GlobalRelaySettings.SMTPPassword;
-            state.globalRelayEmailAddress = config.MessageExportSettings.GlobalRelaySettings.EmailAddress;
-            state.globalRelayCustomSMTPServerName = config.MessageExportSettings.GlobalRelaySettings.CustomSMTPServerName;
-            state.globalRelayCustomSMTPPort = config.MessageExportSettings.GlobalRelaySettings.CustomSMTPPort;
-            state.globalRelayCustomHeaderName = config.MessageExportSettings.GlobalRelaySettings.CustomHeaderName;
-            state.globalRelayCustomHeaderValue = config.MessageExportSettings.GlobalRelaySettings.CustomHeaderValue;
-            state.globalRelaySenderAddress = config.MessageExportSettings.GlobalRelaySettings.SenderAddress;
+        if (messageExportSettings?.GlobalRelaySettings) {
+            state.globalRelayCustomerType = messageExportSettings.GlobalRelaySettings.CustomerType;
+            state.globalRelaySMTPUsername = messageExportSettings.GlobalRelaySettings.SMTPUsername;
+            state.globalRelaySMTPPassword = messageExportSettings.GlobalRelaySettings.SMTPPassword;
+            state.globalRelayEmailAddress = messageExportSettings.GlobalRelaySettings.EmailAddress;
+            state.globalRelayCustomSMTPServerName = messageExportSettings.GlobalRelaySettings.CustomSMTPServerName;
+            state.globalRelayCustomSMTPPort = messageExportSettings.GlobalRelaySettings.CustomSMTPPort;
+            state.globalRelayCustomHeaderName = messageExportSettings.GlobalRelaySettings.CustomHeaderName;
+            state.globalRelayCustomHeaderValue = messageExportSettings.GlobalRelaySettings.CustomHeaderValue;
+            state.globalRelaySenderAddress = messageExportSettings.GlobalRelaySettings.SenderAddress;
         }
         return state;
     }

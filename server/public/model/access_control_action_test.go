@@ -95,28 +95,23 @@ func TestActionEntryIsValid(t *testing.T) {
 }
 
 func TestActionForPermission(t *testing.T) {
-	prev := AccessControlActions
-	t.Cleanup(func() {
-		AccessControlActions = prev
-	})
+	compliancePermissions := []string{
+		PermissionSysconsoleReadComplianceComplianceExport.Id,
+		PermissionSysconsoleWriteComplianceComplianceExport.Id,
+		PermissionCreateComplianceExportJob.Id,
+		PermissionReadComplianceExportJob.Id,
+		PermissionManageComplianceExportJob.Id,
+		PermissionDownloadComplianceExportResult.Id,
+	}
+	for _, permID := range compliancePermissions {
+		entry, ok := ActionForPermission(permID)
+		require.True(t, ok, permID)
+		require.Equal(t, AccessControlPolicyActionComplianceExport, entry.Name)
+		require.Equal(t, AccessControlPolicyTypePermission, entry.ResourceType)
+		require.True(t, entry.Grantable)
+		require.True(t, entry.Admin)
+	}
 
-	AccessControlActions = []ActionEntry{{
-		Name:         "compliance_export",
-		ResourceType: AccessControlPolicyTypePermission,
-		Grantable:    true,
-		Admin:        true,
-		Permissions: []string{
-			PermissionSysconsoleReadComplianceComplianceExport.Id,
-			PermissionSysconsoleWriteComplianceComplianceExport.Id,
-		},
-	}}
-
-	entry, ok := ActionForPermission(PermissionSysconsoleWriteComplianceComplianceExport.Id)
-	require.True(t, ok)
-	require.Equal(t, "compliance_export", entry.Name)
-	require.True(t, entry.Grantable)
-	require.True(t, entry.Admin)
-
-	_, ok = ActionForPermission(PermissionManageSystem.Id)
+	_, ok := ActionForPermission(PermissionManageSystem.Id)
 	require.False(t, ok)
 }
