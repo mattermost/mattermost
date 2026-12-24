@@ -778,7 +778,7 @@ describe('PostComponent', () => {
                 />,
             );
 
-            expect(screen.getByTestId('post-priority-label')).toHaveClass('Tag--xs-plus');
+            expect(screen.getByTestId('post-priority-label').className).toMatch(/tag--size-small/);
         });
 
         test('should show priority label for non-deleted post with priority metadata', () => {

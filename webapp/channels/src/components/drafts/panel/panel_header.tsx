@@ -5,11 +5,12 @@ import React, {useMemo} from 'react';
 import type {ComponentProps} from 'react';
 import {FormattedMessage} from 'react-intl';
 
-import {SyncIcon} from '@mattermost/compass-icons/components';
+import {SyncIcon, AlertOutlineIcon} from '@mattermost/compass-icons/components';
+import {Icon} from '@mattermost/compass-ui/components/icon';
+import {Tag} from '@mattermost/compass-ui/components/tag';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import Timestamp, {RelativeRanges} from 'components/timestamp';
-import Tag from 'components/widgets/tag/tag';
 
 import './panel_header.scss';
 import {isToday} from 'utils/datetime';
@@ -108,9 +109,9 @@ function PanelHeader({
 
                     {kind === 'scheduledPost' && repeatsWeekly && !error && (
                         <Tag
-                            variant={'info'}
-                            uppercase={false}
-                            text={(
+                            className='Tag'
+                            type='info'
+                            label={(
                                 <FormattedMessage
                                     id='scheduled_post.panel.header.repeats_weekly'
                                     defaultMessage='Repeats weekly'
@@ -120,17 +121,19 @@ function PanelHeader({
                     )}
                     {kind === 'draft' && !error && (
                         <Tag
-                            variant={'danger'}
-                            uppercase={true}
-                            text={'draft'}
+                            className='Tag'
+                            type='danger'
+                            casing='all-caps'
+                            label={'draft'}
                         />
                     )}
                     {error && (
                         <Tag
-                            text={error}
-                            variant={'danger'}
-                            uppercase={true}
-                            icon={'alert-outline'}
+                            className='Tag'
+                            label={error}
+                            type='danger'
+                            casing='all-caps'
+                            leadingIcon={<Icon glyph={<AlertOutlineIcon/>}/>}
                         />
                     )}
                 </div>

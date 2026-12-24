@@ -46,6 +46,27 @@
         gap: 4px;
     }
 
+    &__channelTag {
+        min-width: 0;
+        max-width: 100%;
+        padding: 0;
+        border: none;
+        border-radius: var(--radius-s);
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        font: inherit;
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: 1px;
+        }
+
+        .Tag {
+            max-width: 100%;
+        }
+    }
+
     &.is-selected {
         background: rgba(var(--button-bg-rgb), 0.04);
 

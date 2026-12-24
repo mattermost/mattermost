@@ -98,5 +98,5 @@ describe('Bot tags', () => {
 });
 
 function rhsPostHasBotBadge(postId: string) {
-    cy.get(`.post#searchResult_${postId} .Tag`).should('be.visible').and('have.text', 'BOT');
+    cy.get(`.post#searchResult_${postId} [data-testid="bot-tag"]`).should('be.visible').and('have.text', 'BOT');
 }

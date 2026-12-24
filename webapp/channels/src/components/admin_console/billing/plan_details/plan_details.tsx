@@ -5,9 +5,9 @@ import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
+import {Tag} from '@mattermost/compass-ui/components/tag';
 
 import useOpenPricingModal from 'components/common/hooks/useOpenPricingModal';
-import Tag from 'components/widgets/tag/tag';
 
 import {CloudProducts} from 'utils/constants';
 
@@ -78,8 +78,8 @@ export const PlanDetailsTopElements = ({
 
     const trialBadge = isFreeTrial ? (
         <Tag
-            className='TrialBadge'
-            text={formatMessage({
+            className='Tag TrialBadge'
+            label={formatMessage({
                 id: 'admin.billing.subscription.cloudTrialBadge.daysLeftOnTrial',
                 defaultMessage: '{daysLeftOnTrial} trial days left',
             },
@@ -90,8 +90,8 @@ export const PlanDetailsTopElements = ({
 
     const monthlyBadge = (
         <Tag
-            className='RecurringIntervalBadge'
-            text={formatMessage({
+            className='Tag RecurringIntervalBadge'
+            label={formatMessage({
                 id: 'admin.billing.subscription.cloudMonthlyBadge',
                 defaultMessage: 'Monthly',
             })}
@@ -100,8 +100,8 @@ export const PlanDetailsTopElements = ({
 
     const yearlyBadge = (
         <Tag
-            className='RecurringIntervalBadge'
-            text={formatMessage({
+            className='Tag RecurringIntervalBadge'
+            label={formatMessage({
                 id: 'admin.billing.subscription.cloudYearlyBadge',
                 defaultMessage: 'Annual',
             })}
@@ -126,10 +126,10 @@ export const PlanDetailsTopElements = ({
             emphasis='secondary'
             className='PlanDetails__viewPlansButton'
         >
-            {formatMessage({
-                id: 'workspace_limits.menu_limit.view_plans',
-                defaultMessage: 'View plans',
-            })}
+            <FormattedMessage
+                id={('workspace_limits.menu_limit.view_plans')}
+                defaultMessage={('View plans')}
+            />
         </Button>
     );
 

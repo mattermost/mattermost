@@ -5,12 +5,12 @@ import React from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
+import {Tag} from '@mattermost/compass-ui/components/tag';
 import {GenericModal} from '@mattermost/components';
 
 import {getPost} from 'mattermost-redux/selectors/entities/posts';
 
 import Post from 'components/post';
-import Tag from 'components/widgets/tag/tag';
 
 import {Locations} from 'utils/constants';
 import {getPostTranslation} from 'utils/post_utils';
@@ -66,12 +66,13 @@ function ShowTranslationModal({postId, onExited, onHide}: Props) {
                             }) : intl.formatDisplayName(originalLanguage, {type: 'language'})}
                         </span>
                         <Tag
-                            text={intl.formatMessage({
+                            className='Tag'
+                            label={intl.formatMessage({
                                 id: 'show_translation.original_badge',
                                 defaultMessage: 'ORIGINAL',
                             })}
-                            variant='info'
-                            size='xs'
+                            type='info'
+                            size='small'
                         />
                     </div>
                     <div className='ShowTranslationModal__postContent'>
@@ -91,12 +92,13 @@ function ShowTranslationModal({postId, onExited, onHide}: Props) {
                             {intl.formatDisplayName(intl.locale, {type: 'language'})}
                         </span>
                         <Tag
-                            text={intl.formatMessage({
+                            className='Tag'
+                            label={intl.formatMessage({
                                 id: 'show_translation.auto_translated_badge',
                                 defaultMessage: 'AUTO-TRANSLATED',
                             })}
-                            variant='default'
-                            size='xs'
+                            type='default'
+                            size='small'
                         />
                     </div>
                     <div className='ShowTranslationModal__postContent'>
