@@ -282,7 +282,9 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 				readBackup = false
 
 				spent = used(reader.size - reader.offset)
-				backup, backupSize, backupErr := ps.openNewestLogBackup(rctx, logFile, logBackupCutoff(logFile, opened, stat), func(work int64) error {
+				backup, backupSize, backupErr := ps.openNewestLogBackup(rctx, logFile, func() time.Time {
+					return logBackupCutoff(logFile, opened, stat)
+				}, func(work int64) error {
 					_, limitErr := budgetLeft(spent + work)
 					return limitErr
 				})
@@ -370,12 +372,12 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 }
 
 // openNewestLogBackup opens the newest backup of logFile made when it was rotated before the time
-// given, or the newest of all when it is zero, as openLogBackup does. It returns nil when there is none.
-func (ps *PlatformService) openNewestLogBackup(rctx request.CTX, logFile string, before time.Time, limit func(work int64) error) (logReader, int64, error) {
+// cutoff returns, as newestLogBackup finds it, as openLogBackup does. It returns nil when there is none.
+func (ps *PlatformService) openNewestLogBackup(rctx request.CTX, logFile string, cutoff func() time.Time, limit func(work int64) error) (logReader, int64, error) {
 	// A backup found uncompressed can be compressed and removed before it's opened, and is then
 	// looked for again.
 	for range 2 {
-		path, err := newestLogBackup(logFile, before)
+		path, err := newestLogBackup(logFile, cutoff)
 		if err != nil || path == "" {
 			return nil, 0, err
 		}
