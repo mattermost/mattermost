@@ -21,16 +21,15 @@ const (
 	ModeDNS           ResolutionMode = "dns"
 )
 
-// ErrNoEndpoints is returned when no ready pod endpoints have ever been discovered.
+// ErrNoEndpoints is returned when the plugin has no ready pod.
 var ErrNoEndpoints = errors.New("pluginv2/transport: no ready endpoints available")
 
 // LookupFunc resolves a headless Service host into pod IP/host:port endpoints.
 type LookupFunc func(ctx context.Context, host string) ([]string, error)
 
 // EndpointResolver maintains the active pod endpoint list for a Mode 2 plugin.
-//   - EndpointSlice mode: applies updates pushed from a K8s EndpointSlice informer,
-//     enforcing the non-empty endpoint guard so a transient empty slice never drops
-//     all active connections.
+//   - EndpointSlice mode: applies updates pushed from a K8s EndpointSlice informer. An empty
+//     one means that no pod is ready, so calls fail at once instead of waiting for a dead pod.
 //   - DNS mode (zero-RBAC fallback): refreshes on RefreshInterval (default 30s) AND
 //     triggers an immediate debounced ResolveNow() when a transport UNAVAILABLE error occurs.
 type EndpointResolver struct {
@@ -41,11 +40,10 @@ type EndpointResolver struct {
 	refreshInterval time.Duration
 	debounce        time.Duration
 
-	mu              sync.RWMutex
-	endpoints       []string
-	lastResolve     time.Time
-	emptyGuardDrops atomic.Int64
-	rr              atomic.Uint64
+	mu          sync.RWMutex
+	endpoints   []string
+	lastResolve time.Time
+	rr          atomic.Uint64
 
 	resolveCh chan struct{}
 	stopCh    chan struct{}
@@ -98,26 +96,11 @@ func NewEndpointResolver(cfg ResolverConfig) *EndpointResolver {
 }
 
 // UpdateEndpoints applies a new set of ready pod addresses in EndpointSlice mode.
-// Non-empty endpoint guard: an empty slice is ignored when previous endpoints exist.
-func (r *EndpointResolver) UpdateEndpoints(addrs []string) bool {
+func (r *EndpointResolver) UpdateEndpoints(addrs []string) {
 	cleaned := normalizeAddrs(addrs, r.port)
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.setEndpointsLocked(cleaned)
-}
-
-func (r *EndpointResolver) setEndpointsLocked(addrs []string) bool {
-	if len(addrs) == 0 && len(r.endpoints) > 0 {
-		r.emptyGuardDrops.Add(1)
-		return false
-	}
-	r.endpoints = addrs
-	return true
-}
-
-// EmptyGuardDrops returns how many empty endpoint updates were safely ignored.
-func (r *EndpointResolver) EmptyGuardDrops() int64 {
-	return r.emptyGuardDrops.Load()
+	r.endpoints = cleaned
 }
 
 // ResolveNow schedules an immediate (debounced) DNS re-resolution on UNAVAILABLE.
@@ -180,7 +163,10 @@ func (r *EndpointResolver) resolveDNSNow(ctx context.Context) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.lastResolve = time.Now()
-	r.setEndpointsLocked(cleaned)
+	// DNS cannot say that no pod is ready, so an empty answer changes nothing.
+	if len(cleaned) > 0 {
+		r.endpoints = cleaned
+	}
 	return nil
 }
 

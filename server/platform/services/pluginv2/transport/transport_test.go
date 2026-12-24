@@ -22,16 +22,15 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
 
-func TestEndpointSliceNonEmptyGuardAndDNSResolveNow(t *testing.T) {
+func TestEndpointResolverModes(t *testing.T) {
 	es := NewEndpointResolver(ResolverConfig{Mode: ModeEndpointSlice, Port: "8443"})
 	defer es.Close()
-	require.True(t, es.UpdateEndpoints([]string{"10.0.0.1", "10.0.0.2"}))
+	es.UpdateEndpoints([]string{"10.0.0.1", "10.0.0.2"})
 	require.Equal(t, []string{"10.0.0.1:8443", "10.0.0.2:8443"}, es.Endpoints())
 
-	// Transient empty slice must be ignored.
-	require.False(t, es.UpdateEndpoints(nil))
-	require.Equal(t, int64(1), es.EmptyGuardDrops())
-	require.Equal(t, []string{"10.0.0.1:8443", "10.0.0.2:8443"}, es.Endpoints())
+	es.UpdateEndpoints(nil)
+	_, err := es.NextEndpoints()
+	require.ErrorIs(t, err, ErrNoEndpoints, "Core would go on calling a dead pod")
 
 	var curIP atomic.Value
 	curIP.Store([]string{"10.0.1.1"})
