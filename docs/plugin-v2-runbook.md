@@ -14,6 +14,8 @@ Plugin v2 has no database requirement of its own. It runs on every PostgreSQL ve
 
 Both versions use the same key-value data, in the table `PluginKeyValueStore`, so you do not have to copy anything for an update or a rollback. A key can have up to 150 characters.
 
+To go back to v1, upload the v1 version. It runs in the server (Mode 1) until its permissions are approved and its pod is ready. If the registry entry comes from GitOps (`managed_by: gitops`), change it there first.
+
 A test database that ran a build with the table `plugin_durable_kv` needs this once, before the new version starts. It deletes the key-value data of v2 plugins:
 
 ```sql
