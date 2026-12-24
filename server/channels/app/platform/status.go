@@ -11,6 +11,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
@@ -272,6 +273,11 @@ func (ps *PlatformService) SetStatusLastActivityAt(userID string, activityAt int
 	if status, err = ps.GetStatus(userID); err != nil {
 		return
 	}
+	if status.Status == model.StatusOffline {
+		// Disconnect bookkeeping neither moves an offline user to away nor
+		// changes the LastActivityAt they went offline with.
+		return
+	}
 
 	status.LastActivityAt = activityAt
 
@@ -370,11 +376,55 @@ func (ps *PlatformService) SetStatusOffline(userID string, manual bool, force bo
 	} else if !force && status.Manual && !manual {
 		return // manually set status always overrides non-manual one
 	}
-	ps._setStatusOfflineAndNotify(userID, manual)
+	ps._setStatusOfflineAndNotify(userID, manual, offlineLastActivityAt(status, manual))
 }
 
-func (ps *PlatformService) _setStatusOfflineAndNotify(userID string, manual bool) {
-	status := &model.Status{UserId: userID, Status: model.StatusOffline, Manual: manual, LastActivityAt: model.GetMillis(), ActiveChannel: ""}
+// offlineLastActivityAt returns the LastActivityAt for setting a user offline,
+// given their current status, nil if it couldn't be read. Going offline is
+// the user's last activity, unless an automatic update finds them offline
+// already: then they keep the LastActivityAt they went offline with. The
+// update is still written, so it repairs an offline that never reached the
+// database.
+func offlineLastActivityAt(status *model.Status, manual bool) int64 {
+	if status != nil && !manual && status.Status == model.StatusOffline {
+		return status.LastActivityAt
+	}
+	return model.GetMillis()
+}
+
+// SetStatusOfflineForDeactivation sets a deactivated user offline without
+// advancing LastActivityAt: deactivating an account is not activity by its
+// user. A user without a status is left without one.
+func (ps *PlatformService) SetStatusOfflineForDeactivation(rctx request.CTX, userID string) {
+	if !*ps.Config().ServiceSettings.EnableUserStatuses {
+		return
+	}
+
+	// Take the latest activity from both sources: SetStatusOnline throttles
+	// its database writes, so the cache can be ahead of the database, and a
+	// missed cluster update can leave this node's cache behind it. Read the
+	// cache last, so it also holds activity recorded during the database read.
+	stored, err := ps.Store.Status().Get(userID)
+	cached := ps.GetStatusFromCache(userID)
+	_, notFound := errors.AsType[*store.ErrNotFound](err)
+	var lastActivityAt int64
+	switch {
+	case err == nil:
+		lastActivityAt = stored.LastActivityAt
+	case !notFound:
+		rctx.Logger().Warn("Failed to get status of deactivated user. Setting it to offline with the current time.", mlog.String("user_id", userID), mlog.Err(err))
+		lastActivityAt = model.GetMillis()
+	case cached == nil:
+		return
+	}
+	if cached != nil {
+		lastActivityAt = max(lastActivityAt, cached.LastActivityAt)
+	}
+	ps._setStatusOfflineAndNotify(userID, false, lastActivityAt)
+}
+
+func (ps *PlatformService) _setStatusOfflineAndNotify(userID string, manual bool, lastActivityAt int64) {
+	status := &model.Status{UserId: userID, Status: model.StatusOffline, Manual: manual, LastActivityAt: lastActivityAt, ActiveChannel: ""}
 	ps.SaveAndBroadcastStatus(status)
 	if ps.sharedChannelService != nil {
 		ps.sharedChannelService.NotifyUserStatusChanged(status)
@@ -400,7 +450,7 @@ func (ps *PlatformService) QueueSetStatusOffline(userID string, manual bool) {
 		UserId:         userID,
 		Status:         model.StatusOffline,
 		Manual:         manual,
-		LastActivityAt: model.GetMillis(),
+		LastActivityAt: offlineLastActivityAt(status, manual),
 		ActiveChannel:  "",
 	}
 
@@ -410,7 +460,7 @@ func (ps *PlatformService) QueueSetStatusOffline(userID string, manual bool) {
 	default:
 		// Channel is full, fall back to direct update
 		ps.Log().Warn("Status update channel is full. Falling back to direct update")
-		ps._setStatusOfflineAndNotify(userID, manual)
+		ps._setStatusOfflineAndNotify(userID, manual, status.LastActivityAt)
 	}
 }
 

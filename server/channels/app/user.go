@@ -1222,8 +1222,16 @@ func (a *App) UpdatePasswordAsUser(rctx request.CTX, userID, currentPassword, ne
 	return a.UpdatePasswordSendEmail(rctx, user, newPassword, T("api.user.update_password.menu"))
 }
 
+// userDeactivated sets the user offline and then revokes their sessions. The
+// order matters: once their sessions are gone, the user's clients disconnect,
+// and a disconnect of a user who is already offline leaves their
+// LastActivityAt alone.
 func (a *App) userDeactivated(rctx request.CTX, userID string) *model.AppError {
-	a.SetStatusOffline(userID, false, true)
+	a.SetStatusOfflineForDeactivation(rctx, userID)
+
+	if err := a.RevokeAllSessions(rctx, userID); err != nil {
+		return model.AsAppError(err)
+	}
 
 	user, err := a.GetUser(rctx, userID)
 	if err != nil {
@@ -1254,6 +1262,22 @@ func (a *App) userDeactivated(rctx request.CTX, userID string) *model.AppError {
 	}
 
 	return nil
+}
+
+// usersDeactivated runs userDeactivated for every user and returns the first
+// error. One failure doesn't stop the others: the users are already
+// deactivated, so a retry won't select them again.
+func (a *App) usersDeactivated(rctx request.CTX, userIDs []string) error {
+	var firstErr error
+	for _, userID := range userIDs {
+		if err := a.userDeactivated(rctx, userID); err != nil {
+			rctx.Logger().Warn("Failed to finish deactivating user", mlog.String("user_id", userID), mlog.Err(err))
+			if firstErr == nil {
+				firstErr = err
+			}
+		}
+	}
+	return firstErr
 }
 
 func (a *App) invalidateUserChannelMembersCaches(rctx request.CTX, userID string) *model.AppError {
@@ -1320,9 +1344,6 @@ func (a *App) UpdateActive(rctx request.CTX, user *model.User, active bool) (*mo
 	a.InvalidateCacheForUser(user.Id)
 
 	if !active {
-		if err := a.RevokeAllSessions(rctx, ruser.Id); err != nil {
-			return nil, model.AsAppError(err)
-		}
 		if err := a.userDeactivated(rctx, ruser.Id); err != nil {
 			return nil, err
 		}
@@ -1368,17 +1389,7 @@ func (a *App) DeactivateGuests(rctx request.CTX) *model.AppError {
 		return model.NewAppError("DeactivateGuests", "app.user.update_active_for_multiple_users.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	for _, userID := range userIDs {
-		if err := a.RevokeAllSessions(rctx, userID); err != nil {
-			return model.AsAppError(err)
-		}
-	}
-
-	for _, userID := range userIDs {
-		if err := a.userDeactivated(rctx, userID); err != nil {
-			return err
-		}
-	}
+	firstErr := model.AsAppError(a.usersDeactivated(rctx, userIDs))
 
 	a.Srv().Store().Channel().ClearCaches()
 	a.Srv().Store().User().ClearCaches()
@@ -1386,7 +1397,7 @@ func (a *App) DeactivateGuests(rctx request.CTX) *model.AppError {
 	message := model.NewWebSocketEvent(model.WebsocketEventGuestsDeactivated, "", "", "", nil, "")
 	a.Publish(message)
 
-	return nil
+	return firstErr
 }
 
 func (a *App) DeactivateMagicLinkGuests(rctx request.CTX) *model.AppError {
@@ -1395,17 +1406,7 @@ func (a *App) DeactivateMagicLinkGuests(rctx request.CTX) *model.AppError {
 		return model.NewAppError("DeactivateGuests", "app.user.update_active_for_multiple_users.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	for _, userID := range userIDs {
-		if err := a.RevokeAllSessions(rctx, userID); err != nil {
-			return model.AsAppError(err)
-		}
-	}
-
-	for _, userID := range userIDs {
-		if err := a.userDeactivated(rctx, userID); err != nil {
-			return err
-		}
-	}
+	firstErr := model.AsAppError(a.usersDeactivated(rctx, userIDs))
 
 	if err := a.Srv().Store().Token().RemoveAllTokensByType(model.TokenTypeGuestMagicLinkInvitation); err != nil {
 		rctx.Logger().Warn("Error while removing guest magic link invitation tokens", mlog.Err(err))
@@ -1419,7 +1420,7 @@ func (a *App) DeactivateMagicLinkGuests(rctx request.CTX) *model.AppError {
 	message := model.NewWebSocketEvent(model.WebsocketEventGuestsDeactivated, "", "", "", nil, "")
 	a.Publish(message)
 
-	return nil
+	return firstErr
 }
 
 func (a *App) GetSanitizeOptions(asAdmin bool) map[string]bool {

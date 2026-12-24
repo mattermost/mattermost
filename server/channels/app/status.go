@@ -32,6 +32,10 @@ func (a *App) SetStatusOffline(userID string, manual bool, force bool) {
 	a.Srv().Platform().SetStatusOffline(userID, manual, force)
 }
 
+func (a *App) SetStatusOfflineForDeactivation(rctx request.CTX, userID string) {
+	a.Srv().Platform().SetStatusOfflineForDeactivation(rctx, userID)
+}
+
 func (a *App) SetStatusAwayIfNeeded(userID string, manual bool) {
 	a.Srv().Platform().SetStatusAwayIfNeeded(userID, manual)
 }

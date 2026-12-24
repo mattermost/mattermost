@@ -597,6 +597,72 @@ func TestUpdateActiveBotsSideEffect(t *testing.T) {
 	require.Nil(t, appErr)
 }
 
+func TestDeactivationPreservesLastActivity(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	for _, tc := range []struct {
+		name   string
+		stored int64
+		cached int64
+	}{
+		{"stale cache", 200, 100},
+		{"newer activity in cache", 100, 200},
+		{"cold cache", 200, 0},
+		{"activity only in cache", 0, 200},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			user := th.CreateUser(t)
+			statuses := th.App.Srv().Store().Status()
+			if tc.stored != 0 {
+				require.NoError(t, statuses.SaveOrUpdate(&model.Status{UserId: user.Id, Status: model.StatusOnline, LastActivityAt: tc.stored}))
+			}
+			if tc.cached != 0 {
+				th.App.Srv().Platform().AddStatusCache(&model.Status{UserId: user.Id, Status: model.StatusOnline, LastActivityAt: tc.cached})
+			}
+
+			_, appErr := th.App.UpdateActive(th.Context, user, false)
+			require.Nil(t, appErr)
+
+			want := &model.Status{UserId: user.Id, Status: model.StatusOffline, LastActivityAt: 200}
+			stored, err := statuses.Get(user.Id)
+			require.NoError(t, err)
+			assert.Equal(t, want, stored)
+			assert.Equal(t, want, th.App.GetStatusFromCache(user.Id))
+		})
+	}
+
+	t.Run("guests deactivated in bulk keep it", func(t *testing.T) {
+		guest := th.CreateGuest(t)
+		lastActivityAt := model.GetMillis() - time.Hour.Milliseconds()
+		th.App.SaveAndBroadcastStatus(&model.Status{UserId: guest.Id, Status: model.StatusOnline, LastActivityAt: lastActivityAt})
+
+		require.Nil(t, th.App.DeactivateGuests(th.Context))
+
+		guest, appErr := th.App.GetUser(th.Context, guest.Id)
+		require.Nil(t, appErr)
+		require.NotZero(t, guest.DeleteAt, "guest should be deactivated")
+		status, appErr := th.App.GetStatus(guest.Id)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.StatusOffline, status.Status)
+		assert.Equal(t, lastActivityAt, status.LastActivityAt)
+	})
+
+	t.Run("user without recorded activity gets none", func(t *testing.T) {
+		user := th.CreateUser(t)
+		_, appErr := th.App.GetStatus(user.Id)
+		require.NotNil(t, appErr)
+		require.Equal(t, http.StatusNotFound, appErr.StatusCode)
+
+		_, appErr = th.App.UpdateActive(th.Context, user, false)
+		require.Nil(t, appErr)
+
+		_, appErr = th.App.GetStatus(user.Id)
+		require.NotNil(t, appErr, "deactivation must not create a status")
+		assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
+	})
+}
+
 func TestUserDeactivationRevokesOAuthAccessTokens(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
