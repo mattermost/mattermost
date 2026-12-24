@@ -553,7 +553,8 @@ func TestClusterEventsOfAPluginInPods(t *testing.T) {
 		t.Cleanup(srv.Stop)
 		addrs = append(addrs, ln.Addr().String())
 	}
-	resolver := resolverFor(addrs...)
+	resolver := transport.NewEndpointResolver(transport.ResolverConfig{})
+	resolver.UpdateEndpoints(addrs)
 	client := transport.NewBridgeClient(id, registry.SANForPlugin(id, "mm"), cliReloader, resolver)
 	t.Cleanup(func() { _ = client.Close() })
 
