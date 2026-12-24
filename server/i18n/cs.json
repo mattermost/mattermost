@@ -3339,7 +3339,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "Tato licence podporuje pouze {{.Users}} uživatelů, zatímco váš systém má {{.Count}} unikátních uživatelů. Unikátní uživatelé jsou počítáni podle počtu různých emailových adres. Celkový počet uživatelů můžete najít pod Reporty -> Zobrazit statistiky."
+    "translation": "Tato licence podporuje pouze {{.Users}} uživatelů, zatímco váš systém má {{.Count}} unikátních uživatelů. Unikátní uživatelé jsou počítáni podle počtu různých e-mailových adres. Celkový počet uživatelů najdete v Systémová konzole > Reporty > Systémové statistiky."
   },
   {
     "id": "api.license.add_license.save_active.app_error",
@@ -14194,10 +14194,6 @@
     "translation": "E-mail pro obnovení hesla nelze odeslat, protože na tomto serveru není nastaven e-mail. Kontaktujte prosím správce systému."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Příliš mnoho prostředků v jednom vyhodnocení řízení přístupu; limit je {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "Kontrola nejnovějšího vydání Mattermost je vypnutá. Chcete-li ji povolit, zapněte nastavení Kontrolovat bezpečnostní aktualizace a nové verze."
   },
@@ -15992,7 +15988,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Akce přístupu ke kanálu v zásadě oprávnění se mohou vztahovat pouze na roli Systémový uživatel, Systémový host, Správce systému nebo Účty botů."
+    "translation": "Akce přístupu ke kanálu v zásadě oprávnění se mohou vztahovat pouze na roli Členové, Hosté, Správci systému nebo Účty botů."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16386,7 +16382,12 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}Uživatel {{.UserName}} byl deaktivován. Následující účty botů, které spravoval, byly nyní zakázány.\n\n{{.BotNames}}{{else}}Uživatel {{.UserName}} byl deaktivován. Účty botů, které spravoval (celkem {{.NumBots}}), byly nyní zakázány, mimo jiné tyto:\n\n{{.BotNames}}{{end}}Vlastnictví každého bota můžete převzít tak, že ho povolíte v **Integrace > Účty botů** a vytvoříte pro něj nové tokeny.\n\nDalší informace najdete v naší [dokumentaci](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}Uživatel {{.UserName}} byl deaktivován. Následující účty botů, které spravoval, jsou stále povoleny.\n\n{{.BotNames}}\n{{else}}Uživatel {{.UserName}} byl deaktivován. Účty botů, které spravoval (celkem {{.NumBots}}), jsou stále povoleny, mimo jiné tyto:\n\n{{.BotNames}}{{end}}Důrazně doporučujeme převzít vlastnictví každého bota tak, že ho znovu povolíte v **Integrace > Účty botů** a vytvoříte pro něj nové tokeny.\n\nDalší informace najdete v naší [dokumentaci](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nPokud chcete, aby se účty botů po deaktivaci vlastníka zakázaly automaticky, nastavte „Deaktivovat účty botů, když je vlastník deaktivován“ v **Systémová konzole > Integrace > Účty botů** na true.{{end}}"
+    "translation": {
+      "one": "{{if .disableBotsSetting}}Uživatel {{.UserName}} byl deaktivován. Následující účet bota, který spravoval, byl nyní zakázán.\n\n{{.BotNames}}Vlastnictví bota můžete převzít tak, že ho povolíte v **Integrace > Účty botů** a vytvoříte pro něj nové tokeny.\n\nDalší informace najdete v naší [dokumentaci](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}Uživatel {{.UserName}} byl deaktivován. Následující účet bota, který spravoval, je stále povolen.\n\n{{.BotNames}}\nDůrazně doporučujeme převzít vlastnictví bota tak, že ho znovu povolíte v **Integrace > Účty botů** a vytvoříte pro něj nové tokeny.\n\nDalší informace najdete v naší [dokumentaci](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nPokud chcete, aby se účty botů po deaktivaci vlastníka zakázaly automaticky, nastavte „Deaktivovat účty botů, když je vlastník deaktivován“ v **Systémová konzole > Integrace > Účty botů** na true.{{end}}",
+      "few": "{{if .disableBotsSetting}}Uživatel {{.UserName}} byl deaktivován. Spravoval {{.NumBots}} účty botů, které byly nyní zakázány, včetně následujících:\n\n{{.BotNames}}Vlastnictví každého bota můžete převzít tak, že ho povolíte v **Integrace > Účty botů** a vytvoříte pro něj nové tokeny.\n\nDalší informace najdete v naší [dokumentaci](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}Uživatel {{.UserName}} byl deaktivován. Spravoval {{.NumBots}} účty botů, které jsou stále povoleny, včetně následujících:\n\n{{.BotNames}}\nDůrazně doporučujeme převzít vlastnictví každého bota tak, že ho znovu povolíte v **Integrace > Účty botů** a vytvoříte pro něj nové tokeny.\n\nDalší informace najdete v naší [dokumentaci](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nPokud chcete, aby se účty botů po deaktivaci vlastníka zakázaly automaticky, nastavte „Deaktivovat účty botů, když je vlastník deaktivován“ v **Systémová konzole > Integrace > Účty botů** na true.{{end}}",
+      "many": "{{if .disableBotsSetting}}Uživatel {{.UserName}} byl deaktivován. Účty botů, které spravoval (celkem {{.NumBots}}), byly nyní zakázány, včetně následujících:\n\n{{.BotNames}}Vlastnictví každého bota můžete převzít tak, že ho povolíte v **Integrace > Účty botů** a vytvoříte pro něj nové tokeny.\n\nDalší informace najdete v naší [dokumentaci](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}Uživatel {{.UserName}} byl deaktivován. Účty botů, které spravoval (celkem {{.NumBots}}), jsou stále povoleny, včetně následujících:\n\n{{.BotNames}}\nDůrazně doporučujeme převzít vlastnictví každého bota tak, že ho znovu povolíte v **Integrace > Účty botů** a vytvoříte pro něj nové tokeny.\n\nDalší informace najdete v naší [dokumentaci](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nPokud chcete, aby se účty botů po deaktivaci vlastníka zakázaly automaticky, nastavte „Deaktivovat účty botů, když je vlastník deaktivován“ v **Systémová konzole > Integrace > Účty botů** na true.{{end}}",
+      "other": "{{if .disableBotsSetting}}Uživatel {{.UserName}} byl deaktivován. Spravoval {{.NumBots}} účtů botů, které byly nyní zakázány, včetně následujících:\n\n{{.BotNames}}Vlastnictví každého bota můžete převzít tak, že ho povolíte v **Integrace > Účty botů** a vytvoříte pro něj nové tokeny.\n\nDalší informace najdete v naší [dokumentaci](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}Uživatel {{.UserName}} byl deaktivován. Spravoval {{.NumBots}} účtů botů, které jsou stále povoleny, včetně následujících:\n\n{{.BotNames}}\nDůrazně doporučujeme převzít vlastnictví každého bota tak, že ho znovu povolíte v **Integrace > Účty botů** a vytvoříte pro něj nové tokeny.\n\nDalší informace najdete v naší [dokumentaci](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nPokud chcete, aby se účty botů po deaktivaci vlastníka zakázaly automaticky, nastavte „Deaktivovat účty botů, když je vlastník deaktivován“ v **Systémová konzole > Integrace > Účty botů** na true.{{end}}"
+    }
   },
   {
     "id": "app.data_spillage.exposure.checksum_notification",
@@ -16438,7 +16439,12 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "Toto pravidlo již porušují uložené hodnoty (počet: {{.Count}}), například u {{.Examples}}. Nejprve tyto hodnoty změňte."
+    "translation": {
+      "one": "{{.Count}} uložená hodnota již porušuje toto pravidlo, u {{.Examples}}. Nejprve tuto hodnotu změňte.",
+      "few": "{{.Count}} uložené hodnoty již porušují toto pravidlo, například u {{.Examples}}. Nejprve tyto hodnoty změňte.",
+      "many": "{{.Count}} uložené hodnoty již porušuje toto pravidlo, například u {{.Examples}}. Nejprve tyto hodnoty změňte.",
+      "other": "{{.Count}} uložených hodnot již porušuje toto pravidlo, například u {{.Examples}}. Nejprve tyto hodnoty změňte."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16450,7 +16456,12 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "Hodnoty (počet: {{.Count}}) odkazují na smazanou možnost, například u {{.Examples}}. Před uzamčením pole je opravte nebo vymažte."
+    "translation": {
+      "one": "{{.Count}} hodnota odkazuje na smazanou možnost, u {{.Examples}}. Před uzamčením pole ji opravte nebo vymažte.",
+      "few": "{{.Count}} hodnoty odkazují na smazanou možnost, například u {{.Examples}}. Před uzamčením pole je opravte nebo vymažte.",
+      "many": "{{.Count}} hodnoty odkazuje na smazanou možnost, například u {{.Examples}}. Před uzamčením pole je opravte nebo vymažte.",
+      "other": "{{.Count}} hodnot odkazuje na smazanou možnost, například u {{.Examples}}. Před uzamčením pole je opravte nebo vymažte."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16466,7 +16477,12 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Změna tohoto pořadí by způsobila, že uložené hodnoty (počet: {{.Count}}) poruší omezení hodnot, například u {{.Examples}}. Nejprve tyto hodnoty změňte."
+    "translation": {
+      "one": "Změna tohoto pořadí by způsobila, že {{.Count}} uložená hodnota poruší omezení hodnot, u {{.Examples}}. Nejprve tuto hodnotu změňte.",
+      "few": "Změna tohoto pořadí by způsobila, že {{.Count}} uložené hodnoty poruší omezení hodnot, například u {{.Examples}}. Nejprve tyto hodnoty změňte.",
+      "many": "Změna tohoto pořadí by způsobila, že {{.Count}} uložené hodnoty poruší omezení hodnot, například u {{.Examples}}. Nejprve tyto hodnoty změňte.",
+      "other": "Změna tohoto pořadí by způsobila, že {{.Count}} uložených hodnot poruší omezení hodnot, například u {{.Examples}}. Nejprve tyto hodnoty změňte."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16474,7 +16490,12 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "Podřízené hodnoty (počet: {{.Count}}) by po této změně porušovaly omezení hodnot, například u {{.Examples}}. Nejprve tyto hodnoty změňte."
+    "translation": {
+      "one": "{{.Count}} podřízená hodnota by po této změně porušovala omezení hodnot, u {{.Examples}}. Nejprve tuto hodnotu změňte.",
+      "few": "{{.Count}} podřízené hodnoty by po této změně porušovaly omezení hodnot, například u {{.Examples}}. Nejprve tyto hodnoty změňte.",
+      "many": "{{.Count}} podřízené hodnoty by po této změně porušovalo omezení hodnot, například u {{.Examples}}. Nejprve tyto hodnoty změňte.",
+      "other": "{{.Count}} podřízených hodnot by po této změně porušovalo omezení hodnot, například u {{.Examples}}. Nejprve tyto hodnoty změňte."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16522,7 +16543,12 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Nelze odvolat relace s omezeným rozsahem (počet: {{.Count}})."
+    "translation": {
+      "one": "Nelze odvolat {{.Count}} relaci s omezeným rozsahem.",
+      "few": "Nelze odvolat {{.Count}} relace s omezeným rozsahem.",
+      "many": "Nelze odvolat {{.Count}} relace s omezeným rozsahem.",
+      "other": "Nelze odvolat {{.Count}} relací s omezeným rozsahem."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16578,7 +16604,7 @@
   },
   {
     "id": "model.session_scope.is_valid.channel_ids.app_error",
-    "translation": "Rozsah relace musí obsahovat platná ID kanálů, nejvýše {{.Max}}."
+    "translation": "ID kanálů v rozsahu relace musí být platná a může jich být nejvýše {{.Max}}."
   },
   {
     "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
@@ -16594,10 +16620,550 @@
   },
   {
     "id": "model.session_scope.is_valid.team_ids.app_error",
-    "translation": "Rozsah relace musí obsahovat platná ID týmů, nejvýše {{.Max}}."
+    "translation": "ID týmů v rozsahu relace musí být platná a může jich být nejvýše {{.Max}}."
   },
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Příspěvek nelze aktualizovat, protože nebyl zadán žádný příspěvek."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Do tohoto typu kanálu nelze přidat uživatele."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Z tohoto typu kanálu nelze odebrat uživatele."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "V archivovaném kanálu nelze spustit příkaz."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Nepodařilo se načíst aktuální kanál."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Nepodařilo se načíst aktuální kanál."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Nepodařilo se aktualizovat aktuální kanál."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Vygenerovat odkaz ke stažení exportu."
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Nepodařilo se načíst aktuální kanál."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Tento kanál je spravován skupinami. Tento uživatel není členem žádné skupiny synchronizované s tímto kanálem."
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' nebo 'N'. Výchozí hodnota je 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Požadavek nelze zpracovat. Tělo požadavku obsahuje příliš mnoho hodnot nebo je vnořuje příliš hluboko."
+  },
+  {
+    "id": "api.custom_profile_attributes.invalid_field_patch",
+    "translation": "neplatná částečná aktualizace pole uživatelského atributu"
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Koncept nelze uložit do archivovaného kanálu."
+  },
+  {
+    "id": "api.file.test_connection_email_settings_nil.app_error",
+    "translation": "Nastavení e-mailu obsahuje nenastavené hodnoty."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "Typ úlohy, kterou se pokoušíte načíst, nemá definována oprávnění."
+  },
+  {
+    "id": "api.license.request-trial.can-start-trial.not-allowed",
+    "translation": "Novou zkušební licenci se nepodařilo použít, protože váš pracovní prostor již zkušební licenci použil. Pokud chcete prodloužit zkušební období, [kontaktujte náš obchodní tým](https://mattermost.com/contact-us/)."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Zkušební licenci se nepodařilo získat. Zkuste to prosím znovu nebo kontaktujte support@mattermost.com."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Přidávání přístupových klíčů není povoleno."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Přístupové klíče nejsou povoleny."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Přístupové klíče vyžadují licenci Enterprise nebo vyšší."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Přihlašování přístupovým klíčem je na tomto serveru vypnuto."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "S URL stránky tohoto serveru nejsou přístupové klíče k dispozici."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Do archivovaného kanálu nelze odesílat příspěvky."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Příspěvek v archivovaném kanálu nelze smazat."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Příspěvek v archivovaném kanálu nelze upravit."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Příspěvek v archivovaném kanálu nelze upravit."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Vaše licence nepodporuje mazání schémat oprávnění."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Vaše licence nepodporuje aktualizaci schémat oprávnění."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Tento tým je spravován skupinami. Tento uživatel není členem žádné skupiny synchronizované s tímto týmem."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Neplatný název ovladače v nastavení souborů. Musí být 'local' nebo 'amazons3'."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Do tohoto kanálu nelze pozvat hosty, protože má omezení přístupu založená na atributech uživatelů."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Neplatná aktualizace člena týmu: Host se nemůže stát členem týmu ani správcem týmu. Nejprve jej povyšte na uživatele."
+  },
+  {
+    "id": "api.templates.license_up_for_renewal_title",
+    "translation": "Vaše licence Mattermost čeká na obnovení"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "K vašemu účtu na {{ .SiteURL }} byl přidán přístupový klíč s názvem „{{ .PasskeyName }}“. Pokud jste jej nepřidali, přihlaste se, odeberte jej v Profil > Bezpečnost a kontaktujte správce systému."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "K vašemu účtu byl přidán přístupový klíč"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] K vašemu účtu byl přidán přístupový klíč"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "Z vašeho účtu na {{ .SiteURL }} byl odebrán přístupový klíč s názvem „{{ .PasskeyName }}“. Pokud jste jej neodebrali, přihlaste se, zkontrolujte své přístupové klíče v Profil > Bezpečnost a kontaktujte správce systému."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "Správce systému odebral z vašeho účtu na {{ .SiteURL }} přístupový klíč s názvem „{{ .PasskeyName }}“. Již se jím nemůžete přihlásit. Máte-li dotazy, kontaktujte správce systému."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Z vašeho účtu byl odebrán přístupový klíč"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Z vašeho účtu byl odebrán přístupový klíč"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Tento server nepovoluje otevřenou registraci. Pro získání pozvánky se obraťte na svého správce."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Uživatele nelze převést na hosta, protože již hostem je."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Přihlášení se nezdařilo, protože váš účet byl deaktivován. Kontaktujte prosím správce."
+  },
+  {
+    "id": "api.user.login.remote_users.login.error",
+    "translation": "Přihlášení se nezdařilo, protože vzdálení uživatelé se nemohou přihlásit."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Hosta nelze převést na běžného uživatele, protože se nejedná o hosta."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Server se vypíná a nepřijímá nová připojení WebSocket."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Neplatný identifikátor prostředku pro vyhodnocení přístupu."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "Požadavek na vyhodnocení řízení přístupu musí obsahovat alespoň jedno vyhodnocení."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Příliš mnoho vyhodnocení v jednom požadavku na řízení přístupu; limit je {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "Požadavek na vyhodnocení řízení přístupu není platný."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Chyba při získávání společných týmů pro kanál."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Nelze vytvořit výchozí členství v týmu, protože již existuje."
+  },
+  {
+    "id": "app.custom_profile_attributes.property_field_conversion.app_error",
+    "translation": "Nelze převést pole vlastnosti na pole uživatelského atributu"
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Nepodařilo se vyhledat kontrolory z řad správců systému."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Nepodařilo se vyhledat kontrolory z řad správců týmu."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Nepodařilo se vyhledat kontrolory týmu."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "Chybí povinná vlastnost uživatele: username."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Nelze načíst všechny úkoly podle typu a stavu."
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Z výrazu se nepodařilo vygenerovat vizuální AST."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Nepodařilo se inicializovat resolver atributů pro uložení zásady."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Nepodařilo se inicializovat resolver atributů pro simulaci zásady."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Tento přístupový klíč je již na tomto serveru registrován k některému účtu."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Nelze zahájit přihlášení přístupovým klíčem."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Nelze zahájit registraci přístupového klíče."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Nelze zahájit ověření přístupového klíče."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "Tento požadavek na přístupový klíč vypršel nebo již není platný. Začněte znovu."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "Tento požadavek na přístupový klíč již není platný. Začněte znovu."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Tento přístupový klíč nelze použít k přihlášení. Přihlaste se jiným způsobem a zkontrolujte své přístupové klíče v části Profil > Bezpečnost."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Nelze načíst, kteří uživatelé mají přístupový klíč."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Nelze smazat přístupový klíč."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Nelze dokončit přihlášení přístupovým klíčem."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Nelze dokončit registraci přístupového klíče."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Nelze dokončit ověření přístupového klíče."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Nelze načíst vaše přístupové klíče."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "Přístupový klíč se nepodařilo ověřit. Zkuste to znovu."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "Dosáhli jste maximálního počtu přístupových klíčů. Chcete-li přidat další, jeden smažte."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "Název přístupového klíče je příliš dlouhý."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "Pro tento účet zatím nemáte žádný přístupový klíč."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Přístupový klíč nebyl nalezen."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "Chcete-li přidat přístupový klíč, nejprve se odhlaste a znovu přihlaste a pak to zkuste znovu."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Nelze přejmenovat přístupový klíč."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "Přístupový klíč byl smazán, ale některé relace, které zahájil, se nepodařilo odhlásit. Zkontrolujte své aktivní relace v části Profil > Bezpečnost."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Nelze uložit přístupový klíč."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Nelze zahájit registraci přístupového klíče."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Přístupové klíče nejsou na tomto serveru k dispozici."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Tento přístupový klíč není na tomto serveru registrován."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Nelze dokončit přihlášení přístupovým klíčem."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "Tento účet nemůže mít přístupové klíče."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Nepodařilo se vyhodnotit zásadu řízení přístupu."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Příspěvek nelze načíst, protože je mimo limit historie zpráv vašeho tarifu Cloud."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Verzi pluginu dodávaného se serverem se nepodařilo zpracovat."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Toto pole nelze odpojit, protože jeho šablona maskuje hodnoty možností. Nejprve u šablony odeberte maskování."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Váš export pokrytí přístupovými klíči je připraven. Soubor CSV je připojen níže."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Spustili jste export pokrytí přístupovými klíči pro všechny uživatele, kteří si mohou přidat přístupový klíč k přihlášení. Po dokončení exportu vám bude soubor CSV doručen v této přímé zprávě."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "Při vyhledávání relací zahájených přihlášením přístupovým klíčem došlo k chybě."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Nelze odhlásit relace zahájené přístupovým klíčem (počet: {{.Count}})."
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "Nelze načíst známé uživatele z databáze."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Hodnotu {{.Value}} se nepodařilo převést na int64."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "Nastavení klienta {{.Backend}} se nezdařilo."
+  },
+  {
+    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
+    "translation": "Nepodařilo se vytvořit šablonu {{.Backend}} pro příspěvky. Ověřte, že je na každém uzlu {{.Backend}} nainstalován požadovaný plugin analysis-icu, a poté {{.Backend}} restartujte"
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Indexační proces nedokázal inicializovat hromadný procesor (bulk processor)."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "Nejstarší entitu (uživatele, kanál nebo příspěvek) se nepodařilo načíst z databáze."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} není spuštěn."
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Nepodařilo se přidat pole pro vyhledávání zmínek do existujících indexů příspěvků v {{.Backend}}. Ujistěte se, že každý index příspěvků přijímá aktualizace mapování, a poté restartujte Mattermost. Pokud chyba hlásí konflikt mapování, smažte indexy příspěvků v clusteru {{.Backend}}, restartujte Mattermost a znovu je sestavte pomocí tlačítka Zaindexovat nyní v Systémové konzoli."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP je zakázáno nebo licence AD/LDAP nepodporuje."
+  },
+  {
+    "id": "health.rule.compliance_no_dir.remediation",
+    "translation": "Nastavte Adresář zpráv o shodě v Systémová konzole > Soulad s předpisy > Monitoring souladu s pravidly (`ComplianceSettings.Directory`) na trvalou cestu s možností zápisu."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Nepodařilo se zpracovat import: soubor neexistuje."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Ověření podpisu ID spouštěče pro interaktivní dialog se nezdařilo."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Ze seznamu kanálů lze skrýt pouze veřejné nebo soukromé kanály."
+  },
+  {
+    "id": "model.channel_bookmark.is_valid.link_file.app_error",
+    "translation": "V jedné záložce nelze nastavit odkaz i soubor zároveň."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "Nastavení CollapsedThreads musí mít hodnotu disabled, default_on nebo default_off."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
+    "translation": "Počet dní uchovávání souborů nemůže být menší než 0."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
+    "translation": "Počet dní uchovávání zpráv nemůže být menší než 0."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "Neplatný název ovladače v nastavení souborů. Musí být 'local', 'amazons3' nebo 'azureblob'."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "Neplatný typ proxy obrázků. Musí být 'local'."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Neplatná adresa naslouchání v nastavení služby. Musí být nastavena."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "Nastavení exportu zpráv GlobalRelaySettings.CustomerType musí mít jednu z hodnot 'A9', 'A10' nebo 'CUSTOM'."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "Nastavení PasskeyEnrollmentPrompt musí mít hodnotu after_login nebo never."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Neplatný celkový počet trvalých oznámení na příspěvek. Musí být kladné číslo."
+  },
+  {
+    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
+    "translation": "URL poskytovatele identity nemůže být prázdný řetězec."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Výchozí tmavé téma musí být indigo nebo onyx."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Výchozí světlé téma musí být denim, sapphire nebo quartz."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "Přístupový klíč musí mít čas vytvoření."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "Přístupový klíč má neplatné ID pověření."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "Neplatné ID přístupového klíče."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Název přístupového klíče musí mít 1 až 64 znaků."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "Přístupový klíč musí mít veřejný klíč."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "Přístupový klíč má neplatný identifikátor uživatele (user handle)."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "Neplatné ID uživatele přístupového klíče."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Neplatný klíč, musí mít více než {{.Min}} a nejvýše {{.Max}} znaků."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "Neplatné ID pluginu, musí mít více než {{.Min}} a nejvýše {{.Max}} znaků."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "Verze 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.windows",
+    "translation": "Windows 11+"
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Nepodařilo se zpracovat typ média pro příchozí webhook {{.hook_id}}."
   }
 ]

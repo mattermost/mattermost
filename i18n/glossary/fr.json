@@ -531,5 +531,24 @@
   "Identity Provider": {
     "target": "fournisseur d'identité",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 29 more."
+  },
+  "passkey": {
+    "target": "clé d'accès",
+    "note": "Feminine; plural 'clés d'accès'. No precedent in the catalogs; it is the word Windows, Android, Chrome, Edge and Firefox use for passkeys (Apple says 'clé d'identification'). The catalogs also say 'clé d'accès' for a cloud storage access key, as in `admin.image.amazonS3IdTitle`; the context keeps the two apart."
+  },
+  "passkey coverage": {
+    "target": "couverture des clés d'accès",
+    "note": "Feminine. No precedent in the catalogs, which render no 'coverage' yet. The share of active users who have a passkey, built on 'clé d'accès'."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "serveur de recherche",
+    "note": "Masculine. No translation says it yet: those of `admin.elasticsearch.caDescription` and `admin.elasticsearch.connectionUrlDescription` predate the rename and still say 'serveur Elasticsearch'; do not keep the product name. 'serveur' as there, 'de recherche' as in `admin.elasticsearch.backendDescription` ('moteur de recherche')."
+  },
+  "secure connection": {
+    "target": "connexion sécurisée",
+    "note": "Feminine. As in `admin.secure_connections.confirm.delete.title`, `api.command_remote.name.help` and over 20 more; every shared-channels string agrees."
   }
 }

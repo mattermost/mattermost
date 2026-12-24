@@ -540,5 +540,24 @@
   "Identity Provider": {
     "target": "dostawca tożsamości",
     "note": "As in `admin.saml.idpMetadataUrlTitle`, `admin.saml.publicCertificateFileDesc` and 15 more. Departs from 'zarządca tożsamości' in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 7 more: 'zarządca' is an administrator, not the provider that issues identities. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.configure.certificate_parse_error.app_error` and 2 more."
+  },
+  "passkey": {
+    "target": "klucz dostępu",
+    "note": "No precedent in the catalogs: no locale catalog translates the passkey strings yet. 'Klucz dostępu' is what Google, Apple and Windows call a passkey in Polish. Masculine; plural 'klucze dostępu', e.g. 'zaloguj się kluczem dostępu'. Not 'token dostępu' (personal access token) or 'hasło'. The S3 'klucz dostępu' in `admin.image.amazonS3SecretDescription` is a different term, an API access key."
+  },
+  "passkey coverage": {
+    "target": "pokrycie kluczami dostępu",
+    "note": "No precedent in the catalogs. 'Pokrycie' is the share of users who have a passkey, not test or insurance coverage. Neuter; inflect only 'pokrycie': 'eksport pokrycia kluczami dostępu'."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "serwer wyszukiwania",
+    "note": "As in `ent.elasticsearch.test_config.reenter_password`. The `admin.elasticsearch.*` strings reworded to it, such as `admin.elasticsearch.connectionUrlDescription` and `admin.elasticsearch.enableSearchingDescription`, still say 'serwer Elasticsearch': their translations predate the rename. Inflect only 'serwer': 'z serwerem wyszukiwania'. No product name; not 'wyszukiwarka', which the catalog uses for the search engine (`health.rule.es_server_error.message`)."
+  },
+  "secure connection": {
+    "target": "bezpieczne połączenie",
+    "note": "As in `admin.secure_connections.confirm.delete.title`, `admin.secure_connections.accept_invite.prompt` and 49 more; the catalogs use no other rendering. Neuter; plural 'bezpieczne połączenia', genitive 'bezpiecznego połączenia'. Only for the shared-channels link, not a TLS connection."
   }
 }

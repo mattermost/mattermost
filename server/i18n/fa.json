@@ -3941,7 +3941,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "یک توکن دسترسی شخصی به حساب شما در {{.SiteURL}} اضافه شد. می توان از آنها برای دسترسی به {{.SiteName}} با حساب شما استفاده کرد."
+    "translation": "یک توکن دسترسی شخصی به حساب شما در {{ .SiteURL }} اضافه شد. می‌توان از آن برای دسترسی به {{.SiteName}} با حساب شما استفاده کرد."
   },
   {
     "id": "api.templates.signin_change_email.subject",
@@ -5363,7 +5363,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "این مجوز فقط از کاربران {{.Users}} پشتیبانی می کند ، درصورتی که ممکن است سیستم شما {{.Count}} کاربران منحصر به فرد داشته باشد. کاربران منحصر به فرد توسط آدرس ایمیل مشخص می شوند. شما می توانید تعداد کل کاربران را در بخش گزارشات سایت -> مشاهده آمار مشاهده کنید."
+    "translation": "این مجوز فقط از {{.Users}} کاربر پشتیبانی می‌کند، در حالی که سیستم شما {{.Count}} کاربر منحصربه‌فرد دارد. کاربران منحصربه‌فرد بر اساس آدرس ایمیل به‌طور جداگانه شمرده می‌شوند. می‌توانید تعداد کل کاربران را در کنسول سیستم > گزارش نویسی > آمار سیستم ببینید."
   },
   {
     "id": "api.license.add_license.save_active.app_error",
@@ -14106,10 +14106,6 @@
     "translation": "ارسال ایمیل بازنشانی رمز عبور ممکن نیست، زیرا ایمیل روی این سرور پیکربندی نشده است. لطفاً با مدیر سیستم خود تماس بگیرید."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "تعداد منابع در یک ارزیابی کنترل دسترسی بیش از حد است؛ حداکثر {{.Max}} است."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "بررسی آخرین نسخهٔ Mattermost غیرفعال است. برای مجاز کردن آن، «بررسی به‌روزرسانی‌های امنیتی و نسخه‌های جدید» را روشن کنید."
   },
@@ -15898,7 +15894,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "کنش‌های دسترسی کانال در یک خط‌مشی مجوز فقط می‌توانند برای نقش کاربر سیستم، مهمان سیستم، مدیر سیستم یا حساب‌های ربات اعمال شوند."
+    "translation": "کنش‌های دسترسی کانال در یک خط‌مشی مجوز فقط می‌توانند برای نقش اعضا، کاربران مهمان، مدیران سیستم یا حساب‌های ربات اعمال شوند."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16280,7 +16276,10 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} غیرفعال شد. این کاربر حساب‌های ربات زیر را مدیریت می‌کرد که اکنون غیرفعال شده‌اند.\n\n{{.BotNames}}{{else}}{{.UserName}} غیرفعال شد. این کاربر {{.NumBots}} حساب ربات را مدیریت می‌کرد که اکنون غیرفعال شده‌اند، از جمله موارد زیر:\n\n{{.BotNames}}{{end}}می‌توانید با فعال کردن هر ربات در **ادغام‌ها > حساب‌های ربات** و ایجاد توکن‌های جدید برای آن، مالکیت آن را بر عهده بگیرید.\n\nبرای اطلاعات بیشتر، [مستندات](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) ما را ببینید.{{else}}{{if .printAllBots}}{{.UserName}} غیرفعال شد. این کاربر حساب‌های ربات زیر را مدیریت می‌کرد که هنوز فعال هستند.\n\n{{.BotNames}}\n{{else}}{{.UserName}} غیرفعال شد. این کاربر {{.NumBots}} حساب ربات را مدیریت می‌کرد که هنوز فعال هستند، از جمله موارد زیر:\n\n{{.BotNames}}{{end}}اکیداً توصیه می‌کنیم با فعال کردن دوبارهٔ هر ربات در **ادغام‌ها > حساب‌های ربات** و ایجاد توکن‌های جدید برای آن، مالکیت آن را بر عهده بگیرید.\n\nبرای اطلاعات بیشتر، [مستندات](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) ما را ببینید.\n\nاگر می‌خواهید حساب‌های ربات پس از غیرفعال شدن مالکشان به‌طور خودکار غیرفعال شوند، گزینهٔ «غیرفعال کردن حساب های ربات در صورت غیرفعال شدن مالک» را در **کنسول سیستم > ادغام‌ها > حساب‌های ربات** روی درست تنظیم کنید.{{end}}"
+    "translation": {
+      "one": "{{if .disableBotsSetting}}{{.UserName}} غیرفعال شد. این کاربر حساب ربات زیر را مدیریت می‌کرد که اکنون غیرفعال شده است.\n\n{{.BotNames}}می‌توانید با فعال کردن این ربات در **ادغام‌ها > حساب‌های ربات** و ایجاد توکن‌های جدید برای آن، مالکیت آن را بر عهده بگیرید.\n\nبرای اطلاعات بیشتر، [مستندات](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) ما را ببینید.{{else}}{{.UserName}} غیرفعال شد. این کاربر حساب ربات زیر را مدیریت می‌کرد که هنوز فعال است.\n\n{{.BotNames}}\nاکیداً توصیه می‌کنیم با فعال کردن دوبارهٔ این ربات در **ادغام‌ها > حساب‌های ربات** و ایجاد توکن‌های جدید برای آن، مالکیت آن را بر عهده بگیرید.\n\nبرای اطلاعات بیشتر، [مستندات](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) ما را ببینید.\n\nاگر می‌خواهید حساب‌های ربات پس از غیرفعال شدن مالکشان به‌طور خودکار غیرفعال شوند، گزینهٔ «غیرفعال کردن حساب های ربات در صورت غیرفعال شدن مالک» را در **کنسول سیستم > ادغام‌ها > حساب‌های ربات** روی درست تنظیم کنید.{{end}}",
+      "other": "{{if .disableBotsSetting}}{{.UserName}} غیرفعال شد. این کاربر {{.NumBots}} حساب ربات را مدیریت می‌کرد که اکنون غیرفعال شده‌اند، از جمله موارد زیر:\n\n{{.BotNames}}می‌توانید با فعال کردن هر ربات در **ادغام‌ها > حساب‌های ربات** و ایجاد توکن‌های جدید برای آن، مالکیت آن را بر عهده بگیرید.\n\nبرای اطلاعات بیشتر، [مستندات](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) ما را ببینید.{{else}}{{.UserName}} غیرفعال شد. این کاربر {{.NumBots}} حساب ربات را مدیریت می‌کرد که هنوز فعال هستند، از جمله موارد زیر:\n\n{{.BotNames}}\nاکیداً توصیه می‌کنیم با فعال کردن دوبارهٔ هر ربات در **ادغام‌ها > حساب‌های ربات** و ایجاد توکن‌های جدید برای آن، مالکیت آن را بر عهده بگیرید.\n\nبرای اطلاعات بیشتر، [مستندات](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) ما را ببینید.\n\nاگر می‌خواهید حساب‌های ربات پس از غیرفعال شدن مالکشان به‌طور خودکار غیرفعال شوند، گزینهٔ «غیرفعال کردن حساب های ربات در صورت غیرفعال شدن مالک» را در **کنسول سیستم > ادغام‌ها > حساب‌های ربات** روی درست تنظیم کنید.{{end}}"
+    }
   },
   {
     "id": "app.data_spillage.exposure.checksum_notification",
@@ -16336,7 +16335,10 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "{{.Count}} مقدار ذخیره‌شده از قبل این قاعده را نقض می‌کنند، برای مثال در {{.Examples}}. ابتدا آن مقادیر را تغییر دهید."
+    "translation": {
+      "one": "{{.Count}} مقدار ذخیره‌شده از قبل این قاعده را نقض می‌کند، در {{.Examples}}. ابتدا آن مقدار را تغییر دهید.",
+      "other": "{{.Count}} مقدار ذخیره‌شده از قبل این قاعده را نقض می‌کنند، برای مثال در {{.Examples}}. ابتدا آن مقادیر را تغییر دهید."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16348,7 +16350,10 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "{{.Count}} مقدار به گزینه‌ای حذف‌شده اشاره می‌کنند، برای مثال در {{.Examples}}. پیش از قفل کردن فیلد، آن‌ها را اصلاح یا پاک کنید."
+    "translation": {
+      "one": "{{.Count}} مقدار به گزینه‌ای حذف‌شده اشاره می‌کند، در {{.Examples}}. پیش از قفل کردن فیلد، آن را اصلاح یا پاک کنید.",
+      "other": "{{.Count}} مقدار به گزینه‌ای حذف‌شده اشاره می‌کنند، برای مثال در {{.Examples}}. پیش از قفل کردن فیلد، آن‌ها را اصلاح یا پاک کنید."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16364,7 +16369,10 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "تغییر این رتبه‌ها {{.Count}} مقدار ذخیره‌شده را خارج از محدودیت‌ها قرار می‌دهد، برای مثال در {{.Examples}}. ابتدا آن مقادیر را تغییر دهید."
+    "translation": {
+      "one": "تغییر این رتبه‌ها {{.Count}} مقدار ذخیره‌شده را خارج از محدودیت‌ها قرار می‌دهد، در {{.Examples}}. ابتدا آن مقدار را تغییر دهید.",
+      "other": "تغییر این رتبه‌ها {{.Count}} مقدار ذخیره‌شده را خارج از محدودیت‌ها قرار می‌دهد، برای مثال در {{.Examples}}. ابتدا آن مقادیر را تغییر دهید."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16372,7 +16380,10 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "پس از این تغییر، {{.Count}} مقدار در زیرمجموعهٔ آن خارج از محدودیت‌ها قرار می‌گیرند، برای مثال در {{.Examples}}. ابتدا آن مقادیر را تغییر دهید."
+    "translation": {
+      "one": "پس از این تغییر، {{.Count}} مقدار در زیرمجموعهٔ آن خارج از محدودیت‌ها قرار می‌گیرد، در {{.Examples}}. ابتدا آن مقدار را تغییر دهید.",
+      "other": "پس از این تغییر، {{.Count}} مقدار در زیرمجموعهٔ آن خارج از محدودیت‌ها قرار می‌گیرند، برای مثال در {{.Examples}}. ابتدا آن مقادیر را تغییر دهید."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16420,7 +16431,10 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "لغو {{.Count}} جلسه با دامنه محدود ممکن نشد."
+    "translation": {
+      "one": "لغو {{.Count}} جلسه با دامنه محدود ممکن نشد.",
+      "other": "لغو {{.Count}} جلسه با دامنه محدود ممکن نشد."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16505,5 +16519,597 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "به‌روزرسانی پست ممکن نیست، زیرا هیچ پستی ارائه نشده است."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "نمی‌توان کاربر را به این نوع کانال اضافه کرد."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "نمی‌توان کاربر را از این نوع کانال حذف کرد."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "نمی‌توان دستور را در کانال حذف‌شده اجرا کرد."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "خطا در بازیابی کانال فعلی."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "خطا در بازیابی کانال فعلی."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "خطا در به‌روزرسانی کانال فعلی."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "ایجاد پیوندی برای دانلود یک فایل خروجی."
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "خطا در بازیابی کانال فعلی."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "این کانال توسط گروه‌ها مدیریت می‌شود. این کاربر عضو هیچ گروهی نیست که با این کانال همگام‌سازی شده باشد."
+  },
+  {
+    "id": "api.command_remote.remote_table_header",
+    "translation": "| اتصال امن | نام نمایشی | شناسه اتصال | URL سایت | تیم پیش‌فرض | دعوت پذیرفته شد | آنلاین | آخرین پینگ | حذف‌شده |"
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' یا 'N'. پیش‌فرض 'N' است"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "پردازش درخواست ممکن نیست. بدنهٔ درخواست مقادیر بیش از حدی دارد یا آن‌ها را بیش از حد عمیق تودرتو کرده است."
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "نمی‌توان پیش‌نویس را در کانال حذف‌شده ذخیره کرد."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "برای نوع کاری که می‌خواهید بازیابی کنید، مجوزی تعریف نشده است."
+  },
+  {
+    "id": "api.license.request-trial.can-start-trial.not-allowed",
+    "translation": "اعمال مجوز آزمایشی جدید ناموفق بود، زیرا فضای کاری شما قبلاً یک مجوز آزمایشی اعمال کرده است. اگر می‌خواهید دوره آزمایشی خود را تمدید کنید، لطفاً [با تیم فروش ما تماس بگیرید](https://mattermost.com/contact-us/)."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "دریافت مجوز آزمایشی امکان‌پذیر نیست. لطفاً دوباره تلاش کنید یا با support@mattermost.com تماس بگیرید."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "افزودن گذرکلید فعال نیست."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "گذرکلیدها فعال نیستند."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "گذرکلیدها به مجوز Enterprise یا بالاتر نیاز دارند."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "ورود با گذرکلید در این سرور غیرفعال است."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "گذرکلیدها با آدرس سایت این سرور در دسترس نیستند."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "نمی‌توان در کانال حذف‌شده پست ارسال کرد."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "نمی‌توان پستی را در کانال حذف‌شده حذف کرد."
+  },
+  {
+    "id": "api.post.disabled_all",
+    "translation": "اعلان‌های @all در کانال‌هایی با بیش از {{.Users}} کاربر غیرفعال است. برای اطلاعات بیشتر با مدیر سیستم خود تماس بگیرید."
+  },
+  {
+    "id": "api.post.disabled_channel",
+    "translation": "اعلان‌های @channel در کانال‌هایی با بیش از {{.Users}} کاربر غیرفعال است. برای اطلاعات بیشتر با مدیر سیستم خود تماس بگیرید."
+  },
+  {
+    "id": "api.post.disabled_here",
+    "translation": "اعلان‌های @here در کانال‌هایی با بیش از {{.Users}} کاربر غیرفعال است. برای اطلاعات بیشتر با مدیر سیستم خود تماس بگیرید."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "نمی‌توان پستی را در کانال حذف‌شده به‌روزرسانی کرد."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "نمی‌توان پستی را در کانال حذف‌شده به‌روزرسانی کرد."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "مجوز شما از حذف طرح‌های مجوز پشتیبانی نمی‌کند."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "مجوز شما از به‌روزرسانی طرح‌های مجوز پشتیبانی نمی‌کند."
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "دعوت سرور راه دور به کانال ممکن نشد."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "این تیم توسط گروه‌ها مدیریت می‌شود. این کاربر عضو گروهی نیست که با این تیم همگام‌سازی شده باشد."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "نام درایور برای تنظیمات فایل نامعتبر است. باید 'local' یا 'amazons3' باشد."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "نمی‌توان کاربران مهمان را به این کانال دعوت کرد، زیرا این کانال محدودیت‌های دسترسی مبتنی بر ویژگی‌های کاربر دارد."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "به‌روزرسانی عضو تیم نامعتبر است: مهمان را نمی‌توان عضو تیم یا مدیر تیم کرد. لطفاً ابتدا او را به کاربر ارتقا دهید."
+  },
+  {
+    "id": "api.templates.email_change_verify_body.title",
+    "translation": "ایمیل شما با موفقیت به‌روزرسانی شد"
+  },
+  {
+    "id": "api.templates.license_up_for_renewal_title",
+    "translation": "زمان تمدید مجوز Mattermost شما فرا رسیده است"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "گذرکلیدی با نام «{{ .PasskeyName }}» به حساب شما در {{ .SiteURL }} اضافه شد. اگر شما آن را اضافه نکرده‌اید، وارد شوید، آن را در نمایه > امنیت حذف کنید و با مدیر سیستم خود تماس بگیرید."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "گذرکلید به حساب شما اضافه شد"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] گذرکلید به حساب شما اضافه شد"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "گذرکلیدی با نام «{{ .PasskeyName }}» از حساب شما در {{ .SiteURL }} حذف شد. اگر شما آن را حذف نکرده‌اید، وارد شوید، گذرکلیدهای خود را در نمایه > امنیت بررسی کنید و با مدیر سیستم خود تماس بگیرید."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "یک مدیر سیستم گذرکلیدی با نام «{{ .PasskeyName }}» را از حساب شما در {{ .SiteURL }} حذف کرد. دیگر نمی‌توانید با آن وارد شوید. اگر سؤالی دارید، با مدیر سیستم خود تماس بگیرید."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "گذرکلید از حساب شما حذف شد"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] گذرکلید از حساب شما حذف شد"
+  },
+  {
+    "id": "api.templates.post_body.button",
+    "translation": "پاسخ در Mattermost"
+  },
+  {
+    "id": "api.templates.questions_footer.info",
+    "translation": "به کمک نیاز دارید یا سؤالی دارید؟ به ما ایمیل بزنید: "
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "این سرور اجازهٔ ثبت‌نام آزاد را نمی‌دهد. لطفاً برای دریافت دعوت‌نامه با مدیر خود صحبت کنید."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "تبدیل کاربر به مهمان امکان‌پذیر نیست، زیرا او از قبل مهمان است."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "ورود ناموفق بود، زیرا حساب شما غیرفعال شده است. لطفاً با یک مدیر تماس بگیرید."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "تبدیل مهمان به کاربر عادی امکان‌پذیر نیست، زیرا او مهمان نیست."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "سرور در حال خاموش شدن است و اتصال‌های WebSocket جدید را نمی‌پذیرد."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "شناسهٔ منبع برای ارزیابی دسترسی نامعتبر است."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "درخواست ارزیابی‌های کنترل دسترسی باید دست‌کم یک ارزیابی داشته باشد."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "تعداد ارزیابی‌ها در یک درخواست کنترل دسترسی بیش از حد است؛ حداکثر {{.Max}} است."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "درخواست ارزیابی‌های کنترل دسترسی معتبر نیست."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "خطا در دریافت تیم‌های مشترک برای کانال."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "ایجاد عضویت پیش‌فرض تیم امکان‌پذیر نیست، زیرا از قبل وجود دارد."
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "جستجوی بازبین‌های مدیر سیستم ناموفق بود."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "جستجوی بازبین‌های مدیر تیم ناموفق بود."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "جستجوی بازبین‌های تیم ناموفق بود."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "ویژگی الزامی کاربر وجود ندارد: \"username\"."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "دریافت همهٔ کارها بر اساس نوع و وضعیت امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "تولید AST بصری از عبارت ممکن نشد."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "راه‌اندازی تفکیک‌کنندهٔ ویژگی برای ذخیرهٔ سیاست ممکن نشد."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "راه‌اندازی تفکیک‌کنندهٔ ویژگی برای شبیه‌سازی سیاست ممکن نشد."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "این گذرکلید قبلاً برای حسابی در این سرور ثبت شده است."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "شروع ورود با گذرکلید امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "شروع ثبت گذرکلید امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "شروع تأیید گذرکلید امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "این درخواست گذرکلید منقضی شده یا دیگر معتبر نیست. دوباره شروع کنید."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "این درخواست گذرکلید دیگر معتبر نیست. دوباره شروع کنید."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "امکان استفاده از این گذرکلید برای ورود وجود نداشت. به روش دیگری وارد شوید و گذرکلیدهای خود را در نمایه > امنیت بررسی کنید."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "بارگیری فهرست کاربرانی که گذرکلید دارند امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "حذف گذرکلید امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "تکمیل ورود با گذرکلید امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "تکمیل ثبت گذرکلید امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "تکمیل تأیید گذرکلید امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "بارگیری گذرکلیدهای شما امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "گذرکلید تأیید نشد. دوباره تلاش کنید."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "به حداکثر تعداد گذرکلیدها رسیده‌اید. برای افزودن گذرکلید دیگر، یکی را حذف کنید."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "نام گذرکلید بیش از حد طولانی است."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "هنوز هیچ گذرکلیدی برای این حساب ندارید."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "گذرکلید پیدا نشد."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "برای افزودن گذرکلید، ابتدا از حساب خارج شوید و دوباره وارد شوید، سپس دوباره تلاش کنید."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "تغییر نام گذرکلید امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "گذرکلید حذف شد، اما خروج برخی از جلساتی که با آن آغاز شده بودند ممکن نشد. جلسات فعال خود را در نمایه > امنیت بررسی کنید."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "ذخیرهٔ گذرکلید امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "شروع ثبت گذرکلید امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "گذرکلیدها در این سرور در دسترس نیستند."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "این گذرکلید در این سرور ثبت نشده است."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "تکمیل ورود با گذرکلید امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "این حساب نمی‌تواند گذرکلید داشته باشد."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "ارزیابی سیاست کنترل دسترسی ناموفق بود."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "نمی‌توان پست را دریافت کرد، زیرا از محدودیت طرح ابری فراتر رفته است."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "نسخهٔ افزونهٔ از پیش بسته‌بندی‌شده قابل تجزیه نیست."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "نمی‌توان پیوند این فیلد را حذف کرد، زیرا الگوی آن مقادیر گزینه‌ها را می‌پوشاند. ابتدا پوشاندن را از الگو بردارید."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "خروجی پوشش گذرکلید شما آماده است. فایل CSV در زیر پیوست شده است."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "شما خروجی پوشش گذرکلید را برای همهٔ کاربرانی که می‌توانند برای ورود گذرکلید اضافه کنند آغاز کرده‌اید. پس از تکمیل خروجی، یک فایل CSV در همین پیام مستقیم برای شما ارسال می‌شود."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "هنگام یافتن جلسات گذرکلید با خطا مواجه شدیم."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "خروج {{.Count}} جلسه‌ای که با گذرکلید آغاز شده بود امکان‌پذیر نیست."
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "دریافت کاربران شناخته‌شده از پایگاه داده امکان‌پذیر نیست."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "تجزیهٔ مقدار {{.Value}} به int64 ناموفق بود."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "راه‌اندازی کلاینت {{.Backend}} ناموفق بود."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "پردازشگر نمایه‌سازی نتوانست پردازشگر انبوه را راه‌اندازی کند."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "قدیمی‌ترین موجودیت (کاربر، کانال یا پست) از پایگاه داده بازیابی نشد."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} راه‌اندازی نشده است."
+  },
+  {
+    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
+    "translation": "تازه‌سازی نمایه‌های جستجو ناموفق بود"
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "افزودن فیلدهای جستجوی اشاره به نمایه‌های پست موجود در {{.Backend}} ناموفق بود. مطمئن شوید که هر نمایهٔ پست به‌روزرسانی‌های نگاشت را می‌پذیرد، سپس Mattermost را دوباره راه‌اندازی کنید. اگر خطا از تداخل نگاشت خبر می‌دهد، نمایه‌های پست را در خوشهٔ {{.Backend}} حذف کنید، Mattermost را دوباره راه‌اندازی کنید و آن‌ها را با «اکنون فهرست کنید» در کنسول سیستم دوباره بسازید."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.license.error",
+    "translation": "مجوز Mattermost شما از جستجوی نمایه‌شده پشتیبانی نمی‌کند."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.reenter_password",
+    "translation": "آدرس سرور جستجو یا نام کاربری سرور تغییر کرده است. لطفاً برای آزمایش اتصال، رمز عبور را دوباره وارد کنید."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP غیرفعال است یا مجوز از AD/LDAP پشتیبانی نمی‌کند."
+  },
+  {
+    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
+    "translation": "از محدودیت اندازه فراتر رفت. تنظیم «حداکثر اندازه صفحه» را افزایش دهید. برای جزئیات بیشتر، https://docs.mattermost.com/onboard/ad-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded را ببینید."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "ویژگی شناسه AD/LDAP را روی `msDS-aadObjectId` تنظیم کنید، ویژگی Microsoft Entra ID Domain Services که شناسهٔ شیء Entra ID را نگه می‌دارد. از `objectGUID` استفاده نکنید: این ویژگی مقدار دیگری دارد و مطابقت نخواهد داشت. یا اینکه گزینهٔ «جایگزینی داده‌های اتصال SAML با اطلاعات AD/LDAP» را خاموش کنید تا همگام‌سازی شناسه SAML را حفظ کند."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "پردازش درون‌ریزی ممکن نیست: فایل وجود ندارد."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "تأیید امضای شناسه راه‌انداز برای گفتگوی تعاملی ناموفق بود."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "فقط کانال‌های عمومی یا خصوصی را می‌توان از فهرست کانال‌ها پنهان کرد."
+  },
+  {
+    "id": "model.channel.is_valid.name.app_error",
+    "translation": "نام کانال نمی‌تواند در قالب هگزادسیمال باشد. لطفاً نام کانال دیگری وارد کنید."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "تنظیم CollapsedThreads باید یکی از مقادیر \"disabled\"، \"default_on\" یا \"default_off\" باشد."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
+    "translation": "روزهای نگهداری فایل نمی‌تواند کمتر از 0 باشد."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
+    "translation": "روزهای نگهداری پیام نمی‌تواند کمتر از 0 باشد."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
+    "translation": "تنظیم AggregatePostsAfterDays جستجو باید عددی بزرگ‌تر یا مساوی 1 باشد."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
+    "translation": "وقتی ایندکس‌سازی فعال است، تنظیم ConnectionUrl جستجو باید مقدار داشته باشد."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
+    "translation": "اندازه دسته ایندکس‌سازی زنده جستجو باید حداقل 1 باشد."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
+    "translation": "تنظیم PostsAggregatorJobStartTime جستجو باید زمانی در قالب \"hh:mm\" باشد."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
+    "translation": "مهلت زمانی درخواست جستجو باید حداقل 1 ثانیه باشد."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "نام درایور برای تنظیمات فایل نامعتبر است. باید 'local'، 'amazons3' یا 'azureblob' باشد."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "نوع پراکسی تصویر نامعتبر است. باید 'local' باشد."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "آدرس شنود برای تنظیمات سرویس نامعتبر است. باید تنظیم شود."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "تنظیم PasskeyEnrollmentPrompt باید یکی از مقادیر \"after_login\" یا \"never\" باشد."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "تعداد کل اعلان‌های مداوم برای هر پست نامعتبر است. باید عددی مثبت باشد."
+  },
+  {
+    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
+    "translation": "نشانی اینترنتی صادرکننده ارائه دهنده هویت نمی‌تواند رشته‌ای خالی باشد."
+  },
+  {
+    "id": "model.config.is_valid.sql_driver.app_error",
+    "translation": "نام درایور برای تنظیمات SQL نامعتبر است. باید 'postgres' باشد."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "تم تیرهٔ پیش‌فرض باید \"indigo\" یا \"onyx\" باشد."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "تم روشن پیش‌فرض باید \"denim\"، \"sapphire\" یا \"quartz\" باشد."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "گذرکلید باید زمان ایجاد داشته باشد."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "شناسهٔ اعتبارنامهٔ گذرکلید نامعتبر است."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "شناسهٔ گذرکلید نامعتبر است."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "نام گذرکلید باید بین 1 تا 64 نویسه باشد."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "گذرکلید باید کلید عمومی داشته باشد."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "شناسهٔ کاربری WebAuthn گذرکلید نامعتبر است."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "شناسهٔ کاربر گذرکلید نامعتبر است."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "کلید نامعتبر است؛ طول آن باید بیشتر از {{.Min}} و حداکثر {{.Max}} نویسه باشد."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "شناسهٔ افزونه نامعتبر است؛ طول آن باید بیشتر از {{.Min}} و حداکثر {{.Max}} نویسه باشد."
+  },
+  {
+    "id": "model.user.is_valid.auth_data_type.app_error",
+    "translation": "کاربر نامعتبر: داده‌های احراز هویت فقط زمانی قابل تنظیم است که کاربر برای احراز هویت از یک سرویس احراز هویت خارجی استفاده کند، نه ایمیل/رمز عبور."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "نسخه 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.windows",
+    "translation": "ویندوز 11+"
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "تجزیهٔ نوع رسانه برای وب‌هوک ورودی {{.hook_id}} ناموفق بود."
   }
 ]

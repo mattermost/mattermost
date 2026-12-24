@@ -1017,7 +1017,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "La licensa supporta solo {{.Users}} utenti, il tuo sistema ha {{.Count}} utenti unici.Gli utenti unici sono contati in base all'indirizzo email. Puoi vedere il conteggio totale degli utenti in Rapporti Sito -> Statistiche."
+    "translation": "Questa licenza supporta solo {{.Users}} utenti, mentre il tuo sistema ha {{.Count}} utenti unici. Gli utenti unici vengono conteggiati in base all'indirizzo email. Puoi vedere il numero totale di utenti in Console di Sistema > Reportistica > Statistiche di sistema."
   },
   {
     "id": "api.marshal_error",
@@ -4281,7 +4281,10 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} disattivato. Hanno gestito questi account bot che adesso sono disattivati.\n\n{{.BotNames}}{{else}}{{.UserName}} disattivato. Hanno gestito {{.NumBots}} account bot che sono stati disattivati, inclusi i seguenti:\n\n{{.BotNames}}{{end}}Puoi impossessarti di ciascuno di questi bot attivandoli in **Integrazioni > Account Bot** e creando nuovi token per il bot.\n\nPer ulteriori informazioni, vedere la [documentazione](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} disattivato. Hanno gestito i sequenti account bot che sono ancora attivi.\n\n{{.BotNames}}\n{{else}}{{.UserName}} disattivato. Hanno gestito {{.NumBots}} account bot che sono ancora attivi, inclusi i seguenti:\n\n{{.BotNames}}{{end}} Si raccomanda caldamente di impossessarsi di ciascuno di questi bot riattivandoli in **Integrazioni > Account Bot** e creando nuovi token per i bot.\n\nPer ulteriori informazioni, vedere la [documentazione](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nSe desideri che gli account bot siano disattivati automaticamente dopo la disattivazione dell'utente, impostare “Disattiva gli account bot dopo la disattivazione dell'utente” nella *Console di Sistema > Integrazioni > Account Bot** a vero.{{end}}"
+    "translation": {
+      "one": "{{if .disableBotsSetting}}L'utente {{.UserName}} è stato disattivato. Gestiva il seguente account bot, che ora è stato disattivato.\n\n{{.BotNames}}Puoi diventare proprietario del bot attivandolo in **Integrazioni > Account bot** e creando nuovi token per il bot.\n\nPer ulteriori informazioni, consulta la nostra [documentazione](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}L'utente {{.UserName}} è stato disattivato. Gestiva il seguente account bot, che è ancora attivo.\n\n{{.BotNames}}\nTi consigliamo vivamente di diventare proprietario del bot riattivandolo in **Integrazioni > Account bot** e creando nuovi token per il bot.\n\nPer ulteriori informazioni, consulta la nostra [documentazione](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nSe vuoi che gli account bot vengano disattivati automaticamente quando il proprietario viene disattivato, imposta “Disabilita gli account bot se il proprietario è disattivato” su true in **Console di Sistema > Integrazioni > Account bot**.{{end}}",
+      "other": "{{if .disableBotsSetting}}L'utente {{.UserName}} è stato disattivato. Gestiva {{.NumBots}} account bot, che ora sono stati disattivati, tra cui i seguenti:\n\n{{.BotNames}}Puoi diventare proprietario di ciascun bot attivandolo in **Integrazioni > Account bot** e creando nuovi token per il bot.\n\nPer ulteriori informazioni, consulta la nostra [documentazione](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}L'utente {{.UserName}} è stato disattivato. Gestiva {{.NumBots}} account bot, che sono ancora attivi, tra cui i seguenti:\n\n{{.BotNames}}\nTi consigliamo vivamente di diventare proprietario di ciascun bot riattivandolo in **Integrazioni > Account bot** e creando nuovi token per il bot.\n\nPer ulteriori informazioni, consulta la nostra [documentazione](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nSe vuoi che gli account bot vengano disattivati automaticamente quando il proprietario viene disattivato, imposta “Disabilita gli account bot se il proprietario è disattivato” su true in **Console di Sistema > Integrazioni > Account bot**.{{end}}"
+    }
   },
   {
     "id": "app.channel.get_channels.not_found.app_error",
@@ -13926,10 +13929,6 @@
     "translation": "Impossibile inviare l'email di reimpostazione della password perché l'email non è configurata su questo server. Contatta il tuo amministratore di sistema."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Troppe risorse in una sola valutazione del controllo degli accessi; il limite è {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "La verifica dell'ultima versione di Mattermost è disabilitata. Attiva \"Verifica aggiornamenti di sicurezza e nuove versioni\" per consentirla."
   },
@@ -15718,7 +15717,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Le azioni di accesso al canale in una politica di permesso possono applicarsi solo al ruolo Utente di sistema, Ospite di sistema, Amministratore di sistema o Account bot."
+    "translation": "Le azioni di accesso al canale in una politica di permesso possono applicarsi solo al ruolo Membri, Utenti ospiti, Amministratori di sistema o Account bot."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16148,7 +16147,10 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "{{.Count}} valori memorizzati violano già questa regola, ad esempio su {{.Examples}}. Modifica prima quei valori."
+    "translation": {
+      "one": "{{.Count}} valore memorizzato viola già questa regola, su {{.Examples}}. Modifica prima quel valore.",
+      "other": "{{.Count}} valori memorizzati violano già questa regola, ad esempio su {{.Examples}}. Modifica prima quei valori."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16160,7 +16162,10 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "{{.Count}} valori indicano un'opzione eliminata, ad esempio su {{.Examples}}. Correggili o cancellali prima di bloccare il campo."
+    "translation": {
+      "one": "{{.Count}} valore indica un'opzione eliminata, su {{.Examples}}. Correggilo o cancellalo prima di bloccare il campo.",
+      "other": "{{.Count}} valori indicano un'opzione eliminata, ad esempio su {{.Examples}}. Correggili o cancellali prima di bloccare il campo."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16176,7 +16181,10 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "La modifica di questi ranghi porterebbe {{.Count}} valori memorizzati fuori dai limiti, ad esempio su {{.Examples}}. Modifica prima quei valori."
+    "translation": {
+      "one": "La modifica di questi ranghi porterebbe {{.Count}} valore memorizzato fuori dai limiti, su {{.Examples}}. Modifica prima quel valore.",
+      "other": "La modifica di questi ranghi porterebbe {{.Count}} valori memorizzati fuori dai limiti, ad esempio su {{.Examples}}. Modifica prima quei valori."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16184,7 +16192,10 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "{{.Count}} valori sottostanti sarebbero fuori dai limiti dopo questa modifica, ad esempio su {{.Examples}}. Modifica prima quei valori."
+    "translation": {
+      "one": "{{.Count}} valore sottostante sarebbe fuori dai limiti dopo questa modifica, su {{.Examples}}. Modifica prima quel valore.",
+      "other": "{{.Count}} valori sottostanti sarebbero fuori dai limiti dopo questa modifica, ad esempio su {{.Examples}}. Modifica prima quei valori."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16232,7 +16243,10 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Impossibile revocare {{.Count}} sessioni con ambito limitato."
+    "translation": {
+      "one": "Impossibile revocare {{.Count}} sessione con ambito limitato.",
+      "other": "Impossibile revocare {{.Count}} sessioni con ambito limitato."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16300,7 +16314,7 @@
   },
   {
     "id": "model.session_scope.is_valid.channel_ids.app_error",
-    "translation": "Gli ID dei canali dell'ambito della sessione devono essere validi, al massimo {{.Max}}."
+    "translation": "Gli ID dei canali dell'ambito della sessione devono essere validi e non possono essere più di {{.Max}}."
   },
   {
     "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
@@ -16316,10 +16330,786 @@
   },
   {
     "id": "model.session_scope.is_valid.team_ids.app_error",
-    "translation": "Gli ID delle squadre dell'ambito della sessione devono essere validi, al massimo {{.Max}}."
+    "translation": "Gli ID delle squadre dell'ambito della sessione devono essere validi e non possono essere più di {{.Max}}."
   },
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Impossibile aggiornare la pubblicazione perché non è stata fornita alcuna pubblicazione."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Impossibile aggiungere l'utente a questo tipo di canale."
+  },
+  {
+    "id": "api.channel.delete_channel.archived",
+    "translation": "%v ha archiviato il canale."
+  },
+  {
+    "id": "api.channel.delete_channel.type.invalid",
+    "translation": "Impossibile eliminare i canali di messaggi diretti o di gruppo"
+  },
+  {
+    "id": "api.channel.join_channel.post_and_forget",
+    "translation": "%v si è unito al canale."
+  },
+  {
+    "id": "api.channel.leave.left",
+    "translation": "%v ha lasciato il canale."
+  },
+  {
+    "id": "api.channel.remove_channel_member.type.app_error",
+    "translation": "Impossibile rimuovere l'utente da un canale."
+  },
+  {
+    "id": "api.channel.remove_member.removed",
+    "translation": "%v rimosso dal canale."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Impossibile rimuovere l'utente da questo tipo di canale."
+  },
+  {
+    "id": "api.channel.update_channel_scheme.license.error",
+    "translation": "La tua licenza non supporta l'aggiornamento dello schema di un canale"
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Impossibile eseguire il comando in un canale eliminato."
+  },
+  {
+    "id": "api.command_channel_header.permission.app_error",
+    "translation": "Non hai i permessi necessari per modificare l'intestazione del canale."
+  },
+  {
+    "id": "api.command_channel_header.update_channel.app_error",
+    "translation": "Errore durante l'aggiornamento dell'intestazione del canale."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Errore nel caricamento del canale."
+  },
+  {
+    "id": "api.command_channel_purpose.direct_group.app_error",
+    "translation": "Impossibile impostare lo scopo per i canali di messaggi diretti. Usa invece /header per impostare l'intestazione."
+  },
+  {
+    "id": "api.command_channel_purpose.permission.app_error",
+    "translation": "Non hai i permessi necessari per modificare lo scopo del canale."
+  },
+  {
+    "id": "api.command_channel_purpose.update_channel.app_error",
+    "translation": "Errore durante l'aggiornamento dello scopo del canale."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Errore nel caricamento del canale."
+  },
+  {
+    "id": "api.command_channel_rename.direct_group.app_error",
+    "translation": "Impossibile rinominare i canali di messaggi diretti."
+  },
+  {
+    "id": "api.command_channel_rename.permission.app_error",
+    "translation": "Non hai i permessi necessari per rinominare il canale."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Errore durante l'aggiornamento del canale corrente."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Genera un link per scaricare un'esportazione."
+  },
+  {
+    "id": "api.command_help.desc",
+    "translation": "Mostra il messaggio di aiuto di Mattermost"
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Errore nel caricamento del canale."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Questo canale è gestito da gruppi. Questo utente non fa parte di un gruppo sincronizzato con questo canale."
+  },
+  {
+    "id": "api.command_invite.hint",
+    "translation": "@[nomeutente]... ~[canale]..."
+  },
+  {
+    "id": "api.command_invite.missing_message.app_error",
+    "translation": "Nome utente e/o canale mancante."
+  },
+  {
+    "id": "api.command_invite.private_channel.app_error",
+    "translation": "Impossibile trovare il canale {{.Channel}}. Usa il [nome URL del canale](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel) per identificare i canali."
+  },
+  {
+    "id": "api.command_remove.permission.app_error",
+    "translation": "Non hai i permessi necessari per rimuovere il membro."
+  },
+  {
+    "id": "api.command_settings.desc",
+    "translation": "Apri la finestra Impostazioni"
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' o 'N'. Predefinito: 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Impossibile elaborare la richiesta. Il corpo della richiesta contiene troppi valori o li annida troppo in profondità."
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Impossibile salvare la bozza in un canale eliminato."
+  },
+  {
+    "id": "api.emoji.create.too_large.app_error",
+    "translation": "Impossibile creare l'emoji. L'immagine deve avere una dimensione inferiore a 512 KiB."
+  },
+  {
+    "id": "api.emoji.upload.open.app_error",
+    "translation": "Impossibile creare l'emoji. Si è verificato un errore durante l'apertura dell'immagine allegata."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "Il tipo del job che stai cercando di recuperare non ha permessi definiti."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Impossibile ottenere una licenza per il periodo di prova. Riprova o contatta support@mattermost.com."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "L'aggiunta di passkey non è abilitata."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Le passkey non sono abilitate."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Le passkey richiedono una licenza Enterprise o superiore."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "L'accesso con una passkey è disattivato su questo server."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Le passkey non sono disponibili con l'URL del sito di questo server."
+  },
+  {
+    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
+    "translation": "@{{.Usernames}} e @{{.LastUsername}} non hanno ricevuto una notifica per questa citazione perché non sono nel canale."
+  },
+  {
+    "id": "api.post.check_for_out_of_channel_mentions.message.one",
+    "translation": "@{{.Username}} non ha ricevuto una notifica per questa citazione perché non è nel canale."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Impossibile pubblicare in un canale eliminato."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Impossibile eliminare una pubblicazione in un canale eliminato."
+  },
+  {
+    "id": "api.post.disabled_all",
+    "translation": "Le notifiche @all sono disabilitate nei canali con più di {{.Users}} utenti. Contatta l'amministratore di sistema per maggiori informazioni."
+  },
+  {
+    "id": "api.post.disabled_channel",
+    "translation": "Le notifiche @channel sono disabilitate nei canali con più di {{.Users}} utenti. Contatta l'amministratore di sistema per maggiori informazioni."
+  },
+  {
+    "id": "api.post.disabled_here",
+    "translation": "Le notifiche @here sono disabilitate nei canali con più di {{.Users}} utenti. Contatta l'amministratore di sistema per maggiori informazioni."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Impossibile aggiornare una pubblicazione in un canale eliminato."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Impossibile aggiornare una pubblicazione in un canale eliminato."
+  },
+  {
+    "id": "api.post.update_post.permissions_time_limit.app_error",
+    "translation": "La modifica delle pubblicazioni è consentita solo per {{.timeLimit}} secondi. Chiedi all'amministratore di sistema per maggiori dettagli."
+  },
+  {
+    "id": "api.roles.patch_roles.license.error",
+    "translation": "La tua licenza non supporta i permessi avanzati."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "La tua licenza non supporta l'eliminazione degli schemi di permessi."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "La tua licenza non supporta l'aggiornamento degli schemi di permessi."
+  },
+  {
+    "id": "api.server.start_server.forward80to443.enabled_but_listening_on_wrong_port",
+    "translation": "Impossibile inoltrare la porta 80 alla porta 443 durante l'ascolto sulla porta %s: disabilita Forward80To443 se usi un server proxy"
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "Impossibile invitare la connessione remota nel canale."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Questa squadra è gestita da gruppi. Questo utente non fa parte di un gruppo sincronizzato con questa squadra."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Nome del driver non valido per le impostazioni dei file. Deve essere 'local' o 'amazons3'."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Impossibile invitare utenti ospiti in questo canale perché ha restrizioni di accesso basate sugli attributi utente."
+  },
+  {
+    "id": "api.team.is_team_creation_allowed.domain.app_error",
+    "translation": "Impossibile aggiungere l'utente perché il dominio associato all'account non è consentito. Contatta l'amministratore di sistema per ulteriori dettagli."
+  },
+  {
+    "id": "api.team.join_user_to_team.allowed_domains.app_error",
+    "translation": "Impossibile aggiungere l'utente perché il dominio associato all'account non è consentito. Contatta l'amministratore di sistema per ulteriori dettagli."
+  },
+  {
+    "id": "api.team.remove_user_from_team.removed",
+    "translation": "%v rimosso dalla squadra."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Aggiornamento del membro della squadra non valido: un ospite non può diventare membro o amministratore della squadra. Promuovilo prima a utente."
+  },
+  {
+    "id": "api.team.update_team_scheme.license.error",
+    "translation": "La tua licenza non supporta l'aggiornamento dello schema di una squadra"
+  },
+  {
+    "id": "api.templates.email_change_verify_body.title",
+    "translation": "Hai aggiornato correttamente il tuo indirizzo email"
+  },
+  {
+    "id": "api.templates.invite_body.button",
+    "translation": "Unisciti ora"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "Una passkey denominata \"{{ .PasskeyName }}\" è stata aggiunta al tuo account su {{ .SiteURL }}. Se non l'hai aggiunta tu, accedi, rimuovila in Profilo > Sicurezza e contatta l'amministratore di sistema."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "Passkey aggiunta al tuo account"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] Passkey aggiunta al tuo account"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "Una passkey denominata \"{{ .PasskeyName }}\" è stata rimossa dal tuo account su {{ .SiteURL }}. Se non l'hai rimossa tu, accedi, controlla le tue passkey in Profilo > Sicurezza e contatta l'amministratore di sistema."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "Un amministratore di sistema ha rimosso la passkey denominata \"{{ .PasskeyName }}\" dal tuo account su {{ .SiteURL }}. Non puoi più accedere con questa passkey. Contatta l'amministratore di sistema se hai domande."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Passkey rimossa dal tuo account"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Passkey rimossa dal tuo account"
+  },
+  {
+    "id": "api.templates.post_body.button",
+    "translation": "Rispondi in Mattermost"
+  },
+  {
+    "id": "api.templates.reset_body.title",
+    "translation": "Reimposta la tua password"
+  },
+  {
+    "id": "api.templates.user_access_token_body.title",
+    "translation": "Token di accesso personale aggiunto al tuo account"
+  },
+  {
+    "id": "api.templates.user_access_token_subject",
+    "translation": "[{{ .SiteName }}] Token di accesso personale aggiunto al tuo account"
+  },
+  {
+    "id": "api.templates.verify_body.info",
+    "translation": "Questo indirizzo email è stato usato per creare un account su Mattermost."
+  },
+  {
+    "id": "api.templates.welcome_body.app_download_info",
+    "translation": "Per un'esperienza ottimale, scarica le app per PC, Mac, iOS e Android."
+  },
+  {
+    "id": "api.templates.welcome_body.info",
+    "translation": "Questo indirizzo email è stato usato per creare un account su Mattermost."
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Questo server non consente le iscrizioni libere. Rivolgiti al tuo amministratore per ricevere un invito."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Impossibile convertire l'utente in ospite perché è già un ospite."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Accesso non riuscito perché il tuo account è stato disattivato. Contatta un amministratore."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Impossibile convertire l'ospite in utente normale perché non è un ospite."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Il server è in fase di arresto e non accetta nuove connessioni WebSocket."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Identificatore di risorsa non valido per la valutazione degli accessi."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "Una richiesta di valutazioni del controllo degli accessi deve contenere almeno una valutazione."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Troppe valutazioni in una sola richiesta di controllo degli accessi; il limite è {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "La richiesta di valutazioni del controllo degli accessi non è valida."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Errore durante il recupero delle squadre comuni per il canale."
+  },
+  {
+    "id": "app.channel.move_channel.members_do_not_match.error",
+    "translation": "Impossibile spostare un canale a meno che tutti i suoi membri non siano già membri della squadra di destinazione."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Impossibile creare l'appartenenza predefinita alla squadra perché esiste già."
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Ricerca dei revisori Amministratori di Sistema non riuscita."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Ricerca dei revisori Amministratori di Squadra non riuscita."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Ricerca dei revisori della squadra non riuscita."
+  },
+  {
+    "id": "app.export.export_write_line.json_marshall.error",
+    "translation": "Si è verificato un errore durante la serializzazione dei dati JSON per l'esportazione."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "Proprietà obbligatoria dell'utente mancante: username."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Impossibile recuperare tutti i job per tipo e stato."
+  },
+  {
+    "id": "app.notification.subject.direct.full",
+    "translation": "[{{.SiteName}}] Nuovo messaggio diretto da {{.SenderDisplayName}} il {{.Day}} {{.Month}} {{.Year}}"
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Impossibile generare l'AST visuale dall'espressione."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Impossibile inizializzare il resolver degli attributi per il salvataggio della politica."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Impossibile inizializzare il resolver degli attributi per la simulazione della politica."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Questa passkey è già registrata per un account su questo server."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Impossibile avviare l'accesso con passkey."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Impossibile avviare la registrazione della passkey."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Impossibile avviare la verifica della passkey."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "Questa richiesta di passkey è scaduta o non è più valida. Ricomincia."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "Questa richiesta di passkey non è più valida. Ricomincia."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Non è stato possibile usare questa passkey per accedere. Accedi in un altro modo e controlla le tue passkey in Profilo > Sicurezza."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Impossibile caricare l'elenco degli utenti che hanno una passkey."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Impossibile eliminare la passkey."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Impossibile completare l'accesso con passkey."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Impossibile completare la registrazione della passkey."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Impossibile completare la verifica della passkey."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Impossibile caricare le tue passkey."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "Non è stato possibile verificare la passkey. Riprova."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "Hai raggiunto il numero massimo di passkey. Eliminane una per aggiungerne un'altra."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "Il nome della passkey è troppo lungo."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "Non hai ancora una passkey per questo account."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Passkey non trovata."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "Per aggiungere una passkey, prima esci e accedi di nuovo, poi riprova."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Impossibile rinominare la passkey."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "La passkey è stata eliminata, ma non è stato possibile chiudere alcune delle sessioni che aveva avviato. Controlla le tue sessioni attive in Profilo > Sicurezza."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Impossibile salvare la passkey."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Impossibile avviare la registrazione della passkey."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Le passkey non sono disponibili su questo server."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Questa passkey non è registrata su questo server."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Impossibile completare l'accesso con passkey."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "Questo account non può avere passkey."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Impossibile valutare la politica di controllo degli accessi."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Impossibile recuperare la pubblicazione perché supera il limite del piano cloud."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Impossibile interpretare la versione del plugin preinstallato."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Impossibile scollegare questo campo perché il suo modello maschera i valori delle opzioni. Rimuovi prima il mascheramento dal modello."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "La tua esportazione della copertura delle passkey è pronta. Il file CSV è allegato qui sotto."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Hai avviato un'esportazione della copertura delle passkey per tutti gli utenti che potrebbero aggiungere una passkey con cui accedere. Al termine dell'esportazione, riceverai un file CSV in questo messaggio diretto."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "Si è verificato un errore durante la ricerca delle sessioni avviate con passkey."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Impossibile chiudere {{.Count}} sessioni avviate con una passkey."
+  },
+  {
+    "id": "app.team.join_user_to_team.max_accounts.app_error",
+    "translation": "Questa squadra ha raggiunto il numero massimo di account consentiti. Contatta l'amministratore di sistema per impostare un limite più alto."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Impossibile convertire il valore {{.Value}} in int64."
+  },
+  {
+    "id": "ent.data_retention.generic.license.error",
+    "translation": "La tua licenza non supporta la ritenzione dei dati."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "Configurazione del client {{.Backend}} non riuscita."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Il processo di indicizzazione non è riuscito a inizializzare il bulk processor."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "Impossibile recuperare dal database l'entità più vecchia (utente, canale o pubblicazione)."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} non è avviato."
+  },
+  {
+    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
+    "translation": "Impossibile aggiornare gli indici di ricerca"
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Impossibile aggiungere i campi di ricerca delle citazioni agli indici delle pubblicazioni {{.Backend}} esistenti. Assicurati che ogni indice delle pubblicazioni accetti aggiornamenti del mapping, poi riavvia Mattermost. Se l'errore segnala un conflitto di mapping, elimina gli indici delle pubblicazioni sul cluster {{.Backend}}, riavvia Mattermost e ricostruiscili con Indicizza ora nella Console di Sistema."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.license.error",
+    "translation": "La tua licenza Mattermost non supporta la ricerca indicizzata."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.reenter_password",
+    "translation": "L'URL del server di ricerca (Indirizzo del server) o il Nome utente del server sono cambiati. Reinserisci la password per testare la connessione."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP è disabilitato o la licenza non supporta AD/LDAP."
+  },
+  {
+    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
+    "translation": "Limite di dimensione superato. Prova ad aumentare l'impostazione Dimensione Massima pagina. Consulta https://docs.mattermost.com/onboard/ad-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded per maggiori dettagli."
+  },
+  {
+    "id": "ent.migration.migratetoldap.duplicate_field",
+    "translation": "Impossibile migrare gli utenti AD/LDAP con il campo specificato. Rilevata una voce duplicata. Rimuovi tutti i duplicati e riprova."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Impossibile elaborare l'importazione: il file non esiste."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Verifica della firma dell'ID del trigger per la finestra interattiva non riuscita."
+  },
+  {
+    "id": "migrations.worker.run_migration.unknown_key",
+    "translation": "Impossibile eseguire il lavoro di migrazione a causa di una chiave di migrazione sconosciuta."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Solo i canali pubblici o privati possono essere nascosti dall'elenco dei canali."
+  },
+  {
+    "id": "model.channel.is_valid.name.app_error",
+    "translation": "I nomi dei canali non possono essere in formato esadecimale. Inserisci un nome di canale diverso."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "L'impostazione CollapsedThreads deve essere disabled, default_on o default_off."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
+    "translation": "I giorni di ritenzione dei file non possono essere inferiori a 0."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
+    "translation": "I giorni di ritenzione dei messaggi non possono essere inferiori a 0."
+  },
+  {
+    "id": "model.config.is_valid.display.custom_url_schemes.app_error",
+    "translation": "Lo schema URL personalizzato {{.Scheme}} non è valido. Gli schemi URL personalizzati devono iniziare con una lettera e contenere solo lettere, numeri, più (+), punto (.) e trattino (-)."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
+    "translation": "L'impostazione di ricerca AggregatePostsAfterDays deve essere un numero maggiore o uguale a 1."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
+    "translation": "L'impostazione di ricerca ConnectionUrl deve essere specificata quando l'indicizzazione è abilitata."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
+    "translation": "L'impostazione di ricerca PostsAggregatorJobStartTime deve essere un orario nel formato \"hh:mm\"."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "Nome del driver non valido per le impostazioni dei file. Deve essere 'local', 'amazons3' o 'azureblob'."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "Tipo di proxy delle immagini non valido. Deve essere 'local'."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Indirizzo di ascolto non valido per le impostazioni del servizio. Deve essere impostato."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
+    "translation": "GlobalRelaySettings.EmailAddress del lavoro di esportazione messaggi deve essere impostato su un indirizzo email valido."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
+    "translation": "GlobalRelaySettings.SmtpUsername del lavoro di esportazione messaggi deve essere impostato."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "L'impostazione PasskeyEnrollmentPrompt deve essere after_login o never."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Numero totale di notifiche persistenti per pubblicazione non valido. Deve essere un numero positivo."
+  },
+  {
+    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
+    "translation": "L'URL dell'Identity Provider Issuer non può essere una stringa vuota."
+  },
+  {
+    "id": "model.config.is_valid.site_url.app_error",
+    "translation": "L'URL del sito deve essere un URL valido e iniziare con http:// o https://."
+  },
+  {
+    "id": "model.config.is_valid.sql_driver.app_error",
+    "translation": "Nome del driver non valido per le impostazioni SQL. Deve essere 'postgres'."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Il tema scuro predefinito deve essere indigo o onyx."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Il tema chiaro predefinito deve essere denim, sapphire o quartz."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "La passkey deve avere una data di creazione."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "La passkey ha un ID credenziale non valido."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "ID della passkey non valido."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Il nome della passkey deve essere compreso tra 1 e 64 caratteri."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "La passkey deve avere una chiave pubblica."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "La passkey ha un identificatore utente (user handle) non valido."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "ID utente della passkey non valido."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Chiave non valida, deve essere lunga più di {{.Min}} e al massimo {{.Max}} caratteri."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "ID del plugin non valido, deve essere lungo più di {{.Min}} e al massimo {{.Max}} caratteri."
+  },
+  {
+    "id": "model.post.is_valid.file_ids.app_error",
+    "translation": "ID dei file non validi. Nota che i caricamenti sono limitati a un massimo di 10 file. Usa altre pubblicazioni per allegare più file."
+  },
+  {
+    "id": "model.user.is_valid.auth_data_type.app_error",
+    "translation": "Utente non valido: i dati di autenticazione possono essere impostati solo se l'utente si autentica tramite un servizio di autenticazione esterno e non con email/password."
+  },
+  {
+    "id": "model.user.is_valid.email.app_error",
+    "translation": "Email invalida."
+  },
+  {
+    "id": "model.user.is_valid.username.app_error",
+    "translation": "Il nome utente deve iniziare con una lettera e contenere da 3 a 22 caratteri minuscoli composti da numeri, lettere e dai simboli \".\", \"-\" e \"_\"."
+  },
+  {
+    "id": "store.sql_user.get_for_login.app_error",
+    "translation": "Impossibile trovare un account esistente corrispondente alle tue credenziali. Per unirti a questa squadra potrebbe essere necessario un invito dal proprietario della squadra."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "Versione 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.windows",
+    "translation": "Windows 11+"
+  },
+  {
+    "id": "web.get_access_token.internal_saving.app_error",
+    "translation": "Impossibile aggiornare i dati di accesso dell'utente."
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Impossibile analizzare il tipo di media per il webhook in ingresso {{.hook_id}}."
   }
 ]

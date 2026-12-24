@@ -1069,7 +1069,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "Aceasta licenta sprijină doar {{.Users}} utilizatorilor, atunci când sistemul dumneavoastră are {{.Count}} utilizatori unici. Utilizatori unici sunt numărate distinct de adresa de e-mail. Puteţi vedea numărul total al utilizatorilor în Rapoartele de site -> Vezi statistici."
+    "translation": "Această licență acceptă doar {{.Users}} utilizatori, în timp ce sistemul dvs. are {{.Count}} utilizatori unici. Utilizatorii unici sunt numărați distinct după adresa de e-mail. Puteți vedea numărul total de utilizatori în Consola de sistem > Raportarea > Statistici de sistem."
   },
   {
     "id": "api.oauth.allow_oauth.redirect_callback.app_error",
@@ -1593,7 +1593,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "Un jeton de acces personal a fost adăugat în contul tau la {{ .SiteURL }}. Acestea pot fi utilizate pentru a accesa {{.SiteName}} cu contul dvs."
+    "translation": "Un token de acces personal a fost adăugat în contul dvs. de pe {{ .SiteURL }}. Acesta poate fi folosit pentru a accesa {{.SiteName}} cu contul dvs."
   },
   {
     "id": "api.templates.user_access_token_body.title",
@@ -4537,7 +4537,11 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} a fost dezactivat. Au gestionat următoarele conturi bot care acum au fost dezactivate.\n\n{{.BotNames}}{{else}}{{.UserName}} a fost dezactivat. Au gestionat {{.NumBots}} conturi bot care acum au fost dezactivate, inclusiv următoarele:\n\n{{.BotNames}}{{end}} Puteți deține proprietatea fiecărui bot activându-l la **Integrări > Conturi bot** și crearea de noi jetoane pentru bot.\n\nPentru mai multe informații, consultați [documentația](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} a fost dezactivat. Au gestionat următoarele conturi bot care sunt încă activate.\n\n{{.BotNames}}\n{{else}}{{.UserName}} a fost dezactivat. Au gestionat {{.NumBots}} conturi de bot care sunt încă activate, inclusiv următoarele:\n\n{{.BotNames}}{{end}}Vă recomandăm cu tărie să luați proprietatea fiecărui bot reactivându-l la **Integrări > Conturi bot** și crearea de noi jetoane pentru bot.\n\nPentru mai multe informații, consultați [documentația](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nDacă doriți ca conturile bot să se dezactiveze automat după dezactivarea utilizatorului, setați “Dezactivați conturile bot după dezactivarea utilizatorului” în **Consola de sistem > Integrări > Conturi bot** la adevărat.{{end}}"
+    "translation": {
+      "one": "{{if .disableBotsSetting}}{{.UserName}} a fost dezactivat. Gestiona următorul cont de bot, care a fost acum dezactivat.\n\n{{.BotNames}}Puteți prelua proprietatea botului activându-l în **Integrări > Conturi Bot** și creând tokenuri noi pentru bot.\n\nPentru mai multe informații, consultați [documentația](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} a fost dezactivat. Gestiona următorul cont de bot, care este încă activ.\n\n{{.BotNames}}\nVă recomandăm insistent să preluați proprietatea botului reactivându-l în **Integrări > Conturi Bot** și creând tokenuri noi pentru bot.\n\nPentru mai multe informații, consultați [documentația](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nDacă doriți ca conturile de bot să fie dezactivate automat după dezactivarea proprietarului, setați „Dezactivați conturile botului atunci când proprietarul este dezactivat” din **Consola de sistem > Integrări > Conturi Bot** la „adevărat”.{{end}}",
+      "few": "{{if .disableBotsSetting}}{{.UserName}} a fost dezactivat. Gestiona {{.NumBots}} conturi de bot, care au fost acum dezactivate, inclusiv următoarele:\n\n{{.BotNames}}Puteți prelua proprietatea fiecărui bot activându-l în **Integrări > Conturi Bot** și creând tokenuri noi pentru bot.\n\nPentru mai multe informații, consultați [documentația](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} a fost dezactivat. Gestiona {{.NumBots}} conturi de bot, care sunt încă active, inclusiv următoarele:\n\n{{.BotNames}}\nVă recomandăm insistent să preluați proprietatea fiecărui bot reactivându-l în **Integrări > Conturi Bot** și creând tokenuri noi pentru bot.\n\nPentru mai multe informații, consultați [documentația](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nDacă doriți ca conturile de bot să fie dezactivate automat după dezactivarea proprietarului, setați „Dezactivați conturile botului atunci când proprietarul este dezactivat” din **Consola de sistem > Integrări > Conturi Bot** la „adevărat”.{{end}}",
+      "other": "{{if .disableBotsSetting}}{{.UserName}} a fost dezactivat. Gestiona {{.NumBots}} de conturi de bot, care au fost acum dezactivate, inclusiv următoarele:\n\n{{.BotNames}}Puteți prelua proprietatea fiecărui bot activându-l în **Integrări > Conturi Bot** și creând tokenuri noi pentru bot.\n\nPentru mai multe informații, consultați [documentația](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} a fost dezactivat. Gestiona {{.NumBots}} de conturi de bot, care sunt încă active, inclusiv următoarele:\n\n{{.BotNames}}\nVă recomandăm insistent să preluați proprietatea fiecărui bot reactivându-l în **Integrări > Conturi Bot** și creând tokenuri noi pentru bot.\n\nPentru mai multe informații, consultați [documentația](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nDacă doriți ca conturile de bot să fie dezactivate automat după dezactivarea proprietarului, setați „Dezactivați conturile botului atunci când proprietarul este dezactivat” din **Consola de sistem > Integrări > Conturi Bot** la „adevărat”.{{end}}"
+    }
   },
   {
     "id": "app.bot.createbot.internal_error",
@@ -13804,10 +13808,6 @@
     "translation": "Nu se poate trimite e-mailul de resetare a parolei, deoarece e-mailul nu este configurat pe acest server. Vă rugăm să contactați administratorul de sistem."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Prea multe resurse într-o singură evaluare a controlului accesului; limita este {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "Verificarea celei mai recente versiuni Mattermost este dezactivată. Activați setarea „Verificați actualizările de securitate și de versiune” pentru a o permite."
   },
@@ -15597,7 +15597,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Acțiunile de acces la canal dintr-o politică de permisiuni se pot aplica doar rolurilor System User, System Guest, System Admin sau Conturi de bot."
+    "translation": "Acțiunile de acces la canal dintr-o politică de permisiuni se pot aplica doar rolurilor Membri, Utilizatori oaspeți, Administratori de sistem sau Conturi de bot."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16033,7 +16033,11 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "Valori stocate care încalcă deja această regulă: {{.Count}}, de exemplu pentru {{.Examples}}. Modificați mai întâi acele valori."
+    "translation": {
+      "one": "{{.Count}} valoare stocată încalcă deja această regulă, pentru {{.Examples}}. Modificați mai întâi acea valoare.",
+      "few": "{{.Count}} valori stocate încalcă deja această regulă, de exemplu pentru {{.Examples}}. Modificați mai întâi acele valori.",
+      "other": "{{.Count}} de valori stocate încalcă deja această regulă, de exemplu pentru {{.Examples}}. Modificați mai întâi acele valori."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16045,7 +16049,11 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "Valori care indică o opțiune ștearsă: {{.Count}}, de exemplu pentru {{.Examples}}. Corectați-le sau goliți-le înainte de a bloca câmpul."
+    "translation": {
+      "one": "{{.Count}} valoare indică o opțiune ștearsă, pentru {{.Examples}}. Corectați-o sau goliți-o înainte de a bloca câmpul.",
+      "few": "{{.Count}} valori indică o opțiune ștearsă, de exemplu pentru {{.Examples}}. Corectați-le sau goliți-le înainte de a bloca câmpul.",
+      "other": "{{.Count}} de valori indică o opțiune ștearsă, de exemplu pentru {{.Examples}}. Corectați-le sau goliți-le înainte de a bloca câmpul."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16061,7 +16069,11 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Modificarea acestor ranguri ar scoate în afara limitelor valori stocate (în total: {{.Count}}), de exemplu pentru {{.Examples}}. Modificați mai întâi acele valori."
+    "translation": {
+      "one": "Modificarea acestor ranguri ar scoate în afara limitelor {{.Count}} valoare stocată, pentru {{.Examples}}. Modificați mai întâi acea valoare.",
+      "few": "Modificarea acestor ranguri ar scoate în afara limitelor {{.Count}} valori stocate, de exemplu pentru {{.Examples}}. Modificați mai întâi acele valori.",
+      "other": "Modificarea acestor ranguri ar scoate în afara limitelor {{.Count}} de valori stocate, de exemplu pentru {{.Examples}}. Modificați mai întâi acele valori."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16069,7 +16081,11 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "Valori subordonate care ar ieși din limite după această modificare: {{.Count}}, de exemplu pentru {{.Examples}}. Modificați mai întâi acele valori."
+    "translation": {
+      "one": "{{.Count}} valoare subordonată ar ieși din limite după această modificare, pentru {{.Examples}}. Modificați mai întâi acea valoare.",
+      "few": "{{.Count}} valori subordonate ar ieși din limite după această modificare, de exemplu pentru {{.Examples}}. Modificați mai întâi acele valori.",
+      "other": "{{.Count}} de valori subordonate ar ieși din limite după această modificare, de exemplu pentru {{.Examples}}. Modificați mai întâi acele valori."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16117,7 +16133,11 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Numărul de sesiuni cu domeniu limitat care nu au putut fi revocate: {{.Count}}."
+    "translation": {
+      "one": "Nu s-a putut revoca {{.Count}} sesiune cu domeniu limitat.",
+      "few": "Nu s-au putut revoca {{.Count}} sesiuni cu domeniu limitat.",
+      "other": "Nu s-au putut revoca {{.Count}} de sesiuni cu domeniu limitat."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16218,5 +16238,905 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Nu se poate actualiza postarea deoarece nu a fost furnizată nicio postare."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Nu se poate adăuga utilizatorul la acest tip de canal."
+  },
+  {
+    "id": "api.channel.delete_channel.type.invalid",
+    "translation": "Nu se pot șterge canalele de mesaje directe sau de grup"
+  },
+  {
+    "id": "api.channel.remove_channel_member.type.app_error",
+    "translation": "Utilizatorul nu poate fi eliminat dintr-un canal."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Nu se poate elimina utilizatorul din acest tip de canal."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Nu se poate executa comanda într-un canal șters."
+  },
+  {
+    "id": "api.command_channel_header.update_channel.app_error",
+    "translation": "Eroare la actualizarea antetului canalului."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Eroare la preluarea canalului curent."
+  },
+  {
+    "id": "api.command_channel_purpose.direct_group.app_error",
+    "translation": "Nu se poate seta scopul pentru canalele de mesaje directe. Folosiți /header pentru a seta antetul."
+  },
+  {
+    "id": "api.command_channel_purpose.update_channel.app_error",
+    "translation": "Eroare la actualizarea scopului canalului."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Eroare la preluarea canalului curent."
+  },
+  {
+    "id": "api.command_channel_rename.direct_group.app_error",
+    "translation": "Nu se pot redenumi canalele de mesaje directe."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Eroare la actualizarea canalului curent."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Generați un link pentru a descărca un export."
+  },
+  {
+    "id": "api.command_help.desc",
+    "translation": "Afișați mesajul de ajutor Mattermost"
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Eroare la preluarea canalului curent."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Acest canal este gestionat de grupuri. Acest utilizator nu face parte dintr-un grup sincronizat cu acest canal."
+  },
+  {
+    "id": "api.command_invite.hint",
+    "translation": "@[utilizator]... ~[canal]..."
+  },
+  {
+    "id": "api.command_invite.missing_message.app_error",
+    "translation": "Lipsește numele de utilizator și/sau canalul."
+  },
+  {
+    "id": "api.command_invite.private_channel.app_error",
+    "translation": "Canalul {{.Channel}} nu a putut fi găsit. Utilizați [identificatorul canalului](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel) pentru a identifica canalele."
+  },
+  {
+    "id": "api.command_remote.accept.help",
+    "translation": "Acceptați o invitație de la o instanță Mattermost externă"
+  },
+  {
+    "id": "api.command_remote.add_remote.error",
+    "translation": "Nu s-a putut adăuga conexiunea securizată: {{.Error}}"
+  },
+  {
+    "id": "api.command_remote.cluster_removed",
+    "translation": "Conexiune securizată {{.RemoteId}}: {{.Result}}."
+  },
+  {
+    "id": "api.command_remote.desc",
+    "translation": "Invitați conexiuni securizate pentru comunicarea între instanțe Mattermost."
+  },
+  {
+    "id": "api.command_remote.displayname.help",
+    "translation": "Numele afișat al conexiunii securizate"
+  },
+  {
+    "id": "api.command_remote.displayname.hint",
+    "translation": "Un nume afișat pentru conexiunea securizată"
+  },
+  {
+    "id": "api.command_remote.fetch_status.error",
+    "translation": "Nu s-au putut prelua conexiunile securizate: {{.Error}}"
+  },
+  {
+    "id": "api.command_remote.invitation.help",
+    "translation": "Invitație de la conexiunea securizată"
+  },
+  {
+    "id": "api.command_remote.invitation.hint",
+    "translation": "Invitația criptată de la o conexiune securizată"
+  },
+  {
+    "id": "api.command_remote.invite.help",
+    "translation": "Invitați o conexiune securizată"
+  },
+  {
+    "id": "api.command_remote.name",
+    "translation": "conexiune-securizată"
+  },
+  {
+    "id": "api.command_remote.name.help",
+    "translation": "Numele conexiunii securizate"
+  },
+  {
+    "id": "api.command_remote.name.hint",
+    "translation": "Un nume unic pentru conexiunea securizată"
+  },
+  {
+    "id": "api.command_remote.permission_required",
+    "translation": "Aveți nevoie de permisiunea `{{.Permission}}` pentru a gestiona conexiunile securizate."
+  },
+  {
+    "id": "api.command_remote.remote_add_remove.help",
+    "translation": "Adăugați/eliminați conexiuni securizate. Acțiuni disponibile: {{.Actions}}"
+  },
+  {
+    "id": "api.command_remote.remote_table_header",
+    "translation": "| Conexiune securizată | Nume afișat | ID conexiune | URL-ul site-ului | Echipă implicită | Invitație acceptată | Online | Ultimul ping | Șters |"
+  },
+  {
+    "id": "api.command_remote.remotes_not_found",
+    "translation": "Nu s-au găsit conexiuni securizate."
+  },
+  {
+    "id": "api.command_remote.remove.help",
+    "translation": "Elimină o conexiune securizată"
+  },
+  {
+    "id": "api.command_remote.remove_remote.error",
+    "translation": "Nu s-a putut elimina conexiunea securizată: {{.Error}}"
+  },
+  {
+    "id": "api.command_remote.remove_remote_id.help",
+    "translation": "ID-ul conexiunii securizate de eliminat."
+  },
+  {
+    "id": "api.command_remote.service_disabled",
+    "translation": "Serviciul de conexiuni securizate este dezactivat."
+  },
+  {
+    "id": "api.command_remote.service_not_enabled",
+    "translation": "Serviciul de conexiuni securizate nu este activat."
+  },
+  {
+    "id": "api.command_remote.status.help",
+    "translation": "Afișează starea tuturor conexiunilor securizate"
+  },
+  {
+    "id": "api.command_settings.desc",
+    "translation": "Deschideți dialogul Setări"
+  },
+  {
+    "id": "api.command_share.channel_invite_not_home.error",
+    "translation": "Nu se poate invita o conexiune securizată la un canal partajat care provine din altă parte."
+  },
+  {
+    "id": "api.command_share.channel_remote_id_not_exists",
+    "translation": "Conexiunea securizată `{{.RemoteId}}` a canalului partajat nu există pentru acest canal."
+  },
+  {
+    "id": "api.command_share.channel_status_id",
+    "translation": "Starea pentru ID-ul de canal `{{.ChannelId}}`"
+  },
+  {
+    "id": "api.command_share.desc",
+    "translation": "Partajează canalul curent cu o instanță Mattermost externă."
+  },
+  {
+    "id": "api.command_share.fetch_remote.error",
+    "translation": "Eroare la preluarea conexiunilor securizate: {{.Error}}"
+  },
+  {
+    "id": "api.command_share.fetch_remote_status.error",
+    "translation": "Nu s-a putut prelua starea conexiunilor securizate: {{.Error}}."
+  },
+  {
+    "id": "api.command_share.invitation_sent",
+    "translation": "Invitația la canalul partajat a fost trimisă către `{{.Name}} {{.SiteURL}}`."
+  },
+  {
+    "id": "api.command_share.invite_remote.help",
+    "translation": "Invită o instanță Mattermost externă la canalul partajat curent"
+  },
+  {
+    "id": "api.command_share.must_specify_valid_remote",
+    "translation": "Trebuie să specificați un ID valid de conexiune securizată pentru a o invita."
+  },
+  {
+    "id": "api.command_share.name",
+    "translation": "partajare-canal"
+  },
+  {
+    "id": "api.command_share.no_remote_invited",
+    "translation": "Nicio conexiune securizată nu a fost invitată la acest canal."
+  },
+  {
+    "id": "api.command_share.remote_already_invited",
+    "translation": "Conexiunea securizată a fost deja invitată."
+  },
+  {
+    "id": "api.command_share.remote_id.help",
+    "translation": "ID-ul unei conexiuni securizate existente. Consultați comanda `secure-connection` pentru a adăuga o conexiune securizată."
+  },
+  {
+    "id": "api.command_share.remote_id_invalid.error",
+    "translation": "ID-ul conexiunii securizate este invalid: {{.Error}}"
+  },
+  {
+    "id": "api.command_share.remote_not_valid",
+    "translation": "Trebuie să specificați un ID valid de conexiune securizată pentru a-i anula invitația"
+  },
+  {
+    "id": "api.command_share.remote_table_header",
+    "translation": "| Conexiune securizată | URL-ul site-ului | Doar citire | Invitație acceptată | Online | Ultima sincronizare |"
+  },
+  {
+    "id": "api.command_share.remote_uninvited",
+    "translation": "Invitația conexiunii securizate `{{.RemoteId}}` a fost anulată."
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' sau 'N'. Implicit 'N'"
+  },
+  {
+    "id": "api.command_share.uninvite_remote.help",
+    "translation": "Anulează invitația unei conexiuni securizate la acest canal partajat"
+  },
+  {
+    "id": "api.command_share.uninvite_remote_id.help",
+    "translation": "ID-ul conexiunii securizate căreia i se anulează invitația."
+  },
+  {
+    "id": "api.context.remote_id_invalid.app_error",
+    "translation": "Nu s-a găsit ID-ul de conexiune securizată {{.RemoteId}}."
+  },
+  {
+    "id": "api.context.remote_id_mismatch.app_error",
+    "translation": "ID-ul conexiunii securizate nu corespunde."
+  },
+  {
+    "id": "api.context.remote_id_missing.app_error",
+    "translation": "ID-ul conexiunii securizate lipsește."
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Cererea nu poate fi procesată. Corpul cererii conține prea multe valori sau le imbrică prea adânc."
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Nu se poate salva schița într-un canal șters."
+  },
+  {
+    "id": "api.emoji.create.too_large.app_error",
+    "translation": "Imposibil de creat emoji. Imaginea trebuie să aibă mai puțin de 512 KiB."
+  },
+  {
+    "id": "api.emoji.upload.open.app_error",
+    "translation": "Imposibil de creat emoji-ul. A apărut o eroare la încercarea de a deschide imaginea atașată."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "Tipul jobului pe care încercați să îl preluați nu are permisiuni definite."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Nu s-a putut obține o licență pentru perioada de probă. Vă rugăm să încercați din nou sau să contactați support@mattermost.com."
+  },
+  {
+    "id": "api.marshal_error",
+    "translation": "Serializarea a eșuat."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Adăugarea cheilor de acces nu este activată."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Cheile de acces nu sunt activate."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Cheile de acces necesită o licență Enterprise sau superioară."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Autentificarea cu o cheie de acces este dezactivată pe acest server."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Cheile de acces nu sunt disponibile cu URL-ul site-ului configurat pe acest server."
+  },
+  {
+    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
+    "translation": "@{{.Usernames}} și @{{.LastUsername}} nu au fost notificați prin această mențiune, deoarece nu sunt în canal."
+  },
+  {
+    "id": "api.post.check_for_out_of_channel_mentions.message.one",
+    "translation": "@{{.Username}} nu a fost notificat prin această mențiune, deoarece nu este în canal."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Nu se poate posta într-un canal șters."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Nu se poate șterge o postare dintr-un canal șters."
+  },
+  {
+    "id": "api.post.disabled_all",
+    "translation": "Notificările @all sunt dezactivate în canalele în care numărul de utilizatori depășește {{.Users}}. Contactați administratorul de sistem pentru mai multe informații."
+  },
+  {
+    "id": "api.post.disabled_channel",
+    "translation": "Notificările @channel sunt dezactivate în canalele în care numărul de utilizatori depășește {{.Users}}. Contactați administratorul de sistem pentru mai multe informații."
+  },
+  {
+    "id": "api.post.disabled_here",
+    "translation": "Notificările @here sunt dezactivate în canalele în care numărul de utilizatori depășește {{.Users}}. Contactați administratorul de sistem pentru mai multe informații."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Nu se poate actualiza o postare dintr-un canal șters."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Nu se poate actualiza o postare dintr-un canal șters."
+  },
+  {
+    "id": "api.remote_cluster.delete.app_error",
+    "translation": "A apărut o eroare la ștergerea conexiunii securizate."
+  },
+  {
+    "id": "api.remote_cluster.get.app_error",
+    "translation": "A apărut o eroare la preluarea unei conexiuni securizate."
+  },
+  {
+    "id": "api.remote_cluster.save.app_error",
+    "translation": "A apărut o eroare la salvarea conexiunii securizate."
+  },
+  {
+    "id": "api.remote_cluster.save_not_unique.app_error",
+    "translation": "Conexiunea securizată a fost deja adăugată."
+  },
+  {
+    "id": "api.remote_cluster.update.app_error",
+    "translation": "A apărut o eroare la actualizarea conexiunii securizate."
+  },
+  {
+    "id": "api.remote_cluster.update_not_unique.app_error",
+    "translation": "Există deja o conexiune securizată cu același URL."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Licența dvs. nu acceptă ștergerea schemelor de permisiuni."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Licența dvs. nu acceptă actualizarea schemelor de permisiuni."
+  },
+  {
+    "id": "api.server.start_server.forward80to443.enabled_but_listening_on_wrong_port",
+    "translation": "Nu se poate redirecționa portul 80 către portul 443 în timp ce serverul ascultă pe portul %s: dezactivați Forward80To443 dacă utilizați un server proxy"
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "Nu s-a putut invita instanța la distanță în canal."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Această echipă este gestionată de grupuri. Acest utilizator nu face parte dintr-un grup sincronizat cu această echipă."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Nume de driver invalid pentru setările fișierelor. Trebuie să fie 'local' sau 'amazons3'."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Nu se pot invita utilizatori oaspeți în acest canal, deoarece are restricții de acces bazate pe atributele utilizatorilor."
+  },
+  {
+    "id": "api.team.is_team_creation_allowed.domain.app_error",
+    "translation": "Utilizatorul nu poate fi adăugat, deoarece domeniul asociat contului nu este permis. Contactați administratorul de sistem pentru detalii suplimentare."
+  },
+  {
+    "id": "api.team.join_user_to_team.allowed_domains.app_error",
+    "translation": "Utilizatorul nu poate fi adăugat, deoarece domeniul asociat contului nu este permis. Contactați administratorul de sistem pentru detalii suplimentare."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Actualizare invalidă a membrului echipei: un oaspete nu poate deveni membru al echipei sau administrator de echipă. Vă rugăm să îl promovați mai întâi la utilizator."
+  },
+  {
+    "id": "api.templates.cloud_welcome_email.add_apps_sub_info",
+    "translation": "Simplificați-vă munca cu instrumente precum GitHub, Jira și Zoom. Explorați toate integrările pe care le avem pe"
+  },
+  {
+    "id": "api.templates.cloud_welcome_email.signin_sub_info2",
+    "translation": "pentru cea mai bună experiență pe Windows, Linux, Mac, iOS și Android."
+  },
+  {
+    "id": "api.templates.email_change_verify_body.title",
+    "translation": "Ați actualizat cu succes adresa de e-mail"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "O cheie de acces numită „{{ .PasskeyName }}” a fost adăugată în contul dvs. de pe {{ .SiteURL }}. Dacă nu ați adăugat-o dvs., conectați-vă, eliminați-o din Profil > Securitate și contactați administratorul de sistem."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "Cheie de acces adăugată în contul dvs."
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] Cheie de acces adăugată în contul dvs."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "O cheie de acces numită „{{ .PasskeyName }}” a fost eliminată din contul dvs. de pe {{ .SiteURL }}. Dacă nu ați eliminat-o dvs., conectați-vă, verificați-vă cheile de acces din Profil > Securitate și contactați administratorul de sistem."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "Un administrator de sistem a eliminat cheia de acces numită „{{ .PasskeyName }}” din contul dvs. de pe {{ .SiteURL }}. Nu vă mai puteți conecta cu ea. Contactați administratorul de sistem dacă aveți întrebări."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Cheie de acces eliminată din contul dvs."
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Cheie de acces eliminată din contul dvs."
+  },
+  {
+    "id": "api.templates.post_body.button",
+    "translation": "Răspundeți în Mattermost"
+  },
+  {
+    "id": "api.templates.questions_footer.info",
+    "translation": "Aveți nevoie de ajutor sau aveți întrebări? Trimiteți-ne un e-mail la "
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Acest server nu permite înregistrarea liberă. Vă rugăm să discutați cu administratorul pentru a primi o invitație."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Utilizatorul nu poate fi convertit în oaspete, deoarece este deja oaspete."
+  },
+  {
+    "id": "api.user.get_authorization_code.endpoint.app_error",
+    "translation": "Eroare la preluarea punctului final din documentul de descoperire (Discovery Document)."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Conectarea a eșuat, deoarece contul dvs. a fost dezactivat. Vă rugăm să contactați un administrator."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Oaspetele nu poate fi convertit în utilizator obișnuit, deoarece nu este oaspete."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Serverul se oprește și nu mai acceptă conexiuni WebSocket noi."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Identificator de resursă invalid pentru evaluarea accesului."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "O cerere de evaluări ale controlului accesului trebuie să conțină cel puțin o evaluare."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Prea multe evaluări într-o singură cerere de control al accesului; limita este {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "Cererea de evaluări ale controlului accesului nu este validă."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Eroare la obținerea echipelor comune pentru canal."
+  },
+  {
+    "id": "app.channel.move_channel.members_do_not_match.error",
+    "translation": "Canalul nu poate fi mutat decât dacă toți membrii săi sunt deja membri ai echipei de destinație."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Nu se poate crea apartenența la echipa implicită, deoarece aceasta există deja."
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Căutarea evaluatorilor dintre administratorii de sistem a eșuat."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Căutarea evaluatorilor dintre administratorii de echipă a eșuat."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Căutarea evaluatorilor echipei a eșuat."
+  },
+  {
+    "id": "app.import.import_channel.scheme_deleted.error",
+    "translation": "Nu se poate seta un canal să folosească o schemă ștearsă."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "Lipsește o proprietate obligatorie a utilizatorului: username."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Nu se pot obține toate joburile după tip și stare."
+  },
+  {
+    "id": "app.notification.subject.direct.full",
+    "translation": "[{{.SiteName}}] Mesaj direct nou de la {{.SenderDisplayName}} pe {{.Month}} {{.Day}}, {{.Year}}"
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Nu s-a putut genera AST-ul vizual din expresie."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Nu s-a putut inițializa componenta de rezolvare a atributelor pentru salvarea politicii."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Nu s-a putut inițializa componenta de rezolvare a atributelor pentru simularea politicii."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Această cheie de acces este deja înregistrată pentru un cont de pe acest server."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Nu se poate începe conectarea cu cheia de acces."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Nu se poate începe înregistrarea cheii de acces."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Nu se poate începe verificarea cheii de acces."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "Această solicitare pentru cheia de acces a expirat sau nu mai este validă. Începeți din nou."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "Această solicitare pentru cheia de acces nu mai este validă. Începeți din nou."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Această cheie de acces nu a putut fi folosită pentru conectare. Conectați-vă în alt mod și verificați-vă cheile de acces din Profil > Securitate."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Nu se poate încărca lista utilizatorilor care au o cheie de acces."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Nu se poate șterge cheia de acces."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Nu se poate finaliza conectarea cu cheia de acces."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Nu se poate finaliza înregistrarea cheii de acces."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Nu se poate finaliza verificarea cheii de acces."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Nu se pot încărca cheile dvs. de acces."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "Cheia de acces nu a putut fi verificată. Încercați din nou."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "Ați atins numărul maxim de chei de acces. Ștergeți una pentru a adăuga alta."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "Numele cheii de acces este prea lung."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "Nu aveți încă o cheie de acces pentru acest cont."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Cheia de acces nu a fost găsită."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "Pentru a adăuga o cheie de acces, deconectați-vă și conectați-vă din nou, apoi reîncercați."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Nu se poate redenumi cheia de acces."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "Cheia de acces a fost ștearsă, dar unele sesiuni începute cu ea nu au putut fi deconectate. Verificați-vă sesiunile active din Profil > Securitate."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Nu se poate salva cheia de acces."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Nu se poate începe înregistrarea cheii de acces."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Cheile de acces nu sunt disponibile pe acest server."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Această cheie de acces nu este înregistrată pe acest server."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Nu se poate finaliza conectarea cu cheia de acces."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "Acest cont nu poate avea chei de acces."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Evaluarea politicii de control al accesului a eșuat."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Postarea nu poate fi preluată, deoarece depășește limita planului Cloud."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Versiunea pluginului preîmpachetat nu a putut fi analizată."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Nu se poate anula legarea acestui câmp, deoarece șablonul său maschează valorile opțiunilor. Eliminați mai întâi mascarea din șablon."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Exportul dvs. de acoperire cu chei de acces este gata. Fișierul CSV este atașat mai jos."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Ați pornit un export de acoperire cu chei de acces pentru toți utilizatorii care ar putea adăuga o cheie de acces cu care să se conecteze. Când exportul este finalizat, veți primi un fișier CSV în acest mesaj direct."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "A apărut o eroare la găsirea sesiunilor începute cu chei de acces."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Nu s-au putut deconecta unele sesiuni începute cu o cheie de acces (în total: {{.Count}})."
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "Nu s-au putut obține utilizatorii cunoscuți din baza de date."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Nu s-a putut converti valoarea {{.Value}} în int64."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "Configurarea clientului {{.Backend}} a eșuat."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Procesul de indexare nu a reușit să inițializeze procesorul de operațiuni în bloc (bulk processor)."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "Cea mai veche entitate (utilizator, canal sau postare) nu a putut fi preluată din baza de date."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} nu este pornit."
+  },
+  {
+    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
+    "translation": "Reîmprospătarea indexurilor de căutare a eșuat"
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Nu s-au putut adăuga câmpurile de căutare a mențiunilor la indexurile de postări {{.Backend}} existente. Asigurați-vă că fiecare index de postări acceptă actualizări ale mapării, apoi reporniți Mattermost. Dacă eroarea raportează un conflict de mapare, ștergeți indexurile de postări din clusterul {{.Backend}}, reporniți Mattermost și reconstruiți-le cu „Indicele acum” din Consola de sistem."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.license.error",
+    "translation": "Licența dvs. Mattermost nu acceptă căutarea indexată."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.reenter_password",
+    "translation": "URL-ul serverului de căutare sau numele de utilizator s-a modificat. Vă rugăm să reintroduceți parola pentru a testa conexiunea."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP este dezactivat sau licența nu acceptă AD/LDAP."
+  },
+  {
+    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
+    "translation": "Limita de dimensiune a fost depășită. Încercați să măriți valoarea setării Dimensiunea maximă a paginii. Consultați https://docs.mattermost.com/onboard/ad-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded pentru mai multe detalii."
+  },
+  {
+    "id": "ent.migration.migratetoldap.duplicate_field",
+    "translation": "Nu se pot migra utilizatorii AD/LDAP cu câmpul specificat. S-a detectat o intrare duplicată. Vă rugăm să eliminați toate duplicatele și să încercați din nou."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Nu s-a putut procesa importul: fișierul nu există."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Verificarea semnăturii ID-ului de declanșare pentru dialogul interactiv a eșuat."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Doar canalele publice sau private pot fi ascunse din lista de canale."
+  },
+  {
+    "id": "model.channel.is_valid.name.app_error",
+    "translation": "Numele canalelor nu pot fi în format hexazecimal. Vă rugăm să introduceți un alt nume de canal."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "Setarea CollapsedThreads trebuie să fie disabled, default_on sau default_off."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
+    "translation": "Numărul de zile de păstrare a fișierelor nu poate fi mai mic de 0."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
+    "translation": "Numărul de zile de păstrare a mesajelor nu poate fi mai mic de 0."
+  },
+  {
+    "id": "model.config.is_valid.display.custom_url_schemes.app_error",
+    "translation": "Schema URL personalizată {{.Scheme}} este invalidă. Schemele URL personalizate trebuie să înceapă cu o literă și să conțină doar litere, cifre, plus (+), punct (.) și cratimă (-)."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
+    "translation": "Setarea de căutare AggregatePostsAfterDays trebuie să fie un număr mai mare sau egal cu 1."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
+    "translation": "Setarea de căutare ConnectionUrl trebuie furnizată atunci când indexarea este activată."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
+    "translation": "Dimensiunea lotului pentru indexarea în timp real a căutării trebuie să fie de cel puțin 1."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
+    "translation": "Setarea de căutare PostsAggregatorJobStartTime trebuie să fie o oră în formatul \"hh:mm\"."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
+    "translation": "Timpul limită al cererilor de căutare trebuie să fie de cel puțin 1 secundă."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "Nume de driver invalid pentru setările fișierelor. Trebuie să fie 'local', 'amazons3' sau 'azureblob'."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "Tip de proxy pentru imagini invalid. Trebuie să fie 'local'."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Adresă de ascultare invalidă pentru setările serviciului. Trebuie să fie setată."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "Setarea PasskeyEnrollmentPrompt trebuie să fie after_login sau never."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Număr total invalid de notificări persistente per postare. Trebuie să fie un număr pozitiv."
+  },
+  {
+    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
+    "translation": "URL-ul emitentului furnizorului de identitate nu poate fi un șir gol."
+  },
+  {
+    "id": "model.config.is_valid.sql_driver.app_error",
+    "translation": "Nume de driver invalid pentru setările SQL. Trebuie să fie 'postgres'."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Tema întunecată implicită trebuie să fie indigo sau onyx."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Tema luminoasă implicită trebuie să fie denim, sapphire sau quartz."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "Cheia de acces trebuie să aibă o dată de creare."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "Cheia de acces are un ID de credențial invalid."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "ID de cheie de acces invalid."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Numele cheii de acces trebuie să aibă între 1 și 64 de caractere."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "Cheia de acces trebuie să aibă o cheie publică."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "Cheia de acces are un identificator de utilizator (user handle) invalid."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "ID de utilizator invalid pentru cheia de acces."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Cheie invalidă: lungimea ei în caractere trebuie să fie mai mare decât {{.Min}} și cel mult egală cu {{.Max}}."
+  },
+  {
+    "id": "model.post.is_valid.file_ids.app_error",
+    "translation": "ID-uri de fișiere invalide. Rețineți că încărcările sunt limitate la maximum 10 fișiere. Vă rugăm să folosiți postări suplimentare pentru mai multe fișiere."
+  },
+  {
+    "id": "model.user.is_valid.auth_data_type.app_error",
+    "translation": "Utilizator invalid: datele de autentificare pot fi setate doar dacă utilizatorul folosește pentru autentificare un serviciu extern, nu e-mail/parolă."
+  },
+  {
+    "id": "model.user.is_valid.email.app_error",
+    "translation": "E-mail invalid."
+  },
+  {
+    "id": "model.user.is_valid.username.app_error",
+    "translation": "Numele de utilizator trebuie să înceapă cu o literă și să conțină între 3 și 22 de caractere mici, formate din cifre, litere și simbolurile \".\", \"-\" și \"_\"."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "Versiunea 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.windows",
+    "translation": "Windows 11+"
+  },
+  {
+    "id": "web.get_access_token.internal_saving.app_error",
+    "translation": "Nu s-au putut actualiza datele de acces ale utilizatorului."
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Nu s-a putut analiza tipul media pentru webhook-ul de intrare {{.hook_id}}."
   }
 ]

@@ -549,5 +549,24 @@
   "Identity Provider": {
     "target": "identitetsudbyder",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 29 more. Departs from the English left in `model.config.is_valid.saml_idp_cert.app_error` and `model.config.is_valid.saml_idp_descriptor_url.app_error`."
+  },
+  "passkey": {
+    "target": "adgangsnøgle",
+    "note": "No precedent in the catalogs: no translated string mentions passkeys yet. Adgangsnøgle is the word Windows, iOS, macOS, Android and Chrome use in Danish. Common gender: adgangsnøglen, plural adgangsnøgler. Not adgangskode (password). The storage settings also say adgangsnøgle for a cloud access key (`admin.image.amazonS3IdTitle`, `admin.image.azureAuthModeDescription`); that is a different thing, so leave those strings alone."
+  },
+  "passkey coverage": {
+    "target": "dækning med adgangsnøgler",
+    "note": "No precedent in the catalogs: `admin.passkeys.coverageTitle` and `app.report.start_passkey_coverage_export.started_export` have no translations yet. Common gender: dækningen, the share of users who have an adgangsnøgle; its CSV export is eksporten af dækning med adgangsnøgler."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "søgeserver",
+    "note": "No translation uses it yet: the translations of `admin.elasticsearch.connectionUrlDescription`, `admin.elasticsearch.enableSearchingDescription` and the other search server strings predate the rename and still say Elasticsearch-serveren, and `ent.elasticsearch.test_config.reenter_password` leaves 'Search Server' in English. Built from søge- as in `admin.elasticsearch.backendDescription` (søge-backend) and server. Common gender: søgeserveren, plural søgeservere; no product name."
+  },
+  "secure connection": {
+    "target": "sikker forbindelse",
+    "note": "As in `admin.secure_connections.confirm.delete.title`, `api.command_remote.remove.help` and 50 more. Common gender: den sikre forbindelse, plural sikre forbindelser."
   }
 }

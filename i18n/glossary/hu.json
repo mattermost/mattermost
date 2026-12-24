@@ -519,5 +519,25 @@
   "Identity Provider": {
     "target": "személyazonosság-szolgáltató",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 27 more. Departs from 'identitásszolgáltató' in `admin.saml.verifyAudienceDescription`, `ent.saml.do_login.invalid_audience.app_error` and 2 more, the minority rendering. Written with a hyphen, as a compound of more than two members and six syllables; the catalogs write it with a space ('Személyazonosság szolgáltató'), which is a spelling error."
+  },
+  "passkey": {
+    "target": "azonosítókulcs",
+    "note": "No precedent in the catalogs. 'azonosítókulcs' is the word Android, Chrome and Google accounts use in Hungarian. Not 'hozzáférési kulcs', an access key. Suffixes go on the end: 'azonosítókulcsok', 'azonosítókulccsal', 'azonosítókulcsot'."
+  },
+  "passkey coverage": {
+    "target": "azonosítókulcs-lefedettség",
+    "note": "No precedent in the catalogs; from 'azonosítókulcs' and 'lefedettség' in the sense of share covered. Hyphenated because the compound exceeds six syllables. Panel label 'Azonosítókulcs-lefedettség:'."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch",
+    "note": "Suffixes attach directly or after a head noun: 'OpenSearch-öt', 'az OpenSearch szerver'."
+  },
+  "search server": {
+    "target": "keresőszerver",
+    "note": "From 'kereső' and 'szerver', the catalogs' majority word for server, as in `admin.elasticsearch.connectionUrlDescription` ('Az Elasticsearch szerver címe'). The translations of `admin.elasticsearch.connectionUrlDescription`, `admin.elasticsearch.purgeIndexesHelpText` and other admin.elasticsearch.* keys predate the rename and still say 'Elasticsearch szerver' or 'Elasticsearch kiszolgáló'. Suffixes: 'a keresőszerverhez', 'a keresőszerver címe'."
+  },
+  "secure connection": {
+    "target": "biztonságos kapcsolat",
+    "note": "As in `admin.permissions.permission.manage_secure_connections.name`, `api.command_remote.add_remote.error` and over 40 more. Suffixes go on 'kapcsolat': 'biztonságos kapcsolatot', 'biztonságos kapcsolatok'."
   }
 }

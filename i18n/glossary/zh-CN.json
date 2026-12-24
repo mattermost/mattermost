@@ -501,5 +501,24 @@
   "Identity Provider": {
     "target": "身份提供者",
     "note": "As in `admin.saml.idpDescriptorUrlTitle`, `admin.saml.idpMetadataUrlTitle` and 20 more. Departs from '身份提供商' in `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpDescriptorUrlDesc` and 3 more, the minority rendering. Departs from '身份认证商' and other one-offs in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileTitle` and 4 more."
+  },
+  "passkey": {
+    "target": "通行密钥",
+    "note": "No precedent in the catalogs. 通行密钥 is the word iOS, macOS, Android, Windows and the major browsers use in Simplified Chinese."
+  },
+  "passkey coverage": {
+    "target": "通行密钥覆盖率",
+    "note": "No precedent in the catalogs: the passkey coverage strings have no translations yet. 覆盖率 here is the share of active users who have a passkey."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "搜索服务器",
+    "note": "搜索 as in `search_bar.search` and `admin.elasticsearch.backendDescription` (搜索后端); 服务器 as in every server string. Departs from Elasticsearch 服务器 in `admin.elasticsearch.connectionUrlDescription`, `ent.elasticsearch.test_config.reenter_password` and the other admin.elasticsearch.* settings: their translations predate the rename to search server."
+  },
+  "secure connection": {
+    "target": "安全连接",
+    "note": "As in `admin.secure_connections.confirm.delete.title`, `api.command_remote.remove.help` and about 55 more."
   }
 }

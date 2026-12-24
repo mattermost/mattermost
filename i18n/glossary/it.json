@@ -532,5 +532,24 @@
   "Identity Provider": {
     "target": "Identity Provider",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 18 more. Departs from 'fornitore d'identità' in `api.admin.saml.failure_get_metadata_from_idp.app_error`, `api.admin.saml.failure_parse_idp_certificate.app_error` and 5 more. Departs from 'provider di identità' in `health.rule.ldap_recommended_at_scale.remediation` and `health.rule.saml_signature_sha1.message`. Departs from the remaining Italian renderings, 'fornitore' in various forms, in `admin.saml.idpMetadataUrlTitle`, `app.admin.saml.invalid_response_from_idp.app_error` and 1 more. Italian keeps the English term, as every webapp string does; treat it as a masculine noun ('l'Identity Provider', 'dall'Identity Provider')."
+  },
+  "passkey": {
+    "target": "passkey",
+    "note": "Feminine and invariable: 'la passkey', 'le passkey'. No precedent in the catalogs; Apple, Google, Microsoft and the browsers all keep the English word in Italian. Not 'chiave di accesso' or 'password'."
+  },
+  "passkey coverage": {
+    "target": "copertura delle passkey",
+    "note": "Feminine. No precedent in the catalogs, which render no 'coverage' yet. The share of active users who have a passkey, built on 'passkey'."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "server di ricerca",
+    "note": "Masculine, invariable. No translation says it yet: those of `admin.elasticsearch.caDescription` and `admin.elasticsearch.connectionUrlDescription` predate the rename and still say 'server Elasticsearch'; do not keep the product name. 'server' as there, 'di ricerca' as in `admin.elasticsearch.backendDescription` ('backend di ricerca')."
+  },
+  "secure connection": {
+    "target": "connessione sicura",
+    "note": "Feminine. As in `admin.secure_connections.confirm.delete.title`, `api.command_remote.name.help` and over 20 more; every shared-channels string agrees."
   }
 }

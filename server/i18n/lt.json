@@ -2660,7 +2660,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "Ši licencija palaiko tik {{.Users}} naudotojų, o jūsų sistemoje yra {{.Count}} unikalių naudotojų. Unikalūs naudotojai skaičiuojami pagal el. pašto adresus. Bendrą naudotojų skaičių galite matyti skiltyje Svetainės ataskaitos -> Peržiūrėti statistiką."
+    "translation": "Ši licencija palaiko tik {{.Users}} naudotojų, o jūsų sistemoje yra {{.Count}} unikalių naudotojų. Unikalūs naudotojai skaičiuojami pagal skirtingus el. pašto adresus. Bendrą naudotojų skaičių galite matyti skiltyje Sistemos konsolė > Ataskaitos > Sistemos statistika."
   },
   {
     "id": "api.license.add_license.wrong_environment_production.app_error",
@@ -5310,7 +5310,12 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} buvo išaktyvintas. Šis naudotojas valdė toliau nurodytas robotų paskyras, kurios dabar išjungtos.\n\n{{.BotNames}}{{else}}{{.UserName}} buvo išaktyvintas. Šis naudotojas valdė {{.NumBots}} robotų paskyras, kurios dabar išjungtos, įskaitant šias:\n\n{{.BotNames}}{{end}}Galite perimti kiekvieno roboto valdymą įjungdami jį skiltyje **Integracijos > Robotų paskyros** ir sukurdami robotui naujus prieigos raktus.\n\nDaugiau informacijos rasite mūsų [dokumentacijoje](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} buvo išaktyvintas. Šis naudotojas valdė toliau nurodytas robotų paskyras, kurios vis dar įjungtos.\n\n{{.BotNames}}\n{{else}}{{.UserName}} buvo išaktyvintas. Šis naudotojas valdė {{.NumBots}} robotų paskyras, kurios vis dar įjungtos, įskaitant šias:\n\n{{.BotNames}}{{end}}Primygtinai rekomenduojame perimti kiekvieno roboto valdymą iš naujo įjungiant jį skiltyje **Integracijos > Robotų paskyros** ir sukuriant robotui naujus prieigos raktus.\n\nDaugiau informacijos rasite mūsų [dokumentacijoje](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nJei norite, kad robotų paskyros būtų automatiškai išjungiamos išaktyvinus jų savininką, skiltyje **Sistemos konsolė > Integracijos > Robotų paskyros** nustatykite parinktį „Išjungti robotų paskyras, kai savininkas išaktyvinamas“ į „true“.{{end}}"
+    "translation": {
+      "one": "{{if .disableBotsSetting}}{{.UserName}} buvo išaktyvintas. Šis naudotojas valdė {{.NumBots}} roboto paskyrą, kuri dabar išjungta. Toliau išvardytos jo robotų paskyros (jei jų daug, rodomos ne visos):\n\n{{.BotNames}}Galite perimti kiekvieno roboto valdymą įjungdami jį skiltyje **Integracijos > Robotų paskyros** ir sukurdami robotui naujus prieigos raktus.\n\nDaugiau informacijos rasite mūsų [dokumentacijoje](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} buvo išaktyvintas. Šis naudotojas valdė {{.NumBots}} roboto paskyrą, kuri vis dar įjungta. Toliau išvardytos jo robotų paskyros (jei jų daug, rodomos ne visos):\n\n{{.BotNames}}\nPrimygtinai rekomenduojame perimti kiekvieno roboto valdymą iš naujo įjungiant jį skiltyje **Integracijos > Robotų paskyros** ir sukuriant robotui naujus prieigos raktus.\n\nDaugiau informacijos rasite mūsų [dokumentacijoje](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nJei norite, kad robotų paskyros būtų automatiškai išjungiamos išaktyvinus jų savininką, skiltyje **Sistemos konsolė > Integracijos > Robotų paskyros** nustatykite parinktį „Išjungti robotų paskyras, kai savininkas išaktyvinamas“ į „true“.{{end}}",
+      "few": "{{if .disableBotsSetting}}{{.UserName}} buvo išaktyvintas. Šis naudotojas valdė {{.NumBots}} robotų paskyras, kurios dabar išjungtos, įskaitant šias:\n\n{{.BotNames}}Galite perimti kiekvieno roboto valdymą įjungdami jį skiltyje **Integracijos > Robotų paskyros** ir sukurdami robotui naujus prieigos raktus.\n\nDaugiau informacijos rasite mūsų [dokumentacijoje](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} buvo išaktyvintas. Šis naudotojas valdė {{.NumBots}} robotų paskyras, kurios vis dar įjungtos, įskaitant šias:\n\n{{.BotNames}}\nPrimygtinai rekomenduojame perimti kiekvieno roboto valdymą iš naujo įjungiant jį skiltyje **Integracijos > Robotų paskyros** ir sukuriant robotui naujus prieigos raktus.\n\nDaugiau informacijos rasite mūsų [dokumentacijoje](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nJei norite, kad robotų paskyros būtų automatiškai išjungiamos išaktyvinus jų savininką, skiltyje **Sistemos konsolė > Integracijos > Robotų paskyros** nustatykite parinktį „Išjungti robotų paskyras, kai savininkas išaktyvinamas“ į „true“.{{end}}",
+      "many": "{{if .disableBotsSetting}}{{.UserName}} buvo išaktyvintas. Šis naudotojas valdė {{.NumBots}} robotų paskyros, kurios dabar išjungtos, įskaitant šias:\n\n{{.BotNames}}Galite perimti kiekvieno roboto valdymą įjungdami jį skiltyje **Integracijos > Robotų paskyros** ir sukurdami robotui naujus prieigos raktus.\n\nDaugiau informacijos rasite mūsų [dokumentacijoje](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} buvo išaktyvintas. Šis naudotojas valdė {{.NumBots}} robotų paskyros, kurios vis dar įjungtos, įskaitant šias:\n\n{{.BotNames}}\nPrimygtinai rekomenduojame perimti kiekvieno roboto valdymą iš naujo įjungiant jį skiltyje **Integracijos > Robotų paskyros** ir sukuriant robotui naujus prieigos raktus.\n\nDaugiau informacijos rasite mūsų [dokumentacijoje](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nJei norite, kad robotų paskyros būtų automatiškai išjungiamos išaktyvinus jų savininką, skiltyje **Sistemos konsolė > Integracijos > Robotų paskyros** nustatykite parinktį „Išjungti robotų paskyras, kai savininkas išaktyvinamas“ į „true“.{{end}}",
+      "other": "{{if .disableBotsSetting}}{{.UserName}} buvo išaktyvintas. Šis naudotojas valdė {{.NumBots}} robotų paskyrų, kurios dabar išjungtos, įskaitant šias:\n\n{{.BotNames}}Galite perimti kiekvieno roboto valdymą įjungdami jį skiltyje **Integracijos > Robotų paskyros** ir sukurdami robotui naujus prieigos raktus.\n\nDaugiau informacijos rasite mūsų [dokumentacijoje](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} buvo išaktyvintas. Šis naudotojas valdė {{.NumBots}} robotų paskyrų, kurios vis dar įjungtos, įskaitant šias:\n\n{{.BotNames}}\nPrimygtinai rekomenduojame perimti kiekvieno roboto valdymą iš naujo įjungiant jį skiltyje **Integracijos > Robotų paskyros** ir sukuriant robotui naujus prieigos raktus.\n\nDaugiau informacijos rasite mūsų [dokumentacijoje](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nJei norite, kad robotų paskyros būtų automatiškai išjungiamos išaktyvinus jų savininką, skiltyje **Sistemos konsolė > Integracijos > Robotų paskyros** nustatykite parinktį „Išjungti robotų paskyras, kai savininkas išaktyvinamas“ į „true“.{{end}}"
+    }
   },
   {
     "id": "app.bot.get_system_bot.empty_admin_list.app_error",
@@ -14262,10 +14267,6 @@
     "translation": "Nepavyko išsiųsti slaptažodžio nustatymo iš naujo el. laiško, nes šiame serveryje nesukonfigūruotas el. paštas. Susisiekite su sistemos administratoriumi."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Per daug išteklių viename prieigos kontrolės įvertinime; riba yra {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "Naujausios Mattermost laidos tikrinimas išjungtas. Įjunkite nustatymą „Tikrinti saugos ir laidų atnaujinimus“, kad tai būtų leidžiama."
   },
@@ -16060,7 +16061,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Kanalo prieigos veiksmai leidimų politikoje gali būti taikomi tik vaidmeniui „Sistemos naudotojas“, „Sistemos svečias“, „Sistemos administratorius“ arba „Robotų paskyros“."
+    "translation": "Kanalo prieigos veiksmai leidimų politikoje gali būti taikomi tik vaidmeniui „Nariai“, „Svečiai“, „Sistemos administratoriai“ arba „Robotų paskyros“."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16502,7 +16503,12 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "Šią taisyklę jau pažeidžiančių saugomų reikšmių: {{.Count}}, pvz., {{.Examples}}. Pirmiausia pakeiskite tas reikšmes."
+    "translation": {
+      "one": "{{.Count}} saugoma reikšmė jau pažeidžia šią taisyklę (žr. {{.Examples}}). Pirmiausia ją pakeiskite.",
+      "few": "{{.Count}} saugomos reikšmės jau pažeidžia šią taisyklę, pvz., {{.Examples}}. Pirmiausia jas pakeiskite.",
+      "many": "Šią taisyklę jau pažeidžiančių saugomų reikšmių: {{.Count}}, pvz., {{.Examples}}. Pirmiausia jas pakeiskite.",
+      "other": "{{.Count}} saugomų reikšmių jau pažeidžia šią taisyklę, pvz., {{.Examples}}. Pirmiausia jas pakeiskite."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16514,7 +16520,12 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "Ištrintą parinktį nurodančių reikšmių: {{.Count}}, pvz., {{.Examples}}. Prieš užrakindami lauką, pataisykite arba išvalykite jas."
+    "translation": {
+      "one": "{{.Count}} reikšmė nurodo ištrintą parinktį (žr. {{.Examples}}). Prieš užrakindami lauką, pataisykite arba išvalykite ją.",
+      "few": "{{.Count}} reikšmės nurodo ištrintą parinktį, pvz., {{.Examples}}. Prieš užrakindami lauką, pataisykite arba išvalykite jas.",
+      "many": "Ištrintą parinktį nurodančių reikšmių: {{.Count}}, pvz., {{.Examples}}. Prieš užrakindami lauką, pataisykite arba išvalykite jas.",
+      "other": "{{.Count}} reikšmių nurodo ištrintą parinktį, pvz., {{.Examples}}. Prieš užrakindami lauką, pataisykite arba išvalykite jas."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16530,7 +16541,12 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Pakeitus šiuos rangus, apribojimų nebeatitiktų saugomų reikšmių: {{.Count}}, pvz., {{.Examples}}. Pirmiausia pakeiskite tas reikšmes."
+    "translation": {
+      "one": "Pakeitus šiuos rangus, {{.Count}} saugoma reikšmė nebeatitiktų apribojimų (žr. {{.Examples}}). Pirmiausia ją pakeiskite.",
+      "few": "Pakeitus šiuos rangus, {{.Count}} saugomos reikšmės nebeatitiktų apribojimų, pvz., {{.Examples}}. Pirmiausia jas pakeiskite.",
+      "many": "Pakeitus šiuos rangus, apribojimų nebeatitiktų saugomų reikšmių: {{.Count}}, pvz., {{.Examples}}. Pirmiausia jas pakeiskite.",
+      "other": "Pakeitus šiuos rangus, {{.Count}} saugomų reikšmių nebeatitiktų apribojimų, pvz., {{.Examples}}. Pirmiausia jas pakeiskite."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16538,7 +16554,12 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "Po šio pakeitimo apribojimų neatitiktų vidinių reikšmių: {{.Count}}, pvz., {{.Examples}}. Pirmiausia pakeiskite tas reikšmes."
+    "translation": {
+      "one": "Po šio pakeitimo {{.Count}} vidinė reikšmė nebeatitiktų apribojimų (žr. {{.Examples}}). Pirmiausia ją pakeiskite.",
+      "few": "Po šio pakeitimo {{.Count}} vidinės reikšmės nebeatitiktų apribojimų, pvz., {{.Examples}}. Pirmiausia jas pakeiskite.",
+      "many": "Po šio pakeitimo apribojimų nebeatitiktų vidinių reikšmių: {{.Count}}, pvz., {{.Examples}}. Pirmiausia jas pakeiskite.",
+      "other": "Po šio pakeitimo {{.Count}} vidinių reikšmių nebeatitiktų apribojimų, pvz., {{.Examples}}. Pirmiausia jas pakeiskite."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16586,7 +16607,12 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Nepavyko atšaukti ribotos aprėpties seansų: {{.Count}}."
+    "translation": {
+      "one": "Nepavyko atšaukti {{.Count}} ribotos aprėpties seanso.",
+      "few": "Nepavyko atšaukti {{.Count}} ribotos aprėpties seansų.",
+      "many": "Nepavyko atšaukti {{.Count}} ribotos aprėpties seanso.",
+      "other": "Nepavyko atšaukti {{.Count}} ribotos aprėpties seansų."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16642,7 +16668,7 @@
   },
   {
     "id": "model.session_scope.is_valid.channel_ids.app_error",
-    "translation": "Seanso aprėpties kanalų ID turi būti tinkami, ne daugiau kaip {{.Max}}."
+    "translation": "Seanso aprėpties kanalų ID turi būti tinkami, ir jų gali būti ne daugiau kaip {{.Max}}."
   },
   {
     "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
@@ -16658,10 +16684,486 @@
   },
   {
     "id": "model.session_scope.is_valid.team_ids.app_error",
-    "translation": "Seanso aprėpties komandų ID turi būti tinkami, ne daugiau kaip {{.Max}}."
+    "translation": "Seanso aprėpties komandų ID turi būti tinkami, ir jų gali būti ne daugiau kaip {{.Max}}."
   },
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Nepavyksta atnaujinti pranešimo, nes pranešimas nepateiktas."
+  },
+  {
+    "id": "api.acknowledgement.save.archived_channel.app_error",
+    "translation": "Negalima išsaugoti patvirtinimo archyvuotame kanale."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Negalima pridėti naudotojo prie šio tipo kanalo."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Negalima pašalinti naudotojo iš šio tipo kanalo."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Negalima vykdyti komandos ištrintame kanale."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Klaida gaunant dabartinį kanalą."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Klaida gaunant dabartinį kanalą."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Klaida atnaujinant dabartinį kanalą."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Sugeneruoti eksporto failo atsisiuntimo nuorodą."
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Klaida gaunant dabartinį kanalą."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Šio kanalo narystę valdo grupės. Šis naudotojas nepriklauso jokiai su šiuo kanalu sinchronizuojamai grupei."
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' arba 'N'. Numatytoji reikšmė – 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Nepavyko apdoroti užklausos. Užklausos turinyje yra per daug reikšmių arba jos įdėtos per giliai."
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Negalima išsaugoti juodraščio ištrintame kanale."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "Užduoties, kurią bandote gauti, tipui nėra apibrėžta leidimų."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Nepavyko gauti bandomosios licencijos. Bandykite dar kartą arba susisiekite adresu support@mattermost.com."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Slaptarakčių pridėjimas neįjungtas."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Slaptarakčiai neįjungti."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Slaptarakčiams reikia Enterprise ar aukštesnės licencijos."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Prisijungimas naudojant slaptaraktį šiame serveryje išjungtas."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Su šio serverio svetainės URL slaptarakčiai nepasiekiami."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Negalima skelbti pranešimų ištrintame kanale."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Negalima ištrinti pranešimo ištrintame kanale."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Negalima atnaujinti pranešimo ištrintame kanale."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Negalima atnaujinti pranešimo ištrintame kanale."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Jūsų licencija nepalaiko leidimų schemų ištrynimo."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Jūsų licencija nepalaiko leidimų schemų atnaujinimo."
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "Nepavyko pakviesti nuotolinio serverio į kanalą."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Šios komandos narystę valdo grupės. Šis naudotojas nepriklauso jokiai su šia komanda sinchronizuojamai grupei."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Netinkamas failų nustatymų tvarkyklės pavadinimas. Turi būti 'local' arba 'amazons3'."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Negalima pakviesti svečių į šį kanalą, nes jam taikomi prieigos apribojimai pagal naudotojų atributus."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Netinkamas komandos nario atnaujinimas: svečias negali tapti komandos nariu ar komandos administratoriumi. Pirmiausia paaukštinkite jį iki naudotojo."
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "Prie Jūsų paskyros serveryje {{ .SiteURL }} pridėtas slaptaraktis, pavadintas „{{ .PasskeyName }}“. Jei jo nepridėjote, prisijunkite, pašalinkite jį skiltyje Profilis > Saugumas ir susisiekite su sistemos administratoriumi."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "Prie Jūsų paskyros pridėtas slaptaraktis"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] Prie Jūsų paskyros pridėtas slaptaraktis"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "Iš Jūsų paskyros serveryje {{ .SiteURL }} pašalintas slaptaraktis, pavadintas „{{ .PasskeyName }}“. Jei jo nepašalinote, prisijunkite, patikrinkite savo slaptarakčius skiltyje Profilis > Saugumas ir susisiekite su sistemos administratoriumi."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "Sistemos administratorius pašalino slaptaraktį, pavadintą „{{ .PasskeyName }}“, iš Jūsų paskyros serveryje {{ .SiteURL }}. Juo nebegalite prisijungti. Jei turite klausimų, susisiekite su sistemos administratoriumi."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Iš Jūsų paskyros pašalintas slaptaraktis"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Iš Jūsų paskyros pašalintas slaptaraktis"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Šiame serveryje laisvai registruotis negalima. Norėdami gauti kvietimą, kreipkitės į administratorių."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Nepavyksta paversti naudotojo svečiu, nes jis jau yra svečias."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Prisijungti nepavyko, nes Jūsų paskyra išaktyvinta. Kreipkitės į administratorių."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Nepavyksta paversti svečio įprastu naudotoju, nes jis nėra svečias."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Serveris išjungiamas ir nebepriima naujų WebSocket ryšių."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Netinkamas prieigos įvertinimo ištekliaus identifikatorius."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "Prieigos kontrolės įvertinimų užklausoje turi būti bent vienas įvertinimas."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Per daug įvertinimų vienoje prieigos kontrolės užklausoje; riba yra {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "Prieigos kontrolės įvertinimų užklausa netinkama."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Klaida gaunant bendras kanalo komandas."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Nepavyksta sukurti numatytosios narystės komandoje, nes ji jau yra."
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Nepavyko ieškoti sistemos administratorių peržiūrėtojų."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Nepavyko ieškoti komandos administratorių peržiūrėtojų."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Nepavyko ieškoti komandos peržiūrėtojų."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Nepavyksta gauti visų užduočių pagal tipą ir būseną."
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Nepavyko sugeneruoti vizualiojo AST iš išraiškos."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Nepavyko inicijuoti atributų sprendiklio politikai išsaugoti."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Nepavyko inicijuoti atributų sprendiklio politikos simuliacijai."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Šis slaptaraktis jau užregistruotas kitai šio serverio paskyrai."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Nepavyksta pradėti prisijungimo slaptaraktiu."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Nepavyksta pradėti slaptarakčio registracijos."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Nepavyksta pradėti slaptarakčio patvirtinimo."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "Ši slaptarakčio užklausa nebegalioja arba yra netinkama. Pradėkite iš naujo."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "Ši slaptarakčio užklausa nebegalioja. Pradėkite iš naujo."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Šiuo slaptaraktiu prisijungti nepavyko. Prisijunkite kitu būdu ir patikrinkite savo slaptarakčius skiltyje Profilis > Saugumas."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Nepavyksta įkelti, kurie naudotojai turi slaptaraktį."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Nepavyksta ištrinti slaptarakčio."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Nepavyksta užbaigti prisijungimo slaptaraktiu."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Nepavyksta užbaigti slaptarakčio registracijos."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Nepavyksta užbaigti slaptarakčio patvirtinimo."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Nepavyksta įkelti Jūsų slaptarakčių."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "Nepavyko patvirtinti slaptarakčio. Bandykite dar kartą."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "Pasiekėte didžiausią leidžiamą slaptarakčių skaičių. Ištrinkite vieną, kad galėtumėte pridėti kitą."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "Slaptarakčio pavadinimas per ilgas."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "Šioje paskyroje dar neturite slaptarakčio."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Slaptaraktis nerastas."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "Norėdami pridėti slaptaraktį, pirmiausia atsijunkite ir vėl prisijunkite, tada bandykite dar kartą."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Nepavyksta pervadinti slaptarakčio."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "Slaptaraktis ištrintas, tačiau kai kurių juo pradėtų seansų nepavyko atjungti. Patikrinkite aktyvius seansus skiltyje Profilis > Saugumas."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Nepavyksta išsaugoti slaptarakčio."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Nepavyksta pradėti slaptarakčio registracijos."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Šiame serveryje slaptarakčiai nepasiekiami."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Šis slaptaraktis šiame serveryje neužregistruotas."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Nepavyksta užbaigti prisijungimo slaptaraktiu."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "Ši paskyra negali turėti slaptarakčių."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Nepavyko įvertinti prieigos kontrolės politikos."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Negalima gauti pranešimo, nes jis viršija debesijos plano ribą."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Nepavyko išanalizuoti iš anksto supakuoto papildinio versijos."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Negalima atsieti šio lauko, nes jo šablonas maskuoja parinkčių reikšmes. Pirmiausia pašalinkite šablono maskavimą."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Jūsų slaptarakčių paplitimo eksportas parengtas. CSV failas pridėtas toliau."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Pradėjote visų naudotojų, kurie galėtų prisijungimui pridėti slaptaraktį, slaptarakčių paplitimo eksportą. Kai eksportas bus baigtas, CSV failas bus atsiųstas Jums šiuo tiesioginiu pranešimu."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "Ieškant slaptarakčiu pradėtų seansų įvyko klaida."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Nepavyko atjungti slaptarakčiu pradėtų seansų: {{.Count}}."
+  },
+  {
+    "id": "app.team.get_by_scheme.app_error",
+    "translation": "Nepavyksta gauti nurodytą schemą naudojančių komandų."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Nepavyko konvertuoti reikšmės {{.Value}} į int64."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "Nepavyko sukonfigūruoti {{.Backend}} kliento."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Indeksavimo procesui nepavyko inicijuoti paketinio rašymo komponento (bulk processor)."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "Nepavyko iš duomenų bazės gauti seniausio objekto (naudotojo, kanalo ar pranešimo)."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} nepaleistas."
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Nepavyko pridėti paminėjimų paieškos laukų į esamus {{.Backend}} pranešimų indeksus. Įsitikinkite, kad kiekvienas pranešimų indeksas leidžia atnaujinti laukų susiejimus (mapping), tada iš naujo paleiskite Mattermost. Jei klaidoje nurodomas susiejimų konfliktas, ištrinkite pranešimų indeksus {{.Backend}} klasteryje, iš naujo paleiskite Mattermost ir perkurkite indeksus Sistemos konsolėje mygtuku „Indeksuoti dabar“."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP išjungtas arba licencija nepalaiko AD/LDAP."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Nustatykite AD/LDAP ID atributą į `msDS-aadObjectId` – Microsoft Entra ID Domain Services atributą, kuriame saugomas Entra ID objekto ID. Nenaudokite `objectGUID`: jame saugoma kita reikšmė, todėl ji nesutaps. Arba išjunkite nustatymą „Pakeisti SAML susiejimo duomenis AD/LDAP informacija“, kad sinchronizavimas išsaugotų SAML ID."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Nepavyksta apdoroti importo: failas neegzistuoja."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Nepavyko patikrinti interaktyviojo dialogo aktyviklio ID parašo."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Iš kanalų sąrašo galima paslėpti tik viešuosius arba privačius kanalus."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "Nustatymas CollapsedThreads turi būti disabled, default_on arba default_off."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Netinkamas paslaugos nustatymų klausymosi adresas. Jis turi būti nustatytas."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "Nustatymas PasskeyEnrollmentPrompt turi būti after_login arba never."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Netinkamas bendras nuolatinių pranešimų skaičius vienam pranešimui. Turi būti teigiamas skaičius."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Numatytoji tamsi tema turi būti indigo arba onyx."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Numatytoji šviesi tema turi būti denim, sapphire arba quartz."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "Slaptaraktis turi turėti sukūrimo laiką."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "Slaptarakčio kredencialo ID netinkamas."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "Netinkamas slaptarakčio ID."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Slaptarakčio pavadinimą turi sudaryti nuo 1 iki 64 simbolių."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "Slaptaraktis turi turėti viešąjį raktą."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "Slaptarakčio naudotojo identifikatorius (user handle) netinkamas."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "Netinkamas slaptarakčio naudotojo ID."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Netinkamas raktas: jį turi sudaryti daugiau nei {{.Min}} ir ne daugiau kaip {{.Max}} simbolių."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "Netinkamas papildinio ID: jį turi sudaryti daugiau nei {{.Min}} ir ne daugiau kaip {{.Max}} simbolių."
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Nepavyko išanalizuoti gaunamojo žiniatinklio kablio {{.hook_id}} medijos tipo."
   }
 ]

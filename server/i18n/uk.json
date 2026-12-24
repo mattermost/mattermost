@@ -1109,7 +1109,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "Ця ліцензія підтримує лише {{.Users}} користувачів, якщо у вашій системі є {{.Count}} унікальних користувачів. Унікальні користувачі підраховуються окремо за адресою електронної пошти. Ви можете побачити загальну кількість користувачів у Звітах сайту -> Переглянути статистику."
+    "translation": "Ця ліцензія підтримує лише {{.Users}} користувачів, тоді як у вашій системі {{.Count}} унікальних користувачів. Унікальні користувачі підраховуються за адресою електронної пошти без повторів. Загальну кількість користувачів можна переглянути в розділі Системна консоль > Звітність > Статистика системи."
   },
   {
     "id": "api.marshal_error",
@@ -14214,10 +14214,6 @@
     "translation": "Не вдається надіслати лист для скидання пароля, оскільки на цьому сервері не налаштовано електронну пошту. Зверніться до системного адміністратора."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Забагато ресурсів в одній перевірці контролю доступу; обмеження — {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "Перевірку наявності останнього випуску Mattermost вимкнено. Увімкніть параметр «Перевіряти наявність оновлень безпеки та нових випусків», щоб дозволити її."
   },
@@ -16016,7 +16012,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Дії доступу до каналу в політиці дозволів можуть застосовуватися лише до ролі «Користувач системи», «Гість системи», «Системний адміністратор» або «Облікові записи ботів»."
+    "translation": "Дії доступу до каналу в політиці дозволів можуть застосовуватися лише до ролі «Члени», «Гостьові користувачі», «Системні адміністратори» або «Облікові записи ботів»."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16410,7 +16406,12 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}Користувача {{.UserName}} деактивовано. Облікові записи ботів, якими керував цей користувач, тепер вимкнено:\n\n{{.BotNames}}{{else}}Користувача {{.UserName}} деактивовано. Цей користувач керував обліковими записами ботів, які тепер вимкнено (усього: {{.NumBots}}), зокрема такими:\n\n{{.BotNames}}{{end}}Ви можете взяти кожного бота під своє керування, увімкнувши його в розділі **Інтеграції > Облікові записи ботів** і створивши для нього нові токени.\n\nДокладніше читайте в нашій [документації](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}Користувача {{.UserName}} деактивовано. Облікові записи ботів, якими керував цей користувач, досі ввімкнено:\n\n{{.BotNames}}\n{{else}}Користувача {{.UserName}} деактивовано. Цей користувач керував обліковими записами ботів, які досі ввімкнено (усього: {{.NumBots}}), зокрема такими:\n\n{{.BotNames}}{{end}}Наполегливо рекомендуємо взяти кожного бота під своє керування, повторно увімкнувши його в розділі **Інтеграції > Облікові записи ботів** і створивши для нього нові токени.\n\nДокладніше читайте в нашій [документації](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nЯкщо ви хочете, щоб облікові записи ботів вимикалися автоматично після деактивації власника, увімкніть параметр «Вимкнути акаунти ботів, коли власник деактивується» в розділі **Системна консоль > Інтеграції > Облікові записи ботів**.{{end}}"
+    "translation": {
+      "few": "{{if .disableBotsSetting}}Користувача {{.UserName}} деактивовано. Цей користувач керував обліковими записами ботів, які тепер вимкнено (усього: {{.NumBots}}), зокрема такими:\n\n{{.BotNames}}Ви можете взяти кожного бота під своє керування, увімкнувши його в розділі **Інтеграції > Облікові записи ботів** і створивши для нього нові токени.\n\nДокладніше читайте в нашій [документації](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}Користувача {{.UserName}} деактивовано. Цей користувач керував обліковими записами ботів, які досі ввімкнено (усього: {{.NumBots}}), зокрема такими:\n\n{{.BotNames}}\nНаполегливо рекомендуємо взяти кожного бота під своє керування, повторно увімкнувши його в розділі **Інтеграції > Облікові записи ботів** і створивши для нього нові токени.\n\nДокладніше читайте в нашій [документації](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nЯкщо ви хочете, щоб облікові записи ботів вимикалися автоматично після деактивації власника, увімкніть параметр «Вимкнути акаунти ботів, коли власник деактивується» в розділі **Системна консоль > Інтеграції > Облікові записи ботів**.{{end}}",
+      "many": "{{if .disableBotsSetting}}Користувача {{.UserName}} деактивовано. Цей користувач керував обліковими записами ботів, які тепер вимкнено (усього: {{.NumBots}}), зокрема такими:\n\n{{.BotNames}}Ви можете взяти кожного бота під своє керування, увімкнувши його в розділі **Інтеграції > Облікові записи ботів** і створивши для нього нові токени.\n\nДокладніше читайте в нашій [документації](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}Користувача {{.UserName}} деактивовано. Цей користувач керував обліковими записами ботів, які досі ввімкнено (усього: {{.NumBots}}), зокрема такими:\n\n{{.BotNames}}\nНаполегливо рекомендуємо взяти кожного бота під своє керування, повторно увімкнувши його в розділі **Інтеграції > Облікові записи ботів** і створивши для нього нові токени.\n\nДокладніше читайте в нашій [документації](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nЯкщо ви хочете, щоб облікові записи ботів вимикалися автоматично після деактивації власника, увімкніть параметр «Вимкнути акаунти ботів, коли власник деактивується» в розділі **Системна консоль > Інтеграції > Облікові записи ботів**.{{end}}",
+      "one": "{{if .disableBotsSetting}}Користувача {{.UserName}} деактивовано. Цей користувач керував обліковими записами ботів, які тепер вимкнено (усього: {{.NumBots}}), зокрема такими:\n\n{{.BotNames}}Ви можете взяти кожного бота під своє керування, увімкнувши його в розділі **Інтеграції > Облікові записи ботів** і створивши для нього нові токени.\n\nДокладніше читайте в нашій [документації](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}Користувача {{.UserName}} деактивовано. Цей користувач керував обліковими записами ботів, які досі ввімкнено (усього: {{.NumBots}}), зокрема такими:\n\n{{.BotNames}}\nНаполегливо рекомендуємо взяти кожного бота під своє керування, повторно увімкнувши його в розділі **Інтеграції > Облікові записи ботів** і створивши для нього нові токени.\n\nДокладніше читайте в нашій [документації](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nЯкщо ви хочете, щоб облікові записи ботів вимикалися автоматично після деактивації власника, увімкніть параметр «Вимкнути акаунти ботів, коли власник деактивується» в розділі **Системна консоль > Інтеграції > Облікові записи ботів**.{{end}}",
+      "other": "{{if .disableBotsSetting}}Користувача {{.UserName}} деактивовано. Цей користувач керував обліковими записами ботів, які тепер вимкнено (усього: {{.NumBots}}), зокрема такими:\n\n{{.BotNames}}Ви можете взяти кожного бота під своє керування, увімкнувши його в розділі **Інтеграції > Облікові записи ботів** і створивши для нього нові токени.\n\nДокладніше читайте в нашій [документації](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}Користувача {{.UserName}} деактивовано. Цей користувач керував обліковими записами ботів, які досі ввімкнено (усього: {{.NumBots}}), зокрема такими:\n\n{{.BotNames}}\nНаполегливо рекомендуємо взяти кожного бота під своє керування, повторно увімкнувши його в розділі **Інтеграції > Облікові записи ботів** і створивши для нього нові токени.\n\nДокладніше читайте в нашій [документації](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nЯкщо ви хочете, щоб облікові записи ботів вимикалися автоматично після деактивації власника, увімкніть параметр «Вимкнути акаунти ботів, коли власник деактивується» в розділі **Системна консоль > Інтеграції > Облікові записи ботів**.{{end}}"
+    }
   },
   {
     "id": "app.data_spillage.exposure.checksum_notification",
@@ -16462,7 +16463,12 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "Деякі збережені значення вже порушують це правило (кількість: {{.Count}}), наприклад для {{.Examples}}. Спочатку змініть ці значення."
+    "translation": {
+      "few": "{{.Count}} збережені значення вже порушують це правило, наприклад для {{.Examples}}. Спочатку змініть ці значення.",
+      "many": "{{.Count}} збережених значень вже порушують це правило, наприклад для {{.Examples}}. Спочатку змініть ці значення.",
+      "one": "{{.Count}} збережене значення вже порушує це правило, зокрема для {{.Examples}}. Спочатку змініть значення.",
+      "other": "{{.Count}} збережених значень вже порушують це правило, наприклад для {{.Examples}}. Спочатку змініть ці значення."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16474,7 +16480,12 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "Деякі значення посилаються на видалену опцію (кількість: {{.Count}}), наприклад для {{.Examples}}. Виправте або очистіть їх, перш ніж блокувати поле."
+    "translation": {
+      "few": "{{.Count}} значення посилаються на видалену опцію, наприклад для {{.Examples}}. Виправте або очистіть їх, перш ніж блокувати поле.",
+      "many": "{{.Count}} значень посилаються на видалену опцію, наприклад для {{.Examples}}. Виправте або очистіть їх, перш ніж блокувати поле.",
+      "one": "{{.Count}} значення посилається на видалену опцію, зокрема для {{.Examples}}. Виправте або очистіть значення, перш ніж блокувати поле.",
+      "other": "{{.Count}} значень посилаються на видалену опцію, наприклад для {{.Examples}}. Виправте або очистіть їх, перш ніж блокувати поле."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16490,7 +16501,12 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Зміна цих рангів вивела б деякі збережені значення за межі обмежень значень (кількість: {{.Count}}), наприклад для {{.Examples}}. Спочатку змініть ці значення."
+    "translation": {
+      "few": "Зміна цих рангів вивела б {{.Count}} збережені значення за межі обмежень значень, наприклад для {{.Examples}}. Спочатку змініть ці значення.",
+      "many": "Зміна цих рангів вивела б {{.Count}} збережених значень за межі обмежень значень, наприклад для {{.Examples}}. Спочатку змініть ці значення.",
+      "one": "Зміна цих рангів вивела б {{.Count}} збережене значення за межі обмежень значень, зокрема для {{.Examples}}. Спочатку змініть значення.",
+      "other": "Зміна цих рангів вивела б {{.Count}} збережених значень за межі обмежень значень, наприклад для {{.Examples}}. Спочатку змініть ці значення."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16498,7 +16514,12 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "Після цієї зміни деякі вкладені значення вийшли б за межі обмежень значень (кількість: {{.Count}}), наприклад для {{.Examples}}. Спочатку змініть ці значення."
+    "translation": {
+      "few": "Після цієї зміни {{.Count}} вкладені значення вийшли б за межі обмежень значень, наприклад для {{.Examples}}. Спочатку змініть ці значення.",
+      "many": "Після цієї зміни {{.Count}} вкладених значень вийшли б за межі обмежень значень, наприклад для {{.Examples}}. Спочатку змініть ці значення.",
+      "one": "Після цієї зміни {{.Count}} вкладене значення вийшло б за межі обмежень значень, зокрема для {{.Examples}}. Спочатку змініть значення.",
+      "other": "Після цієї зміни {{.Count}} вкладених значень вийшли б за межі обмежень значень, наприклад для {{.Examples}}. Спочатку змініть ці значення."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16546,7 +16567,12 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Не вдалося відкликати сесії з обмеженою областю дії (кількість: {{.Count}})."
+    "translation": {
+      "few": "Не вдалося відкликати {{.Count}} сесії з обмеженою областю дії.",
+      "many": "Не вдалося відкликати {{.Count}} сесій з обмеженою областю дії.",
+      "one": "Не вдалося відкликати {{.Count}} сесію з обмеженою областю дії.",
+      "other": "Не вдалося відкликати {{.Count}} сесії з обмеженою областю дії."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16623,5 +16649,521 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Не вдалося оновити допис, оскільки допис не надано."
+  },
+  {
+    "id": "api.acknowledgement.save.archived_channel.app_error",
+    "translation": "Ви не можете зберегти підтвердження в архівованому каналі."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Неможливо додати користувача до каналу цього типу."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Неможливо видалити користувача з каналу цього типу."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Неможливо виконати команду у видаленому каналі."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Помилка завантаження поточного каналу."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Помилка завантаження поточного каналу."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Помилка оновлення поточного каналу."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Згенерувати посилання для завантаження експорту."
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Помилка завантаження поточного каналу."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Цим каналом керують групи. Цей користувач не входить до жодної групи, синхронізованої з цим каналом."
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[тільки_читання] - 'Y' або 'N'. Типово 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Не вдалося обробити запит. Тіло запиту містить забагато значень або має надто глибоку вкладеність."
+  },
+  {
+    "id": "api.custom_profile_attributes.invalid_field_patch",
+    "translation": "недійсне часткове оновлення поля атрибута користувача"
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Неможливо зберегти чернетку у видаленому каналі."
+  },
+  {
+    "id": "api.file.test_connection_email_settings_nil.app_error",
+    "translation": "У налаштуваннях електронної пошти є невстановлені значення."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "Для типу завдання, яке ви намагаєтеся отримати, не визначено дозволів."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Не вдалося отримати пробну ліцензію. Будь ласка, спробуйте ще раз або зверніться за адресою support@mattermost.com."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Додавання ключів доступу не ввімкнено."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Ключі доступу не ввімкнено."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Для ключів доступу потрібна ліцензія Enterprise або вища."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Вхід за допомогою ключа доступу на цьому сервері вимкнено."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Ключі доступу недоступні з поточною URL-адресою сайту цього сервера."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Неможливо опублікувати допис у видаленому каналі."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Неможливо видалити допис у видаленому каналі."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Неможливо оновити допис у видаленому каналі."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Неможливо оновити допис у видаленому каналі."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Ваша ліцензія не підтримує видалення схем дозволів."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Ваша ліцензія не підтримує оновлення схем дозволів."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Ця команда керується групами. Цей користувач не входить до жодної групи, синхронізованої з цією командою."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Недійсна назва драйвера в налаштуваннях файлів. Має бути 'local' або 'amazons3'."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Неможливо запросити гостьових користувачів до цього каналу, оскільки для нього діють обмеження доступу на основі атрибутів користувачів."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Неправильне оновлення учасника команди: гостя не можна зробити учасником або адміністратором команди. Будь ласка, спершу підвищте його до користувача."
+  },
+  {
+    "id": "api.templates.license_up_for_renewal_title",
+    "translation": "Настав час поновити вашу ліцензію Mattermost"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "Ключ доступу з назвою «{{ .PasskeyName }}» було додано до вашого облікового запису на {{ .SiteURL }}. Якщо ви його не додавали, увійдіть, видаліть його в розділі Профіль > Безпека та зверніться до свого системного адміністратора."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "До вашого облікового запису додано ключ доступу"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] До вашого облікового запису додано ключ доступу"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "Ключ доступу з назвою «{{ .PasskeyName }}» було видалено з вашого облікового запису на {{ .SiteURL }}. Якщо ви його не видаляли, увійдіть, перевірте свої ключі доступу в розділі Профіль > Безпека та зверніться до свого системного адміністратора."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "Системний адміністратор видалив ключ доступу з назвою «{{ .PasskeyName }}» з вашого облікового запису на {{ .SiteURL }}. Ви більше не можете входити з його допомогою. Якщо у вас є запитання, зверніться до свого системного адміністратора."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Ключ доступу видалено з вашого облікового запису"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Ключ доступу видалено з вашого облікового запису"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Цей сервер не дозволяє відкриту реєстрацію. Будь ласка, зверніться до свого адміністратора, щоб отримати запрошення."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Неможливо перетворити користувача на гостя, оскільки він уже є гостем."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Не вдалося увійти, оскільки ваш обліковий запис деактивовано. Будь ласка, зверніться до адміністратора."
+  },
+  {
+    "id": "api.user.login.remote_users.login.error",
+    "translation": "Не вдалося увійти, оскільки віддаленим користувачам заборонено входити."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Неможливо перетворити гостя на звичайного користувача, оскільки він не є гостем."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Сервер завершує роботу й не приймає нових з'єднань WebSocket."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Недійсний ідентифікатор ресурсу для оцінки доступу."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "Запит на перевірку контролю доступу має містити принаймні одну перевірку."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Забагато перевірок в одному запиті контролю доступу; обмеження — {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "Запит на перевірку контролю доступу недійсний."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Помилка отримання спільних команд для каналу."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Не вдалося створити стандартне членство в команді, оскільки воно вже існує."
+  },
+  {
+    "id": "app.custom_profile_attributes.property_field_conversion.app_error",
+    "translation": "Не вдалося перетворити поле властивості на поле атрибута користувача"
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Не вдалося виконати пошук рецензентів серед системних адміністраторів."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Не вдалося виконати пошук рецензентів серед адміністраторів команди."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Не вдалося виконати пошук рецензентів команди."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "Пропущено обов'язкову властивість користувача: 'username'."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Не вдалося отримати всі завдання за типом і статусом."
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Не вдалося згенерувати візуальне представлення AST з виразу."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Не вдалося ініціалізувати модуль визначення атрибутів для збереження політики."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Не вдалося ініціалізувати модуль визначення атрибутів для симуляції політики."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Цей ключ доступу вже зареєстровано для облікового запису на цьому сервері."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Не вдалося розпочати вхід за допомогою ключа доступу."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Не вдалося розпочати реєстрацію ключа доступу."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Не вдалося розпочати перевірку ключа доступу."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "Термін дії цього запиту ключа доступу минув або він більше не дійсний. Почніть знову."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "Цей запит ключа доступу більше не дійсний. Почніть знову."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Цей ключ доступу не вдалося використати для входу. Увійдіть іншим способом і перевірте свої ключі доступу в розділі Профіль > Безпека."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Не вдалося завантажити дані про те, які користувачі мають ключ доступу."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Не вдалося видалити ключ доступу."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Не вдалося завершити вхід за допомогою ключа доступу."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Не вдалося завершити реєстрацію ключа доступу."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Не вдалося завершити перевірку ключа доступу."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Не вдалося завантажити ваші ключі доступу."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "Не вдалося перевірити ключ доступу. Спробуйте ще раз."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "Ви досягли максимальної кількості ключів доступу. Видаліть один, щоб додати інший."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "Назва ключа доступу задовга."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "У вас ще немає ключа доступу для цього облікового запису."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Ключ доступу не знайдено."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "Щоб додати ключ доступу, спершу вийдіть і знову увійдіть, а потім спробуйте ще раз."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Не вдалося перейменувати ключ доступу."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "Ключ доступу видалено, але не вдалося вийти з деяких сесій, розпочатих за його допомогою. Перевірте свої активні сесії в розділі Профіль > Безпека."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Не вдалося зберегти ключ доступу."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Не вдалося розпочати реєстрацію ключа доступу."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Ключі доступу недоступні на цьому сервері."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Цей ключ доступу не зареєстровано на цьому сервері."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Не вдалося завершити вхід за допомогою ключа доступу."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "Цей обліковий запис не може мати ключів доступу."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Не вдалося оцінити політику контролю доступу."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Неможливо отримати допис, оскільки він виходить за межі ліміту хмарного тарифного плану."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Не вдалося розпізнати версію попередньо встановленого плагіна."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Неможливо розірвати зв'язок цього поля, оскільки його шаблон маскує значення опцій. Спочатку вимкніть маскування в шаблоні."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Ваш експорт охоплення ключами доступу готовий. Файл CSV прикріплено нижче."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Ви розпочали експорт охоплення ключами доступу для всіх користувачів, які можуть додати ключ доступу для входу. Коли експорт завершиться, файл CSV буде надіслано вам у цьому приватному повідомленні."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "Сталася помилка під час пошуку сесій, розпочатих за допомогою ключа доступу."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Не вдалося вийти із сесій, розпочатих за допомогою ключа доступу (кількість: {{.Count}})."
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "Не вдалося отримати відомих користувачів із бази даних."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Не вдалося перетворити значення {{.Value}} на int64."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "Не вдалося налаштувати клієнт {{.Backend}}."
+  },
+  {
+    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
+    "translation": "Не вдалося створити шаблон {{.Backend}} для дописів. Переконайтеся, що потрібний плагін 'analysis-icu' встановлено на кожному вузлі {{.Backend}}, а потім перезапустіть {{.Backend}}"
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Індексувальник не зміг ініціалізувати пакетний обробник."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "Не вдалося отримати з бази даних найстаріший об'єкт (користувача, канал або допис)."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} не запущено."
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Не вдалося додати поля пошуку згадок до наявних індексів дописів {{.Backend}}. Переконайтеся, що кожен індекс дописів приймає оновлення зіставлень полів, а потім перезапустіть Mattermost. Якщо помилка повідомляє про конфлікт зіставлень, видаліть індекси дописів у кластері {{.Backend}}, перезапустіть Mattermost і перебудуйте їх за допомогою кнопки «Індексувати зараз» у Системній консолі."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP вимкнено або ліцензія не підтримує AD/LDAP."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Не вдалося обробити імпорт: файл не існує."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Не вдалося перевірити підпис ідентифікатора тригера для інтерактивного діалогу."
+  },
+  {
+    "id": "model.access_policy.is_valid.id.app_error",
+    "translation": "Недійсний ідентифікатор політики."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Приховати зі списку каналів можна лише публічні або приватні канали."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "Параметр CollapsedThreads має мати значення 'disabled', 'default_on' або 'default_off'."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "Недійсна назва драйвера в налаштуваннях файлів. Має бути 'local', 'amazons3' або 'azureblob'."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "Недійсний тип проксі для зображень. Має бути 'local'."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Недійсна адреса прослуховування в налаштуваннях сервісу. Її потрібно вказати."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "Параметр PasskeyEnrollmentPrompt має мати значення 'after_login' або 'never'."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Недійсна загальна кількість постійних сповіщень на допис. Має бути додатним числом."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Темна тема за замовчуванням має бути 'indigo' або 'onyx'."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Світла тема за замовчуванням має бути 'denim', 'sapphire' або 'quartz'."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "Ключ доступу повинен мати час створення."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "Ключ доступу має недійсний ідентифікатор облікових даних."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "Недійсний ідентифікатор ключа доступу."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Назва ключа доступу повинна містити від 1 до 64 символів."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "Ключ доступу повинен мати відкритий ключ."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "Ключ доступу має недійсний дескриптор користувача."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "Недійсний ідентифікатор користувача ключа доступу."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Недійсний ключ: довжина має бути більшою за {{.Min}} і не більшою за {{.Max}} символів."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "Недійсний ідентифікатор плагіна: довжина має бути більшою за {{.Min}} і не більшою за {{.Max}} символів."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "Версія 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Не вдалося обробити тип медіаданих для вхідного вебхука {{.hook_id}}."
   }
 ]

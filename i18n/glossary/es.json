@@ -506,5 +506,24 @@
   "Identity Provider": {
     "target": "proveedor de identidad",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 30 more."
+  },
+  "passkey": {
+    "target": "llave de acceso",
+    "note": "Feminine; plural 'llaves de acceso'. No precedent in the catalogs; it is the word Apple, Google and Chrome use for passkeys in Spanish (Windows says 'clave de acceso'). `admin.image.amazonS3IdTitle` also says 'Llave de acceso' for an Amazon S3 access key; the context keeps the two apart."
+  },
+  "passkey coverage": {
+    "target": "cobertura de llaves de acceso",
+    "note": "Feminine. No precedent in the catalogs, which render no 'coverage' yet. The share of active users who have a passkey, built on 'llave de acceso'."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "servidor de búsqueda",
+    "note": "Masculine. No translation says it yet: those of `admin.elasticsearch.caDescription` and `admin.elasticsearch.connectionUrlDescription` predate the rename and still say 'servidor (de) Elasticsearch'; do not keep the product name. 'servidor' as there, 'de búsqueda' as in `admin.elasticsearch.backendDescription` ('backend de búsqueda')."
+  },
+  "secure connection": {
+    "target": "conexión segura",
+    "note": "Feminine. As in `admin.secure_connections.confirm.delete.title`, `api.command_remote.name.help` and over 20 more; every shared-channels string agrees."
   }
 }

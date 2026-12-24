@@ -3895,7 +3895,10 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} е деактивиран. Те управляваха следните бот акаунти, които вече са деактивирани.\n\n{{.BotNames}}{{else}}{{.UserName}} е деактивиран. Те управляват {{.NumBots}} бот акаунти, които вече са деактивирани, включително следното:\n\n{{.BotNames}}{{end}}Можете да вземете собственост върху всеки бот, като го активирате на **Интеграции> Бот профили** и създадете на нови маркери за бота.\n\nЗа повече информация вижте нашата [документация](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} са деактивирани. Те управляваха следните бот акаунти, които все още са активирани.\n\n{{.BotNames}}\n{{else}}{{.UserName}} е деактивиран. Те управляваха {{.NumBots}} бот профили, които все още са активирани, включително следното:\n\n{{.BotNames}}{{end}}Силно ви препоръчваме да поемете собственост върху всеки бот, като го активирате отново на **Интеграции> Бот профили** и създадете на нови маркери за бота.\n\nЗа повече информация вижте нашата [документация](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nАко искате бот профили да се деактивират автоматично след деактивиране на собственика, задайте „Деактивиране на бот профили, когато собственикът е деактивиран“ в **Системна конзола > Интеграции > Бот профили** на true.{{end}}"
+    "translation": {
+      "one": "{{if .disableBotsSetting}}Потребителят {{.UserName}} беше деактивиран и управляваше следния бот профил, който вече е деактивиран.\n\n{{.BotNames}}Можете да поемете собствеността върху бота, като го активирате в **Интеграции > Бот профили** и създадете нови маркери за бота.\n\nЗа повече информация вижте нашата [документация](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}Потребителят {{.UserName}} беше деактивиран и управляваше следния бот профил, който все още е активен.\n\n{{.BotNames}}\nСилно Ви препоръчваме да поемете собствеността върху бота, като го активирате отново в **Интеграции > Бот профили** и създадете нови маркери за бота.\n\nЗа повече информация вижте нашата [документация](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nАко искате бот профилите да се деактивират автоматично след деактивиране на собственика, задайте „Деактивирай бот профили, когато собственикът е деактивиран“ в **Системна конзола > Интеграции > Бот профили** на true.{{end}}",
+      "other": "{{if .disableBotsSetting}}Потребителят {{.UserName}} беше деактивиран и управляваше {{.NumBots}} бот профила, които вече са деактивирани, включително следните:\n\n{{.BotNames}}Можете да поемете собствеността върху всеки бот, като го активирате в **Интеграции > Бот профили** и създадете нови маркери за бота.\n\nЗа повече информация вижте нашата [документация](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}Потребителят {{.UserName}} беше деактивиран и управляваше {{.NumBots}} бот профила, които все още са активни, включително следните:\n\n{{.BotNames}}\nСилно Ви препоръчваме да поемете собствеността върху всеки бот, като го активирате отново в **Интеграции > Бот профили** и създадете нови маркери за бота.\n\nЗа повече информация вижте нашата [документация](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nАко искате бот профилите да се деактивират автоматично след деактивиране на собственика, задайте „Деактивирай бот профили, когато собственикът е деактивиран“ в **Системна конзола > Интеграции > Бот профили** на true.{{end}}"
+    }
   },
   {
     "id": "app.bot.createbot.internal_error",
@@ -4395,7 +4398,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "Този лиценз поддържа само {{.Users}} потребители, а системата ви има {{.Count}} уникални потребители. Уникалните потребители се броят ясно по имейл адрес. Можете да видите общия брой потребители от Отчети на сайта -> Преглед на статистиката."
+    "translation": "Този лиценз поддържа само {{.Users}} потребители, а системата Ви има {{.Count}} уникални потребители. Уникалните потребители се броят поотделно по адрес на ел. поща. Можете да видите общия брой потребители в Системна конзола > Докладване > Системна статистика."
   },
   {
     "id": "api.license.add_license.save_active.app_error",
@@ -14066,10 +14069,6 @@
     "translation": "Не може да се изпрати ел.писмо за нулиране на паролата, защото ел.пощата не е конфигурирана на този сървър. Моля, свържете се със системния администратор."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Твърде много ресурси в една оценка на контрола на достъпа; ограничението е {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "Проверката за последното издание на Mattermost е изключена. Включете „Проверка за актуализации на сигурността и нови издания“, за да я разрешите."
   },
@@ -15850,7 +15849,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Действията за достъп до канал в политика за права могат да се прилагат само за ролите „Потребител на системата“, „Гост на системата“, „Системен администратор“ или „Бот профили“."
+    "translation": "Действията за достъп до канал в политика за права могат да се прилагат само за ролите „Членове“, „Потребители гости“, „Системни администратори“ или „Бот профили“."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16288,7 +16287,10 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "{{.Count}} съхранени стойности вече нарушават това правило, например при {{.Examples}}. Първо променете тези стойности."
+    "translation": {
+      "one": "{{.Count}} съхранена стойност вече нарушава това правило, при {{.Examples}}. Първо променете тази стойност.",
+      "other": "{{.Count}} съхранени стойности вече нарушават това правило, например при {{.Examples}}. Първо променете тези стойности."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16300,7 +16302,10 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "{{.Count}} стойности посочват изтрита опция, например при {{.Examples}}. Коригирайте ги или ги изчистете, преди да заключите полето."
+    "translation": {
+      "one": "{{.Count}} стойност посочва изтрита опция, при {{.Examples}}. Коригирайте я или я изчистете, преди да заключите полето.",
+      "other": "{{.Count}} стойности посочват изтрита опция, например при {{.Examples}}. Коригирайте ги или ги изчистете, преди да заключите полето."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16316,7 +16321,10 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Промяната на тези рангове би изкарала {{.Count}} съхранени стойности извън ограниченията на стойностите, например при {{.Examples}}. Първо променете тези стойности."
+    "translation": {
+      "one": "Промяната на тези рангове би изкарала {{.Count}} съхранена стойност извън ограниченията на стойностите, при {{.Examples}}. Първо променете тази стойност.",
+      "other": "Промяната на тези рангове би изкарала {{.Count}} съхранени стойности извън ограниченията на стойностите, например при {{.Examples}}. Първо променете тези стойности."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16324,7 +16332,10 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "{{.Count}} вложени стойности биха излезли извън ограниченията на стойностите след тази промяна, например при {{.Examples}}. Първо променете тези стойности."
+    "translation": {
+      "one": "{{.Count}} вложена стойност би излязла извън ограниченията на стойностите след тази промяна, при {{.Examples}}. Първо променете тази стойност.",
+      "other": "{{.Count}} вложени стойности биха излезли извън ограниченията на стойностите след тази промяна, например при {{.Examples}}. Първо променете тези стойности."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16372,7 +16383,10 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Не може да се анулират {{.Count}} сесии с ограничен обхват."
+    "translation": {
+      "one": "Не може да бъде анулирана {{.Count}} сесия с ограничен обхват.",
+      "other": "Не могат да бъдат анулирани {{.Count}} сесии с ограничен обхват."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16436,7 +16450,7 @@
   },
   {
     "id": "model.session_scope.is_valid.channel_ids.app_error",
-    "translation": "ID на каналите в обхвата на сесията трябва да са валидни, най-много {{.Max}}."
+    "translation": "ID на каналите в обхвата на сесията трябва да са валидни и не може да са повече от {{.Max}}."
   },
   {
     "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
@@ -16452,10 +16466,650 @@
   },
   {
     "id": "model.session_scope.is_valid.team_ids.app_error",
-    "translation": "ID на екипите в обхвата на сесията трябва да са валидни, най-много {{.Max}}."
+    "translation": "ID на екипите в обхвата на сесията трябва да са валидни и не може да са повече от {{.Max}}."
   },
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Публикацията не може да бъде актуализирана, тъй като не е предоставена публикация."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Не може да се добави потребител към този тип канал."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Не може да се премахне потребител от този тип канал."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Не може да се изпълни команда в изтрит канал."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Грешка при извличане на текущия канал."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Грешка при извличане на текущия канал."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Грешка при актуализиране на текущия канал."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Генериране на връзка за изтегляне на експортен файл."
+  },
+  {
+    "id": "api.command_help.desc",
+    "translation": "Показване на помощното съобщение на Mattermost"
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Грешка при извличане на текущия канал."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Този канал се управлява от групи. Този потребител не е член на група, синхронизирана с този канал."
+  },
+  {
+    "id": "api.command_invite.hint",
+    "translation": "@[потребителско име]... ~[канал]..."
+  },
+  {
+    "id": "api.command_invite.missing_message.app_error",
+    "translation": "Липсва потребителско име и/или канал."
+  },
+  {
+    "id": "api.command_invite.private_channel.app_error",
+    "translation": "Не е намерен каналът {{.Channel}}. Моля, използвайте [адреса на канала](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel), за да определяте канали."
+  },
+  {
+    "id": "api.command_settings.desc",
+    "translation": "Отваряне на диалоговия прозорец с настройки"
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' или 'N'. По подразбиране е 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Заявката не може да бъде обработена. Тялото на заявката съдържа твърде много стойности или ги влага твърде дълбоко."
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Не може да се запази чернова в изтрит канал."
+  },
+  {
+    "id": "api.emoji.create.too_large.app_error",
+    "translation": "Не може да се създаде емотикон. Изображението трябва да е по-малко от 512 KiB."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "Типът на задачата, която се опитвате да извлечете, няма дефинирани права."
+  },
+  {
+    "id": "api.license.request-trial.can-start-trial.not-allowed",
+    "translation": "Неуспешно прилагане на нов пробен лиценз, тъй като работното Ви пространство вече е използвало пробен лиценз. Ако искате да удължите пробния си период, [свържете се с нашия търговски екип](https://mattermost.com/contact-us/)."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Не може да се получи пробен лиценз. Моля, опитайте отново или се свържете с support@mattermost.com."
+  },
+  {
+    "id": "api.marshal_error",
+    "translation": "Неуспешна сериализация."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Добавянето на ключове за достъп не е разрешено."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Ключовете за достъп не са разрешени."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Ключовете за достъп изискват лиценз Enterprise или по-висок."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Влизането с ключ за достъп е изключено на този сървър."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Ключовете за достъп не са налични с URL адреса на сайта на този сървър."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Не може да се публикува в изтрит канал."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Не може да се изтрие публикация в изтрит канал."
+  },
+  {
+    "id": "api.post.disabled_all",
+    "translation": "Известията чрез @all са забранени в канали с повече от {{.Users}} потребители. Свържете се със системния си администратор за повече информация."
+  },
+  {
+    "id": "api.post.disabled_channel",
+    "translation": "Известията чрез @channel са забранени в канали с повече от {{.Users}} потребители. Свържете се със системния си администратор за повече информация."
+  },
+  {
+    "id": "api.post.disabled_here",
+    "translation": "Известията чрез @here са забранени в канали с повече от {{.Users}} потребители. Свържете се със системния си администратор за повече информация."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Не може да се актуализира публикация в изтрит канал."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Не може да се актуализира публикация в изтрит канал."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Вашият лиценз не поддържа изтриване на схеми за права."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Вашият лиценз не поддържа актуализиране на схеми за права."
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "Отдалеченият сървър не можа да бъде поканен в канала."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Този екип се управлява от групи. Този потребител не е член на група, синхронизирана с този екип."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Невалидно име на драйвер в настройките за файлове. Трябва да бъде 'local' или 'amazons3'."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Не могат да се канят гости в този канал, тъй като той има ограничения на достъпа въз основа на потребителски атрибути."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Невалидно обновяване на член на екипа: гост не може да бъде направен член или администратор на екипа. Моля, първо го повишете до потребител."
+  },
+  {
+    "id": "api.templates.cloud_welcome_email.add_apps_sub_info",
+    "translation": "Оптимизирайте работата си с инструменти като GitHub, Jira и Zoom. Разгледайте всички интеграции, които предлагаме в нашия"
+  },
+  {
+    "id": "api.templates.cloud_welcome_email.signin_sub_info2",
+    "translation": "за най-добро изживяване на Windows, Linux, Mac, iOS и Android."
+  },
+  {
+    "id": "api.templates.email_change_verify_body.title",
+    "translation": "Успешно актуализирахте адреса на ел. поща си"
+  },
+  {
+    "id": "api.templates.license_up_for_renewal_title",
+    "translation": "Вашият лиценз за Mattermost подлежи на подновяване"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "Ключ за достъп с име „{{ .PasskeyName }}“ беше добавен към профила Ви в {{ .SiteURL }}. Ако не сте го добавили Вие, влезте, премахнете го от Профил > Сигурност и се свържете със системния си администратор."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "Към профила Ви е добавен ключ за достъп"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] Към профила Ви е добавен ключ за достъп"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "Ключът за достъп с име „{{ .PasskeyName }}“ беше премахнат от профила Ви в {{ .SiteURL }}. Ако не сте го премахнали Вие, влезте, проверете ключовете си за достъп в Профил > Сигурност и се свържете със системния си администратор."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "Системен администратор премахна ключа за достъп с име „{{ .PasskeyName }}“ от профила Ви в {{ .SiteURL }}. Вече не можете да влизате с него. Свържете се със системния си администратор, ако имате въпроси."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "От профила Ви е премахнат ключ за достъп"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] От профила Ви е премахнат ключ за достъп"
+  },
+  {
+    "id": "api.templates.post_body.button",
+    "translation": "Отговорете в Mattermost"
+  },
+  {
+    "id": "api.templates.questions_footer.info",
+    "translation": "Нуждаете се от помощ или имате въпроси? Пишете ни на "
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Този сървър не позволява свободна регистрация. Моля, свържете се с администратора си, за да получите покана."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Потребителят не може да бъде превърнат в гост, защото вече е гост."
+  },
+  {
+    "id": "api.user.get_authorization_code.endpoint.app_error",
+    "translation": "Грешка при извличане на крайната точка от документа за откриване (Discovery Document)."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Влизането е неуспешно, защото профилът Ви е деактивиран. Моля, свържете се с администратор."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Потребителят не може да бъде превърнат в обикновен потребител, защото не е гост."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Сървърът се изключва и не приема нови WebSocket връзки."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Невалиден идентификатор на ресурс за оценка на достъпа."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "Заявката за оценки на контрола на достъпа трябва да съдържа поне една оценка."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Твърде много оценки в една заявка за контрол на достъпа; ограничението е {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "Заявката за оценки на контрола на достъпа не е валидна."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Грешка при получаване на общите екипи за канала."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Членството в екипа по подразбиране не може да бъде създадено, защото вече съществува."
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Неуспешно търсене сред проверяващите системни администратори."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Неуспешно търсене сред проверяващите администратори на екипи."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Неуспешно търсене сред проверяващите за екипа."
+  },
+  {
+    "id": "app.export.export_attachment.create_file.error",
+    "translation": "Неуспешно създаване на файл по време на експортирането."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "Липсва задължително свойство на потребителя: username."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Не могат да бъдат получени всички задачи по тип и състояние."
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Не може да се генерира визуално AST от израза."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Не може да се инициализира компонентът за разрешаване на атрибути при запазване на политиката."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Не може да се инициализира компонентът за разрешаване на атрибути при симулация на политиката."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Този ключ за достъп вече е регистриран към профил на този сървър."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Не може да започне влизане с ключ за достъп."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Не може да започне регистрацията на ключ за достъп."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Не може да започне проверката на ключ за достъп."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "Тази заявка за ключ за достъп е изтекла или вече не е валидна. Започнете отначало."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "Тази заявка за ключ за достъп вече не е валидна. Започнете отначало."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Този ключ за достъп не можа да бъде използван за влизане. Влезте по друг начин и проверете ключовете си за достъп в Профил > Сигурност."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Не може да се зареди кои потребители имат ключ за достъп."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Ключът за достъп не може да бъде изтрит."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Влизането с ключ за достъп не може да бъде завършено."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Регистрацията на ключа за достъп не може да бъде завършена."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Проверката на ключа за достъп не може да бъде завършена."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Ключовете Ви за достъп не могат да бъдат заредени."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "Ключът за достъп не можа да бъде проверен. Опитайте отново."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "Достигнахте максималния брой ключове за достъп. Изтрийте един, за да добавите друг."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "Името на ключа за достъп е твърде дълго."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "Все още нямате ключ за достъп за този профил."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Ключът за достъп не е намерен."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "За да добавите ключ за достъп, първо излезте и влезте отново, след което опитайте пак."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Ключът за достъп не може да бъде преименуван."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "Ключът за достъп беше изтрит, но някои започнати с него сесии не можаха да бъдат прекратени. Проверете активните си сесии в Профил > Сигурност."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Ключът за достъп не може да бъде запазен."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Не може да започне регистрацията на ключ за достъп."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Ключовете за достъп не са налични на този сървър."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Този ключ за достъп не е регистриран на този сървър."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Влизането с ключ за достъп не може да бъде завършено."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "Този профил не може да има ключове за достъп."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Неуспешна оценка на политиката за контрол на достъпа."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Публикацията не може да бъде извлечена, тъй като е извън ограничението на облачния план."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Версията на предварително пакетираната приставка не може да бъде анализирана."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Връзката на това поле не може да бъде премахната, защото шаблонът му маскира стойностите на опциите. Първо премахнете маскирането от шаблона."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Експортът на покритието с ключове за достъп е готов. CSV файлът е прикачен по-долу."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Започнахте експорт на покритието с ключове за достъп за всички потребители, които биха могли да добавят ключ за достъп за влизане. Когато експортът приключи, CSV файлът ще Ви бъде доставен в това директно съобщение."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "Възникна грешка при намирането на сесиите, започнати с ключ за достъп."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Някои сесии, започнати с ключ за достъп, не можаха да бъдат прекратени (брой: {{.Count}})."
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "Не могат да се получат известните потребители от базата данни."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Неуспешно преобразуване на стойността {{.Value}} в int64."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "Неуспешно настройване на клиента за {{.Backend}}."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Работникът за индексиране не успя да инициализира процесора за пакетни операции."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "Най-старият обект (потребител, канал или публикация) не можа да бъде извлечен от базата данни."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} не е стартиран."
+  },
+  {
+    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
+    "translation": "Неуспешно опресняване на индексите за търсене"
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Неуспешно добавяне на полетата за търсене на споменавания към съществуващите индекси на публикации в {{.Backend}}. Уверете се, че всеки индекс на публикации приема актуализации на схемата на полетата, след което рестартирайте Mattermost. Ако грешката съобщава за конфликт в схемата на полетата, изтрийте индексите на публикации в клъстера на {{.Backend}}, рестартирайте Mattermost и ги изградете отново с „Индексирайте сега“ в Системна конзола."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.license.error",
+    "translation": "Вашият лиценз за Mattermost не поддържа индексирано търсене."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.reenter_password",
+    "translation": "URL адресът на сървъра за търсене или потребителското име са променени. Моля, въведете отново паролата, за да тествате връзката."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP е забранен или лицензът не поддържа AD/LDAP."
+  },
+  {
+    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
+    "translation": "Превишен е лимитът за размер. Опитайте да увеличите настройката „Максимален размер на страницата“. Вижте https://docs.mattermost.com/onboard/ad-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded за повече подробности."
+  },
+  {
+    "id": "ent.migration.migratetoldap.duplicate_field",
+    "translation": "Не може да се мигрират AD/LDAP потребители с посоченото поле. Открит е дублиран запис. Моля, премахнете всички дубликати и опитайте отново."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Импортирането не може да бъде обработено: файлът не съществува."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Проверката на подписа на ID на задействане за интерактивния диалог е неуспешна."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Само публични или частни канали могат да бъдат скрити от списъка с канали."
+  },
+  {
+    "id": "model.channel.is_valid.name.app_error",
+    "translation": "Имената на канали не могат да бъдат в шестнадесетичен формат. Моля, въведете друго име на канала."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "Настройката CollapsedThreads трябва да бъде 'disabled', 'default_on' или 'default_off'."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
+    "translation": "Броят дни за съхранение на файлове не може да бъде по-малък от 0."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
+    "translation": "Броят дни за съхранение на съобщения не може да бъде по-малък от 0."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
+    "translation": "Настройката за търсене AggregatePostsAfterDays трябва да бъде число, по-голямо или равно на 1."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
+    "translation": "Настройката за търсене ConnectionUrl трябва да бъде зададена, когато индексирането е разрешено."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
+    "translation": "Размерът на пакета за индексиране в реално време при търсенето трябва да бъде поне 1."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
+    "translation": "Настройката за търсене PostsAggregatorJobStartTime трябва да бъде час във формат \"hh:mm\"."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
+    "translation": "Времето за изчакване на заявка при търсенето трябва да бъде поне 1 секунда."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "Невалидно име на драйвер в настройките за файлове. Трябва да бъде 'local', 'amazons3' или 'azureblob'."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "Невалиден тип на прокси сървъра за изображения. Трябва да бъде 'local'."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Невалиден адрес за слушане в настройките на услугата. Трябва да бъде зададен."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "GlobalRelaySettings.CustomerType за експорта на съобщения трябва да бъде 'A9', 'A10' или 'CUSTOM'."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "Настройката PasskeyEnrollmentPrompt трябва да бъде 'after_login' или 'never'."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Невалиден общ брой постоянни известия за публикация. Трябва да бъде положително число."
+  },
+  {
+    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
+    "translation": "URL адресът на издателя на доставчика на самоличност не може да бъде празен низ."
+  },
+  {
+    "id": "model.config.is_valid.sql_driver.app_error",
+    "translation": "Невалидно име на драйвер в настройките на SQL. Трябва да бъде 'postgres'."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Тъмната тема по подразбиране трябва да бъде 'indigo' или 'onyx'."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Светлата тема по подразбиране трябва да бъде 'denim', 'sapphire' или 'quartz'."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "Ключът за достъп трябва да има време на създаване."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "Ключът за достъп има невалиден ID на идентификационните данни."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "Невалиден ID на ключ за достъп."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Името на ключа за достъп трябва да бъде между 1 и 64 знака."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "Ключът за достъп трябва да има публичен ключ."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "Ключът за достъп има невалиден потребителски идентификатор на WebAuthn."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "Невалиден ID на потребителя на ключа за достъп."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Невалиден ключ, трябва да бъде с дължина повече от {{.Min}} и най-много {{.Max}} знака."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "Невалиден ID на приставка, трябва да бъде с дължина повече от {{.Min}} и най-много {{.Max}} знака."
+  },
+  {
+    "id": "model.post.is_valid.file_ids.app_error",
+    "translation": "Невалидни ID на файлове. Имайте предвид, че качванията са ограничени до най-много 10 файла. Моля, използвайте допълнителни публикации за повече файлове."
+  },
+  {
+    "id": "model.user.is_valid.auth_data_type.app_error",
+    "translation": "Невалиден потребител: данните за удостоверяване могат да бъдат зададени само ако потребителят използва външна услуга за удостоверяване, а не ел. поща/парола."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "Версия 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.windows",
+    "translation": "Windows 11+"
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Неуспешно анализиране на типа медия за входящия webhook {{.hook_id}}."
   }
 ]
