@@ -153,18 +153,18 @@ describe('components/app_bar/app_bar_plugin_component', () => {
         test('should highlight the icon while its RHS is open and stop highlighting it once closed', async () => {
             renderAppBarIcon(channelHeaderButton, noChannelState);
 
-            expect(screen.getByRole('button')).not.toHaveClass('app-bar__old-icon--active');
+            expect(screen.getByRole('button')).not.toHaveClass('app-bar__icon--active');
 
             await userEvent.click(screen.getByRole('button'));
 
             expectRhsToBeOpen();
-            expect(screen.getByRole('button')).toHaveClass('app-bar__old-icon--active');
+            expect(screen.getByRole('button')).toHaveClass('app-bar__icon--active');
 
             await userEvent.click(screen.getByRole('button'));
 
             expect(getIsRhsOpen(store.getState())).toBe(false);
             expect(getPluggableId(store.getState())).toBe('');
-            expect(screen.getByRole('button')).not.toHaveClass('app-bar__old-icon--active');
+            expect(screen.getByRole('button')).not.toHaveClass('app-bar__icon--active');
         });
     });
 
@@ -175,7 +175,7 @@ describe('components/app_bar/app_bar_plugin_component', () => {
             await userEvent.click(screen.getByRole('button'));
 
             expectRhsToBeOpen();
-            expect(screen.getByRole('button').closest('.app-bar__icon')).toHaveClass('app-bar__icon--active');
+            expect(screen.getByRole('button')).toHaveClass('app-bar__icon--active');
 
             // An action with an rhsComponentId is called without any channel context.
             expect(appBarActionWithRhs.action).toHaveBeenCalledWith();
@@ -188,6 +188,29 @@ describe('components/app_bar/app_bar_plugin_component', () => {
 
             expectRhsToBeOpen();
             expect(appBarActionWithRhs.action).toHaveBeenCalledWith();
+        });
+
+        test('should open the plugin RHS from the keyboard', async () => {
+            renderAppBarIcon(appBarActionWithRhs, inChannelState);
+
+            await userEvent.tab();
+            expect(screen.getByRole('button', {name: 'Test Plugin'})).toHaveFocus();
+
+            await userEvent.keyboard('{Enter}');
+
+            expectRhsToBeOpen();
+        });
+
+        test('should be named after the plugin when its tooltip is not plain text', () => {
+            const stateWithManifest = mergeObjects(inChannelState, {
+                plugins: {
+                    plugins: {[pluginId]: {id: pluginId, name: 'Test Plugin Name'}},
+                },
+            });
+
+            renderAppBarIcon({...appBarActionWithRhs, tooltipText: <span>{'Test Plugin'}</span>}, stateWithManifest);
+
+            expect(screen.getByRole('button', {name: 'Test Plugin Name'})).toBeInTheDocument();
         });
     });
 });

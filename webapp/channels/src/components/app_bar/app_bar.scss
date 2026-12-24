@@ -34,8 +34,10 @@ $app-bar-width: 44px;
             //(see `@media screen and (min-width: 769px) > #sidebar-right` in sass/layout/_sidebar-right.scss)
             z-index: 21;
             width: 100%;
-            border-left: none;
+            padding: 0;
+            border: none;
             margin-bottom: 16px;
+            background: none;
             cursor: pointer;
 
             &--active {

@@ -86,16 +86,20 @@ const AppBarBinding = (props: BindingComponentProps) => {
             title={label}
             isVertical={false}
         >
-            <div
+            <button
+                type='button'
                 id={id}
                 aria-label={label}
                 className={'app-bar__icon'}
                 onClick={submitAppCall}
             >
                 <div className={'app-bar__icon-inner'}>
-                    <img src={binding.icon}/>
+                    <img
+                        src={binding.icon}
+                        alt=''
+                    />
                 </div>
-            </div>
+            </button>
         </WithTooltip>
     );
 };

@@ -28,6 +28,8 @@
 
     .toast__jump {
         position: absolute;
+        top: 0;
+        left: 10px;
 
         svg {
             margin-right: 5px;
@@ -40,6 +42,9 @@
         right: 0;
         height: 32px;
         padding: 0 8px;
+        border: none;
+        background: none;
+        color: inherit;
         cursor: pointer;
 
         &:hover {
@@ -56,7 +61,12 @@
         z-index: -1;
         width: calc(100% - 40px);
         height: 32px;
-        padding-left: 10px;
+        // A button centers its content vertically; the bottom pixel keeps the 31px line at the top
+        padding: 0 0 1px 10px;
+        border: none;
+        background: none;
+        color: inherit;
+        font: inherit;
         line-height: 31px;
         text-align: center;
 
