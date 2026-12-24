@@ -29,7 +29,7 @@ func pluginV2Enabled(cfg *model.Config) bool {
 	return model.SafeDereference(cfg.PluginSettings.EnablePluginV2)
 }
 
-// deleteExpiredPluginV2Rows removes the expired KV, lease and counter rows of v2 plugins.
+// deleteExpiredPluginV2Rows removes the expired lease and counter rows of v2 plugins.
 func (s *Server) deleteExpiredPluginV2Rows() error {
 	if !pluginV2Enabled(s.platform.Config()) {
 		return nil
@@ -40,7 +40,6 @@ func (s *Server) deleteExpiredPluginV2Rows() error {
 	db := s.Store().GetInternalMasterDB()
 	var errs []error
 	for _, sweep := range []func(context.Context, *sql.DB) (int64, error){
-		contract.SweepExpiredPGDurableKV,
 		contract.SweepExpiredPGLeases,
 		contract.SweepExpiredPGCounters,
 	} {

@@ -262,3 +262,124 @@ func TestPluginV2GatewayStartsBeforePluginInit(t *testing.T) {
 	require.NotEqual(t, -1, pluginInitIdx, "expected log message 'Starting up plugins'")
 	require.Less(t, gwListeningIdx, pluginInitIdx, "Plugin v2 gateway must bind and load registry before plugin initialization")
 }
+
+// A plugin that moves from v1 to v2 and back keeps its data, because both APIs use the same rows.
+func TestV1AndV2ShareStoredKeys(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	const id = "com.example.kv"
+	kv := contract.NewPGDurableKVService(th.App.Srv().Store().GetInternalMasterDB())
+	v2 := NewPluginV2GatewayBackend(th.App, nil, kv, nil)
+	ctx := t.Context()
+
+	v1Set := func(key, value string, options model.PluginKVSetOptions) bool {
+		t.Helper()
+		ok, appErr := th.App.SetPluginKeyWithOptions(id, key, []byte(value), options)
+		require.Nil(t, appErr)
+		return ok
+	}
+	requireV1 := func(key string, want []byte) {
+		t.Helper()
+		got, err := th.App.GetPluginKey(id, key)
+		require.NoError(t, err)
+		require.Equal(t, want, got)
+	}
+	requireV2 := func(key string, want []byte) {
+		t.Helper()
+		got, err := v2.KVGet(ctx, id, &gateway.V2KVGetRequest{Key: key})
+		require.NoError(t, err)
+		require.Equal(t, want != nil, got.Found)
+		require.Equal(t, want, got.Value)
+	}
+	v2CAS := func(req gateway.V2KVCompareAndSetRequest) bool {
+		t.Helper()
+		resp, err := v2.KVCompareAndSet(ctx, id, &req)
+		require.NoError(t, err)
+		return resp.Swapped
+	}
+	storeRow := func(key, value string, expireAt int64) {
+		t.Helper()
+		_, err := th.App.Srv().Store().Plugin().SaveOrUpdate(&model.PluginKeyValue{PluginId: id, Key: key, Value: []byte(value), ExpireAt: expireAt})
+		require.NoError(t, err)
+	}
+	expireAt := func(key string) int64 {
+		t.Helper()
+		row, err := th.App.Srv().Store().Plugin().Get(id, key)
+		require.NoError(t, err)
+		return row.ExpireAt
+	}
+
+	t.Run("v1, v2, v1", func(t *testing.T) {
+		v1Set("token", "one", model.PluginKVSetOptions{})
+		requireV2("token", []byte("one"))
+		require.True(t, v2CAS(gateway.V2KVCompareAndSetRequest{Key: "token", HasOldValue: true, OldValue: []byte("one"), NewValue: []byte("two")}))
+		require.NoError(t, v2.KVSet(ctx, id, &gateway.V2KVSetRequest{Key: "new", Value: []byte("n")}))
+		requireV1("token", []byte("two"))
+		require.True(t, v1Set("token", "three", model.PluginKVSetOptions{Atomic: true, OldValue: []byte("two")}))
+		require.False(t, v2CAS(gateway.V2KVCompareAndSetRequest{Key: "token", HasOldValue: true, OldValue: []byte("two"), DeleteOnMatch: true}))
+
+		list, err := v2.KVList(ctx, id, &gateway.V2KVListRequest{})
+		require.NoError(t, err)
+		require.Equal(t, []string{"new", "token"}, list.Keys)
+		keys, appErr := th.App.ListPluginKeys(id, 0, 10)
+		require.Nil(t, appErr)
+		require.Equal(t, list.Keys, keys)
+
+		other, err := v2.KVGet(ctx, "com.example.other", &gateway.V2KVGetRequest{Key: "token"})
+		require.NoError(t, err)
+		require.False(t, other.Found)
+
+		require.NoError(t, v2.KVDelete(ctx, id, &gateway.V2KVDeleteRequest{Key: "token"}))
+		requireV1("token", nil)
+		require.Nil(t, th.App.DeletePluginKey(id, "new"))
+		requireV2("new", nil)
+	})
+
+	t.Run("expiry", func(t *testing.T) {
+		v1Set("later", "x", model.PluginKVSetOptions{ExpireInSeconds: 3600})
+		requireV2("later", []byte("x"))
+		storeRow("gone", "x", model.GetMillis()-1)
+		requireV2("gone", nil)
+		require.True(t, v2CAS(gateway.V2KVCompareAndSetRequest{Key: "gone", NewValue: []byte("y"), TTLSeconds: 3600}))
+		requireV1("gone", []byte("y"))
+		require.InDelta(t, expireAt("later"), expireAt("gone"), float64(time.Minute.Milliseconds()))
+
+		// Setting a value without an expiry removes the one that v1 set.
+		require.NoError(t, v2.KVSet(ctx, id, &gateway.V2KVSetRequest{Key: "later", Value: []byte("z")}))
+		require.Zero(t, expireAt("later"))
+
+		storeRow("swept", "x", model.GetMillis()-1000)
+		require.NoError(t, th.App.DeleteAllExpiredPluginKeys())
+		var left int
+		require.NoError(t, th.App.Srv().Store().GetInternalMasterDB().QueryRow("SELECT count(*) FROM PluginKeyValueStore WHERE PluginId = $1 AND PKey = 'swept'", id).Scan(&left))
+		require.Zero(t, left)
+	})
+
+	t.Run("keys that were hashed before 5.6", func(t *testing.T) {
+		for _, key := range []string{"get", "set", "delete", "cas", "cas-delete", "create"} {
+			storeRow(getKeyHash(key), "old", 0)
+			requireV1(key, []byte("old"))
+			requireV2(key, []byte("old"))
+		}
+		require.NoError(t, v2.KVSet(ctx, id, &gateway.V2KVSetRequest{Key: "set", Value: []byte("new")}))
+		require.NoError(t, v2.KVDelete(ctx, id, &gateway.V2KVDeleteRequest{Key: "delete"}))
+		require.True(t, v2CAS(gateway.V2KVCompareAndSetRequest{Key: "cas", HasOldValue: true, OldValue: []byte("old"), NewValue: []byte("new")}))
+		require.True(t, v2CAS(gateway.V2KVCompareAndSetRequest{Key: "cas-delete", HasOldValue: true, OldValue: []byte("old"), DeleteOnMatch: true}))
+		require.False(t, v2CAS(gateway.V2KVCompareAndSetRequest{Key: "create", NewValue: []byte("new")}), "the key exists")
+		for key, want := range map[string][]byte{"set": []byte("new"), "delete": nil, "cas": []byte("new"), "cas-delete": nil, "create": []byte("old")} {
+			requireV1(key, want)
+			requireV2(key, want)
+			_, err := th.App.Srv().Store().Plugin().Get(id, getKeyHash(key))
+			require.Error(t, err, "the hashed row of %q would come back", key)
+		}
+		// A row with the plain key wins, as in v1.
+		storeRow(getKeyHash("set"), "older", 0)
+		requireV1("set", []byte("new"))
+		requireV2("set", []byte("new"))
+	})
+
+	t.Run("a key that is too long is refused", func(t *testing.T) {
+		err := v2.KVSet(ctx, id, &gateway.V2KVSetRequest{Key: strings.Repeat("k", model.KeyValueKeyMaxRunes+1)})
+		require.ErrorIs(t, err, contract.ErrKVInvalidKey)
+	})
+}

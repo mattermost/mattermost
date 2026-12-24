@@ -153,8 +153,6 @@ func TestDeleteAllExpiredPluginKeysSweepsPluginV2Tables(t *testing.T) {
 	db := th.App.Srv().Store().GetInternalMasterDB()
 
 	_, err := db.Exec(`
-		INSERT INTO plugin_durable_kv (pg_slug, kv_key, val, expires_at) VALUES
-			('p', 'old', 'x', now() - interval '1 hour'), ('p', 'live', 'x', now() + interval '1 hour'), ('p', 'forever', 'x', NULL);
 		INSERT INTO plugin_leases (plugin_id, lease_key, holder_id, expires_at) VALUES
 			('p', 'old', 'h', now() - interval '1 hour'), ('p', 'live', 'h', now() + interval '1 hour');
 		INSERT INTO plugin_cache_counters (pg_slug, cache_key, val, expires_at) VALUES
@@ -167,11 +165,10 @@ func TestDeleteAllExpiredPluginKeysSweepsPluginV2Tables(t *testing.T) {
 	}
 
 	require.NoError(t, th.App.DeleteAllExpiredPluginKeys())
-	require.Equal(t, 3, count("plugin_durable_kv"), "nothing is swept while Plugin v2 is off")
+	require.Equal(t, 2, count("plugin_leases"), "nothing is swept while Plugin v2 is off")
 
 	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.PluginSettings.EnablePluginV2 = true })
 	require.NoError(t, th.App.DeleteAllExpiredPluginKeys())
-	require.Equal(t, 2, count("plugin_durable_kv"))
 	require.Equal(t, 1, count("plugin_leases"))
 	require.Equal(t, 1, count("plugin_cache_counters"))
 }
