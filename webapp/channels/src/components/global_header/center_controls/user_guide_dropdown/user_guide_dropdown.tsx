@@ -20,6 +20,7 @@ import type {PropsFromRedux} from './index';
 
 // Bundled docs live at /_documentation/ and only resolve when Mattermost is
 // installed at the root of the host. A SiteURL subpath falls back to the public site.
+// The help menu uses them only when the public site is unreachable.
 export const MATTERMOST_DOCS_URL = 'https://docs.mattermost.com';
 
 export function getMattermostDocumentationURL(siteURL: string): string {
@@ -35,6 +36,22 @@ export function getMattermostDocumentationURL(siteURL: string): string {
     return MATTERMOST_DOCS_URL;
 }
 
+const DOCS_SITE_PROBE_TIMEOUT_MS = 3000;
+
+// Opaque no-cors response: resolves when the site answers, rejects when the network can't reach it.
+export async function isMattermostDocsSiteReachable(): Promise<boolean> {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), DOCS_SITE_PROBE_TIMEOUT_MS);
+    try {
+        await fetch(MATTERMOST_DOCS_URL, {method: 'HEAD', mode: 'no-cors', cache: 'no-store', signal: controller.signal});
+        return true;
+    } catch {
+        return false;
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
 const trainingResourcesLink = 'https://academy.mattermost.com/';
 const askTheCommunityUrl = 'https://mattermost.com/pl/default-ask-mattermost-community/';
 
@@ -42,15 +59,28 @@ type Props = WrappedComponentProps & PropsFromRedux;
 
 type State = {
     buttonActive: boolean;
+    docsSiteReachable: boolean;
 };
 
 class UserGuideDropdown extends React.PureComponent<Props, State> {
+    private docsSiteProbeId = 0;
+
     constructor(props: Props) {
         super(props);
         this.state = {
             buttonActive: false,
+            docsSiteReachable: false,
         };
     }
+
+    // Prefer the public site so in-product UTM tracking is kept; bundled docs are the offline fallback.
+    checkDocsSiteReachable = async () => {
+        const probeId = ++this.docsSiteProbeId;
+        const docsSiteReachable = await isMattermostDocsSiteReachable();
+        if (probeId === this.docsSiteProbeId) {
+            this.setState({docsSiteReachable});
+        }
+    };
 
     openKeyboardShortcutsModal = (e: MouseEvent) => {
         e.preventDefault();
@@ -64,6 +94,9 @@ class UserGuideDropdown extends React.PureComponent<Props, State> {
         this.setState({
             buttonActive: menuActive,
         });
+        if (menuActive) {
+            this.checkDocsSiteReachable();
+        }
     };
 
     renderDropdownItems = (): React.ReactNode => {
@@ -89,7 +122,7 @@ class UserGuideDropdown extends React.PureComponent<Props, State> {
                 <Menu.ItemExternalLink
                     id='mattermostUserGuideLink'
                     iconClassName='icon-file-text-outline'
-                    url={getMattermostDocumentationURL(this.props.siteURL)}
+                    url={this.state.docsSiteReachable ? MATTERMOST_DOCS_URL : getMattermostDocumentationURL(this.props.siteURL)}
                     text={intl.formatMessage({id: 'userGuideHelp.mattermostUserGuide', defaultMessage: 'Mattermost documentation'})}
                 />
                 {this.props.helpLink && (
