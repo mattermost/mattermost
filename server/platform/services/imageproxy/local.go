@@ -216,8 +216,12 @@ func (backend *LocalBackend) ServeImage(w http.ResponseWriter, req *http.Request
 	// Enable CORS for 3rd party applications
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 
-	// Add a Content-Security-Policy to prevent stored-XSS attacks via SVG files
-	w.Header().Set("Content-Security-Policy", "script-src 'none'")
+	// Add a Content-Security-Policy to prevent stored-XSS attacks via SVG files.
+	// Callers such as GetImage may already have set a stricter policy, so don't
+	// replace it.
+	if w.Header().Get("Content-Security-Policy") == "" {
+		w.Header().Set("Content-Security-Policy", "script-src 'none'")
+	}
 
 	// Disable Content-Type sniffing
 	w.Header().Set("X-Content-Type-Options", "nosniff")
