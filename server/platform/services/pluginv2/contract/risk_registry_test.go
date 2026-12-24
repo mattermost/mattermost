@@ -59,7 +59,6 @@ func TestMorphMigrations_UpDownUp_PG16(t *testing.T) {
 
 	migrations := []string{
 		"000250_create_plugin_approvals",
-		"000251_create_plugin_durable_kv",
 		"000252_create_plugin_leases",
 		"000253_create_plugin_cache_counters",
 		"000254_create_plugin_hook_filters",

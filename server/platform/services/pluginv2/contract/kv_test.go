@@ -7,12 +7,15 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	_ "github.com/lib/pq"
 	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/public/model"
 )
 
 func TestDurableKV_MemoryCAS_TTL_Pagination_AndScope(t *testing.T) {
@@ -144,41 +147,90 @@ func TestKVNeedsNoScopeAndIsPerPlugin(t *testing.T) {
 
 func TestDurableKV_PostgresBacked(t *testing.T) {
 	db := openTestDB(t)
+	applyMigrationFile(t, db, "000045_create_plugin_key_value_store.up.sql")
+	applyMigrationFile(t, db, "000073_upgrade_plugin_key_value_store_v6.3.up.sql")
 
-	ctx := context.Background()
-	applyMigrationFile(t, db, "000251_create_plugin_durable_kv.up.sql")
+	for name, kv := range map[string]DurableKVService{"postgres": NewPGDurableKVService(db), "memory": NewMemoryDurableKVService()} {
+		t.Run(name, func(t *testing.T) { testDurableKV(t, kv) })
+	}
+}
 
-	pgKV := NewPGDurableKVService(db)
-	slug := "kvtest_" + time.Now().Format("150405000000")
+func testDurableKV(t *testing.T, kv DurableKVService) {
+	const id = "com.example.kv"
+	ctx := t.Context()
+	cas := func(key string, hasOld bool, old string, deleteOnMatch bool, next string, ttl time.Duration) bool {
+		t.Helper()
+		swapped, err := kv.CompareAndSet(ctx, id, key, hasOld, []byte(old), deleteOnMatch, []byte(next), ttl)
+		require.NoError(t, err)
+		return swapped
+	}
+	requireValue := func(key, want string) {
+		t.Helper()
+		val, found, err := kv.Get(ctx, id, key)
+		require.NoError(t, err)
+		require.True(t, found)
+		require.Equal(t, want, string(val))
+	}
+	requireAbsent := func(key string) {
+		t.Helper()
+		_, found, err := kv.Get(ctx, id, key)
+		require.NoError(t, err)
+		require.False(t, found)
+	}
 
-	require.NoError(t, pgKV.Set(ctx, slug, "tok_a", []byte("secret-a"), 0))
-	require.NoError(t, pgKV.Set(ctx, slug, "tok_b", []byte("secret-b"), 0))
-	require.NoError(t, pgKV.Set(ctx, slug, "tok_exp", []byte("gone"), 100*time.Millisecond))
+	require.True(t, cas("k", false, "", false, "1", 0))
+	require.False(t, cas("k", false, "", false, "2", 0))
+	require.False(t, cas("k", true, "2", false, "3", 0))
+	require.True(t, cas("k", true, "1", false, "2", 0))
+	require.False(t, cas("k", false, "", true, "", 0), "expected no key")
+	require.False(t, cas("k", true, "1", true, "", 0))
+	requireValue("k", "2")
+	require.True(t, cas("k", true, "2", true, "", 0))
+	requireAbsent("k")
+	require.True(t, cas("k", false, "", true, "", 0))
 
-	val, found, err := pgKV.Get(ctx, slug, "tok_a")
+	// An empty value is a value.
+	require.NoError(t, kv.Set(ctx, id, "empty", nil, 0))
+	requireValue("empty", "")
+	require.True(t, cas("empty", true, "", true, "", 0))
+
+	const short = 50 * time.Millisecond
+	for _, key := range []string{"set", "create", "replace", "delete", "update"} {
+		require.NoError(t, kv.Set(ctx, id, key, []byte("old"), short))
+	}
+	require.NoError(t, kv.Set(ctx, id, "forever", []byte("old"), short))
+	require.NoError(t, kv.Set(ctx, id, "forever", []byte("new"), 0))
+	require.NoError(t, kv.Set(ctx, id, "hour", []byte("x"), time.Hour))
+	require.True(t, cas("cas", false, "", false, "x", short))
+	time.Sleep(2 * short)
+	requireAbsent("set")
+	requireAbsent("cas")
+	requireValue("forever", "new")
+	requireValue("hour", "x")
+	require.False(t, cas("update", true, "old", false, "new", 0), "an expired value does not match")
+	require.False(t, cas("delete", true, "old", true, "", 0))
+	require.True(t, cas("replace", false, "", true, "", 0))
+	require.True(t, cas("create", false, "", false, "new", 0))
+	keys, err := kv.List(ctx, id, "", 0, 10)
 	require.NoError(t, err)
-	require.True(t, found)
-	require.Equal(t, []byte("secret-a"), val)
+	require.Equal(t, []string{"create", "forever", "hour"}, keys)
 
-	sw, err := pgKV.CompareAndSet(ctx, slug, "tok_a", true, []byte("secret-a"), false, []byte("secret-a2"), 0)
-	require.NoError(t, err)
-	require.True(t, sw)
+	for _, key := range []string{"a_1", "a_2", "ab3", "a%4", `a\5`} {
+		require.NoError(t, kv.Set(ctx, id, key, []byte("x"), 0))
+	}
+	for prefix, want := range map[string][]string{"a_": {"a_1", "a_2"}, "a%": {"a%4"}, `a\`: {`a\5`}} {
+		keys, err = kv.List(ctx, id, prefix, 0, 10)
+		require.NoError(t, err)
+		require.Equal(t, want, keys)
+	}
 
-	sw, err = pgKV.CompareAndSet(ctx, slug, "tok_a", true, []byte("secret-a"), false, []byte("secret-a3"), 0)
-	require.NoError(t, err)
-	require.False(t, sw)
-
-	time.Sleep(150 * time.Millisecond)
-	_, found, err = pgKV.Get(ctx, slug, "tok_exp")
-	require.NoError(t, err)
-	require.False(t, found)
-
-	keys, err := pgKV.List(ctx, slug, "tok_", 0, 10)
-	require.NoError(t, err)
-	require.Equal(t, []string{"tok_a", "tok_b"}, keys)
-
-	require.NoError(t, pgKV.Delete(ctx, slug, "tok_a"))
-	require.NoError(t, pgKV.Delete(ctx, slug, "tok_b"))
-	_, err = SweepExpiredPGDurableKV(ctx, db)
-	require.NoError(t, err)
+	longest := strings.Repeat("é", model.KeyValueKeyMaxRunes)
+	require.NoError(t, kv.Set(ctx, id, longest, []byte("x"), 0))
+	requireValue(longest, "x")
+	for _, key := range []string{"", longest + "x"} {
+		require.ErrorIs(t, kv.Set(ctx, id, key, []byte("x"), 0), ErrKVInvalidKey)
+		_, err = kv.CompareAndSet(ctx, id, key, false, nil, false, []byte("x"), 0)
+		require.ErrorIs(t, err, ErrKVInvalidKey)
+	}
+	require.ErrorIs(t, kv.Set(ctx, id, "k", nil, -1), ErrKVInvalidTTL)
 }

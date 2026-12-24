@@ -495,8 +495,6 @@ channels/db/migrations/postgres/000249_create_passkeys_userid_index.down.sql
 channels/db/migrations/postgres/000249_create_passkeys_userid_index.up.sql
 channels/db/migrations/postgres/000250_create_plugin_approvals.down.sql
 channels/db/migrations/postgres/000250_create_plugin_approvals.up.sql
-channels/db/migrations/postgres/000251_create_plugin_durable_kv.down.sql
-channels/db/migrations/postgres/000251_create_plugin_durable_kv.up.sql
 channels/db/migrations/postgres/000252_create_plugin_leases.down.sql
 channels/db/migrations/postgres/000252_create_plugin_leases.up.sql
 channels/db/migrations/postgres/000253_create_plugin_cache_counters.down.sql

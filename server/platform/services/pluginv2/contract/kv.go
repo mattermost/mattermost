@@ -6,12 +6,18 @@ package contract
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/base64"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
+
+	"github.com/mattermost/mattermost/server/public/model"
 )
 
 const (
@@ -22,18 +28,29 @@ const (
 var (
 	ErrKVNotConfigured = errors.New("contract/kv: durable KV service not configured")
 	ErrKVInvalidTTL    = errors.New("contract/kv: negative TTL is invalid")
+	ErrKVInvalidKey    = fmt.Errorf("contract/kv: a key must have 1 to %d characters", model.KeyValueKeyMaxRunes)
 )
+
+func checkKVWrite(key string, ttl time.Duration) error {
+	if key == "" || utf8.RuneCountInString(key) > model.KeyValueKeyMaxRunes {
+		return ErrKVInvalidKey
+	}
+	if ttl < 0 {
+		return ErrKVInvalidTTL
+	}
+	return nil
+}
 
 // DurableKVService provides plugin-scoped durable key-value storage with atomic CAS,
 // optional TTL (0 = no expiry), and paginated prefix key listing.
 // Unlike CacheService (24h LRU), DurableKVService is suitable for encrypted OAuth tokens,
 // channel subscriptions, and distributed CAS loops.
 type DurableKVService interface {
-	Get(ctx context.Context, pgSlug, key string) ([]byte, bool, error)
-	Set(ctx context.Context, pgSlug, key string, val []byte, ttl time.Duration) error
-	CompareAndSet(ctx context.Context, pgSlug, key string, hasOld bool, oldVal []byte, deleteOnMatch bool, newVal []byte, ttl time.Duration) (bool, error)
-	Delete(ctx context.Context, pgSlug, key string) error
-	List(ctx context.Context, pgSlug, prefix string, page, perPage int) ([]string, error)
+	Get(ctx context.Context, pluginID, key string) ([]byte, bool, error)
+	Set(ctx context.Context, pluginID, key string, val []byte, ttl time.Duration) error
+	CompareAndSet(ctx context.Context, pluginID, key string, hasOld bool, oldVal []byte, deleteOnMatch bool, newVal []byte, ttl time.Duration) (bool, error)
+	Delete(ctx context.Context, pluginID, key string) error
+	List(ctx context.Context, pluginID, prefix string, page, perPage int) ([]string, error)
 }
 
 type durableKVEntry struct {
@@ -71,11 +88,11 @@ func (m *MemoryDurableKVService) SetClock(fn func() time.Time) {
 	m.mu.Unlock()
 }
 
-func (m *MemoryDurableKVService) bucketLocked(pgSlug string) map[string]durableKVEntry {
-	b, ok := m.buckets[pgSlug]
+func (m *MemoryDurableKVService) bucketLocked(pluginID string) map[string]durableKVEntry {
+	b, ok := m.buckets[pluginID]
 	if !ok {
 		b = make(map[string]durableKVEntry)
-		m.buckets[pgSlug] = b
+		m.buckets[pluginID] = b
 	}
 	return b
 }
@@ -84,10 +101,10 @@ func (m *MemoryDurableKVService) isExpiredLocked(e durableKVEntry, now time.Time
 	return !e.expiresAt.IsZero() && !now.Before(e.expiresAt)
 }
 
-func (m *MemoryDurableKVService) Get(_ context.Context, pgSlug, key string) ([]byte, bool, error) {
+func (m *MemoryDurableKVService) Get(_ context.Context, pluginID, key string) ([]byte, bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	b, ok := m.buckets[pgSlug]
+	b, ok := m.buckets[pluginID]
 	if !ok {
 		return nil, false, nil
 	}
@@ -104,24 +121,24 @@ func (m *MemoryDurableKVService) Get(_ context.Context, pgSlug, key string) ([]b
 	return cp, true, nil
 }
 
-func (m *MemoryDurableKVService) Set(_ context.Context, pgSlug, key string, val []byte, ttl time.Duration) error {
-	if ttl < 0 {
-		return ErrKVInvalidTTL
+func (m *MemoryDurableKVService) Set(_ context.Context, pluginID, key string, val []byte, ttl time.Duration) error {
+	if err := checkKVWrite(key, ttl); err != nil {
+		return err
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.bucketLocked(pgSlug)[key] = newDurableKVEntry(val, m.nowFn(), ttl)
+	m.bucketLocked(pluginID)[key] = newDurableKVEntry(val, m.nowFn(), ttl)
 	return nil
 }
 
-func (m *MemoryDurableKVService) CompareAndSet(_ context.Context, pgSlug, key string, hasOld bool, oldVal []byte, deleteOnMatch bool, newVal []byte, ttl time.Duration) (bool, error) {
-	if ttl < 0 {
-		return false, ErrKVInvalidTTL
+func (m *MemoryDurableKVService) CompareAndSet(_ context.Context, pluginID, key string, hasOld bool, oldVal []byte, deleteOnMatch bool, newVal []byte, ttl time.Duration) (bool, error) {
+	if err := checkKVWrite(key, ttl); err != nil {
+		return false, err
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	now := m.nowFn()
-	b := m.bucketLocked(pgSlug)
+	b := m.bucketLocked(pluginID)
 
 	cur, exists := b[key]
 	if exists && m.isExpiredLocked(cur, now) {
@@ -145,20 +162,20 @@ func (m *MemoryDurableKVService) CompareAndSet(_ context.Context, pgSlug, key st
 	return true, nil
 }
 
-func (m *MemoryDurableKVService) Delete(_ context.Context, pgSlug, key string) error {
+func (m *MemoryDurableKVService) Delete(_ context.Context, pluginID, key string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if b, ok := m.buckets[pgSlug]; ok {
+	if b, ok := m.buckets[pluginID]; ok {
 		delete(b, key)
 	}
 	return nil
 }
 
-func (m *MemoryDurableKVService) List(_ context.Context, pgSlug, prefix string, page, perPage int) ([]string, error) {
+func (m *MemoryDurableKVService) List(_ context.Context, pluginID, prefix string, page, perPage int) ([]string, error) {
 	page, perPage = normalizeKVPage(page, perPage)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	b, ok := m.buckets[pgSlug]
+	b, ok := m.buckets[pluginID]
 	if !ok {
 		return []string{}, nil
 	}
@@ -197,8 +214,9 @@ func normalizeKVPage(page, perPage int) (int, int) {
 	return page, perPage
 }
 
-// PGDurableKVService backs DurableKVService with a logged PostgreSQL table
-// (plugin_durable_kv) on the Core primary DB.
+// PGDurableKVService keeps the keys in PluginKeyValueStore, the table of the v1 API, so that a plugin
+// finds its data again when it moves from v1 to v2 or back. The rows must be the ones that
+// SqlPluginStore and PlatformService would read and write.
 type PGDurableKVService struct {
 	db *sql.DB
 }
@@ -207,33 +225,38 @@ func NewPGDurableKVService(primaryDB *sql.DB) *PGDurableKVService {
 	return &PGDurableKVService{db: primaryDB}
 }
 
-// pgExpiresAt returns the expires_at column value for ttl; nil (no expiry) when ttl is zero.
-func pgExpiresAt(ttl time.Duration) *time.Time {
-	if ttl <= 0 {
-		return nil
+// kvLive is the condition for a row that has not expired at $1.
+const kvLive = `(expireat = 0 OR expireat > $1)`
+
+func kvExpireAt(now int64, ttl time.Duration) int64 {
+	if ttl == 0 {
+		return 0
 	}
-	t := time.Now().UTC().Add(ttl)
-	return &t
+	return now + ttl.Milliseconds()
 }
 
-// SweepExpiredPGDurableKV removes expired rows from plugin_durable_kv.
-func SweepExpiredPGDurableKV(ctx context.Context, primaryDB *sql.DB) (int64, error) {
-	res, err := primaryDB.ExecContext(ctx,
-		`DELETE FROM plugin_durable_kv WHERE expires_at IS NOT NULL AND expires_at <= now()`,
-	)
-	if err != nil {
-		return 0, err
-	}
-	return res.RowsAffected()
+// hashedKVKey is how Mattermost stored a key before 5.6. The v1 API still finds such a row, and
+// removes it when it writes the key.
+func hashedKVKey(key string) string {
+	sum := sha256.Sum256([]byte(key))
+	return base64.StdEncoding.EncodeToString(sum[:])
 }
 
-func (p *PGDurableKVService) Get(ctx context.Context, pgSlug, key string) ([]byte, bool, error) {
+// kvValue keeps an empty value from becoming NULL.
+func kvValue(val []byte) []byte {
+	if val == nil {
+		return []byte{}
+	}
+	return val
+}
+
+func (p *PGDurableKVService) Get(ctx context.Context, pluginID, key string) ([]byte, bool, error) {
 	var val []byte
 	err := p.db.QueryRowContext(ctx, `
-SELECT val FROM plugin_durable_kv
-WHERE pg_slug = $1 AND kv_key = $2
-  AND (expires_at IS NULL OR expires_at > now())
-`, pgSlug, key).Scan(&val)
+SELECT pvalue FROM pluginkeyvaluestore
+WHERE `+kvLive+` AND pluginid = $2 AND pkey IN ($3, $4)
+ORDER BY pkey = $3 DESC LIMIT 1
+`, model.GetMillis(), pluginID, key, hashedKVKey(key)).Scan(&val)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, false, nil
 	}
@@ -243,22 +266,23 @@ WHERE pg_slug = $1 AND kv_key = $2
 	return val, true, nil
 }
 
-func (p *PGDurableKVService) Set(ctx context.Context, pgSlug, key string, val []byte, ttl time.Duration) error {
-	if ttl < 0 {
-		return ErrKVInvalidTTL
+func (p *PGDurableKVService) Set(ctx context.Context, pluginID, key string, val []byte, ttl time.Duration) error {
+	if err := checkKVWrite(key, ttl); err != nil {
+		return err
 	}
 	_, err := p.db.ExecContext(ctx, `
-INSERT INTO plugin_durable_kv (pg_slug, kv_key, val, expires_at)
+WITH hashed AS (DELETE FROM pluginkeyvaluestore WHERE pluginid = $1 AND pkey = $5)
+INSERT INTO pluginkeyvaluestore (pluginid, pkey, pvalue, expireat)
 VALUES ($1, $2, $3, $4)
-ON CONFLICT (pg_slug, kv_key) DO UPDATE
-SET val = EXCLUDED.val, expires_at = EXCLUDED.expires_at
-`, pgSlug, key, val, pgExpiresAt(ttl))
+ON CONFLICT (pluginid, pkey) DO UPDATE
+SET pvalue = EXCLUDED.pvalue, expireat = EXCLUDED.expireat
+`, pluginID, key, kvValue(val), kvExpireAt(model.GetMillis(), ttl), hashedKVKey(key))
 	return err
 }
 
-func (p *PGDurableKVService) CompareAndSet(ctx context.Context, pgSlug, key string, hasOld bool, oldVal []byte, deleteOnMatch bool, newVal []byte, ttl time.Duration) (bool, error) {
-	if ttl < 0 {
-		return false, ErrKVInvalidTTL
+func (p *PGDurableKVService) CompareAndSet(ctx context.Context, pluginID, key string, hasOld bool, oldVal []byte, deleteOnMatch bool, newVal []byte, ttl time.Duration) (bool, error) {
+	if err := checkKVWrite(key, ttl); err != nil {
+		return false, err
 	}
 	tx, err := p.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -266,81 +290,79 @@ func (p *PGDurableKVService) CompareAndSet(ctx context.Context, pgSlug, key stri
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	// Purge expired row for this key inside the transaction so CAS sees clean state.
+	// Afterwards, a row for the key has not expired and does not have the hashed name.
+	now := model.GetMillis()
 	if _, err := tx.ExecContext(ctx, `
-DELETE FROM plugin_durable_kv
-WHERE pg_slug = $1 AND kv_key = $2 AND expires_at IS NOT NULL AND expires_at <= now()
-`, pgSlug, key); err != nil {
+DELETE FROM pluginkeyvaluestore
+WHERE NOT `+kvLive+` AND pluginid = $2 AND pkey IN ($3, $4)
+`, now, pluginID, key, hashedKVKey(key)); err != nil {
+		return false, err
+	}
+	if _, err := tx.ExecContext(ctx, `
+WITH hashed AS (DELETE FROM pluginkeyvaluestore WHERE pluginid = $1 AND pkey = $3 RETURNING pvalue, expireat)
+INSERT INTO pluginkeyvaluestore (pluginid, pkey, pvalue, expireat)
+SELECT $1, $2, pvalue, expireat FROM hashed
+ON CONFLICT (pluginid, pkey) DO NOTHING
+`, pluginID, key, hashedKVKey(key)); err != nil {
 		return false, err
 	}
 
-	exp := pgExpiresAt(ttl)
-	var rows int64
+	exp := kvExpireAt(now, ttl)
+	var res sql.Result
 	switch {
 	case !hasOld && deleteOnMatch:
 		// Expect absent & delete: no-op if absent, fail if present.
-		var dummy int
-		err := tx.QueryRowContext(ctx, `SELECT 1 FROM plugin_durable_kv WHERE pg_slug = $1 AND kv_key = $2`, pgSlug, key).Scan(&dummy)
-		if errors.Is(err, sql.ErrNoRows) {
-			return true, tx.Commit()
-		}
+		var exists bool
+		err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM pluginkeyvaluestore WHERE pluginid = $1 AND pkey = $2)`, pluginID, key).Scan(&exists)
 		if err != nil {
 			return false, err
 		}
-		return false, nil
+		return !exists, tx.Commit()
 	case !hasOld:
-		res, err := tx.ExecContext(ctx, `
-INSERT INTO plugin_durable_kv (pg_slug, kv_key, val, expires_at)
+		res, err = tx.ExecContext(ctx, `
+INSERT INTO pluginkeyvaluestore (pluginid, pkey, pvalue, expireat)
 VALUES ($1, $2, $3, $4)
-ON CONFLICT (pg_slug, kv_key) DO NOTHING
-`, pgSlug, key, newVal, exp)
-		if err != nil {
-			return false, err
-		}
-		rows, _ = res.RowsAffected()
+ON CONFLICT (pluginid, pkey) DO NOTHING
+`, pluginID, key, kvValue(newVal), exp)
 	case deleteOnMatch:
-		res, err := tx.ExecContext(ctx, `
-DELETE FROM plugin_durable_kv
-WHERE pg_slug = $1 AND kv_key = $2 AND val = $3
-`, pgSlug, key, oldVal)
-		if err != nil {
-			return false, err
-		}
-		rows, _ = res.RowsAffected()
+		res, err = tx.ExecContext(ctx, `
+DELETE FROM pluginkeyvaluestore
+WHERE pluginid = $1 AND pkey = $2 AND pvalue = $3
+`, pluginID, key, kvValue(oldVal))
 	default:
-		res, err := tx.ExecContext(ctx, `
-UPDATE plugin_durable_kv
-SET val = $4, expires_at = $5
-WHERE pg_slug = $1 AND kv_key = $2 AND val = $3
-`, pgSlug, key, oldVal, newVal, exp)
-		if err != nil {
-			return false, err
-		}
-		rows, _ = res.RowsAffected()
+		res, err = tx.ExecContext(ctx, `
+UPDATE pluginkeyvaluestore
+SET pvalue = $4, expireat = $5
+WHERE pluginid = $1 AND pkey = $2 AND pvalue = $3
+`, pluginID, key, kvValue(oldVal), kvValue(newVal), exp)
 	}
-
+	if err != nil {
+		return false, err
+	}
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
 	if err := tx.Commit(); err != nil {
 		return false, err
 	}
 	return rows > 0, nil
 }
 
-func (p *PGDurableKVService) Delete(ctx context.Context, pgSlug, key string) error {
-	_, err := p.db.ExecContext(ctx, `DELETE FROM plugin_durable_kv WHERE pg_slug = $1 AND kv_key = $2`, pgSlug, key)
+func (p *PGDurableKVService) Delete(ctx context.Context, pluginID, key string) error {
+	_, err := p.db.ExecContext(ctx, `DELETE FROM pluginkeyvaluestore WHERE pluginid = $1 AND pkey IN ($2, $3)`, pluginID, key, hashedKVKey(key))
 	return err
 }
 
-func (p *PGDurableKVService) List(ctx context.Context, pgSlug, prefix string, page, perPage int) ([]string, error) {
+func (p *PGDurableKVService) List(ctx context.Context, pluginID, prefix string, page, perPage int) ([]string, error) {
 	page, perPage = normalizeKVPage(page, perPage)
 	escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(prefix) + "%"
 	rows, err := p.db.QueryContext(ctx, `
-SELECT kv_key FROM plugin_durable_kv
-WHERE pg_slug = $1
-  AND kv_key LIKE $2 ESCAPE '\'
-  AND (expires_at IS NULL OR expires_at > now())
-ORDER BY kv_key ASC
-LIMIT $3 OFFSET $4
-`, pgSlug, escaped, perPage, page*perPage)
+SELECT pkey FROM pluginkeyvaluestore
+WHERE `+kvLive+` AND pluginid = $2 AND pkey LIKE $3 ESCAPE '\'
+ORDER BY pkey ASC
+LIMIT $4 OFFSET $5
+`, model.GetMillis(), pluginID, escaped, perPage, page*perPage)
 	if err != nil {
 		return nil, err
 	}
