@@ -2264,11 +2264,11 @@ export default class Client4 {
         );
     };
 
-    viewMyChannel = (channelId: string) => {
-        const data = {channel_id: channelId, collapsed_threads_supported: true};
+    viewMyChannel = (channelId: string, prevChannelId = '', keepalive = false) => {
+        const data = {channel_id: channelId, prev_channel_id: prevChannelId || undefined, collapsed_threads_supported: true};
         return this.doFetch<ChannelViewResponse>(
             `${this.getChannelsRoute()}/members/me/view`,
-            {method: 'post', body: JSON.stringify(data)},
+            {method: 'post', body: JSON.stringify(data), keepalive},
         );
     };
 

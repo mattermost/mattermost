@@ -1210,6 +1210,36 @@ describe('Client4 createChannel', () => {
     });
 });
 
+describe('Client4 viewMyChannel', () => {
+    test('POSTs the viewed channel, and the previous channel when there is one', async () => {
+        const client = makeClient();
+        const scope = nock(client.getBaseRoute()).
+            post('/channels/members/me/view', {channel_id: 'c1', collapsed_threads_supported: true}).
+            reply(200, {status: 'OK'}).
+            post('/channels/members/me/view', {channel_id: '', prev_channel_id: 'c1', collapsed_threads_supported: true}).
+            reply(200, {status: 'OK'});
+
+        await client.viewMyChannel('c1');
+        await client.viewMyChannel('', 'c1');
+
+        expect(scope.isDone()).toBe(true);
+    });
+
+    test('sends the request with keepalive only when asked to', async () => {
+        const client = makeClient();
+        nock(client.getBaseRoute()).
+            post('/channels/members/me/view').
+            times(2).
+            reply(200, {status: 'OK'});
+        const fetchSpy = jest.spyOn(global, 'fetch');
+
+        await client.viewMyChannel('c1');
+        await client.viewMyChannel('c1', '', true);
+
+        expect(fetchSpy.mock.calls.map(([, init]) => init?.keepalive)).toEqual([false, true]);
+    });
+});
+
 describe('ClientError', () => {
     test('standard fields should be enumerable', () => {
         const error = new ClientError('https://example.com', {

@@ -12,6 +12,7 @@ import {ChannelTypes} from 'mattermost-redux/action_types';
 import {fetchAppBindings} from 'mattermost-redux/actions/apps';
 import {
     fetchChannelsAndMembers,
+    flushPendingChannelViewOnServer,
     getChannelByNameAndTeamName,
     getChannelStats,
     joinChannel,
@@ -68,6 +69,10 @@ export function emitChannelClickEvent(channel: Channel) {
         const member = getMyChannelMember(state, chan.id);
         const currentChannelId = getCurrentChannelId(state);
         const previousRhsState = getPreviousRhsState(state);
+
+        if (chan.id !== currentChannelId) {
+            dispatch(flushPendingChannelViewOnServer());
+        }
 
         dispatch(getChannelStats(chan.id));
 

@@ -5,7 +5,7 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
-import {updateApproximateViewTime} from 'mattermost-redux/actions/channels';
+import {flushPendingChannelViewOnServer, updateApproximateViewTime} from 'mattermost-redux/actions/channels';
 import {getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
 import {autoUpdateTimezone} from 'mattermost-redux/actions/timezone';
 import {getChannel, getCurrentChannelId, isManuallyUnread} from 'mattermost-redux/selectors/entities/channels';
@@ -67,6 +67,7 @@ function mapDispatchToProps(dispatch: Dispatch) {
             autoUpdateTimezone,
             getChannelURLAction,
             updateApproximateViewTime,
+            flushPendingChannelViewOnServer,
             getCustomProfileAttributeFields,
         }, dispatch),
     };

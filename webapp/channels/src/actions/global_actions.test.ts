@@ -8,16 +8,18 @@ import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
+import {flushPendingChannelViewOnServer, markChannelAsViewedOnServerThrottled} from 'mattermost-redux/actions/channels';
 import {Client4} from 'mattermost-redux/client';
 import {General} from 'mattermost-redux/constants';
 
-import {redirectUserToDefaultTeam, toggleSideBarRightMenuAction, getTeamRedirectChannelIfIsAccesible} from 'actions/global_actions';
+import {emitChannelClickEvent, redirectUserToDefaultTeam, toggleSideBarRightMenuAction, getTeamRedirectChannelIfIsAccesible} from 'actions/global_actions';
 import {close as closeLhs} from 'actions/views/lhs';
 import {closeRightHandSide, closeMenu as closeRhsMenu} from 'actions/views/rhs';
 import configureStore from 'store';
 import LocalStorageStore from 'stores/local_storage_store';
 import reduxStore from 'stores/redux_store';
 
+import {waitFor} from 'tests/react_testing_utils';
 import mockStore from 'tests/test_store';
 import {getHistory} from 'utils/browser_history';
 
@@ -775,6 +777,82 @@ describe('actions/global_actions', () => {
 
             await redirectUserToDefaultTeam();
             expect(getHistory().push).toHaveBeenCalledWith('/team1/channels/readable-channel');
+        });
+    });
+
+    describe('emitChannelClickEvent', () => {
+        const channelA = {id: 'channel_a', team_id: 'team1', name: 'channel-a', display_name: 'A', type: General.OPEN_CHANNEL, delete_at: 0} as Channel;
+        const channelB = {id: 'channel_b', team_id: 'team1', name: 'channel-b', display_name: 'B', type: General.OPEN_CHANNEL, delete_at: 0} as Channel;
+
+        let store: ReturnType<typeof configureStore>;
+        let viewRequests: Array<{channel_id: string; prev_channel_id?: string}>;
+
+        beforeAll(() => {
+            Client4.setUrl('http://localhost:8065');
+            nock.disableNetConnect();
+        });
+
+        afterAll(() => {
+            nock.enableNetConnect();
+        });
+
+        beforeEach(() => {
+            viewRequests = [];
+            nock(Client4.getBaseRoute()).
+                persist().
+                post('/channels/members/me/view', (body) => {
+                    if (body) {
+                        viewRequests.push(body);
+                    }
+                    return true;
+                }).
+                reply(200, {status: 'OK'});
+            nock(Client4.getBaseRoute()).
+                persist().
+                get(/.*/).
+                query(true).
+                reply(200, {});
+
+            store = configureStore({
+                entities: {
+                    channels: {
+                        currentChannelId: channelA.id,
+                        channels: {[channelA.id]: channelA, [channelB.id]: channelB},
+                    },
+                    teams: {currentTeamId: 'team1'},
+                    users: {currentUserId: 'user1'},
+                },
+            } as DeepPartial<GlobalState>);
+            getState.mockImplementation(store.getState);
+            jest.mocked(reduxStore.dispatch).mockImplementation(store.dispatch as typeof reduxStore.dispatch);
+        });
+
+        afterEach(async () => {
+            await store.dispatch(flushPendingChannelViewOnServer());
+            nock.cleanAll();
+            jest.mocked(reduxStore.dispatch).mockReset();
+        });
+
+        it('should send the pending view of the channel being left straight away', async () => {
+            await store.dispatch(markChannelAsViewedOnServerThrottled(channelA.id));
+            await store.dispatch(markChannelAsViewedOnServerThrottled(channelA.id));
+            const sentBeforeClick = viewRequests.length;
+
+            emitChannelClickEvent(channelB);
+
+            await waitFor(() => expect(viewRequests).toHaveLength(sentBeforeClick + 1));
+            expect(viewRequests[sentBeforeClick]).toEqual({channel_id: channelA.id, collapsed_threads_supported: true});
+            expect(store.getState().entities.channels.currentChannelId).toBe(channelB.id);
+        });
+
+        it('should keep the pending view when clicking the channel that is already open', async () => {
+            await store.dispatch(markChannelAsViewedOnServerThrottled(channelA.id));
+            await store.dispatch(markChannelAsViewedOnServerThrottled(channelA.id));
+
+            emitChannelClickEvent(channelA);
+
+            const {data: stillPending} = await store.dispatch(flushPendingChannelViewOnServer());
+            expect(stillPending).toBe(true);
         });
     });
 

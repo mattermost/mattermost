@@ -54,6 +54,7 @@ describe('components/logged_in/LoggedIn', () => {
             autoUpdateTimezone: jest.fn(),
             getChannelURLAction: jest.fn(),
             updateApproximateViewTime: jest.fn(),
+            flushPendingChannelViewOnServer: jest.fn(),
             getCustomProfileAttributeFields: jest.fn(),
         },
         isCurrentChannelManuallyUnread: false,
@@ -203,6 +204,13 @@ describe('components/logged_in/LoggedIn', () => {
 
         fireEvent(window, new Event('beforeunload'));
         expect(fetch).not.toHaveBeenCalledWith('/api/v4/channels/members/me/view');
+    });
+
+    it('should flush the pending channel view on unload with a request that outlives the page', () => {
+        renderWithContext(<LoggedIn {...baseProps}>{children}</LoggedIn>);
+
+        fireEvent(window, new Event('beforeunload'));
+        expect(baseProps.actions.flushPendingChannelViewOnServer).toHaveBeenCalledWith(true);
     });
 
     it('should close the websocket on unload only while mounted', () => {
