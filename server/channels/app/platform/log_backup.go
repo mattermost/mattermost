@@ -26,10 +26,13 @@ const (
 )
 
 // newestLogBackup returns the path of the newest backup the file log target made when rotating
-// logFile before the time given, or of all its backups when it is zero, or "" when there is none.
-// When the backup is still uncompressed next to its compressed copy, as it is while being
-// compressed, the uncompressed one is returned.
-func newestLogBackup(logFile string, before time.Time) (string, error) {
+// logFile before the time cutoff returns, or of all its backups when it returns zero, or "" when
+// there is none. When the backup is still uncompressed next to its compressed copy, as it is while
+// being compressed, the uncompressed one is returned.
+//
+// cutoff is called once the directory has been listed, so a rotation the listing includes is one
+// cutoff can see.
+func newestLogBackup(logFile string, cutoff func() time.Time) (string, error) {
 	dir := filepath.Dir(logFile)
 	filename := filepath.Base(logFile)
 	ext := filepath.Ext(filename)
@@ -39,6 +42,7 @@ func newestLogBackup(logFile string, before time.Time) (string, error) {
 	if err != nil {
 		return "", errors.Wrap(err, "failed to list the log directory")
 	}
+	before := cutoff()
 
 	var newest string
 	var newestTime time.Time
@@ -83,6 +87,8 @@ type logReader interface {
 
 // logBackupCutoff returns the time a backup must have been made before to precede the log file a
 // scan opened at opened, whose info was taken from the open file, or zero when any backup can.
+// Backups listed before it is called are covered: had one of them been made from the file the
+// scan opened, logFile would no longer be that file.
 //
 // While logFile is still the file the scan opened, every backup precedes it. Once the file has
 // been rotated, it is a backup itself, made no earlier than opened. Backup names keep the time to

@@ -64,7 +64,7 @@ func TestNewestLogBackup(t *testing.T) {
 		logFile := config.GetLogFileLocation(dir)
 		require.NoError(t, os.WriteFile(logFile, []byte("a\n"), 0600))
 
-		path, err := newestLogBackup(logFile, time.Now())
+		path, err := newestLogBackup(logFile, func() time.Time { return time.Now() })
 		require.NoError(t, err)
 		assert.Empty(t, path)
 	})
@@ -78,7 +78,7 @@ func TestNewestLogBackup(t *testing.T) {
 		// A millisecond older, so names compare the same as times
 		writeLogBackup(t, dir, rotated.Add(-time.Millisecond), false, "a\n")
 
-		path, err := newestLogBackup(logFile, time.Now())
+		path, err := newestLogBackup(logFile, func() time.Time { return time.Now() })
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(dir, logBackupName(rotated, true)), path)
 	})
@@ -90,7 +90,7 @@ func TestNewestLogBackup(t *testing.T) {
 		writeLogBackup(t, dir, rotated, false, "a\n")
 		writeLogBackup(t, dir, rotated.Add(-time.Hour), false, "a\n")
 
-		path, err := newestLogBackup(logFile, time.Now())
+		path, err := newestLogBackup(logFile, func() time.Time { return time.Now() })
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(dir, logBackupName(rotated, false)), path)
 	})
@@ -113,7 +113,7 @@ func TestNewestLogBackup(t *testing.T) {
 		}
 		require.NoError(t, os.Mkdir(filepath.Join(dir, "mattermost-"+rotated.Add(time.Hour).Format(logBackupTimeFormat)+".log"), 0700))
 
-		path, err := newestLogBackup(logFile, time.Now())
+		path, err := newestLogBackup(logFile, func() time.Time { return time.Now() })
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(dir, logBackupName(rotated.Add(-time.Hour), true)), path)
 	})
@@ -124,7 +124,7 @@ func TestNewestLogBackup(t *testing.T) {
 		writeLogBackup(t, dir, rotated, true, "a\n")
 		writeLogBackup(t, dir, rotated.Add(time.Hour), true, "a\n")
 
-		path, err := newestLogBackup(logFile, time.Time{})
+		path, err := newestLogBackup(logFile, func() time.Time { return time.Time{} })
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(dir, logBackupName(rotated.Add(time.Hour), true)), path)
 	})
@@ -136,11 +136,11 @@ func TestNewestLogBackup(t *testing.T) {
 		writeLogBackup(t, dir, rotated, true, "a\n")
 		writeLogBackup(t, dir, rotated.Add(time.Hour), false, "a\n")
 
-		path, err := newestLogBackup(logFile, rotated)
+		path, err := newestLogBackup(logFile, func() time.Time { return rotated })
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(dir, logBackupName(rotated.Add(-time.Hour), true)), path)
 
-		path, err = newestLogBackup(logFile, rotated.Add(-time.Hour))
+		path, err = newestLogBackup(logFile, func() time.Time { return rotated.Add(-time.Hour) })
 		require.NoError(t, err)
 		assert.Empty(t, path)
 	})
@@ -193,13 +193,27 @@ func TestLogBackupCutoff(t *testing.T) {
 			// The backup's name has the same millisecond as opened, so it's earlier than opened
 			rotate(t, logFile, opened, compressed)
 
-			cutoff := logBackupCutoff(logFile, opened, info)
-			require.False(t, cutoff.IsZero())
-			path, err := newestLogBackup(logFile, cutoff)
+			require.False(t, logBackupCutoff(logFile, opened, info).IsZero())
+			path, err := newestLogBackup(logFile, func() time.Time { return logBackupCutoff(logFile, opened, info) })
 			require.NoError(t, err)
 			assert.Equal(t, previous, path)
 		})
 	}
+
+	t.Run("cutoff is taken after the backups are listed", func(t *testing.T) {
+		// A rotation between taking the cutoff and listing the backups would list the file the
+		// scan read with a zero cutoff. Taking it after the listing, a rotation the listing
+		// includes is one the cutoff sees, and one it doesn't include is never picked.
+		logFile, previous, opened, info := openLog(t)
+
+		path, err := newestLogBackup(logFile, func() time.Time {
+			cutoff := logBackupCutoff(logFile, opened, info)
+			rotate(t, logFile, opened, false)
+			return cutoff
+		})
+		require.NoError(t, err)
+		assert.Equal(t, previous, path)
+	})
 
 	t.Run("rotated before it was opened", func(t *testing.T) {
 		// The scan opens the new log file, whose backup made just before is the one that precedes it
