@@ -994,6 +994,85 @@ func testAccessControlPolicyStoreGetAll(t *testing.T, rctx request.CTX, ss store
 		require.Len(t, policies, 1)
 		require.Equal(t, parentPolicy.ID, policies[0].ID)
 	})
+
+	t.Run("ExcludeTypes filters SQL page and total count", func(t *testing.T) {
+		const testSettingKey = "MobileEnableBiometrics"
+		model.SetSystemSettingDefinitionsForTesting(t, map[string]model.SystemSettingDefinition{
+			testSettingKey: {
+				Validate: func(val any) error { return nil },
+				Format:   func(val any) string { return fmt.Sprint(val) },
+			},
+		})
+
+		prefix := "ExclType_" + model.NewId()[:8] + "_"
+		idBase := model.NewId()[:25]
+		var expectedParentIDs []string
+		for i, suffix := range []string{"1", "2", "3", "4", "5", "6"} {
+			id := idBase + suffix
+			isSystemSetting := i%2 == 0
+			var toSave *model.AccessControlPolicy
+			if isSystemSetting {
+				rule := model.AccessControlPolicyRule{
+					Actions:    []string{testSettingKey},
+					Expression: "true",
+				}
+				rule.SetValues(map[string]any{testSettingKey: true})
+				toSave = &model.AccessControlPolicy{
+					ID:       id,
+					Name:     fmt.Sprintf("%s%d", prefix, i),
+					Type:     model.AccessControlPolicyTypeSystemSetting,
+					Revision: 1,
+					Version:  model.AccessControlPolicyVersionV0_6,
+					Roles:    []string{model.SystemUserRoleId},
+					Rules:    []model.AccessControlPolicyRule{rule},
+				}
+			} else {
+				expectedParentIDs = append(expectedParentIDs, id)
+				toSave = &model.AccessControlPolicy{
+					ID:       id,
+					Name:     fmt.Sprintf("%s%d", prefix, i),
+					Type:     model.AccessControlPolicyTypeParent,
+					Revision: 1,
+					Version:  model.AccessControlPolicyVersionV0_3,
+					Rules: []model.AccessControlPolicyRule{{
+						Actions:    []string{model.AccessControlPolicyActionMembership},
+						Expression: "true",
+					}},
+				}
+			}
+			_, saveErr := ss.AccessControlPolicy().Save(rctx, toSave)
+			require.NoError(t, saveErr)
+			t.Cleanup(func() {
+				require.NoError(t, ss.AccessControlPolicy().Delete(rctx, id))
+			})
+		}
+
+		for _, includeChildren := range []bool{false, true} {
+			page1, total1, searchErr := ss.AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
+				Term:            prefix,
+				ExcludeTypes:    []string{model.AccessControlPolicyTypeSystemSetting},
+				IncludeChildren: includeChildren,
+				Limit:           2,
+			})
+			require.NoError(t, searchErr)
+			require.Equal(t, int64(3), total1)
+			require.Len(t, page1, 2)
+			require.Equal(t, expectedParentIDs[0], page1[0].ID)
+			require.Equal(t, expectedParentIDs[1], page1[1].ID)
+
+			page2, total2, searchErr := ss.AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
+				Term:            prefix,
+				ExcludeTypes:    []string{model.AccessControlPolicyTypeSystemSetting},
+				IncludeChildren: includeChildren,
+				Cursor:          model.AccessControlPolicyCursor{ID: page1[len(page1)-1].ID},
+				Limit:           2,
+			})
+			require.NoError(t, searchErr)
+			require.Equal(t, int64(3), total2)
+			require.Len(t, page2, 1)
+			require.Equal(t, expectedParentIDs[2], page2[0].ID)
+		}
+	})
 }
 
 func testAccessControlPolicyStoreSearchChildCounts(t *testing.T, rctx request.CTX, ss store.Store) {
