@@ -6,6 +6,7 @@
   "new_packages": [
     "server/platform/services/authprovider",
     "server/platform/services/authprovider/providertest",
+    "server/platform/services/providersecrets",
     "server/channels/app/signin",
     "server/channels/app/authpolicy",
     "server/channels/app/sessionpolicy"
@@ -23,6 +24,7 @@
   "legacy_file_min": null,
   "patch_paths": [
     "server/platform/services/authprovider",
+    "server/platform/services/providersecrets",
     "server/channels/app/signin",
     "server/channels/app/authpolicy",
     "server/channels/app/sessionpolicy",
@@ -37,7 +39,9 @@
     "server/channels/web/magic_link.go",
     "server/channels/api4/user.go",
     "server/channels/store/sqlstore/sign_in_event_store.go",
-    "server/public/model/sign_in.go"
+    "server/channels/store/sqlstore/auth_provider_store.go",
+    "server/public/model/sign_in.go",
+    "server/public/model/auth_provider.go"
   ],
   "patch_min": 95
 }
