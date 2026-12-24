@@ -98,4 +98,14 @@ describe('createMenuIconButtonTrigger', () => {
         const button = screen.getByRole('button', {name: 'More options'});
         expect(button).toHaveTextContent('3');
     });
+
+    test('draws a trailing chevron only when built with menu', () => {
+        const MenuTrigger = createMenuIconButtonTrigger({menu: true});
+        const {unmount} = renderMenu();
+        expect(screen.getByRole('button', {name: 'More options'}).querySelectorAll('svg')).toHaveLength(1);
+        unmount();
+
+        renderMenu({as: MenuTrigger});
+        expect(screen.getByRole('button', {name: 'More options'}).querySelectorAll('svg')).toHaveLength(2);
+    });
 });

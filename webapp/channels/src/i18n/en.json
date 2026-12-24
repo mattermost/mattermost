@@ -20291,33 +20291,73 @@
     "defaultMessage": "Try it out",
     "description": "Button in the burn-on-read onboarding tour tip that enables burn-on-read for the current draft."
   },
-  "call_button.menuAriaLabel": {
-    "defaultMessage": "Call type selector",
-    "description": "Accessibility label for the dropdown in the channel header used to pick which call plugin/type to start."
-  },
-  "call_button.start_call": {
+  "call_menu.button": {
     "defaultMessage": "Start call",
-    "description": "Label on the channel header button that opens a menu of ways to call the other user in a DM: a Mattermost call or a phone call."
+    "description": "Accessible name and tooltip of the call button, in the channel header and profile popover, that starts a Mattermost call."
   },
-  "call_options.aria_label": {
+  "call_menu.call_link_copied": {
+    "defaultMessage": "Call link copied",
+    "description": "Toast under the call button, also read by screen readers, after Copy call link put the link to join a call in the channel on the clipboard."
+  },
+  "call_menu.call_link_copy_failed": {
+    "defaultMessage": "Couldn't copy call link",
+    "description": "Toast under the call button, also read by screen readers, when Copy call link could not put the link on the clipboard, for example because the browser blocked it."
+  },
+  "call_menu.call_options": {
     "defaultMessage": "Call options",
-    "description": "Accessible label for the call button, and the menu it opens, offering ways to call a user from a DM channel header or their profile popover."
+    "description": "Accessible name and tooltip of the chevron button, beside the call button in the channel header and profile popover, that opens the menu of other ways to call."
   },
-  "call_options.audio": {
-    "defaultMessage": "Start an Audio Call",
-    "description": "Call options menu item that starts a voice call through the Mattermost Calls plugin."
+  "call_menu.call_settings": {
+    "defaultMessage": "Call settings",
+    "description": "Menu item that opens the Calls tab of the user settings."
   },
-  "call_options.audio_sub": {
-    "defaultMessage": "Mattermost Call",
-    "description": "Secondary line under the call options menu item that starts an audio call, naming it as a call made within Mattermost rather than a phone call."
+  "call_menu.copy_call_link": {
+    "defaultMessage": "Copy call link",
+    "description": "Call menu item, in a channel, direct message, group message, or profile popover, that copies a link to join a call there without starting the call."
+  },
+  "call_menu.in_call": {
+    "defaultMessage": "In call",
+    "description": "Label of the call button once the user has started or joined a Mattermost call, including while it still rings the other person."
+  },
+  "call_menu.join_call": {
+    "defaultMessage": "Join call",
+    "description": "Label of the call button when a call is already going in the channel and this user has not joined it."
+  },
+  "call_menu.joining_call": {
+    "defaultMessage": "Joining call…",
+    "description": "Call button label and tooltip, shown with a spinner, while the user is joining a Mattermost call that has not connected yet."
+  },
+  "call_menu.mattermost_call": {
+    "defaultMessage": "Mattermost Calls",
+    "description": "Heading of the call menu group with ways to call someone with Mattermost Calls, the product name of the Calls plugin."
+  },
+  "call_menu.others": {
+    "defaultMessage": "Others",
+    "description": "Heading of the call menu group listing other plugins' rows, such as a Zoom or Google Meet meeting. Not all of them are calls."
+  },
+  "call_menu.phone_call": {
+    "defaultMessage": "Phone call",
+    "description": "Heading of the call menu group listing the phone numbers the other person can be called on."
+  },
+  "call_menu.starting_call": {
+    "defaultMessage": "Starting call…",
+    "description": "Call button label and tooltip, shown with a spinner, while a Mattermost call is being started and has not connected yet."
+  },
+  "call_menu.unavailable.archived_channel": {
+    "defaultMessage": "Calls are not available in archived channels.",
+    "description": "Why a call cannot be started in an archived channel. Read by screen readers with the call button, and shown as its tooltip in the channel header."
+  },
+  "call_menu.unavailable.call_full": {
+    "defaultMessage": "This call is full.",
+    "description": "Why a call going in the channel cannot be joined: it already has as many participants as the server allows. Read by screen readers with the call button, and shown as its tooltip."
+  },
+  "call_menu.unavailable.deactivated_user": {
+    "defaultMessage": "Calls are not available with a deactivated user.",
+    "description": "Why a call cannot be started with a deactivated user, in their direct message or profile popover. Read by screen readers with the call button, and shown as its tooltip in the channel header."
   },
   "call_options.phone": {
     "defaultMessage": "Call {label}",
     "description": "Call options menu item that phones the user on one of their numbers; {label} is the name of the profile attribute holding the number, such as \"Mobile\" or \"Work phone\"."
-  },
-  "call_options.phone_sub": {
-    "defaultMessage": "{number} • Phone call",
-    "description": "Secondary line under a call options menu item that phones the user; {number} is the phone number that will be dialed."
   },
   "carousel.nextButton": {
     "defaultMessage": "Next",
@@ -25466,10 +25506,6 @@
   "generic_icons.breadcrumb": {
     "defaultMessage": "Breadcrumb Icon",
     "description": "Accessible title of the small arrow icon separating breadcrumb items in backstage (integrations/emoji) page headers."
-  },
-  "generic_icons.call": {
-    "defaultMessage": "Call icon",
-    "description": "Accessibility title for the phone/call icon on the channel header call button."
   },
   "generic_icons.channel_files": {
     "defaultMessage": "Channel Files Icon",
@@ -34974,14 +35010,6 @@
   "user_profile.add_user_to_channel": {
     "defaultMessage": "Add to a Channel",
     "description": "Menu option in a user's profile popover that opens a dialog to add that user to a channel."
-  },
-  "user_profile.call.ongoing": {
-    "defaultMessage": "Call with {user} is ongoing",
-    "description": "Tooltip on the disabled call button in a user's profile popover when a call with that user is already in progress; {user} is their display name."
-  },
-  "user_profile.call.start": {
-    "defaultMessage": "Start Call",
-    "description": "Tooltip/label of the button in a user's profile popover that starts a voice call with them."
   },
   "user_profile.close": {
     "defaultMessage": "Close user profile popover",
