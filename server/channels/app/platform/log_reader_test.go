@@ -42,6 +42,11 @@ func newGetLogsTestService(tb testing.TB, content []byte) *PlatformService {
 	return ps
 }
 
+// testLogTimestamp returns the mlog timestamp of a test entry logged i seconds after a fixed time.
+func testLogTimestamp(i int) string {
+	return time.Date(2026, 10, 21, 10, 0, 0, 0, time.UTC).Add(time.Duration(i) * time.Second).Format(logr.DefTimestampFormat)
+}
+
 func logLine(timestamp, level, msg string) string {
 	return fmt.Sprintf(`{"timestamp":%q,"level":%q,"msg":%q}`, timestamp, level, msg)
 }
@@ -101,16 +106,15 @@ func TestGetLogsSkipSendLines(t *testing.T) {
 }
 
 func TestGetLogsSkipSendEmptyFile(t *testing.T) {
-	// An empty file, or one holding a single newline, has always been reported as a read error.
+	// An empty file, or one holding a single newline, is what a rotation leaves until the next
+	// line is logged. With no backup to read either, there are no lines to return.
 	for _, content := range []string{"", "\n"} {
 		t.Run(fmt.Sprintf("%q", content), func(t *testing.T) {
 			ps := newGetLogsTestService(t, []byte(content))
 
 			lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, 100, &model.LogFilter{})
-			assert.Nil(t, lines)
-			require.NotNil(t, appErr)
-			assert.Equal(t, "api.admin.file_read_error", appErr.Id)
-			assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+			require.Nil(t, appErr)
+			assert.Empty(t, lines)
 		})
 	}
 }
@@ -673,17 +677,13 @@ func scanLimitMarker(t *testing.T, lines []string) map[string]any {
 }
 
 func TestGetLogsSkipSendScanBudget(t *testing.T) {
-	timestamp := func(i int) string {
-		return time.Date(2026, 10, 21, 10, 0, 0, 0, time.UTC).Add(time.Duration(i) * time.Second).Format(logr.DefTimestampFormat)
-	}
-
 	var all []string
 	for i := range 2000 {
 		msg := "routine work " + strings.Repeat("x", (i*37)%200)
 		if i == 0 || i == 1999 {
 			msg = "rare event"
 		}
-		all = append(all, logLine(timestamp(i), "info", msg))
+		all = append(all, logLine(testLogTimestamp(i), "info", msg))
 	}
 	content := strings.Join(all, "\n")
 	require.Greater(t, len(content), 4*logReadBlockSize)
@@ -760,8 +760,8 @@ func TestGetLogsSkipSendScanBudget(t *testing.T) {
 	t.Run("a long line at the budget keeps the oldest timestamp", func(t *testing.T) {
 		// The last line fills the first block's tail. The line before it spans more blocks than the
 		// budget allows, so reading it reuses the buffer that held the last line before stopping.
-		newest := logLine(timestamp(1), "info", "routine work")
-		long := logLine(timestamp(0), "info", strings.Repeat("x", 3*logReadBlockSize))
+		newest := logLine(testLogTimestamp(1), "info", "routine work")
+		long := logLine(testLogTimestamp(0), "info", strings.Repeat("x", 3*logReadBlockSize))
 		ps := newGetLogsTestService(t, []byte(long+"\n"+newest))
 
 		budget := logScanBudget{duration: time.Minute, bytes: 2 * logReadBlockSize}
@@ -770,7 +770,7 @@ func TestGetLogsSkipSendScanBudget(t *testing.T) {
 
 		marker := scanLimitMarker(t, got)
 		require.NotNil(t, marker)
-		assert.Equal(t, timestamp(1), marker["scanned_back_to"])
+		assert.Equal(t, testLogTimestamp(1), marker["scanned_back_to"])
 	})
 }
 
