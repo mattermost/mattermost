@@ -34,7 +34,10 @@ type ClusterInterface interface {
 	NotifyMsg(buf []byte)
 	GetClusterStats(rctx request.CTX) ([]*model.ClusterStats, *model.AppError)
 	QueryLogs(rctx request.CTX, page, perPage int, logFilter *model.LogFilter) (map[string]NodeLogs, *model.AppError)
-	GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) (map[string][]model.FileData, error)
+	// GenerateSupportPacket collects every other node's Support Packet files, keyed by node name.
+	// Files are streamed from the file store when read, so call cleanup once they have been read;
+	// it removes the files the nodes uploaded. cleanup is never nil.
+	GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) (files map[string][]model.FileData, cleanup func(), err error)
 	// CollectHealthDiagnostics collects every other connected node's diagnostics for a health
 	// check, keyed by cluster ID. It waits for each node until the context is done; a node that
 	// did not reply by then, or failed to, has no entry.

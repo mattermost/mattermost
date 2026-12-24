@@ -4,6 +4,8 @@
 package app
 
 import (
+	"archive/zip"
+	"io"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -33,7 +35,11 @@ const (
 	supportPacketConfigHistoryLimit = 10
 )
 
-func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) []model.FileData {
+// GenerateSupportPacket collects the files of a Support Packet. Some files, such as logs, are
+// streamed from disk or the file store when read rather than held in memory. Call cleanup once
+// the files have been read, e.g. written with WriteZipFile; it removes what other cluster nodes
+// uploaded for the packet. cleanup is never nil.
+func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) (fileDatas []model.FileData, cleanup func()) {
 	functions := map[string]func(rctx request.CTX) (*model.FileData, error){
 		"metadata": func(rctx request.CTX) (*model.FileData, error) {
 			return supportPacketMetadataFile(a.getSupportPacketMetadata(rctx))
@@ -65,11 +71,10 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 	var (
 		// If any errors we come across within this function, we will log it in a warning.txt file so that we know why certain files did not get produced if any
 		warnings *multierror.Error
-		// Creating an array of files that we are going to be adding to our zip file
-		fileDatas []model.FileData
-		wg        sync.WaitGroup
-		mut       sync.Mutex // Protects warnings and fileDatas
+		wg       sync.WaitGroup
+		mut      sync.Mutex // Protects warnings and fileDatas
 	)
+	cleanup = func() {}
 
 	wg.Go(func() {
 		for name, fn := range functions {
@@ -107,10 +112,8 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 				hostname := clusterInfo.Hostname
 				for _, file := range files {
 					// When running in a cluster, the files are generated with the cluster node name as the directory, e.g. 7917b92f9e4c/mattermost.log
-					fileDatas = append(fileDatas, model.FileData{
-						Filename: filepath.Join(hostname, file.Filename),
-						Body:     file.Body,
-					})
+					file.Filename = filepath.Join(hostname, file.Filename)
+					fileDatas = append(fileDatas, file)
 				}
 			} else {
 				// When running in standalone mode, all files are generated with the same directory name, e.g. mattermost.log.
@@ -123,8 +126,9 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 	// Run the cluster generation in a separate goroutine as CPU profile generation and file upload can take a long time
 	if cluster := a.Cluster(); cluster != nil && *a.Config().ClusterSettings.Enable {
 		wg.Go(func() {
-			files, err := cluster.GenerateSupportPacket(rctx, options)
+			files, clusterCleanup, err := cluster.GenerateSupportPacket(rctx, options)
 			mut.Lock()
+			cleanup = clusterCleanup
 			if err != nil {
 				rctx.Logger().Error("Failed to generate Support Packet from cluster nodes", mlog.Err(err))
 				warnings = multierror.Append(warnings, err)
@@ -172,7 +176,38 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 		})
 	}
 
-	return fileDatas
+	return fileDatas, cleanup
+}
+
+// WriteSupportPacketZip writes the files of a Support Packet as a zip to w, streaming each file. A
+// file that cannot be read does not stop the packet: its error is added to the warning file, which
+// is written last for that reason. The returned error is for failures writing the zip.
+func (a *App) WriteSupportPacketZip(w io.Writer, fileDatas []model.FileData) error {
+	var warnings []byte
+	files := make([]model.FileData, 0, len(fileDatas))
+	for _, fd := range fileDatas {
+		if fd.Filename == model.SupportPacketErrorFile {
+			warnings = append(warnings, fd.Body...)
+			continue
+		}
+		files = append(files, fd)
+	}
+
+	zw := zip.NewWriter(w)
+	readErr, err := writeZipEntries(zw, files)
+	if err == nil && readErr != nil {
+		if len(warnings) > 0 {
+			warnings = append(warnings, '\n')
+		}
+		warnings = append(warnings, readErr.Error()...)
+	}
+	if err == nil && len(warnings) > 0 {
+		var f io.Writer
+		if f, err = createZipEntry(zw, model.SupportPacketErrorFile); err == nil {
+			_, err = f.Write(warnings)
+		}
+	}
+	return closeZip(zw, err)
 }
 
 // getSupportPacketPluginEventBus describes this node's plugin event bus.

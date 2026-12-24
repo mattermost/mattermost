@@ -7,8 +7,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path"
+	"path/filepath"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -78,7 +80,8 @@ func TestGetMattermostLog(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, fileData)
 	assert.Equal(t, "mattermost.log", fileData.Filename)
-	assert.Positive(t, len(fileData.Body))
+	assert.Nil(t, fileData.Body, "the log file should be streamed, not read into memory")
+	assert.Equal(t, d1, readFileData(t, fileData))
 
 	// Test path validation: FileLocation outside MM_LOG_PATH should be blocked
 	t.Run("path validation prevents reading files outside log directory", func(t *testing.T) {
@@ -297,11 +300,11 @@ func TestGetAdvancedLogs(t *testing.T) {
 		// Check each log file
 		ldapFile := findFile("ldap.log")
 		require.NotNil(t, ldapFile)
-		testlib.AssertLog(t, bytes.NewBuffer(ldapFile.Body), mlog.LvlLDAPInfo.Name, "Some LDAP info")
+		testlib.AssertLog(t, bytes.NewBuffer(readFileData(t, ldapFile)), mlog.LvlLDAPInfo.Name, "Some LDAP info")
 
 		stdFile := findFile("std.log")
 		require.NotNil(t, stdFile)
-		testlib.AssertLog(t, bytes.NewBuffer(stdFile.Body), mlog.LvlError.Name, "Some Error")
+		testlib.AssertLog(t, bytes.NewBuffer(readFileData(t, stdFile)), mlog.LvlError.Name, "Some Error")
 	})
 
 	t.Run("No logs returned when AdvancedLoggingJSON is empty", func(t *testing.T) {
@@ -427,7 +430,7 @@ func TestGetAdvancedLogsPathValidation(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, fileDatas, 1)
 	require.Equal(t, "valid.log", fileDatas[0].Filename)
-	require.Equal(t, []byte("valid log data"), fileDatas[0].Body)
+	require.Equal(t, []byte("valid log data"), readFileData(t, fileDatas[0]))
 }
 
 // newLogPathTestService builds a minimal PlatformService backed by an in-memory config store,
@@ -788,4 +791,66 @@ func TestGetLogsSkipSendSearch(t *testing.T) {
 	lines, appErr = ps.GetLogsSkipSend(request.TestContext(t), 0, 10, &model.LogFilter{Search: "websocket", LogLevels: []string{"error"}})
 	require.Nil(t, appErr)
 	assert.Empty(t, lines)
+}
+
+// readFileData reads a file's contents, whether streamed or held in Body.
+func readFileData(t *testing.T, fileData *model.FileData) []byte {
+	t.Helper()
+	r, err := fileData.Reader()
+	require.NoError(t, err)
+	defer r.Close()
+	b, err := io.ReadAll(r)
+	require.NoError(t, err)
+	return b
+}
+
+func TestStreamedLogFile(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	openLog := func(t *testing.T, content string) (string, *os.File) {
+		t.Helper()
+		logPath := filepath.Join(t.TempDir(), "mattermost.log")
+		require.NoError(t, os.WriteFile(logPath, []byte(content), 0600))
+		file, err := os.Open(logPath)
+		require.NoError(t, err)
+		return logPath, file
+	}
+
+	t.Run("reads the log as it was when opened, even after it rotates", func(t *testing.T) {
+		logPath, file := openLog(t, "before rotation\n")
+		fileData, err := streamedLogFile("mattermost.log", file)
+		require.NoError(t, err)
+		assert.Nil(t, fileData.Body)
+
+		// Rotate the log, and keep writing to the rotated file as a logger might briefly do.
+		require.NoError(t, os.Rename(logPath, logPath+".1"))
+		require.NoError(t, os.WriteFile(logPath, []byte("after rotation\n"), 0600))
+		rotated, err := os.OpenFile(logPath+".1", os.O_APPEND|os.O_WRONLY, 0600)
+		require.NoError(t, err)
+		_, err = rotated.WriteString("written later\n")
+		require.NoError(t, err)
+		require.NoError(t, rotated.Close())
+
+		assert.Equal(t, []byte("before rotation\n"), readFileData(t, fileData))
+	})
+
+	t.Run("a second read fails rather than returning nothing", func(t *testing.T) {
+		_, file := openLog(t, "log\n")
+		fileData, err := streamedLogFile("mattermost.log", file)
+		require.NoError(t, err)
+		assert.Equal(t, []byte("log\n"), readFileData(t, fileData))
+
+		r, err := fileData.Reader()
+		require.NoError(t, err)
+		_, err = io.ReadAll(r)
+		assert.ErrorIs(t, err, os.ErrClosed)
+	})
+
+	t.Run("a directory is rejected", func(t *testing.T) {
+		dir, err := os.Open(t.TempDir())
+		require.NoError(t, err)
+		fileData, err := streamedLogFile("mattermost.log", dir)
+		assert.Nil(t, fileData)
+		assert.ErrorContains(t, err, "is not a regular file")
+	})
 }

@@ -158,8 +158,8 @@ func (c *ClusterMock) QueryLogs(rctx request.CTX, page, perPage int, logFilter *
 	return nil, nil
 }
 
-func (c *ClusterMock) GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) (map[string][]model.FileData, error) {
-	return nil, nil
+func (c *ClusterMock) GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) (map[string][]model.FileData, func(), error) {
+	return nil, func() {}, nil
 }
 
 func (c *ClusterMock) CollectHealthDiagnostics(rctx request.CTX) map[string]*model.NodeDiagnostics {

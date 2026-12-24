@@ -4,7 +4,6 @@
 package api4
 
 import (
-	"bytes"
 	"cmp"
 	"encoding/json"
 	"errors"
@@ -107,18 +106,11 @@ func generateSupportPacket(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fileDatas := c.App.GenerateSupportPacket(c.AppContext, supportPacketOptions)
-
 	now := time.Now()
 	outputZipFilename := supportPacketFileName(now, c.App.License().Customer.Company)
 
-	// Create a buffer and write the zip file to it
-	buf := new(bytes.Buffer)
-	err := c.App.WriteZipFile(buf, fileDatas)
-	if err != nil {
-		c.Err = model.NewAppError("Api4.generateSupportPacket", "api.unable_to_create_zip_file", nil, "", http.StatusForbidden).Wrap(err)
-		return
-	}
+	fileDatas, cleanup := c.App.GenerateSupportPacket(c.AppContext, supportPacketOptions)
+	defer cleanup()
 
 	auditRec.Success()
 	auditRec.AddMeta("filename", outputZipFilename)
@@ -126,8 +118,11 @@ func generateSupportPacket(c *Context, w http.ResponseWriter, r *http.Request) {
 	// Prevent caching so support packets are always fresh
 	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 
-	err = web.WriteStreamResponse(w, buf, outputZipFilename, FileMime, true)
-	if err != nil {
+	// Stream the zip straight into the response, as logs can be large. Files that cannot be read
+	// are reported in the packet's warning file, so this only fails when writing to the client
+	// fails, and by then the response has started.
+	web.SetStreamResponseHeaders(w, outputZipFilename, FileMime, true)
+	if err := c.App.WriteSupportPacketZip(w, fileDatas); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
 }

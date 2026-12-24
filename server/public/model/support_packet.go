@@ -4,9 +4,11 @@
 package model
 
 import (
+	"bytes"
 	"cmp"
 	"crypto/x509"
 	"encoding/json"
+	"io"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/utils/timeutils"
@@ -493,6 +495,20 @@ type DatabaseIndex struct {
 type FileData struct {
 	Filename string
 	Body     []byte
+
+	// Open, when set, opens the file's contents so they can be streamed, and is used in place of
+	// Body. The server sets it for files too large to hold in memory, such as logs. Such a file may
+	// only be readable once. It is not sent over plugin RPC, so a plugin must set Body.
+	Open func() (io.ReadCloser, error) `json:"-"`
+}
+
+// Reader returns the file's contents: what Open opens if it is set, otherwise Body. The caller
+// must close it.
+func (f *FileData) Reader() (io.ReadCloser, error) {
+	if f.Open != nil {
+		return f.Open()
+	}
+	return io.NopCloser(bytes.NewReader(f.Body)), nil
 }
 
 type SupportPacketOptions struct {
