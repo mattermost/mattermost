@@ -285,6 +285,42 @@ func TestOperatorGetsOnlyACurrentApproval(t *testing.T) {
 	requireApproved(false)
 }
 
+// The registry has the entry of the native version until the Operator has replaced it.
+func TestGoingBackFromNativeToV1(t *testing.T) {
+	th := Setup(t)
+	reg := registry.NewOperatorRegistry()
+	th.Server.pluginV2Mu.Lock()
+	th.Server.pluginV2Registry = reg
+	th.Server.pluginV2Mu.Unlock()
+	store, err := gateway.NewLocalOperatorBundleStore("")
+	require.NoError(t, err)
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.PluginSettings.EnablePluginV2 = new(true) })
+	th.Server.SetPluginV2OperatorStore(store)
+
+	const id = "com.example.back"
+	manifest := &model.Manifest{Id: id, Version: "1.0.0"}
+	want := th.App.ch.buildOperatorDesiredPlugin(manifest, true, nil, false)
+	require.Equal(t, registry.RuntimeRunner, want.Runtime)
+
+	require.NoError(t, reg.Upsert(registry.PluginEntry{
+		PluginID: id, Placement: registry.PlacementRemote, Runtime: registry.RuntimeNative, ProtocolVersion: 2, ManagedBy: "console",
+		Scopes: []string{"posts:read"}, DeclaredCommandTriggers: []string{"old"}, AllowedFilestorePrefixes: []string{"old/"},
+		Hooks: []string{"MessageHasBeenPosted"}, EgressHosts: []string{"api.example.com"},
+	}))
+	got := th.App.ch.buildOperatorDesiredPlugin(manifest, true, nil, false)
+	assert.Equal(t, want, got)
+
+	snapshot, ok := th.App.ch.pluginV2SnapshotForReview(manifest)
+	require.True(t, ok)
+	assert.Equal(t, want.PermissionsSHA256, snapshot.Permissions.PermissionsSHA256(), "an approval would be for permissions that disappear")
+
+	// The hooks of an earlier v1 version do not count either.
+	require.NoError(t, reg.Upsert(registry.PluginEntry{
+		PluginID: id, Placement: registry.PlacementRemote, Runtime: registry.RuntimeRunner, ManagedBy: "console", Hooks: []string{"MessageHasBeenPosted"},
+	}))
+	assert.Equal(t, want, th.App.ch.buildOperatorDesiredPlugin(manifest, true, nil, false))
+}
+
 func TestPluginV2OperatorSyncDisabledWhenGatewayOff(t *testing.T) {
 	th := SetupConfig(t, func(cfg *model.Config) {
 		cfg.FeatureFlags.PluginV2Gateway = false

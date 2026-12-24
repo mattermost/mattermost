@@ -131,9 +131,13 @@ func findDesiredPlugin(ctx context.Context, store gateway.OperatorBundleStore, p
 func (ch *Channels) buildOperatorDesiredPlugin(manifest *model.Manifest, enabled bool, existing *gateway.DesiredPlugin, hasNewBundle bool) gateway.DesiredPlugin {
 	pluginID := strings.ToLower(strings.TrimSpace(manifest.Id))
 
-	regEntry, pluginCfg := ch.operatorPluginSettings(manifest)
+	pluginCfg := ch.operatorPluginSettings(manifest)
 
-	protocolVersion, runtimeName := resolveOperatorProtocolAndRuntime(manifest, regEntry)
+	// The registry may still have the entry of another version, so only the manifest counts.
+	protocolVersion, runtimeName := 1, registry.RuntimeRunner
+	if manifest.IsV2() {
+		protocolVersion, runtimeName = max(manifest.ProtocolVersion, 2), registry.RuntimeNative
+	}
 	perms := ch.operatorPermissions(manifest)
 	permissionsSHA256 := perms.PermissionsSHA256()
 
@@ -193,24 +197,14 @@ func (ch *Channels) buildOperatorDesiredPlugin(manifest *model.Manifest, enabled
 	return desired
 }
 
-func resolveOperatorProtocolAndRuntime(manifest *model.Manifest, regEntry *registry.PluginEntry) (int, string) {
-	if manifest.IsV2() {
-		return max(manifest.ProtocolVersion, 2), registry.RuntimeNative
-	}
-	if regEntry != nil && (regEntry.ProtocolVersion >= 2 || strings.EqualFold(strings.TrimSpace(regEntry.Runtime), registry.RuntimeNative)) {
-		return max(regEntry.ProtocolVersion, 2), registry.RuntimeNative
-	}
-	return 1, registry.RuntimeRunner
-}
-
-func (ch *Channels) operatorPluginSettings(manifest *model.Manifest) (*registry.PluginEntry, map[string]any) {
+func (ch *Channels) operatorPluginSettings(manifest *model.Manifest) map[string]any {
 	pluginID := strings.ToLower(strings.TrimSpace(manifest.Id))
 	plugins := ch.cfgSvc.Config().PluginSettings.Plugins
 	pluginCfg, ok := plugins[pluginID]
 	if !ok {
 		pluginCfg = plugins[manifest.Id]
 	}
-	return ch.pluginV2RegistryEntry(pluginID), pluginCfg
+	return pluginCfg
 }
 
 // operatorPermissions returns the permissions of a plugin that the Operator runs, which are those
@@ -220,12 +214,15 @@ func (ch *Channels) operatorPermissions(manifest *model.Manifest) contract.Manif
 		return ManifestPermissionsFromModel(manifest)
 	}
 	entry := registry.PluginEntry{PluginID: strings.ToLower(strings.TrimSpace(manifest.Id))}
-	regEntry, _ := ch.operatorPluginSettings(manifest)
-	if regEntry != nil {
+	// After a downgrade the entry can still be the native version's. The Operator replaces it, and an
+	// approval must survive that.
+	if regEntry := ch.pluginV2RegistryEntry(entry.PluginID); regEntry != nil && regEntry.IsRunner() {
 		entry = *regEntry
 	}
 	entry.Placement, entry.Runtime = registry.PlacementRemote, registry.RuntimeRunner
-	if fromManifest := ManifestPermissionsFromModel(manifest); len(fromManifest.StaticHooks) > 0 {
+	fromManifest := ManifestPermissionsFromModel(manifest)
+	// The Operator copies the hooks of a plugin that was installed in Mattermost from here.
+	if len(fromManifest.StaticHooks) > 0 || entry.ManagedBy == "console" {
 		entry.Hooks, entry.HookFailPolicies = fromManifest.StaticHooks, fromManifest.HookFailPolicies
 	}
 	return manifestPermissionsFromRegistryEntry(&entry)
