@@ -121,6 +121,8 @@ import PermissionTeamSchemeSettings from './permission_schemes_settings/permissi
 import {searchableStrings as pluginManagementSearchableStrings} from './plugin_management/plugin_management';
 import PushNotificationsSettings, {searchableStrings as pushSearchableStrings} from './push_settings';
 import RevokeNonCompliantTokensButton from './revoke_non_compliant_tokens_button';
+import ScopedConfigurationList from './scoped_configuration';
+import ScopedConfigurationDetails from './scoped_configuration/scoped_configuration_details';
 import SecureConnections, {searchableStrings as secureConnectionsSearchableStrings} from './secure_connections';
 import SecureConnectionDetail from './secure_connections/secure_connection_detail';
 import ServerLogs from './server_logs';
@@ -1024,6 +1026,96 @@ const AdminDefinition: AdminDefinitionType = {
                                     type: 'custom',
                                     component: PermissionPolicyList,
                                     key: 'PermissionPolicyListPanel',
+                                },
+                            ],
+                        },
+                    ],
+                },
+                restrictedIndicator: getRestrictedIndicator(false, LicenseSkus.EnterpriseAdvanced),
+            },
+            scoped_configuration_details_prefill: {
+                url: 'system_attributes/scoped_configuration/edit_policy/setting/:setting_key',
+                isHidden: it.any(
+                    it.configIsFalse('AccessControlSettings', 'EnableAttributeBasedAccessControl'),
+                    it.not(it.minLicenseTier(LicenseSkus.EnterpriseAdvanced)),
+                    it.not(it.isSystemAdmin),
+                    it.configIsFalse('FeatureFlags', 'SystemSettingPolicies'),
+                ),
+                isDisabled: it.any(
+                    it.not(it.isSystemAdmin),
+                    it.configIsFalse('FeatureFlags', 'SystemSettingPolicies'),
+                ),
+                schema: {
+                    id: 'ScopedConfigurationPolicy',
+                    component: ScopedConfigurationDetails,
+                },
+            },
+            scoped_configuration_details_edit: {
+                url: `system_attributes/scoped_configuration/edit_policy/:policy_id(${ID_PATH_PATTERN})`,
+                isHidden: it.any(
+                    it.configIsFalse('AccessControlSettings', 'EnableAttributeBasedAccessControl'),
+                    it.not(it.minLicenseTier(LicenseSkus.EnterpriseAdvanced)),
+                    it.not(it.isSystemAdmin),
+                    it.configIsFalse('FeatureFlags', 'SystemSettingPolicies'),
+                ),
+                isDisabled: it.any(
+                    it.not(it.isSystemAdmin),
+                    it.configIsFalse('FeatureFlags', 'SystemSettingPolicies'),
+                ),
+                schema: {
+                    id: 'ScopedConfigurationPolicy',
+                    component: ScopedConfigurationDetails,
+                },
+            },
+            scoped_configuration_details: {
+                url: 'system_attributes/scoped_configuration/edit_policy',
+                isHidden: it.any(
+                    it.configIsFalse('AccessControlSettings', 'EnableAttributeBasedAccessControl'),
+                    it.not(it.minLicenseTier(LicenseSkus.EnterpriseAdvanced)),
+                    it.not(it.isSystemAdmin),
+                    it.configIsFalse('FeatureFlags', 'SystemSettingPolicies'),
+                ),
+                isDisabled: it.any(
+                    it.not(it.isSystemAdmin),
+                    it.configIsFalse('FeatureFlags', 'SystemSettingPolicies'),
+                ),
+                schema: {
+                    id: 'ScopedConfigurationPolicy',
+                    component: ScopedConfigurationDetails,
+                },
+            },
+            scoped_configuration: {
+                url: 'system_attributes/scoped_configuration',
+                title: defineMessage({
+                    id: 'admin.sidebar.scopedConfiguration',
+                    defaultMessage: 'Scoped Configuration',
+                    description: 'Sidebar navigation link for Scoped Configuration in the System Console',
+                }),
+                isHidden: it.any(
+                    it.not(it.minLicenseTier(LicenseSkus.EnterpriseAdvanced)),
+                    it.not(it.isSystemAdmin),
+                    it.configIsFalse('FeatureFlags', 'SystemSettingPolicies'),
+                    it.configIsFalse('AccessControlSettings', 'EnableAttributeBasedAccessControl'),
+                ),
+                isDisabled: it.any(
+                    it.not(it.isSystemAdmin),
+                    it.configIsFalse('FeatureFlags', 'SystemSettingPolicies'),
+                ),
+                schema: {
+                    id: 'ScopedConfiguration',
+                    name: defineMessage({
+                        id: 'admin.scoped_configuration.page_title',
+                        defaultMessage: 'Scoped Configuration',
+                        description: 'Page header title for the Scoped Configuration section in the System Console',
+                    }),
+                    sections: [
+                        {
+                            key: 'admin.scopedconfiguration.policies',
+                            settings: [
+                                {
+                                    type: 'custom',
+                                    component: ScopedConfigurationList,
+                                    key: 'ScopedConfigurationListPanel',
                                 },
                             ],
                         },

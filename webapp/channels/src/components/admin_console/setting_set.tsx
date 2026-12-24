@@ -8,6 +8,7 @@ import type {Props} from './setting';
 
 export default function SettingSet({
     children,
+    footer,
     helpText,
     inputId,
     label,
@@ -32,6 +33,7 @@ export default function SettingSet({
                         {helpText}
                     </div>
                 ) : null}
+                {footer}
                 {setByEnv ? <SetByEnv/> : null}
             </div>
         </fieldset>

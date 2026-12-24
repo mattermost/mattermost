@@ -36,6 +36,7 @@ type Props = {
     setByEnv: boolean;
     disabledText?: React.ReactNode;
     helpText: React.ReactNode;
+    footer?: React.ReactNode;
 };
 
 const BooleanSetting = ({
@@ -59,6 +60,7 @@ const BooleanSetting = ({
     setByEnv,
     disabledText,
     helpText,
+    footer,
 }: Props) => {
     const helptext = useMemo(() => {
         if (disabled && disabledText) {
@@ -83,6 +85,7 @@ const BooleanSetting = ({
     return (
         <SettingSet
             helpText={helptext}
+            footer={footer}
             inputId={id}
             label={label}
             setByEnv={setByEnv}

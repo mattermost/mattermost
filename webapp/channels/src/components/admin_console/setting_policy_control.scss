@@ -1,0 +1,46 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+.SettingPolicyControl {
+    display: flex;
+    align-items: center;
+    margin-top: 8px;
+    color: rgba(var(--center-channel-color-rgb), 0.75);
+    font-size: 13px;
+    gap: 6px;
+
+    &__icon {
+        color: var(--button-bg);
+    }
+
+    &__link {
+        display: inline-flex;
+        align-items: center;
+        color: var(--button-bg);
+        font-weight: 600;
+        gap: 4px;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    &__menu-button {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 6px;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+        border-radius: 4px;
+        background: var(--center-channel-bg);
+        color: var(--button-bg);
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+        gap: 4px;
+
+        &:hover {
+            border-color: rgba(var(--center-channel-color-rgb), 0.48);
+        }
+    }
+}
