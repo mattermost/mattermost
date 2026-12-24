@@ -22,6 +22,7 @@ type TimerLayer struct {
 	AccessControlPolicyStore        store.AccessControlPolicyStore
 	AttributesStore                 store.AttributesStore
 	AuditStore                      store.AuditStore
+	AuthenticationPolicyStore       store.AuthenticationPolicyStore
 	AutoTranslationStore            store.AutoTranslationStore
 	BotStore                        store.BotStore
 	ChannelStore                    store.ChannelStore
@@ -48,6 +49,7 @@ type TimerLayer struct {
 	OAuthStore                      store.OAuthStore
 	OutgoingOAuthConnectionStore    store.OutgoingOAuthConnectionStore
 	PasskeyStore                    store.PasskeyStore
+	PendingSignInStore              store.PendingSignInStore
 	PluginStore                     store.PluginStore
 	PostStore                       store.PostStore
 	PostAcknowledgementStore        store.PostAcknowledgementStore
@@ -70,6 +72,7 @@ type TimerLayer struct {
 	SessionStore                    store.SessionStore
 	SessionAttributeStore           store.SessionAttributeStore
 	SharedChannelStore              store.SharedChannelStore
+	SignInEventStore                store.SignInEventStore
 	StatusStore                     store.StatusStore
 	SystemStore                     store.SystemStore
 	TeamStore                       store.TeamStore
@@ -94,6 +97,10 @@ func (s *TimerLayer) Attributes() store.AttributesStore {
 
 func (s *TimerLayer) Audit() store.AuditStore {
 	return s.AuditStore
+}
+
+func (s *TimerLayer) AuthenticationPolicy() store.AuthenticationPolicyStore {
+	return s.AuthenticationPolicyStore
 }
 
 func (s *TimerLayer) AutoTranslation() store.AutoTranslationStore {
@@ -200,6 +207,10 @@ func (s *TimerLayer) Passkey() store.PasskeyStore {
 	return s.PasskeyStore
 }
 
+func (s *TimerLayer) PendingSignIn() store.PendingSignInStore {
+	return s.PendingSignInStore
+}
+
 func (s *TimerLayer) Plugin() store.PluginStore {
 	return s.PluginStore
 }
@@ -288,6 +299,10 @@ func (s *TimerLayer) SharedChannel() store.SharedChannelStore {
 	return s.SharedChannelStore
 }
 
+func (s *TimerLayer) SignInEvent() store.SignInEventStore {
+	return s.SignInEventStore
+}
+
 func (s *TimerLayer) Status() store.StatusStore {
 	return s.StatusStore
 }
@@ -348,6 +363,11 @@ type TimerLayerAttributesStore struct {
 
 type TimerLayerAuditStore struct {
 	store.AuditStore
+	Root *TimerLayer
+}
+
+type TimerLayerAuthenticationPolicyStore struct {
+	store.AuthenticationPolicyStore
 	Root *TimerLayer
 }
 
@@ -481,6 +501,11 @@ type TimerLayerPasskeyStore struct {
 	Root *TimerLayer
 }
 
+type TimerLayerPendingSignInStore struct {
+	store.PendingSignInStore
+	Root *TimerLayer
+}
+
 type TimerLayerPluginStore struct {
 	store.PluginStore
 	Root *TimerLayer
@@ -588,6 +613,11 @@ type TimerLayerSessionAttributeStore struct {
 
 type TimerLayerSharedChannelStore struct {
 	store.SharedChannelStore
+	Root *TimerLayer
+}
+
+type TimerLayerSignInEventStore struct {
+	store.SignInEventStore
 	Root *TimerLayer
 }
 
@@ -1043,6 +1073,278 @@ func (s *TimerLayerAuditStore) Save(audit *model.Audit) error {
 		s.Root.Metrics.ObserveStoreMethodDuration("AuditStore.Save", success, elapsed)
 	}
 	return err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) ApplySettingsCopy(settingsCopy *model.SettingsCopy) (bool, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.ApplySettingsCopy(settingsCopy)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.ApplySettingsCopy", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) Delete(id string) error {
+	start := time.Now()
+
+	err := s.AuthenticationPolicyStore.Delete(id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.Delete", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) DeleteSessionPolicy(id string) error {
+	start := time.Now()
+
+	err := s.AuthenticationPolicyStore.DeleteSessionPolicy(id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.DeleteSessionPolicy", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) Get(id string) (*model.AuthenticationPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.Get(id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.Get", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) GetAll() ([]*model.AuthenticationPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.GetAll()
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.GetAll", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) GetAllSessionPolicies() ([]*model.SessionPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.GetAllSessionPolicies()
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.GetAllSessionPolicies", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) GetBuiltIn(builtIn string) (*model.AuthenticationPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.GetBuiltIn(builtIn)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.GetBuiltIn", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) GetBuiltInSessionPolicy(builtIn string) (*model.SessionPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.GetBuiltInSessionPolicy(builtIn)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.GetBuiltInSessionPolicy", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) GetSessionPolicy(id string) (*model.SessionPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.GetSessionPolicy(id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.GetSessionPolicy", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) GetSettingsCopyRecord(id string) (*model.SettingsCopyRecord, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.GetSettingsCopyRecord(id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.GetSettingsCopyRecord", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) Reorder(ids []string) error {
+	start := time.Now()
+
+	err := s.AuthenticationPolicyStore.Reorder(ids)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.Reorder", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) Save(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.Save(policy)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.Save", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) SaveCopiedSettings(id string, change *model.CopiedSettingsChange) error {
+	start := time.Now()
+
+	err := s.AuthenticationPolicyStore.SaveCopiedSettings(id, change)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.SaveCopiedSettings", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) SaveSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.SaveSessionPolicy(policy)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.SaveSessionPolicy", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model.AuthenticationPolicy, sessionPolicies []*model.SessionPolicy) error {
+	start := time.Now()
+
+	err := s.AuthenticationPolicyStore.SeedBuiltIns(authPolicies, sessionPolicies)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.SeedBuiltIns", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) Update(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.Update(policy)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.Update", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) UpdateSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.UpdateSessionPolicy(policy)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.UpdateSessionPolicy", success, elapsed)
+	}
+	return result, err
 }
 
 func (s *TimerLayerAutoTranslationStore) ClearCaches() {
@@ -4613,10 +4915,10 @@ func (s *TimerLayerDeliveryTrackingStore) SaveTrackedChannelIDs(rctx request.CTX
 	return err
 }
 
-func (s *TimerLayerDesktopTokensStore) ConsumeToken(token string, minCreateAt int64) (*string, error) {
+func (s *TimerLayerDesktopTokensStore) ConsumeToken(token string, minCreateAt int64) (*string, *model.SignInRecord, error) {
 	start := time.Now()
 
-	result, err := s.DesktopTokensStore.ConsumeToken(token, minCreateAt)
+	result, resultVar1, err := s.DesktopTokensStore.ConsumeToken(token, minCreateAt)
 
 	elapsed := float64(time.Since(start)) / float64(time.Second)
 	if s.Root.Metrics != nil {
@@ -4626,7 +4928,7 @@ func (s *TimerLayerDesktopTokensStore) ConsumeToken(token string, minCreateAt in
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("DesktopTokensStore.ConsumeToken", success, elapsed)
 	}
-	return result, err
+	return result, resultVar1, err
 }
 
 func (s *TimerLayerDesktopTokensStore) Delete(token string) error {
@@ -4693,10 +4995,10 @@ func (s *TimerLayerDesktopTokensStore) GetUserId(token string, minCreatedAt int6
 	return result, err
 }
 
-func (s *TimerLayerDesktopTokensStore) Insert(token string, createAt int64, userID string) error {
+func (s *TimerLayerDesktopTokensStore) Insert(token string, createAt int64, userID string, signIn *model.SignInRecord) error {
 	start := time.Now()
 
-	err := s.DesktopTokensStore.Insert(token, createAt, userID)
+	err := s.DesktopTokensStore.Insert(token, createAt, userID, signIn)
 
 	elapsed := float64(time.Since(start)) / float64(time.Second)
 	if s.Root.Metrics != nil {
@@ -7407,6 +7709,86 @@ func (s *TimerLayerPasskeyStore) UpdateUsage(id string, prevSignCount int64, sig
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("PasskeyStore.UpdateUsage", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerPendingSignInStore) Consume(id string, now int64) (*model.PendingSignIn, error) {
+	start := time.Now()
+
+	result, err := s.PendingSignInStore.Consume(id, now)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PendingSignInStore.Consume", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerPendingSignInStore) CountAttempt(id string, maxAttempts int) (bool, error) {
+	start := time.Now()
+
+	result, err := s.PendingSignInStore.CountAttempt(id, maxAttempts)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PendingSignInStore.CountAttempt", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerPendingSignInStore) DeleteExpired(now int64, limit int) (int64, error) {
+	start := time.Now()
+
+	result, err := s.PendingSignInStore.DeleteExpired(now, limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PendingSignInStore.DeleteExpired", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerPendingSignInStore) Get(id string, now int64) (*model.PendingSignIn, error) {
+	start := time.Now()
+
+	result, err := s.PendingSignInStore.Get(id, now)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PendingSignInStore.Get", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerPendingSignInStore) Save(pending *model.PendingSignIn) error {
+	start := time.Now()
+
+	err := s.PendingSignInStore.Save(pending)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PendingSignInStore.Save", success, elapsed)
 	}
 	return err
 }
@@ -12064,6 +12446,22 @@ func (s *TimerLayerSessionStore) GetAllSessionsWithActiveDeviceIds() ([]*model.S
 	return result, err
 }
 
+func (s *TimerLayerSessionStore) GetForReevaluation(afterID string, userIDs []string, now int64, limit int) ([]*model.Session, error) {
+	start := time.Now()
+
+	result, err := s.SessionStore.GetForReevaluation(afterID, userIDs, now, limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SessionStore.GetForReevaluation", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerSessionStore) GetLRUSessions(rctx request.CTX, userID string, limit uint64, offset uint64) ([]*model.Session, error) {
 	start := time.Now()
 
@@ -12254,6 +12652,38 @@ func (s *TimerLayerSessionStore) Save(rctx request.CTX, session *model.Session) 
 		s.Root.Metrics.ObserveStoreMethodDuration("SessionStore.Save", success, elapsed)
 	}
 	return result, err
+}
+
+func (s *TimerLayerSessionStore) SaveWithinLimit(rctx request.CTX, session *model.Session, limit int, refuseAtLimit bool) (*model.Session, []*model.Session, error) {
+	start := time.Now()
+
+	result, resultVar1, err := s.SessionStore.SaveWithinLimit(rctx, session, limit, refuseAtLimit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SessionStore.SaveWithinLimit", success, elapsed)
+	}
+	return result, resultVar1, err
+}
+
+func (s *TimerLayerSessionStore) UpdateAuthPolicies(sessionID string, authPolicyID string, sessionPolicyID string) error {
+	start := time.Now()
+
+	err := s.SessionStore.UpdateAuthPolicies(sessionID, authPolicyID, sessionPolicyID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SessionStore.UpdateAuthPolicies", success, elapsed)
+	}
+	return err
 }
 
 func (s *TimerLayerSessionStore) UpdateDeviceId(id string, deviceId string, voIPDeviceId string, expiresAt int64) error {
@@ -12924,6 +13354,86 @@ func (s *TimerLayerSharedChannelStore) UpsertAttachment(remote *model.SharedChan
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("SharedChannelStore.UpsertAttachment", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerSignInEventStore) CountRepeat(userID string, ipAddress string, reason string, since int64, at int64) (bool, error) {
+	start := time.Now()
+
+	result, err := s.SignInEventStore.CountRepeat(userID, ipAddress, reason, since, at)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SignInEventStore.CountRepeat", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerSignInEventStore) DeleteOlderThan(createAt int64, limit int) (int64, error) {
+	start := time.Now()
+
+	result, err := s.SignInEventStore.DeleteOlderThan(createAt, limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SignInEventStore.DeleteOlderThan", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerSignInEventStore) PermanentDeleteByUser(userID string) (int64, error) {
+	start := time.Now()
+
+	result, err := s.SignInEventStore.PermanentDeleteByUser(userID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SignInEventStore.PermanentDeleteByUser", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerSignInEventStore) Save(event *model.SignInEvent) (*model.SignInEvent, error) {
+	start := time.Now()
+
+	result, err := s.SignInEventStore.Save(event)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SignInEventStore.Save", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerSignInEventStore) Search(filter *model.SignInEventFilter) ([]*model.SignInEvent, error) {
+	start := time.Now()
+
+	result, err := s.SignInEventStore.Search(filter)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SignInEventStore.Search", success, elapsed)
 	}
 	return result, err
 }
@@ -17151,6 +17661,7 @@ func New(childStore store.Store, metrics einterfaces.MetricsInterface) *TimerLay
 	newStore.AccessControlPolicyStore = &TimerLayerAccessControlPolicyStore{AccessControlPolicyStore: childStore.AccessControlPolicy(), Root: &newStore}
 	newStore.AttributesStore = &TimerLayerAttributesStore{AttributesStore: childStore.Attributes(), Root: &newStore}
 	newStore.AuditStore = &TimerLayerAuditStore{AuditStore: childStore.Audit(), Root: &newStore}
+	newStore.AuthenticationPolicyStore = &TimerLayerAuthenticationPolicyStore{AuthenticationPolicyStore: childStore.AuthenticationPolicy(), Root: &newStore}
 	newStore.AutoTranslationStore = &TimerLayerAutoTranslationStore{AutoTranslationStore: childStore.AutoTranslation(), Root: &newStore}
 	newStore.BotStore = &TimerLayerBotStore{BotStore: childStore.Bot(), Root: &newStore}
 	newStore.ChannelStore = &TimerLayerChannelStore{ChannelStore: childStore.Channel(), Root: &newStore}
@@ -17177,6 +17688,7 @@ func New(childStore store.Store, metrics einterfaces.MetricsInterface) *TimerLay
 	newStore.OAuthStore = &TimerLayerOAuthStore{OAuthStore: childStore.OAuth(), Root: &newStore}
 	newStore.OutgoingOAuthConnectionStore = &TimerLayerOutgoingOAuthConnectionStore{OutgoingOAuthConnectionStore: childStore.OutgoingOAuthConnection(), Root: &newStore}
 	newStore.PasskeyStore = &TimerLayerPasskeyStore{PasskeyStore: childStore.Passkey(), Root: &newStore}
+	newStore.PendingSignInStore = &TimerLayerPendingSignInStore{PendingSignInStore: childStore.PendingSignIn(), Root: &newStore}
 	newStore.PluginStore = &TimerLayerPluginStore{PluginStore: childStore.Plugin(), Root: &newStore}
 	newStore.PostStore = &TimerLayerPostStore{PostStore: childStore.Post(), Root: &newStore}
 	newStore.PostAcknowledgementStore = &TimerLayerPostAcknowledgementStore{PostAcknowledgementStore: childStore.PostAcknowledgement(), Root: &newStore}
@@ -17199,6 +17711,7 @@ func New(childStore store.Store, metrics einterfaces.MetricsInterface) *TimerLay
 	newStore.SessionStore = &TimerLayerSessionStore{SessionStore: childStore.Session(), Root: &newStore}
 	newStore.SessionAttributeStore = &TimerLayerSessionAttributeStore{SessionAttributeStore: childStore.SessionAttribute(), Root: &newStore}
 	newStore.SharedChannelStore = &TimerLayerSharedChannelStore{SharedChannelStore: childStore.SharedChannel(), Root: &newStore}
+	newStore.SignInEventStore = &TimerLayerSignInEventStore{SignInEventStore: childStore.SignInEvent(), Root: &newStore}
 	newStore.StatusStore = &TimerLayerStatusStore{StatusStore: childStore.Status(), Root: &newStore}
 	newStore.SystemStore = &TimerLayerSystemStore{SystemStore: childStore.System(), Root: &newStore}
 	newStore.TeamStore = &TimerLayerTeamStore{TeamStore: childStore.Team(), Root: &newStore}

@@ -77,6 +77,9 @@ func (api *API) InitUser() {
 	api.BaseRoutes.Users.Handle("/login", api.RateLimitedHandler(api.APIHandler(login), loginRateLimit())).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/sso/code-exchange", api.APIHandler(loginSSOCodeExchange)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/desktop_token", api.RateLimitedHandler(api.APIHandler(loginWithDesktopToken), model.RateLimitSettings{PerSec: new(2), MaxBurst: new(1)})).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/login/pending", api.APIHandler(getPendingSignIn)).Methods(http.MethodGet)
+	api.BaseRoutes.Users.Handle("/login/pending/mfa/generate", api.RateLimitedHandler(api.APIHandler(generatePendingSignInMfaSecret), model.RateLimitSettings{PerSec: new(2), MaxBurst: new(5)})).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/login/pending/complete", api.RateLimitedHandler(api.APIHandler(completePendingSignIn), model.RateLimitSettings{PerSec: new(2), MaxBurst: new(5)})).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/switch", api.RateLimitedHandler(api.APIHandler(switchAccountType), model.RateLimitSettings{PerSec: new(5), MaxBurst: new(10)})).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/cws", api.APIHandlerTrustRequester(loginCWS)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/type", api.APIHandler(getLoginType)).Methods(http.MethodPost)
@@ -226,6 +229,7 @@ func loginSSOCodeExchange(c *Context, w http.ResponseWriter, r *http.Request) {
 	session, err2 := c.App.DoLogin(c.AppContext, w, r, user, model.LoginOptions{
 		IsMobile: isMobile,
 		IsSaml:   true,
+		SignIn:   app.DecodeHandoffSignInRecord(c.AppContext, extra[app.HandoffSignInRecordKey]),
 	})
 	if err2 != nil {
 		c.Err = err2
@@ -2190,6 +2194,7 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 			"store.sql_user.save.max_accounts.app_error",
 			"api.user.check_user_login_attempts.too_many_ldap.app_error",
 		}
+		unmaskedErrors = append(unmaskedErrors, app.SignInPolicyRefusals...)
 
 		maskError := true
 
@@ -2237,7 +2242,6 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 	mfaToken := props["token"]
 	deviceId := props["device_id"]
 	voIPDeviceId := props["voip_device_id"]
-	ldapOnly := props["ldap_only"] == "true"
 	magicLinkToken := props["magic_link_token"]
 
 	auditRec := c.MakeAuditRecord(model.AuditEventLogin, model.AuditStatusFail)
@@ -2247,6 +2251,34 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	var user *model.User
 	var err *model.AppError
+	var signIn *model.SignInRecord
+	signedIn := false
+
+	// Runs before the masking above, so the log keeps the real reason.
+	defer func() {
+		if c.Err == nil || signedIn || app.SignInRefusalRecorded(c.Err) {
+			return
+		}
+		// An empty authenticator app code is the prompt for one, not a refusal.
+		if c.Err.Id == "mfa.validate_token.authenticate.app_error" && mfaToken == "" {
+			return
+		}
+		refusal := app.SignInRefusal{
+			Reason:         c.Err.Id,
+			User:           user,
+			Id:             id,
+			LoginId:        loginId,
+			SignIn:         signIn,
+			CredentialType: model.SignInCredentialPassword,
+			IsMobile:       utils.IsMobileRequest(r),
+		}
+		if magicLinkToken != "" {
+			refusal.ProviderId = model.SignInProviderMagicLink
+			refusal.CredentialType = model.SignInCredentialMagicLink
+			refusal.LoginId = ""
+		}
+		c.App.RecordSignInRefusal(c.AppContext, r, refusal)
+	}()
 
 	if magicLinkToken != "" {
 		auditRec.AddMeta("login_method", "guest_magic_link")
@@ -2269,14 +2301,16 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.SetError(authErr)
 			return
 		}
+		signIn = app.MagicLinkSignInRecord()
 	} else {
 		model.AddEventParameterToAuditRec(auditRec, "login_id", loginId)
 		c.LogAuditWithUserId(id, "attempt - login_id="+loginId)
 
-		user, err = c.App.AuthenticateUserForLogin(c.AppContext, id, loginId, password, mfaToken, "", ldapOnly)
-		if err != nil {
+		var signInErr error
+		user, signIn, signInErr = c.App.AuthenticateUserForPasswordSignIn(c.AppContext, id, loginId, password, mfaToken)
+		if signInErr != nil {
 			c.LogAuditWithUserId(id, "failure - login_id="+loginId)
-			c.Err = err
+			c.Err = model.AsAppError(signInErr)
 			return
 		}
 	}
@@ -2294,11 +2328,13 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 		DeviceId:     deviceId,
 		VoIPDeviceId: voIPDeviceId,
 		IsMobile:     isMobileDevice,
+		SignIn:       signIn,
 	})
 	if err != nil {
 		c.Err = err
 		return
 	}
+	signedIn = true
 	c.AppContext = c.AppContext.WithSession(session)
 
 	c.LogAuditWithUserId(user.Id, "success")
@@ -2361,7 +2397,7 @@ func loginWithDesktopToken(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddMeta("login_method", "desktop_token")
 	model.AddEventParameterToAuditRec(auditRec, "device_id", model.RedactDeviceId(deviceId))
 
-	user, err := c.App.ValidateDesktopToken(c.AppContext, token, time.Now().Add(-model.DesktopTokenTTL).Unix())
+	user, signIn, err := c.App.ValidateDesktopToken(c.AppContext, token, time.Now().Add(-model.DesktopTokenTTL).Unix())
 	if err != nil {
 		c.Err = err
 		return
@@ -2379,6 +2415,7 @@ func loginWithDesktopToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		DeviceId:    deviceId,
 		IsOAuthUser: isOAuthUser,
 		IsSaml:      isSamlUser,
+		SignIn:      signIn,
 	})
 	if err != nil {
 		c.Err = err
@@ -2446,6 +2483,7 @@ func loginCWS(c *Context, w http.ResponseWriter, r *http.Request) {
 	isMobileDevice := utils.IsMobileRequest(r)
 	session, err := c.App.DoLogin(c.AppContext, w, r, user, model.LoginOptions{
 		IsMobile: isMobileDevice,
+		SignIn:   app.CloudSignInRecord(),
 	})
 	if err != nil {
 		c.LogErrorByCode(err)
@@ -2809,6 +2847,11 @@ func attachDeviceIds(c *Context, w http.ResponseWriter, r *http.Request, deviceI
 		c.SetInvalidParam("voip_device_id")
 		return
 	}
+	mobileHours := c.App.MobileSessionLengthHours(c.AppContext.Session())
+	if mobileHours == 0 {
+		c.Err = model.NewAppError("attachDeviceIds", "api.user.login.client_not_allowed.app_error", nil, "", http.StatusForbidden)
+		return
+	}
 
 	// Logout other sessions for the same device(s).
 	if deviceId != "" {
@@ -2825,9 +2868,9 @@ func attachDeviceIds(c *Context, w http.ResponseWriter, r *http.Request, deviceI
 	}
 
 	c.App.ClearSessionCacheForUser(c.AppContext.Session().UserId)
-	c.App.SetSessionExpireInHours(c.AppContext.Session(), *c.App.Config().ServiceSettings.SessionLengthMobileInHours)
+	c.App.SetSessionExpireInHours(c.AppContext.Session(), mobileHours)
 
-	maxAgeSeconds := *c.App.Config().ServiceSettings.SessionLengthMobileInHours * 60 * 60
+	maxAgeSeconds := mobileHours * 60 * 60
 
 	secure := false
 	if app.GetProtocol(r) == "https" {

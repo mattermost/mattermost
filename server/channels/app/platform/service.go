@@ -18,6 +18,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/jonboulle/clockwork"
+
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/shared/httpservice"
@@ -68,6 +70,11 @@ type PlatformService struct {
 	clientConfigHash     atomic.Value
 	limitedClientConfig  atomic.Value
 	auditLoggingActive   atomic.Pointer[func() bool]
+
+	multiAuthPolicy       atomic.Bool
+	sessionEndChecker     atomic.Pointer[func(*model.Session) string]
+	sessionPolicyClock    atomic.Pointer[clockwork.Clock]
+	sessionPolicyInterval atomic.Int64
 
 	isFirstUserAccountLock sync.Mutex
 	isFirstUserAccount     atomic.Bool
@@ -401,7 +408,9 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 	}
 
 	ps.sessionCache, err = cache.NewProvider().NewCache(&cache.CacheOptions{
-		Name:           "Session",
+		// The name prefixes Redis keys. It changes whenever Session's encoding
+		// does, so a node never reads entries in another version's encoding.
+		Name:           "SessionV2",
 		Size:           model.SessionCacheSize,
 		Striped:        true,
 		StripedBuckets: max(runtime.NumCPU()-1, 1),

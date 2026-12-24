@@ -2227,6 +2227,686 @@
     "defaultMessage": "Reload User Activity Logs",
     "description": "Button above the user activity log table in the System Console that refetches the audit entries."
   },
+  "admin.auth_policies.add": {
+    "defaultMessage": "Add policy",
+    "description": "Button that opens the editor for a new authentication policy."
+  },
+  "admin.auth_policies.applies_to.everyone_else": {
+    "defaultMessage": "Everyone else",
+    "description": "Summary in the Applies to column for the built-in Default policy, which applies to everyone not matched earlier."
+  },
+  "admin.auth_policies.applies_to.role_is": {
+    "defaultMessage": "Role is {role}",
+    "description": "Summary in the Applies to column for a policy applying to people with a role; {role} is the role name, such as system_admin."
+  },
+  "admin.auth_policies.applies_to.role_is_not": {
+    "defaultMessage": "Role is not {role}",
+    "description": "Summary in the Applies to column for a policy applying to people without a role; {role} is the role name."
+  },
+  "admin.auth_policies.back": {
+    "defaultMessage": "Back to authentication policies",
+    "description": "Accessible label of the back button that returns from the policy editor to the Authentication Policies list."
+  },
+  "admin.auth_policies.built_in": {
+    "defaultMessage": "Built in",
+    "description": "Badge shown next to the name of the built-in Default policy."
+  },
+  "admin.auth_policies.client.desktop": {
+    "defaultMessage": "Desktop app",
+    "description": "Client type name, in the value dropdown of an extra condition in the policy editor and in the Client column of the Sign-in Log."
+  },
+  "admin.auth_policies.client.mobile": {
+    "defaultMessage": "Mobile app",
+    "description": "Client type name, in the value dropdown of an extra condition in the policy editor and in the Client column of the Sign-in Log."
+  },
+  "admin.auth_policies.client.web": {
+    "defaultMessage": "Web browser",
+    "description": "Client type name, in the value dropdown of an extra condition in the policy editor and in the Client column of the Sign-in Log."
+  },
+  "admin.auth_policies.col.applies_to": {
+    "defaultMessage": "Applies to",
+    "description": "Column heading describing whom each policy applies to in the Authentication Policies list."
+  },
+  "admin.auth_policies.col.mfa": {
+    "defaultMessage": "MFA",
+    "description": "Column heading for the multi-factor authentication requirement of each policy in the Authentication Policies list."
+  },
+  "admin.auth_policies.col.mode": {
+    "defaultMessage": "Mode",
+    "description": "Column heading for the mode (enforced, report only or off) of each policy in the Authentication Policies list."
+  },
+  "admin.auth_policies.col.name": {
+    "defaultMessage": "Name",
+    "description": "Column heading for policy names in the Authentication Policies list."
+  },
+  "admin.auth_policies.col.order": {
+    "defaultMessage": "Order",
+    "description": "Column heading showing each policy position number in the Authentication Policies list."
+  },
+  "admin.auth_policies.col.session_policy": {
+    "defaultMessage": "Session policy",
+    "description": "Column heading naming the session policy attached to each authentication policy."
+  },
+  "admin.auth_policies.delete": {
+    "defaultMessage": "Delete",
+    "description": "Text button (verb) in a row of the Authentication Policies list; opens a confirmation dialog before deleting that policy."
+  },
+  "admin.auth_policies.delete_confirm.confirm": {
+    "defaultMessage": "Delete policy",
+    "description": "Label of the destructive button in the delete confirmation dialog."
+  },
+  "admin.auth_policies.delete_confirm.message": {
+    "defaultMessage": "The people it applies to get the next policy that applies to them. This cannot be undone.",
+    "description": "Body of the delete confirmation dialog, explaining that affected people fall through to the next applicable policy and that deletion cannot be undone."
+  },
+  "admin.auth_policies.delete_confirm.title": {
+    "defaultMessage": "Delete {name}?",
+    "description": "Title of the confirmation dialog before deleting a policy; {name} is the name of the policy about to be deleted."
+  },
+  "admin.auth_policies.delete_failed": {
+    "defaultMessage": "The policy could not be deleted.",
+    "description": "Error message shown when a policy cannot be deleted."
+  },
+  "admin.auth_policies.edit": {
+    "defaultMessage": "Edit",
+    "description": "Text button (verb) in a row of the Authentication Policies list; opens that policy for editing."
+  },
+  "admin.auth_policies.editor.add_condition": {
+    "defaultMessage": "Add condition",
+    "description": "Button that adds an extra condition row."
+  },
+  "admin.auth_policies.editor.add_provider": {
+    "defaultMessage": "Add provider",
+    "description": "Button in the policy editor that shows or hides the sign-in providers that can be added to the allowed list."
+  },
+  "admin.auth_policies.editor.add_role": {
+    "defaultMessage": "Add role",
+    "description": "Button that adds another role row to the simple audience controls."
+  },
+  "admin.auth_policies.editor.all_enabled_providers": {
+    "defaultMessage": "All enabled providers",
+    "description": "Text shown instead of the provider list for the built-in Default policy, which allows every enabled provider."
+  },
+  "admin.auth_policies.editor.all_enabled_providers_help": {
+    "defaultMessage": "The built-in Default policy allows every sign-in provider enabled on this server.",
+    "description": "Help text under the all-enabled-providers text for the built-in Default policy. The built-in policy names it mentions are shown in English elsewhere, because the server stores them in English."
+  },
+  "admin.auth_policies.editor.applies_to_label": {
+    "defaultMessage": "Applies to",
+    "description": "Label in the policy editor for the built-in Default policy; its value is \"Everyone else\"."
+  },
+  "admin.auth_policies.editor.cancel": {
+    "defaultMessage": "Cancel",
+    "description": "Cancel button in the footer of the policy editor; returns to the policy list without saving."
+  },
+  "admin.auth_policies.editor.choose_provider": {
+    "defaultMessage": "Choose sign-in provider",
+    "description": "Accessible name of the group of provider buttons that opens after \"Add provider\" in the policy editor."
+  },
+  "admin.auth_policies.editor.default_readonly": {
+    "defaultMessage": "The Default policy cannot be changed here. Its multi-factor authentication is set on the <link>MFA page</link>.",
+    "description": "Body of the read-only notice in the policy editor for the built-in Default policy. The text inside <link> links to the MFA page of the System Console. \"Default\" is the policy's name. The built-in policy names it mentions are shown in English elsewhere, because the server stores them in English."
+  },
+  "admin.auth_policies.editor.details_title": {
+    "defaultMessage": "Policy details",
+    "description": "Heading of the section holding the policy name and mode in the editor."
+  },
+  "admin.auth_policies.editor.edit_session_policy": {
+    "defaultMessage": "Edit session policy",
+    "description": "Link button in the Session policy panel of the policy editor; opens the Session Policies page."
+  },
+  "admin.auth_policies.editor.empty_value": {
+    "defaultMessage": "Enter a value for every role and condition, or remove the empty ones.",
+    "description": "Validation error shown when a role or condition row in the editor has an empty value."
+  },
+  "admin.auth_policies.editor.error_title": {
+    "defaultMessage": "Could not save policy",
+    "description": "Title of the error notice at the top of the policy editor when saving fails or a value is missing."
+  },
+  "admin.auth_policies.editor.everyone_else": {
+    "defaultMessage": "Everyone else",
+    "description": "Value of \"Applies to\" in the policy editor for the built-in Default policy: everyone no earlier policy applies to."
+  },
+  "admin.auth_policies.editor.everyone_else_help": {
+    "defaultMessage": "Default is always last and applies to anyone not matched by a policy above.",
+    "description": "Help text under \"Everyone else\" in the policy editor for the built-in Default policy. \"Default\" is the policy's name. The built-in policy names it mentions are shown in English elsewhere, because the server stores them in English."
+  },
+  "admin.auth_policies.editor.extra_field_label": {
+    "defaultMessage": "Condition field",
+    "description": "Accessible label of the field selector for an extra condition (IP address, client type or expression)."
+  },
+  "admin.auth_policies.editor.extra_field.client": {
+    "defaultMessage": "Client type",
+    "description": "Option of the condition field selector matching on the client type used at sign-in."
+  },
+  "admin.auth_policies.editor.extra_field.expression": {
+    "defaultMessage": "Expression",
+    "description": "Option of the condition field selector holding a free-form expression over the sign-in record."
+  },
+  "admin.auth_policies.editor.extra_field.ip": {
+    "defaultMessage": "IP address",
+    "description": "Option of the condition field selector matching on the sign-in IP address."
+  },
+  "admin.auth_policies.editor.extra_op_label": {
+    "defaultMessage": "Condition operator",
+    "description": "Accessible label of the operator selector for an extra condition."
+  },
+  "admin.auth_policies.editor.extra_op.in": {
+    "defaultMessage": "is in",
+    "description": "Dropdown option in an extra condition of the policy editor, read as a sentence: IP address or Client type, is in, value."
+  },
+  "admin.auth_policies.editor.extra_op.not_in": {
+    "defaultMessage": "is not in",
+    "description": "Dropdown option in an extra condition of the policy editor, read as a sentence: IP address or Client type, is not in, value."
+  },
+  "admin.auth_policies.editor.extra_outcome_label": {
+    "defaultMessage": "Condition action",
+    "description": "Accessible label of the action selector for an extra condition."
+  },
+  "admin.auth_policies.editor.extra_outcome.refuse": {
+    "defaultMessage": "Refuse the sign-in",
+    "description": "Action option of an extra condition that refuses the sign-in."
+  },
+  "admin.auth_policies.editor.extra_outcome.require_mfa": {
+    "defaultMessage": "Require MFA",
+    "description": "Action option of an extra condition that requires multi-factor authentication."
+  },
+  "admin.auth_policies.editor.extra_subtitle": {
+    "defaultMessage": "Optional. A condition can require MFA or refuse the sign-in. It never moves a person to another policy.",
+    "description": "Explanation under the extra conditions heading that a condition can require MFA or refuse that sign-in without moving the person to another policy."
+  },
+  "admin.auth_policies.editor.extra_title": {
+    "defaultMessage": "Extra conditions",
+    "description": "Heading of the optional extra conditions section in the editor."
+  },
+  "admin.auth_policies.editor.extra_value_label": {
+    "defaultMessage": "Condition value",
+    "description": "Accessible label of the value field of an extra condition, such as IP ranges or client types."
+  },
+  "admin.auth_policies.editor.if_no_method": {
+    "defaultMessage": "If a person has no method",
+    "description": "Label of the selector choosing what happens when a person under this policy has none of the counting MFA methods set up."
+  },
+  "admin.auth_policies.editor.if_no_method.refuse": {
+    "defaultMessage": "Refuse the sign-in",
+    "description": "Option refusing the sign-in of people who have none of the counting MFA methods set up."
+  },
+  "admin.auth_policies.editor.if_no_method.set_up": {
+    "defaultMessage": "Ask them to set up an authenticator app at sign-in",
+    "description": "Option asking people without a counting MFA method to set up an authenticator app during sign-in."
+  },
+  "admin.auth_policies.editor.mfa": {
+    "defaultMessage": "Multi-factor authentication",
+    "description": "Heading of the multi-factor authentication section in the editor."
+  },
+  "admin.auth_policies.editor.mfa_methods": {
+    "defaultMessage": "Methods that count",
+    "description": "Label of the checkboxes choosing which MFA methods count under this policy."
+  },
+  "admin.auth_policies.editor.mfa_methods_help": {
+    "defaultMessage": "People are asked for one of the selected methods that they have set up.",
+    "description": "Help text under the method checkboxes explaining that people are asked for one selected method they have set up."
+  },
+  "admin.auth_policies.editor.mfa_required": {
+    "defaultMessage": "Require MFA",
+    "description": "Label of the switch requiring multi-factor authentication under this policy."
+  },
+  "admin.auth_policies.editor.mfa_subtitle": {
+    "defaultMessage": "Whether people need a second step at sign-in, and which methods count.",
+    "description": "Explanation under the MFA heading about whether a second step is needed and which methods count."
+  },
+  "admin.auth_policies.editor.mode": {
+    "defaultMessage": "Mode",
+    "description": "Label of the mode selector (enforced, report only or off) in the editor."
+  },
+  "admin.auth_policies.editor.mode_help": {
+    "defaultMessage": "Report only records what the policy would do without changing how anyone signs in.",
+    "description": "Help text under the mode selector explaining that report-only policies change nothing about sign-in."
+  },
+  "admin.auth_policies.editor.mode.enforce": {
+    "defaultMessage": "Enforce",
+    "description": "Choice (verb) in the Mode control of the policy editor: apply the policy to sign-ins."
+  },
+  "admin.auth_policies.editor.mode.off": {
+    "defaultMessage": "Off",
+    "description": "Option of the mode selector switching the policy off."
+  },
+  "admin.auth_policies.editor.mode.report_only": {
+    "defaultMessage": "Report only",
+    "description": "Option of the mode selector making the policy only record what it would do."
+  },
+  "admin.auth_policies.editor.name": {
+    "defaultMessage": "Policy name",
+    "description": "Label of the field for the policy name in the editor."
+  },
+  "admin.auth_policies.editor.new": {
+    "defaultMessage": "New authentication policy",
+    "description": "Heading of the editor when creating a new authentication policy."
+  },
+  "admin.auth_policies.editor.permission_readonly": {
+    "defaultMessage": "You do not have permission to change this policy.",
+    "description": "Body of the read-only notice in the policy editor when the admin lacks permission to change policies."
+  },
+  "admin.auth_policies.editor.providers": {
+    "defaultMessage": "Sign-in providers",
+    "description": "Heading of the section listing which sign-in providers the policy allows."
+  },
+  "admin.auth_policies.editor.providers_help": {
+    "defaultMessage": "Signing in with any other provider is refused, with a message naming these. A provider turned on later is not added to this list.",
+    "description": "Help text under the allowed sign-in providers in the policy editor. \"These\" are the providers listed above it."
+  },
+  "admin.auth_policies.editor.providers_label": {
+    "defaultMessage": "Allowed sign-in providers",
+    "description": "Label of the allowed providers list in the editor."
+  },
+  "admin.auth_policies.editor.readonly": {
+    "defaultMessage": "This policy is read-only without an Enterprise license.",
+    "description": "Body of the read-only notice in the policy editor when the license does not include custom policies. \"Enterprise\" is a license name."
+  },
+  "admin.auth_policies.editor.readonly_title": {
+    "defaultMessage": "Read-only view",
+    "description": "Title of the notice at the top of the policy editor when the policy cannot be changed; the reason follows in the body."
+  },
+  "admin.auth_policies.editor.remove_condition": {
+    "defaultMessage": "Remove condition",
+    "description": "Accessible label of the button removing one extra condition row."
+  },
+  "admin.auth_policies.editor.remove_provider": {
+    "defaultMessage": "Remove {provider}",
+    "description": "Accessible label of the button removing a provider from the allowed list; {provider} is the localized provider name."
+  },
+  "admin.auth_policies.editor.remove_role": {
+    "defaultMessage": "Remove role",
+    "description": "Accessible label of the button removing one role row."
+  },
+  "admin.auth_policies.editor.save": {
+    "defaultMessage": "Save",
+    "description": "Save button (verb) in the footer of the policy editor."
+  },
+  "admin.auth_policies.editor.save_failed": {
+    "defaultMessage": "The policy could not be saved.",
+    "description": "Error message shown when a policy cannot be saved."
+  },
+  "admin.auth_policies.editor.session_default": {
+    "defaultMessage": "Built in (Default)",
+    "description": "Option in the session policy selector choosing the built-in Default session policy. The built-in policy names it mentions are shown in English elsewhere, because the server stores them in English."
+  },
+  "admin.auth_policies.editor.session_policy": {
+    "defaultMessage": "Session policy",
+    "description": "Panel title, field label and accessible name of the dropdown for the session policy used by this authentication policy."
+  },
+  "admin.auth_policies.editor.session_policy_help": {
+    "defaultMessage": "Choose Built in to use the Default session policy, or Single sign-on for people who signed in through single sign-on.",
+    "description": "Help text under the session policy dropdown in the policy editor. \"Built in\" is the dropdown option \"Built in (Default)\"; \"Default\" and \"Single sign-on\" are the names of built-in session policies. The built-in policy names it mentions are shown in English elsewhere, because the server stores them in English."
+  },
+  "admin.auth_policies.editor.session_policy_subtitle": {
+    "defaultMessage": "How long these sessions last and what they may do. One session policy per authentication policy.",
+    "description": "Explanation under the session policy heading in the editor about how long these sessions last."
+  },
+  "admin.auth_policies.editor.single_provider_title": {
+    "defaultMessage": "Single sign-in provider selected",
+    "description": "Heading of the warning shown when exactly one sign-in provider is allowed."
+  },
+  "admin.auth_policies.editor.single_provider_warning": {
+    "defaultMessage": "Only one sign-in method is allowed. Users without this method will be refused.",
+    "description": "Body of the warning that people without the single allowed sign-in method will be refused."
+  },
+  "admin.auth_policies.editor.switch_advanced": {
+    "defaultMessage": "Switch to advanced mode",
+    "description": "Link button in the policy editor that replaces the role rows with a free-form expression field."
+  },
+  "admin.auth_policies.editor.switch_simple": {
+    "defaultMessage": "Switch to simple mode",
+    "description": "Link button in the policy editor that replaces the expression field with role rows."
+  },
+  "admin.auth_policies.editor.test_users": {
+    "defaultMessage": "Test with users",
+    "description": "Button in the policy editor that shows or hides the panel for testing the policy against named users."
+  },
+  "admin.auth_policies.editor.who_expression": {
+    "defaultMessage": "Expression",
+    "description": "Label of the free-form expression field defining the audience."
+  },
+  "admin.auth_policies.editor.who_expression_help": {
+    "defaultMessage": "Conditions on user attributes and roles, checked when the policy is saved.",
+    "description": "Help text under the expression field explaining it may use user attributes and roles and is checked on save."
+  },
+  "admin.auth_policies.editor.who_expression_license": {
+    "defaultMessage": "Changing an expression needs Enterprise Advanced.",
+    "description": "Notice that changing the audience expression requires an Enterprise Advanced license."
+  },
+  "admin.auth_policies.editor.who_field.role": {
+    "defaultMessage": "Role",
+    "description": "Text (noun) at the start of a role row in the policy editor, followed by an \"is\" or \"is not\" dropdown and a role name field."
+  },
+  "admin.auth_policies.editor.who_op_label": {
+    "defaultMessage": "Operator",
+    "description": "Accessible label of the operator selector (is, is not) for a role condition."
+  },
+  "admin.auth_policies.editor.who_op.is": {
+    "defaultMessage": "is",
+    "description": "Dropdown option in a role row of the policy editor, read as a sentence: Role, is, role name."
+  },
+  "admin.auth_policies.editor.who_op.is_not": {
+    "defaultMessage": "is not",
+    "description": "Dropdown option in a role row of the policy editor, read as a sentence: Role, is not, role name."
+  },
+  "admin.auth_policies.editor.who_role_label": {
+    "defaultMessage": "Role name",
+    "description": "Accessible label of the text field where a role name is typed."
+  },
+  "admin.auth_policies.editor.who_subtitle": {
+    "defaultMessage": "The policy applies to people who meet every condition here.",
+    "description": "Explanation under the heading that every condition in the section must be met for the policy to apply."
+  },
+  "admin.auth_policies.editor.who_title": {
+    "defaultMessage": "Who this policy applies to",
+    "description": "Heading of the section defining which people the policy applies to."
+  },
+  "admin.auth_policies.enterprise_badge": {
+    "defaultMessage": "Enterprise",
+    "description": "Label of the Enterprise badge shown next to the title of the Authentication Policies page."
+  },
+  "admin.auth_policies.error_title": {
+    "defaultMessage": "Error",
+    "description": "Title of the error notice on the Authentication Policies page, shown when loading, reordering, turning off or deleting a policy fails."
+  },
+  "admin.auth_policies.license_drop_option_a": {
+    "defaultMessage": "Your current license does not include custom authentication policies. You can view, turn off, or delete existing custom policies, but adding or editing policies requires an Enterprise license.",
+    "description": "Body of the warning notice at the top of the Authentication Policies page when the license does not include custom policies. \"Enterprise\" is a license name."
+  },
+  "admin.auth_policies.license_drop_title": {
+    "defaultMessage": "Enterprise license required for custom policies",
+    "description": "Title of the warning notice at the top of the Authentication Policies page when the license does not include custom policies."
+  },
+  "admin.auth_policies.load_failed": {
+    "defaultMessage": "The policies could not be loaded.",
+    "description": "Error message shown when the authentication policies cannot be loaded from the server."
+  },
+  "admin.auth_policies.loading": {
+    "defaultMessage": "Loading...",
+    "description": "Text shown while the authentication policy list is being loaded."
+  },
+  "admin.auth_policies.mfa_method.none": {
+    "defaultMessage": "None",
+    "description": "Shown in the MFA column of the Sign-in Log when no MFA was used for the sign-in."
+  },
+  "admin.auth_policies.mfa_method.passkey": {
+    "defaultMessage": "Signing in with a passkey",
+    "description": "MFA method name: the passkey sign-in itself counts as MFA. Used as a policy editor checkbox and in the MFA column of the policy list and Sign-in Log."
+  },
+  "admin.auth_policies.mfa_method.provider": {
+    "defaultMessage": "MFA at the sign-in provider",
+    "description": "MFA method name: MFA done at the single sign-on provider rather than in Mattermost. Used as a policy editor checkbox and in the MFA column of the policy list and Sign-in Log."
+  },
+  "admin.auth_policies.mfa_method.totp": {
+    "defaultMessage": "Authenticator app",
+    "description": "MFA method name: a code from an authenticator app. Used as a policy editor checkbox and in the MFA column of the policy list and Sign-in Log."
+  },
+  "admin.auth_policies.mfa.mfa_page": {
+    "defaultMessage": "Set on the MFA page",
+    "description": "Summary in the MFA column for the built-in Default policy, pointing to the MFA settings page where its requirement is configured."
+  },
+  "admin.auth_policies.mfa.not_required": {
+    "defaultMessage": "Not required",
+    "description": "Summary in the MFA column for a policy that does not ask for multi-factor authentication."
+  },
+  "admin.auth_policies.mode.enforced": {
+    "defaultMessage": "Enforced",
+    "description": "Tag (adjective) in the Mode column of the Authentication Policies list: the policy is applied to sign-ins."
+  },
+  "admin.auth_policies.mode.off": {
+    "defaultMessage": "Off",
+    "description": "Badge in the Mode column for a policy that is switched off."
+  },
+  "admin.auth_policies.mode.report_only": {
+    "defaultMessage": "Report only",
+    "description": "Badge in the Mode column for a policy that only records what it would do."
+  },
+  "admin.auth_policies.move_down": {
+    "defaultMessage": "Move {name} down",
+    "description": "Accessible label of the button that moves the policy one position later in sign-in order; {name} is that policy name."
+  },
+  "admin.auth_policies.move_up": {
+    "defaultMessage": "Move {name} up",
+    "description": "Accessible label of the button that moves the policy one position earlier in sign-in order; {name} is that policy name."
+  },
+  "admin.auth_policies.panel.subtitle": {
+    "defaultMessage": "Checked from the top. The first policy that applies to a person decides how they sign in and which session policy applies. Default is always last and allows every enabled provider.",
+    "description": "Explanatory text under the panel title describing that policies are checked top-down and Default is always last. The built-in policy name it mentions is shown in English elsewhere, because the server stores it in English."
+  },
+  "admin.auth_policies.panel.title": {
+    "defaultMessage": "Policies",
+    "description": "Title of the policies panel on the Authentication Policies page."
+  },
+  "admin.auth_policies.provider.email": {
+    "defaultMessage": "Username and password",
+    "description": "Sign-in provider name, in the policy editor and in the Signed in with column and provider filter of the Sign-in Log."
+  },
+  "admin.auth_policies.provider.gitlab": {
+    "defaultMessage": "GitLab",
+    "description": "Sign-in provider name, in the policy editor and in the Signed in with column and provider filter of the Sign-in Log. A product or protocol name."
+  },
+  "admin.auth_policies.provider.google": {
+    "defaultMessage": "Google",
+    "description": "Sign-in provider name, in the policy editor and in the Signed in with column and provider filter of the Sign-in Log. A product or protocol name."
+  },
+  "admin.auth_policies.provider.ldap": {
+    "defaultMessage": "AD/LDAP",
+    "description": "Sign-in provider name, in the policy editor and in the Signed in with column and provider filter of the Sign-in Log. A product or protocol name."
+  },
+  "admin.auth_policies.provider.magic_link": {
+    "defaultMessage": "Guest magic link",
+    "description": "Sign-in provider name, in the policy editor and in the Signed in with column and provider filter of the Sign-in Log. A sign-in link emailed to a guest."
+  },
+  "admin.auth_policies.provider.office365": {
+    "defaultMessage": "Office 365",
+    "description": "Sign-in provider name, in the policy editor and in the Signed in with column and provider filter of the Sign-in Log. A product or protocol name."
+  },
+  "admin.auth_policies.provider.openid": {
+    "defaultMessage": "OpenID Connect",
+    "description": "Sign-in provider name, in the policy editor and in the Signed in with column and provider filter of the Sign-in Log. A product or protocol name."
+  },
+  "admin.auth_policies.provider.passkey": {
+    "defaultMessage": "Passkey",
+    "description": "Sign-in provider name, in the policy editor and in the Signed in with column and provider filter of the Sign-in Log."
+  },
+  "admin.auth_policies.provider.saml": {
+    "defaultMessage": "SAML 2.0",
+    "description": "Sign-in provider name, in the policy editor and in the Signed in with column and provider filter of the Sign-in Log. A product or protocol name."
+  },
+  "admin.auth_policies.reorder_failed": {
+    "defaultMessage": "The policies could not be reordered.",
+    "description": "Error message shown when the policy order cannot be saved."
+  },
+  "admin.auth_policies.report_only_empty_subtitle": {
+    "defaultMessage": "What report-only policies would have done in the last 7 days. Nothing was blocked.",
+    "description": "Subtitle of the Report-only results panel on the Authentication Policies page, shown when no policy is in report-only mode."
+  },
+  "admin.auth_policies.report_only_summary": {
+    "defaultMessage": "{count, plural, one {# policy is} other {# policies are}} currently in report-only mode. What report-only policies would have done in the last 7 days. Nothing was blocked.",
+    "description": "Subtitle of the Report-only results panel on the Authentication Policies page; {count} is the number of policies in report-only mode."
+  },
+  "admin.auth_policies.report_only.col_blocked": {
+    "defaultMessage": "Would be blocked",
+    "description": "Column heading counting sign-ins the policy would have refused, in the report-only results table."
+  },
+  "admin.auth_policies.report_only.col_evaluated": {
+    "defaultMessage": "Sign-ins evaluated",
+    "description": "Column heading counting sign-ins the policy was evaluated for, in the report-only results table."
+  },
+  "admin.auth_policies.report_only.col_mfa": {
+    "defaultMessage": "Would be asked for MFA",
+    "description": "Column heading counting sign-ins that would have been asked for MFA, in the report-only results table."
+  },
+  "admin.auth_policies.report_only.col_policy": {
+    "defaultMessage": "Policy",
+    "description": "Column heading naming each report-only policy in the results table."
+  },
+  "admin.auth_policies.report_only.empty": {
+    "defaultMessage": "No policies are currently in report-only mode.",
+    "description": "Text shown instead of the table in the Report-only results panel when no policy is in report-only mode."
+  },
+  "admin.auth_policies.report_only.incomplete": {
+    "defaultMessage": "Counted from the {count, number} most recent sign-in log rows. There are more.",
+    "description": "Note under the report-only table when the sign-in log holds more rows than were counted; {count} is the number of most recent rows used."
+  },
+  "admin.auth_policies.report_only.title": {
+    "defaultMessage": "Report-only results",
+    "description": "Title of the section summarising what report-only policies would have done recently."
+  },
+  "admin.auth_policies.report_only.view_log": {
+    "defaultMessage": "View sign-in log",
+    "description": "Link button in the header of the Report-only results panel; opens the Sign-in Log page."
+  },
+  "admin.auth_policies.search": {
+    "defaultMessage": "Search policies",
+    "description": "Placeholder and accessible label of the field that filters the authentication policy list by name."
+  },
+  "admin.auth_policies.session_summary.concurrent": {
+    "defaultMessage": "Maximum concurrent sessions",
+    "description": "Row label in the session policy summary table for the maximum number of concurrent sessions."
+  },
+  "admin.auth_policies.session_summary.desktop": {
+    "defaultMessage": "Session length, desktop app",
+    "description": "Row label in the session policy summary table for the desktop app session length."
+  },
+  "admin.auth_policies.session_summary.extend": {
+    "defaultMessage": "Extend session with activity",
+    "description": "Row label in the session policy summary table for extending the session length with activity."
+  },
+  "admin.auth_policies.session_summary.idle": {
+    "defaultMessage": "Idle timeout",
+    "description": "Row label in the session policy summary table for the idle timeout."
+  },
+  "admin.auth_policies.session_summary.max_age": {
+    "defaultMessage": "Maximum session age",
+    "description": "Row label in the session policy summary table for the maximum session age."
+  },
+  "admin.auth_policies.session_summary.mobile": {
+    "defaultMessage": "Session length, mobile app",
+    "description": "Row label in the session policy summary table for the mobile app session length."
+  },
+  "admin.auth_policies.session_summary.setting": {
+    "defaultMessage": "Setting",
+    "description": "Column heading for the setting names in the summary table of the attached session policy."
+  },
+  "admin.auth_policies.session_summary.tokens": {
+    "defaultMessage": "Personal access tokens",
+    "description": "Row label in the session policy summary table for whether personal access tokens are allowed."
+  },
+  "admin.auth_policies.session_summary.web": {
+    "defaultMessage": "Session length, web browser",
+    "description": "Row label in the session policy summary table for the web browser session length."
+  },
+  "admin.auth_policies.session.built_in": {
+    "defaultMessage": "Built in",
+    "description": "Shown in the Session policy column of the Authentication Policies list for a policy with no session policy attached, so a built-in one applies."
+  },
+  "admin.auth_policies.simulation.allowed": {
+    "defaultMessage": "Signs in",
+    "description": "Outcome in the simulation results meaning the person would sign in without MFA."
+  },
+  "admin.auth_policies.simulation.col.outcome": {
+    "defaultMessage": "Outcome",
+    "description": "Column heading for the simulated outcome for each tested person."
+  },
+  "admin.auth_policies.simulation.col.person": {
+    "defaultMessage": "Person",
+    "description": "Column heading naming the tested person in the simulation results table."
+  },
+  "admin.auth_policies.simulation.col.policy": {
+    "defaultMessage": "Policy that decides",
+    "description": "Column heading naming the policy that would decide each tested person."
+  },
+  "admin.auth_policies.simulation.condition_refused": {
+    "defaultMessage": "Refused by an extra condition",
+    "description": "Outcome in the simulation results meaning an extra condition would refuse the sign-in."
+  },
+  "admin.auth_policies.simulation.conditions_not_checked": {
+    "defaultMessage": "Extra conditions depend on the sign-in and were not checked.",
+    "description": "Note under the simulation results explaining that extra conditions depend on the actual sign-in and were not checked."
+  },
+  "admin.auth_policies.simulation.error": {
+    "defaultMessage": "Refused: the policy could not be evaluated",
+    "description": "Outcome in the simulation results meaning the deciding policy could not be evaluated for that person."
+  },
+  "admin.auth_policies.simulation.failed": {
+    "defaultMessage": "The test could not be run.",
+    "description": "Error message shown when the simulation cannot be run."
+  },
+  "admin.auth_policies.simulation.mfa": {
+    "defaultMessage": "Signs in with MFA",
+    "description": "Outcome in the simulation results meaning the person would sign in after completing MFA."
+  },
+  "admin.auth_policies.simulation.mfa_method_missing": {
+    "defaultMessage": "Refused: no MFA method set up",
+    "description": "Outcome in the simulation results meaning the person would be refused because they have none of the required MFA methods set up."
+  },
+  "admin.auth_policies.simulation.nobody": {
+    "defaultMessage": "None of these usernames exist.",
+    "description": "Error message shown when none of the entered usernames exist."
+  },
+  "admin.auth_policies.simulation.not_found": {
+    "defaultMessage": "Not found: {names}",
+    "description": "Line above the \"Test with users\" results; {names} is a comma-separated list of the entered usernames that do not exist."
+  },
+  "admin.auth_policies.simulation.provider_not_allowed": {
+    "defaultMessage": "Refused: their sign-in provider is not allowed",
+    "description": "Outcome in the simulation results meaning the person would be refused because their sign-in provider is not allowed by the deciding policy."
+  },
+  "admin.auth_policies.simulation.run": {
+    "defaultMessage": "Test",
+    "description": "Button (verb) in the \"Test with users\" panel of the policy editor; runs the test on the entered usernames."
+  },
+  "admin.auth_policies.simulation.set_up": {
+    "defaultMessage": "Asked to set up an authenticator app",
+    "description": "Outcome in the simulation results meaning the person would be asked to set up an authenticator app."
+  },
+  "admin.auth_policies.simulation.this_policy": {
+    "defaultMessage": "This policy",
+    "description": "Used in place of the policy name in \"Test with users\" warnings when the policy being edited has no name yet."
+  },
+  "admin.auth_policies.simulation.users": {
+    "defaultMessage": "Usernames to test",
+    "description": "Accessible label of the field where usernames to test are entered, separated by commas."
+  },
+  "admin.auth_policies.simulation.users_placeholder": {
+    "defaultMessage": "Usernames, separated by commas",
+    "description": "Placeholder of the usernames field in the Test with users panel."
+  },
+  "admin.auth_policies.simulation.warning.admins_locked_out": {
+    "defaultMessage": "{count, plural, one {# of the system admins tested} other {# of the system admins tested}} could not sign in.",
+    "description": "Warning in the simulation results when tested system admins could not sign in; {count} is how many of the tested system admins are affected."
+  },
+  "admin.auth_policies.simulation.warning.hidden": {
+    "defaultMessage": "{policy} decides for none of the people tested, because {other} comes first.",
+    "description": "Warning under the \"Test with users\" results; {policy} is the name of a policy that decides for nobody and {other} is the name of the policy checked before it."
+  },
+  "admin.auth_policies.simulation.warning.hides_stricter": {
+    "defaultMessage": "{other} decides for {count, plural, one {# person} other {# people}} before the stricter {policy}.",
+    "description": "Warning in the simulation results when an earlier policy decides before a stricter one; {other} is the earlier policy name, {policy} the stricter one, and {count} how many people are affected."
+  },
+  "admin.auth_policies.simulation.warning.never_applies": {
+    "defaultMessage": "{policy} applies to none of the people tested.",
+    "description": "Warning in the simulation results when the tested policy applies to none of the people; {policy} is that policy name."
+  },
+  "admin.auth_policies.title": {
+    "defaultMessage": "Authentication Policies",
+    "description": "Heading of the Authentication Policies page in the System Console."
+  },
+  "admin.auth_policies.turn_off": {
+    "defaultMessage": "Turn off",
+    "description": "Text button (verb) in a row of the Authentication Policies list; sets that policy's mode to Off."
+  },
+  "admin.auth_policies.turn_off_failed": {
+    "defaultMessage": "The policy could not be turned off.",
+    "description": "Error message shown when a policy cannot be switched off."
+  },
+  "admin.auth_policies.view": {
+    "defaultMessage": "View",
+    "description": "Text button (verb) in a row of the Authentication Policies list; replaces Edit and opens the policy read-only when the admin cannot change it."
+  },
   "admin.authentication.email": {
     "defaultMessage": "Email",
     "description": "Page name for Authentication > Email in the System Console sidebar; refers to email-based login settings."
@@ -3790,6 +4470,14 @@
   "admin.complianceMonitoring.userActivityLogsTitle": {
     "defaultMessage": "User Activity Logs",
     "description": "Section heading above the audit table on the System Console compliance monitoring page."
+  },
+  "admin.config_drift.banner": {
+    "defaultMessage": "Config file differs from database-managed authentication settings for: {keys}",
+    "description": "Body of the configuration drift banner; {keys} is the comma-separated list of setting names that differ between the config file and the database."
+  },
+  "admin.config_drift.title": {
+    "defaultMessage": "Config file differs from database-managed settings",
+    "description": "Heading of the System Console banner that warns configuration-file values differ from database-managed authentication settings."
   },
   "admin.connectionSecurityNone": {
     "defaultMessage": "None",
@@ -11015,6 +11703,14 @@
     "defaultMessage": "User API Endpoint:",
     "description": "Setting label for a text field in the Entra ID (Office 365) OAuth admin settings; the API endpoint used to fetch the user profile. Ends with a colon."
   },
+  "admin.oidc.id_token_warning_banner": {
+    "defaultMessage": "OpenID Connect ID-token verification warnings: {failed} failed, {unverifiable} unverifiable.",
+    "description": "Body of the OpenID Connect warning banner; {failed} is the number of sign-ins whose ID token failed verification and {unverifiable} the number that could not be verified."
+  },
+  "admin.oidc.id_token_warning_title": {
+    "defaultMessage": "OpenID Connect ID-token verification warnings",
+    "description": "Heading of the System Console banner reporting OpenID Connect ID-token verification problems at sign-in."
+  },
   "admin.openid_feature_discovery.copy": {
     "defaultMessage": "Use OpenID Connect for authentication and single sign-on (SSO) with any service that supports the OIDC specification such as Google, Entra ID, Apple, Okta, OneLogin, and more.",
     "description": "Body copy on the feature discovery (upsell) page for OpenID Connect SSO; lists provider product names that should not be translated."
@@ -15303,6 +15999,14 @@
     "defaultMessage": "Password",
     "description": "Page title of the Password settings page in the System Console (Authentication section)."
   },
+  "admin.service.askMfaAfterSingleSignOnDesc": {
+    "defaultMessage": "When true, people who sign in through a single sign-on provider are also asked for multi-factor authentication, even if the provider asked for it already. People without an authenticator app set it up during sign-in.",
+    "description": "Help text on the MFA admin page for the setting that also asks people who sign in through single sign-on (SAML, OpenID Connect and similar) for a multi-factor authentication code."
+  },
+  "admin.service.askMfaAfterSingleSignOnTitle": {
+    "defaultMessage": "Also ask after a single sign-on sign-in:",
+    "description": "Field label on the MFA admin page for the setting that also asks single sign-on sign-ins for multi-factor authentication; ends with a colon."
+  },
   "admin.service.attemptDescription": {
     "defaultMessage": "Login attempts allowed before user is locked out and required to reset password via email.",
     "description": "Admin console help text for the Maximum Login Attempts setting on the Password admin page."
@@ -15979,6 +16683,306 @@
     "defaultMessage": "String",
     "description": "Data type label (text value) shown in the Type column of the session attributes table; a technical term."
   },
+  "admin.session_policies.add": {
+    "defaultMessage": "Add session policy",
+    "description": "Button that opens the editor for a new session policy."
+  },
+  "admin.session_policies.allowed": {
+    "defaultMessage": "Allowed",
+    "description": "Session policy value in the table in the authentication policy editor: personal access tokens are allowed."
+  },
+  "admin.session_policies.as_default": {
+    "defaultMessage": "As Default",
+    "description": "Session policy value meaning the setting is taken from the Default session policy. Used in dropdowns, as a field placeholder and in tables. \"Default\" is that policy's name. The built-in policy names it mentions are shown in English elsewhere, because the server stores them in English."
+  },
+  "admin.session_policies.back": {
+    "defaultMessage": "Back to session policies",
+    "description": "Accessible label of the back button returning from the session policy editor to the Session Policies list."
+  },
+  "admin.session_policies.built_in": {
+    "defaultMessage": "Built in",
+    "description": "Badge shown next to the names of the built-in Default and Single sign-on session policies."
+  },
+  "admin.session_policies.cancel": {
+    "defaultMessage": "Cancel",
+    "description": "Label of the button that discards session policy editor changes."
+  },
+  "admin.session_policies.col.concurrent": {
+    "defaultMessage": "Concurrent sessions",
+    "description": "Column heading for the maximum number of concurrent sessions in the Session Policies list."
+  },
+  "admin.session_policies.col.desktop": {
+    "defaultMessage": "Desktop app",
+    "description": "Column heading for the desktop app session length in the Session Policies list."
+  },
+  "admin.session_policies.col.idle": {
+    "defaultMessage": "Idle timeout",
+    "description": "Column heading for the idle timeout in the Session Policies list."
+  },
+  "admin.session_policies.col.mobile": {
+    "defaultMessage": "Mobile app",
+    "description": "Column heading for the mobile app session length in the Session Policies list."
+  },
+  "admin.session_policies.col.name": {
+    "defaultMessage": "Name",
+    "description": "Column heading for session policy names in the Session Policies list."
+  },
+  "admin.session_policies.col.used_by": {
+    "defaultMessage": "Used by",
+    "description": "Column heading listing which authentication policies use each session policy."
+  },
+  "admin.session_policies.col.web": {
+    "defaultMessage": "Web browser",
+    "description": "Column heading for the web browser session length in the Session Policies list."
+  },
+  "admin.session_policies.days": {
+    "defaultMessage": "{count, plural, one {# day} other {# days}}",
+    "description": "Duration in days in session policy summaries; {count} is the number of days."
+  },
+  "admin.session_policies.delete": {
+    "defaultMessage": "Delete",
+    "description": "Text button (verb) in a row of the Session Policies list; opens a confirmation dialog before deleting that session policy."
+  },
+  "admin.session_policies.delete_confirm.confirm": {
+    "defaultMessage": "Delete session policy",
+    "description": "Label of the destructive button in the session policy delete confirmation dialog."
+  },
+  "admin.session_policies.delete_confirm.message": {
+    "defaultMessage": "A session policy that an authentication policy uses cannot be deleted. This cannot be undone.",
+    "description": "Body of the delete confirmation dialog, noting that a session policy in use by an authentication policy cannot be deleted and that deletion cannot be undone."
+  },
+  "admin.session_policies.delete_confirm.title": {
+    "defaultMessage": "Delete {name}?",
+    "description": "Title of the confirmation dialog before deleting a session policy; {name} is the name of the policy about to be deleted."
+  },
+  "admin.session_policies.delete_failed": {
+    "defaultMessage": "The session policy could not be deleted.",
+    "description": "Error message shown when a session policy cannot be deleted."
+  },
+  "admin.session_policies.edit": {
+    "defaultMessage": "Edit",
+    "description": "Text button (verb) in a row of the Session Policies list; opens that session policy for editing."
+  },
+  "admin.session_policies.editor.activity": {
+    "defaultMessage": "Activity",
+    "description": "Title of the panel holding the idle timeout in the session policy editor; it refers to a person's activity in a session."
+  },
+  "admin.session_policies.editor.concurrent": {
+    "defaultMessage": "Concurrent sessions",
+    "description": "Title of the panel in the session policy editor that limits how many sessions a person has at once."
+  },
+  "admin.session_policies.editor.desktop": {
+    "defaultMessage": "Desktop session length (hours)",
+    "description": "Label of the numeric field for the desktop app session length in hours."
+  },
+  "admin.session_policies.editor.details": {
+    "defaultMessage": "Policy details",
+    "description": "Heading of the section holding the session policy name."
+  },
+  "admin.session_policies.editor.error_title": {
+    "defaultMessage": "Could not save session policy",
+    "description": "Title of the error notice at the top of the session policy editor when saving fails or a value is not valid."
+  },
+  "admin.session_policies.editor.extend": {
+    "defaultMessage": "Extend session length with activity",
+    "description": "Label and accessible name of a dropdown (On, Off, As Default) in the session policy editor."
+  },
+  "admin.session_policies.editor.extend_help": {
+    "defaultMessage": "Each use restarts the session length, so a person who keeps working stays signed in.",
+    "description": "Help text under the \"Extend session length with activity\" dropdown in the session policy editor. \"Use\" is a noun: each time the person uses Mattermost."
+  },
+  "admin.session_policies.editor.idle": {
+    "defaultMessage": "Idle timeout (minutes)",
+    "description": "Label of the numeric field for the idle timeout in minutes."
+  },
+  "admin.session_policies.editor.idle_not_used": {
+    "defaultMessage": "Web browser and desktop app sessions end after this long without activity. Not used while sessions are extended with activity, which is on above.",
+    "description": "Help text under the idle timeout field in the session policy editor, shown only when \"Extend session length with activity\" is On."
+  },
+  "admin.session_policies.editor.length_subtitle": {
+    "defaultMessage": "How long a session lasts. Each client has its own length.",
+    "description": "Explanation under the session length heading that each client has its own length."
+  },
+  "admin.session_policies.editor.length_title": {
+    "defaultMessage": "Session length",
+    "description": "Heading of the section setting how long sessions last for each client type."
+  },
+  "admin.session_policies.editor.length_zero_help": {
+    "defaultMessage": "Set a length to 0 to stop people under this policy signing in with that client.",
+    "description": "Help text under the mobile session length field in the session policy editor; it applies to the web, desktop and mobile lengths."
+  },
+  "admin.session_policies.editor.max_age": {
+    "defaultMessage": "Maximum session age (hours)",
+    "description": "Label of the numeric field for the maximum session age in hours, after which even extended sessions end."
+  },
+  "admin.session_policies.editor.max_age_help": {
+    "defaultMessage": "An extended session still ends this long after the person signed in.",
+    "description": "Help text under the maximum session age field explaining that extended sessions still end at that age."
+  },
+  "admin.session_policies.editor.max_concurrent": {
+    "defaultMessage": "Maximum concurrent sessions",
+    "description": "Label of the numeric field for the maximum number of concurrent sessions per person."
+  },
+  "admin.session_policies.editor.max_concurrent_help": {
+    "defaultMessage": "How many sessions a person can have at once on web, desktop and mobile. 0 is no limit.",
+    "description": "Help text under the maximum concurrent sessions field explaining it counts web, desktop and mobile sessions and that 0 means no limit."
+  },
+  "admin.session_policies.editor.mobile": {
+    "defaultMessage": "Mobile session length (hours)",
+    "description": "Label of the numeric field for the mobile app session length in hours."
+  },
+  "admin.session_policies.editor.name": {
+    "defaultMessage": "Name",
+    "description": "Label of the field for the session policy name."
+  },
+  "admin.session_policies.editor.new": {
+    "defaultMessage": "New session policy",
+    "description": "Heading of the editor when creating a new session policy."
+  },
+  "admin.session_policies.editor.password_change": {
+    "defaultMessage": "End sessions on password change",
+    "description": "Label and accessible name of an On/Off dropdown in the editor for the Default session policy."
+  },
+  "admin.session_policies.editor.password_change_help": {
+    "defaultMessage": "When a person changes their password, their other sessions end.",
+    "description": "Help text under the \"End sessions on password change\" dropdown in the editor for the Default session policy."
+  },
+  "admin.session_policies.editor.pats": {
+    "defaultMessage": "Personal access tokens",
+    "description": "Label of the selector allowing or forbidding personal access tokens."
+  },
+  "admin.session_policies.editor.save_failed": {
+    "defaultMessage": "The session policy could not be saved.",
+    "description": "Error message shown when a session policy cannot be saved."
+  },
+  "admin.session_policies.editor.sso_length": {
+    "defaultMessage": "Web browser and desktop app session length (hours)",
+    "description": "Label of the single length field in the built-in Single sign-on session policy, applying to web browser and desktop sessions."
+  },
+  "admin.session_policies.editor.tokens": {
+    "defaultMessage": "Access tokens",
+    "description": "Title of the panel in the session policy editor holding the personal access tokens setting."
+  },
+  "admin.session_policies.editor.web": {
+    "defaultMessage": "Web session length (hours)",
+    "description": "Label of the numeric field for the web browser session length in hours."
+  },
+  "admin.session_policies.editor.when_limit": {
+    "defaultMessage": "When limit is reached",
+    "description": "Label and accessible name of a dropdown in the session policy editor for what happens when a person reaches the maximum number of concurrent sessions."
+  },
+  "admin.session_policies.editor.when_limit_help": {
+    "defaultMessage": "Refusing the new sign-in can lock out a person who lost a device, until one of their sessions ends or an admin ends them.",
+    "description": "Help text under the when-limit selector warning that refusing new sign-ins can lock out a person who lost a device."
+  },
+  "admin.session_policies.editor.whole_numbers": {
+    "defaultMessage": "Enter whole numbers of 0 or more.",
+    "description": "Validation error shown when a numeric field holds a value that is not a whole number of 0 or more."
+  },
+  "admin.session_policies.error_title": {
+    "defaultMessage": "Error",
+    "description": "Title of the error notice on the Session Policies page, shown when loading or deleting fails."
+  },
+  "admin.session_policies.hours": {
+    "defaultMessage": "{count, plural, one {# hour} other {# hours}}",
+    "description": "Duration in hours in session policy summaries; {count} is the number of hours."
+  },
+  "admin.session_policies.load_failed": {
+    "defaultMessage": "The session policies could not be loaded.",
+    "description": "Error message shown when the session policies cannot be loaded from the server."
+  },
+  "admin.session_policies.lockout_warning": {
+    "defaultMessage": "Save again to confirm.",
+    "description": "Last line of the warning notice at the top of the session policy editor. The admin confirms by clicking the Save button a second time."
+  },
+  "admin.session_policies.lockout_warning_title": {
+    "defaultMessage": "Confirm session policy change",
+    "description": "Title of the warning notice at the top of the session policy editor, shown after Save when the change has risks; the risks are listed below it."
+  },
+  "admin.session_policies.minutes": {
+    "defaultMessage": "{count, plural, one {# minute} other {# minutes}}",
+    "description": "Duration in minutes in session policy summaries; {count} is the number of minutes."
+  },
+  "admin.session_policies.moved_notice": {
+    "defaultMessage": "The settings from Environment > Session Lengths are now the two built-in session policies, Default and Single sign-on. They were copied here from config.json, and changing them there no longer has an effect. Nothing changed for your users.",
+    "description": "Body of the notice on the Session Policies page. \"Environment > Session Lengths\" is the former System Console page; \"Default\" and \"Single sign-on\" are the names of the built-in session policies; config.json is a file name. The built-in policy names it mentions are shown in English elsewhere, because the server stores them in English."
+  },
+  "admin.session_policies.moved_notice_title": {
+    "defaultMessage": "Session Lengths moved here",
+    "description": "Heading of the notice telling admins that the old Session Lengths settings now live here as built-in session policies."
+  },
+  "admin.session_policies.no_limit": {
+    "defaultMessage": "No limit",
+    "description": "Session policy value in tables and as a field placeholder: no limit on concurrent sessions."
+  },
+  "admin.session_policies.not_allowed": {
+    "defaultMessage": "Not allowed",
+    "description": "Session policy value in tables: signing in with that client is not allowed (session length 0), or personal access tokens are not allowed."
+  },
+  "admin.session_policies.not_used": {
+    "defaultMessage": "Not used",
+    "description": "Session policy value in tables and as a field placeholder: the idle timeout or maximum session age is not in use."
+  },
+  "admin.session_policies.off": {
+    "defaultMessage": "Off",
+    "description": "Session policy value, in the dropdowns of the session policy editor and the table in the authentication policy editor: the setting is turned off."
+  },
+  "admin.session_policies.on": {
+    "defaultMessage": "On",
+    "description": "Session policy value, in the dropdowns of the session policy editor and the table in the authentication policy editor: the setting is turned on."
+  },
+  "admin.session_policies.panel.subtitle": {
+    "defaultMessage": "A session policy sets how long a session lasts and what it may do. Attach one to an authentication policy; everything else gets a built-in policy. The limit on concurrent sessions in the Default policy applies to people whose session policy sets none. Adding a session policy needs Enterprise.",
+    "description": "Explanatory text under the panel title describing what a session policy controls and that adding one needs an Enterprise license. The built-in policy names it mentions are shown in English elsewhere, because the server stores them in English."
+  },
+  "admin.session_policies.panel.title": {
+    "defaultMessage": "Session policies",
+    "description": "Title of the panel listing session policies."
+  },
+  "admin.session_policies.pats.allowed": {
+    "defaultMessage": "Allowed",
+    "description": "Option of the personal access tokens selector permitting their use."
+  },
+  "admin.session_policies.pats.not_allowed": {
+    "defaultMessage": "Not allowed",
+    "description": "Option of the personal access tokens selector forbidding their use."
+  },
+  "admin.session_policies.save": {
+    "defaultMessage": "Save",
+    "description": "Label of the button that saves the session policy."
+  },
+  "admin.session_policies.title": {
+    "defaultMessage": "Session Policies",
+    "description": "Heading of the Session Policies page in the System Console."
+  },
+  "admin.session_policies.used_by.default": {
+    "defaultMessage": "Everything without a session policy",
+    "description": "Shown in the Used by column of the Session Policies list for the built-in Default policy: it covers every session no other session policy covers."
+  },
+  "admin.session_policies.view": {
+    "defaultMessage": "View",
+    "description": "Text button (verb) in a row of the Session Policies list; replaces Edit and opens the session policy read-only when the admin cannot change it."
+  },
+  "admin.session_policies.warning.admins_web_not_allowed": {
+    "defaultMessage": "System admins under this policy could not sign in with a web browser.",
+    "description": "Item in the warning notice shown after Save in the session policy editor."
+  },
+  "admin.session_policies.warning.ends_own_session": {
+    "defaultMessage": "This ends the session you are using now.",
+    "description": "Item in the warning notice shown after Save in the session policy editor: the change ends the session of the admin making it."
+  },
+  "admin.session_policies.warning.refuse_at_one_session": {
+    "defaultMessage": "With one session allowed and new sign-ins refused, a person who loses their device cannot sign in until that session ends.",
+    "description": "Item in the warning notice shown after Save in the session policy editor, when the limit is one session and new sign-ins are refused."
+  },
+  "admin.session_policies.when_limit.end_lru": {
+    "defaultMessage": "End the least recently used session",
+    "description": "Option of the when-limit selector that ends the least recently used existing session to make room."
+  },
+  "admin.session_policies.when_limit.refuse_new": {
+    "defaultMessage": "Refuse the new sign-in",
+    "description": "Option of the when-limit selector that refuses the new sign-in instead."
+  },
   "admin.sessionLengths.title": {
     "defaultMessage": "Session Lengths",
     "description": "Page title of the Session Lengths section in the System Console, seen by system admins."
@@ -16006,6 +17010,10 @@
   "admin.sidebar.authentication": {
     "defaultMessage": "Authentication",
     "description": "Category heading in the System Console left navigation sidebar, grouping login/authentication settings pages; compact space."
+  },
+  "admin.sidebar.authenticationPolicies": {
+    "defaultMessage": "Authentication Policies",
+    "description": "Name of the Authentication Policies page in the System Console sidebar."
   },
   "admin.sidebar.billing": {
     "defaultMessage": "Billing & Account",
@@ -16259,6 +17267,14 @@
     "defaultMessage": "Session Lengths",
     "description": "Navigation item in the System Console sidebar; opens the session length (login expiry) settings page; compact space."
   },
+  "admin.sidebar.sessionPolicies": {
+    "defaultMessage": "Session Policies",
+    "description": "Name of the Session Policies page in the System Console sidebar."
+  },
+  "admin.sidebar.signInLog": {
+    "defaultMessage": "Sign-in Log",
+    "description": "Name of the Sign-in Log page in the System Console sidebar."
+  },
   "admin.sidebar.signup": {
     "defaultMessage": "Signup",
     "description": "Navigation item in the System Console sidebar under Authentication; opens account creation (signup) settings; noun; compact space."
@@ -16326,6 +17342,162 @@
   "admin.sidebarHeader.systemConsole": {
     "defaultMessage": "System Console",
     "description": "Heading in the System Console sidebar header, shown above the signed-in admin's username."
+  },
+  "admin.sign_in_log.col.address": {
+    "defaultMessage": "Address",
+    "description": "Column heading for the IP address in each row."
+  },
+  "admin.sign_in_log.col.client": {
+    "defaultMessage": "Client",
+    "description": "Column heading for the client type in each row."
+  },
+  "admin.sign_in_log.col.mfa": {
+    "defaultMessage": "MFA",
+    "description": "Column heading for the MFA method used or required in each row."
+  },
+  "admin.sign_in_log.col.policy": {
+    "defaultMessage": "Policy",
+    "description": "Column heading for the policy that decided each row."
+  },
+  "admin.sign_in_log.col.provider": {
+    "defaultMessage": "Signed in with",
+    "description": "Column heading for the sign-in provider used in each row."
+  },
+  "admin.sign_in_log.col.result": {
+    "defaultMessage": "Result",
+    "description": "Column heading in the Sign-in Log; cells show the sign-in result, or the event name for events that are not sign-ins."
+  },
+  "admin.sign_in_log.col.time": {
+    "defaultMessage": "Time",
+    "description": "Column heading for the time of each sign-in event."
+  },
+  "admin.sign_in_log.col.who": {
+    "defaultMessage": "Who",
+    "description": "Column heading for the account shown in each sign-in log row."
+  },
+  "admin.sign_in_log.deleted_policy": {
+    "defaultMessage": "Deleted policy",
+    "description": "Text in the Policy column when the deciding policy has since been deleted."
+  },
+  "admin.sign_in_log.deleted_user": {
+    "defaultMessage": "Deleted user",
+    "description": "Text in the Who column when the account of a log row has since been deleted."
+  },
+  "admin.sign_in_log.error_title": {
+    "defaultMessage": "Could not load sign-in log",
+    "description": "Title of the error notice on the Sign-in Log page when the log cannot be loaded."
+  },
+  "admin.sign_in_log.event.session_evicted": {
+    "defaultMessage": "Session ended by the session limit",
+    "description": "Event name in the event filter and Result column of the Sign-in Log: a session was ended because the person reached the concurrent session limit."
+  },
+  "admin.sign_in_log.event.sign_in": {
+    "defaultMessage": "Sign-in",
+    "description": "Option (noun) in the event filter of the Sign-in Log: sign-in attempts, successful or refused."
+  },
+  "admin.sign_in_log.export_csv": {
+    "defaultMessage": "Export CSV",
+    "description": "Button that downloads the currently filtered sign-in log rows as a CSV file."
+  },
+  "admin.sign_in_log.export_note": {
+    "defaultMessage": "The export has the {count, number} most recent rows that match the filters.",
+    "description": "Note under the Sign-in Log table; {count} is the maximum number of rows in the CSV export."
+  },
+  "admin.sign_in_log.filter.all": {
+    "defaultMessage": "All results",
+    "description": "Option of the result filter showing rows of every result."
+  },
+  "admin.sign_in_log.filter.all_events": {
+    "defaultMessage": "All events",
+    "description": "Option of the event filter showing every event type."
+  },
+  "admin.sign_in_log.filter.all_policies": {
+    "defaultMessage": "All policies",
+    "description": "Option of the policy filter showing rows for every policy."
+  },
+  "admin.sign_in_log.filter.all_providers": {
+    "defaultMessage": "All providers",
+    "description": "Option of the provider filter showing rows for every provider."
+  },
+  "admin.sign_in_log.filter.event_label": {
+    "defaultMessage": "Filter by event",
+    "description": "Accessible label of the dropdown filtering log rows by event type."
+  },
+  "admin.sign_in_log.filter.policy_label": {
+    "defaultMessage": "Filter by policy",
+    "description": "Accessible label of the dropdown filtering log rows by deciding policy."
+  },
+  "admin.sign_in_log.filter.provider_label": {
+    "defaultMessage": "Filter by provider",
+    "description": "Accessible label of the dropdown filtering log rows by sign-in provider."
+  },
+  "admin.sign_in_log.filter.refused": {
+    "defaultMessage": "Refused",
+    "description": "Option of the result filter showing only refused sign-ins."
+  },
+  "admin.sign_in_log.filter.result_label": {
+    "defaultMessage": "Filter by result",
+    "description": "Accessible label of the dropdown filtering log rows by result."
+  },
+  "admin.sign_in_log.filter.success": {
+    "defaultMessage": "Signed in",
+    "description": "Option of the result filter showing only successful sign-ins."
+  },
+  "admin.sign_in_log.load_failed": {
+    "defaultMessage": "The sign-in log could not be loaded.",
+    "description": "Error message shown when the sign-in log cannot be loaded from the server."
+  },
+  "admin.sign_in_log.next": {
+    "defaultMessage": "Next",
+    "description": "Button showing the next page of sign-in log rows."
+  },
+  "admin.sign_in_log.panel.subtitle": {
+    "defaultMessage": "Every sign-in and refusal, with the provider, the MFA method, the policy that decided and the reason. What a report-only policy would have done is shown beside the real result.",
+    "description": "Explanation under the panel title describing that the log shows every sign-in and refusal with provider, MFA method, deciding policy and reason."
+  },
+  "admin.sign_in_log.panel.title": {
+    "defaultMessage": "Sign-ins",
+    "description": "Title of the panel listing sign-in events."
+  },
+  "admin.sign_in_log.previous": {
+    "defaultMessage": "Previous",
+    "description": "Button showing the previous page of sign-in log rows."
+  },
+  "admin.sign_in_log.repeated": {
+    "defaultMessage": "{count, number} times, last {time}",
+    "description": "Secondary line under the time of a merged log row; {count} is how many identical events were merged and {time} is when the most recent one happened."
+  },
+  "admin.sign_in_log.report_only.error": {
+    "defaultMessage": "{policy}: could not be decided",
+    "description": "Tag beside the real result in the Sign-in Log; {policy} is the name of a report-only policy that could not be evaluated for the sign-in."
+  },
+  "admin.sign_in_log.report_only.refused": {
+    "defaultMessage": "{policy}: would be refused",
+    "description": "Tag beside the real result in the Sign-in Log; {policy} is the name of a report-only policy that would have refused the sign-in."
+  },
+  "admin.sign_in_log.report_only.success": {
+    "defaultMessage": "{policy}: would be let in",
+    "description": "Tag beside the real result in the Sign-in Log; {policy} is the name of a report-only policy that would have allowed the sign-in."
+  },
+  "admin.sign_in_log.result.error": {
+    "defaultMessage": "Could not be decided",
+    "description": "Tag in the Result column of the Sign-in Log: the policies could not be evaluated for this sign-in."
+  },
+  "admin.sign_in_log.result.refused": {
+    "defaultMessage": "Refused",
+    "description": "Result cell for a sign-in that was refused."
+  },
+  "admin.sign_in_log.result.success": {
+    "defaultMessage": "Signed in",
+    "description": "Result cell for a sign-in that was allowed."
+  },
+  "admin.sign_in_log.title": {
+    "defaultMessage": "Sign-in Log",
+    "description": "Heading of the Sign-in Log page in the System Console."
+  },
+  "admin.sign_in_log.unknown_account": {
+    "defaultMessage": "Unknown account",
+    "description": "Text in the Who column when a log row has no known account, for example a sign-in attempt for a name that does not exist."
   },
   "admin.site.announcementBanner": {
     "defaultMessage": "System-wide Notifications",
@@ -28123,6 +29295,38 @@
     "defaultMessage": "SAML",
     "description": "Default label on the external sign-in button for SAML SSO on the login page; protocol name, usually not translated."
   },
+  "login.second_step.expired": {
+    "defaultMessage": "This sign-in has expired. Sign in again.",
+    "description": "Error on the page for the second step of a single sign-on sign-in, when the unfinished sign-in cannot be loaded and the server gives no message."
+  },
+  "login.second_step.failed": {
+    "defaultMessage": "The code could not be checked. Try again.",
+    "description": "Error on the page for the second step of a single sign-on sign-in, when checking the code fails and the server gives no message."
+  },
+  "login.second_step.message": {
+    "defaultMessage": "To finish signing in, enter the code from your authenticator app.",
+    "description": "Instruction above the code field on the second-step page, for people who already have an authenticator app set up."
+  },
+  "login.second_step.setup_message": {
+    "defaultMessage": "Your sign-in needs a second step. Scan the QR code with an authenticator app, then enter the code it shows.",
+    "description": "Instruction on the second-step setup page telling the person to scan the QR code and then enter the code shown."
+  },
+  "login.second_step.setup_title": {
+    "defaultMessage": "Set up an authenticator app",
+    "description": "Heading of the second-step page when the person has no authenticator app yet and must set one up first."
+  },
+  "login.second_step.start_over": {
+    "defaultMessage": "Back to sign-in",
+    "description": "Link shown under an error on the page for the second step of a single sign-on sign-in; goes to the sign-in page."
+  },
+  "login.second_step.submit": {
+    "defaultMessage": "Continue",
+    "description": "Label of the submit button on the second-step page."
+  },
+  "login.second_step.title": {
+    "defaultMessage": "Enter your authenticator code",
+    "description": "Heading of the page that asks for the authenticator-app code after a single sign-on sign-in."
+  },
   "login.session_expired": {
     "defaultMessage": "Your session has expired. Please log in again.",
     "description": "Banner on the login page shown when the user was logged out because their session expired."
@@ -28142,6 +29346,18 @@
   "login.session_expired.title": {
     "defaultMessage": "* Session Expired - {siteName}",
     "description": "Browser tab title on the login page after a session expiry; {siteName} is the server name; the leading '*' is an unread marker and should be kept."
+  },
+  "login.step.code": {
+    "defaultMessage": "Authenticator code",
+    "description": "Label of the field for the code from an authenticator app, on the second-step page."
+  },
+  "login.step.qr_code": {
+    "defaultMessage": "QR code for your authenticator app",
+    "description": "Alternative text describing the QR code image shown for scanning with an authenticator app."
+  },
+  "login.step.secret": {
+    "defaultMessage": "Or enter this key: {secret}",
+    "description": "Text under the QR code when setting up an authenticator app; {secret} is the key to type into the app instead of scanning."
   },
   "login.subtitle": {
     "defaultMessage": "Collaborate with your team in real-time",

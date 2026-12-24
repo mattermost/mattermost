@@ -39,6 +39,26 @@ const (
 	AuditEventSessionAttributesChange = "sessionAttributesChange" // session attributes initially observed or changed during a session
 )
 
+// Authentication Policies
+const (
+	AuditEventCreateAuthenticationPolicy    = "createAuthenticationPolicy"    // create authentication policy
+	AuditEventDeleteAuthenticationPolicy    = "deleteAuthenticationPolicy"    // delete authentication policy
+	AuditEventReorderAuthenticationPolicies = "reorderAuthenticationPolicies" // change the order of authentication policies
+	AuditEventUpdateAuthenticationPolicy    = "updateAuthenticationPolicy"    // update authentication policy
+)
+
+// Session Policies
+const (
+	AuditEventCreateSessionPolicy = "createSessionPolicy" // create session policy
+	AuditEventDeleteSessionPolicy = "deleteSessionPolicy" // delete session policy
+	AuditEventUpdateSessionPolicy = "updateSessionPolicy" // update session policy
+)
+
+// Sign-in Log
+const (
+	AuditEventExportSignInLog = "exportSignInLog" // export rows of the sign-in log
+)
+
 // Audit & Certificates
 const (
 	AuditEventAddAuditLogCertificate    = "addAuditLogCertificate"    // add certificate for secure audit log transmission
@@ -142,6 +162,7 @@ const (
 	AuditEventGetConfig                        = "getConfig"                        // get current server configuration
 	AuditEventGetConfigHistory                 = "getConfigHistory"                 // list saved server configurations
 	AuditEventGetHistoricalConfig              = "getHistoricalConfig"              // get a saved server configuration
+	AuditEventImportCopiedSettings             = "importCopiedSettings"             // take copied MFA and session settings from config into the database
 	AuditEventLocalGetClientConfig             = "localGetClientConfig"             // get client configuration locally
 	AuditEventLocalGetConfig                   = "localGetConfig"                   // get server configuration locally
 	AuditEventLocalPatchConfig                 = "localPatchConfig"                 // update server configuration locally
@@ -150,6 +171,7 @@ const (
 	AuditEventPatchConfig                      = "patchConfig"                      // update server configuration
 	AuditEventRestoreHistoricalConfig          = "restoreHistoricalConfig"          // replace the server configuration with a saved one
 	AuditEventUpdateConfig                     = "updateConfig"                     // update server configuration
+	AuditEventWriteBackCopiedSettings          = "writeBackCopiedSettings"          // write copied MFA and session settings from the database back to config
 )
 
 // Custom Profile Attributes
@@ -523,6 +545,8 @@ const (
 	AuditEventLogin                              = "login"                              // user login to system
 	AuditEventLoginWithDesktopToken              = "loginWithDesktopToken"              // user login to system with desktop token
 	AuditEventLoginWithPasskey                   = "loginWithPasskey"                   // user login to system with a passkey
+	AuditEventCompletePendingSignIn              = "completePendingSignIn"              // user completed the second step of a single sign-on sign-in
+	AuditEventGeneratePendingSignInMfaSecret     = "generatePendingSignInMfaSecret"     // user started setting up an authenticator app during a sign-in
 	AuditEventLogout                             = "logout"                             // user logout from system
 	AuditEventMarkMessagesRead                   = "markAllMessagesRead"                // user marked all direct and group messages as read
 	AuditEventMarkTeamRead                       = "markFullTeamRead"                   // user marked an entire team as read
@@ -546,6 +570,7 @@ const (
 	AuditEventSendVerificationEmail              = "sendVerificationEmail"              // send email verification link to user
 	AuditEventSetDefaultProfileImage             = "setDefaultProfileImage"             // set user profile image to default avatar
 	AuditEventSetProfileImage                    = "setProfileImage"                    // set custom profile image for user
+	AuditEventSignInEvent                        = "signInEvent"                        // sign-in or refusal whose Sign-in Log row could not be written
 	AuditEventSwitchAccountType                  = "switchAccountType"                  // switch user authentication method from one to another
 	AuditEventUpdatePassword                     = "updatePassword"                     // update user password
 	AuditEventUpdateUser                         = "updateUser"                         // update user account properties

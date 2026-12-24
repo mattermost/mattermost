@@ -65,6 +65,446 @@ components:
           schema:
             $ref: "#/components/schemas/AppError"
   schemas:
+    AuthenticationPolicyCondition:
+      type: object
+      properties:
+        expression:
+          type: string
+          description: A CEL expression about the user and the sign-in
+        outcome:
+          type: string
+          enum:
+            - require_mfa
+            - refuse
+    AuthenticationPolicy:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        position:
+          type: integer
+        mode:
+          type: string
+          enum:
+            - enforced
+            - report_only
+            - off
+        built_in:
+          type: string
+          enum:
+            - ""
+            - default
+        who:
+          type: string
+          description: A CEL expression that says whom the policy covers
+        extra_conditions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuthenticationPolicyCondition"
+          nullable: true
+        mfa_required:
+          type: boolean
+        mfa_methods:
+          type: array
+          items:
+            type: string
+          nullable: true
+        if_no_method:
+          type: string
+          enum:
+            - ""
+            - set_up
+            - refuse
+        allowed_provider_ids:
+          type: array
+          items:
+            type: string
+          nullable: true
+        session_policy_id:
+          type: string
+        settings:
+          type: object
+          description: Settings of the Default policy that are also in the configuration
+        create_at:
+          type: integer
+          format: int64
+        update_at:
+          type: integer
+          format: int64
+    AuthenticationPolicyOutcome:
+      type: object
+      properties:
+        policy_id:
+          type: string
+        policy_name:
+          type: string
+        built_in:
+          type: string
+          enum:
+            - ""
+            - default
+        refusal:
+          type: string
+          enum:
+            - ""
+            - provider_not_allowed
+            - condition_refused
+            - mfa_method_missing
+        mfa_required:
+          type: boolean
+        mfa_methods:
+          type: array
+          items:
+            type: string
+          nullable: true
+        if_no_method:
+          type: string
+          enum:
+            - ""
+            - set_up
+            - refuse
+        session_policy_id:
+          type: string
+        error:
+          type: string
+    AuthenticationPolicyVerdict:
+      type: object
+      properties:
+        policy_id:
+          type: string
+        policy_name:
+          type: string
+        built_in:
+          type: string
+          enum:
+            - ""
+            - default
+        refusal:
+          type: string
+          enum:
+            - ""
+            - provider_not_allowed
+            - condition_refused
+            - mfa_method_missing
+        mfa_required:
+          type: boolean
+        mfa_methods:
+          type: array
+          items:
+            type: string
+          nullable: true
+        if_no_method:
+          type: string
+          enum:
+            - ""
+            - set_up
+            - refuse
+        session_policy_id:
+          type: string
+        error:
+          type: string
+        report_only:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuthenticationPolicyOutcome"
+    AuthenticationPolicySimulationRequest:
+      type: object
+      properties:
+        policy:
+          $ref: "#/components/schemas/AuthenticationPolicy"
+        user_ids:
+          type: array
+          items:
+            type: string
+        sign_in:
+          $ref: "#/components/schemas/AuthenticationPolicySignIn"
+    AuthenticationPolicySignIn:
+      type: object
+      properties:
+        provider_id:
+          type: string
+        ip_address:
+          type: string
+        client:
+          type: string
+        browser:
+          type: string
+    AuthenticationPolicySimulationUser:
+      type: object
+      properties:
+        user_id:
+          type: string
+        verdict:
+          $ref: "#/components/schemas/AuthenticationPolicyVerdict"
+        refusal:
+          type: string
+          enum:
+            - ""
+            - provider_not_allowed
+            - condition_refused
+            - mfa_method_missing
+        set_up:
+          type: boolean
+        error:
+          type: string
+    AuthenticationPolicySimulationCounts:
+      type: object
+      properties:
+        policy_id:
+          type: string
+        matches:
+          type: integer
+        decides:
+          type: integer
+        report_only:
+          type: integer
+        provider_refusals:
+          type: integer
+        condition_refusals:
+          type: integer
+        mfa_missing_refusals:
+          type: integer
+        mfa_set_ups:
+          type: integer
+        taken_by:
+          type: object
+          additionalProperties:
+            type: integer
+          nullable: true
+    AuthenticationPolicySimulationWarning:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - never_applies
+            - hidden
+            - hides_stricter
+            - admins_locked_out
+        policy_id:
+          type: string
+        other_policy_id:
+          type: string
+        count:
+          type: integer
+    AuthenticationPolicySimulation:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuthenticationPolicySimulationUser"
+        policies:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuthenticationPolicySimulationCounts"
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuthenticationPolicySimulationWarning"
+        conditions_checked:
+          type: boolean
+        system_admins:
+          type: integer
+        system_admins_refused:
+          type: integer
+        truncated:
+          type: boolean
+    SessionPolicy:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        built_in:
+          type: string
+          enum:
+            - ""
+            - default
+            - sso
+        max_length_web_hours:
+          type: integer
+          nullable: true
+          description: A null limit is the one of the Default policy
+        max_length_desktop_hours:
+          type: integer
+          nullable: true
+          description: A null limit is the one of the Default policy
+        max_length_mobile_hours:
+          type: integer
+          nullable: true
+          description: A null limit is the one of the Default policy
+        idle_timeout_minutes:
+          type: integer
+          nullable: true
+          description: A null limit is the one of the Default policy
+        extend_with_activity:
+          type: boolean
+          nullable: true
+          description: A null limit is the one of the Default policy
+        terminate_on_password_change:
+          type: boolean
+          nullable: true
+          description: A null limit is the one of the Default policy
+        max_age_hours:
+          type: integer
+          nullable: true
+          description: A null limit is the one of the Default policy
+        max_concurrent_sessions:
+          type: integer
+          nullable: true
+          description: A null limit is the one of the Default policy
+        when_limit_reached:
+          type: string
+          enum:
+            - ""
+            - end_lru
+            - refuse_new
+        access_tokens:
+          type: string
+          enum:
+            - ""
+            - allowed
+            - not_allowed
+        create_at:
+          type: integer
+          format: int64
+        update_at:
+          type: integer
+          format: int64
+        environment_overrides:
+          type: array
+          items:
+            type: string
+          description: The limits set by environment variables
+    SessionPolicyCheck:
+      type: object
+      properties:
+        warnings:
+          type: array
+          items:
+            type: string
+          nullable: true
+    SignInReportOnlyEntry:
+      type: object
+      properties:
+        policy_id:
+          type: string
+        result:
+          type: string
+        reason:
+          type: string
+    SignInEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        create_at:
+          type: integer
+          format: int64
+        last_at:
+          type: integer
+          format: int64
+        count:
+          type: integer
+        event_type:
+          type: string
+          enum:
+            - sign_in
+            - session_evicted
+        result:
+          type: string
+          enum:
+            - success
+            - refused
+            - error
+        reason:
+          type: string
+        user_id:
+          type: string
+        session_id:
+          type: string
+        provider_id:
+          type: string
+        mfa_method:
+          type: string
+        credential_type:
+          type: string
+        id_token_check:
+          type: string
+        client_type:
+          type: string
+        user_agent:
+          type: string
+        ip_address:
+          type: string
+        policy_id:
+          type: string
+        report_only:
+          type: array
+          items:
+            $ref: "#/components/schemas/SignInReportOnlyEntry"
+    IdTokenCheckStats:
+      type: object
+      properties:
+        failed:
+          type: integer
+        last_failed_at:
+          type: integer
+          format: int64
+        last_failed_reason:
+          type: string
+        unverifiable:
+          type: integer
+        last_unverifiable_at:
+          type: integer
+          format: int64
+        last_unverifiable_reason:
+          type: string
+    CopiedSettingsStatus:
+      type: object
+      properties:
+        copied_keys:
+          type: array
+          items:
+            type: string
+        drifted_keys:
+          type: array
+          items:
+            type: string
+        copied_at:
+          type: integer
+          format: int64
+    PendingSignInStatus:
+      type: object
+      properties:
+        purpose:
+          type: string
+          enum:
+            - second_step
+            - setup
+        desktop:
+          type: boolean
+        expires_at:
+          type: integer
+          format: int64
+    PendingSignInResult:
+      type: object
+      properties:
+        redirect_url:
+          type: string
+    MfaSecret:
+      type: object
+      properties:
+        secret:
+          type: string
+          description: The MFA secret
+        qr_code:
+          type: string
+          description: A base64-encoded PNG
     User:
       type: object
       properties:

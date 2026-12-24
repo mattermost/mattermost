@@ -23,6 +23,7 @@ export type WebSocketClientConfig = {
 // Custom close error codes must be in the range of 4000-4999
 const clientPingTimeoutErrCode = 4000;
 const clientSequenceMismatchErrCode = 4001;
+export const WEBSOCKET_CLOSE_SESSION_EXPIRED = 4002;
 
 const defaultWebSocketClientConfig: WebSocketClientConfig = {
     maxWebSocketFails: 7,
@@ -240,6 +241,11 @@ export default class WebSocketClient {
 
             // Make sure we stop pinging if the connection is closed
             this.stopPingInterval();
+
+            // Do not reconnect when the server closed the socket because the session ended.
+            if (event && event.code === WEBSOCKET_CLOSE_SESSION_EXPIRED) {
+                return;
+            }
 
             // If we've failed a bunch of connections then start backing off
             let retryTime = this.config.minWebSocketRetryTime;

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"maps"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -500,6 +501,75 @@ func (a *App) CountPropertyFieldsForTarget(rctx request.CTX, groupID, targetType
 	return count, nil
 }
 
+// propertyFieldCanBeUserManaged reports whether people may be able to set their
+// own value of field. It mirrors access_control.FieldCanBeUserManaged in the
+// enterprise repo, which the server cannot import.
+func propertyFieldCanBeUserManaged(field *model.PropertyField) bool {
+	if field.Attrs == nil {
+		return true
+	}
+	if model.IsPropertyFieldProtected(field) {
+		return false
+	}
+	if model.HasPropertyFieldOwners(field) {
+		return false
+	}
+	if model.IsPropertyFieldSynced(field) {
+		return false
+	}
+	if v, ok := field.Attrs["managed"]; ok && v == "admin" {
+		return false
+	}
+	return true
+}
+
+var (
+	userAttributeDotRef   = regexp.MustCompile(`\.attributes\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)`)
+	userAttributeIndexRef = regexp.MustCompile(`\.attributes\s*\[\s*["']([^"']+)["']\s*\]`)
+)
+
+// whoReadsUserAttribute reports whether a policy "who" reads the user
+// attribute name, as user.attributes.<name> or user.attributes["<name>"].
+func whoReadsUserAttribute(who, name string) bool {
+	for _, match := range userAttributeDotRef.FindAllStringSubmatch(who, -1) {
+		if match[1] == name {
+			return true
+		}
+	}
+	for _, match := range userAttributeIndexRef.FindAllStringSubmatch(who, -1) {
+		if match[1] == name {
+			return true
+		}
+	}
+	return false
+}
+
+// authenticationPolicyUsingUserAttribute returns a saved authentication policy
+// whose "who" reads field, or nil when field is not a user attribute of the
+// access control group or no policy reads it. Policies refer to attributes by
+// name, so renaming or deleting a used attribute would silently stop the
+// policy applying, and making it user-editable would let people choose
+// whether it applies to them.
+func (a *App) authenticationPolicyUsingUserAttribute(rctx request.CTX, groupID string, field *model.PropertyField) (*model.AuthenticationPolicy, error) {
+	if field.ObjectType != model.PropertyFieldObjectTypeUser {
+		return nil, nil
+	}
+	group, appErr := a.GetPropertyGroup(rctx, model.AccessControlPropertyGroupName)
+	if appErr != nil || group.ID != groupID {
+		return nil, nil
+	}
+	policies, err := a.Srv().Store().AuthenticationPolicy().GetAll()
+	if err != nil {
+		return nil, model.NewAppError("AuthenticationPolicyUsingUserAttribute", "app.authentication_policy.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	for _, policy := range policies {
+		if whoReadsUserAttribute(policy.Who, field.Name) {
+			return policy, nil
+		}
+	}
+	return nil, nil
+}
+
 // UpdatePropertyField updates an existing property field. The second return
 // value lists the IDs of fields whose dependent property values were cleared
 // as a side effect (e.g. by TypeChangeValueCleanupHook on a type change).
@@ -647,6 +717,24 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 				"cannot update protected field",
 				http.StatusForbidden,
 			)
+		}
+
+		// Renaming a user attribute a policy reads would silently stop the
+		// policy applying, as would letting people set it themselves.
+		if f.Name != stored.Name || (!propertyFieldCanBeUserManaged(stored) && propertyFieldCanBeUserManaged(f)) {
+			inUseBy, useErr := a.authenticationPolicyUsingUserAttribute(rctx, groupID, stored)
+			if useErr != nil {
+				return nil, nil, model.AsAppError(useErr)
+			}
+			if inUseBy != nil {
+				return nil, nil, model.NewAppError(
+					"UpdatePropertyFields",
+					"app.property_field.update.in_use_by_policy.app_error",
+					map[string]any{"PolicyName": inUseBy.Name},
+					"attribute is used by an authentication policy",
+					http.StatusBadRequest,
+				)
+			}
 		}
 
 		if fillableErr := a.checkRequiredFieldFillable(rctx, "UpdatePropertyFields", groupID, existing, f); fillableErr != nil {
@@ -854,6 +942,20 @@ func (a *App) DeletePropertyField(rctx request.CTX, groupID, id string, bypassPr
 			nil,
 			"cannot delete protected field",
 			http.StatusForbidden,
+		)
+	}
+
+	// Deleting a user attribute a policy reads would silently stop the policy
+	// applying to everyone.
+	if inUseBy, useErr := a.authenticationPolicyUsingUserAttribute(rctx, groupID, existing); useErr != nil {
+		return model.AsAppError(useErr)
+	} else if inUseBy != nil {
+		return model.NewAppError(
+			"DeletePropertyField",
+			"app.property_field.delete.in_use_by_policy.app_error",
+			map[string]any{"PolicyName": inUseBy.Name},
+			"attribute is used by an authentication policy",
+			http.StatusBadRequest,
 		)
 	}
 

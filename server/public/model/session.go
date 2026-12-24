@@ -54,6 +54,19 @@ const (
 	SessionPropPasskeyId = "passkey_id"
 )
 
+// SessionPropMfaSetUpOwed marks a session whose authentication policy requires
+// MFA the account has not set up. The session is restricted until it is.
+const SessionPropMfaSetUpOwed = "mfa_set_up_owed"
+
+// The sign-in facts an authentication policy's extra conditions read, kept on
+// the session it decided so re-evaluating the session reads the same ones.
+// Only the server sets them.
+const (
+	SessionPropSignInIPAddress = "sign_in_ip_address"
+	SessionPropSignInClient    = "sign_in_client"
+	SessionPropSignInBrowser   = "sign_in_browser"
+)
+
 //msgp:tuple StringMap
 type StringMap map[string]string
 
@@ -75,6 +88,9 @@ type LoginOptions struct {
 	IsSaml       bool
 	IsPasskey    bool
 	PasskeyId    string
+	// SignIn is how the person signed in, as the server verified it. It is
+	// stamped on the session only while the MultiAuthPolicy flag is on.
+	SignIn *SignInRecord `msg:"-"`
 }
 
 // Session contains the user session details.
@@ -97,6 +113,23 @@ type Session struct {
 	Props          StringMap     `json:"props"`
 	TeamMembers    []*TeamMember `json:"team_members" db:"-"`
 	Local          bool          `json:"local" db:"-"`
+
+	// The sign-in record: how the session signed in. Empty for a session
+	// created before Release 1A or while the MultiAuthPolicy flag is off.
+	IdentityId     string `json:"identity_id,omitempty"`
+	ProviderId     string `json:"provider_id,omitempty"`
+	MfaMethod      string `json:"mfa_method,omitempty"`
+	SignedInAt     int64  `json:"signed_in_at,omitempty"`
+	CredentialType string `json:"credential_type,omitempty"`
+	IdTokenCheck   string `json:"id_token_check,omitempty"`
+	// The policies that admitted the session, and when it last confirmed
+	// who it is.
+	AuthPolicyId    string `json:"auth_policy_id,omitempty"`
+	SessionPolicyId string `json:"session_policy_id,omitempty"`
+	ConfirmedAt     int64  `json:"confirmed_at,omitempty"`
+	// ProviderSessionId is the provider's own session reference, such as a
+	// SAML SessionIndex, kept for signing out at the provider.
+	ProviderSessionId string `json:"-"`
 }
 
 func (s *Session) Auditable() map[string]any {
@@ -158,6 +191,32 @@ func (s *Session) IsValid() *AppError {
 			map[string]any{"Limit": UserRolesMaxLength}, "session_id="+s.Id, http.StatusBadRequest)
 	}
 
+	if err := s.isValidSignInRecord(); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+const (
+	sessionSignInValueMaxLength     = 32
+	sessionProviderSessionMaxLength = 512
+)
+
+func (s *Session) isValidSignInRecord() *AppError {
+	for _, id := range []string{s.IdentityId, s.AuthPolicyId, s.SessionPolicyId} {
+		if id != "" && !IsValidId(id) {
+			return NewAppError("Session.IsValid", "model.session.is_valid.sign_in_record.app_error", nil, "session_id="+s.Id, http.StatusBadRequest)
+		}
+	}
+	for _, v := range []string{s.ProviderId, s.MfaMethod, s.CredentialType, s.IdTokenCheck} {
+		if len(v) > sessionSignInValueMaxLength {
+			return NewAppError("Session.IsValid", "model.session.is_valid.sign_in_record.app_error", nil, "session_id="+s.Id, http.StatusBadRequest)
+		}
+	}
+	if len(s.ProviderSessionId) > sessionProviderSessionMaxLength || s.SignedInAt < 0 || s.ConfirmedAt < 0 {
+		return NewAppError("Session.IsValid", "model.session.is_valid.sign_in_record.app_error", nil, "session_id="+s.Id, http.StatusBadRequest)
+	}
 	return nil
 }
 

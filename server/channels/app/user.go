@@ -506,7 +506,7 @@ func (a *App) CreateOAuthUser(rctx request.CTX, service string, userData io.Read
 		return nil, false, model.NewAppError("CreateOAuthUser", "api.user.oauth.get_settings.app_error", map[string]any{"Service": service}, "", http.StatusInternalServerError).Wrap(getErr)
 	}
 
-	user, getErr = provider.GetUserFromJSON(rctx, userData, tokenUser, settings)
+	user, getErr = provider.GetUserFromJSON(rctx, service, userData, tokenUser, settings)
 	if getErr != nil {
 		return nil, false, model.NewAppError("CreateOAuthUser", "api.user.create_oauth_user.create.app_error", map[string]any{"Service": service}, "", http.StatusInternalServerError).Wrap(getErr)
 	}
@@ -992,7 +992,7 @@ func (a *App) GenerateMfaSecret(rctx request.CTX, userID string) (*model.MfaSecr
 		return nil, appErr
 	}
 
-	if !*a.Config().ServiceSettings.EnableMultifactorAuthentication {
+	if !*a.Config().ServiceSettings.EnableMultifactorAuthentication && !a.mfaSetUpAllowedByPolicy(rctx, user) {
 		return nil, model.NewAppError("GenerateMfaSecret", "mfa.mfa_disabled.app_error", nil, "", http.StatusNotImplemented)
 	}
 
@@ -1010,12 +1010,14 @@ func (a *App) ActivateMfa(rctx request.CTX, userID, token string) *model.AppErro
 		return appErr
 	}
 
-	if user.AuthService != "" && user.AuthService != model.UserAuthServiceLdap {
-		return model.NewAppError("ActivateMfa", "api.user.activate_mfa.email_and_ldap_only.app_error", nil, "", http.StatusBadRequest)
-	}
-
-	if !*a.Config().ServiceSettings.EnableMultifactorAuthentication {
-		return model.NewAppError("ActivateMfa", "mfa.mfa_disabled.app_error", nil, "", http.StatusNotImplemented)
+	passwordAccount := user.AuthService == "" || user.AuthService == model.UserAuthServiceLdap
+	if !passwordAccount || !*a.Config().ServiceSettings.EnableMultifactorAuthentication {
+		if !a.mfaSetUpAllowedByPolicy(rctx, user) {
+			if !passwordAccount {
+				return model.NewAppError("ActivateMfa", "api.user.activate_mfa.email_and_ldap_only.app_error", nil, "", http.StatusBadRequest)
+			}
+			return model.NewAppError("ActivateMfa", "mfa.mfa_disabled.app_error", nil, "", http.StatusNotImplemented)
+		}
 	}
 
 	if err := a.ch.srv.userService.ActivateMfa(user, token); err != nil {
@@ -1716,6 +1718,9 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 	}
 
 	newUser := userUpdate.New
+	if newUser.Email != userUpdate.Old.Email {
+		a.requestUserSessionReevaluation(rctx, newUser.Id)
+	}
 
 	if (newUser.Username != userUpdate.Old.Username) && (newUser.LastPictureUpdate <= 0) {
 		// When a username is updated and the profile is still using a default profile picture, generate a new one based on their username
@@ -2219,6 +2224,7 @@ func (a *App) UpdateUserRolesWithUser(rctx request.CTX, user *model.User, newRol
 	}
 
 	a.InvalidateCacheForUser(user.Id)
+	a.requestUserSessionReevaluation(rctx, user.Id)
 	a.ClearSessionCacheForUser(user.Id)
 
 	if sendWebSocketEvent {
@@ -2278,6 +2284,11 @@ func (a *App) permanentDeleteUserData(rctx request.CTX, userID string) error {
 		return err
 	}
 	if err := ss.DesktopTokens().DeleteByUserId(userID); err != nil {
+		return err
+	}
+	// Regardless of the MultiAuthPolicy flag: rows written while it was on
+	// must not outlive the account.
+	if _, err := ss.SignInEvent().PermanentDeleteByUser(userID); err != nil {
 		return err
 	}
 	if err := ss.CommandWebhook().PermanentDeleteByUser(userID); err != nil {
@@ -2570,6 +2581,7 @@ func (a *App) VerifyUserEmail(rctx request.CTX, userID, email string) *model.App
 	}
 
 	a.InvalidateCacheForUser(userID)
+	a.requestUserSessionReevaluation(rctx, userID)
 
 	user, err := a.GetUser(rctx, userID)
 	if err != nil {
@@ -2758,7 +2770,7 @@ func (a *App) UpdateOAuthUserAttrs(rctx request.CTX, userData io.Reader, user *m
 	if err != nil {
 		return model.NewAppError("UpdateOAuthUserAttrs", "api.user.oauth.get_settings.app_error", map[string]any{"Service": service}, "", http.StatusInternalServerError).Wrap(err)
 	}
-	oauthUser, err1 := provider.GetUserFromJSON(rctx, userData, tokenUser, settings)
+	oauthUser, err1 := provider.GetUserFromJSON(rctx, service, userData, tokenUser, settings)
 	if err1 != nil {
 		return model.NewAppError("UpdateOAuthUserAttrs", "api.user.update_oauth_user_attrs.get_user.app_error", map[string]any{"Service": service}, "", http.StatusBadRequest).Wrap(err1)
 	}
@@ -2967,6 +2979,7 @@ func (a *App) PromoteGuestToUser(rctx request.CTX, user *model.User, requestorId
 	if nErr != nil {
 		return model.NewAppError("PromoteGuestToUser", "app.user.promote_guest.user_update.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
+	a.requestUserSessionReevaluation(rctx, user.Id)
 	userTeams, nErr := a.Srv().Store().Team().GetTeamsByUserId(user.Id)
 	if nErr != nil {
 		return model.NewAppError("PromoteGuestToUser", "app.team.get_all.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
@@ -3033,6 +3046,7 @@ func (a *App) DemoteUserToGuest(rctx request.CTX, user *model.User) *model.AppEr
 	if nErr != nil {
 		return model.NewAppError("DemoteUserToGuest", "app.user.demote_user_to_guest.user_update.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
+	a.requestUserSessionReevaluation(rctx, user.Id)
 
 	a.sendUpdatedUserEvent(demotedUser)
 	if uErr := a.ch.srv.platform.UpdateSessionsIsGuest(rctx, demotedUser, demotedUser.IsGuest()); uErr != nil {

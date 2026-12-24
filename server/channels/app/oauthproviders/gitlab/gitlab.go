@@ -94,7 +94,7 @@ func (glu *GitLabUser) getAuthData() string {
 	return strconv.FormatInt(glu.Id, 10)
 }
 
-func (gp *GitLabProvider) GetUserFromJSON(rctx request.CTX, data io.Reader, tokenUser *model.User, settings *model.SSOSettings) (*model.User, error) {
+func (gp *GitLabProvider) GetUserFromJSON(rctx request.CTX, _ string, data io.Reader, tokenUser *model.User, settings *model.SSOSettings) (*model.User, error) {
 	glu, err := gitLabUserFromJSON(data)
 	if err != nil {
 		return nil, err
@@ -110,10 +110,10 @@ func (gp *GitLabProvider) GetSSOSettings(_ request.CTX, config *model.Config, se
 	return &config.GitLabSettings, nil
 }
 
-func (gp *GitLabProvider) GetUserFromIdToken(_ request.CTX, idToken string) (*model.User, error) {
+func (gp *GitLabProvider) GetUserFromIdToken(_ request.CTX, _ string, _ string) (*model.User, error) {
 	return nil, nil
 }
 
 func (gp *GitLabProvider) IsSameUser(_ request.CTX, dbUser, oauthUser *model.User) bool {
-	return dbUser.AuthData == oauthUser.AuthData
+	return dbUser.AuthData != nil && oauthUser.AuthData != nil && *dbUser.AuthData != "" && *dbUser.AuthData == *oauthUser.AuthData
 }

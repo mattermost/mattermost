@@ -37,6 +37,7 @@ SEE ALSO
 ~~~~~~~~
 
 * `mmctl <mmctl.rst>`_ 	 - Remote client for the Open Source, self-hosted Slack-alternative
+* `mmctl config copied-settings <mmctl_config_copied-settings.rst>`_ 	 - Manage the settings copied from config into the database
 * `mmctl config edit <mmctl_config_edit.rst>`_ 	 - Edit the config
 * `mmctl config export <mmctl_config_export.rst>`_ 	 - Export the server configuration
 * `mmctl config get <mmctl_config_get.rst>`_ 	 - Get config setting

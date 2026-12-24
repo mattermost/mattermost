@@ -377,6 +377,7 @@ export type ServiceSettings = {
     EnablePasskeyEnrollment: boolean;
     PasskeyEnrollmentPrompt: 'after_login' | 'never';
     EnablePasskeyLogin: boolean;
+    AskMfaAfterSingleSignOn: boolean;
     EnableUserAccessTokens: boolean;
     MaximumPersonalAccessTokenLifetimeDays: number;
     AllowCorsFrom: string;

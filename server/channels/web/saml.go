@@ -12,6 +12,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
@@ -105,6 +106,37 @@ func loginWithSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/x-www-form-urlencoded")
 	http.Redirect(w, r, data.URL, http.StatusFound)
+}
+
+// samlPendingSignInResume is where completeSaml would have sent the person,
+// for a sign-in that first owes a second step.
+func samlPendingSignInResume(c *Context, relayProps map[string]string, redirectURL string, hasRedirectURL bool) model.PendingSignInResume {
+	action := relayProps["action"]
+	isMobile := action == model.OAuthActionMobile
+	if desktopToken := relayProps["desktop_token"]; desktopToken != "" {
+		return desktopPendingSignInResume(c, desktopToken, relayProps["redirect_to"])
+	}
+	if isMobile && hasRedirectURL {
+		if relayProps["code_challenge"] != "" && c.App.Config().FeatureFlags.MobileSSOCodeExchange {
+			return model.PendingSignInResume{
+				Flow:                model.PendingSignInFlowMobileCode,
+				RedirectURL:         redirectURL,
+				State:               relayProps["state"],
+				CodeChallenge:       relayProps["code_challenge"],
+				CodeChallengeMethod: relayProps["code_challenge_method"],
+			}
+		}
+		return model.PendingSignInResume{Flow: model.PendingSignInFlowMobile, RedirectURL: redirectURL, IsMobile: true, IsSaml: true}
+	}
+
+	resume := model.PendingSignInResume{Flow: model.PendingSignInFlowWeb, RedirectURL: redirectURL, IsMobile: isMobile, IsSaml: true}
+	if !hasRedirectURL {
+		resume.RedirectURL = c.GetSiteURLHeader()
+		if action == model.OAuthActionEmailToSSO {
+			resume.RedirectURL += "/login?extra=signin_change"
+		}
+	}
+	return resume
 }
 
 func completeSaml(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -224,10 +256,23 @@ func completeSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.LogAuditWithUserId(user.Id, "obtained user")
 
 	desktopToken := relayProps["desktop_token"]
+	signIn := c.App.SamlSignInRecord(c.AppContext, assertion)
+
+	paused, pauseErr := pauseForSecondStep(c, w, r, user, signIn, samlPendingSignInResume(c, relayProps, redirectURL, hasRedirectURL), desktopToken)
+	if pauseErr != nil {
+		handleError(pauseErr)
+		return
+	}
+	if paused {
+		auditRec.Success()
+		auditRec.AddMeta("second_step_owed", true)
+		c.LogAuditWithUserId(user.Id, "second step owed")
+		return
+	}
 
 	// If it's a desktop login we generate a token and redirect to another endpoint to handle session creation
 	if desktopToken != "" {
-		serverToken, serverTokenErr := c.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user)
+		serverToken, serverTokenErr := c.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user, signIn)
 		if serverTokenErr != nil {
 			handleError(serverTokenErr)
 			return
@@ -256,12 +301,16 @@ func completeSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	if isMobile && hasRedirectURL && samlChallenge != "" && c.App.Config().FeatureFlags.MobileSSOCodeExchange {
 		// Issue one-time login_code bound to user and SAML challenge values; do not create a session here
-		extra := model.MapToJSON(map[string]string{
+		extraProps := map[string]string{
 			"user_id":               user.Id,
 			"state":                 samlState,
 			"code_challenge":        samlChallenge,
 			"code_challenge_method": samlMethod,
-		})
+		}
+		if rec := c.App.EncodeHandoffSignInRecord(signIn); rec != "" {
+			extraProps[app.HandoffSignInRecordKey] = rec
+		}
+		extra := model.MapToJSON(extraProps)
 
 		var code *model.Token
 		code, err = c.App.CreateSamlRelayToken(model.TokenTypeSSOCodeExchange, extra)
@@ -282,6 +331,7 @@ func completeSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 	session, err := c.App.DoLogin(c.AppContext, w, r, user, model.LoginOptions{
 		IsMobile: isMobile,
 		IsSaml:   true,
+		SignIn:   signIn,
 	})
 	if err != nil {
 		handleError(err)

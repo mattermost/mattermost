@@ -215,7 +215,7 @@ func TestCWSLogin(t *testing.T) {
 					bind(user)
 					authenticatedUser, appErr := th.App.AuthenticateUserForLogin(th.Context, "", user.Username, "", "", token.Token, false)
 					require.Nil(t, appErr)
-					_, appErr = th.App.DoLogin(th.Context, httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/", nil), authenticatedUser, model.LoginOptions{})
+					_, appErr = th.App.DoLogin(th.Context, httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/", nil), authenticatedUser, model.LoginOptions{SignIn: PasswordSignInRecord(authenticatedUser, false)})
 					require.Nil(t, appErr)
 
 					// Without the stored token, the user's login state alone decides the result.
@@ -483,7 +483,7 @@ func TestDoLoginVoIPDeviceId(t *testing.T) {
 	})
 
 	t.Run("no device tokens produces a web-length session without IsMobile", func(t *testing.T) {
-		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{})
+		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{SignIn: PasswordSignInRecord(th.BasicUser, false)})
 		require.Nil(t, err)
 		require.NotNil(t, session)
 
@@ -497,6 +497,7 @@ func TestDoLoginVoIPDeviceId(t *testing.T) {
 	t.Run("DeviceId-only login produces a mobile session with the standard token", func(t *testing.T) {
 		token := "apple_rn:standardhappy"
 		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{
+			SignIn:   PasswordSignInRecord(th.BasicUser, false),
 			DeviceId: token,
 		})
 		require.Nil(t, err)
@@ -511,6 +512,7 @@ func TestDoLoginVoIPDeviceId(t *testing.T) {
 	t.Run("VoIPDeviceId-only login produces a mobile session with the VoIP token", func(t *testing.T) {
 		token := "apple_rn:voiphappy"
 		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{
+			SignIn:       PasswordSignInRecord(th.BasicUser, false),
 			VoIPDeviceId: token,
 		})
 		require.Nil(t, err)
@@ -527,6 +529,7 @@ func TestDoLoginVoIPDeviceId(t *testing.T) {
 		before := sessionCount(t)
 
 		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{
+			SignIn:       PasswordSignInRecord(th.BasicUser, false),
 			VoIPDeviceId: "bogus",
 		})
 
@@ -543,6 +546,7 @@ func TestDoLoginVoIPDeviceId(t *testing.T) {
 		before := sessionCount(t)
 
 		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{
+			SignIn:       PasswordSignInRecord(th.BasicUser, false),
 			VoIPDeviceId: "android_rn:abcdef0123",
 		})
 
@@ -558,6 +562,7 @@ func TestDoLoginVoIPDeviceId(t *testing.T) {
 		before := sessionCount(t)
 
 		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{
+			SignIn:       PasswordSignInRecord(th.BasicUser, false),
 			DeviceId:     "bogus",
 			VoIPDeviceId: "apple_rn:abcdef0123",
 		})
@@ -572,12 +577,14 @@ func TestDoLoginVoIPDeviceId(t *testing.T) {
 		voIPToken := "apple_rn:revoke-by-voip"
 
 		prior, appErr := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{
+			SignIn:       PasswordSignInRecord(th.BasicUser, false),
 			VoIPDeviceId: voIPToken,
 		})
 		require.Nil(t, appErr)
 		require.NotNil(t, prior)
 
 		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{
+			SignIn:       PasswordSignInRecord(th.BasicUser, false),
 			VoIPDeviceId: voIPToken,
 		})
 		require.Nil(t, err)
@@ -599,16 +606,19 @@ func TestDoLoginVoIPDeviceId(t *testing.T) {
 		voIPToken := "apple_rn:dual-voip"
 
 		priorStandard, appErr := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{
+			SignIn:   PasswordSignInRecord(th.BasicUser, false),
 			DeviceId: standardToken,
 		})
 		require.Nil(t, appErr)
 
 		priorVoIP, appErr := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{
+			SignIn:       PasswordSignInRecord(th.BasicUser, false),
 			VoIPDeviceId: voIPToken,
 		})
 		require.Nil(t, appErr)
 
 		session, err := th.App.DoLogin(th.Context, w, r, th.BasicUser, model.LoginOptions{
+			SignIn:       PasswordSignInRecord(th.BasicUser, false),
 			DeviceId:     standardToken,
 			VoIPDeviceId: voIPToken,
 		})
@@ -732,7 +742,7 @@ func TestDoLogin_RespectsUserDeleteAt(t *testing.T) {
 			require.Nil(t, getErr)
 
 			// Checks that DoLogin consults user DeleteAt and IsBot before creating a session.
-			session, err := th.App.DoLogin(th.Context, w, r, user, model.LoginOptions{})
+			session, err := th.App.DoLogin(th.Context, w, r, user, model.LoginOptions{SignIn: PasswordSignInRecord(user, false)})
 			hookValue, kvErr := th.App.GetPluginKey(pluginID, user.Id)
 			require.NoError(t, kvErr)
 			if tc.wantErrID == "" {

@@ -38,7 +38,7 @@ var redirectLocationDataCache = cache.NewLRU(&cache.CacheOptions{
 })
 
 func (api *API) InitSystem() {
-	api.BaseRoutes.System.Handle("/ping", api.APIHandler(getSystemPing)).Methods(http.MethodGet)
+	api.BaseRoutes.System.Handle("/ping", api.APIHandler(getSystemPing, handlerParamBackground)).Methods(http.MethodGet)
 
 	api.BaseRoutes.System.Handle("/timezones", api.APISessionRequired(getSupportedTimezones)).Methods(http.MethodGet)
 

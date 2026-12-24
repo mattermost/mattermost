@@ -339,6 +339,7 @@ func (a *App) UpsertGroupMember(groupID string, userID string) (*model.GroupMemb
 		}
 		return nil, model.NewAppError("UpsertGroupMember", "app.update_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
+	a.groupMembersChanged([]string{userID})
 
 	if appErr := a.publishGroupMemberEvent(model.WebsocketEventGroupMemberAdd, groupMember); appErr != nil {
 		return nil, appErr
@@ -355,6 +356,7 @@ func (a *App) DeleteGroupMember(groupID string, userID string) (*model.GroupMemb
 		}
 		return nil, model.NewAppError("DeleteGroupMember", "app.update_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
+	a.groupMembersChanged([]string{userID})
 
 	if appErr := a.publishGroupMemberEvent(model.WebsocketEventGroupMemberDelete, groupMember); appErr != nil {
 		return nil, appErr
@@ -803,6 +805,7 @@ func (a *App) UpsertGroupMembers(groupID string, userIDs []string) ([]*model.Gro
 		}
 		return nil, model.NewAppError("UpsertGroupMembers", "app.update_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
+	a.groupMembersChanged(userIDs)
 
 	for _, groupMember := range members {
 		if appErr := a.publishGroupMemberEvent(model.WebsocketEventGroupMemberAdd, groupMember); appErr != nil {
@@ -827,6 +830,7 @@ func (a *App) DeleteGroupMembers(groupID string, userIDs []string) ([]*model.Gro
 		}
 		return nil, model.NewAppError("DeleteGroupMember", "app.update_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
+	a.groupMembersChanged(userIDs)
 
 	for _, groupMember := range members {
 		if appErr := a.publishGroupMemberEvent(model.WebsocketEventGroupMemberDelete, groupMember); appErr != nil {
@@ -835,6 +839,12 @@ func (a *App) DeleteGroupMembers(groupID string, userIDs []string) ([]*model.Gro
 	}
 
 	return members, nil
+}
+
+// groupMembersChanged re-evaluates the sessions of people who joined or left a
+// group, which a policy's "who" can read.
+func (a *App) groupMembersChanged(userIDs []string) {
+	a.requestSessionReevaluation(request.EmptyContext(a.Log()), userIDs)
 }
 
 func (a *App) publishGroupMemberEvent(eventName model.WebsocketEventType, groupMember *model.GroupMember) *model.AppError {

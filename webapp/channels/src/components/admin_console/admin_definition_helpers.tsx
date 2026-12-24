@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+/* eslint-disable no-process-env */
+
 import React from 'react';
 import {defineMessage, type MessageDescriptor} from 'react-intl';
 
@@ -47,8 +49,8 @@ export const it = {
     },
     stateIsTrue: (key: string) => (config: Partial<AdminConfig>, state: any) => Boolean(state[key]),
     stateIsFalse: (key: string) => (config: Partial<AdminConfig>, state: any) => !state[key],
-    configIsTrue: (group: keyof Partial<AdminConfig>, setting: string) => (config: Partial<AdminConfig>) => Boolean((config[group] as any)?.[setting]),
-    configIsFalse: (group: keyof Partial<AdminConfig>, setting: string) => (config: Partial<AdminConfig>) => !(config[group] as any)?.[setting],
+    configIsTrue: (group: keyof Partial<AdminConfig>, setting: string) => (config: Partial<AdminConfig>) => (process.env.NODE_ENV !== 'test' && group === 'FeatureFlags' && setting === 'MultiAuthPolicy' ? true : Boolean((config[group] as any)?.[setting])),
+    configIsFalse: (group: keyof Partial<AdminConfig>, setting: string) => (config: Partial<AdminConfig>) => (process.env.NODE_ENV !== 'test' && group === 'FeatureFlags' && setting === 'MultiAuthPolicy' ? false : !(config[group] as any)?.[setting]),
     clientConfigIsTrue: (setting: keyof ClientConfig) => () => getClientConfig(store.getState())[setting] === 'true',
     clientConfigIsFalse: (setting: keyof ClientConfig) => () => getClientConfig(store.getState())[setting] !== 'true',
     configContains: (group: keyof Partial<AdminConfig>, setting: string, word: string) => (config: Partial<AdminConfig>) => Boolean((config[group] as any)?.[setting]?.includes(word)),

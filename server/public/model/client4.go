@@ -322,6 +322,14 @@ func (c *Client4) postsEphemeralRoute() clientRoute {
 	return newClientRoute("posts").Join("ephemeral")
 }
 
+func (c *Client4) authenticationPoliciesRoute() clientRoute {
+	return newClientRoute("authentication_policies")
+}
+
+func (c *Client4) sessionPoliciesRoute() clientRoute {
+	return newClientRoute("session_policies")
+}
+
 func (c *Client4) configRoute() clientRoute {
 	return newClientRoute("config")
 }
@@ -4787,6 +4795,167 @@ func (c *Client4) ReloadConfig(ctx context.Context) (*Response, error) {
 	}
 	defer closeBody(r)
 	return BuildResponse(r), nil
+}
+
+// GetAuthenticationPolicies returns every authentication policy in order,
+// Default last.
+func (c *Client4) GetAuthenticationPolicies(ctx context.Context) ([]*AuthenticationPolicy, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.authenticationPoliciesRoute(), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*AuthenticationPolicy](r)
+}
+
+func (c *Client4) GetAuthenticationPolicy(ctx context.Context, policyID string) (*AuthenticationPolicy, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.authenticationPoliciesRoute().Join(policyID), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*AuthenticationPolicy](r)
+}
+
+// CreateAuthenticationPolicy adds a policy just above the Default policy.
+func (c *Client4) CreateAuthenticationPolicy(ctx context.Context, policy *AuthenticationPolicy) (*AuthenticationPolicy, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.authenticationPoliciesRoute(), policy)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*AuthenticationPolicy](r)
+}
+
+func (c *Client4) UpdateAuthenticationPolicy(ctx context.Context, policy *AuthenticationPolicy) (*AuthenticationPolicy, *Response, error) {
+	r, err := c.doAPIPutJSON(ctx, c.authenticationPoliciesRoute().Join(policy.Id), policy)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*AuthenticationPolicy](r)
+}
+
+func (c *Client4) DeleteAuthenticationPolicy(ctx context.Context, policyID string) (*Response, error) {
+	r, err := c.doAPIDelete(ctx, c.authenticationPoliciesRoute().Join(policyID))
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
+// GetSessionPolicies returns the session policies the caller may read:
+// Default, then Single sign-on, then the ones admins created.
+func (c *Client4) GetSessionPolicies(ctx context.Context) ([]*SessionPolicy, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.sessionPoliciesRoute(), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*SessionPolicy](r)
+}
+
+func (c *Client4) GetSessionPolicy(ctx context.Context, policyID string) (*SessionPolicy, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.sessionPoliciesRoute().Join(policyID), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*SessionPolicy](r)
+}
+
+func (c *Client4) CreateSessionPolicy(ctx context.Context, policy *SessionPolicy) (*SessionPolicy, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.sessionPoliciesRoute(), policy)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*SessionPolicy](r)
+}
+
+func (c *Client4) UpdateSessionPolicy(ctx context.Context, policy *SessionPolicy) (*SessionPolicy, *Response, error) {
+	r, err := c.doAPIPutJSON(ctx, c.sessionPoliciesRoute().Join(policy.Id), policy)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*SessionPolicy](r)
+}
+
+func (c *Client4) DeleteSessionPolicy(ctx context.Context, policyID string) (*Response, error) {
+	r, err := c.doAPIDelete(ctx, c.sessionPoliciesRoute().Join(policyID))
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
+// CheckSessionPolicy says what saving policy, a new one when it has no ID,
+// would do that its editor should know first.
+func (c *Client4) CheckSessionPolicy(ctx context.Context, policy *SessionPolicy) (*SessionPolicyCheck, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.sessionPoliciesRoute().Join("check"), policy)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*SessionPolicyCheck](r)
+}
+
+// ReorderAuthenticationPolicies puts the policies admins created in the order
+// of ids and returns every policy in the new order.
+func (c *Client4) ReorderAuthenticationPolicies(ctx context.Context, ids []string) ([]*AuthenticationPolicy, *Response, error) {
+	r, err := c.doAPIPutJSON(ctx, c.authenticationPoliciesRoute().Join("order"), AuthenticationPolicyOrder{Ids: ids})
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*AuthenticationPolicy](r)
+}
+
+// SimulateAuthenticationPolicies tests the policies, with an optional draft,
+// against people, as "Test with users" does.
+func (c *Client4) SimulateAuthenticationPolicies(ctx context.Context, simRequest *AuthenticationPolicySimulationRequest) (*AuthenticationPolicySimulation, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.authenticationPoliciesRoute().Join("simulate"), simRequest)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*AuthenticationPolicySimulation](r)
+}
+
+// GetCopiedSettings reports which settings were copied from config into the
+// database and which of them config holds a different value for.
+func (c *Client4) GetCopiedSettings(ctx context.Context) (*CopiedSettingsStatus, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.configRoute().Join("copied_settings"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*CopiedSettingsStatus](r)
+}
+
+// ImportCopiedSettings takes the named copied settings from config into the
+// database.
+func (c *Client4) ImportCopiedSettings(ctx context.Context, keys []string) (*CopiedSettingsStatus, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.configRoute().Join("copied_settings", "import"), CopiedSettingsImport{Keys: keys})
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*CopiedSettingsStatus](r)
+}
+
+// WriteBackCopiedSettings writes the database values of the copied settings
+// back into config.
+func (c *Client4) WriteBackCopiedSettings(ctx context.Context) (*CopiedSettingsStatus, *Response, error) {
+	r, err := c.doAPIPost(ctx, c.configRoute().Join("copied_settings", "write_back"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*CopiedSettingsStatus](r)
 }
 
 // GetClientConfig will retrieve the parts of the server configuration needed by the client.

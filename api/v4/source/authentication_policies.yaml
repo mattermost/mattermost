@@ -1,0 +1,913 @@
+  /api/v4/authentication_policies:
+    get:
+      tags:
+        - authentication policies
+      summary: Get the authentication policies
+      description: |
+        The policies in the order they are evaluated.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_read_authentication_policies` permission.
+
+        __Minimum server version__: 12.3
+      operationId: GetAuthenticationPolicies
+      responses:
+        "200":
+          description: Get the authentication policies successful
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuthenticationPolicy"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags:
+        - authentication policies
+      summary: Create an authentication policy
+      description: |
+        Adds a policy after the existing ones. Needs an Enterprise license.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_write_authentication_policies` permission. Attaching a session policy also needs `sysconsole_write_authentication_session_policies`.
+
+        __Minimum server version__: 12.3
+      operationId: CreateAuthenticationPolicy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthenticationPolicy"
+      responses:
+        "201":
+          description: Create an authentication policy successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationPolicy"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v4/authentication_policies/order:
+    put:
+      tags:
+        - authentication policies
+      summary: Reorder the authentication policies
+      description: |
+        Sets the order of the custom policies. The list must hold every custom policy ID once.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_write_authentication_policies` permission.
+
+        __Minimum server version__: 12.3
+      operationId: ReorderAuthenticationPolicies
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Reorder the authentication policies successful
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuthenticationPolicy"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v4/authentication_policies/simulate:
+    post:
+      tags:
+        - authentication policies
+      summary: Test the authentication policies with users
+      description: |
+        Says what each policy would decide for the given users, without signing anyone in. A draft policy can be included.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_read_authentication_policies` permission. Including a draft policy needs `sysconsole_write_authentication_policies`.
+
+        __Minimum server version__: 12.3
+      operationId: SimulateAuthenticationPolicies
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthenticationPolicySimulationRequest"
+      responses:
+        "200":
+          description: Test the authentication policies with users successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationPolicySimulation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v4/authentication_policies/{policy_id}:
+    get:
+      tags:
+        - authentication policies
+      summary: Get an authentication policy
+      description: |
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_read_authentication_policies` permission.
+
+        __Minimum server version__: 12.3
+      operationId: GetAuthenticationPolicy
+      parameters:
+        - name: policy_id
+          in: path
+          description: ID of the policy
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Get an authentication policy successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationPolicy"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags:
+        - authentication policies
+      summary: Update an authentication policy
+      description: |
+        Replaces a policy. The built-in Default policy is changed on the MFA page.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_write_authentication_policies` permission. Changing the attached session policy also needs `sysconsole_write_authentication_session_policies`.
+
+        __Minimum server version__: 12.3
+      operationId: UpdateAuthenticationPolicy
+      parameters:
+        - name: policy_id
+          in: path
+          description: ID of the policy
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthenticationPolicy"
+      responses:
+        "200":
+          description: Update an authentication policy successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticationPolicy"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags:
+        - authentication policies
+      summary: Delete an authentication policy
+      description: |
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_write_authentication_policies` permission.
+
+        __Minimum server version__: 12.3
+      operationId: DeleteAuthenticationPolicy
+      parameters:
+        - name: policy_id
+          in: path
+          description: ID of the policy
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Delete an authentication policy successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v4/session_policies:
+    get:
+      tags:
+        - authentication policies
+      summary: Get the session policies
+      description: |
+        The session policies the caller may read.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_read_authentication_session_policies` permission. `sysconsole_read_environment_session_lengths` covers the built-in policies.
+
+        __Minimum server version__: 12.3
+      operationId: GetSessionPolicies
+      responses:
+        "200":
+          description: Get the session policies successful
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SessionPolicy"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags:
+        - authentication policies
+      summary: Create a session policy
+      description: |
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_write_authentication_session_policies` permission.
+
+        __Minimum server version__: 12.3
+      operationId: CreateSessionPolicy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionPolicy"
+      responses:
+        "201":
+          description: Create a session policy successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionPolicy"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v4/session_policies/check:
+    post:
+      tags:
+        - authentication policies
+      summary: Check a session policy
+      description: |
+        Returns the warnings saving a policy would raise. Nothing is saved.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_write_authentication_session_policies` permission. `sysconsole_write_environment_session_lengths` covers the built-in policies.
+
+        __Minimum server version__: 12.3
+      operationId: CheckSessionPolicy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionPolicy"
+      responses:
+        "200":
+          description: Check a session policy successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionPolicyCheck"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v4/session_policies/{policy_id}:
+    get:
+      tags:
+        - authentication policies
+      summary: Get a session policy
+      description: |
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_read_authentication_session_policies` permission. `sysconsole_read_environment_session_lengths` covers the built-in policies.
+
+        __Minimum server version__: 12.3
+      operationId: GetSessionPolicy
+      parameters:
+        - name: policy_id
+          in: path
+          description: ID of the policy
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Get a session policy successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionPolicy"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags:
+        - authentication policies
+      summary: Update a session policy
+      description: |
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_write_authentication_session_policies` permission. `sysconsole_write_environment_session_lengths` covers the built-in policies.
+
+        __Minimum server version__: 12.3
+      operationId: UpdateSessionPolicy
+      parameters:
+        - name: policy_id
+          in: path
+          description: ID of the policy
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionPolicy"
+      responses:
+        "200":
+          description: Update a session policy successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionPolicy"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags:
+        - authentication policies
+      summary: Delete a session policy
+      description: |
+        The built-in policies and policies in use cannot be deleted.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_write_authentication_session_policies` permission.
+
+        __Minimum server version__: 12.3
+      operationId: DeleteSessionPolicy
+      parameters:
+        - name: policy_id
+          in: path
+          description: ID of the policy
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Delete a session policy successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v4/auth/signin_log:
+    get:
+      tags:
+        - authentication policies
+      summary: Get the sign-in log
+      description: |
+        Sign-in events, newest first. Repeated events are counted in one entry.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_read_authentication_sign_in_log` permission.
+
+        __Minimum server version__: 12.3
+      operationId: GetSignInLog
+      parameters:
+        - name: user_id
+          in: query
+          description: Only events of this user
+          required: false
+          schema:
+            type: string
+        - name: event_type
+          in: query
+          description: Only events of this type
+          required: false
+          schema:
+            type: string
+        - name: result
+          in: query
+          description: Only events with this result
+          required: false
+          schema:
+            type: string
+        - name: policy_id
+          in: query
+          description: Only events this policy decided
+          required: false
+          schema:
+            type: string
+        - name: provider_id
+          in: query
+          description: Only events of this sign-in provider
+          required: false
+          schema:
+            type: string
+        - name: id_token_check
+          in: query
+          description: Only events with this ID token check result
+          required: false
+          schema:
+            type: string
+        - name: since
+          in: query
+          description: Only events at or after this time, in milliseconds
+          required: false
+          schema:
+            type: integer
+            format: int64
+        - name: until
+          in: query
+          description: Only events at or before this time, in milliseconds
+          required: false
+          schema:
+            type: integer
+            format: int64
+        - name: page
+          in: query
+          description: The page to select, starting at 0
+          required: false
+          schema:
+            type: integer
+        - name: per_page
+          in: query
+          description: The number of events per page. Maximum 200
+          required: false
+          schema:
+            type: integer
+        - name: format
+          in: query
+          description: Either json (the default) or csv
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Get the sign-in log successful
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SignInEvent"
+            text/csv:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v4/users/{user_id}/signin_log:
+    get:
+      tags:
+        - authentication policies
+      summary: Get a user's sign-in log
+      description: |
+        The sign-in events of one user, newest first.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_read_authentication_sign_in_log` permission.
+
+        __Minimum server version__: 12.3
+      operationId: GetUserSignInLog
+      parameters:
+        - name: user_id
+          in: path
+          description: ID of the user
+          required: true
+          schema:
+            type: string
+        - name: event_type
+          in: query
+          description: Only events of this type
+          required: false
+          schema:
+            type: string
+        - name: result
+          in: query
+          description: Only events with this result
+          required: false
+          schema:
+            type: string
+        - name: policy_id
+          in: query
+          description: Only events this policy decided
+          required: false
+          schema:
+            type: string
+        - name: provider_id
+          in: query
+          description: Only events of this sign-in provider
+          required: false
+          schema:
+            type: string
+        - name: id_token_check
+          in: query
+          description: Only events with this ID token check result
+          required: false
+          schema:
+            type: string
+        - name: since
+          in: query
+          description: Only events at or after this time, in milliseconds
+          required: false
+          schema:
+            type: integer
+            format: int64
+        - name: until
+          in: query
+          description: Only events at or before this time, in milliseconds
+          required: false
+          schema:
+            type: integer
+            format: int64
+        - name: page
+          in: query
+          description: The page to select, starting at 0
+          required: false
+          schema:
+            type: integer
+        - name: per_page
+          in: query
+          description: The number of events per page. Maximum 200
+          required: false
+          schema:
+            type: integer
+        - name: format
+          in: query
+          description: Either json (the default) or csv
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Get a user's sign-in log successful
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SignInEvent"
+            text/csv:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v4/auth/openid/id_token_warnings:
+    get:
+      tags:
+        - authentication policies
+      summary: Get the OpenID Connect ID token warnings
+      description: |
+        Counts of ID tokens that failed or could not be verified.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `sysconsole_read_authentication_openid` or `sysconsole_read_authentication_sign_in_log` permission.
+
+        __Minimum server version__: 12.3
+      operationId: GetOpenIdIdTokenWarnings
+      parameters:
+        - name: service
+          in: query
+          description: The OpenID Connect service
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Get the OpenID Connect ID token warnings successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdTokenCheckStats"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v4/config/copied_settings:
+    get:
+      tags:
+        - authentication policies
+      summary: Get the copied settings status
+      description: |
+        The configuration settings now kept in policies, and which of them the configuration has since changed.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have a read permission for MFA, authentication policies, session lengths or session policies in the System Console.
+
+        __Minimum server version__: 12.3
+      operationId: GetCopiedSettings
+      responses:
+        "200":
+          description: Get the copied settings status successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CopiedSettingsStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v4/config/copied_settings/import:
+    post:
+      tags:
+        - authentication policies
+      summary: Import changed configuration settings
+      description: |
+        Copies the named settings from the configuration into the policies again.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `manage_system` permission.
+
+        __Minimum server version__: 12.3
+      operationId: ImportCopiedSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                keys:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Import changed configuration settings successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CopiedSettingsStatus"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v4/config/copied_settings/write_back:
+    post:
+      tags:
+        - authentication policies
+      summary: Write copied settings back to the configuration
+      description: |
+        Writes the values the policies hold to the configuration.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        Must have the `manage_system` permission.
+
+        __Minimum server version__: 12.3
+      operationId: WriteBackCopiedSettings
+      responses:
+        "200":
+          description: Write copied settings back to the configuration successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CopiedSettingsStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v4/users/login/pending:
+    get:
+      tags:
+        - authentication policies
+      summary: Get the pending sign-in
+      description: |
+        What a sign-in that still owes a second step is waiting for.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        No session is needed. The pending sign-in is identified by its cookie.
+
+        __Minimum server version__: 12.3
+      operationId: GetPendingSignIn
+      responses:
+        "200":
+          description: Get the pending sign-in successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PendingSignInStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v4/users/login/pending/mfa/generate:
+    post:
+      tags:
+        - authentication policies
+      summary: Generate an MFA secret for the pending sign-in
+      description: |
+        For a sign-in that must set up an authenticator app before it completes.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        No session is needed. The pending sign-in is identified by its cookie.
+
+        __Minimum server version__: 12.3
+      operationId: GeneratePendingSignInMfaSecret
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                client_token:
+                  type: string
+                  description: Needed for desktop app sign-ins
+      responses:
+        "200":
+          description: Generate an MFA secret for the pending sign-in successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaSecret"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /api/v4/users/login/pending/complete:
+    post:
+      tags:
+        - authentication policies
+      summary: Complete the pending sign-in
+      description: |
+        Checks the authenticator code and signs the user in.
+
+        Answers 404 unless the `MultiAuthPolicy` feature flag is on.
+
+        ##### Permissions
+        No session is needed. The pending sign-in is identified by its cookie.
+
+        __Minimum server version__: 12.3
+      operationId: CompletePendingSignIn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                client_token:
+                  type: string
+                  description: Needed for desktop app sign-ins
+      responses:
+        "200":
+          description: Complete the pending sign-in successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PendingSignInResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"

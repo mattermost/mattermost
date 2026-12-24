@@ -50,6 +50,7 @@
         "EnablePasskeyEnrollment": null,
         "PasskeyEnrollmentPrompt": null,
         "EnablePasskeyLogin": null,
+        "AskMfaAfterSingleSignOn": null,
         "EnableUserAccessTokens": null,
         "MaximumPersonalAccessTokenLifetimeDays": null,
         "AllowCorsFrom": null,
@@ -786,6 +787,7 @@
         "SamlResponseXMLLimits": false,
         "WebSocketFrameLimits": false,
         "ContentTypeHeaderLimit": false,
-        "PluginEventBus": false
+        "PluginEventBus": false,
+        "MultiAuthPolicy": false
     }
 }

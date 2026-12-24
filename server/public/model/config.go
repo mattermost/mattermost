@@ -465,6 +465,7 @@ type ServiceSettings struct {
 	EnablePasskeyEnrollment                *bool    `access:"authentication_passkeys"`
 	PasskeyEnrollmentPrompt                *string  `access:"authentication_passkeys"`
 	EnablePasskeyLogin                     *bool    `access:"authentication_passkeys"`
+	AskMfaAfterSingleSignOn                *bool    `access:"authentication_mfa"`
 	EnableUserAccessTokens                 *bool    `access:"integrations_integration_management"`
 	MaximumPersonalAccessTokenLifetimeDays *int     `access:"integrations_integration_management"`
 	AllowCorsFrom                          *string  `access:"integrations_cors,write_restrictable,cloud_restrictable"`
@@ -669,6 +670,10 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 
 	if s.EnablePasskeyLogin == nil {
 		s.EnablePasskeyLogin = new(false)
+	}
+
+	if s.AskMfaAfterSingleSignOn == nil {
+		s.AskMfaAfterSingleSignOn = new(false)
 	}
 
 	if s.EnableUserAccessTokens == nil {
