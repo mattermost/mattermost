@@ -87,6 +87,26 @@ func TestExtractTarGz(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("sibling directory sharing the destination prefix", func(t *testing.T) {
+		dst, err := os.MkdirTemp("", "TestExtractTarGz")
+		require.NoError(t, err)
+		defer os.RemoveAll(dst)
+
+		// The entry lands in dst+"-outside", which a plain prefix check accepts
+		// because it starts with dst.
+		outside := dst + "-outside"
+		defer os.RemoveAll(outside)
+
+		archive := makeArchive(t, []*tar.Header{
+			{Name: "../" + filepath.Base(dst) + "-outside/file.txt", Typeflag: tar.TypeReg},
+		})
+		err = extractTarGz(&archive, dst)
+		require.Error(t, err)
+
+		_, err = os.Stat(filepath.Join(outside, "file.txt"))
+		require.True(t, os.IsNotExist(err), "file must not be extracted outside the destination")
+	})
+
 	testCases := []struct {
 		Files         []*tar.Header
 		ExpectedError bool
