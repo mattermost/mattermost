@@ -165,12 +165,14 @@ func buildAzureClientOptions(settings FileBackendSettings) *azblob.ClientOptions
 	}
 
 	if settings.SkipVerify {
+		// Clone the default transport instead of building a zero-value one so
+		// proxy settings, dial and idle timeouts, and HTTP/2 support are kept.
+		transport := http.DefaultTransport.(*http.Transport).Clone()
+		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
 		return &azblob.ClientOptions{
 			ClientOptions: azcore.ClientOptions{
 				Transport: &http.Client{
-					Transport: &http.Transport{
-						TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
-					},
+					Transport: transport,
 				},
 			},
 		}
