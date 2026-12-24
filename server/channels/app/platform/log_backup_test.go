@@ -6,6 +6,7 @@ package platform
 import (
 	"bytes"
 	"compress/gzip"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -572,4 +573,70 @@ func TestGetLogsSkipSendRotatedScanBudget(t *testing.T) {
 		require.Nil(t, appErr)
 		assert.Equal(t, []string{long, current[:len(current)-1]}, lines)
 	})
+}
+
+// TestGetLogsSkipSendReadsFileTargetBackup rotates a log file through the file target the server
+// configures, and checks that the scan reads on into its backup. How a backup is named and
+// compressed is logr's to decide; newestLogBackup copies it, so a change in logr fails here
+// rather than leaving the scan without backups after a rotation.
+func TestGetLogsSkipSendReadsFileTargetBackup(t *testing.T) {
+	for _, compressed := range []bool{true, false} {
+		t.Run(fmt.Sprintf("compressed %t", compressed), func(t *testing.T) {
+			dir := t.TempDir()
+			settings := model.LogSettings{}
+			settings.SetDefaults()
+			*settings.EnableConsole = false
+			*settings.EnableFile = true
+			*settings.FileLocation = dir
+			cfg, err := config.MloggerConfigFromLoggerConfig(&settings, nil, config.GetLogFileLocation)
+			require.NoError(t, err)
+
+			// Rotate at 1 MB rather than 100, keeping the server's other options
+			target := cfg["_defFile"]
+			var options map[string]any
+			require.NoError(t, json.Unmarshal(target.Options, &options))
+			require.Equal(t, true, options["compress"], "the server compresses backups")
+			options["max_size"] = 1
+			options["compress"] = compressed
+			target.Options, err = json.Marshal(options)
+			require.NoError(t, err)
+			cfg["_defFile"] = target
+
+			logger, err := mlog.NewLogger()
+			require.NoError(t, err)
+			require.NoError(t, logger.ConfigureTargets(cfg, nil))
+
+			// About 1.5 MB, so the file rotates once and both files hold entries
+			const count = 1500
+			pad := strings.Repeat("x", 1000)
+			for i := range count {
+				logger.Info("entry", mlog.Int("seq", i), mlog.String("pad", pad))
+			}
+			require.NoError(t, logger.Shutdown())
+
+			logFile := config.GetLogFileLocation(dir)
+			// The backup is compressed after the rotation, in the background
+			require.Eventually(t, func() bool {
+				path, err := newestLogBackup(logFile, time.Time{})
+				return err == nil && path != "" && strings.HasSuffix(path, logBackupCompressSuffix) == compressed
+			}, 10*time.Second, 50*time.Millisecond, "no backup named as newestLogBackup expects")
+
+			ps := newLogPathTestService(t, dir, func(cfg *model.Config) {
+				*cfg.LogSettings.EnableFile = true
+				*cfg.LogSettings.FileLocation = dir
+			})
+			ps.logger = mlog.CreateConsoleTestLogger(t)
+
+			lines, appErr := ps.GetLogsSkipSend(request.TestContext(t), 0, count, &model.LogFilter{})
+			require.Nil(t, appErr)
+			require.Len(t, lines, count)
+			for i, line := range lines {
+				var entry struct {
+					Seq int `json:"seq"`
+				}
+				require.NoError(t, json.Unmarshal([]byte(line), &entry))
+				require.Equal(t, i, entry.Seq)
+			}
+		})
+	}
 }
