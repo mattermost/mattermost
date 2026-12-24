@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"sync"
 	"time"
@@ -26,7 +27,7 @@ const (
 	BridgeSchemaVersion uint32 = 1
 
 	// MethodDeactivateCluster invokes plugin OnDeactivate on uninstall / cluster disable.
-	// Pod SIGTERM drains in-flight calls and exits WITHOUT calling OnDeactivate.
+	// A pod that stops asks Core first; see MethodRunnerStopping.
 	MethodDeactivateCluster = "DeactivateCluster"
 
 	maxBridgeGRPCMsgSize = 64 << 20 // 64 MiB
@@ -326,6 +327,23 @@ func (c *BridgeClient) DeactivateAll(ctx context.Context) error {
 				errs[i] = err
 			}
 		})
+	}
+	wg.Wait()
+	return errors.Join(errs...)
+}
+
+// CallOthers calls every replica except the one at senderIP, and returns the errors of those that did
+// not get the call.
+func (c *BridgeClient) CallOthers(ctx context.Context, senderIP, methodID string, payload []byte) error {
+	req := &pb.BridgeCallRequest{MethodId: methodID, PluginId: c.pluginID, SchemaVersion: c.schemaVersion, Payload: payload}
+	endpoints := c.resolver.Endpoints()
+	errs := make([]error, len(endpoints))
+	var wg sync.WaitGroup
+	for i, endpoint := range endpoints {
+		if host, _, err := net.SplitHostPort(endpoint); err == nil && host == senderIP {
+			continue
+		}
+		wg.Go(func() { _, _, errs[i] = c.callOne(ctx, endpoint, req) })
 	}
 	wg.Wait()
 	return errors.Join(errs...)

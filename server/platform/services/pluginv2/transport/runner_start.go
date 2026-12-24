@@ -9,6 +9,15 @@ const (
 	MethodRunnerMayActivate = "Runner.MayActivate" // asked again and again until the answer is yes
 	MethodRunnerActivated   = "Runner.Activated"
 	MethodRunnerFailed      = "Runner.Failed"
+
+	// MethodRunnerMayStay is asked from time to time by an active runner. It is refused if the plugin
+	// runs on the servers again, so that the runner starts over.
+	MethodRunnerMayStay = "Runner.MayStay"
+
+	// MethodRunnerStopping asks before a pod stops whether to call OnDeactivate. After a yes, no other
+	// pod starts the plugin until the runner sends MethodRunnerStopped.
+	MethodRunnerStopping = "Runner.Stopping"
+	MethodRunnerStopped  = "Runner.Stopped"
 )
 
 // RunnerStart describes one start of a runner.
