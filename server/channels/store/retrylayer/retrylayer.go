@@ -18087,6 +18087,27 @@ func (s *RetryLayerThreadStore) GetMembershipForUser(userID string, postID strin
 
 }
 
+func (s *RetryLayerThreadStore) GetMembershipForUserFromMaster(userID string, postID string) (*model.ThreadMembership, error) {
+
+	tries := 0
+	for {
+		result, err := s.ThreadStore.GetMembershipForUserFromMaster(userID, postID)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerThreadStore) GetMembershipsForUser(userID string, teamID string) ([]*model.ThreadMembership, error) {
 
 	tries := 0
@@ -18213,11 +18234,11 @@ func (s *RetryLayerThreadStore) GetThreadMembershipsForExport(postID string) ([]
 
 }
 
-func (s *RetryLayerThreadStore) GetThreadUnreadReplyCount(threadMembership *model.ThreadMembership) (int64, error) {
+func (s *RetryLayerThreadStore) GetThreadUnreadReplyCount(rctx request.CTX, threadMembership *model.ThreadMembership) (int64, error) {
 
 	tries := 0
 	for {
-		result, err := s.ThreadStore.GetThreadUnreadReplyCount(threadMembership)
+		result, err := s.ThreadStore.GetThreadUnreadReplyCount(rctx, threadMembership)
 		if err == nil {
 			return result, nil
 		}
@@ -18459,6 +18480,27 @@ func (s *RetryLayerThreadStore) MarkAsRead(userID string, threadID string, times
 		if tries >= 3 {
 			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
 			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerThreadStore) MarkMembershipAsViewed(userID string, postID string) (int64, *model.ThreadMembership, error) {
+
+	tries := 0
+	for {
+		result, resultVar1, err := s.ThreadStore.MarkMembershipAsViewed(userID, postID)
+		if err == nil {
+			return result, resultVar1, nil
+		}
+		if !isRepeatableError(err) {
+			return result, resultVar1, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, resultVar1, err
 		}
 		timepkg.Sleep(100 * timepkg.Millisecond)
 	}
