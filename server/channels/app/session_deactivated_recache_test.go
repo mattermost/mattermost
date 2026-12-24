@@ -32,7 +32,7 @@ func (s *staleReplicaSessionStore) GetSessions(rctx request.CTX, userID string) 
 	return sessions, nil
 }
 
-func TestSessionNotRecachedByBackgroundUpdatesAfterDeactivation(t *testing.T) {
+func TestSessionRefusedAfterBackgroundUpdatesAfterDeactivation(t *testing.T) {
 	th := Setup(t)
 
 	testCases := []struct {
@@ -76,7 +76,7 @@ func TestSessionNotRecachedByBackgroundUpdatesAfterDeactivation(t *testing.T) {
 			tc.inFlight(t, user, session)
 
 			_, getErr := th.App.GetSession(session.Token)
-			assert.NotNil(t, getErr, "session of a deactivated account must not be usable after the deactivation")
+			assert.NotNil(t, getErr, "session of a deactivated account must be refused after the deactivation")
 		})
 	}
 }

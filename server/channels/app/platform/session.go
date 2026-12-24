@@ -52,10 +52,6 @@ func (ps *PlatformService) AddSessionToCache(session *model.Session) error {
 	return ps.sessionCache.SetWithExpiry(session.Token, session, time.Duration(int64(*ps.Config().ServiceSettings.SessionCacheInMinutes))*time.Minute)
 }
 
-func (ps *PlatformService) RemoveSessionFromCache(token string) error {
-	return ps.sessionCache.Remove(token)
-}
-
 func (ps *PlatformService) ClearUserSessionCacheLocal(userID string) {
 	var toDelete []string
 	// First, we iterate over the entire session cache.
@@ -147,15 +143,6 @@ func (ps *PlatformService) invalidateSessionAttributes(sessionID string) {
 }
 
 func (ps *PlatformService) GetSession(rctx request.CTX, token string) (*model.Session, error) {
-	if session := ps.GetCachedSession(token); session != nil {
-		return session, nil
-	}
-
-	return ps.GetSessionContext(rctx, token)
-}
-
-// GetCachedSession returns the session cached under token, or nil when there is none.
-func (ps *PlatformService) GetCachedSession(token string) *model.Session {
 	var session model.Session
 	if err := ps.sessionCache.Get(token, &session); err == nil {
 		if m := ps.metricsIFace; m != nil {
@@ -167,10 +154,11 @@ func (ps *PlatformService) GetCachedSession(token string) *model.Session {
 		}
 	}
 
-	if session.Id == "" {
-		return nil
+	if session.Id != "" {
+		return &session, nil
 	}
-	return &session
+
+	return ps.GetSessionContext(rctx, token)
 }
 
 func (ps *PlatformService) GetSessionByID(rctx request.CTX, sessionID string) (*model.Session, error) {
@@ -298,13 +286,11 @@ func (ps *PlatformService) ExtendSessionExpiry(session *model.Session, newExpiry
 		return err
 	}
 
-	// Evict rather than re-add: the session may have been revoked since it was read, and
-	// re-adding it would make it usable again. The next lookup reloads it from the database.
-	// No need to invalidate cache for cluster as the session cache timeout ensures each node
-	// will get an extended expiry within the next 10 minutes. Worst case is another node may
-	// generate a redundant expiry update.
+	// Update local cache. No need to invalidate cache for cluster as the session cache timeout
+	// ensures each node will get an extended expiry within the next 10 minutes.
+	// Worst case is another node may generate a redundant expiry update.
 	session.ExpiresAt = newExpiry
-	if err := ps.RemoveSessionFromCache(session.Token); err != nil {
+	if err := ps.AddSessionToCache(session); err != nil {
 		ps.Logger().Error("Failed to update session cache", mlog.Err(err))
 	}
 
@@ -329,8 +315,7 @@ func (ps *PlatformService) UpdateSessionsIsGuest(rctx request.CTX, user *model.U
 			rctx.Logger().Warn("Unable to update isGuest session", mlog.Err(err))
 			continue
 		}
-		// Evict rather than re-add, for the same reason as in ExtendSessionExpiry.
-		if err := ps.RemoveSessionFromCache(session.Token); err != nil {
+		if err := ps.AddSessionToCache(session); err != nil {
 			ps.Logger().Error("Failed to update session cache", mlog.Err(err))
 		}
 	}

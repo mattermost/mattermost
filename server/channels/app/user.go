@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/pkg/errors"
 
@@ -1320,10 +1321,17 @@ func (a *App) UpdateActive(rctx request.CTX, user *model.User, active bool) (*mo
 	a.InvalidateCacheForUser(user.Id)
 
 	if !active {
-		if err := a.RevokeAllSessions(rctx, ruser.Id); err != nil {
-			return nil, err
+		revokeErr := a.RevokeAllSessions(rctx, ruser.Id)
+		a.clearUserCacheAfterDeactivation(ruser.Id)
+		if revokeErr != nil {
+			return nil, revokeErr
 		}
 		if err := a.userDeactivated(rctx, ruser.Id); err != nil {
+			return nil, err
+		}
+	} else if userUpdate.Old.DeleteAt != 0 {
+		// A session saved while the account was deactivated would otherwise work again.
+		if err := a.RevokeAllSessions(rctx, ruser.Id); err != nil {
 			return nil, err
 		}
 	}
@@ -1360,6 +1368,28 @@ func (a *App) UpdateActive(rctx request.CTX, user *model.User, active bool) (*mo
 	}
 
 	return ruser, nil
+}
+
+// userCacheReclearDelay leaves time for a user read that started before a deactivation committed,
+// and cached the active copy after the first invalidation, to finish before the cache is cleared again.
+var userCacheReclearDelay = 5 * time.Second
+
+// clearUserCacheAfterDeactivation clears the user cache now and once more after a delay, both
+// locally and across the cluster, so GetSession sees the deactivation.
+func (a *App) clearUserCacheAfterDeactivation(userID string) {
+	userStore := a.Srv().Store().User()
+	userStore.InvalidateProfileCacheForUser(userID)
+
+	ctx := a.Srv().Platform().GoContext()
+	a.Srv().Go(func() {
+		timer := time.NewTimer(userCacheReclearDelay)
+		defer timer.Stop()
+		select {
+		case <-timer.C:
+			userStore.InvalidateProfileCacheForUser(userID)
+		case <-ctx.Done():
+		}
+	})
 }
 
 func (a *App) DeactivateGuests(rctx request.CTX) *model.AppError {

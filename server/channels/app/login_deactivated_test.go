@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -103,16 +104,17 @@ func TestDoLoginWithAccountDeactivatedDuringLogin(t *testing.T) {
 				return
 			}
 
-			assert.NotNil(t, appErr, "login must fail for a deactivated account")
-
-			if session != nil && session.Token != "" {
-				_, getErr := th.App.GetSession(session.Token)
-				assert.NotNil(t, getErr, "session for a deactivated account must not be usable")
-			}
-
-			stored, appErr := th.App.GetSessions(th.Context, user.Id)
 			require.Nil(t, appErr)
-			assert.Empty(t, stored, "no session may remain for a deactivated account")
+			require.NotNil(t, session)
+
+			_, getErr := th.App.GetSession(session.Token)
+			require.NotNil(t, getErr, "session for a deactivated account must be refused")
+			assert.Equal(t, http.StatusUnauthorized, getErr.StatusCode)
+
+			require.Eventually(t, func() bool {
+				stored, err := th.App.Srv().Store().Session().GetSessions(th.Context, user.Id)
+				return err == nil && len(stored) == 0
+			}, 5*time.Second, 50*time.Millisecond, "the refused session must be revoked")
 		})
 	}
 }

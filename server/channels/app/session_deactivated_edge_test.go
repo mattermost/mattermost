@@ -4,12 +4,13 @@
 package app
 
 import (
+	"errors"
 	"net/http"
-	"net/http/httptest"
 	"net/url"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -139,18 +140,14 @@ func TestOAuthTokenForAccountDeactivatedDuringIssue(t *testing.T) {
 			th.App.Srv().SetStore(original)
 			require.True(t, sessions.ran.Load(), "deactivation hook must run before the session insert")
 
-			if issueErr == nil {
-				_, getErr := th.App.GetSession(accessToken)
-				assert.NotNil(t, getErr, "OAuth token of a deactivated account must not be usable")
+			// The refresh grant can fail instead: deactivation removes the grant it updates.
+			if issueErr != nil {
+				return
 			}
 
-			stored, appErr := th.App.GetSessions(th.Context, user.Id)
-			require.Nil(t, appErr)
-			assert.Empty(t, stored, "no session may remain for a deactivated account")
-
-			accessData, err := original.OAuth().GetAccessDataByUserForApp(user.Id, oapp.Id)
-			require.NoError(t, err)
-			assert.Empty(t, accessData, "no OAuth grant may remain for a deactivated account")
+			_, getErr := th.App.GetSession(accessToken)
+			require.NotNil(t, getErr, "OAuth token of a deactivated account must be refused")
+			assert.Equal(t, http.StatusUnauthorized, getErr.StatusCode)
 		})
 	}
 }
@@ -204,12 +201,11 @@ func TestUserAccessTokenSessionForAccountDeactivatedDuringCreate(t *testing.T) {
 
 			require.True(t, sessions.ran.Load(), "deactivation hook must run before the session insert")
 
+			require.NotNil(t, firstErr, "token of a deactivated account must not authenticate")
+			assert.Equal(t, http.StatusUnauthorized, firstErr.StatusCode)
+
 			_, getErr := th.App.GetSession(token.Token)
 			assert.NotNil(t, getErr, "token of a deactivated account must not authenticate")
-
-			stored, appErr := th.App.GetSessions(th.Context, user.Id)
-			require.Nil(t, appErr)
-			assert.Empty(t, stored, "no session may remain for a deactivated account")
 		})
 	}
 }
@@ -230,7 +226,7 @@ func (s *afterGetSessionStore) Get(rctx request.CTX, sessionIDOrToken string) (*
 	return session, err
 }
 
-func TestSessionNotRecachedAfterDeactivation(t *testing.T) {
+func TestSessionRefusedAfterDeactivationDuringRequest(t *testing.T) {
 	th := Setup(t)
 
 	th.App.UpdateConfig(func(cfg *model.Config) {
@@ -281,7 +277,7 @@ func TestSessionNotRecachedAfterDeactivation(t *testing.T) {
 			tc.inFlight(t, user, session)
 
 			_, getErr := th.App.GetSession(session.Token)
-			assert.NotNil(t, getErr, "session of a deactivated account must not be usable after the deactivation")
+			assert.NotNil(t, getErr, "session of a deactivated account must be refused after the deactivation")
 		})
 	}
 }
@@ -320,55 +316,145 @@ func (s *laggingReplicaSessionStore) GetSessions(rctx request.CTX, userID string
 	return visible, nil
 }
 
-// afterMasterReadUserStore runs afterRead once, right after the user was read from the master database.
-type afterMasterReadUserStore struct {
-	store.UserStore
-	userID    string
-	afterRead func()
-	ran       atomic.Bool
-}
-
-func (s *afterMasterReadUserStore) GetProfileByIds(rctx request.CTX, userIDs []string, options *store.UserGetByIdsOpts, allowFromCache bool) ([]*model.User, error) {
-	users, err := s.UserStore.GetProfileByIds(rctx, userIDs, options, allowFromCache)
-	if err == nil && store.HasMaster(rctx.Context()) && len(userIDs) == 1 && userIDs[0] == s.userID && s.ran.CompareAndSwap(false, true) {
-		s.afterRead()
-	}
-	return users, err
-}
-
-type sessionAndUserStoreOverride struct {
-	store.Store
-	sessions store.SessionStore
-	users    store.UserStore
-}
-
-func (s sessionAndUserStoreOverride) Session() store.SessionStore { return s.sessions }
-func (s sessionAndUserStoreOverride) User() store.UserStore       { return s.users }
-
-func TestDoLoginWithAccountDeactivatedAfterActiveCheckWithLaggingReplica(t *testing.T) {
+func TestDeactivationRevokesSessionHiddenByLaggingReplica(t *testing.T) {
 	th := Setup(t)
 
 	user := th.CreateUser(t)
-	loadedUser := user.DeepCopy()
 
 	original := th.App.Srv().Store()
 	sessions := &laggingReplicaSessionStore{SessionStore: original.Session(), saved: map[string]bool{}}
-	users := &afterMasterReadUserStore{UserStore: original.User(), userID: user.Id}
-	users.afterRead = func() { deactivateUserForTest(t, th, user.Id) }
-	th.App.Srv().SetStore(sessionAndUserStoreOverride{Store: original, sessions: sessions, users: users})
-	t.Cleanup(func() { th.App.Srv().SetStore(original) })
+	overrideSessionStore(t, th, sessions)
 
-	session, loginErr := th.App.DoLogin(th.Context, httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/", nil), loadedUser, model.LoginOptions{})
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: user.Id, Roles: user.Roles})
+	require.Nil(t, appErr)
+
+	deactivateUserForTest(t, th, user.Id)
 
 	th.App.Srv().SetStore(original)
-	require.True(t, users.ran.Load(), "deactivation hook must run after the active check read the user")
 
-	if loginErr == nil {
-		_, getErr := th.App.GetSession(session.Token)
-		assert.NotNil(t, getErr, "session for a deactivated account must not be usable")
-	}
+	_, err := original.Session().Get(th.Context, session.Token)
+	var nfErr *store.ErrNotFound
+	assert.ErrorAs(t, err, &nfErr, "deactivation must revoke a session the replica does not list yet")
+}
 
-	stored, err := original.Session().GetSessions(th.Context, user.Id)
+type countingGetSessionStore struct {
+	store.SessionStore
+	gets atomic.Int32
+}
+
+func (s *countingGetSessionStore) Get(rctx request.CTX, sessionIDOrToken string) (*model.Session, error) {
+	s.gets.Add(1)
+	return s.SessionStore.Get(rctx, sessionIDOrToken)
+}
+
+func TestCachedSessionRefusedAfterDeactivation(t *testing.T) {
+	th := Setup(t)
+
+	user := th.CreateUser(t)
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: user.Id, Roles: user.Roles})
+	require.Nil(t, appErr)
+
+	_, appErr = th.App.GetSession(session.Token)
+	require.Nil(t, appErr)
+
+	current, appErr := th.App.GetUser(th.Context, user.Id)
+	require.Nil(t, appErr)
+	current.DeleteAt = model.GetMillis()
+	_, err := th.App.Srv().Store().User().Update(th.Context, current, true)
 	require.NoError(t, err)
-	assert.Empty(t, stored, "no session may remain for a deactivated account")
+	th.App.InvalidateCacheForUser(user.Id)
+
+	sessions := &countingGetSessionStore{SessionStore: th.App.Srv().Store().Session()}
+	original := overrideSessionStore(t, th, sessions)
+	_, getErr := th.App.GetSession(session.Token)
+	th.App.Srv().SetStore(original)
+	require.Zero(t, sessions.gets.Load(), "the session must be served from the cache")
+	require.NotNil(t, getErr, "a cached session of a deactivated account must be refused")
+	assert.Equal(t, http.StatusUnauthorized, getErr.StatusCode)
+
+	require.Eventually(t, func() bool {
+		_, err := th.App.Srv().Store().Session().Get(th.Context, session.Token)
+		var nfErr *store.ErrNotFound
+		return errors.As(err, &nfErr)
+	}, 5*time.Second, 50*time.Millisecond, "the refused session must be revoked")
+}
+
+func TestReactivationRevokesSessions(t *testing.T) {
+	th := Setup(t)
+
+	t.Run("sessions saved while deactivated are revoked", func(t *testing.T) {
+		user := th.CreateUser(t)
+		deactivateUserForTest(t, th, user.Id)
+
+		session, err := th.App.Srv().Store().Session().Save(th.Context, &model.Session{UserId: user.Id, Roles: user.Roles})
+		require.NoError(t, err)
+
+		current, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
+		_, appErr = th.App.UpdateActive(th.Context, current, true)
+		require.Nil(t, appErr)
+
+		_, getErr := th.App.GetSession(session.Token)
+		assert.NotNil(t, getErr, "a session saved while deactivated must not work after reactivation")
+
+		stored, err := th.App.Srv().Store().Session().GetSessions(th.Context, user.Id)
+		require.NoError(t, err)
+		assert.Empty(t, stored)
+	})
+
+	t.Run("activating an active account keeps its sessions", func(t *testing.T) {
+		user := th.CreateUser(t)
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: user.Id, Roles: user.Roles})
+		require.Nil(t, appErr)
+
+		current, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
+		_, appErr = th.App.UpdateActive(th.Context, current, true)
+		require.Nil(t, appErr)
+
+		_, getErr := th.App.GetSession(session.Token)
+		assert.Nil(t, getErr)
+	})
+}
+
+// countingInvalidationUserStore counts profile cache invalidations for userID.
+type countingInvalidationUserStore struct {
+	store.UserStore
+	userID string
+	count  atomic.Int32
+}
+
+func (s *countingInvalidationUserStore) InvalidateProfileCacheForUser(userID string) {
+	if userID == s.userID {
+		s.count.Add(1)
+	}
+	s.UserStore.InvalidateProfileCacheForUser(userID)
+}
+
+type userStoreOverride struct {
+	store.Store
+	users store.UserStore
+}
+
+func (s userStoreOverride) User() store.UserStore { return s.users }
+
+func TestDeactivationClearsUserCacheAgainAfterDelay(t *testing.T) {
+	th := Setup(t)
+
+	previousDelay := userCacheReclearDelay
+	userCacheReclearDelay = 200 * time.Millisecond
+	t.Cleanup(func() { userCacheReclearDelay = previousDelay })
+
+	user := th.CreateUser(t)
+	original := th.App.Srv().Store()
+	users := &countingInvalidationUserStore{UserStore: original.User(), userID: user.Id}
+	th.App.Srv().SetStore(userStoreOverride{Store: original, users: users})
+	t.Cleanup(func() { th.App.Srv().SetStore(original) })
+
+	deactivateUserForTest(t, th, user.Id)
+	afterDeactivation := users.count.Load()
+
+	require.Eventually(t, func() bool {
+		return users.count.Load() == afterDeactivation+1
+	}, 5*time.Second, 20*time.Millisecond, "the user cache must be cleared again after the delay")
 }

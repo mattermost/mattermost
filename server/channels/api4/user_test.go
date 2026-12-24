@@ -4660,12 +4660,11 @@ func TestUpdateUserHashedPasswordForGuestSessionAndEmail(t *testing.T) {
 			*cfg.ServiceSettings.TerminateSessionsOnPasswordChange = true
 		})
 
-		// Saved through the store because App.CreateSession refuses deactivated users.
-		session, nErr := th.App.Srv().Store().Session().Save(th.Context, &model.Session{
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
 			UserId: guest.Id,
 			Roles:  model.SystemGuestRoleId,
 		})
-		require.NoError(t, nErr)
+		require.Nil(t, appErr)
 
 		// Hashed password update of a magic link guest returns the magic link error and leaves auth fields and the password unchanged.
 		resp, err := client.UpdateUserHashedPassword(context.Background(), guest.Id, newPassword)
