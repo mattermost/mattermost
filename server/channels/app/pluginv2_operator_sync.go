@@ -4,10 +4,18 @@
 package app
 
 import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"math"
+	"os"
+	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -28,59 +36,49 @@ func (ch *Channels) pluginV2OperatorStore() gateway.OperatorBundleStore {
 	return ch.srv.PluginV2OperatorStore()
 }
 
-func (ch *Channels) syncPluginV2OperatorOnInstall(manifest *model.Manifest, bundle io.ReadSeeker) {
+// syncPluginV2Operator tells the Operator which version of a plugin to run. That is the one in the file
+// store, because this server may still have an older one. installed is for a plugin that is not there.
+func (ch *Channels) syncPluginV2Operator(pluginID string, installed *model.Manifest) {
 	store := ch.pluginV2OperatorStore()
-	if store == nil || manifest == nil || manifest.Id == "" {
+	if store == nil || pluginID == "" {
 		return
 	}
 
-	logger := ch.srv.Log().With(mlog.String("plugin_id", manifest.Id))
-
-	var bundleBytes []byte
-	if bundle != nil {
-		if _, err := bundle.Seek(0, io.SeekStart); err != nil {
-			logger.Error("Failed to seek plugin bundle for Plugin v2 operator store", mlog.Err(err))
-			return
-		}
-		var err error
-		bundleBytes, err = io.ReadAll(bundle)
-		if err != nil {
-			logger.Error("Failed to read plugin bundle for Plugin v2 operator store", mlog.Err(err))
-			return
-		}
+	const attempts = 10
+	err := gateway.ErrDesiredPluginChanged
+	for i := 0; i < attempts && errors.Is(err, gateway.ErrDesiredPluginChanged); i++ {
+		err = ch.updateOperatorDesiredPlugin(store, strings.ToLower(pluginID), installed)
 	}
-
-	ctx := context.Background()
-	existing := findDesiredPlugin(ctx, store, strings.ToLower(manifest.Id))
-	enabled := ch.isPluginDesiredEnabled(manifest)
-	desired := ch.buildOperatorDesiredPlugin(manifest, enabled, existing, len(bundleBytes) > 0)
-
-	if _, err := store.UpsertPlugin(ctx, desired, bundleBytes); err != nil {
-		logger.Error("Failed to mirror installed plugin to Plugin v2 operator store", mlog.Err(err))
+	if err != nil {
+		ch.srv.Log().Error("Failed to mirror a plugin to the Plugin v2 operator store", mlog.String("plugin_id", pluginID), mlog.Err(err))
 	}
 }
 
-func (ch *Channels) syncPluginV2OperatorOnStateChange(manifest *model.Manifest, enabled bool) {
-	store := ch.pluginV2OperatorStore()
-	if store == nil || manifest == nil || manifest.Id == "" {
-		return
-	}
-
-	pluginID := strings.ToLower(manifest.Id)
-	logger := ch.srv.Log().With(mlog.String("plugin_id", pluginID))
+func (ch *Channels) updateOperatorDesiredPlugin(store gateway.OperatorBundleStore, pluginID string, installed *model.Manifest) error {
 	ctx := context.Background()
-
-	existing := findDesiredPlugin(ctx, store, pluginID)
-
-	var bundleBytes []byte
-	if existing == nil || existing.BundleSHA256 == "" {
-		bundleBytes = ch.readPluginBundleFromFilestore(pluginID)
+	// This comes first, so that a change of anything read below makes UpsertPlugin fail.
+	existing, err := findDesiredPlugin(ctx, store, pluginID)
+	if err != nil {
+		return err
+	}
+	manifest, bundle, err := ch.pluginFromFileStore(pluginID)
+	if err != nil {
+		return err
+	}
+	if manifest == nil {
+		if installed == nil || (existing != nil && existing.BundleSHA256 != "") {
+			return nil // the plugin is being removed
+		}
+		manifest = installed
 	}
 
-	desired := ch.buildOperatorDesiredPlugin(manifest, enabled, existing, len(bundleBytes) > 0)
-	if _, err := store.UpsertPlugin(ctx, desired, bundleBytes); err != nil {
-		logger.Error("Failed to mirror plugin state to Plugin v2 operator store", mlog.Bool("enabled", enabled), mlog.Err(err))
+	ch.srv.InvalidatePluginV2ConsentCache(pluginID)
+	desired := ch.buildOperatorDesiredPlugin(manifest, ch.isPluginDesiredEnabled(manifest), existing, len(bundle) > 0)
+	if existing != nil {
+		desired.Revision = existing.Revision
 	}
+	_, err = store.UpsertPlugin(ctx, desired, bundle)
+	return err
 }
 
 func (ch *Channels) deletePluginV2OperatorState(pluginID string) {
@@ -95,37 +93,119 @@ func (ch *Channels) deletePluginV2OperatorState(pluginID string) {
 	}
 }
 
-func (ch *Channels) readPluginBundleFromFilestore(pluginID string) []byte {
+// pluginFromFileStore returns nil if the file store does not have the plugin.
+func (ch *Channels) pluginFromFileStore(pluginID string) (*model.Manifest, []byte, error) {
 	bundlePath := getBundleStorePath(pluginID)
 	exists, appErr := ch.srv.fileExists(bundlePath)
-	if appErr != nil || !exists {
-		return nil
-	}
-	rc, appErr := ch.srv.fileReader(bundlePath)
 	if appErr != nil {
-		return nil
+		return nil, nil, appErr
 	}
-	defer rc.Close()
-
-	data, readErr := io.ReadAll(rc)
-	if readErr != nil {
-		return nil
+	if !exists {
+		return nil, nil, nil
 	}
-	return data
+	bundle, err := ch.readFromFileStore(bundlePath)
+	if err != nil {
+		return nil, nil, err
+	}
+	if *ch.cfgSvc.Config().PluginSettings.RequirePluginSignature {
+		signature, sigErr := ch.readFromFileStore(getSignatureStorePath(pluginID))
+		if sigErr != nil {
+			return nil, nil, sigErr
+		}
+		if err = ch.verifyPlugin(ch.srv.Log(), bytes.NewReader(bundle), bytes.NewReader(signature)); err != nil {
+			return nil, nil, err
+		}
+	}
+	manifest, err := manifestFromBundle(bundle)
+	if err != nil {
+		return nil, nil, err
+	}
+	if manifest.Id != pluginID {
+		return nil, nil, fmt.Errorf("the bundle %s has the plugin %q", bundlePath, manifest.Id)
+	}
+	return manifest, bundle, nil
 }
 
-func findDesiredPlugin(ctx context.Context, store gateway.OperatorBundleStore, pluginID string) *gateway.DesiredPlugin {
+func (ch *Channels) readFromFileStore(path string) ([]byte, error) {
+	r, appErr := ch.srv.fileReader(path)
+	if appErr != nil {
+		return nil, appErr
+	}
+	defer r.Close()
+	return io.ReadAll(r)
+}
+
+// manifestFromBundle finds the manifest where extractPlugin does, without unpacking the rest.
+func manifestFromBundle(bundle []byte) (*model.Manifest, error) {
+	gz, err := gzip.NewReader(bytes.NewReader(bundle))
+	if err != nil {
+		return nil, err
+	}
+	defer gz.Close()
+	tmpDir, err := os.MkdirTemp("", "plugin-manifest")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(tmpDir)
+
+	topFolders, filesAtTop := map[string]bool{}, false
+	for tr := tar.NewReader(gz); ; {
+		header, nextErr := tr.Next()
+		if errors.Is(nextErr, io.EOF) {
+			break
+		}
+		if nextErr != nil {
+			return nil, nextErr
+		}
+		name := strings.TrimPrefix(path.Clean("/"+header.Name), "/")
+		if name == "" || (header.Typeflag != tar.TypeReg && header.Typeflag != tar.TypeDir) {
+			continue
+		}
+		top, rest, nested := strings.Cut(name, "/")
+		if nested || header.Typeflag == tar.TypeDir {
+			topFolders[top] = true
+		} else {
+			filesAtTop = true
+			rest = top
+		}
+		if header.Typeflag != tar.TypeReg || !slices.Contains([]string{"plugin.json", "plugin.yaml", "plugin.yml"}, rest) {
+			continue
+		}
+		dir := filepath.Join(tmpDir, "top")
+		if nested {
+			dir = filepath.Join(tmpDir, "folder")
+		}
+		content, readErr := io.ReadAll(tr)
+		if readErr != nil {
+			return nil, readErr
+		}
+		if err = os.MkdirAll(dir, 0700); err != nil {
+			return nil, err
+		}
+		if err = os.WriteFile(filepath.Join(dir, rest), content, 0600); err != nil {
+			return nil, err
+		}
+	}
+
+	dir := filepath.Join(tmpDir, "top")
+	if len(topFolders) == 1 && !filesAtTop {
+		dir = filepath.Join(tmpDir, "folder")
+	}
+	manifest, _, err := model.FindManifest(dir)
+	return manifest, err
+}
+
+func findDesiredPlugin(ctx context.Context, store gateway.OperatorBundleStore, pluginID string) (*gateway.DesiredPlugin, error) {
 	resp, err := store.ListDesiredPlugins(ctx)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	for i := range resp.Plugins {
 		if strings.EqualFold(resp.Plugins[i].PluginID, pluginID) {
-			cp := resp.Plugins[i]
-			return &cp
+			return &resp.Plugins[i], nil
 		}
 	}
-	return nil
+	return nil, nil
 }
 
 func (ch *Channels) buildOperatorDesiredPlugin(manifest *model.Manifest, enabled bool, existing *gateway.DesiredPlugin, hasNewBundle bool) gateway.DesiredPlugin {
@@ -231,24 +311,16 @@ func (ch *Channels) operatorPermissions(manifest *model.Manifest) contract.Manif
 // syncPluginV2OperatorOnApprovalChange refreshes a plugin's desired state in the
 // Operator store after an admin approves or revokes its permissions.
 func (ch *Channels) syncPluginV2OperatorOnApprovalChange(pluginID string) {
-	if ch.pluginV2OperatorStore() == nil || pluginID == "" {
+	if ch.pluginV2OperatorStore() == nil {
 		return
 	}
-	var manifest *model.Manifest
-	if env := ch.GetPluginsEnvironment(); env != nil {
-		if bundles, err := env.Available(); err == nil {
-			for _, b := range bundles {
-				if b.Manifest != nil && strings.EqualFold(b.Manifest.Id, pluginID) {
-					manifest = b.Manifest
-					break
-				}
-			}
+	var installed *model.Manifest
+	if rt := ch.GetPluginRuntime(); rt != nil {
+		if bundle := rt.installedBundle(strings.ToLower(pluginID)); bundle != nil {
+			installed = bundle.Manifest
 		}
 	}
-	if manifest == nil {
-		return
-	}
-	ch.syncPluginV2OperatorOnStateChange(manifest, ch.isPluginDesiredEnabled(manifest))
+	ch.syncPluginV2Operator(pluginID, installed)
 }
 
 // resolveOperatorReplicaCount reads key from the plugin config, falling back to the manifest props.

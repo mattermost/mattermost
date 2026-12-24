@@ -424,7 +424,7 @@ func (ch *Channels) syncPlugins() *model.AppError {
 					logger.Error("Failed to sync plugin from file store", mlog.Err(err))
 				}
 			} else if manifest != nil {
-				ch.syncPluginV2OperatorOnInstall(manifest, bundle)
+				ch.syncPluginV2Operator(manifest.Id, manifest)
 			}
 		}(plugin)
 	}
@@ -603,7 +603,7 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 		// The settings did not change, so nothing else starts a plugin that has crashed.
 		ch.syncPluginsActiveState()
 	}
-	ch.syncPluginV2OperatorOnStateChange(manifest, true)
+	ch.syncPluginV2Operator(id, manifest)
 
 	return nil
 }
@@ -660,7 +660,7 @@ func (ch *Channels) disablePlugin(id string) error {
 		return model.NewAppError("DisablePlugin", "app.plugin.config.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	ch.syncPluginV2OperatorOnStateChange(manifest, false)
+	ch.syncPluginV2Operator(id, manifest)
 
 	return nil
 }

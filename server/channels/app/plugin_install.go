@@ -157,7 +157,7 @@ func (ch *Channels) installPluginFromClusterMessage(pluginID string) {
 		return
 	}
 
-	ch.syncPluginV2OperatorOnInstall(manifest, bundle)
+	ch.syncPluginV2Operator(manifest.Id, manifest)
 
 	if err := ch.notifyPluginEnabled(manifest); err != nil {
 		logger.Error("Failed notify plugin enabled", mlog.Err(err))
@@ -216,7 +216,7 @@ func (ch *Channels) installPlugin(bundle, signature io.ReadSeeker, installationS
 	}
 
 	ch.clearPluginV2ApprovalRequests(manifest.Id)
-	ch.syncPluginV2OperatorOnInstall(manifest, bundle)
+	ch.syncPluginV2Operator(manifest.Id, manifest)
 
 	if err := ch.notifyPluginEnabled(manifest); err != nil {
 		logger.Warn("Failed to notify plugin enabled", mlog.Err(err))

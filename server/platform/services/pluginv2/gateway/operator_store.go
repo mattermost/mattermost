@@ -32,6 +32,8 @@ var (
 	ErrBundleNotFound = errors.New("gateway: plugin bundle not found")
 	ErrBundleMismatch = errors.New("gateway: plugin bundle sha256 mismatch")
 	ErrInvalidInput   = errors.New("gateway: invalid plugin or bundle identifier")
+	// ErrDesiredPluginChanged means that somebody else has changed the plugin since the caller read it.
+	ErrDesiredPluginChanged = errors.New("gateway: the desired state of the plugin changed at the same time")
 )
 
 // DesiredPlugin describes a Console/Marketplace-installed plugin in Core's desired state
@@ -71,6 +73,8 @@ type DesiredPluginsResponse struct {
 type OperatorBundleStore interface {
 	ListDesiredPlugins(ctx context.Context) (DesiredPluginsResponse, error)
 	WaitForRevision(ctx context.Context, sinceRevision int64) (DesiredPluginsResponse, bool, error)
+	// UpsertPlugin returns ErrDesiredPluginChanged unless plugin.Revision is the revision of the stored
+	// plugin, or 0 if there is none.
 	UpsertPlugin(ctx context.Context, plugin DesiredPlugin, bundleBytes []byte) (DesiredPlugin, error)
 	DeletePlugin(ctx context.Context, pluginID string) error
 	OpenBundle(ctx context.Context, pluginID, sha256Hex string) (io.ReadCloser, int64, error)
@@ -285,6 +289,9 @@ func (s *LocalOperatorBundleStore) UpsertPlugin(_ context.Context, plugin Desire
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.plugins[plugin.PluginID].Revision != plugin.Revision {
+		return DesiredPlugin{}, ErrDesiredPluginChanged
+	}
 	if len(bundleBytes) > 0 && s.bundleDir == "" {
 		cp := make([]byte, len(bundleBytes))
 		copy(cp, bundleBytes)

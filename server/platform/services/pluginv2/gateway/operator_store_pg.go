@@ -198,6 +198,13 @@ func (s *PGOperatorBundleStore) UpsertPlugin(ctx context.Context, p DesiredPlugi
 	}
 
 	err = s.inTx(ctx, operatorWriteLock, func(tx *sql.Tx) error {
+		var current int64
+		if scanErr := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(revision), 0) FROM plugin_operator_desired_state WHERE plugin_id = $1`, p.PluginID).Scan(&current); scanErr != nil {
+			return scanErr
+		}
+		if current != p.Revision {
+			return ErrDesiredPluginChanged
+		}
 		return tx.QueryRowContext(ctx, `
 			INSERT INTO plugin_operator_desired_state (
 			plugin_id, version, bundle_sha256, permissions_sha256,

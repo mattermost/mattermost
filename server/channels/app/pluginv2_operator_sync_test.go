@@ -9,10 +9,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -22,6 +24,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
@@ -360,6 +363,179 @@ func TestTheBundleOfARemotePluginIsPublishedBeforeItsPodRuns(t *testing.T) {
 	h.Server.SetPluginV2OperatorStore(store)
 	require.Nil(t, h.App.ch.syncPlugins())
 	require.True(t, published())
+}
+
+// The registry has the entry of the native version until Core has published the v1 bundle.
+func TestUploadingTheV1VersionOfANativePlugin(t *testing.T) {
+	const id = "com.example.downgrade"
+	h := setupRunnerSwitch(t, id)
+	store, err := gateway.NewLocalOperatorBundleStore("")
+	require.NoError(t, err)
+	h.Server.SetPluginV2OperatorStore(store)
+	desired := func() gateway.DesiredPlugin {
+		t.Helper()
+		p, findErr := findDesiredPlugin(t.Context(), store, id)
+		require.NoError(t, findErr)
+		require.NotNil(t, p)
+		return *p
+	}
+
+	reloader, err := mtls.NewCertReloader(h.podCerts)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = reloader.Close() })
+	pod := sdk.NewServer(nil)
+	addr, err := pod.ServeMTLS("127.0.0.1:0", reloader, switchTestCoreName)
+	require.NoError(t, err)
+	require.NoError(t, pod.Activate(t.Context()))
+	t.Cleanup(func() { _ = pod.Drain(context.Background()) })
+
+	native := &model.Manifest{Id: id, Version: "2.0.0", ProtocolVersion: 2, Runtime: registry.RuntimeNative, Permissions: &model.ManifestPermissions{
+		CoreMetrics: true, Justifications: map[string]string{"core_metrics": "It reads metrics."},
+	}}
+	_, appErr := h.App.InstallPlugin(bytes.NewReader(buildTestPluginBundleBytes(t, native)), true)
+	require.NotNil(t, appErr)
+	h.approve()
+	entry := registry.PluginEntry{
+		PluginID: id, Placement: registry.PlacementRemote, Runtime: registry.RuntimeNative, ProtocolVersion: 2, ManagedBy: "console",
+		Namespace: "mattermost", Endpoints: []string{addr}, CoreMetrics: true, Privileged: true, PrivilegedApproved: true,
+	}
+	h.setEntry(approvedEntry(entry))
+	_, appErr = h.App.InstallPlugin(bytes.NewReader(buildTestPluginBundleBytes(t, native)), true)
+	require.Nil(t, appErr)
+	mp, err := h.runtime().v2.activePlugin(id)
+	require.NoError(t, err)
+	require.Equal(t, PluginMode4RemoteV2, mp.mode)
+	require.Equal(t, registry.RuntimeNative, desired().Runtime)
+
+	v1, err := exec.Command("tar", "-czC", filepath.Dir(h.bundleDir), id).Output()
+	require.NoError(t, err)
+	_, appErr = h.App.InstallPlugin(bytes.NewReader(v1), true)
+	require.Nil(t, appErr)
+	h.waitForMode1()
+	h.runtime().SyncRemoteRegistryPlugins()
+	h.waitForMode1()
+	got := desired()
+	assert.Equal(t, sha256Hex(v1), got.BundleSHA256)
+	assert.Equal(t, registry.RuntimeRunner, got.Runtime)
+	assert.Equal(t, "1.0.0", got.Version)
+
+	h.setEntry(registry.PluginEntry{
+		PluginID: id, Placement: registry.PlacementRemote, Runtime: registry.RuntimeRunner, ManagedBy: "console",
+		Namespace: "mattermost", Endpoints: []string{h.podAddr},
+	})
+	h.startPod()
+	h.approve()
+	h.waitForMode2()
+	got = desired()
+	assert.True(t, got.ConsentApproved)
+	assert.Equal(t, registry.RuntimeRunner, got.Runtime)
+	assert.Equal(t, sha256Hex(v1), got.BundleSHA256)
+}
+
+// changingOperatorStore changes the plugin, as another server does, just before the first write.
+type changingOperatorStore struct {
+	gateway.OperatorBundleStore
+	change func()
+}
+
+func (s *changingOperatorStore) UpsertPlugin(ctx context.Context, p gateway.DesiredPlugin, bundle []byte) (gateway.DesiredPlugin, error) {
+	if change := s.change; change != nil {
+		s.change = nil
+		change()
+	}
+	return s.OperatorBundleStore.UpsertPlugin(ctx, p, bundle)
+}
+
+// An approval or a changed setting can reach a server that still has the version from before the update.
+func TestTheOperatorNeverGetsAMixOfTwoVersions(t *testing.T) {
+	th := Setup(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.PluginSettings.EnablePluginV2 = new(true) })
+	const id = "com.example.mix"
+	native := &model.Manifest{Id: id, Version: "2.0.0", ProtocolVersion: 2, Runtime: registry.RuntimeNative}
+	v1 := &model.Manifest{Id: id, Version: "1.0.0"}
+	v1Bundle := buildTestPluginBundleBytes(t, v1)
+	publish := func(bundle []byte) {
+		t.Helper()
+		_, appErr := th.Server.writeFile(bytes.NewReader(bundle), getBundleStorePath(id))
+		require.Nil(t, appErr)
+	}
+
+	for name, sync := range map[string]func(){
+		"approval": func() { th.App.ch.syncPluginV2OperatorOnApprovalChange(id) },
+		"enable":   func() { require.Nil(t, th.App.EnablePlugin(id)) },
+		"disable":  func() { require.Nil(t, th.App.DisablePlugin(id)) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			enabled := name == "enable"
+			local, err := gateway.NewLocalOperatorBundleStore("")
+			require.NoError(t, err)
+			th.Server.SetPluginV2OperatorStore(local)
+			_, appErr := th.App.InstallPlugin(bytes.NewReader(buildTestPluginBundleBytes(t, native)), true)
+			require.Nil(t, appErr)
+			t.Cleanup(func() { require.Nil(t, th.App.DisablePlugin(id)) })
+			check := func() {
+				t.Helper()
+				got, findErr := findDesiredPlugin(t.Context(), local, id)
+				require.NoError(t, findErr)
+				require.NotNil(t, got)
+				want := th.App.ch.buildOperatorDesiredPlugin(v1, enabled, got, true)
+				assert.Equal(t, enabled, got.Enabled)
+				assert.Equal(t, sha256Hex(v1Bundle), got.BundleSHA256)
+				assert.Equal(t, "1.0.0", got.Version)
+				assert.Equal(t, registry.RuntimeRunner, got.Runtime)
+				assert.Equal(t, want.PermissionsSHA256, got.PermissionsSHA256)
+			}
+
+			// Another server publishes v1 while this one is about to write.
+			th.Server.SetPluginV2OperatorStore(&changingOperatorStore{OperatorBundleStore: local, change: func() {
+				publish(v1Bundle)
+				current, findErr := findDesiredPlugin(t.Context(), local, id)
+				require.NoError(t, findErr)
+				next := th.App.ch.buildOperatorDesiredPlugin(v1, !enabled, current, true)
+				next.Revision = current.Revision
+				_, upsertErr := local.UpsertPlugin(t.Context(), next, v1Bundle)
+				require.NoError(t, upsertErr)
+			}})
+			sync()
+			check()
+
+			// This server has still not installed it.
+			sync()
+			check()
+		})
+	}
+}
+
+func TestManifestFromBundle(t *testing.T) {
+	manifest := func(id string) string { return fmt.Sprintf(`{"id": %q}`, id) }
+	for name, tc := range map[string]struct {
+		files []testFile
+		want  string
+	}{
+		"at the top":                {files: []testFile{{Name: "plugin.json", Body: manifest("top")}}, want: "top"},
+		"in the only folder":        {files: []testFile{{Name: "a/plugin.json", Body: manifest("folder")}, {Name: "a/server/x", Body: "x"}}, want: "folder"},
+		"at the top and in one":     {files: []testFile{{Name: "a/plugin.json", Body: manifest("folder")}, {Name: "./plugin.json", Body: manifest("top")}}, want: "top"},
+		"YAML wins":                 {files: []testFile{{Name: "plugin.json", Body: manifest("json")}, {Name: "plugin.yaml", Body: "id: yaml"}}, want: "yaml"},
+		"in one of two folders":     {files: []testFile{{Name: "a/plugin.json", Body: manifest("folder")}, {Name: "b/x", Body: "x"}}},
+		"in a folder of the folder": {files: []testFile{{Name: "a/b/plugin.json", Body: manifest("deep")}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			bundle, err := io.ReadAll(makeInMemoryGzipTarFile(t, tc.files))
+			require.NoError(t, err)
+			got, err := manifestFromBundle(bundle)
+			extracted, _, appErr := extractPlugin(bytes.NewReader(bundle), t.TempDir())
+			if tc.want == "" {
+				require.Error(t, err)
+				require.NotNil(t, appErr)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, got.Id)
+			if appErr == nil {
+				assert.Equal(t, extracted, got)
+			}
+		})
+	}
 }
 
 func TestPluginV2OperatorSyncDisabledWhenGatewayOff(t *testing.T) {

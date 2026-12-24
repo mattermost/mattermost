@@ -200,6 +200,7 @@ func TestOperatorDesiredPluginsAndBundlesMTLS(t *testing.T) {
 	time.Sleep(30 * time.Millisecond)
 	_, err = store.UpsertPlugin(ctx, gateway.DesiredPlugin{
 		PluginID:          "com.example.alpha",
+		Revision:          alpha.Revision,
 		Version:           "1.2.4",
 		Enabled:           true,
 		Source:            gateway.SourceBundle,

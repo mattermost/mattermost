@@ -124,6 +124,18 @@ func testOperatorBundleStore(t *testing.T, store OperatorBundleStore) {
 	assert.Equal(t, first.Revision, list.Revision)
 	require.Equal(t, []DesiredPlugin{first}, list.Plugins)
 
+	for _, revision := range []int64{0, first.Revision - 1, first.Revision + 1} {
+		_, err = store.UpsertPlugin(ctx, DesiredPlugin{PluginID: "com.example.a", Version: "0.9.0", Revision: revision}, nil)
+		require.ErrorIs(t, err, ErrDesiredPluginChanged)
+	}
+	_, err = store.UpsertPlugin(ctx, DesiredPlugin{PluginID: "com.example.new", Revision: first.Revision}, nil)
+	require.ErrorIs(t, err, ErrDesiredPluginChanged, "a removed plugin must not come back")
+	first, err = store.UpsertPlugin(ctx, first, nil)
+	require.NoError(t, err)
+	list, err = store.ListDesiredPlugins(ctx)
+	require.NoError(t, err)
+	require.Equal(t, []DesiredPlugin{first}, list.Plugins)
+
 	rc, size, err := store.OpenBundle(ctx, "com.example.a", sha)
 	require.NoError(t, err)
 	got, err := io.ReadAll(rc)
@@ -196,8 +208,10 @@ func TestPGOperatorBundleStore_NoRevisionIsSkipped(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := range writers {
 		wg.Go(func() {
+			p := DesiredPlugin{PluginID: "com.example." + string(rune('a'+i))}
 			for range writes {
-				_, err := store.UpsertPlugin(ctx, DesiredPlugin{PluginID: "com.example." + string(rune('a'+i))}, nil)
+				var err error
+				p, err = store.UpsertPlugin(ctx, p, nil)
 				assert.NoError(t, err)
 			}
 		})
