@@ -164,7 +164,7 @@ Flatpak packages are available for x86_64 (Intel/AMD) and aarch64 (ARM) architec
 
 <Important>
 
-As of Mattermost Server v12.0 (October 2026), Red Hat Enterprise Linux (RHEL) 7 and RHEL 8 are no longer supported deployment targets. Mattermost v11.11 (September 2026) was the last release to support RHEL 7 and RHEL 8. RHEL 9, Ubuntu 22.04/24.04 LTS, Debian Bookworm, and container-based deployments remain fully supported. If you're running RHEL 7 or RHEL 8, upgrade to RHEL 9 or migrate to another supported platform before upgrading to v12.0. See the [forum post](https://forum.mattermost.com/t/starting-with-mattermost-v12-0-october-2026-rhel-7-and-rhel-8-are-no-longer-supported-deployment-targets/25974) for full details and migration options.
+As of Mattermost Server v12.0 (October 2026), Red Hat Enterprise Linux (RHEL) 7 and RHEL 8, Ubuntu 20.04 LTS, and Debian 11 (Bullseye) are no longer supported deployment targets. The v12.0 server binaries require glibc 2.34 or later, which these versions don't provide. On these versions, v12.0 fails to start and reports that `GLIBC_2.34` is not found. Mattermost v11.11 (September 2026) was the last release to support them, and the v11.7 Extended Support Release also runs on them. RHEL 9, Ubuntu 22.04/24.04 LTS, Debian Bookworm, and container-based deployments remain fully supported. If you're running one of these versions, upgrade the operating system or migrate to another supported platform before upgrading to v12.0. See the [forum post](https://forum.mattermost.com/t/starting-with-mattermost-v12-0-october-2026-rhel-7-and-rhel-8-are-no-longer-supported-deployment-targets/25974) for full details and RHEL migration options.
 
 </Important>
 
