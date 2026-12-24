@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -319,6 +320,46 @@ func TestGoingBackFromNativeToV1(t *testing.T) {
 		PluginID: id, Placement: registry.PlacementRemote, Runtime: registry.RuntimeRunner, ManagedBy: "console", Hooks: []string{"MessageHasBeenPosted"},
 	}))
 	assert.Equal(t, want, th.App.ch.buildOperatorDesiredPlugin(manifest, true, nil, false))
+}
+
+// The pod downloads the bundle from Core, so Core must not wait for the pod before it publishes it.
+func TestTheBundleOfARemotePluginIsPublishedBeforeItsPodRuns(t *testing.T) {
+	const id = "com.example.nopod"
+	h := setupRunnerSwitch(t, id)
+	store, err := gateway.NewLocalOperatorBundleStore("")
+	require.NoError(t, err)
+	h.Server.SetPluginV2OperatorStore(store)
+
+	manifest := &model.Manifest{Id: id, Version: "2.0.0", ProtocolVersion: 2, Runtime: "native", Permissions: &model.ManifestPermissions{
+		APIScopes: []string{"posts:read"}, Justifications: map[string]string{"posts:read": "It reads posts."},
+	}}
+	bundle := bytes.NewReader(buildTestPluginBundleBytes(t, manifest))
+	published := func() bool {
+		desired, listErr := store.ListDesiredPlugins(t.Context())
+		require.NoError(t, listErr)
+		return slices.ContainsFunc(desired.Plugins, func(p gateway.DesiredPlugin) bool { return p.PluginID == id && p.BundleSHA256 != "" })
+	}
+	entry := registry.PluginEntry{
+		PluginID: id, Placement: registry.PlacementRemote, Runtime: registry.RuntimeNative, ProtocolVersion: 2, Namespace: "mattermost",
+		Scopes: []string{"posts:read"}, Endpoints: []string{"127.0.0.1:1"},
+	}
+	h.setEntry(entry)
+	_, appErr := h.App.InstallPlugin(bundle, true)
+	require.NotNil(t, appErr, "a plugin without an approval must not be installed as if only its pod were missing")
+	require.False(t, published())
+
+	h.approve()
+	_, appErr = h.App.InstallPlugin(bundle, true)
+	require.Nil(t, appErr)
+	require.True(t, published())
+	require.False(t, h.App.ch.GetPluginRuntime().IsActive(id))
+
+	// A restart copies the plugin from the file store.
+	store, err = gateway.NewLocalOperatorBundleStore("")
+	require.NoError(t, err)
+	h.Server.SetPluginV2OperatorStore(store)
+	require.Nil(t, h.App.ch.syncPlugins())
+	require.True(t, published())
 }
 
 func TestPluginV2OperatorSyncDisabledWhenGatewayOff(t *testing.T) {
