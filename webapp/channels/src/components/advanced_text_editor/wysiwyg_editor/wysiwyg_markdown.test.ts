@@ -140,12 +140,33 @@ describe('serializeToMarkdown', () => {
         expect(serializeToMarkdown(editor)).toBe('[Mattermost](https://mattermost.com)');
     });
 
+    it('keeps a final paragraph that is a typed non-breaking space entity', () => {
+        editor.commands.setContent({type: 'doc',
+            content: [
+                {type: 'paragraph', content: [{type: 'text', text: 'hello'}]},
+                {type: 'paragraph', content: [{type: 'text', text: '&nbsp;'}]},
+            ]});
+
+        expect(serializeToMarkdown(editor)).toBe('hello\n\n&nbsp;');
+    });
+
+    it('keeps typed non-breaking space entities in the editor markdown API', () => {
+        editor.commands.setContent(paragraph({type: 'text', text: 'use &nbsp; here'}));
+
+        expect(editor.getMarkdown()).toBe('use &nbsp; here');
+    });
+
     it.each([
         ['an unclosed code fence', '``` - [ ] example'],
         ['a tilde fence', '~~~'],
         ['a typed labelled link', '[Docs](https://docs.mattermost.com)'],
         ['a typed task marker', '- [x] *beta*'],
         ['inline markdown syntax', 'a * b _c_ `code` ~~gone~~ \\n'],
+        ['angle brackets and ampersands', 'Return a List<Invoice> & skip drafts'],
+        ['an HTML tag', '/code <div class="total">Price & tax</div>'],
+        ['a lone non-breaking space entity', '&nbsp;'],
+        ['a non-breaking space entity in text', 'use &nbsp; here'],
+        ['private use characters next to an entity', '\uE000nbsp; \uE000\uE000&nbsp; \uE000'],
     ])('leaves %s in typed text unescaped', (_, text) => {
         editor.commands.setContent(paragraph({type: 'text', text}));
 
@@ -173,6 +194,18 @@ describe('markdown parsing', () => {
 
     it('keeps the inline content of blocks after an ordered list', () => {
         expect(roundTrip('1. first\n\n## Heading\n\nhello *world*\n\n- item ++under++')).toBe('1. first\n\n## Heading\n\nhello *world*\n\n- item ++under++');
+    });
+
+    it.each([
+        'Use <tenant> in the URL',
+        'Price & tax',
+        'Write &amp; to show an ampersand entity',
+    ])('keeps %s unchanged when editing', (markdown) => {
+        expect(roundTrip(markdown)).toBe(markdown);
+    });
+
+    it('keeps an entity inside a same-line ordered list', () => {
+        expect(roundTrip('1. 2. &amp;')).toBe('1. 2. &amp;');
     });
 
     it('keeps task list markers as text', () => {
