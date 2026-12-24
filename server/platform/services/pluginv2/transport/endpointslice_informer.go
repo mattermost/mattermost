@@ -5,6 +5,7 @@ package transport
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -510,6 +511,9 @@ func (inf *EndpointSliceInformer) extractReadyLocked() []string {
 	return out
 }
 
+// pluginPortName is the name that the Operator gives the port that Core calls.
+const pluginPortName = "mtls"
+
 func (inf *EndpointSliceInformer) resolveSlicePort(slice K8sEndpointSlice) string {
 	if inf.cfg.TargetPortName != "" {
 		for _, p := range slice.Ports {
@@ -518,12 +522,21 @@ func (inf *EndpointSliceInformer) resolveSlicePort(slice K8sEndpointSlice) strin
 			}
 		}
 	}
+	// A slice also has the metrics port, and Kubernetes does not promise an order.
+	first := ""
 	for _, p := range slice.Ports {
-		if p.Port != nil && *p.Port > 0 {
-			return strconv.Itoa(int(*p.Port))
+		if p.Port == nil || *p.Port <= 0 {
+			continue
+		}
+		port := strconv.Itoa(int(*p.Port))
+		if port == inf.cfg.DefaultPort {
+			return port
+		}
+		if first == "" || p.Name == pluginPortName {
+			first = port
 		}
 	}
-	return inf.cfg.DefaultPort
+	return cmp.Or(first, inf.cfg.DefaultPort)
 }
 
 func isEndpointReady(cond K8sEndpointConditions) bool {

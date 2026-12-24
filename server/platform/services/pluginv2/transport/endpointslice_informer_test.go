@@ -162,7 +162,7 @@ func TestEndpointSliceInformer_ListWatchDrainAndRelist(t *testing.T) {
 		return len(eps) == 1 && eps[0] == "10.0.0.5:8443"
 	}, 2*time.Second, 10*time.Millisecond)
 
-	// Watch transient empty slice -> non-empty guard preserves 10.0.0.5:8443.
+	// The last ready pod is gone.
 	emptySlice, _ := json.Marshal(K8sEndpointSlice{
 		Metadata: K8sObjectMeta{Name: "slice-1", Namespace: "mattermost", ResourceVersion: "13"},
 		Ports:    []K8sEndpointPort{{Name: "grpc", Port: new(int32(8443))}},
@@ -172,9 +172,8 @@ func TestEndpointSliceInformer_ListWatchDrainAndRelist(t *testing.T) {
 	})
 	watchCh <- K8sWatchEvent{Type: "MODIFIED", Object: emptySlice}
 	require.Eventually(t, func() bool {
-		return resolver.EmptyGuardDrops() >= 1
+		return len(resolver.Endpoints()) == 0
 	}, 2*time.Second, 10*time.Millisecond)
-	require.Equal(t, []string{"10.0.0.5:8443"}, resolver.Endpoints())
 
 	// Watch 410 Gone ERROR -> informer re-lists and converges to 10.0.1.9:8443.
 	listVersion.Store(2)
@@ -185,6 +184,26 @@ func TestEndpointSliceInformer_ListWatchDrainAndRelist(t *testing.T) {
 		return len(eps) == 1 && eps[0] == "10.0.1.9:8443"
 	}, 2*time.Second, 10*time.Millisecond)
 	require.GreaterOrEqual(t, inf.SyncCount(), int64(2))
+}
+
+func TestResolveSlicePort(t *testing.T) {
+	port := func(name string, number int32) K8sEndpointPort { return K8sEndpointPort{Name: name, Port: &number} }
+	for name, tc := range map[string]struct {
+		cfg   EndpointSliceInformerConfig
+		ports []K8sEndpointPort
+		want  string
+	}{
+		"the port of the registry": {EndpointSliceInformerConfig{DefaultPort: "9443"}, []K8sEndpointPort{port("metrics", 9090), port("mtls", 9443)}, "9443"},
+		"another port called mtls": {EndpointSliceInformerConfig{DefaultPort: "8443"}, []K8sEndpointPort{port("metrics", 9090), port("mtls", 9443)}, "9443"},
+		"a port with a given name": {EndpointSliceInformerConfig{DefaultPort: "8443", TargetPortName: "grpc"}, []K8sEndpointPort{port("mtls", 8443), port("grpc", 9000)}, "9000"},
+		"the only port, not mtls":  {EndpointSliceInformerConfig{DefaultPort: "8443"}, []K8sEndpointPort{port("", 7443)}, "7443"},
+		"no port in the slice":     {EndpointSliceInformerConfig{DefaultPort: "8443"}, nil, "8443"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			inf := &EndpointSliceInformer{cfg: tc.cfg}
+			require.Equal(t, tc.want, inf.resolveSlicePort(K8sEndpointSlice{Ports: tc.ports}))
+		})
+	}
 }
 
 func TestInClusterEndpointSliceConfig_ShortServiceName(t *testing.T) {
