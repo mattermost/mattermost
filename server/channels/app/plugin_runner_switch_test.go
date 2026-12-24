@@ -4,11 +4,13 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -16,11 +18,19 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/peer"
+	"gopkg.in/yaml.v3"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/plugin/utils"
+	sdk "github.com/mattermost/mattermost/server/public/pluginv2"
+	pb "github.com/mattermost/mattermost/server/public/pluginv2/proto/v2"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
@@ -89,6 +99,13 @@ func (p *v1) OnActivate() error {
 	return p.API.RegisterCommand(&model.Command{Trigger: "where", AutoComplete: true, AutocompleteData: autocomplete})
 }
 
+func (p *v1) OnDeactivate() error {
+	if appErr := p.API.KVSet("deactivated", []byte("yes")); appErr != nil {
+		return appErr
+	}
+	return nil
+}
+
 func (p *v1) ExecuteCommand(_ *plugin.Context, _ *model.CommandArgs) (*model.CommandResponse, *model.AppError) {
 	return &model.CommandResponse{Text: *p.API.GetUnsanitizedConfig().SqlSettings.DataSource}, nil
 }
@@ -115,10 +132,29 @@ func main() { plugin.ClientMain(&v1{}) }
 
 func (h *runnerSwitchHelper) runtime() *PluginRuntimeManager { return h.App.ch.GetPluginRuntime() }
 
+func (h *runnerSwitchHelper) setEntry(entry registry.PluginEntry) {
+	h.t.Helper()
+	raw, err := yaml.Marshal(map[string]any{"plugins": []registry.PluginEntry{entry}})
+	require.NoError(h.t, err)
+	require.NoError(h.t, os.WriteFile(*h.App.Config().PluginSettings.PluginV2RegistryPath, raw, 0600))
+	require.NoError(h.t, h.Server.PluginV2Registry().(*registry.StaticYAMLRegistry).Reload())
+}
+
+// storeBundle puts the plugin where a restarted server installs it from.
+func (h *runnerSwitchHelper) storeBundle() {
+	h.t.Helper()
+	bundle, err := exec.Command("tar", "-czC", filepath.Dir(h.bundleDir), h.pluginID).Output()
+	require.NoError(h.t, err)
+	_, appErr := h.Server.writeFile(bytes.NewReader(bundle), getBundleStorePath(h.pluginID))
+	require.Nil(h.t, appErr)
+}
+
 func (h *runnerSwitchHelper) approve() {
 	h.t.Helper()
 	list, err := h.App.ListPluginV2Approvals(h.t.Context())
 	require.NoError(h.t, err)
+	// A version that waits for its approval comes after the installed one.
+	slices.Reverse(list)
 	i := slices.IndexFunc(list, func(st *model.PluginV2ApprovalStatus) bool { return st.PluginID == h.pluginID })
 	require.GreaterOrEqual(h.t, i, 0)
 	_, _, err = h.App.ApprovePluginV2PermissionsFromAPI(h.t.Context(), h.pluginID, contract.ApprovalActor{ID: "admin", Source: contract.ApprovalSourceAdmin}, &model.PluginV2ApproveRequest{
@@ -170,7 +206,7 @@ func (h *runnerSwitchHelper) startPod() (result <-chan error, stop func()) {
 	gw := gateway.NewClient("https://"+h.Server.PluginV2GatewayListenAddr.String(), switchTestCoreName, reloader)
 	target, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{BundleDir: h.bundleDir, GatewayClient: gw, Logger: mlog.CreateConsoleTestLogger(h.t)})
 	require.NoError(h.t, err)
-	r := runner.NewRunner(runner.Config{TLSAddr: h.podAddr, CoreSAN: switchTestCoreName, ProbeAddr: "127.0.0.1:0", Reloader: reloader, Target: target})
+	r := runner.NewRunner(runner.Config{TLSAddr: h.podAddr, CoreSAN: switchTestCoreName, ProbeAddr: "127.0.0.1:0", Reloader: reloader, Target: target, StayInterval: 200 * time.Millisecond})
 	require.NoError(h.t, r.Start())
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -308,6 +344,254 @@ func TestTurningV2OffBringsMode1Back(t *testing.T) {
 	h.App.UpdateConfig(func(cfg *model.Config) { cfg.PluginSettings.EnablePluginV2 = new(false) })
 	require.NoError(t, <-stopped)
 	h.waitForMode1()
+}
+
+func TestAPodStartsOverAfterV2WasOffForAWhile(t *testing.T) {
+	const id = "com.example.switchstale"
+	h := setupRunnerSwitch(t, id)
+	stopped, _ := h.startPod()
+	h.approve()
+	h.waitForMode2()
+
+	// The server restarts with Plugin v2 turned off, so the pod does not hear of it.
+	h.storeBundle()
+	h.App.ch.ShutDownPlugins()
+	h.Server.forgetRunnersWhileV2IsOff()
+	require.Empty(t, stopped)
+	h.App.InitPlugins(h.Context, *h.App.Config().PluginSettings.Directory, *h.App.Config().PluginSettings.ClientDirectory)
+
+	select {
+	case err := <-stopped:
+		require.NoError(t, err)
+	case <-time.After(20 * time.Second):
+		require.Fail(t, "two copies of the plugin run")
+	}
+	h.waitForMode1()
+	h.startPod() // as Kubernetes does
+	h.waitForMode2()
+}
+
+func TestOnlyTheLastPodDeactivatesThePlugin(t *testing.T) {
+	const id = "com.example.switchlast"
+	h := setupRunnerSwitch(t, id)
+	_, stopPod := h.startPod()
+	h.approve()
+	h.waitForMode2()
+	require.Eventually(t, func() bool { return h.record().State == runnerRemote }, 20*time.Second, 50*time.Millisecond)
+	rt := h.runtime()
+	run := transport.RunnerStart{Version: "1.0.0", Hooks: h.record().Hooks, Host: "pod", Run: h.record().Run}
+	mayDeactivate := func() bool {
+		t.Helper()
+		answer, err := rt.runnerStopping(id, run)
+		require.NoError(t, err)
+		return answer.Yes
+	}
+	setReplicas := func(n int) {
+		t.Helper()
+		entry := *h.App.ch.pluginV2RegistryEntry(id)
+		entry.MaxReplicas = n
+		h.setEntry(entry)
+	}
+	setReadyPods := func(addrs ...string) {
+		t.Helper()
+		mp, err := rt.v2.activePlugin(id)
+		require.NoError(t, err)
+		mp.resolver.UpdateEndpoints(addrs)
+	}
+
+	setReadyPods()
+	assert.False(t, mayDeactivate(), "the number of replicas is not known")
+	setReplicas(2)
+	assert.False(t, mayDeactivate(), "the plugin has two replicas")
+	setReplicas(1)
+
+	setReadyPods("127.0.0.1:1")
+	assert.False(t, mayDeactivate(), "after a scale-down, the other pod still runs")
+
+	// During an update the new pod starts before the old one stops.
+	setReadyPods()
+	other := transport.RunnerStart{Version: "1.0.0", Hooks: run.Hooks, Host: "other", Run: "other"}
+	answer, err := rt.runnerMayActivate(id, other)
+	require.NoError(t, err)
+	require.True(t, answer.Yes)
+	assert.False(t, mayDeactivate(), "another pod starts the plugin")
+	_, err = rt.runnerActivated(id, other)
+	require.NoError(t, err)
+	assert.False(t, mayDeactivate(), "another pod runs the plugin")
+
+	// The pod is the only one again.
+	_, err = rt.runnerActivated(id, run)
+	require.NoError(t, err)
+	require.True(t, mayDeactivate())
+	answer, err = rt.runnerMayActivate(id, other)
+	require.NoError(t, err)
+	assert.Equal(t, transport.RunnerAnswer{}, answer, "another pod must wait for OnDeactivate")
+	_, err = rt.runnerStopped(id, run)
+	require.NoError(t, err)
+	answer, err = rt.runnerMayActivate(id, other)
+	require.NoError(t, err)
+	assert.True(t, answer.Yes)
+	_, err = rt.runnerActivated(id, run)
+	require.NoError(t, err)
+
+	// With the real plugin. Leaving Mode 1 has called OnDeactivate too.
+	api := h.App.NewPluginAPI(h.Context, &model.Manifest{Id: id})
+	require.Nil(t, api.KVDelete("deactivated"))
+	setReadyPods()
+	stopPod()
+	value, appErr := api.KVGet("deactivated")
+	require.Nil(t, appErr)
+	assert.Equal(t, "yes", string(value))
+	assert.True(t, h.record().Leaving.IsZero())
+}
+
+func TestARunnerPluginBecomesNative(t *testing.T) {
+	const id = "com.example.switchnative"
+	h := setupRunnerSwitch(t, id)
+	stopped, _ := h.startPod()
+	h.approve()
+	h.waitForMode2()
+	require.Eventually(t, func() bool { return len(h.App.ch.pluginCommandsOf(id)) == 1 }, 10*time.Second, 50*time.Millisecond)
+
+	reloader, err := mtls.NewCertReloader(h.podCerts)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = reloader.Close() })
+	pod := sdk.NewServer(nil)
+	addr, err := pod.ServeMTLS("127.0.0.1:0", reloader, switchTestCoreName)
+	require.NoError(t, err)
+	require.NoError(t, pod.Activate(t.Context()))
+	t.Cleanup(func() { _ = pod.Drain(context.Background()) })
+
+	installVersion := func(version string) {
+		t.Helper()
+		manifest := fmt.Appendf(nil, `{"id": %q, "version": %q, "protocol_version": 2, "runtime": "native", "server": {"executable": "plugin"}}`, id, version)
+		for _, dir := range []string{h.bundleDir, filepath.Join(*h.App.Config().PluginSettings.Directory, id)} {
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "plugin.json"), manifest, 0600))
+		}
+		h.storeBundle()
+	}
+	installVersion("2.0.0")
+	entry := registry.PluginEntry{
+		PluginID: id, Placement: registry.PlacementRemote, Runtime: registry.RuntimeNative, ProtocolVersion: 2,
+		Namespace: "mattermost", Endpoints: []string{addr}, Scopes: []string{"commands:register"}, DeclaredCommandTriggers: []string{"one", "two"},
+	}
+	h.setEntry(approvedEntry(entry))
+	inMode4 := func() bool {
+		mp, activeErr := h.runtime().v2.activePlugin(id)
+		return activeErr == nil && mp.mode == PluginMode4RemoteV2
+	}
+	require.Eventually(t, inMode4, 30*time.Second, 50*time.Millisecond, "the server still uses the runner")
+	require.NoError(t, <-stopped)
+	assert.Nil(t, h.record())
+	assert.Empty(t, h.App.ch.pluginCommandsOf(id), "the runner's commands are left")
+
+	triggers := func() []string {
+		var all []string
+		for _, pc := range h.App.ch.pluginCommandsOf(id) {
+			all = append(all, pc.Command.Trigger)
+		}
+		slices.Sort(all)
+		return all
+	}
+	waitForTriggers := func(want ...string) {
+		t.Helper()
+		require.EventuallyWithT(t, func(c *assert.CollectT) { assert.Equal(c, want, triggers()) }, 20*time.Second, 50*time.Millisecond)
+	}
+	backend := NewPluginV2GatewayBackend(h.App, nil, nil, nil)
+	for _, trigger := range []string{"one", "two"} {
+		require.NoError(t, backend.RegisterCommand(t.Context(), id, &gateway.V2CommandRegistration{Trigger: trigger}))
+	}
+	waitForTriggers("one", "two")
+
+	// Another server gets a message.
+	h.App.ch.setPluginCommands(id, nil)
+	h.App.ch.runnerChanged(id)
+	assert.Equal(t, []string{"one", "two"}, triggers())
+
+	// A restarted server.
+	restart := func() {
+		h.App.ch.ShutDownPlugins()
+		h.App.ch.setPluginCommands(id, nil)
+		h.App.InitPlugins(h.Context, *h.App.Config().PluginSettings.Directory, *h.App.Config().PluginSettings.ClientDirectory)
+		require.Eventually(t, inMode4, 30*time.Second, 50*time.Millisecond)
+	}
+	restart()
+	waitForTriggers("one", "two")
+
+	// The next version has one command less.
+	installVersion("2.1.0")
+	restart()
+	waitForTriggers("one", "two")
+	require.NoError(t, backend.RegisterCommand(t.Context(), id, &gateway.V2CommandRegistration{Trigger: "two"}))
+	waitForTriggers("two")
+
+	require.Nil(t, h.App.ch.RemovePlugin(id))
+	left, err := h.runtime().storedCommands(nativeCommands, id)
+	require.NoError(t, err)
+	assert.Empty(t, left)
+}
+
+// Every pod gets an event once, whatever server the sending pod is connected to.
+func TestClusterEventsOfAPluginInPods(t *testing.T) {
+	const id = "com.example.podevents"
+	cluster := &testlib.FakeClusterInterface{}
+	th := SetupWithClusterMock(t, cluster)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.PluginSettings.EnablePluginV2 = new(true)
+		cfg.PluginSettings.AllowPrivilegedPlugins = new(true)
+	})
+	srvReloader, cliReloader := setupMode4MTLSFixtures(t, id, "mm")
+	received := make(chan string, 10)
+	var addrs []string
+	for _, ip := range []string{"127.0.0.1", "127.0.0.2", "127.0.0.3"} {
+		ln, err := net.Listen("tcp", ip+":0")
+		require.NoError(t, err)
+		srv := grpc.NewServer(grpc.Creds(credentials.NewTLS(srvReloader.ServerTLSConfig())))
+		dispatch := plugin.NewHooksDispatcher(&eventReceiver{ip: ip, received: received}, []string{"OnPluginClusterEvent"})
+		pb.RegisterBridgeServiceServer(srv, transport.NewBridgeGRPCService(transport.BridgeServerConfig{SchemaVersion: transport.BridgeSchemaVersion, Handler: transport.BridgeHandler(dispatch)}))
+		go func() { _ = srv.Serve(ln) }()
+		t.Cleanup(srv.Stop)
+		addrs = append(addrs, ln.Addr().String())
+	}
+	resolver := resolverFor(addrs...)
+	client := transport.NewBridgeClient(id, registry.SANForPlugin(id, "mm"), cliReloader, resolver)
+	t.Cleanup(func() { _ = client.Close() })
+
+	api := &runnerAPI{PluginAPI: NewPluginAPI(th.App, th.Context, &model.Manifest{Id: id})}
+	from := peer.NewContext(t.Context(), &peer.Peer{Addr: &net.TCPAddr{IP: net.IPv4(127, 0, 0, 2), Port: 1234}})
+	pod, closer := plugin.NewRPCClientAPI(func(_ context.Context, method string, payload []byte) ([]byte, error) {
+		return th.App.legacyDispatcher(api)(from, method, payload)
+	})
+	t.Cleanup(func() { _ = closer.Close() })
+	cluster.ClearMessages()
+	require.NoError(t, pod.PublishPluginClusterEvent(model.PluginClusterEvent{Id: "done", Data: []byte("u1")}, model.PluginClusterEventSendOptions{TargetId: "a server"}))
+
+	// The server may connect to the plugin only after the event.
+	mp := &managedV2Plugin{
+		pluginID: id, mode: PluginMode2RemoteRunner, manifest: &model.Manifest{Id: id}, bridgeClient: client, resolver: resolver,
+		implemented: map[string]bool{"OnPluginClusterEvent": true},
+	}
+	mp.mode2Hooks, mp.mode2HooksErr, mp.mode2Closer = plugin.NewRPCClientHooks(client.Call, th.Server.Log(), []string{"OnPluginClusterEvent"})
+	attachRemotePlugin(th.App.ch.GetPluginRuntime().V2(), mp)
+	require.Eventually(t, func() bool { return len(received) == 2 }, 10*time.Second, 20*time.Millisecond)
+	isPluginEvent := func(m *model.ClusterMessage) bool { return m.Event == model.ClusterEventPluginEvent }
+	assert.Empty(t, cluster.SelectMessages(isPluginEvent))
+
+	// A server that still runs the plugin itself sends events over the cluster.
+	th.Server.clusterPluginEventHandler(&model.ClusterMessage{Event: model.ClusterEventPluginEvent, Props: map[string]string{"PluginID": id, "EventID": "again"}})
+	time.Sleep(200 * time.Millisecond)
+	require.Len(t, received, 2)
+	assert.ElementsMatch(t, []string{"127.0.0.1 done u1", "127.0.0.3 done u1"}, []string{<-received, <-received})
+}
+
+type eventReceiver struct {
+	plugin.Hooks
+	ip       string
+	received chan string
+}
+
+func (r *eventReceiver) OnPluginClusterEvent(_ *plugin.Context, ev model.PluginClusterEvent) {
+	r.received <- r.ip + " " + ev.Id + " " + string(ev.Data)
 }
 
 func (ch *Channels) pluginCommandsOf(pluginID string) []*PluginCommand {

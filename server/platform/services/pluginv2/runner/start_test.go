@@ -24,6 +24,7 @@ import (
 type startTarget struct {
 	healthTarget
 	activate                 func(ctx context.Context) error
+	stayInterval             time.Duration
 	activations              atomic.Int32
 	deactivations, processes atomic.Int32
 }
@@ -79,6 +80,7 @@ func runTarget(t *testing.T, target *startTarget, core *answerCore) (r *runner.R
 	target.Handler = http.NotFoundHandler()
 	r = runner.NewRunner(runner.Config{
 		TLSAddr: "127.0.0.1:0", ProbeAddr: "127.0.0.1:0", Reloader: h.pluginRel, CoreSAN: h.coreSAN, Target: target,
+		StayInterval: target.stayInterval,
 	})
 	require.NoError(t, r.Start())
 	t.Cleanup(func() { _ = r.Drain(context.Background()) })
@@ -116,6 +118,8 @@ func TestThePluginIsActivatedOnlyWhenCoreSaysYes(t *testing.T) {
 	target := &startTarget{}
 	core := &answerCore{answer: func(method string, times int) (transport.RunnerAnswer, error) {
 		switch {
+		case method == transport.MethodRunnerStopping:
+			return transport.RunnerAnswer{}, nil
 		case method != transport.MethodRunnerMayActivate:
 			return yes, nil
 		case times == 1:
@@ -143,6 +147,51 @@ func TestThePluginIsActivatedOnlyWhenCoreSaysYes(t *testing.T) {
 	stop()
 	require.NoError(t, wait(t, result))
 	require.Zero(t, target.deactivations.Load(), "a pod that moves does not deactivate the plugin")
+	require.NotContains(t, core.methods(), transport.MethodRunnerStopped)
+}
+
+func TestTheLastPodDeactivatesThePluginWhenItStops(t *testing.T) {
+	target := &startTarget{}
+	core := &answerCore{answer: func(string, int) (transport.RunnerAnswer, error) { return yes, nil }}
+	_, _, stop, result := runTarget(t, target, core)
+	require.Eventually(t, func() bool { return len(core.methods()) == 2 }, 5*time.Second, 10*time.Millisecond)
+	stop()
+	require.NoError(t, wait(t, result))
+	require.EqualValues(t, 1, target.deactivations.Load())
+	require.Equal(t, []string{transport.MethodRunnerStopping, transport.MethodRunnerStopped}, core.methods()[2:])
+	require.Equal(t, core.starts[0].Run, core.starts[2].Run)
+}
+
+func TestAPodThatCannotAskDoesNotDeactivateThePlugin(t *testing.T) {
+	target := &startTarget{}
+	core := &answerCore{answer: func(method string, _ int) (transport.RunnerAnswer, error) {
+		if method == transport.MethodRunnerStopping {
+			return yes, errors.New("Core does not answer")
+		}
+		return yes, nil
+	}}
+	_, _, stop, result := runTarget(t, target, core)
+	require.Eventually(t, func() bool { return len(core.methods()) == 2 }, 5*time.Second, 10*time.Millisecond)
+	stop()
+	require.NoError(t, wait(t, result))
+	require.Zero(t, target.deactivations.Load())
+}
+
+func TestAnActiveRunnerStartsOverWhenCoreRefusesIt(t *testing.T) {
+	target := &startTarget{stayInterval: 20 * time.Millisecond}
+	core := &answerCore{answer: func(method string, times int) (transport.RunnerAnswer, error) {
+		switch {
+		case method != transport.MethodRunnerMayStay || times == 2:
+			return yes, nil
+		case times == 1:
+			return transport.RunnerAnswer{}, errors.New("Core restarts")
+		}
+		return transport.RunnerAnswer{Refused: "the plugin runs on the servers"}, nil
+	}}
+	_, _, _, result := runTarget(t, target, core)
+	require.NoError(t, wait(t, result))
+	require.Zero(t, target.deactivations.Load(), "OnDeactivate would break the copy on the servers")
+	require.Equal(t, []string{transport.MethodRunnerMayStay, transport.MethodRunnerMayStay, transport.MethodRunnerMayStay}, core.methods()[2:])
 }
 
 func TestARefusedPluginStaysInactive(t *testing.T) {

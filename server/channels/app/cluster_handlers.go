@@ -43,6 +43,11 @@ func (s *Server) clusterPluginEventHandler(msg *model.ClusterMessage) {
 		return
 	}
 
+	// The pods of a plugin get its events from the server that the sender is connected to.
+	if rt := s.Channels().GetPluginRuntime(); rt != nil && rt.v2.isRemote(pluginID) {
+		return
+	}
+
 	hooks, err := s.Channels().HooksForPlugin(pluginID)
 	if err != nil {
 		s.Log().Warn("Getting hooks for plugin failed", mlog.String("plugin_id", pluginID), mlog.Err(err))

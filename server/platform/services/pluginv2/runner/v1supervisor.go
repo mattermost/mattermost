@@ -52,8 +52,7 @@ type V1SupervisorConfig struct {
 //     DeactivateCluster) and ServeHTTP requests forward directly to the local child.
 //   - Outgoing plugin.API calls from the child forward transparently over :8444 mTLS
 //     to Core's Gateway, while GetBundlePath() returns the pod-local bundle path.
-//   - SIGTERM / Stop() shuts down the local child cleanly WITHOUT invoking cluster-wide
-//     OnDeactivate(); OnDeactivate() runs only on explicit DeactivateCluster RPCs.
+//   - Stop() shuts down the local child cleanly without OnDeactivate(), which the Runner calls.
 type V1Supervisor struct {
 	cfg        V1SupervisorConfig
 	bundleInfo *model.BundleInfo
@@ -203,9 +202,7 @@ func (s *V1Supervisor) OnActivate(ctx context.Context) error {
 	return nil
 }
 
-// OnDeactivate explicitly invokes OnDeactivate() on the supervised v1 child.
-// Runner calls this ONLY for DeactivateCluster RPCs (cluster disable / uninstall),
-// never on pod SIGTERM / Drain.
+// OnDeactivate invokes OnDeactivate() on the supervised v1 child.
 func (s *V1Supervisor) OnDeactivate() error {
 	sup := s.child()
 	if sup == nil {
@@ -218,8 +215,8 @@ func (s *V1Supervisor) OnDeactivate() error {
 	return appErr
 }
 
-// Stop terminates the local v1 child process cleanly without firing cluster-wide
-// OnDeactivate(). Called by Runner.Drain() after :9443 finishes draining on SIGTERM.
+// Stop terminates the local v1 child process cleanly without OnDeactivate(). Called by
+// Runner.Drain() after :9443 finishes draining.
 func (s *V1Supervisor) Stop() error {
 	s.stopped.Store(true)
 	s.activated.Store(false)

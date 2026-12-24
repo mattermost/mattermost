@@ -244,7 +244,7 @@ func (m *PluginRuntimeManager) ActivateBundle(bundle *model.BundleInfo) (*model.
 	}
 	id := bundle.Manifest.Id
 	entry := m.ch.pluginV2RegistryEntry(id)
-	if m.ch.srv == nil || m.ch.srv.PluginV2Registry() == nil || (bundle.Manifest.IsV2() && (entry == nil || !entry.IsRunner())) {
+	if m.ch.srv == nil || m.ch.srv.PluginV2Registry() == nil || (bundle.Manifest.IsV2() && entry == nil) {
 		return m.activateLocalBundle(bundle, m.ResolveMode(id, bundle.Manifest))
 	}
 	return m.follow(id, bundle)
@@ -260,7 +260,11 @@ func (m *PluginRuntimeManager) activateLocalBundle(bundle *model.BundleInfo, mod
 		return m.v1.Activate(id)
 	}
 	m.v1.Deactivate(id)
-	return m.v2.ActivateWithBundle(bundle, mode)
+	manifest, activated, err := m.v2.ActivateWithBundle(bundle, mode)
+	if activated && mode == PluginMode4RemoteV2 {
+		m.loadRunnerCommands(id)
+	}
+	return manifest, activated, err
 }
 
 func (m *PluginRuntimeManager) Deactivate(pluginID string) bool {

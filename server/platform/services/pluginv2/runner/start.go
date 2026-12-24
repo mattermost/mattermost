@@ -25,6 +25,10 @@ const (
 	// confirmLimit is how long the runner tries to tell Core about an activation that had a limit.
 	// Core gives the plugin up 30 seconds after the limit.
 	confirmLimit = 15 * time.Second
+
+	// These have to fit with the drain into the time Kubernetes gives the pod to stop.
+	stoppingTimeout   = 5 * time.Second
+	deactivationLimit = 10 * time.Second
 )
 
 type runState int
@@ -78,13 +82,54 @@ func (r *Runner) Run(ctx context.Context, core Core, version string) error {
 	if err = r.confirm(ctx, core, start, limit); err != nil {
 		return err
 	}
+	return r.stayActive(ctx, core, start)
+}
+
+func (r *Runner) stayActive(ctx context.Context, core Core, start transport.RunnerStart) error {
+	ticker := time.NewTicker(r.cfg.StayInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			r.deactivateIfAlone(context.WithoutCancel(ctx), core, start)
+			return nil
+		case <-r.deactivated:
+			return nil
+		case <-r.failed:
+			return r.failure
+		case <-ticker.C:
+			// Without an answer the plugin goes on, so that it survives a restart of Core.
+			answer, err := ask(ctx, core, transport.MethodRunnerMayStay, start)
+			if err == nil && answer.Refused != "" {
+				// OnDeactivate could break the copy that has taken over.
+				r.cfg.Logf("the runner starts over: %s", answer.Refused)
+				return nil
+			}
+		}
+	}
+}
+
+// deactivateIfAlone calls OnDeactivate when the pod stops, unless another pod runs the plugin.
+func (r *Runner) deactivateIfAlone(ctx context.Context, core Core, start transport.RunnerStart) {
+	askCtx, cancel := context.WithTimeout(ctx, stoppingTimeout)
+	defer cancel()
+	if answer, err := ask(askCtx, core, transport.MethodRunnerStopping, start); err != nil || !answer.Yes {
+		return
+	}
+	done := make(chan error, 1)
+	go func() { done <- r.deactivate() }()
 	select {
-	case <-ctx.Done():
-		return nil
-	case <-r.deactivated:
-		return nil
-	case <-r.failed:
-		return r.failure
+	case err := <-done:
+		if err != nil {
+			r.cfg.Logf("deactivate the plugin: %v", err)
+		}
+	case <-time.After(deactivationLimit):
+		r.cfg.Logf("the plugin did not deactivate within %s", deactivationLimit)
+	}
+	askCtx, cancel = context.WithTimeout(ctx, stoppingTimeout)
+	defer cancel()
+	if _, err := ask(askCtx, core, transport.MethodRunnerStopped, start); err != nil {
+		r.cfg.Logf("tell Core that the plugin is not active: %v", err)
 	}
 }
 

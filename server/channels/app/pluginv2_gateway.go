@@ -1312,11 +1312,23 @@ func (b *PluginV2GatewayBackend) RegisterCommand(_ context.Context, pluginID str
 		}
 		cmd.AutocompleteData = &ac
 	}
+	if b.runsRemotely(pluginID) {
+		return b.app.ch.storeRemoteCommand(nativeCommands, pluginID, cmd)
+	}
 	return b.apiFor(pluginID).RegisterCommand(cmd)
 }
 
 func (b *PluginV2GatewayBackend) UnregisterCommand(_ context.Context, pluginID string, req *gateway.V2CommandUnregistration) error {
+	if b.runsRemotely(pluginID) {
+		return b.app.ch.removeRemoteCommand(nativeCommands, pluginID, req.TeamID, req.Trigger)
+	}
 	return b.apiFor(pluginID).UnregisterCommand(req.TeamID, req.Trigger)
+}
+
+// runsRemotely reports whether a v2 plugin runs in a pod, so that only one server gets its calls.
+func (b *PluginV2GatewayBackend) runsRemotely(pluginID string) bool {
+	entry := b.app.ch.pluginV2RegistryEntry(pluginID)
+	return entry != nil && entry.Placement == registry.PlacementRemote
 }
 
 func (b *PluginV2GatewayBackend) GetPropertyGroup(_ context.Context, pluginID string, req *gateway.V2GetPropertyGroupRequest) (*gateway.V2PropertyGroup, error) {

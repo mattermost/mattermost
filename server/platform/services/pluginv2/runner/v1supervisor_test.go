@@ -635,7 +635,7 @@ func TestV1Supervisor_UnmodifiedWranglerEndToEnd(t *testing.T) {
 	require.Equal(t, "image/png", imgRec.Header().Get("Content-Type"))
 	require.Greater(t, imgRec.Body.Len(), 100)
 
-	// 6. SIGTERM / Drain cleanly tears down :8443 and kills child without OnDeactivate.
+	// 6. Drain cleanly tears down :8443 and kills child without OnDeactivate.
 	require.NoError(t, r.Drain(context.Background()))
 	require.Error(t, sup.Ping(), "child process must be stopped after Drain")
 
@@ -747,7 +747,7 @@ func TestV1Supervisor_UnmodifiedZoomEndToEnd(t *testing.T) {
 	proxy.ServeHTTP(badRec, badReq)
 	require.Equal(t, http.StatusUnauthorized, badRec.Code)
 
-	// 5. SIGTERM / Drain cleanly tears down :8443 and kills child.
+	// 5. Drain cleanly tears down :8443 and kills child.
 	require.NoError(t, r.Drain(context.Background()))
 	require.Error(t, sup.Ping())
 
@@ -981,10 +981,10 @@ func TestV1Supervisor_LifecycleHygieneEnvScrubDeactivateAndBinary(t *testing.T) 
 	require.Contains(t, relayRec.Body.String(), "relayed:com.mattermost.synthv1->other.plugin")
 	require.Equal(t, int64(1), h.relayHits.Load())
 
-	// Verify SIGTERM / Drain does NOT fire OnDeactivate.
+	// Drain alone does not call OnDeactivate.
 	require.NoError(t, r.Drain(context.Background()))
 	deactVal, _ := coreAPI.KVGet("deactivated")
-	require.Empty(t, string(deactVal), "SIGTERM/Drain must NOT fire cluster-wide OnDeactivate")
+	require.Empty(t, string(deactVal), "Drain must not call OnDeactivate")
 
 	// Start a second runner instance to prove DeactivateCluster RPC explicitly fires OnDeactivate.
 	sup2, err := runner.NewV1Supervisor(runner.V1SupervisorConfig{
@@ -1037,7 +1037,7 @@ func TestV1Supervisor_RejectsPathTraversalExecutable(t *testing.T) {
 	require.Contains(t, err.Error(), "escapes bundle dir")
 }
 
-func TestPluginRunnerBinary_SIGTERMHygieneEndToEnd(t *testing.T) {
+func TestPluginRunnerBinary_SIGTERMEndToEnd(t *testing.T) {
 	const pluginID = "com.mattermost.synthbin"
 	coreAPI := newFakeCoreAPI("https://mm.example.test", map[string]any{"Greeting": "from-binary"})
 	h := newV1TestHarness(t, pluginID, coreAPI)
@@ -1050,12 +1050,12 @@ func TestPluginRunnerBinary_SIGTERMHygieneEndToEnd(t *testing.T) {
 	require.Nil(t, appErr)
 	require.Contains(t, cmdResp.Text, "greeting=from-binary")
 
-	// Send SIGTERM -> plugin-runner must drain cleanly, exit 0, and NOT invoke OnDeactivate.
+	// Send SIGTERM -> plugin-runner must call OnDeactivate, as this Core allows it, drain cleanly and exit 0.
 	require.NoError(t, proc.Process.Signal(syscall.SIGTERM))
 	require.NoError(t, proc.Wait(), "plugin-runner stderr: %s", stderrBuf.String())
 
 	deactVal, _ := coreAPI.KVGet("deactivated")
-	require.Empty(t, string(deactVal), "SIGTERM to plugin-runner must NOT fire OnDeactivate")
+	require.Equal(t, "yes", string(deactVal), "the last pod must call OnDeactivate")
 }
 
 // startRunnerBinary builds and starts plugin-runner and waits until it is ready. It also returns the

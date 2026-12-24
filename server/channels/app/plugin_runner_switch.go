@@ -30,6 +30,9 @@ const (
 	runnerRecords  = "core:runner"
 	runnerCommands = "core:runner-commands"
 
+	nativeCommands        = "core:native-commands"
+	nativeCommandVersions = "core:native-command-versions"
+
 	clusterEventPluginV2RunnerChanged = model.ClusterEvent("plugin_v2_runner_changed")
 
 	// runnerSwitchLimit is how long Mode 1 may take to stop, and how long the plugin may then take
@@ -40,6 +43,9 @@ const (
 	// runnerGrantDelay is longer than a server needs from reading the record to showing the plugin
 	// as starting.
 	runnerGrantDelay = time.Second
+
+	// runnerLeaveLimit is how long a pod may take to deactivate the plugin before another pod starts it.
+	runnerLeaveLimit = 30 * time.Second
 
 	runnerSyncInterval = 5 * time.Second
 	runnerStoreLimit   = 10 * time.Second
@@ -62,6 +68,11 @@ type runnerRecord struct {
 	Host    string      `json:"host,omitempty"`
 	Run     string      `json:"run,omitempty"`
 	Error   string      `json:"error,omitempty"`
+
+	// For a plugin with one replica: the run that was allowed to start last, and when the active run
+	// was allowed to deactivate the plugin.
+	Starting string    `json:"starting,omitempty"`
+	Leaving  time.Time `json:"leaving,omitzero"`
 }
 
 func (rec *runnerRecord) leftMode1() bool {
@@ -184,7 +195,7 @@ func (ch *Channels) runnerChanged(pluginID string) {
 		return
 	}
 	rt.syncRemote(entry, rt.installedBundle(pluginID))
-	if rt.v2.IsActive(pluginID) {
+	if rt.v2.isRemote(pluginID) {
 		rt.loadRunnerCommands(pluginID)
 	}
 }
@@ -380,7 +391,7 @@ func (m *PluginRuntimeManager) leaveRunner(pluginID string) (wasActive bool, err
 	if !wasActive && rec.leftMode1() {
 		m.v2.deactivatePods(pluginID)
 	}
-	if err = m.deleteRunnerCommands(pluginID); err != nil {
+	if err = m.deleteCommands(runnerCommands, pluginID); err != nil {
 		return wasActive, err
 	}
 	if err = m.v2.runners.write(pluginID, raw, nil); errors.Is(err, errRunnerRecordChanged) {
@@ -515,7 +526,7 @@ func (m *PluginRuntimeManager) syncRemote(entry *registry.PluginEntry, bundle *m
 		if !rec.leftMode1() && !stopped && !m.v2.HasPlugin(pluginID) {
 			return
 		}
-	} else if active := m.v2.IsActive(pluginID); active == (mode != PluginMode1InProcessV1) {
+	} else if active, err := m.v2.activePlugin(pluginID); (err == nil && active.mode == mode) || (err != nil && mode == PluginMode1InProcessV1) {
 		// Mode 1 starts as for any other plugin, unless the plugin has to leave its pod first.
 		return
 	}
@@ -606,6 +617,12 @@ func (ch *Channels) answerRunner(pluginID, method string, payload []byte) ([]byt
 		answer, err = rt.runnerActivated(pluginID, start)
 	case transport.MethodRunnerFailed:
 		answer, err = rt.runnerFailedToActivate(pluginID, start)
+	case transport.MethodRunnerMayStay:
+		answer, err = rt.runnerMayStay(pluginID, start)
+	case transport.MethodRunnerStopping:
+		answer, err = rt.runnerStopping(pluginID, start)
+	case transport.MethodRunnerStopped:
+		answer, err = rt.runnerStopped(pluginID, start)
 	default:
 		return nil, fmt.Errorf("unknown method %q", method)
 	}
@@ -654,13 +671,22 @@ func (m *PluginRuntimeManager) runnerMayActivate(pluginID string, start transpor
 	}
 	next := runnerRecord{State: runnerSwitching, Version: start.Version, Hooks: start.Hooks, Since: time.Now()}
 
+	if rec != nil && rec.State == runnerRemote && time.Since(rec.Leaving) < runnerLeaveLimit {
+		return wait, nil
+	}
 	if (rec != nil && rec.State == runnerRemote) || isRemoteBundle(bundle) {
 		if rec == nil || rec.Version != start.Version {
 			// The new version registers its own commands.
-			if err = m.deleteRunnerCommands(pluginID); err != nil {
+			if err = m.deleteCommands(runnerCommands, pluginID); err != nil {
 				return wait, err
 			}
 			next.State, next.Run = runnerRemote, start.Run
+			if err = runners.write(pluginID, raw, &next); err != nil {
+				return wait, err
+			}
+		} else if entry.MaxReplicas == 1 && rec.Starting != start.Run {
+			next = *rec
+			next.Starting = start.Run
 			if err = runners.write(pluginID, raw, &next); err != nil {
 				return wait, err
 			}
@@ -689,7 +715,7 @@ func (m *PluginRuntimeManager) runnerMayActivate(pluginID string, start transpor
 			return wait, runningErr
 		}
 		next.Granted, next.Run, next.Host = true, start.Run, start.Host
-		if err = m.deleteRunnerCommands(pluginID); err != nil {
+		if err = m.deleteCommands(runnerCommands, pluginID); err != nil {
 			return wait, err
 		}
 		if err = runners.write(pluginID, raw, &next); err != nil {
@@ -761,4 +787,52 @@ func (m *PluginRuntimeManager) runnerFailedToActivate(pluginID string, start tra
 		return transport.RunnerAnswer{Yes: true}, err
 	}
 	return transport.RunnerAnswer{Yes: true}, m.v2.runners.fail(pluginID, raw, *rec, start.Error)
+}
+
+// runnerMayStay finds pods that ran the plugin before Plugin v2 was turned off and could not be reached
+// then. While they are active, Mode 1 must not switch to a pod, and they must not run next to it.
+func (m *PluginRuntimeManager) runnerMayStay(pluginID string, start transport.RunnerStart) (transport.RunnerAnswer, error) {
+	rec, _, err := m.v2.runners.read(pluginID)
+	if err != nil {
+		return transport.RunnerAnswer{}, err
+	}
+	if !rec.leftMode1() || (rec.State == runnerSwitching && rec.Run != start.Run) {
+		return transport.RunnerAnswer{Refused: "the plugin runs on the Mattermost servers"}, nil
+	}
+	return transport.RunnerAnswer{Yes: true}, nil
+}
+
+// runnerStopping says yes only if no other pod runs the plugin or was allowed to. The registry alone
+// cannot tell: during an update the new pod is ready before the old one stops, and after a scale-down
+// the other pods may still run.
+func (m *PluginRuntimeManager) runnerStopping(pluginID string, start transport.RunnerStart) (transport.RunnerAnswer, error) {
+	no := transport.RunnerAnswer{}
+	entry := m.ch.pluginV2RegistryEntry(pluginID)
+	if entry == nil || entry.MaxReplicas != 1 {
+		return no, nil
+	}
+	rec, raw, err := m.v2.runners.read(pluginID)
+	if err != nil || rec == nil || rec.State != runnerRemote || rec.Run != start.Run || rec.Starting != "" {
+		return no, err
+	}
+	// A pod that stops is not ready anymore. Without Kubernetes endpoints the address of the Service
+	// stays, and the answer is no.
+	mp, err := m.v2.activePlugin(pluginID)
+	if err != nil || mp.mode != PluginMode2RemoteRunner || mp.resolver == nil || len(mp.resolver.Endpoints()) > 0 {
+		return no, nil
+	}
+	next := *rec
+	next.Leaving = time.Now()
+	return transport.RunnerAnswer{Yes: true}, m.v2.runners.write(pluginID, raw, &next)
+}
+
+func (m *PluginRuntimeManager) runnerStopped(pluginID string, start transport.RunnerStart) (transport.RunnerAnswer, error) {
+	yes := transport.RunnerAnswer{Yes: true}
+	rec, raw, err := m.v2.runners.read(pluginID)
+	if err != nil || rec == nil || rec.Run != start.Run || rec.Leaving.IsZero() {
+		return yes, err
+	}
+	next := *rec
+	next.Leaving = time.Time{}
+	return yes, m.v2.runners.write(pluginID, raw, &next)
 }

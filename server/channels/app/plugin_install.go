@@ -625,6 +625,7 @@ func (ch *Channels) RemovePlugin(id string) *model.AppError {
 	}
 
 	ch.clearPluginV2ApprovalRequests(id)
+	ch.forgetNativeCommands(id)
 
 	// Remove bundle from the file store.
 	bundlePath := getBundleStorePath(id)

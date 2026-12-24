@@ -43,8 +43,7 @@ type ImplementedTarget interface {
 }
 
 // StoppableTarget is an optional interface a PluginTarget may implement to stop
-// local supervised child processes cleanly during Drain/SIGTERM without invoking
-// cluster-wide OnDeactivate.
+// local supervised child processes cleanly during Drain, which does not call OnDeactivate.
 type StoppableTarget interface {
 	Stop() error
 }
@@ -68,6 +67,7 @@ type UploadTarget interface {
 const (
 	defaultHealthInterval = 10 * time.Second
 	defaultHealthTimeout  = 30 * time.Second
+	defaultStayInterval   = 10 * time.Second
 )
 
 var scrubbedEnvPrefixes = []string{
@@ -109,6 +109,7 @@ type Config struct {
 
 	HealthInterval time.Duration // Default 10 seconds
 	HealthTimeout  time.Duration // How long the target may take to answer; default 30 seconds
+	StayInterval   time.Duration // How often the runner asks whether it may stay active; default 10 seconds
 
 	Logf func(format string, args ...any) // Default: no log
 }
@@ -117,8 +118,8 @@ type Config struct {
 //   - :9443 single mTLS gRPC (HTTP/2) server serving BridgeService (Call, Implemented, streaming ServeHTTP)
 //     and grpc.health.v1.Health
 //   - :9090 plaintext HTTP serving ONLY /livez, /readyz, and /metrics
-//   - SIGTERM/Drain flips /readyz -> 503 and gRPC health -> NOT_SERVING, drains in-flight calls,
-//     and exits WITHOUT calling OnDeactivate
+//   - SIGTERM makes Run call OnDeactivate if Core says that no other pod runs the plugin
+//   - Drain flips /readyz -> 503 and gRPC health -> NOT_SERVING, and drains in-flight calls
 //   - a target that stops working flips /livez and /readyz -> 503, and Run returns, so that the
 //     process exits and Kubernetes starts it again
 //   - DeactivateCluster Bridge RPC explicitly invokes OnDeactivate (uninstall / cluster disable), and
@@ -162,6 +163,9 @@ func NewRunner(cfg Config) *Runner {
 	}
 	if cfg.HealthTimeout <= 0 {
 		cfg.HealthTimeout = defaultHealthTimeout
+	}
+	if cfg.StayInterval <= 0 {
+		cfg.StayInterval = defaultStayInterval
 	}
 	if cfg.Logf == nil {
 		cfg.Logf = func(string, ...any) {}
@@ -341,9 +345,9 @@ func (r *Runner) setServingStatus(status grpc_health_v1.HealthCheckResponse_Serv
 	r.healthSrv.SetServingStatus(pb.BridgeService_ServiceDesc.ServiceName, status)
 }
 
-// Drain handles SIGTERM: flips /readyz -> 503 and gRPC health -> NOT_SERVING, rejects new
-// calls with codes.Unavailable, drains in-flight calls via GracefulStop, and shuts down
-// WITHOUT invoking plugin OnDeactivate().
+// Drain flips /readyz -> 503 and gRPC health -> NOT_SERVING, rejects new calls with
+// codes.Unavailable, drains in-flight calls via GracefulStop, and shuts down. Run has called
+// OnDeactivate before if it had to.
 func (r *Runner) Drain(ctx context.Context) error {
 	var err error
 	r.stopOnce.Do(func() {
