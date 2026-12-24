@@ -155,7 +155,10 @@ func (h *runnerSwitchHelper) approve() {
 	require.NoError(h.t, err)
 	// A version that waits for its approval comes after the installed one.
 	slices.Reverse(list)
-	i := slices.IndexFunc(list, func(st *model.PluginV2ApprovalStatus) bool { return st.PluginID == h.pluginID })
+	i := slices.IndexFunc(list, func(st *model.PluginV2ApprovalStatus) bool { return st.PluginID == h.pluginID && !st.Allowed })
+	if i < 0 {
+		i = slices.IndexFunc(list, func(st *model.PluginV2ApprovalStatus) bool { return st.PluginID == h.pluginID })
+	}
 	require.GreaterOrEqual(h.t, i, 0)
 	_, _, err = h.App.ApprovePluginV2PermissionsFromAPI(h.t.Context(), h.pluginID, contract.ApprovalActor{ID: "admin", Source: contract.ApprovalSourceAdmin}, &model.PluginV2ApproveRequest{
 		PermissionsSHA256: list[i].PermissionsSHA256, ReviewDigest: list[i].ReviewDigest, ConfirmPluginID: h.pluginID,
