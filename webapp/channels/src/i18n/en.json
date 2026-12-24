@@ -27539,6 +27539,14 @@
     "defaultMessage": "Invite emails rate limit exceeded.",
     "description": "Error line in the Invite People modal when too many invitation emails have been sent in a short period."
   },
+  "join_channel_rejected_modal.message": {
+    "defaultMessage": "Channel access is restricted by user attribute values. Only users with the matching attribute values can join the channel.",
+    "description": "Body of a dialog shown after the server refuses the user's attempt to join a channel because the channel's attribute-based access policy does not match the user's attribute values (for example, department or clearance level)."
+  },
+  "join_channel_rejected_modal.title": {
+    "defaultMessage": "Unable to join channel",
+    "description": "Title of the dialog shown when the user tried to join a channel and the channel's attribute-based access policy refused them."
+  },
   "join_team_group_constrained_denied": {
     "defaultMessage": "You need to be a member of a linked group to join this team.",
     "description": "Error shown on the team selection page when a user tries to join a team whose membership is managed by LDAP/AD groups."

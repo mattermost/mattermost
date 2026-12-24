@@ -20,7 +20,7 @@ import {openModal} from 'actions/views/modals';
 
 import RequestJoinChannelModal from 'components/request_join_channel_modal/request_join_channel_modal';
 
-import {joinPrivateChannelPrompt} from 'utils/channel_utils';
+import {handleChannelJoinFailure, joinPrivateChannelPrompt} from 'utils/channel_utils';
 import {Constants, ModalIdentifiers} from 'utils/constants';
 import * as Utils from 'utils/utils';
 
@@ -138,10 +138,13 @@ export function goToChannelByChannelId(match: Match, history: History): ActionFu
         const member = state.entities.channels.myMembers[channelId];
         const teamObj = getTeamByName(state, team);
         if (!channel || !member) {
-            const dispatchResult = await dispatch(joinChannel(getCurrentUserId(state), teamObj!.id, channelId, ''));
+            if (!teamObj) {
+                return {data: undefined};
+            }
+
+            const dispatchResult = await dispatch(joinChannel(getCurrentUserId(state), teamObj.id, channelId, ''));
             if ('error' in dispatchResult) {
-                await dispatch(fetchChannelsAndMembers(teamObj!.id));
-                handleChannelJoinError(match, history, getRedirectChannelNameForTeam(state, teamObj!.id));
+                await dispatch(handleChannelJoinFailure(teamObj, dispatchResult.error));
                 return {data: undefined};
             }
             channel = dispatchResult.data!.channel;
@@ -216,18 +219,10 @@ export function goToChannelByChannelName(match: Match, history: History): Action
 
             const joinChannelDispatchResult = await dispatch(joinChannel(getCurrentUserId(state), teamObj!.id, channel?.id || '', channelName));
             if ('error' in joinChannelDispatchResult) {
-                if (!channel) {
-                    const getChannelDispatchResult = await dispatch(getChannelByNameAndTeamName(team, channelName, true));
-                    if ('error' in getChannelDispatchResult || getChannelDispatchResult.data!.delete_at === 0) {
-                        await dispatch(fetchChannelsAndMembers(teamObj!.id));
-                        handleChannelJoinError(match, history, getRedirectChannelNameForTeam(state, teamObj!.id));
-                        return {data: undefined};
-                    }
-                    channel = getChannelDispatchResult.data!;
-                }
-            } else {
-                channel = joinChannelDispatchResult.data!.channel;
+                await dispatch(handleChannelJoinFailure(teamObj, joinChannelDispatchResult.error));
+                return {data: undefined};
             }
+            channel = joinChannelDispatchResult.data!.channel;
         }
 
         if (channel.type === Constants.DM_CHANNEL) {
@@ -377,9 +372,4 @@ function handleError(match: Match, history: History, defaultChannel: string) {
 
 function isDirectChannelIdentifier(identifier: string) {
     return identifier.length === LENGTH_OF_USER_ID_PAIR && USER_ID_PAIR_REGEXP.test(identifier);
-}
-
-async function handleChannelJoinError(match: Match, history: History, defaultChannel: string) {
-    const {team} = match.params;
-    history.push(team ? `/error?type=channel_not_found&returnTo=/${team}/channels/${defaultChannel}` : '/');
 }
