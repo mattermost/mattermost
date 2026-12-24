@@ -631,7 +631,7 @@ func TestGetLogsSkipSendReadsFileTargetBackup(t *testing.T) {
 			logFile := config.GetLogFileLocation(dir)
 			// The backup is compressed after the rotation, in the background
 			require.Eventually(t, func() bool {
-				path, err := newestLogBackup(logFile, time.Time{})
+				path, err := newestLogBackup(logFile, func() time.Time { return time.Time{} })
 				return err == nil && path != "" && strings.HasSuffix(path, logBackupCompressSuffix) == compressed
 			}, 10*time.Second, 50*time.Millisecond, "no backup named as newestLogBackup expects")
 
