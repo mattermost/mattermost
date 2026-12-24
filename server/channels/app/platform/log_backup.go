@@ -7,76 +7,37 @@ import (
 	"compress/gzip"
 	"io"
 	"os"
-	"path/filepath"
-	"strings"
 	"time"
 
+	"github.com/mattermost/logr/v2/targets"
 	"github.com/pkg/errors"
 )
 
-const (
-	// logBackupTimeFormat and logBackupCompressSuffix name the backups the file log target makes
-	// when it rotates a log file: <name>-<local time>.<ext>, compressed to <name>-<local time>.<ext>.gz.
-	logBackupTimeFormat     = "2006-01-02T15-04-05.000"
-	logBackupCompressSuffix = ".gz"
+// gzipLogWindowSize is how much of a decompressed backup a scan keeps in memory. Reading further
+// back decompresses the backup again from its start.
+const gzipLogWindowSize = 4 * 1024 * 1024
 
-	// gzipLogWindowSize is how much of a decompressed backup a scan keeps in memory. Reading
-	// further back decompresses the backup again from its start.
-	gzipLogWindowSize = 4 * 1024 * 1024
-)
-
-// newestLogBackup returns the path of the newest backup the file log target made when rotating
-// logFile before the time cutoff returns, or of all its backups when it returns zero, or "" when
-// there is none. When the backup is still uncompressed next to its compressed copy, as it is while
-// being compressed, the uncompressed one is returned.
+// logBackupBefore returns the newest backup the file log target made when rotating logFile before
+// the time cutoff returns, or the newest of all its backups when it returns zero. ok is false when
+// there is none. How backups are named and compressed is logr's to decide, so they are listed by
+// targets.FileBackups, which returns the uncompressed copy of a backup while it is being
+// compressed.
 //
 // cutoff is called once the directory has been listed, so a rotation the listing includes is one
 // cutoff can see.
-func newestLogBackup(logFile string, cutoff func() time.Time) (string, error) {
-	dir := filepath.Dir(logFile)
-	filename := filepath.Base(logFile)
-	ext := filepath.Ext(filename)
-	prefix := strings.TrimSuffix(filename, ext) + "-"
-
-	entries, err := os.ReadDir(dir)
+func logBackupBefore(logFile string, cutoff func() time.Time) (backup targets.FileBackup, ok bool, err error) {
+	backups, err := targets.FileBackups(logFile)
 	if err != nil {
-		return "", errors.Wrap(err, "failed to list the log directory")
+		return targets.FileBackup{}, false, errors.Wrap(err, "failed to list the log file's backups")
 	}
 	before := cutoff()
 
-	var newest string
-	var newestTime time.Time
-	var newestCompressed bool
-	for _, entry := range entries {
-		if !entry.Type().IsRegular() {
-			continue
-		}
-		name := entry.Name()
-		base, compressed := strings.CutSuffix(name, logBackupCompressSuffix)
-		timestamp, ok := strings.CutPrefix(base, prefix)
-		if !ok {
-			continue
-		}
-		timestamp, ok = strings.CutSuffix(timestamp, ext)
-		if !ok {
-			continue
-		}
-		t, err := time.ParseInLocation(logBackupTimeFormat, timestamp, time.Local)
-		if err != nil || (!before.IsZero() && !t.Before(before)) {
-			continue
-		}
-
-		if newest == "" || t.After(newestTime) || (t.Equal(newestTime) && newestCompressed && !compressed) {
-			newest = name
-			newestTime = t
-			newestCompressed = compressed
+	for _, b := range backups {
+		if before.IsZero() || b.Time.Before(before) {
+			return b, true, nil
 		}
 	}
-
-	if newest == "" {
-		return "", nil
-	}
-	return filepath.Join(dir, newest), nil
+	return targets.FileBackup{}, false, nil
 }
 
 // logReader is an open log file's contents.
@@ -102,19 +63,19 @@ func logBackupCutoff(logFile string, opened time.Time, info os.FileInfo) time.Ti
 	return opened.Truncate(time.Millisecond)
 }
 
-// openLogBackup opens the backup at path and returns a reader of its contents, which the caller
+// openLogBackup opens backup and returns a reader of its contents, which the caller
 // must close, and how many bytes they hold, not counting a trailing '\n'. A compressed backup is
 // decompressed as it is read, and limit is called with the number of bytes decompressed so far
 // while doing so. Reading an uncompressed backup doesn't call limit.
-func openLogBackup(path string, limit func(work int64) error) (logReader, int64, error) {
-	file, err := os.Open(path)
+func openLogBackup(backup targets.FileBackup, limit func(work int64) error) (logReader, int64, error) {
+	file, err := os.Open(backup.Path)
 	if err != nil {
 		return nil, 0, err
 	}
 
 	var r logReader = file
 	var size int64
-	if strings.HasSuffix(path, logBackupCompressSuffix) {
+	if backup.Compressed {
 		gz := &gzipLogReaderAt{file: file, window: gzipLogWindowSize, limit: limit}
 		err = gz.fill(-1, 0)
 		r, size = gz, gz.size

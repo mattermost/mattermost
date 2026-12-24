@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mattermost/logr/v2/targets"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -26,13 +27,28 @@ import (
 	"github.com/mattermost/mattermost/server/v8/config"
 )
 
+// testLogBackupTimeFormat is the time format of the backups the file log target makes, used to
+// name fixtures. Which files are backups is decided by logr's targets.FileBackups, so if logr names
+// them differently, these tests fail instead of the scan finding no backups.
+const testLogBackupTimeFormat = "2006-01-02T15-04-05.000"
+
 // logBackupName returns the name the file log target gives a backup of mattermost.log made at t.
 func logBackupName(t time.Time, compressed bool) string {
-	name := "mattermost-" + t.In(time.Local).Format(logBackupTimeFormat) + ".log"
+	name := "mattermost-" + t.In(time.Local).Format(testLogBackupTimeFormat) + ".log"
 	if compressed {
-		name += logBackupCompressSuffix
+		name += ".gz"
 	}
 	return name
+}
+
+// logBackupBeforePath returns the path of the backup logBackupBefore finds, or "" when there is
+// none.
+func logBackupBeforePath(logFile string, cutoff func() time.Time) (string, error) {
+	backup, ok, err := logBackupBefore(logFile, cutoff)
+	if err != nil || !ok {
+		return "", err
+	}
+	return backup.Path, nil
 }
 
 func gzipBytes(tb testing.TB, content []byte) []byte {
@@ -57,7 +73,7 @@ func writeLogBackup(tb testing.TB, dir string, t time.Time, compressed bool, con
 	require.NoError(tb, os.WriteFile(filepath.Join(dir, logBackupName(t, compressed)), data, 0600))
 }
 
-func TestNewestLogBackup(t *testing.T) {
+func TestLogBackupBefore(t *testing.T) {
 	rotated := time.Date(2026, 12, 22, 10, 0, 0, 0, time.Local)
 
 	t.Run("no backups", func(t *testing.T) {
@@ -65,7 +81,7 @@ func TestNewestLogBackup(t *testing.T) {
 		logFile := config.GetLogFileLocation(dir)
 		require.NoError(t, os.WriteFile(logFile, []byte("a\n"), 0600))
 
-		path, err := newestLogBackup(logFile, func() time.Time { return time.Now() })
+		path, err := logBackupBeforePath(logFile, func() time.Time { return time.Now() })
 		require.NoError(t, err)
 		assert.Empty(t, path)
 	})
@@ -79,7 +95,7 @@ func TestNewestLogBackup(t *testing.T) {
 		// A millisecond older, so names compare the same as times
 		writeLogBackup(t, dir, rotated.Add(-time.Millisecond), false, "a\n")
 
-		path, err := newestLogBackup(logFile, func() time.Time { return time.Now() })
+		path, err := logBackupBeforePath(logFile, func() time.Time { return time.Now() })
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(dir, logBackupName(rotated, true)), path)
 	})
@@ -91,7 +107,7 @@ func TestNewestLogBackup(t *testing.T) {
 		writeLogBackup(t, dir, rotated, false, "a\n")
 		writeLogBackup(t, dir, rotated.Add(-time.Hour), false, "a\n")
 
-		path, err := newestLogBackup(logFile, func() time.Time { return time.Now() })
+		path, err := logBackupBeforePath(logFile, func() time.Time { return time.Now() })
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(dir, logBackupName(rotated, false)), path)
 	})
@@ -101,7 +117,7 @@ func TestNewestLogBackup(t *testing.T) {
 		logFile := config.GetLogFileLocation(dir)
 		writeLogBackup(t, dir, rotated.Add(-time.Hour), true, "a\n")
 
-		newer := rotated.Format(logBackupTimeFormat)
+		newer := rotated.Format(testLogBackupTimeFormat)
 		for _, name := range []string{
 			// the temp file the target compresses into
 			"mattermost-" + newer + ".log.gz.tmp12345",
@@ -112,9 +128,9 @@ func TestNewestLogBackup(t *testing.T) {
 		} {
 			require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("a\n"), 0600))
 		}
-		require.NoError(t, os.Mkdir(filepath.Join(dir, "mattermost-"+rotated.Add(time.Hour).Format(logBackupTimeFormat)+".log"), 0700))
+		require.NoError(t, os.Mkdir(filepath.Join(dir, "mattermost-"+rotated.Add(time.Hour).Format(testLogBackupTimeFormat)+".log"), 0700))
 
-		path, err := newestLogBackup(logFile, func() time.Time { return time.Now() })
+		path, err := logBackupBeforePath(logFile, func() time.Time { return time.Now() })
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(dir, logBackupName(rotated.Add(-time.Hour), true)), path)
 	})
@@ -125,7 +141,7 @@ func TestNewestLogBackup(t *testing.T) {
 		writeLogBackup(t, dir, rotated, true, "a\n")
 		writeLogBackup(t, dir, rotated.Add(time.Hour), true, "a\n")
 
-		path, err := newestLogBackup(logFile, func() time.Time { return time.Time{} })
+		path, err := logBackupBeforePath(logFile, func() time.Time { return time.Time{} })
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(dir, logBackupName(rotated.Add(time.Hour), true)), path)
 	})
@@ -137,11 +153,11 @@ func TestNewestLogBackup(t *testing.T) {
 		writeLogBackup(t, dir, rotated, true, "a\n")
 		writeLogBackup(t, dir, rotated.Add(time.Hour), false, "a\n")
 
-		path, err := newestLogBackup(logFile, func() time.Time { return rotated })
+		path, err := logBackupBeforePath(logFile, func() time.Time { return rotated })
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(dir, logBackupName(rotated.Add(-time.Hour), true)), path)
 
-		path, err = newestLogBackup(logFile, func() time.Time { return rotated.Add(-time.Hour) })
+		path, err = logBackupBeforePath(logFile, func() time.Time { return rotated.Add(-time.Hour) })
 		require.NoError(t, err)
 		assert.Empty(t, path)
 	})
@@ -177,7 +193,7 @@ func TestLogBackupCutoff(t *testing.T) {
 		if compressed {
 			data, err := os.ReadFile(backup)
 			require.NoError(t, err)
-			require.NoError(t, os.WriteFile(backup+logBackupCompressSuffix, gzipBytes(t, data), 0600))
+			require.NoError(t, os.WriteFile(backup+".gz", gzipBytes(t, data), 0600))
 			require.NoError(t, os.Remove(backup))
 		}
 		require.NoError(t, os.WriteFile(logFile, nil, 0600))
@@ -195,7 +211,7 @@ func TestLogBackupCutoff(t *testing.T) {
 			rotate(t, logFile, opened, compressed)
 
 			require.False(t, logBackupCutoff(logFile, opened, info).IsZero())
-			path, err := newestLogBackup(logFile, func() time.Time { return logBackupCutoff(logFile, opened, info) })
+			path, err := logBackupBeforePath(logFile, func() time.Time { return logBackupCutoff(logFile, opened, info) })
 			require.NoError(t, err)
 			assert.Equal(t, previous, path)
 		})
@@ -207,7 +223,7 @@ func TestLogBackupCutoff(t *testing.T) {
 		// includes is one the cutoff sees, and one it doesn't include is never picked.
 		logFile, previous, opened, info := openLog(t)
 
-		path, err := newestLogBackup(logFile, func() time.Time {
+		path, err := logBackupBeforePath(logFile, func() time.Time {
 			cutoff := logBackupCutoff(logFile, opened, info)
 			rotate(t, logFile, opened, false)
 			return cutoff
@@ -320,7 +336,7 @@ func TestGzipLogReaderAt(t *testing.T) {
 		data := gzipBytes(t, content)
 		require.NoError(t, os.WriteFile(corrupt, data[:len(data)/2], 0600))
 
-		_, _, err := openLogBackup(corrupt, nil)
+		_, _, err := openLogBackup(targets.FileBackup{Path: corrupt, Compressed: true}, nil)
 		assert.Error(t, err)
 	})
 }
@@ -591,8 +607,9 @@ func TestGetLogsSkipSendRotatedScanBudget(t *testing.T) {
 
 // TestGetLogsSkipSendReadsFileTargetBackup rotates a log file through the file target the server
 // configures, and checks that the scan reads on into its backup. How a backup is named and
-// compressed is logr's to decide; newestLogBackup copies it, so a change in logr fails here
-// rather than leaving the scan without backups after a rotation.
+// compressed is logr's to decide, and the scan finds backups through targets.FileBackups; this
+// checks the two together, so the next logr upgrade can't leave the scan without backups after a
+// rotation unnoticed.
 func TestGetLogsSkipSendReadsFileTargetBackup(t *testing.T) {
 	for _, compressed := range []bool{true, false} {
 		t.Run(fmt.Sprintf("compressed %t", compressed), func(t *testing.T) {
@@ -631,9 +648,9 @@ func TestGetLogsSkipSendReadsFileTargetBackup(t *testing.T) {
 			logFile := config.GetLogFileLocation(dir)
 			// The backup is compressed after the rotation, in the background
 			require.Eventually(t, func() bool {
-				path, err := newestLogBackup(logFile, func() time.Time { return time.Time{} })
-				return err == nil && path != "" && strings.HasSuffix(path, logBackupCompressSuffix) == compressed
-			}, 10*time.Second, 50*time.Millisecond, "no backup named as newestLogBackup expects")
+				backup, ok, err := logBackupBefore(logFile, func() time.Time { return time.Time{} })
+				return err == nil && ok && backup.Compressed == compressed
+			}, 10*time.Second, 50*time.Millisecond, "no backup found")
 
 			ps := newLogPathTestService(t, dir, func(cfg *model.Config) {
 				*cfg.LogSettings.EnableFile = true
