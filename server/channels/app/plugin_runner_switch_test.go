@@ -570,10 +570,15 @@ func TestClusterEventsOfAPluginInPods(t *testing.T) {
 	// The server may connect to the plugin only after the event.
 	mp := &managedV2Plugin{
 		pluginID: id, mode: PluginMode2RemoteRunner, manifest: &model.Manifest{Id: id}, bridgeClient: client, resolver: resolver,
-		implemented: map[string]bool{"OnPluginClusterEvent": true},
+		implemented: map[string]bool{"OnPluginClusterEvent": true}, state: model.PluginStateRunning,
 	}
+	mp.bundle = &model.BundleInfo{Manifest: mp.manifest}
 	mp.mode2Hooks, mp.mode2HooksErr, mp.mode2Closer = plugin.NewRPCClientHooks(client.Call, th.Server.Log(), []string{"OnPluginClusterEvent"})
-	attachRemotePlugin(th.App.ch.GetPluginRuntime().V2(), mp)
+	rt := th.App.ch.GetPluginRuntime().V2()
+	mp.hooks = rt.newV2PluginHooks(mp)
+	rt.mu.Lock()
+	rt.plugins[id] = mp
+	rt.mu.Unlock()
 	require.Eventually(t, func() bool { return len(received) == 2 }, 10*time.Second, 20*time.Millisecond)
 	isPluginEvent := func(m *model.ClusterMessage) bool { return m.Event == model.ClusterEventPluginEvent }
 	assert.Empty(t, cluster.SelectMessages(isPluginEvent))
