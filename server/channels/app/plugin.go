@@ -423,6 +423,7 @@ func (ch *Channels) syncPlugins() *model.AppError {
 				if err.Id != "app.plugin.skip_installation.app_error" {
 					logger.Error("Failed to sync plugin from file store", mlog.Err(err))
 				}
+				ch.syncPluginV2OperatorAfterFailedStart(plugin.pluginID, err)
 			} else if manifest != nil {
 				ch.syncPluginV2Operator(manifest.Id, manifest)
 			}

@@ -432,6 +432,80 @@ func TestUploadingTheV1VersionOfANativePlugin(t *testing.T) {
 	assert.Equal(t, sha256Hex(v1), got.BundleSHA256)
 }
 
+// After a restore the database and the file store have the plugin, but the Operator has not made its pod
+// yet. Every server has to offer the bundle, or the pod can never start.
+func TestANativePluginIsPublishedBeforeItHasAPod(t *testing.T) {
+	const id = "com.example.restored"
+	h := setupRunnerSwitch(t, id)
+	require.False(t, *h.App.Config().PluginSettings.EnablePluginV2Mode3)
+
+	bundle := buildTestPluginBundleBytes(t, &model.Manifest{Id: id, Version: "2.0.0", ProtocolVersion: 2, Runtime: registry.RuntimeNative})
+	_, appErr := h.Server.writeFile(bytes.NewReader(bundle), getBundleStorePath(id))
+	require.Nil(t, appErr)
+
+	for name, install := range map[string]func(){
+		"at startup":                  func() { require.Nil(t, h.App.ch.syncPlugins()) },
+		"installed by another server": func() { h.App.ch.installPluginFromClusterMessage(id) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			store, err := gateway.NewLocalOperatorBundleStore("")
+			require.NoError(t, err)
+			h.Server.SetPluginV2OperatorStore(store)
+			install()
+			require.False(t, h.runtime().IsActive(id))
+
+			got, err := findDesiredPlugin(t.Context(), store, id)
+			require.NoError(t, err)
+			require.NotNil(t, got)
+			assert.True(t, got.Enabled)
+			assert.Equal(t, registry.RuntimeNative, got.Runtime)
+			assert.Equal(t, sha256Hex(bundle), got.BundleSHA256)
+			r, _, err := store.OpenBundle(t.Context(), id, got.BundleSHA256)
+			require.NoError(t, err)
+			require.NoError(t, r.Close())
+		})
+	}
+
+	reloader, err := mtls.NewCertReloader(h.podCerts)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = reloader.Close() })
+	pod := sdk.NewServer(nil)
+	addr, err := pod.ServeMTLS("127.0.0.1:0", reloader, switchTestCoreName)
+	require.NoError(t, err)
+	require.NoError(t, pod.Activate(t.Context()))
+	t.Cleanup(func() { _ = pod.Drain(context.Background()) })
+	h.setEntry(approvedEntry(registry.PluginEntry{
+		PluginID: id, Placement: registry.PlacementRemote, Runtime: registry.RuntimeNative, ProtocolVersion: 2, ManagedBy: "console",
+		Namespace: "mattermost", Endpoints: []string{addr},
+	}))
+	require.Eventually(t, func() bool {
+		mp, activeErr := h.runtime().v2.activePlugin(id)
+		return activeErr == nil && mp.mode == PluginMode4RemoteV2
+	}, 30*time.Second, 50*time.Millisecond, "the plugin does not start when its pod is ready")
+}
+
+func TestARefusedPluginIsNotPublishedAtStartup(t *testing.T) {
+	th := Setup(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.PluginSettings.EnablePluginV2 = new(true) })
+	store, err := gateway.NewLocalOperatorBundleStore("")
+	require.NoError(t, err)
+	th.Server.SetPluginV2OperatorStore(store)
+
+	const id = "com.example.refused"
+	bundle := buildTestPluginBundleBytes(t, &model.Manifest{
+		Id: id, Version: "1.0.0", ProtocolVersion: 2, Runtime: registry.RuntimeNative,
+		Permissions: &model.ManifestPermissions{CoreMetrics: true}, // without a justification
+	})
+	_, appErr := th.Server.writeFile(bytes.NewReader(bundle), getBundleStorePath(id))
+	require.Nil(t, appErr)
+	require.Nil(t, th.App.ch.syncPlugins())
+	th.App.ch.installPluginFromClusterMessage(id)
+
+	got, err := findDesiredPlugin(t.Context(), store, id)
+	require.NoError(t, err)
+	assert.Nil(t, got)
+}
+
 // changingOperatorStore changes the plugin, as another server does, just before the first write.
 type changingOperatorStore struct {
 	gateway.OperatorBundleStore

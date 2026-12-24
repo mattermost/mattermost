@@ -54,6 +54,14 @@ func (ch *Channels) syncPluginV2Operator(pluginID string, installed *model.Manif
 	}
 }
 
+// syncPluginV2OperatorAfterFailedStart also publishes a plugin that is installed but did not start on
+// this server. It may need its pod, and the pod gets the bundle from here.
+func (ch *Channels) syncPluginV2OperatorAfterFailedStart(pluginID string, installErr *model.AppError) {
+	if installErr.Id == "app.plugin.restart.app_error" {
+		ch.syncPluginV2Operator(pluginID, nil)
+	}
+}
+
 func (ch *Channels) updateOperatorDesiredPlugin(store gateway.OperatorBundleStore, pluginID string, installed *model.Manifest) error {
 	ctx := context.Background()
 	// This comes first, so that a change of anything read below makes UpsertPlugin fail.

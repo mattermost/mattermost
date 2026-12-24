@@ -154,6 +154,7 @@ func (ch *Channels) installPluginFromClusterMessage(pluginID string) {
 		if appErr.Id != "app.plugin.blocked.app_error" && appErr.Id != "app.plugin.skip_installation.app_error" {
 			logger.Error("Failed to sync plugin from file store", mlog.Err(appErr))
 		}
+		ch.syncPluginV2OperatorAfterFailedStart(pluginID, appErr)
 		return
 	}
 
