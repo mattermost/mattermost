@@ -10,11 +10,28 @@ Plugin v2 has no database requirement of its own. It runs on every PostgreSQL ve
 - With both off, `PluginRuntimeManager` delegates all plugin lifecycle and hook calls to Mode 1 (`V1PluginRuntime`) and the gRPC gateway listener does not bind.
 - v1 plugins that ran in a pod (Mode 2) then run in the server again. v2 plugins stop.
 
+### A plugin moves between v1 and v2
+
+Both versions use the same key-value data, in the table `PluginKeyValueStore`, so you do not have to copy anything for an update or a rollback. A key can have up to 150 characters.
+
+A test database that ran a build with the table `plugin_durable_kv` needs this once, before the new version starts. It deletes the key-value data of v2 plugins:
+
+```sql
+DROP TABLE IF EXISTS plugin_durable_kv;
+DELETE FROM db_migrations WHERE name = 'create_plugin_durable_kv';
+```
+
 ### v1 plugins move to a pod by themselves
 
 A v1 plugin with a pod keeps running in the server (Mode 1) until its permissions are approved and the pod's plugin process has started. Mattermost then stops it on every server, and the pod starts it. It is unavailable in between. If it does not start within 3 minutes, it runs in the server again. Mattermost tries again after you disable and enable, approve or update the plugin. The server log says why it failed.
 
 After the move the plugin stays in its pod, also while the pod is down. It returns to the server when its registry entry is no longer remote or when you turn Plugin v2 off.
+
+If Plugin v2 was off for a while, a pod that still runs the plugin starts over within about 10 seconds after you turn it on again.
+
+Use at least 2 replicas for a plugin that supports them. With 1 replica, the plugin is unavailable when its pod or node fails, until a new pod is ready.
+
+Mattermost calls `OnDeactivate` of a v1 plugin in a pod when you disable or remove the plugin. When a pod stops, it is called only if `max_replicas` in the registry entry is 1 and no other pod runs the plugin or starts it. So it is not called when a new pod takes over, during a scale-down, or if the entry has fixed addresses instead of Kubernetes endpoints.
 
 Calls (`com.mattermost.calls`) moves only if `rtcd` is set up: its address in the setting `RTCDServiceURL` or in `MM_CALLS_RTCD_SERVICE_URL` on the Mattermost servers, and a license that includes it. Set the same variable in the pod. Without an address, Calls stays in the server.
 
@@ -172,6 +189,8 @@ After a revoke, a plugin that has read the connection string still knows it. Cha
 
 - **Inside the server (Mode 3):** Mattermost checks the plugin every 30 seconds and restarts it after a crash, with the same limits as for v1 plugins. After 3 restarts in one hour it stops the plugin. Enable the plugin to start it again. The plugin's output is in the server log with its `plugin_id`.
 - **In a runner (Mode 2):** if the v1 plugin crashes, `/livez` and `/readyz` fail and the runner exits. Kubernetes restarts the pod.
+
+- **In a pod (Modes 2 and 4):** if the plugin does not answer a message hook in time, Mattermost does not call its message hooks for 10 seconds, so that posts do not wait. Hooks that must block a message when they fail are still called. If no pod is ready, calls fail at once.
 
 When you disable or upgrade a Mode 3 plugin, it has 25 seconds to finish its open requests. When Mattermost itself stops, it has 5 seconds.
 
