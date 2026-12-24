@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import crypto from 'crypto';
 import React, {memo, useCallback} from 'react';
 import {FormattedMessage} from 'react-intl';
 
@@ -47,7 +46,9 @@ const GeneratedSetting = ({
         // Pure base64 implementation can contain characters that are not URL safe without additional
         // encoding. Adopt a URL/Filename safer alphabet as noted in https://datatracker.ietf.org/doc/html/rfc4648#section-5
         // where: 62 - (minus) , 63 _ (underscore)
-        const value = crypto.randomBytes(256).toString('base64').substring(0, 32);
+        // 24 random bytes encode to exactly 32 base64 characters with no padding.
+        const bytes = crypto.getRandomValues(new Uint8Array(24));
+        const value = btoa(String.fromCharCode(...bytes));
         onChange(id, value.replaceAll('+', '-').replaceAll('/', '_'));
     }, [id, onChange]);
 
