@@ -47,7 +47,11 @@ describe('components/admin_console/FileUploadSetting', () => {
         await userEvent.click(screen.getByRole('button', {name: 'Upload'}));
 
         expect(onSubmit).toHaveBeenCalledWith('uploadSetting', file, expect.any(Function));
-        expect(screen.getByRole('button', {name: 'Uploading'})).toBeDisabled();
+
+        // Compass Button keeps focus while loading: aria-disabled/aria-busy, not natively disabled.
+        const loadingButton = screen.getByRole('button', {name: 'Uploading'});
+        expect(loadingButton).toHaveAttribute('aria-disabled', 'true');
+        expect(loadingButton).toHaveAttribute('aria-busy', 'true');
 
         act(() => {
             onSubmit.mock.calls[0][2]();
