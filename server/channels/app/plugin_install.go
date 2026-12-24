@@ -588,6 +588,12 @@ func (ch *Channels) installExtractedPlugin(manifest *model.Manifest, fromPluginD
 		} else {
 			updatedManifest, _, err = pluginsEnvironment.Activate(manifest.Id)
 		}
+		if errors.Is(err, errNoPod) {
+			// The pod can only start after the caller has published the bundle. SyncRemoteRegistryPlugins
+			// connects to it then.
+			logger.Info("Installed a remote plugin before its pod is ready", mlog.Err(err))
+			return manifest, nil
+		}
 		if err != nil {
 			return nil, model.NewAppError("installExtractedPlugin", "app.plugin.restart.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		} else if updatedManifest == nil {

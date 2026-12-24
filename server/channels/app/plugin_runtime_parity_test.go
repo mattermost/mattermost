@@ -588,11 +588,30 @@ func TestPluginRuntime_V2FilterStoreAndFailPolicies(t *testing.T) {
 	require.Equal(t, http.StatusServiceUnavailable, model.AsAppError(appErr).StatusCode)
 	require.Equal(t, "app.plugin.guard_hook_failed.app_error", model.AsAppError(appErr).Id)
 
-	// 4. Timeout with FailOpen passes post through without error.
+	// 4. A guard asks the plugin again, although it has just timed out.
+	calls := rpcCalls.Load()
+	_, _, _, appErr = rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, postGuarded)
+	require.Error(t, appErr)
+	require.Equal(t, calls+1, rpcCalls.Load())
+
+	// 5. Timeout with FailOpen passes post through without error, and the next posts do not wait.
 	fs.DeleteForPlugin(pluginID)
+	mp, err := rt.V2().activePlugin(pluginID)
+	require.NoError(t, err)
+	mp.skipHooksUntil.Store(0)
+	for range 3 {
+		res, _, _, appErr = rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, postGuarded)
+		require.NoError(t, appErr)
+		require.Equal(t, "hi", res.Message)
+		require.Equal(t, calls+2, rpcCalls.Load())
+	}
+
+	// 6. The plugin is asked again after the pause.
+	sleepHook.Store(false)
+	mp.skipHooksUntil.Store(time.Now().UnixMilli())
 	res, _, _, appErr = rt.V2().DispatchMessageWillBePosted(context.Background(), &plugin.Context{}, postGuarded)
 	require.NoError(t, appErr)
-	require.Equal(t, "hi", res.Message)
+	require.Equal(t, "hi [guarded]", res.Message)
 }
 
 // TestPluginRuntime_Mode3RealChildProcess launches a real compiled standalone native v2

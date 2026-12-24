@@ -21,6 +21,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	lru "github.com/hashicorp/golang-lru/v2"
@@ -206,6 +207,9 @@ func (p *mode4ClientPool) call(ctx context.Context, fn func(cli *sdk.UDSClient) 
 	return lastErr
 }
 
+// errNoPod means that a remote plugin may run, but no pod answers yet.
+var errNoPod = errors.New("the plugin does not run in a pod yet")
+
 // remoteBundlePrefix starts the path of a remote plugin that has no bundle on this node.
 const remoteBundlePrefix = "remote://"
 
@@ -246,8 +250,28 @@ type managedV2Plugin struct {
 	unsupportedHooks  plugin.HooksWithRPCErr
 	unsupportedCloser io.Closer
 
+	skipHooksUntil atomic.Int64 // Unix milliseconds; see skipsMessageHook
+
 	// Optional hook timeout override (used by tests to exercise fail-open/fail-closed fast).
 	hookTimeoutOverride time.Duration
+}
+
+// messageHookPause is how long the message hooks of a plugin are left out after one timed out, so that
+// not every post waits for a plugin that does not answer.
+const messageHookPause = 10 * time.Second
+
+// skipsMessageHook is always false for a hook that must block the message when it fails.
+func (mp *managedV2Plugin) skipsMessageHook(failPolicy filters.FailPolicy) bool {
+	return failPolicy != filters.FailClosed && time.Now().UnixMilli() < mp.skipHooksUntil.Load()
+}
+
+func (r *V2PluginRuntime) messageHookFailed(mp *managedV2Plugin, err error) {
+	if !isDeadlineExceeded(err) {
+		return
+	}
+	mp.skipHooksUntil.Store(time.Now().Add(messageHookPause).UnixMilli())
+	r.log().Warn("A plugin did not answer in time; its message hooks are left out for a while",
+		mlog.String("plugin_id", mp.pluginID), mlog.Duration("pause", messageHookPause))
 }
 
 type EndpointSliceInformerFactory func(entry registry.PluginEntry, resolver *transport.EndpointResolver) (*transport.EndpointSliceInformer, error)
@@ -467,6 +491,9 @@ func (r *V2PluginRuntime) activate(bundle *model.BundleInfo, mode PluginMode, fa
 	}
 	if err != nil {
 		r.setFailed(bundle, mode, err)
+		if mode != PluginMode3LocalUDS {
+			err = fmt.Errorf("%w: %w", errNoPod, err)
+		}
 		return nil, false, err
 	}
 
@@ -1437,7 +1464,7 @@ func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx 
 		}
 
 		ok, failPolicy := r.shouldDispatchPostHook(mp.pluginID, sdk.HookMessageWillBePosted, cur, policy.FailPolicy)
-		if !ok {
+		if !ok || mp.skipsMessageHook(failPolicy) {
 			continue
 		}
 
@@ -1453,6 +1480,7 @@ func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx 
 		if mp.mode2HooksErr != nil {
 			replacement, reason, rpcErr := mp.mode2HooksErr.MessageWillBePostedWithRPCErr(pctx, cur.ForPlugin())
 			if rpcErr != nil {
+				r.messageHookFailed(mp, rpcErr)
 				if failPolicy == filters.FailClosed {
 					return nil, "", delivered, appErrHookFailed(mp.pluginID, "CreatePost", rpcErr)
 				}
@@ -1475,6 +1503,9 @@ func (r *V2PluginRuntime) DispatchMessageWillBePosted(ctx context.Context, pctx 
 				mlog.String("fail_policy", string(failPolicy)),
 				mlog.Err(err),
 			)
+			if chainCtx.Err() == nil { // else the plugins before it may have used the time
+				r.messageHookFailed(mp, err)
+			}
 			if failPolicy == filters.FailClosed {
 				return nil, "", delivered, appErrHookFailed(mp.pluginID, "CreatePost", err)
 			}
@@ -1519,7 +1550,7 @@ func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx
 		}
 
 		ok, failPolicy := r.shouldDispatchPostHook(mp.pluginID, sdk.HookMessageWillBeUpdated, cur, policy.FailPolicy)
-		if !ok {
+		if !ok || mp.skipsMessageHook(failPolicy) {
 			continue
 		}
 
@@ -1533,6 +1564,7 @@ func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx
 		if mp.mode2HooksErr != nil {
 			replacement, reason, rpcErr := mp.mode2HooksErr.MessageWillBeUpdatedWithRPCErr(pctx, cur.ForPlugin(), oldPost.ForPlugin())
 			if rpcErr != nil {
+				r.messageHookFailed(mp, rpcErr)
 				if failPolicy == filters.FailClosed {
 					return nil, "", delivered, appErrHookFailed(mp.pluginID, "UpdatePost", rpcErr)
 				}
@@ -1555,6 +1587,9 @@ func (r *V2PluginRuntime) DispatchMessageWillBeUpdated(ctx context.Context, pctx
 				mlog.String("fail_policy", string(failPolicy)),
 				mlog.Err(err),
 			)
+			if chainCtx.Err() == nil { // else the plugins before it may have used the time
+				r.messageHookFailed(mp, err)
+			}
 			if failPolicy == filters.FailClosed {
 				return nil, "", delivered, appErrHookFailed(mp.pluginID, "UpdatePost", err)
 			}
@@ -1604,7 +1639,7 @@ func (r *V2PluginRuntime) dispatchParallelValidators(
 			continue
 		}
 		ok, failPolicy := r.shouldDispatchPostHook(mp.pluginID, sdk.HookValidateMessage, post, valPolicy.FailPolicy)
-		if !ok {
+		if !ok || mp.skipsMessageHook(failPolicy) {
 			continue
 		}
 		targets = append(targets, validatorTarget{mp: mp, failPolicy: failPolicy})
@@ -1648,6 +1683,9 @@ func (r *V2PluginRuntime) dispatchParallelValidators(
 					mlog.String("fail_policy", string(tgt.failPolicy)),
 					mlog.Err(err),
 				)
+				if chainCtx.Err() == nil {
+					r.messageHookFailed(tgt.mp, err)
+				}
 				if tgt.failPolicy == filters.FailClosed {
 					out.err = appErrHookFailed(tgt.mp.pluginID, errWhere, err)
 					valCancel()
