@@ -111,7 +111,7 @@ type Hub struct {
 	connectionIndex    int
 	register           chan *webConnRegisterMessage
 	unregister         chan *WebConn
-	broadcast          chan *model.WebSocketEvent
+	broadcast          chan *hubBroadcast
 	stop               chan struct{}
 	didStop            chan struct{}
 	invalidateUser     chan *webConnInvalidateUserMessage
@@ -143,7 +143,7 @@ func newWebHub(ps *PlatformService) *Hub {
 		platform:           ps,
 		register:           make(chan *webConnRegisterMessage),
 		unregister:         make(chan *WebConn),
-		broadcast:          make(chan *model.WebSocketEvent, broadcastQueueSize),
+		broadcast:          make(chan *hubBroadcast, broadcastQueueSize),
 		stop:               make(chan struct{}),
 		didStop:            make(chan struct{}),
 		invalidateUser:     make(chan *webConnInvalidateUserMessage),
@@ -654,6 +654,28 @@ func (h *Hub) HasUser(userID string) bool {
 	return false
 }
 
+// hubBroadcast is an event ready to be sent to connections. Its event is shared by every hub it
+// is broadcast to and must only be read; broadcast hooks copy it before changing it.
+type hubBroadcast struct {
+	event          *model.WebSocketEvent
+	hooks          []string
+	hookArgs       []map[string]any
+	deliveryMarker *model.PostDeliveryMarker
+}
+
+// prepareHubBroadcast strips the server-internal broadcast fields from message so they aren't
+// sent to clients, and precomputes the client JSON.
+func prepareHubBroadcast(message *model.WebSocketEvent) *hubBroadcast {
+	msg, hooks, hookArgs := message.WithoutBroadcastHooks()
+	msg, deliveryMarker := msg.WithoutRecordPostDelivery()
+	return &hubBroadcast{
+		event:          msg.PrecomputeJSON(),
+		hooks:          hooks,
+		hookArgs:       hookArgs,
+		deliveryMarker: deliveryMarker,
+	}
+}
+
 // Broadcast broadcasts the message to all connections in the hub.
 func (h *Hub) Broadcast(message *model.WebSocketEvent) {
 	// XXX: The hub nil check is because of the way we setup our tests. We call
@@ -664,13 +686,17 @@ func (h *Hub) Broadcast(message *model.WebSocketEvent) {
 	// And possibly, we can look into doing the hub initialization inside
 	// NewServer itself.
 	if h != nil && message != nil {
-		if metrics := h.platform.metricsIFace; metrics != nil {
-			metrics.IncrementWebSocketBroadcastBufferSize(strconv.Itoa(h.connectionIndex), 1)
-		}
-		select {
-		case h.broadcast <- message:
-		case <-h.stop:
-		}
+		h.broadcastPrepared(prepareHubBroadcast(message))
+	}
+}
+
+func (h *Hub) broadcastPrepared(b *hubBroadcast) {
+	if metrics := h.platform.metricsIFace; metrics != nil {
+		metrics.IncrementWebSocketBroadcastBufferSize(strconv.Itoa(h.connectionIndex), 1)
+	}
+	select {
+	case h.broadcast <- b:
+	case <-h.stop:
 	}
 }
 
@@ -989,16 +1015,11 @@ func (h *Hub) Start() {
 					}
 					closeAndRemoveConn(connIndex, directMsg.conn)
 				}
-			case msg := <-h.broadcast:
+			case b := <-h.broadcast:
 				if metrics := h.platform.metricsIFace; metrics != nil {
 					metrics.DecrementWebSocketBroadcastBufferSize(strconv.Itoa(h.connectionIndex), 1)
 				}
-
-				// Remove the broadcast hook information before precomputing the JSON so that those aren't included in it
-				msg, broadcastHooks, broadcastHookArgs := msg.WithoutBroadcastHooks()
-				msg, deliveryMarker := msg.WithoutRecordPostDelivery()
-
-				msg = msg.PrecomputeJSON()
+				msg := b.event
 
 				// Decoded once here; each connection's ShouldSendEvent uses it to check channel membership.
 				channelKey, ok := model.DecodeId(msg.GetBroadcast().ChannelId)
@@ -1012,7 +1033,7 @@ func (h *Hub) Start() {
 				fastIteration := connIndex.fastIteration
 
 				broadcast := func(webConn *WebConn) {
-					h.broadcastToConn(connIndex, webConn, msg, channelKey, deliveryMarker, broadcastHooks, broadcastHookArgs)
+					h.broadcastToConn(connIndex, webConn, msg, channelKey, b.deliveryMarker, b.hooks, b.hookArgs)
 				}
 
 				// Quick return for a single connection.
