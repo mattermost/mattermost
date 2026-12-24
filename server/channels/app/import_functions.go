@@ -827,16 +827,16 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 			}
 		}
 		if savedUser, err = a.ch.srv.userService.CreateUser(rctx, user, users.UserCreateOptions{FromImport: true}); err != nil {
-			var appErr *model.AppError
-			var invErr *store.ErrInvalidInput
-			switch {
-			case errors.As(err, &appErr):
+			if appErr, ok := errors.AsType[*model.AppError](err); ok {
 				return appErr
-			case errors.Is(err, users.AcceptedDomainError):
+			}
+			if errors.Is(err, users.AcceptedDomainError) {
 				return model.NewAppError("importUser", "api.user.create_user.accepted_domain.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-			case errors.Is(err, users.UserStoreIsEmptyError):
+			}
+			if errors.Is(err, users.UserStoreIsEmptyError) {
 				return model.NewAppError("importUser", "app.user.store_is_empty.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-			case errors.As(err, &invErr):
+			}
+			if invErr, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
 				// A shell couldn't be created because the email or username is already taken
 				// by a different account on the destination. During a scoped import this is
 				// not fatal (see stopOnError), so the collision field decides whether that
@@ -885,9 +885,8 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 				default:
 					return model.NewAppError("importUser", "app.user.save.existing.app_error", nil, "", http.StatusBadRequest).Wrap(err)
 				}
-			default:
-				return model.NewAppError("importUser", "app.user.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 			}
+			return model.NewAppError("importUser", "app.user.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 
 		if deactivateMissingUsers {
@@ -964,7 +963,7 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 				// of silently skipping it because the auth data already
 				// matches the target.
 				if appErr := a.RevokeAllSessions(rctx, user.Id); appErr != nil {
-					return appErr
+					return model.AsAppError(appErr)
 				}
 				a.InvalidateCacheForUser(user.Id)
 
@@ -1281,16 +1280,14 @@ func (a *App) importBot(rctx request.CTX, data *imports.BotImportData, dryRun bo
 	if data.Owner != nil {
 		owner, nErr = a.Srv().Store().User().GetByUsername(*data.Owner)
 		if nErr != nil {
-			var nfErr *store.ErrNotFound
-			switch {
-			case errors.As(nErr, &nfErr):
+			if _, ok := errors.AsType[*store.ErrNotFound](nErr); ok {
 				// Kept verbatim: the owner is either a plugin id or a user id whose account is gone.
 				rctx.Logger().Warn("Bot owner did not resolve to a user during import; keeping the value as the owner id",
 					mlog.String("bot_username", *data.Username),
 					mlog.String("owner", *data.Owner),
 				)
 				bot.OwnerId = *data.Owner
-			default:
+			} else {
 				return model.NewAppError("importBot", "app.import.import_bot.owner_could_not_found.error", map[string]any{"Owner": *data.Owner}, "", http.StatusInternalServerError).Wrap(nErr)
 			}
 		} else {
@@ -1353,7 +1350,7 @@ func (a *App) importBot(rctx request.CTX, data *imports.BotImportData, dryRun bo
 			// branch and re-attempts revocation instead of silently
 			// skipping it because the bot record already exists.
 			if err := a.RevokeAllSessions(rctx, existingUser.Id); err != nil {
-				return err
+				return model.AsAppError(err)
 			}
 			a.InvalidateCacheForUser(existingUser.Id)
 
@@ -2525,8 +2522,7 @@ func (a *App) getChannelsForPosts(teams map[string]*model.Team, data []*imports.
 		if _, ok := teamChannels[teamName][channelName]; !ok {
 			channel, err := a.Srv().Store().Channel().GetByNameIncludeDeleted(team.Id, *postData.Channel, true)
 			if err != nil {
-				var nfErr *store.ErrNotFound
-				if deactivateMissingUsers && errors.As(err, &nfErr) {
+				if _, ok := errors.AsType[*store.ErrNotFound](err); deactivateMissingUsers && ok {
 					// Scoped migration: channel not found on destination (partially-
 					// completed migration retry, channel renamed/deleted on dest
 					// between runs). Caller will nil-check and skip the post, same

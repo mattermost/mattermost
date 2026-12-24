@@ -1357,7 +1357,7 @@ func TestAccessControlAttributeValidationHook(t *testing.T) {
 	})
 
 	t.Run("sanitizeAndValidateOptions writes back canonical []any of map[string]any", func(t *testing.T) {
-		// Downstream readers (asOptionSlice, EnsureOptionIDs, store-layer
+		// Downstream readers (model.PropertyFieldInlineOptions, EnsureOptionIDs, store-layer
 		// serialization) expect the canonical loose-typed shape. A typed
 		// PropertyOptions slice from the hook breaks the linked-options diff
 		// on every no-op patch — see commit bc15075016.
@@ -2538,6 +2538,24 @@ func TestAccessControlAttributeValidationHookSyncedOptionsOwnership(t *testing.T
 		require.Len(t, optionsOf(t, updated), 2)
 	})
 
+	t.Run("admin can rename a field whose newest synced option a replica lacks", func(t *testing.T) {
+		single := newSyncedField(t, model.PropertyFieldAttrLDAP)
+		batched := newSyncedField(t, model.PropertyFieldAttrLDAP)
+
+		original := th.service.fieldStore
+		th.service.fieldStore = &staleOptionsFieldStore{PropertyFieldStore: original}
+		t.Cleanup(func() { th.service.fieldStore = original })
+
+		// Both are the primary's copies, with both options.
+		single.Name = "renamed_" + model.NewId()
+		_, _, updateErr := th.service.UpdatePropertyField(adminRctx, group.ID, single)
+		require.NoError(t, updateErr)
+
+		batched.Name = "renamed_" + model.NewId()
+		_, _, _, updateErr = th.service.UpdatePropertyFields(adminRctx, group.ID, []*model.PropertyField{batched})
+		require.NoError(t, updateErr)
+	})
+
 	t.Run("unlinking the field hands the options back to the admin", func(t *testing.T) {
 		field := newSyncedField(t, model.PropertyFieldAttrLDAP)
 		delete(field.Attrs, model.PropertyFieldAttrLDAP)
@@ -3096,7 +3114,7 @@ func TestAccessControlAttributeValidationHookChangePolicy(t *testing.T) {
 
 	hook := NewAccessControlAttributeValidationHook(th.service, AccessControlAttributeValidationHookConfig{}, group.ID)
 	th.service.AddHook(hook)
-	th.service.AddHook(NewBoundsHook(th.service, func() bool { return false }, nil, nil))
+	th.service.AddHook(NewBoundsHook(th.service, func() bool { return false }, nil, nil, nil))
 
 	// optionIDs returns the persisted option IDs in rank order, so a test can
 	// name a rung ("the middle one") without hardcoding a generated ID.
@@ -4076,7 +4094,7 @@ func TestAccessControlAttributeValidationHookChangePolicyTranslation(t *testing.
 
 	boundsEnabled := false
 	th.service.AddHook(NewAccessControlAttributeValidationHook(th.service, AccessControlAttributeValidationHookConfig{}, group.ID))
-	th.service.AddHook(NewBoundsHook(th.service, func() bool { return boundsEnabled }, nil, nil))
+	th.service.AddHook(NewBoundsHook(th.service, func() bool { return boundsEnabled }, nil, nil, nil))
 
 	raiseOnly := model.PropertyBoundsRule{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}
 	lowerOnly := model.PropertyBoundsRule{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceSelf}
@@ -4668,7 +4686,7 @@ func TestAccessControlAttributeValidationHookChangePolicyTranslation(t *testing.
 		t.Cleanup(func() { th.service.hooks = prevHooks })
 		th.service.hooks = nil
 		th.service.AddHook(NewAccessControlAttributeValidationHook(th.service, AccessControlAttributeValidationHookConfig{}, groupID))
-		th.service.AddHook(NewBoundsHook(th.service, func() bool { return boundsEnabled }, nil, nil))
+		th.service.AddHook(NewBoundsHook(th.service, func() bool { return boundsEnabled }, nil, nil, nil))
 		belowParent := model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceParent}}
 
 		channelField := func(policy string, bounds model.PropertyBounds) *model.PropertyField {

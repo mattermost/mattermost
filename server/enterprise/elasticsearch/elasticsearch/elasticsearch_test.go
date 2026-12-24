@@ -70,6 +70,21 @@ func (s *ElasticsearchInterfaceTestSuite) SetupSuite() {
 		_, err := s.client.Indices.Create(index).Raw(strings.NewReader(body)).Do(s.ctx)
 		return err
 	}
+	s.CommonTestSuite.IndexDocumentFn = func(index, documentID, body string) error {
+		_, err := s.client.Index(index).Id(documentID).Raw(strings.NewReader(body)).Do(s.ctx)
+		return err
+	}
+	s.CommonTestSuite.DeleteIndexTemplateFn = func(name string) error {
+		_, err := s.client.Indices.DeleteIndexTemplate(name).Do(s.ctx)
+		return err
+	}
+	s.CommonTestSuite.GetMappingFn = func(index string) (json.RawMessage, error) {
+		res, err := s.client.Indices.GetMapping().Index(index).Do(s.ctx)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(res[index].Mappings)
+	}
 	s.CommonTestSuite.GetIndexFn = func(indexPattern string) ([]string, error) {
 		res, err := s.client.Indices.Get(indexPattern).Do(s.ctx)
 		if err != nil {
@@ -294,6 +309,8 @@ func TestStartWithoutPluginInventoryUsesTemplateValidation(t *testing.T) {
 		case r.Method == http.MethodPut && strings.Contains(r.URL.Path, "/_index_template/"):
 			templateRequested <- strings.TrimPrefix(r.URL.Path, "/_index_template/")
 			_, _ = w.Write([]byte(`{"acknowledged":true}`))
+		case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/_mapping"):
+			_, _ = w.Write([]byte(`{"acknowledged":true}`))
 		default:
 			w.WriteHeader(http.StatusInternalServerError)
 		}
@@ -397,6 +414,8 @@ func pluginsHandler(t *testing.T, recorder *common.ClusterRecorder, nodePlugins 
 			if strings.HasSuffix(r.URL.Path, common.IndexBasePosts) {
 				recorder.RecordPostsTemplate(body)
 			}
+			_, _ = fmt.Fprint(w, `{"acknowledged":true}`)
+		case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/_mapping"):
 			_, _ = fmt.Fprint(w, `{"acknowledged":true}`)
 		case strings.HasSuffix(r.URL.Path, "/_search"):
 			body, ok := readBody(w, r)

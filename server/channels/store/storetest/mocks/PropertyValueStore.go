@@ -49,12 +49,12 @@ func (_m *PropertyValueStore) CountForField(groupID string, fieldID string) (int
 	return r0, r1
 }
 
-// CountValuesOutsideOptions provides a mock function with given fields: groupID, fieldID, optionIDs, scope, examples
-func (_m *PropertyValueStore) CountValuesOutsideOptions(groupID string, fieldID string, optionIDs []string, scope *store.PostValueScope, examples int) (int64, []string, error) {
+// CountValuesHoldingOptions provides a mock function with given fields: groupID, fieldID, optionIDs, scope, examples
+func (_m *PropertyValueStore) CountValuesHoldingOptions(groupID string, fieldID string, optionIDs []string, scope *store.PostValueScope, examples int) (int64, []string, error) {
 	ret := _m.Called(groupID, fieldID, optionIDs, scope, examples)
 
 	if len(ret) == 0 {
-		panic("no return value specified for CountValuesOutsideOptions")
+		panic("no return value specified for CountValuesHoldingOptions")
 	}
 
 	var r0 int64
@@ -306,6 +306,45 @@ func (_m *PropertyValueStore) GetReferencedOptionIDs(groupID string, fieldIDs []
 	}
 
 	return r0, r1
+}
+
+// ListValuesOutsideOptions provides a mock function with given fields: queries, ranks, targetType, offset, limit
+func (_m *PropertyValueStore) ListValuesOutsideOptions(queries []store.OutsideOptionsQuery, ranks map[string]int, targetType string, offset int, limit int) (map[string]int64, []*model.PropertyValue, error) {
+	ret := _m.Called(queries, ranks, targetType, offset, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListValuesOutsideOptions")
+	}
+
+	var r0 map[string]int64
+	var r1 []*model.PropertyValue
+	var r2 error
+	if rf, ok := ret.Get(0).(func([]store.OutsideOptionsQuery, map[string]int, string, int, int) (map[string]int64, []*model.PropertyValue, error)); ok {
+		return rf(queries, ranks, targetType, offset, limit)
+	}
+	if rf, ok := ret.Get(0).(func([]store.OutsideOptionsQuery, map[string]int, string, int, int) map[string]int64); ok {
+		r0 = rf(queries, ranks, targetType, offset, limit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(map[string]int64)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func([]store.OutsideOptionsQuery, map[string]int, string, int, int) []*model.PropertyValue); ok {
+		r1 = rf(queries, ranks, targetType, offset, limit)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).([]*model.PropertyValue)
+		}
+	}
+
+	if rf, ok := ret.Get(2).(func([]store.OutsideOptionsQuery, map[string]int, string, int, int) error); ok {
+		r2 = rf(queries, ranks, targetType, offset, limit)
+	} else {
+		r2 = ret.Error(2)
+	}
+
+	return r0, r1, r2
 }
 
 // SearchPropertyValues provides a mock function with given fields: rctx, opts

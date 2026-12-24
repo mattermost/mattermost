@@ -4,7 +4,7 @@
 
         button.close {
             span {
-                color: rgba(63, 67, 80, 0.75) !important;
+                color: rgba(var(--center-channel-color-rgb), 0.72) !important;
             }
         }
     }
@@ -12,7 +12,7 @@
     .enterprise-license-text {
         // The modal has no footer, so the body needs its own bottom spacing
         margin-bottom: 32px;
-        background: white;
+        background: var(--center-channel-bg);
         text-align: justify;
     }
 }

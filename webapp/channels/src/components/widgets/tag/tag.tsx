@@ -11,7 +11,10 @@ import type {IconGlyphTypes} from '@mattermost/compass-icons/IconGlyphs';
 
 export type TagVariant = 'info' | 'success' | 'warning' | 'danger' | 'dangerDim' | 'default';
 
-export type TagSize = 'xs' | 'sm' | 'md' | 'lg';
+// `xs-plus` is 18px tall with 10px text, the height of the attribute chips
+// under a post. Compass `Tag` has no such size yet: it belongs there, and
+// this one should be removed in favour of it once Compass ships an 18px tag.
+export type TagSize = 'xs' | 'xs-plus' | 'sm' | 'md' | 'lg';
 
 type Props = {
     text: React.ReactNode;
@@ -23,7 +26,7 @@ type Props = {
     className?: string;
 };
 
-type TagWrapperProps = Required<Pick<Props, 'uppercase'>>;
+type TagWrapperProps = {$uppercase: boolean};
 
 const TagWrapper = styled.div<TagWrapperProps>`
     appearance: none;
@@ -43,8 +46,8 @@ const TagWrapper = styled.div<TagWrapperProps>`
     font-family: 'Open Sans', sans-serif;
     font-weight: 600;
     line-height: 16px;
-    ${({uppercase}) => (
-        uppercase ? css`
+    ${({$uppercase}) => (
+        $uppercase ? css`
             letter-spacing: 0.02em;
             text-transform: uppercase;
         ` : css`
@@ -57,6 +60,13 @@ const TagWrapper = styled.div<TagWrapperProps>`
         font-size: 10px;
         line-height: 12px;
         padding: 1px 4px;
+    }
+
+    &.Tag--xs-plus {
+        height: 18px;
+        font-size: 10px;
+        line-height: 12px;
+        padding: 2px 4px;
     }
 
     &.Tag--sm {
@@ -149,6 +159,7 @@ const Tag = React.forwardRef<HTMLElement, Props>(({
         case 'sm':
             return 12;
         case 'xs':
+        case 'xs-plus':
         default:
             return 10;
         }
@@ -162,7 +173,7 @@ const Tag = React.forwardRef<HTMLElement, Props>(({
             // its ref as one or the other, never HTMLElement.
             ref={ref as React.Ref<HTMLDivElement>}
             as={element}
-            uppercase={uppercase}
+            $uppercase={uppercase}
             onClick={onClick}
             className={classNames('Tag', {[`Tag--${variant}`]: variant, [`Tag--${size}`]: size}, className)}
         >

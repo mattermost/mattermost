@@ -4,10 +4,6 @@
     "translation": "Kunne ikke underskrive genereret trigger ID til interaktiv dialog."
   },
   {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Bekræftelse af signatur mislykkedes for trigger ID til interaktiv dialog."
-  },
-  {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Afkodning af base64 signatur, for trigger ID til interaktiv dialog, mislykkedes."
   },
@@ -160,20 +156,12 @@
     "translation": "inviter_personer"
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Kan ikke fjerne bruger fra denne kanaltype."
-  },
-  {
     "id": "api.channel.change_channel_privacy.public_to_private",
     "translation": "Denne kanal er blevet omdannet til et Privat Kanal."
   },
   {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "Denne kanal er blevet konverteret til en offentlig kanal og alle slags gruppe medlemmer kan nu tilslutte sig."
-  },
-  {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Kan ikke tilføje bruger til denne type kanal."
   },
   {
     "id": "api.channel.add_user.to.channel.failed.deleted.app_error",
@@ -528,10 +516,6 @@
     "translation": "Du kan ikke slette en bekræftelse efter 5 min."
   },
   {
-    "id": "api.acknowledgement.save.archived_channel.app_error",
-    "translation": "Du kan ikke bekræfte i en arkiveret kanal."
-  },
-  {
     "id": "api.admin.syncables_error",
     "translation": "kunne ikke tilføje en bruger til group-teams og group-channels"
   },
@@ -784,10 +768,6 @@
     "translation": "Rediger kanalens formål"
   },
   {
-    "id": "api.command_channel_rename.channel.app_error",
-    "translation": "Fejl ved hentning af den aktuelle kanal."
-  },
-  {
     "id": "api.command_channel_remove.channel.app_error",
     "translation": "Fejl ved hentning af nuværende kanal."
   },
@@ -904,10 +884,6 @@
     "translation": "Fejl ved opdatering af kanalens formål."
   },
   {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Fejl ved opdatering af den nuværende kanal."
-  },
-  {
     "id": "api.command_code.message.app_error",
     "translation": "Kommandoen /code skal indeholde en besked."
   },
@@ -930,10 +906,6 @@
   {
     "id": "api.command_expand.success",
     "translation": "Billedlinks udvides nu som standard"
-  },
-  {
-    "id": "api.command_exportlink.desc",
-    "translation": "Generer et link til at downloade en eksport."
   },
   {
     "id": "api.command_exportlink.driver.app_error",
@@ -1004,10 +976,6 @@
     "translation": "Den indtastede tekst overskrider tegngrænsen. Kanalemnet er begrænset til {{.MaxLength}} tegn."
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Fejl ved hentning af nuværende kanal."
-  },
-  {
     "id": "api.command_channel_purpose.name",
     "translation": "formål"
   },
@@ -1046,10 +1014,6 @@
   {
     "id": "api.command_expand.name",
     "translation": "udvid"
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Kan ikke gemme kladde til slettet kanal"
   },
   {
     "id": "api.drafts.disabled.app_error",
@@ -1280,10 +1244,6 @@
     "translation": "Ugyldig opdatering af kanalmedlem: Et kanalmedlem har altid et brugerskema."
   },
   {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Kan ikke køre kommando i slettet kanal."
-  },
-  {
     "id": "api.command.execute_command.provided_site_url_different.app_error",
     "translation": "Anmodningens værtsnavn afviger fra den konfigurerede SiteURL. Den konfigurerede SiteURL vil blive brugt som URL til slash-kommandobesvarelse."
   },
@@ -1371,16 +1331,8 @@
     "translation": "Mattermost er en open source-platform til sikker kommunikation, samarbejde og orkestrering af arbejde på tværs af værktøjer og teams.\r\nMattermost indeholder to nøgleværktøjer:\r\n\r\n**Kanaler** - Hold kontakten med dit team via 1:1- og gruppebeskeder.\r\n**[Playbooks](/playbooks)** - Byg og konfigurer gentagelige processer for at opnå specifikke og forudsigelige resultater.\r\n\r\n[Se dokumentation og vejledninger]({{.HelpLink}})"
   },
   {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Fejl ved hentning af den aktuelle kanal."
-  },
-  {
     "id": "api.command_invite.channel.error",
     "translation": "Kunne ikke finde kanalen {{.Channel}}. Brug [kanalhåndtaget](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel) til at identificere kanaler."
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Denne kanal administreres af grupper. Denne bruger er ikke en del af en gruppe, der er synkroniseret med denne kanal."
   },
   {
     "id": "api.command_invite.desc",
@@ -1980,10 +1932,6 @@
   {
     "id": "api.command_share.share_read_only.help",
     "translation": "Kanal vil blive delt i skrivebeskyttet tilstand"
-  },
-  {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] - 'Y' eller 'N'. Standard er 'N'"
   },
   {
     "id": "api.command_share.shared_channel_unavailable",
@@ -2661,10 +2609,6 @@
     "translation": "input/output fejl"
   },
   {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Jobtyperne for et job, du forsøger at hente, indeholder ikke tilladelser"
-  },
-  {
     "id": "api.job.status.invalid",
     "translation": "Ugyldig statusindstilling"
   },
@@ -2763,10 +2707,6 @@
   {
     "id": "api.license.request-trial.can-start-trial.not-allowed",
     "translation": "Kunne ikke anvende ny prøvelicens, da dit arbejdsområde allerede har anvendt en prøvelicens. Hvis du ønsker at forlænge din prøveperiode, bedes du [kontakte vores salgsteam](https://mattermost.com/contact-us/)."
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Kan ikke hente en prøvelicens, prøv venligst igen eller kontakt support@mattermost.com."
   },
   {
     "id": "api.license.request_trial_license.embargoed",
@@ -2970,7 +2910,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Det uploadede plugins størrelse overskrider grænsen. Denne grænse kan ændres i Systemkonsollen via Fillager > Maksimal filstørrelse"
+    "translation": "Det uploadede plugin er for stort. Plugin-uploads er begrænset til 1 GB eller til Maksimal filstørrelse, hvis den er sat højere."
   },
   {
     "id": "api.plugin.upload.no_file.app_error",
@@ -3021,10 +2961,6 @@
     "translation": "Kan ikke sende til begrænset direkte besked-kanal."
   },
   {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Kan ikke sende til slettet kanal."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Ugyldig ChannelId for RootId-parameter."
   },
@@ -3051,10 +2987,6 @@
   {
     "id": "api.post.delete_post.can_not_delete_from_restricted_dm.error",
     "translation": "Kan ikke slette et opslag i en begrænset direkte besked-kanal."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Kan ikke slette et opslag i en slettet kanal."
   },
   {
     "id": "api.post.delete_post.not_enabled.app_error",
@@ -3143,20 +3075,8 @@
     "translation": "Kanal ikke fundet"
   },
   {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Flytning af tråd er deaktiveret"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Du har ikke tilladelse til at flytte denne tråd."
-  },
-  {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
     "translation": "Indlæg med burn-on-read kan ikke opdateres."
-  },
-  {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Kan ikke opdatere et indlæg i en slettet kanal."
   },
   {
     "id": "api.post.patch_post.can_not_update_post_in_restricted_dm.error",
@@ -3221,10 +3141,6 @@
   {
     "id": "api.post.update_post.burn_on_read.app_error",
     "translation": "Burn-on-read-indlæg kan ikke redigeres."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Kan ikke opdatere et indlæg i en slettet kanal."
   },
   {
     "id": "api.post.update_post.can_not_update_post_in_restricted_dm.error",
@@ -3523,20 +3439,12 @@
     "translation": "Din licens understøtter ikke oprettelse af tilladelsesordninger."
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Din licens understøtter ikke sletning af tilladelsesordninger"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Kan ikke hente kanalerne for ordningen, fordi den angivne ordning ikke er en kanalordning."
   },
   {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Kan ikke hente teams for ordningen, fordi den angivne ordning ikke er en teamordning."
-  },
-  {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Din licens understøtter ikke opdatering af tilladelsesordninger"
   },
   {
     "id": "api.server.cws.disabled",
@@ -3595,10 +3503,6 @@
     "translation": "Kunne ikke afgøre om kanalen er delt med den eksterne"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Kunne ikke invitere remote til kanalen"
-  },
-  {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
     "translation": "Kunne ikke fjerne remote fra kanalen."
   },
@@ -3643,10 +3547,6 @@
     "translation": "Fejl ved tilføjelse af teammedlem(mer)."
   },
   {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Dette team administreres af grupper. Denne bruger er ikke en del af en gruppe, der er synkroniseret med dette team."
-  },
-  {
     "id": "api.team.add_team_member.invalid_body.app_error",
     "translation": "Kan ikke fortolke request-meddelelsen."
   },
@@ -3679,10 +3579,6 @@
     "translation": "Team-ID matcher ikke det markerede oplægs team-ID."
   },
   {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Ugyldigt drivernavnet for filindstillinger. Skal være 'local' eller 'amazons3'."
-  },
-  {
     "id": "api.team.get_team_icon.read_file.app_error",
     "translation": "Kan ikke læse teamikon-filen."
   },
@@ -3693,10 +3589,6 @@
   {
     "id": "api.team.invite_guests.channel_in_invalid_team.app_error",
     "translation": "Invitationens kanaler skal være en del af invitationens team."
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Kan ikke invitere gæstebrugere til denne kanal, fordi den har adgangsbegrænsninger baseret på brugerattributter."
   },
   {
     "id": "api.team.invite_guests_to_channels.disabled.error",
@@ -3821,10 +3713,6 @@
   {
     "id": "api.team.update_restricted_domains.mismatch.app_error",
     "translation": "Begrænsning af team til {{ .Domain }} er ikke tilladt af systemkonfigurationen. Kontakt venligst din systemadministrator."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Ugyldig opdatering af teammedlem: En gæst kan ikke gøres til teammedlem eller teamadministrator, fremhæv venligst brugeren først."
   },
   {
     "id": "api.team.update_team_member_roles.guest_and_user.app_error",
@@ -4519,10 +4407,6 @@
     "translation": "Kan ikke oprette bruger. Serveren overskrider det maksimale antal licenserede brugere. Kontakt din administrator med: ERROR_LICENSED_USERS_LIMIT_EXCEEDED."
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Denne server tillader ikke åbne tilmeldinger. Tal venligst med din administrator for at modtage en invitation."
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Brugertilmelding med e-mail er deaktiveret."
   },
@@ -4561,10 +4445,6 @@
   {
     "id": "api.user.delete_user.not_enabled.for_admin.app_error",
     "translation": "Funktionen til permanent sletning af brugere er ikke aktiveret. ServiceSettings.EnableAPIUserDeletion skal sættes til true for at bruge denne kommando. Se https://mattermost.com/pl/environment-configuration-settings for mere information."
-  },
-  {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Kan ikke konvertere brugeren til gæst, da brugeren allerede er en gæst."
   },
   {
     "id": "api.user.demote_user_to_guest.bot_not_allowed.app_error",
@@ -4671,10 +4551,6 @@
     "translation": "Login med magisk link er deaktiveret."
   },
   {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Login mislykkedes, fordi din konto er blevet deaktiveret. Kontakt venligst en administrator."
-  },
-  {
     "id": "api.user.login.invalid_credentials_email",
     "translation": "Indtast en gyldig e-mail og/eller adgangskode"
   },
@@ -4693,10 +4569,6 @@
   {
     "id": "api.user.login.not_verified.app_error",
     "translation": "Login mislykkedes, fordi e-mailadressen ikke er blevet bekræftet."
-  },
-  {
-    "id": "api.user.login.remote_users.login.error",
-    "translation": "Login mislykkedes, fordi eksterne brugere ikke har tilladelse til at logge ind."
   },
   {
     "id": "api.user.login.use_auth_service.app_error",
@@ -4773,10 +4645,6 @@
   {
     "id": "api.user.promote_guest_to_user.magic_link_enabled.app_error",
     "translation": "Kan ikke konvertere gæsten til en almindelig bruger, fordi gæsten bruger magic link-godkendelse."
-  },
-  {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Kan ikke konvertere gæsten til en almindelig bruger, fordi vedkommende ikke er en gæst."
   },
   {
     "id": "api.user.reset_password.broken_token.app_error",
@@ -5331,10 +5199,6 @@
     "translation": "Kan ikke kontrollere ulæste beskeder og omtaler."
   },
   {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Fejl ved hentning af fælles teams for kanal."
-  },
-  {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
     "translation": "Kanalen er ikke en gruppebesked."
   },
@@ -5723,10 +5587,6 @@
     "translation": "Kunne ikke oprette standardteammedlemskaber"
   },
   {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Kunne ikke oprette standardteammedlemskab, fordi det allerede eksisterer"
-  },
-  {
     "id": "app.create_basic_user.save_member.max_accounts.app_error",
     "translation": "Kunne ikke oprette standardteammedlemskab, fordi der ikke er tilladt flere medlemmer i det pågældende team"
   },
@@ -6067,18 +5927,6 @@
   {
     "id": "app.data_spillage.search_status_property.app_error",
     "translation": "Kunne ikke søge efter egenskabsværdier for det markerede indlæg."
-  },
-  {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Kunne ikke søge efter søgeudtrykket i Systemadministrator-korrekturlæsere."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Kunne ikke søge efter søgeudtrykket i Teamadministrator-korrekturlæsere."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Kunne ikke søge efter søgeudtrykket i Team-korrekturlæsere."
   },
   {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
@@ -6973,10 +6821,6 @@
     "translation": "Brugernavnet er ugyldigt."
   },
   {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Manglende påkrævet brugeregenskab: brugernavn."
-  },
-  {
     "id": "app.import.validate_user_teams_import_data.invalid_auth_service.error",
     "translation": "Ugyldig godkendelsestjeneste: {{.AuthService}}"
   },
@@ -7011,10 +6855,6 @@
   {
     "id": "app.job.get_all.app_error",
     "translation": "Kan ikke hente jobbene."
-  },
-  {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Kan ikke hente alle job efter type og status."
   },
   {
     "id": "app.job.get_count_by_status_and_type.app_error",
@@ -7289,10 +7129,6 @@
     "translation": "Du kan ikke slette denne politik, fordi den indeholder attributværdier, du ikke har tilladelse til at se."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Kunne ikke generere visuelt AST fra udtryk."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Kunne ikke hente adgangskontrol til autofuldførelse."
   },
@@ -7431,10 +7267,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "Kunne ikke opdatere aktiv status for adgangskontrolpolitikker."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Kunne ikke evaluere adgangskontrolpolitik."
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -7645,10 +7477,6 @@
     "translation": "Kunne ikke hente antal brugere med opslag."
   },
   {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Kan ikke hente opslaget, da det overskrider cloud-planens grænse."
-  },
-  {
     "id": "app.post.create_post.shared_dm_or_gm.app_error",
     "translation": "Kan ikke oprette opslaget i en DM eller GM med fjernbrugere"
   },
@@ -7719,30 +7547,6 @@
   {
     "id": "app.post.marshal.app_error",
     "translation": "Kunne ikke serialisere opslag."
-  },
-  {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Denne tråd blev flyttet fra en anden kanal"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "En tråd med {{.NumMessages}} beskeder er blevet flyttet: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "En besked er blevet flyttet: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "En tråd med {{.NumMessages}} beskeder er blevet flyttet til en Direkte/Gruppe-besked\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "En besked er blevet flyttet til en Direkte/Gruppe-besked\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Kunne ikke fjerne tråd"
   },
   {
     "id": "app.post.overwrite.app_error",
@@ -7855,10 +7659,6 @@
   {
     "id": "app.preference.save.updating.app_error",
     "translation": "Der opstod en fejl ved opdatering af præferencer."
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Versionen af den forudpakkede plugin kunne ikke behandles."
   },
   {
     "id": "app.property.access_denied.app_error",
@@ -8947,10 +8747,6 @@
     "translation": "Kunne ikke finde en eksisterende konto, der matcher dit brugernavn for dette team. Dette team kan kræve en invitation fra teamejeren for at deltage."
   },
   {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "Kunne ikke hente kendte brugere fra databasen."
-  },
-  {
     "id": "app.user.get_new_users.app_error",
     "translation": "Der opstod en fejl ved søgning efter nye brugere."
   },
@@ -9271,10 +9067,6 @@
     "translation": "Kunne ikke skrive billedfilen til dit fillager. Kontroller venligst din forbindelse og prøv igen."
   },
   {
-    "id": "common.parse_error_int64",
-    "translation": "Kunne ikke parse værdien:{{.Value}} til int64"
-  },
-  {
     "id": "ent.access_control.job_data_conversion.app_error",
     "translation": "Kunne ikke udtrække data fra tidligere job."
   },
@@ -9467,10 +9259,6 @@
     "translation": "Kunne ikke åbne klientnøglefilen til {{.Backend}}"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Opsætning af {{.Backend}}-klient mislykkedes"
-  },
-  {
     "id": "ent.elasticsearch.create_processor.bulk_processor_create_failed",
     "translation": "Kunne ikke oprette Elasticsearch bulk-processor"
   },
@@ -9485,10 +9273,6 @@
   {
     "id": "ent.elasticsearch.create_template_file_info_if_not_exists.template_create_failed",
     "translation": "Kunne ikke oprette {{.Backend}}-skabelon til filer"
-  },
-  {
-    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
-    "translation": "Kunne ikke oprette {{.Backend}}-skabelon til opslag"
   },
   {
     "id": "ent.elasticsearch.create_template_users_if_not_exists.template_create_failed",
@@ -9579,14 +9363,6 @@
     "translation": "Indekseringsjob fuldført, men {{.NumFailed}} dokument(er) blev afvist af søge-backend og ikke indekseret"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Indekseringsarbejder kunne ikke initialisere bulk-processoren"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Den ældste enhed (bruger, kanal eller opslag) kunne ikke hentes fra databasen"
-  },
-  {
     "id": "ent.elasticsearch.indexer.do_job.parse_end_time.error",
     "translation": "{{.Backend}}-indekseringsarbejder kunne ikke fortolke sluttidspunktet"
   },
@@ -9597,10 +9373,6 @@
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
     "translation": "Forsøger at indeksere en ny gruppe, selvom alle enheder er fuldført"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} er ikke startet"
   },
   {
     "id": "ent.elasticsearch.post.get_files_batch_for_indexing.error",
@@ -9741,10 +9513,6 @@
   {
     "id": "ent.ldap.create_fail",
     "translation": "Kan ikke oprette LDAP-bruger."
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP er deaktiveret eller licensen understøtter ikke AD/LDAP."
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -10101,10 +9869,6 @@
   {
     "id": "humanize.list_join",
     "translation": "{{.OtherItems}} og {{.LastItem}}"
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Kan ikke behandle import: filen findes ikke."
   },
   {
     "id": "import_process.worker.do_job.missing_file",
@@ -10791,10 +10555,6 @@
     "translation": "Kan ikke aktivere e-mail-batching, når clustering er aktiveret."
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "CollapsedThreads-indstillingen skal enten være disabled, default_on eller default_off"
-  },
-  {
     "id": "model.config.is_valid.collapsed_threads.autofollow.app_error",
     "translation": "ThreadAutoFollow skal være true for at aktivere CollapsedThreads"
   },
@@ -10845,10 +10605,6 @@
   {
     "id": "model.config.is_valid.data_retention.message_retention_misconfiguration.app_error",
     "translation": "Beskedopbevaringsdage og beskedopbevaringstimer kan ikke begge være større end 0."
-  },
-  {
-    "id": "model.config.is_valid.dcr_redirect_uri_allowlist.app_error",
-    "translation": "DCR-viderestillings-URI-tilladelsesliste indeholder et ugyldigt mønster. Mønstre skal starte med http:// eller https:// og må ikke være tomme eller indeholde kun mellemrum."
   },
   {
     "id": "model.config.is_valid.directory.app_error",
@@ -10975,10 +10731,6 @@
     "translation": "Ugyldig dekoderkoncurrens {{.Value}}. Skal være et positivt tal eller -1."
   },
   {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "Ugyldig billedproxytype. Skal være 'local' eller 'atmos/camo'."
-  },
-  {
     "id": "model.config.is_valid.import.directory.app_error",
     "translation": "Ugyldig værdi for Directory."
   },
@@ -11067,10 +10819,6 @@
     "translation": "Ugyldig værdi for timeout for linkmetadata. Skal være et positivt tal."
   },
   {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Ugyldig lytteadresse for serviceindstillinger. Skal angives."
-  },
-  {
     "id": "model.config.is_valid.local_mode_socket.app_error",
     "translation": "Kunne ikke finde den lokale socket-fils mappe."
   },
@@ -11147,10 +10895,6 @@
     "translation": "Ugyldig Offline Persistence Timer-værdi. Skal være mellem {{.Min}} og {{.Max}} timer."
   },
   {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Ugyldigt domæne for indstillinger for flytning af tråd."
-  },
-  {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
     "translation": "Et eller flere app-downloadlinks er ikke gyldige URL'er."
   },
@@ -11173,10 +10917,6 @@
   {
     "id": "model.config.is_valid.password_length.app_error",
     "translation": "Minimum adgangskodelængde skal være et helt tal større end eller lig med {{.MinLength}} og mindre end eller lig med {{.MaxLength}}."
-  },
-  {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Ugyldigt samlet antal vedvarende notifikationer pr. opslag. Skal være et positivt tal."
   },
   {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
@@ -11833,14 +11573,6 @@
   {
     "id": "model.plugin_command_error.error.app_error",
     "translation": "Plugin til /{{.Command}} virker ikke. Kontakt venligst din systemadministrator"
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Ugyldig nøgle, skal være mere end {{.Min}} og maksimalt {{.Max}} tegn langt."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Ugyldigt plugin-ID, skal være mere end {{.Min}} og maksimalt {{.Max}} tegn langt."
   },
   {
     "id": "model.plugin_kvset_options.is_valid.old_value.app_error",
@@ -12599,14 +12331,6 @@
     "translation": "Version 153+"
   },
   {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Version 26.2+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 14+"
-  },
-  {
     "id": "web.error.unsupported_browser.min_os_version.windows",
     "translation": "Windows 11+"
   },
@@ -12689,10 +12413,6 @@
   {
     "id": "web.incoming_webhook.invalid.app_error",
     "translation": "Ugyldig webhook."
-  },
-  {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Mislykkedes at fortolke medie-indgående webhook {{.hook_id}}."
   },
   {
     "id": "web.incoming_webhook.parse.app_error",
@@ -13344,11 +13064,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "Importdata for SSO-brugeren mangler påkrævede felter (brugernavn eller e-mail)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Godkendelsesudbyderen {{.Service}} er ikke konfigureret på denne server: {{.Detail}}"
+    "translation": "Importdata for SSO-brugeren mangler påkrævede felter (username, email, auth_service eller auth_data)."
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13415,10 +13131,6 @@
     "translation": "Denne adgangsregel bruger kanalattributter, som teams ikke har. Fjern de teams, der er tildelt denne politik, før du gemmer."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Kunne ikke initialisere attributopløseren til lagring af politikken."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Adgangsregler kan ikke bruge kanalattributter på denne server. Denne funktion er ikke aktiveret."
   },
@@ -13429,10 +13141,6 @@
   {
     "id": "app.pap.simulate.channel_required_for_resource",
     "translation": "Der kræves en kanal for at simulere en politik, der henviser til kanalattributter."
-  },
-  {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Kunne ikke initialisere attributopløseren til simulering af politikken."
   },
   {
     "id": "app.pap.unassign_access_control_policy_from_teams.app_error",
@@ -13513,18 +13221,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "Denne egenskab har mere end {{.Max}} valgmuligheder, så dens liste over valgmuligheder blev ikke indlæst og kan ikke erstattes. Rediger i stedet valgmulighederne enkeltvis."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Denne attribut kan kun sænkes, aldrig hæves."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Denne attribut kan ikke ændres, når den først er angivet."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Denne attribut kan kun hæves, aldrig sænkes."
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -13885,10 +13581,6 @@
   {
     "id": "model.config.is_valid.feature_flags.apps_enabled.app_error",
     "translation": "Funktionsflaget AppsEnabled understøttes ikke længere og skal deaktiveres."
-  },
-  {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "Funktionsflaget MoveThreadsEnabled understøttes ikke længere og skal deaktiveres."
   },
   {
     "id": "model.config.is_valid.lock_profile_fields.app_error",
@@ -14721,10 +14413,6 @@
     "translation": "Dette felt er kilden til hver persons egne værdier for sin maskerede skabelon, så dets niveau for skrivning af værdier kan ikke være '{{.ValueWrite}}'. De personer, som skabelonen filtrerer, ville ellers kunne redigere deres egne værdier og udvide, hvad de kan se."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Foranderligheden set_on_create (kan kun angives ved oprettelse) understøttes endnu ikke."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "En attribut, der synkroniseres fra OpenID Connect, kan ikke også synkroniseres fra AD/LDAP eller SAML."
   },
@@ -14766,7 +14454,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Denne værdi kan kun angives, når objektet oprettes."
+    "translation": "{{.FieldName}} kan kun angives, når beskeden oprettes."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15142,7 +14830,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Hvis der observeres kø af forespørgsler på applikationssiden, så hæv `SqlSettings.MaxOpenConns` ud fra det overvågede behov (standardværdierne 100/50 er udgangspunktet). Databasens reelle loft er `MaxOpenConns` x noder x datakilder, så bekræft, at databasens `max_connections` dækker det samlede antal, før du hæver den."
+    "translation": "Hvis der observeres kø af forespørgsler på applikationssiden, så hæv `SqlSettings.MaxOpenConns` ud fra det overvågede behov (standardværdierne 100/50 er udgangspunktet). Databasens reelle loft er `MaxOpenConns` × noder × datakilder, så bekræft, at databasens `max_connections` dækker det samlede antal, før du hæver den."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -16006,7 +15694,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Foretræk en identifikator, der aldrig tildeles igen, som `objectGUID` (AD) eller et uforanderligt id (Microsoft Entra ID), og gennemgå IdP'ens politik for genbrug af identifikatorer."
+    "translation": "Foretræk en identifikator, der aldrig tildeles igen, som `objectGUID` (AD) eller et uforanderligt id (Microsoft Entra ID), og gennemgå IdP'ens politik for genbrug af identifikatorer. Ændring af `IdAttribute` låser eksisterende SAML-brugere ude: Brugernes konti forbliver identificeret ved det gamle id, og login falder ikke tilbage til e-mail. Før du skifter, skal du opdatere hver brugers godkendelsesdata med `mmctl user edit authdata`, enten til brugerens nye id eller til brugerens e-mailadresse med små bogstaver, som brugerens næste login erstatter med det nye id."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16278,7 +15966,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Kanaladgangshandlinger i en tilladelsespolitik kan kun gælde for rollen Systembruger, Systemgæst eller Systemadministrator."
+    "translation": "Kanaladgangshandlinger i en tilladelsespolitik kan kun gælde for rollen Systembruger, Systemgæst, Systemadministrator eller Botkonti."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16381,7 +16069,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "En sidemarkør skal angive den valgmulighed, siden fortsætter efter, med både dens id og dens oprettelsestidspunkt."
+    "translation": "En sidemarkør skal angive både valgmulighedens id og dens oprettelsestidspunkt."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16488,7 +16176,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "En side med valgmuligheder skal anmodes om med en positiv sidestørrelse."
+    "translation": "Sidestørrelsen skal være større end nul."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16594,7 +16282,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Kør Mattermost-tjenesten som en dedikeret bruger, der ikke er root, og som ejer Mattermost-mappen, for eksempel med `User=mattermost` i systemd-enheden. Hvis root kun var nødvendig for at binde port `80` eller `443`, så tilføj `AmbientCapabilities=CAP_NET_BIND_SERVICE` til systemd-enheden, kør `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, eller sæt en reverse proxy foran Mattermost, og bind Mattermost til en høj port som `8065`. Det officielle Docker-image kører som bruger-id 2000, så root i en container betyder, at brugeren er blevet tilsidesat. Med rootless Docker eller user namespaces er root i containeren en bruger uden rettigheder på værten, og du kan dæmpe dette fund."
+    "translation": "Kør Mattermost-tjenesten som en dedikeret bruger, der ikke er root, og som ejer Mattermost-mappen, for eksempel med `User=mattermost` i systemd-enheden. Hvis root kun var nødvendig for at binde port `80` eller `443`, så tilføj `AmbientCapabilities=CAP_NET_BIND_SERVICE` til systemd-enheden, kør `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, eller sæt en reverse proxy foran Mattermost, og lad Mattermost køre på en høj port som `8065`. Det officielle Docker-image kører som bruger-id 2000, så root i en container betyder, at brugeren er blevet tilsidesat. Med rootless Docker eller user namespaces er root i containeren en bruger uden rettigheder på værten, og du kan dæmpe dette fund."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16602,10 +16290,312 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Visningsnavn må højst være på {{.MaxLength}} tegn."
+    "translation": {
+      "one": "Visningsnavn må højst være på {{.MaxLength}} tegn.",
+      "other": "Visningsnavn må højst være på {{.MaxLength}} tegn."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "Indstillingen DefaultMessageEditor skal være enten markdown eller rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Kan ikke angive skemaet for kanalen, fordi det angivne skema ikke er et kanalskema."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Tilknyt mindst én gruppe til kanalen, før du aktiverer group_constrained."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Denne anmodning ligger uden for sessionens omfang."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Kunne ikke beregne kontrolsummen af rapportfilen for markerede beskeder."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Plugin-pakken er for stor. Plugins, der installeres fra en URL, er begrænset til 1 GB eller til Maksimal filstørrelse, hvis den er sat højere."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Du kan ikke få vist de beskeder, som denne ændring ville påvirke, fordi du ikke kan se alle deres værdier."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Visning af værdier uden for værdibegrænsningerne er ikke tilgængelig på denne server."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Anmodningen skal angive præcis én foreslået ændring: et felts nye regler eller en ny værdi."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy og editable kan ikke ryddes med null. Hvis du vil låse feltet op, skal du i stedet sende change_policy \"any\" eller sætte mutability til \"mutable\"."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} downloadede en eksponeringsrapport for den karantænesatte besked.\n\nFil: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} genererede en rapport for den karantænesatte besked.\n\nFil: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.ReviewerUsername}} blev tildelt som reviewer af @{{.AssignedByUsername}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Den karantænesatte besked blev fjernet af @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Den karantænesatte besked blev beholdt af @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "Med kommentar:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Eksporten indeholder {{.Provider}}-brugere, men login med {{.Provider}} er ikke aktiveret på denne server."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Eksporten indeholder AD/LDAP-brugere, men AD/LDAP-indstillingen ID-Attribut er ikke angivet på denne server, så de kan ikke knyttes til deres katalogkonti."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Ugyldig {{.Field}} for bruger: værdien skal være et temaobjekt i JSON."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Ugyldig indstilling for sync_theme_with_os for bruger: værdien skal være \"true\" eller \"false\"."
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.bot_dm_days",
+    "translation": {
+      "one": "Det personlige adgangstoken \"{{.Description}}\" for botkontoen @{{.BotUsername}} udløber om {{.Days}} dag eller mindre. Åbn **Integrationer > Botkonti** for at generere det på ny, før det holder op med at virke.",
+      "other": "Det personlige adgangstoken \"{{.Description}}\" for botkontoen @{{.BotUsername}} udløber om {{.Days}} dage eller mindre. Åbn **Integrationer > Botkonti** for at generere det på ny, før det holder op med at virke."
+    }
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Reglen kan ikke kontrolleres i forhold til de værdier, der allerede er gemt."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Værdibegrænsninger og en låsende foranderlighed kan kun tilføjes til et felt med en Enterprise Advanced-licens."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "Gemte værdier ({{.Count}}) bryder allerede denne regel, for eksempel på {{.Examples}}. Ændr disse værdier først."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy stemmer ikke overens med foranderligheden eller værdibegrænsningerne i den samme anmodning. Send kun foranderlighed og værdibegrænsninger (mutability og bounds)."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Dette felts regler kan ikke udtrykkes med change_policy. Angiv i stedet foranderlighed og værdibegrænsninger (mutability og bounds)."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "Værdier ({{.Count}}) henviser til en slettet valgmulighed, for eksempel på {{.Examples}}. Ret eller ryd dem, før du låser feltet."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Værdier af {{.FieldNames}}, som andre værdier kontrolleres i forhold til, indeholder de valgmuligheder, der slettes. Ændr disse værdier, eller fjern den overordnede regel, der sammenligner med dem, før du sletter disse valgmuligheder."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Værdier af {{.FieldNames}} kan ikke ændres og indeholder de valgmuligheder, der slettes. Gør det muligt at ændre {{.FieldNames}}, før du sletter disse valgmuligheder."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Værdier af {{.FieldNames}} kan kun hæves eller sænkes og indeholder de valgmuligheder, der slettes. Fjern reglen om kun hævning eller kun sænkning fra {{.FieldNames}}, før du sletter disse valgmuligheder."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Ændring af disse rangeringer ville bringe gemte værdier ({{.Count}}) uden for værdibegrænsningerne, for eksempel på {{.Examples}}. Ændr disse værdier først."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Kan ikke vise de værdier, som denne ændring ville bringe uden for værdibegrænsningerne."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "Underliggende værdier ({{.Count}}) ville være uden for værdibegrænsningerne efter denne ændring, for eksempel på {{.Examples}}. Ændr disse værdier først."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Beskeder i denne kanal ville være uden for værdibegrænsningerne efter denne ændring. Ændr disse værdier først."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Kan ikke tælle gemte værdier for denne attribut."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "{{.FieldName}} kan ikke ændres."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}} kan kun angives, når en kanal oprettes."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Tilladte temaer skal indeholde mindst ét af denim, sapphire, quartz, indigo eller onyx. Lad feltet være tomt for at tillade alle temaer."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Afgrænsede sessioner kan kun oprettes med CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Kanaler for afgrænsede sessioner skal findes og kan ikke være direkte beskeder eller gruppebeskeder."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Afgrænsede sessioner skal udløbe i fremtiden og inden for 24 timer efter oprettelsen."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Der kræves et omfang for at oprette en afgrænset session."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Teams for afgrænsede sessioner skal findes."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Afgrænsede sessioner kan kun oprettes for aktive lokale brugere."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Antal afgrænsede sessioner, der ikke kunne tilbagekaldes: {{.Count}}."
+  },
+  {
+    "id": "ent.message_export.run_export.app_error",
+    "translation": "Kunne ikke hente data til beskedeksport."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Vi modtog et svar fra identitetsudbyderen, der ikke var udstedt til denne Mattermost-instans. Kontakt venligst din systemadministrator."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Denne server kører på MySQL. Mattermost v11 og nyere kører kun på PostgreSQL, så denne server kan ikke opgraderes til v11 eller nyere, før dens data er migreret til PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Migrer databasen til PostgreSQL før opgraderingen. Migreringen kræver planlagt nedetid, så planlæg den snart: Denne servers version modtager ikke længere sikkerhedsrettelser."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Databasen kører på MySQL, som Mattermost ikke længere understøtter"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM logger ind via SAML, og AD/LDAP-synkronisering tilsidesætter SAML-bindingsdata med LDAP ID-attributten, som er `{{.attribute}}` i stedet for `msDS-aadObjectId`. Hver synkronisering erstatter derefter en brugers SAML-id med en LDAP-værdi, der adskiller sig fra det Microsoft Entra ID-objekt-id, som Intune logger brugere ind med, så Intune-login på mobil finder ikke nogen matchende konto."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Sæt AD/LDAP ID-attributten til `msDS-aadObjectId`, den Microsoft Entra ID Domain Services-attribut, der gemmer Entra ID-objekt-id'et. Brug ikke `objectGUID`: Den indeholder en anden værdi og vil ikke matche. Alternativt kan du slå Tilsidesæt SAML-bindingsdata med AD/LDAP-oplysninger fra, så synkroniseringen bevarer SAML-id'et."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP ID-attributten matcher ikke det Entra ID-objekt-id, som Intune MAM bruger"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` er `{{.attribute}}`, hvilket ikke ligner Microsoft Entra ID-claimet for objekt-id. Intune MAM logger brugere ind via objekt-id'et i deres Microsoft-token, så når SAML-konti identificeres ved en anden værdi, finder Intune-login på mobil ikke nogen matchende konto."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Sæt `IdAttribute` til det SAML-claim, der indeholder Microsoft Entra ID-objekt-id'et, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Brug ikke `objectGUID`: Den indeholder en anden værdi og vil ikke matche. Hvis det konfigurerede claim allerede indeholder objekt-id'et under et andet navn, kan du ignorere dette fund. Ændring af `IdAttribute` låser eksisterende SAML-brugere ude: Brugernes konti forbliver identificeret ved det gamle id, og login falder ikke tilbage til e-mail. Før du skifter, skal du opdatere hver brugers godkendelsesdata med `mmctl user edit authdata`, enten til brugerens objekt-id eller til brugerens e-mailadresse med små bogstaver, som brugerens næste login erstatter med objekt-id'et."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute matcher muligvis ikke det Entra ID-objekt-id, som Intune MAM bruger"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM er indstillet til at logge ind via SAML, men `IdAttribute` er tom, så serveren holder Intune MAM slået fra. Mobilappen tilbyder stadig Intune-login, og alle forsøg afvises."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Sæt `IdAttribute` til det SAML-claim, der indeholder Microsoft Entra ID-objekt-id'et, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Brug ikke `objectGUID`: Den indeholder en anden værdi og vil ikke matche."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM er slået fra, fordi SAML IdAttribute er tom"
+  },
+  {
+    "id": "model.config.is_valid.message_export.batch_size.app_error",
+    "translation": "Beskedeksportjobbets BatchSize skal være et positivt heltal."
+  },
+  {
+    "id": "model.config.is_valid.message_export.daily_runtime.app_error",
+    "translation": "Beskedeksportjobbets DailyRuntime skal være et 24-timers tidsstempel i formatet HH:MM."
+  },
+  {
+    "id": "model.config.is_valid.message_export.enable.app_error",
+    "translation": "Beskedeksportjobbets indstilling EnableExport skal være enten true eller false."
+  },
+  {
+    "id": "model.config.is_valid.message_export.export_from.app_error",
+    "translation": "Beskedeksportjobbets ExportFromTimestamp skal være et tidsstempel (angivet i sekunder siden Unix-epoken). Kun beskeder, der er sendt efter dette tidsstempel, eksporteres."
+  },
+  {
+    "id": "model.config.is_valid.message_export.export_type.app_error",
+    "translation": "Beskedeksportjobbets ExportFormat skal være en af 'actiance', 'csv' eller 'globalrelay'."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
+    "translation": "Beskedeksportjobbets ExportFormat er sat til 'globalrelay', men GlobalRelaySettings mangler."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "Beskedeksportens GlobalRelaySettings.CustomerType skal være sat til enten 'A9', 'A10' eller 'CUSTOM'."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
+    "translation": "Beskedeksportjobbets GlobalRelaySettings.EmailAddress skal være sat til en gyldig e-mailadresse."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
+    "translation": "Beskedeksportjobbets GlobalRelaySettings.SmtpPassword skal være angivet."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
+    "translation": "Beskedeksportjobbets GlobalRelaySettings.SmtpUsername skal være angivet."
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "Sessionsomfangets kanal-id'er skal være gyldige, og der må højst være {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Sessionsomfanget skal angive det plugin, der oprettede det."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "Bruger-id'et, som sessionsomfanget handler på vegne af, er ugyldigt."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Sessionsomfangets tilladelser skal være en ikke-tom liste over læsetilladelser."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "Sessionsomfangets team-id'er skal være gyldige, og der må højst være {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Kan ikke opdatere beskeden, fordi der ikke blev angivet nogen besked."
   }
 ]

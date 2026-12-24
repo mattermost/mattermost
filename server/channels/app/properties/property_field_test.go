@@ -3762,7 +3762,7 @@ func TestLinkedPropertyFields(t *testing.T) {
 		assert.Equal(t, []string{optAID, optCID}, linkedOptIDs, "option B should be removed from linked field")
 
 		// Verify option content (names, colors) was propagated correctly
-		linkedOpts := asOptionSlice(updatedLinked.Attrs)
+		linkedOpts := model.PropertyFieldInlineOptions(updatedLinked.Attrs)
 		require.Len(t, linkedOpts, 2)
 		assert.Equal(t, "Option A", linkedOpts[0]["name"])
 		assert.Equal(t, "red", linkedOpts[0]["color"])
@@ -4116,11 +4116,135 @@ func TestMaskHoldingsFieldStaysLinked(t *testing.T) {
 		requireConflict(t, err, "app.property_field.update.unlink_mask_holdings.app_error")
 	})
 
-	t.Run("a linked field the masking does not name can be unlinked", func(t *testing.T) {
+	t.Run("a linked field the masking does not name is refused for the masking itself", func(t *testing.T) {
 		_, _, sibling := maskedScheme(t)
 
 		_, _, err := th.service.UpdatePropertyField(rctxPlugin, th.CPAGroupID, unlinked(t, sibling.ID))
-		require.NoError(t, err)
+		requireConflict(t, err, "app.property_field.update.unlink_masked_template.app_error")
+	})
+
+	t.Run("unlinking from a template that masks its options is refused", func(t *testing.T) {
+		th.service.setLadderCheckerForTests(func(_ request.CTX, _ string, _ *model.PropertyField, _, _ string) bool {
+			return true
+		})
+		t.Cleanup(func() { th.service.setLadderCheckerForTests(nil) })
+
+		admin := model.NewId()
+		templateOptions := []any{
+			map[string]any{"id": model.NewId(), "name": "Alpha"},
+			map[string]any{"id": model.NewId(), "name": "Beta"},
+		}
+		selectScheme := func(t *testing.T, masking *model.Masking) (template, linked *model.PropertyField) {
+			t.Helper()
+			template, err := th.service.CreatePropertyField(rctxPlugin, &model.PropertyField{
+				GroupID:    th.CPAGroupID,
+				ObjectType: model.PropertyFieldObjectTypeTemplate,
+				TargetType: string(model.PropertyFieldTargetLevelSystem),
+				Type:       model.PropertyFieldTypeSelect,
+				Name:       "MaskedOptionsTemplate-" + model.NewId(),
+				Attrs:      model.StringInterface{model.PropertyFieldAttributeOptions: templateOptions},
+				Permissions: &model.Permissions{
+					Restrictions: &model.Restrictions{Option: model.ReadWrite{Read: model.PermissionLevelEveryone}},
+					Grants:       fieldWriteGrant,
+				},
+			})
+			require.NoError(t, err)
+
+			linked, err = th.service.CreatePropertyField(rctxPlugin, &model.PropertyField{
+				GroupID:       th.CPAGroupID,
+				ObjectType:    model.PropertyFieldObjectTypeUser,
+				TargetType:    string(model.PropertyFieldTargetLevelSystem),
+				Name:          "MaskedOptionsLinked-" + model.NewId(),
+				Type:          model.PropertyFieldTypeSelect,
+				LinkedFieldID: &template.ID,
+				Permissions: &model.Permissions{
+					Restrictions: &model.Restrictions{Option: model.ReadWrite{Read: model.PermissionLevelEveryone}},
+					Grants:       fieldWriteGrant,
+				},
+			})
+			require.NoError(t, err)
+
+			if masking != nil {
+				// Straight to the store, as in maskedScheme.
+				template.Permissions.Masking = masking
+				updated, err := th.dbStore.PropertyField().Update(th.CPAGroupID, []*model.PropertyField{template}, nil)
+				require.NoError(t, err)
+				template = updated[0]
+			}
+			return template, linked
+		}
+		requireStillLinked := func(t *testing.T, template, linked *model.PropertyField) {
+			t.Helper()
+			storedTemplate, err := th.service.fieldStore.Get(th.Context, th.CPAGroupID, template.ID)
+			require.NoError(t, err)
+			storedLinked, err := th.service.fieldStore.Get(th.Context, th.CPAGroupID, linked.ID)
+			require.NoError(t, err)
+			require.NotNil(t, storedLinked.LinkedFieldID)
+			assert.Equal(t, template.ID, *storedLinked.LinkedFieldID)
+			assert.Equal(t, optionIDsOf(t, template), optionIDsOf(t, storedTemplate))
+			assert.Equal(t, optionIDsOf(t, template), optionIDsOf(t, storedLinked))
+		}
+		masking := func() *model.Masking {
+			return &model.Masking{Except: []model.Identity{{Type: model.PropertyOwnerTypeUser, ID: admin}}}
+		}
+
+		t.Run("by a masked caller", func(t *testing.T) {
+			template, linked := selectScheme(t, masking())
+
+			_, _, err := th.service.UpdatePropertyField(RequestContextWithCallerID(th.Context, model.NewId()), th.CPAGroupID, unlinked(t, linked.ID))
+			requireConflict(t, err, "app.property_field.update.unlink_masked_template.app_error")
+			requireStillLinked(t, template, linked)
+		})
+
+		t.Run("by a caller the masking exempts", func(t *testing.T) {
+			template, linked := selectScheme(t, masking())
+
+			_, _, err := th.service.UpdatePropertyField(RequestContextWithCallerID(th.Context, admin), th.CPAGroupID, unlinked(t, linked.ID))
+			requireConflict(t, err, "app.property_field.update.unlink_masked_template.app_error")
+			requireStillLinked(t, template, linked)
+		})
+
+		t.Run("in a call that submits the template without its permissions", func(t *testing.T) {
+			template, linked := selectScheme(t, masking())
+
+			submitted, err := th.service.fieldStore.Get(th.Context, th.CPAGroupID, template.ID)
+			require.NoError(t, err)
+			submitted.Permissions = nil
+			_, _, _, err = th.service.UpdatePropertyFields(RequestContextWithCallerID(th.Context, admin), th.CPAGroupID, []*model.PropertyField{submitted, unlinked(t, linked.ID)})
+			requireConflict(t, err, "app.property_field.update.unlink_masked_template.app_error")
+			requireStillLinked(t, template, linked)
+
+			storedTemplate, err := th.service.fieldStore.Get(th.Context, th.CPAGroupID, template.ID)
+			require.NoError(t, err)
+			require.NotNil(t, storedTemplate.Permissions)
+			assert.NotNil(t, storedTemplate.Permissions.Masking)
+		})
+
+		t.Run("but allowed in the call that removes the template's masking", func(t *testing.T) {
+			template, linked := selectScheme(t, masking())
+
+			template.Permissions.Masking = nil
+			_, _, _, err := th.service.UpdatePropertyFields(RequestContextWithCallerID(th.Context, admin), th.CPAGroupID, []*model.PropertyField{template, unlinked(t, linked.ID)})
+			require.NoError(t, err)
+		})
+
+		t.Run("but allowed from a template with no masking", func(t *testing.T) {
+			_, linked := selectScheme(t, nil)
+
+			_, _, err := th.service.UpdatePropertyField(RequestContextWithCallerID(th.Context, admin), th.CPAGroupID, unlinked(t, linked.ID))
+			require.NoError(t, err)
+		})
+
+		t.Run("but allowed once the template's masking is removed", func(t *testing.T) {
+			template, linked := selectScheme(t, masking())
+
+			template.Permissions.Masking = nil
+			_, _, err := th.service.UpdatePropertyField(rctxPlugin, th.CPAGroupID, template)
+			require.NoError(t, err)
+
+			_, _, err = th.service.UpdatePropertyField(RequestContextWithCallerID(th.Context, admin), th.CPAGroupID, unlinked(t, linked.ID))
+			require.NoError(t, err)
+		})
 	})
 
 	t.Run("the holdings field can be unlinked in the call that stops the template naming it", func(t *testing.T) {
@@ -4140,9 +4264,9 @@ func TestMaskHoldingsFieldStaysLinked(t *testing.T) {
 		_, _, _, err := th.service.UpdatePropertyFields(rctxPlugin, th.CPAGroupID, []*model.PropertyField{template, unlinked(t, sibling.ID)})
 		requireConflict(t, err, "app.property_field.update.unlink_mask_holdings.app_error")
 
-		// ...while unlinking the field it stops naming is fine.
+		// The field it stops naming is refused too, but for the masking itself.
 		_, _, _, err = th.service.UpdatePropertyFields(rctxPlugin, th.CPAGroupID, []*model.PropertyField{template, unlinked(t, holdings.ID)})
-		require.NoError(t, err)
+		requireConflict(t, err, "app.property_field.update.unlink_masked_template.app_error")
 	})
 
 	t.Run("deleting the holdings field is refused", func(t *testing.T) {
@@ -4196,179 +4320,6 @@ func TestMaskHoldingsFieldStaysLinked(t *testing.T) {
 		require.NoError(t, err)
 
 		require.NoError(t, th.service.DeletePropertyField(rctxPlugin, th.CPAGroupID, missingTemplateField(t).ID))
-	})
-}
-
-func TestOptionsChanged(t *testing.T) {
-	// attrsFromJSON simulates what arrives over the wire: JSON bytes
-	// deserialized into model.StringInterface, where options become
-	// []interface{} of map[string]interface{}.
-	attrsFromJSON := func(t *testing.T, jsonStr string) model.StringInterface {
-		t.Helper()
-		var attrs model.StringInterface
-		require.NoError(t, json.Unmarshal([]byte(jsonStr), &attrs))
-		return attrs
-	}
-
-	optID1 := model.NewId()
-	optID2 := model.NewId()
-	optID3 := model.NewId()
-
-	t.Run("both nil attrs means no change", func(t *testing.T) {
-		assert.False(t, optionsChanged(nil, nil))
-	})
-
-	t.Run("both empty attrs means no change", func(t *testing.T) {
-		assert.False(t, optionsChanged(model.StringInterface{}, model.StringInterface{}))
-	})
-
-	t.Run("nil vs empty attrs means no change", func(t *testing.T) {
-		assert.False(t, optionsChanged(nil, model.StringInterface{}))
-		assert.False(t, optionsChanged(model.StringInterface{}, nil))
-	})
-
-	t.Run("nil vs attrs with no options key means no change", func(t *testing.T) {
-		attrs := attrsFromJSON(t, `{"other_key": "value"}`)
-		assert.False(t, optionsChanged(nil, attrs))
-		assert.False(t, optionsChanged(attrs, nil))
-	})
-
-	t.Run("identical options means no change", func(t *testing.T) {
-		raw := `{"options": [{"id": "` + optID1 + `", "name": "A"}, {"id": "` + optID2 + `", "name": "B"}]}`
-		old := attrsFromJSON(t, raw)
-		updated := attrsFromJSON(t, raw)
-		assert.False(t, optionsChanged(old, updated))
-	})
-
-	t.Run("different option count is a change", func(t *testing.T) {
-		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}]}`)
-		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}, {"id": "`+optID2+`", "name": "B"}]}`)
-		assert.True(t, optionsChanged(old, updated))
-		assert.True(t, optionsChanged(updated, old))
-	})
-
-	t.Run("option replaced with different ID (same count) is a change", func(t *testing.T) {
-		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}, {"id": "`+optID2+`", "name": "B"}]}`)
-		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}, {"id": "`+optID3+`", "name": "C"}]}`)
-		assert.True(t, optionsChanged(old, updated))
-	})
-
-	t.Run("option name renamed is a change", func(t *testing.T) {
-		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}]}`)
-		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A-renamed"}]}`)
-		assert.True(t, optionsChanged(old, updated))
-	})
-
-	t.Run("extra key added to option is a change", func(t *testing.T) {
-		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}]}`)
-		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "color": "red"}]}`)
-		assert.True(t, optionsChanged(old, updated))
-	})
-
-	t.Run("extra key removed from option is a change", func(t *testing.T) {
-		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "color": "red"}]}`)
-		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}]}`)
-		assert.True(t, optionsChanged(old, updated))
-	})
-
-	t.Run("reordered options with same IDs means no change", func(t *testing.T) {
-		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}, {"id": "`+optID2+`", "name": "B"}]}`)
-		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID2+`", "name": "B"}, {"id": "`+optID1+`", "name": "A"}]}`)
-		assert.False(t, optionsChanged(old, updated))
-	})
-
-	t.Run("no options vs options present is a change", func(t *testing.T) {
-		old := model.StringInterface{}
-		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}]}`)
-		assert.True(t, optionsChanged(old, updated))
-		assert.True(t, optionsChanged(updated, old))
-	})
-
-	t.Run("options null in JSON vs absent means no change", func(t *testing.T) {
-		old := attrsFromJSON(t, `{"options": null}`)
-		updated := model.StringInterface{}
-		assert.False(t, optionsChanged(old, updated))
-		assert.False(t, optionsChanged(updated, old))
-	})
-
-	t.Run("empty options array vs absent is a change", func(t *testing.T) {
-		old := attrsFromJSON(t, `{"options": []}`)
-		updated := model.StringInterface{}
-		// []any{} has len 0, nil has len 0 — asOptionSlice returns empty vs nil
-		// but len check treats both as 0, so no change detected
-		assert.False(t, optionsChanged(old, updated))
-	})
-
-	t.Run("non-map items in options array are skipped", func(t *testing.T) {
-		// After JSON unmarshal, options are always maps. But if somehow
-		// a non-map sneaks in, asOptionSlice drops it — which changes
-		// the effective count.
-		old := model.StringInterface{
-			model.PropertyFieldAttributeOptions: []any{
-				map[string]any{"id": optID1, "name": "A"},
-				"not a map",
-			},
-		}
-		updated := model.StringInterface{
-			model.PropertyFieldAttributeOptions: []any{
-				map[string]any{"id": optID1, "name": "A"},
-			},
-		}
-		// old becomes 1 valid option (non-map dropped), new has 1 — same
-		assert.False(t, optionsChanged(old, updated))
-	})
-
-	t.Run("options value is not a slice means no change vs absent", func(t *testing.T) {
-		old := model.StringInterface{
-			model.PropertyFieldAttributeOptions: "not a slice",
-		}
-		assert.False(t, optionsChanged(old, nil))
-	})
-
-	t.Run("options value is not a slice vs real options is a change", func(t *testing.T) {
-		old := model.StringInterface{
-			model.PropertyFieldAttributeOptions: "not a slice",
-		}
-		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}]}`)
-		assert.True(t, optionsChanged(old, updated))
-	})
-
-	t.Run("other attrs keys are ignored", func(t *testing.T) {
-		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}], "color": "red"}`)
-		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}], "color": "blue"}`)
-		assert.False(t, optionsChanged(old, updated))
-	})
-
-	t.Run("numeric value in option survives JSON round-trip", func(t *testing.T) {
-		// JSON numbers deserialize as float64 — verify DeepEqual handles this
-		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "sort_order": 1}]}`)
-		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "sort_order": 1}]}`)
-		assert.False(t, optionsChanged(old, updated))
-
-		changed := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "sort_order": 2}]}`)
-		assert.True(t, optionsChanged(old, changed))
-	})
-
-	t.Run("boolean value in option survives JSON round-trip", func(t *testing.T) {
-		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "disabled": false}]}`)
-		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "disabled": true}]}`)
-		assert.True(t, optionsChanged(old, updated))
-	})
-
-	t.Run("non-[]any option slice returns nil (treated as no options)", func(t *testing.T) {
-		// Producers in this codebase normalize attrs["options"] to []any of
-		// map[string]any (see EnsureOptionIDs, AccessControlAttributeValidationHook.
-		// sanitizeAndValidateOptions). If a non-canonical shape ever sneaks in,
-		// asOptionSlice returns nil, which makes optionsChanged report "changed"
-		// against any populated side — the safe failure mode that surfaces the
-		// contract violation instead of silently passing.
-		dbForm := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}]}`)
-		nonCanonical := model.StringInterface{
-			model.PropertyFieldAttributeOptions: model.PropertyOptions[*model.CustomProfileAttributesSelectOption]{
-				{ID: optID1, Name: "A"},
-			},
-		}
-		assert.True(t, optionsChanged(dbForm, nonCanonical))
 	})
 }
 

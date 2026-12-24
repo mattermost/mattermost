@@ -5,7 +5,7 @@ import React, {useLayoutEffect, useMemo, useState} from 'react';
 import {shallowEqual, useDispatch, useSelector} from 'react-redux';
 
 import {Preferences} from 'mattermost-redux/constants';
-import {getIsSystemThemeEnabled, getTheme} from 'mattermost-redux/selectors/entities/preferences';
+import {getGlobalUserTheme, getIsSystemThemeEnabled, getTheme} from 'mattermost-redux/selectors/entities/preferences';
 
 import {getSystemColorSchemeQuery, setSystemDarkMode} from 'actions/views/theme';
 
@@ -36,10 +36,19 @@ export default function ThemeProvider({children}: {children: React.ReactNode}) {
     // in the wrong order.
     const [usingUserTheme, setUsingUserTheme] = useState(0);
 
+    // The same for pages outside any team, which use the user's global theme instead of the current team's.
+    const [usingGlobalTheme, setUsingGlobalTheme] = useState(0);
+
     // The light and manual selectors can resolve the same custom palette to separate objects.
     const accountTheme = useSelector(getTheme, shallowEqual);
+    const globalTheme = useSelector(getGlobalUserTheme, shallowEqual);
     const syncWithOS = useSelector(getIsSystemThemeEnabled);
-    const pageTheme = usingUserTheme > 0 ? accountTheme : Preferences.THEMES.denim;
+    let pageTheme = Preferences.THEMES.denim;
+    if (usingUserTheme > 0) {
+        pageTheme = accountTheme;
+    } else if (usingGlobalTheme > 0) {
+        pageTheme = globalTheme;
+    }
     const desktopTheme = syncWithOS ? accountTheme : pageTheme;
 
     useLayoutEffect(() => {
@@ -56,6 +65,8 @@ export default function ThemeProvider({children}: {children: React.ReactNode}) {
     const context = useMemo(() => ({
         startUsingUserTheme: () => setUsingUserTheme((count) => count + 1),
         stopUsingUserTheme: () => setUsingUserTheme((count) => count - 1),
+        startUsingGlobalTheme: () => setUsingGlobalTheme((count) => count + 1),
+        stopUsingGlobalTheme: () => setUsingGlobalTheme((count) => count - 1),
     }), []);
 
     return (
