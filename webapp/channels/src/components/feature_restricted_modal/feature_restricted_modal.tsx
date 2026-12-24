@@ -8,10 +8,10 @@ import {useSelector, useDispatch} from 'react-redux';
 
 import {GenericModal} from '@mattermost/components';
 
-import {getPrevTrialLicense} from 'mattermost-redux/actions/admin';
 import {getLicense} from 'mattermost-redux/selectors/entities/general';
 import {isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
 
+import {getPrevTrialLicenseIfNeeded} from 'actions/admin_actions';
 import {closeModal} from 'actions/views/modals';
 import {isModalOpen} from 'selectors/views/modals';
 
@@ -55,7 +55,7 @@ const FeatureRestrictedModal = ({
     const dispatch = useDispatch();
 
     useEffect(() => {
-        dispatch(getPrevTrialLicense());
+        dispatch(getPrevTrialLicenseIfNeeded());
     }, []);
 
     const prevTrialLicense = useSelector((state: GlobalState) => state.entities.admin.prevTrialLicense);
