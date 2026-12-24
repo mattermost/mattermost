@@ -16,10 +16,10 @@ import PluginIcon from 'components/widgets/icons/plugin_icon';
 export const Label = ({name, description, url}: MarketplaceLabel): JSX.Element => {
     const tag = (
         <Tag
-            className='Tag'
+            className='Tag marketplace__label'
             label={name}
             casing='all-caps'
-            size='medium'
+            size='small'
         />
     );
 
@@ -40,7 +40,7 @@ export const Label = ({name, description, url}: MarketplaceLabel): JSX.Element =
         return (
             <ExternalLink
                 aria-label={name.toLowerCase()}
-                className='style--none more-modal__row--link marketplace__tag'
+                className='style--none more-modal__row--link'
                 href={url}
                 location='marketplace_item'
             >
