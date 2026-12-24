@@ -723,11 +723,13 @@ Amazon Aurora PostgreSQL provides managed database service with built-in high av
 
    A single reader endpoint entry gets a single pool, no matter how many reader instances sit behind it. If you replace several reader instance entries with one reader endpoint entry, raise `MaxOpenConns` and `MaxIdleConns` to keep the same read capacity. For example, replacing 3 instance entries at `MaxOpenConns` 100 needs `MaxOpenConns` 300 to allow the same 300 read connections per node. Because the primary uses the same setting, also confirm the writer's `max_connections` can handle the higher value.
 
-   To size `max_connections` on the database (or any connection-pooling proxy in front of it), first count the data sources per node: the primary counts as 1, then add the number of entries in `DataSourceReplicas` and `DataSourceSearchReplicas`. Multiply that count by `MaxOpenConns`, then multiply again by the number of app server nodes:
+   To size `max_connections` on a database instance (or any connection-pooling proxy in front of it), first count the data sources that point to it: `DataSource` and the entries in `DataSourceReplicas` and `DataSourceSearchReplicas`. Multiply that count by `MaxOpenConns`, then multiply again by the number of app server nodes:
 
-   `MaxOpenConns` x (data sources per node) x (number of app nodes)
+   `MaxOpenConns` x (data sources on that instance) x (number of app nodes)
 
-   For example, with one primary and two reader instance entries, each node has 3 data sources. Across a 3-node cluster, at the default `MaxOpenConns` of 100, that's 3 x 3 x 100 = 900 possible connections.
+   For example, with one primary and two reader instance entries, a 3-node cluster at the default `MaxOpenConns` of 100 can open 100 x 1 x 3 = 300 connections to each instance, or 900 in total.
+
+   Dedicated job servers and the Calls plugin open more connections. See [size database connections](/deployment-guide/server/database-connection-sizing) to include them and to choose a value.
 
 4. **Verify database configuration:** Restart Mattermost and check that database connections are healthy:
 
@@ -847,7 +849,7 @@ For self-managed PostgreSQL deployments, you have full control over database con
 
    Go to **System Console > Environment > Web Server**, then select **Reload Configuration from Disk**, followed by **System Console > Environment > Database** and select **Recycle Database Connections**.
 
-   Alternatively, restart the Mattermost service:
+   These steps don't apply changes to `MaxOpenConns` or `MaxIdleConns`. For those, restart the Mattermost service on each node:
 
    ```bash
    sudo systemctl restart mattermost

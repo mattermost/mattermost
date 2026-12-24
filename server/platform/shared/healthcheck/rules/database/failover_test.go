@@ -26,6 +26,7 @@ func clusterConfig(maxOpen int, dsn string, replicas ...string) *model.Config {
 func clusterDiag(nodes *int) *model.SupportPacketDiagnostics {
 	diag := &model.SupportPacketDiagnostics{}
 	diag.Cluster.NumberOfNodes = nodes
+	diag.Cluster.NumberOfConnectedNodes = nodes
 	return onClusterLicense(diag)
 }
 

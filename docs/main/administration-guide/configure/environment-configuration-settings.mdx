@@ -860,11 +860,15 @@ For an AWS High Availability RDS cluster deployment, point this configuration se
 
 This limit applies **per data source, per Mattermost server node** - not as a cluster-wide total. Each server node opens its own connection pool, sized to this value, for the master database (`DataSource`) and separately for each entry configured under [read replicas](#read-replicas) and [search replicas](#search-replicas).
 
-To size `max_connections` on the database (or any connection-pooling proxy in front of it), first count the data sources per node - the master database counts as 1, then add the number of read replicas and the number of search replicas. Multiply that count by `MaxOpenConns`, then multiply again by the number of app server nodes (when deployed as a high availability cluster):
+To size `max_connections` on a database host (or any connection-pooling proxy in front of it), first count the data sources that point to that host: the master database, read replicas, and search replicas. Multiply that count by `MaxOpenConns`, then multiply again by the number of app server nodes (when deployed as a high availability cluster):
 
-`MaxOpenConns` x (data sources per node) x (number of app nodes)
+`MaxOpenConns` x (data sources on that host) x (number of app nodes)
 
-For example, in a 3-node HA cluster where each node is configured with 1 read replica and 1 search replica, at the default `MaxOpenConns` of 100, each node has 3 data sources, so that's 3 x 3 x 100 = 900 possible connections across the cluster.
+For example, a 3-node HA cluster with 1 read replica and 1 search replica, at the default `MaxOpenConns` of 100, can open 100 x 1 x 3 = 300 connections to each of the 3 database hosts. If all 3 data sources point to the same host, it can receive 100 x 3 x 3 = 900.
+
+Dedicated job servers and the Calls plugin open more connections. See [size database connections](/deployment-guide/server/database-connection-sizing) to include them and to choose a value.
+
+Restart each Mattermost server after you change this setting or **Maximum idle connections**. Reloading the configuration doesn't resize the pools.
 
 </Note>
 

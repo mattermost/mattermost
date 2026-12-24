@@ -14,6 +14,7 @@ const (
 	readReplicaUsers   = 2_000
 	searchReplicaPosts = 2_000_000
 	lowMaxOpenConns    = 75
+	minNodeOpenConns   = 20
 	lowMaxOpenUsers    = 1_000
 	highQueryTimeout   = 60
 )
@@ -70,7 +71,7 @@ var dbMaxOpenConnsLow = healthcheck.Rule{
 	DocsURL:       databaseDocsURL,
 	ConsolePath:   databaseConsolePath,
 	Surface:       healthcheck.SurfaceProduct,
-	Volatility:    healthcheck.VolatilityThreshold,
+	Volatility:    healthcheck.VolatilityTopology,
 	Subject:       maxOpenConnsSubject,
 	Eval:          healthcheck.Single(evalDBMaxOpenConnsLow),
 }
@@ -187,7 +188,8 @@ func evalDBMaxOpenConnsLow(s *healthcheck.Snapshot) healthcheck.Result {
 	if !ok {
 		return unknownConfig()
 	}
-	if maxOpen >= lowMaxOpenConns {
+	// Zero or less means no limit.
+	if maxOpen <= 0 || maxOpen >= lowMaxOpenConns {
 		return healthcheck.Resolved()
 	}
 
@@ -199,10 +201,53 @@ func evalDBMaxOpenConnsLow(s *healthcheck.Snapshot) healthcheck.Result {
 		return healthcheck.Resolved().WithValue(float64(users))
 	}
 
-	return healthcheck.Firing(healthcheck.TranslationId("health.rule.db_max_open_conns_low.message")).
+	nodes, unknown := connectedNodes(s)
+	if unknown != nil {
+		return *unknown
+	}
+	// Nodes share the load, but each one still needs enough connections for its own bursts.
+	if maxOpen >= minNodeOpenConns && maxOpen*nodes >= lowMaxOpenConns {
+		return healthcheck.Resolved().WithValue(float64(users))
+	}
+
+	messageID := healthcheck.TranslationId("health.rule.db_max_open_conns_low.message")
+	if nodes > 1 {
+		messageID = healthcheck.TranslationId("health.rule.db_max_open_conns_low.message.clustered")
+	}
+	result := healthcheck.Firing(messageID).
 		WithDetail("users", strconv.FormatInt(users, 10)).
 		WithDetail("max_open", strconv.Itoa(maxOpen)).
 		WithValue(float64(users))
+	if nodes > 1 {
+		result = result.WithDetail("nodes", strconv.Itoa(nodes))
+	}
+	return result
+}
+
+// connectedNodes returns 1 without a running cluster, or a non-nil result when the count is unknown.
+// It leaves out nodes that are only registered in the database, because a crashed node stays there for a while.
+func connectedNodes(s *healthcheck.Snapshot) (int, *healthcheck.Result) {
+	enabled, ok := s.ClusterEnabled()
+	if !ok {
+		return 0, new(unknownConfig())
+	}
+	if !enabled {
+		return 1, nil
+	}
+
+	licensed, ok := s.LicenseAllows(healthcheck.FeatureCluster)
+	if !ok {
+		return 0, new(healthcheck.Unknown(healthcheck.ReasonLicenseUnavailable))
+	}
+	if !licensed {
+		return 1, nil
+	}
+
+	diag, ok := s.LeaderDiag(model.SectionCluster)
+	if !ok || diag.Cluster.NumberOfConnectedNodes == nil {
+		return 0, new(s.LeaderUnavailable(model.SectionCluster))
+	}
+	return max(*diag.Cluster.NumberOfConnectedNodes, 1), nil
 }
 
 func evalDBQueryTimeoutHigh(s *healthcheck.Snapshot) healthcheck.Result {
