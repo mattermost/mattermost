@@ -33,6 +33,7 @@ func (s *LocalCacheUserStore) handleClusterInvalidateScheme(msg *model.ClusterMe
 		s.userProfileByIdsInvalidations[string(msg.Data)] = true
 		s.userProfileByIdsMut.Unlock()
 		s.rootStore.userProfileByIdsCache.Remove(string(msg.Data))
+		s.rootStore.searchIndex.attributesChanged(model.PropertyFieldObjectTypeUser, string(msg.Data))
 	}
 }
 
@@ -69,6 +70,7 @@ func (s *LocalCacheUserStore) InvalidateProfileCacheForUser(userId string) {
 	s.userProfileByIdsMut.Unlock()
 	s.rootStore.doInvalidateCacheCluster(s.rootStore.userProfileByIdsCache, userId, nil)
 	s.rootStore.doInvalidateCacheCluster(s.rootStore.allUserCache, allUserKey, nil)
+	s.rootStore.searchIndex.attributesChanged(model.PropertyFieldObjectTypeUser, userId)
 
 	if s.rootStore.metrics != nil {
 		s.rootStore.metrics.IncrementMemCacheInvalidationCounter(s.rootStore.userProfileByIdsCache.Name())

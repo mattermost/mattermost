@@ -76,6 +76,9 @@ func (ps *PlatformService) clusterInvalidateWebConnSessionCacheForUserHandler(ms
 func (ps *PlatformService) ClearSessionCacheForUserSkipClusterSend(userID string) {
 	ps.ClearUserSessionCacheLocal(userID)
 	ps.invalidateWebConnSessionCacheForUserSkipClusterSend(userID)
+	if o := ps.AccessControlSearchIndexObserver(); o != nil {
+		o.ObserveUserSessionsChanged(userID)
+	}
 }
 
 // ClearSessionCacheForAllUsersSkipClusterSend purges the in-memory
@@ -89,6 +92,9 @@ func (ps *PlatformService) ClearSessionCacheForAllUsersSkipClusterSend() error {
 		ps.logger.Error("Failed to purge session cache", mlog.Err(err))
 	}
 	ps.invalidateWebConnSessionCacheForAllUsersSkipClusterSend()
+	if o := ps.AccessControlSearchIndexObserver(); o != nil {
+		o.ObserveAllUserSessionsChanged()
+	}
 	return err
 }
 

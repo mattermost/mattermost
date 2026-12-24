@@ -31,6 +31,7 @@ func TestPropertyValueStore(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 	t.Run("SearchPropertyValues", func(t *testing.T) { testSearchPropertyValues(t, rctx, ss, s) })
 	t.Run("DeleteForField", func(t *testing.T) { testDeleteForField(t, rctx, ss) })
 	t.Run("DeleteForTarget", func(t *testing.T) { testDeleteForTarget(t, rctx, ss) })
+	t.Run("PermanentDeleteForTarget", func(t *testing.T) { testPermanentDeleteForTarget(t, rctx, ss) })
 	t.Run("DeleteForTargetExceptFields", func(t *testing.T) { testDeleteForTargetExceptFields(t, rctx, ss) })
 	t.Run("UpsertIfUnchanged", func(t *testing.T) { testUpsertIfUnchanged(t, rctx, ss) })
 	t.Run("UpdateIfUnchanged", func(t *testing.T) { testUpdateIfUnchanged(t, rctx, ss) })
@@ -1691,6 +1692,7 @@ func testSearchPropertyValues(t *testing.T, rctx request.CTX, ss store.Store, s 
 		})
 
 		t.Run("auto-includes tombstones", func(t *testing.T) {
+			time.Sleep(10 * time.Millisecond)
 			require.NoError(t, ss.PropertyValue().Delete("", value3.ID))
 
 			results, err := ss.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{
@@ -1700,10 +1702,10 @@ func testSearchPropertyValues(t *testing.T, rctx request.CTX, ss store.Store, s 
 			})
 			require.NoError(t, err)
 			// value3 must remain visible after soft-delete — the client
-			// needs the tombstone to apply locally. Delete only sets
-			// DeleteAt, so its UpdateAt is unchanged and still
-			// precedes value2. `>=` adds value1 at the boundary.
-			require.Equal(t, []string{value1.ID, value3.ID, value2.ID}, idsOf(results))
+			// needs the tombstone to apply locally. Delete moves
+			// UpdateAt with DeleteAt, so value3 now follows value2.
+			// `>=` adds value1 at the boundary.
+			require.Equal(t, []string{value1.ID, value2.ID, value3.ID}, idsOf(results))
 			for _, r := range results {
 				if r.ID == value3.ID {
 					require.NotZero(t, r.DeleteAt, "value3 should be returned with DeleteAt set")
@@ -1712,39 +1714,35 @@ func testSearchPropertyValues(t *testing.T, rctx request.CTX, ss store.Store, s 
 		})
 
 		t.Run("paginates with cursor UpdateAt", func(t *testing.T) {
-			// `>=` semantics: first page is value1 (the boundary row),
-			// cursored to value3, then value2.
-			first, err := ss.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{
+			// The order depends on whether the tombstone subtest ran, so
+			// pages are compared with an unpaginated read.
+			all, err := ss.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{
 				GroupID:       groupID,
 				SinceUpdateAt: value1.UpdateAt,
-				PerPage:       1,
+				PerPage:       10,
 			})
 			require.NoError(t, err)
-			require.Equal(t, []string{value1.ID}, idsOf(first))
+			require.Len(t, all, 3)
+			require.Equal(t, value1.ID, all[0].ID, "`>=` includes the boundary row")
 
-			second, err := ss.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{
-				GroupID:       groupID,
-				SinceUpdateAt: value1.UpdateAt,
-				Cursor: model.PropertyValueSearchCursor{
-					PropertyValueID: first[0].ID,
-					UpdateAt:        first[0].UpdateAt,
-				},
-				PerPage: 1,
-			})
-			require.NoError(t, err)
-			require.Equal(t, []string{value3.ID}, idsOf(second))
-
-			third, err := ss.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{
-				GroupID:       groupID,
-				SinceUpdateAt: value1.UpdateAt,
-				Cursor: model.PropertyValueSearchCursor{
-					PropertyValueID: second[0].ID,
-					UpdateAt:        second[0].UpdateAt,
-				},
-				PerPage: 1,
-			})
-			require.NoError(t, err)
-			require.Equal(t, []string{value2.ID}, idsOf(third))
+			var paged []string
+			var cursor model.PropertyValueSearchCursor
+			for range len(all) + 1 {
+				page, err := ss.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{
+					GroupID:       groupID,
+					SinceUpdateAt: value1.UpdateAt,
+					Cursor:        cursor,
+					PerPage:       1,
+				})
+				require.NoError(t, err)
+				if len(page) == 0 {
+					break
+				}
+				require.Len(t, page, 1)
+				paged = append(paged, page[0].ID)
+				cursor = model.PropertyValueSearchCursor{PropertyValueID: page[0].ID, UpdateAt: page[0].UpdateAt}
+			}
+			require.Equal(t, idsOf(all), paged)
 		})
 
 		t.Run("directory mode rejects cursor_update_at", func(t *testing.T) {
@@ -2122,10 +2120,12 @@ func testDeleteForTarget(t *testing.T, _ request.CTX, ss store.Store) {
 		err := ss.PropertyValue().DeleteForTarget(groupID1, targetType, targetID1)
 		require.NoError(t, err)
 
-		// Verify values from first group and first target were hard-deleted
 		deletedValues, err := ss.PropertyValue().GetMany("", []string{value1.ID, value2.ID})
-		require.Error(t, err)
-		require.Zero(t, deletedValues)
+		require.NoError(t, err)
+		for _, v := range deletedValues {
+			require.NotZero(t, v.DeleteAt)
+			require.Equal(t, v.DeleteAt, v.UpdateAt, "readers of changes by UpdateAt must see the deletion")
+		}
 
 		// Verify value from second group was not deleted
 		nonDeletedGroupValue, err := ss.PropertyValue().Get("", value3.ID)
@@ -2147,10 +2147,11 @@ func testDeleteForTarget(t *testing.T, _ request.CTX, ss store.Store) {
 		err := ss.PropertyValue().DeleteForTarget("", targetType, targetID1)
 		require.NoError(t, err)
 
-		// Verify values from other groups with targetID1 were deleted
 		deletedValues, err := ss.PropertyValue().GetMany("", []string{value3.ID, value6.ID})
-		require.Error(t, err)
-		require.Zero(t, deletedValues)
+		require.NoError(t, err)
+		for _, v := range deletedValues {
+			require.NotZero(t, v.DeleteAt)
+		}
 
 		// Verify value with different target ID was not deleted
 		nonDeletedValue, err := ss.PropertyValue().Get("", value4.ID)
@@ -2162,6 +2163,53 @@ func testDeleteForTarget(t *testing.T, _ request.CTX, ss store.Store) {
 		require.NoError(t, err)
 		require.NotNil(t, nonDeletedTypeValue)
 	})
+
+	t.Run("a soft-deleted value can be written again", func(t *testing.T) {
+		_, err := ss.PropertyValue().Upsert([]*model.PropertyValue{{
+			TargetID: targetID1, TargetType: targetType, GroupID: groupID1, FieldID: value1.FieldID, Value: json.RawMessage(`"again"`),
+		}})
+		require.NoError(t, err)
+	})
+}
+
+func testPermanentDeleteForTarget(t *testing.T, _ request.CTX, ss store.Store) {
+	targetID := model.NewId()
+	create := func(target, groupID string) *model.PropertyValue {
+		value, err := ss.PropertyValue().Create(&model.PropertyValue{
+			TargetID: target, TargetType: "test_type", GroupID: groupID, FieldID: model.NewId(), Value: json.RawMessage(`"v"`),
+		})
+		require.NoError(t, err)
+		return value
+	}
+	softDeleted := create(targetID, model.NewId())
+	live := create(targetID, model.NewId())
+	scoped := create(targetID, model.NewId())
+	other := create(model.NewId(), model.NewId())
+	require.NoError(t, ss.PropertyValue().DeleteForTarget(softDeleted.GroupID, "test_type", targetID))
+
+	exists := func(id string) bool {
+		_, err := ss.PropertyValue().Get("", id)
+		if err == nil {
+			return true
+		}
+		var nfe *store.ErrNotFound
+		require.ErrorAs(t, err, &nfe)
+		return false
+	}
+
+	var eii *store.ErrInvalidInput
+	require.ErrorAs(t, ss.PropertyValue().PermanentDeleteForTarget("", "", targetID), &eii)
+	require.ErrorAs(t, ss.PropertyValue().PermanentDeleteForTarget("", "test_type", ""), &eii)
+
+	require.NoError(t, ss.PropertyValue().PermanentDeleteForTarget(scoped.GroupID, "test_type", targetID))
+	require.False(t, exists(scoped.ID))
+	require.True(t, exists(live.ID), "a group ID limits the delete to that group")
+	require.True(t, exists(softDeleted.ID), "a group ID limits the delete to that group")
+
+	require.NoError(t, ss.PropertyValue().PermanentDeleteForTarget("", "test_type", targetID))
+	require.False(t, exists(live.ID), "live rows are removed")
+	require.False(t, exists(softDeleted.ID), "soft-deleted rows are removed")
+	require.True(t, exists(other.ID))
 }
 
 func testGetReferencedOptionIDs(t *testing.T, _ request.CTX, ss store.Store) {

@@ -869,8 +869,9 @@ func (a *App) GetUsersNotInAbacChannel(rctx request.CTX, teamID string, channelI
 	}
 
 	users, _, appErr := acs.QueryUsersForResource(rctx, channelID, model.AccessControlPolicyActionMembership, model.SubjectSearchOptions{
-		TeamID: teamID,
-		Limit:  limit,
+		TeamID:      teamID,
+		Limit:       limit,
+		IgnoreCount: true,
 		Cursor: model.SubjectCursor{
 			TargetID: cursorID, // Empty string means start from beginning
 		},
@@ -900,6 +901,7 @@ func (a *App) GetUsersNotInAbacTeam(rctx request.CTX, teamID string, term string
 		Term:             term,
 		ExcludeFullNames: excludeFullNames,
 		Limit:            limit,
+		IgnoreCount:      true,
 		Cursor: model.SubjectCursor{
 			TargetID: cursorID, // Empty string means start from beginning
 		},
@@ -2241,15 +2243,16 @@ func (a *App) PermanentDeleteUser(rctx request.CTX, user *model.User) *model.App
 		return err
 	}
 
-	if err := a.permanentDeleteUserData(rctx, user.Id); err != nil {
+	err := a.permanentDeleteUserData(rctx, user.Id)
+	// A partial deletion still removed data the caches and the attribute search index hold.
+	a.InvalidateCacheForUser(user.Id)
+	if err != nil {
 		var limitErr *store.ErrLimitExceeded
 		if errors.As(err, &limitErr) {
 			return model.NewAppError("PermanentDeleteUser", "app.user.permanent_delete.post_limit.app_error", map[string]any{"Max": limitErr.Count}, "", http.StatusUnprocessableEntity).Wrap(err)
 		}
 		return model.NewAppError("PermanentDeleteUser", "app.user.permanent_delete.incomplete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-
-	a.InvalidateCacheForUser(user.Id)
 
 	rctx.Logger().Warn("Permanently deleted account", mlog.String("user_email", user.Email), mlog.String("user_id", user.Id))
 
@@ -2358,7 +2361,7 @@ func (a *App) permanentDeleteUserData(rctx request.CTX, userID string) error {
 	if err := ss.SharedChannel().PermanentDeleteUsersByUser(userID); err != nil {
 		return err
 	}
-	if err := ss.PropertyValue().DeleteForTarget("", model.PropertyValueTargetTypeUser, userID); err != nil {
+	if err := ss.PropertyValue().PermanentDeleteForTarget("", model.PropertyValueTargetTypeUser, userID); err != nil {
 		return err
 	}
 
@@ -2626,9 +2629,10 @@ func (a *App) SearchUsersNotInChannel(teamID string, channelID string, term stri
 		acs := a.Srv().Channels().AccessControl
 		if acs != nil {
 			users, _, appErr := acs.QueryUsersForResource(rctx, channelID, model.AccessControlPolicyActionMembership, model.SubjectSearchOptions{
-				Term:   term,
-				TeamID: teamID,
-				Limit:  options.Limit,
+				Term:        term,
+				TeamID:      teamID,
+				Limit:       options.Limit,
+				IgnoreCount: true,
 			})
 			if appErr != nil {
 				return nil, appErr
