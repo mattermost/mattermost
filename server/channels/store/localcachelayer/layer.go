@@ -74,6 +74,9 @@ const (
 	TeamCacheSize = 20000
 	TeamCacheSec  = 30 * 60
 
+	TeamMemberRolesCacheSize     = 200000 // User+team combos
+	TeamMemberRolesCacheDuration = 15 * time.Minute
+
 	ChannelCacheSec = 15 * 60 // 15 mins
 
 	// Auto-translation caches
@@ -158,6 +161,7 @@ type LocalCacheStore struct {
 
 	team                       LocalCacheTeamStore
 	teamAllTeamIdsForUserCache cache.Cache
+	teamMemberRolesCache       cache.Cache
 
 	termsOfService      LocalCacheTermsOfServiceStore
 	termsOfServiceCache cache.Cache
@@ -432,6 +436,14 @@ func NewLocalCacheLayer(baseStore store.Store, metrics einterfaces.MetricsInterf
 	}); err != nil {
 		return
 	}
+	if localCacheStore.teamMemberRolesCache, err = cacheProvider.NewCache(&cache.CacheOptions{
+		Size:                   TeamMemberRolesCacheSize,
+		Name:                   "TeamMemberRoles",
+		DefaultExpiry:          TeamMemberRolesCacheDuration,
+		InvalidateClusterEvent: model.ClusterEventInvalidateCacheForTeamMemberRoles,
+	}); err != nil {
+		return
+	}
 	localCacheStore.team = LocalCacheTeamStore{TeamStore: baseStore.Team(), rootStore: &localCacheStore}
 
 	// Auto-translation
@@ -594,6 +606,7 @@ func NewLocalCacheLayer(baseStore store.Store, metrics einterfaces.MetricsInterf
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForProfileInChannel, localCacheStore.user.handleClusterInvalidateProfilesInChannel)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForAllProfiles, localCacheStore.user.handleClusterInvalidateAllProfiles)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForTeams, localCacheStore.team.handleClusterInvalidateTeam)
+		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForTeamMemberRoles, localCacheStore.team.handleClusterInvalidateTeamMemberRoles)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForUserAutoTranslation, localCacheStore.autotranslation.handleClusterInvalidateUserAutoTranslation)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForPostTranslationEtag, localCacheStore.autotranslation.handleClusterInvalidatePostTranslationEtag)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForContentFlagging, localCacheStore.contentFlagging.handleClusterInvalidateContentFlagging)
@@ -837,6 +850,7 @@ func (s *LocalCacheStore) Invalidate() {
 	s.doClearCacheCluster(s.allUserCache)
 	s.doClearCacheCluster(s.profilesInChannelCache)
 	s.doClearCacheCluster(s.teamAllTeamIdsForUserCache)
+	s.doClearCacheCluster(s.teamMemberRolesCache)
 	s.doClearCacheCluster(s.rolePermissionsCache)
 	s.doClearCacheCluster(s.userAutoTranslationCache)
 	s.doClearCacheCluster(s.postTranslationEtagCache)

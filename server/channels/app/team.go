@@ -2078,7 +2078,8 @@ func (a *App) SoftDeleteTeam(teamID string) *model.AppError {
 }
 
 // cleanupTeamAccessControlPolicy removes the team-scope ABAC policy row, if
-// any, for a team being archived or permanently deleted. Mirrors
+// any, for a team being archived or permanently deleted. Archiving a team whose
+// row carries permission rules keeps the row with only those rules instead. Mirrors
 // cleanupChannelAccessControlPolicy: an orphaned policy row would still be
 // picked up by the sync worker and surface in policy-enforced searches.
 // Failures are logged but never returned — deleting/archiving a team must not
@@ -2104,6 +2105,15 @@ func (a *App) cleanupTeamAccessControlPolicy(rctx request.CTX, team *model.Team,
 		defer a.LogAuditRec(rctx, auditRec, nil)
 		model.AddEventParameterToAuditRec(auditRec, "team_id", team.Id)
 		model.AddEventParameterToAuditRec(auditRec, "trigger", trigger)
+	}
+
+	if trigger == "archive" {
+		if handled, saved := a.keepTeamPermissionRulesOnArchive(rctx, team.Id); handled {
+			if saved && auditRec != nil {
+				auditRec.Success()
+			}
+			return
+		}
 	}
 
 	useStoreFallback := false
@@ -2134,6 +2144,74 @@ func (a *App) cleanupTeamAccessControlPolicy(rctx request.CTX, team *model.Team,
 			auditRec.Success()
 		}
 	}
+}
+
+// keepTeamPermissionRulesOnArchive handles the archive of a team whose policy carries
+// permission rules: it keeps the row with only those rules, dropping the membership
+// rule and imports, so restoring the team brings its restrictions back. It reports
+// false when the row has no permission rules (or there is no row), leaving the caller
+// to delete it. A failure is logged and reported as handled but not saved, as a failed
+// delete is: archiving must not be blocked by policy cleanup, and deleting the row
+// instead would drop the permission rules for good.
+func (a *App) keepTeamPermissionRulesOnArchive(rctx request.CTX, teamID string) (handled, saved bool) {
+	logFailure := func(err error) {
+		rctx.Logger().Warn("Failed to keep team permission rules during team archive",
+			mlog.String("team_id", teamID),
+			mlog.Err(err),
+		)
+	}
+
+	permissionRulesOnly := func(policy *model.AccessControlPolicy) bool {
+		policy.Rules = slices.DeleteFunc(policy.Rules, func(r model.AccessControlPolicyRule) bool {
+			return !slices.ContainsFunc(r.Actions, model.IsPermissionAction)
+		})
+		policy.Imports = nil
+		return len(policy.Rules) > 0
+	}
+
+	// Save through the service so its compiled-policy cache drops the membership rule
+	// on every node; fall back to the store when the service is unavailable, as the
+	// delete path does.
+	if acs := a.Srv().Channels().AccessControl; acs != nil {
+		policy, appErr := acs.GetPolicy(rctx, teamID)
+		switch {
+		case appErr == nil:
+			if !permissionRulesOnly(policy) {
+				return false, false
+			}
+			if _, appErr = acs.SavePolicy(rctx, policy); appErr == nil {
+				a.publishTeamPolicyEnforcedUpdate(rctx, teamID)
+				return true, true
+			}
+			if appErr.StatusCode != http.StatusNotImplemented && appErr.StatusCode != http.StatusNotAcceptable {
+				logFailure(appErr)
+				return true, false
+			}
+		case appErr.StatusCode == http.StatusNotFound:
+			return false, false
+		case appErr.StatusCode != http.StatusNotImplemented && appErr.StatusCode != http.StatusNotAcceptable:
+			logFailure(appErr)
+			return true, false
+		}
+	}
+
+	policy, err := a.Srv().Store().AccessControlPolicy().Get(rctx, teamID)
+	if err != nil {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
+			return false, false
+		}
+		logFailure(err)
+		return true, false
+	}
+	if !permissionRulesOnly(policy) {
+		return false, false
+	}
+	if _, err := a.Srv().Store().AccessControlPolicy().Save(rctx, policy); err != nil {
+		logFailure(err)
+		return true, false
+	}
+	a.publishTeamPolicyEnforcedUpdate(rctx, teamID)
+	return true, true
 }
 
 func (a *App) RestoreTeam(teamID string) *model.AppError {

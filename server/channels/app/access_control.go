@@ -149,6 +149,11 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 	}
 
 	policy.Version = model.AccessControlPolicyVersionV0_3
+	// Enterprise SavePolicy bumps only channel policies that gain a permission rule, so
+	// team policies are bumped here.
+	if policy.Type == model.AccessControlPolicyTypeTeam && policy.HasPermissionRuleAction() {
+		policy.Version = model.AccessControlPolicyVersionV0_4
+	}
 	for i, rule := range policy.Rules {
 		for j, action := range rule.Actions {
 			if action == "*" {
@@ -569,12 +574,114 @@ func (a *App) enforceAccessControlPolicyWriteGuards(
 				return nil, appErr
 			}
 		}
-		if appErr := a.checkSelfInclusion(rctx, policy, callerID, mergedHidden); appErr != nil {
+		if policy.Type == model.AccessControlPolicyTypeTeam {
+			// A team permission rule targets one team role, so requiring the author
+			// to satisfy all of them would be wrong both ways. The membership rule
+			// keeps self-inclusion; permission rules get the role-aware lockout check.
+			membershipOnly := *policy
+			membershipOnly.Rules = slices.DeleteFunc(slices.Clone(policy.Rules), func(r model.AccessControlPolicyRule) bool {
+				return slices.ContainsFunc(r.Actions, model.IsPermissionAction)
+			})
+			if appErr := a.checkSelfInclusion(rctx, &membershipOnly, callerID, mergedHidden); appErr != nil {
+				return nil, appErr
+			}
+			if err := a.checkTeamPermissionSelfAccess(rctx, policy, callerID, mergedHidden); err != nil {
+				return nil, model.AsAppError(err)
+			}
+		} else if appErr := a.checkSelfInclusion(rctx, policy, callerID, mergedHidden); appErr != nil {
 			return nil, appErr
 		}
 	}
 
 	return policy, nil
+}
+
+// teamLockoutActions are the actions a team admin must keep after saving team
+// permission rules: losing read hides every channel of the team, and Manage Channel
+// is what Channel Settings protects. Other actions may be given up on purpose.
+var teamLockoutActions = []string{
+	model.AccessControlPolicyActionChannelReadAccess,
+	model.AccessControlPolicyActionChannelManagementAccess,
+}
+
+// checkTeamPermissionSelfAccess blocks a save of team permission rules that would take
+// Channel Read Access or Manage Channel in the team away from its author. It walks the
+// author's team role chain over the rules as they will be stored, as evaluation does,
+// rather than asking the simulator, which reports a subject with nothing on their chain
+// as allowed. Authors with no role in the team are not checked.
+func (a *App) checkTeamPermissionSelfAccess(rctx request.CTX, policy *model.AccessControlPolicy, callerID string, mergedHidden bool) error {
+	rulesByAction := make(map[string]map[string][]model.AccessControlPolicyRule, len(teamLockoutActions))
+	for _, action := range teamLockoutActions {
+		for _, rule := range policy.Rules {
+			if rule.Role == "" || !slices.Contains(rule.Actions, action) {
+				continue
+			}
+			if rulesByAction[action] == nil {
+				rulesByAction[action] = map[string][]model.AccessControlPolicyRule{}
+			}
+			rulesByAction[action][rule.Role] = append(rulesByAction[action][rule.Role], rule)
+		}
+	}
+	if len(rulesByAction) == 0 {
+		return nil
+	}
+
+	role, err := a.GetTeamRoleForUser(rctx, callerID, policy.ID)
+	if err != nil {
+		return err
+	}
+	if role == "" {
+		return nil
+	}
+	chain := model.TeamPermissionRoleChain(role, false)
+
+	anyRulePasses := func(rules []model.AccessControlPolicyRule) (bool, error) {
+		for _, rule := range rules {
+			if rule.Expression == "" || rule.Expression == "true" {
+				return true, nil
+			}
+			matches, appErr := a.ValidateExpressionAgainstRequester(rctx, rule.Expression, callerID)
+			if appErr != nil {
+				return false, appErr
+			}
+			if matches {
+				return true, nil
+			}
+		}
+		return false, nil
+	}
+
+	for _, action := range teamLockoutActions {
+		rulesByRole, governed := rulesByAction[action]
+		if !governed {
+			continue
+		}
+		allowed, err := selectDecidingRules(chain, rulesByRole, anyRulePasses)
+		if err != nil {
+			return err
+		}
+		if !allowed {
+			if mergedHidden {
+				return saveForbiddenError(rctx, "checkTeamPermissionSelfAccess", "self_exclusion: the team permission rules would take "+action+" away from you")
+			}
+			return model.NewAppError("checkTeamPermissionSelfAccess", "app.pap.save_policy.self_exclusion", nil, "", http.StatusForbidden)
+		}
+	}
+	return nil
+}
+
+// selectDecidingRules decides one action for a subject whose roles, most specific first,
+// are chain. The first role on the chain with rules for the action decides, and combine
+// says whether those rules pass: team and channel rules on one role OR together, system
+// policies AND. With rulesByRole non-empty and nothing on the chain, the action is
+// governed without a rule for the subject, which denies.
+func selectDecidingRules(chain []string, rulesByRole map[string][]model.AccessControlPolicyRule, combine func([]model.AccessControlPolicyRule) (bool, error)) (bool, error) {
+	for _, role := range chain {
+		if rules := rulesByRole[role]; len(rules) > 0 {
+			return combine(rules)
+		}
+	}
+	return len(rulesByRole) == 0, nil
 }
 
 // checkSelfInclusion verifies the caller satisfies all policy rules after their edit.
@@ -1495,6 +1602,18 @@ func enrichBlameEntry(rctx request.CTX, acs einterfaces.AccessControlServiceInte
 				}
 			}
 		}
+	case model.PolicySimulationBlameSourceTeamGovernedDeny:
+		// Only the draft's own team policy may show its rule; any other
+		// policy, including another team's, stays opaque.
+		if blame.PolicyID == "" || blame.PolicyID != draft.ID {
+			stripUpperScopedFields(blame)
+			return
+		}
+		if blame.Expression == "" {
+			if expr, ok := draftRules[blame.RuleName]; ok {
+				blame.Expression = expr
+			}
+		}
 	case model.PolicySimulationBlameSourceChannelPolicy:
 		// channel_policy is always upper-scoped from a draft's view —
 		// the parent or an inherited resource policy. Strip
@@ -1924,7 +2043,12 @@ func (a *App) AssignAccessControlPolicyToTeams(rctx request.CTX, parentID string
 			// auto-add is owned per resource once it exists.
 			child.SetAutoAddMode(policy.AutoAddMode())
 		}
+		// Inherit validates the child at this version, and v0.3 rejects
+		// permission rules, so a team that has them stays at v0.4.
 		child.Version = model.AccessControlPolicyVersionV0_3
+		if child.HasPermissionRuleAction() {
+			child.Version = model.AccessControlPolicyVersionV0_4
+		}
 
 		appErr := child.Inherit(policy)
 		if appErr != nil {
@@ -3044,6 +3168,69 @@ func (a *App) GetSubjectChannelRole(rctx request.CTX, userID, channelID string) 
 	}
 
 	return channelRoleForMember(rctx, userID, channelID, cm), nil
+}
+
+// GetSubjectTeamRole returns the team a channel belongs to, the channel's type, and
+// userID's team role in that team (team_admin, team_user or team_guest). Unlike the
+// channel role, which callers attach to the subject, the policy engine looks the team
+// role up itself through this method.
+//
+// A channel with no team (DMs and group messages) returns an empty team ID and role;
+// the caller decides what that means for the channel type. A user who isn't an active
+// member of the team gets an empty role. Any lookup error is returned, and the caller
+// denies.
+func (a *App) GetSubjectTeamRole(rctx request.CTX, userID, channelID string) (teamID, channelType, teamRole string, err error) {
+	channel, getErr := a.Srv().getChannel(rctx, channelID)
+	if getErr != nil {
+		return "", "", "", model.NewAppError("GetSubjectTeamRole", "app.access_control.get_team_role.app_error", nil, "", http.StatusInternalServerError).Wrap(getErr)
+	}
+	if channel.TeamId == "" {
+		return "", string(channel.Type), "", nil
+	}
+
+	teamRole, err = a.GetTeamRoleForUser(rctx, userID, channel.TeamId)
+	if err != nil {
+		return "", "", "", err
+	}
+	return channel.TeamId, string(channel.Type), teamRole, nil
+}
+
+// GetTeamRoleForUser returns userID's team role in teamID, or "" when the user isn't an
+// active member. Simulation uses it directly, since it often runs without a channel.
+func (a *App) GetTeamRoleForUser(rctx request.CTX, userID, teamID string) (string, error) {
+	key := teamRoleKey{userID: userID, teamID: teamID}
+	memo := getChannelAccessMemo(rctx)
+	if memo != nil {
+		if role, ok := memo.getTeamRole(key); ok {
+			return role, nil
+		}
+	}
+
+	memberRoles, err := a.Srv().Store().Team().GetTeamMemberRoles(rctx, userID, []string{teamID}, true)
+	if err != nil {
+		return "", model.NewAppError("GetTeamRoleForUser", "app.access_control.get_team_role.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	tm, ok := memberRoles[teamID]
+	if !ok {
+		return "", nil
+	}
+	return teamRoleForMember(tm), nil
+}
+
+// teamRoleForMember maps a team membership's scheme flags to its team role. The flags
+// decide, not the role names, so a team scheme with custom role names still resolves.
+// Guest is checked before user, as channelRoleForMember does, so an inconsistent row
+// never widens a guest to a member.
+func teamRoleForMember(tm store.TeamMemberRoles) string {
+	switch {
+	case tm.SchemeAdmin:
+		return model.TeamAdminRoleId
+	case tm.SchemeGuest:
+		return model.TeamGuestRoleId
+	case tm.SchemeUser:
+		return model.TeamUserRoleId
+	}
+	return ""
 }
 
 // channelRoleForMember maps a user's membership role fields in a channel to its
