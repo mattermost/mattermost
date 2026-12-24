@@ -12,6 +12,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 )
 
@@ -49,6 +50,10 @@ func (ps *PlatformService) GetLRUSessions(rctx request.CTX, userID string, limit
 
 func (ps *PlatformService) AddSessionToCache(session *model.Session) error {
 	return ps.sessionCache.SetWithExpiry(session.Token, session, time.Duration(int64(*ps.Config().ServiceSettings.SessionCacheInMinutes))*time.Minute)
+}
+
+func (ps *PlatformService) RemoveSessionFromCache(token string) error {
+	return ps.sessionCache.Remove(token)
 }
 
 func (ps *PlatformService) ClearUserSessionCacheLocal(userID string) {
@@ -142,6 +147,15 @@ func (ps *PlatformService) invalidateSessionAttributes(sessionID string) {
 }
 
 func (ps *PlatformService) GetSession(rctx request.CTX, token string) (*model.Session, error) {
+	if session := ps.GetCachedSession(token); session != nil {
+		return session, nil
+	}
+
+	return ps.GetSessionContext(rctx, token)
+}
+
+// GetCachedSession returns the session cached under token, or nil when there is none.
+func (ps *PlatformService) GetCachedSession(token string) *model.Session {
 	var session model.Session
 	if err := ps.sessionCache.Get(token, &session); err == nil {
 		if m := ps.metricsIFace; m != nil {
@@ -153,11 +167,10 @@ func (ps *PlatformService) GetSession(rctx request.CTX, token string) (*model.Se
 		}
 	}
 
-	if session.Id != "" {
-		return &session, nil
+	if session.Id == "" {
+		return nil
 	}
-
-	return ps.GetSessionContext(rctx, token)
+	return &session
 }
 
 func (ps *PlatformService) GetSessionByID(rctx request.CTX, sessionID string) (*model.Session, error) {
@@ -285,11 +298,13 @@ func (ps *PlatformService) ExtendSessionExpiry(session *model.Session, newExpiry
 		return err
 	}
 
-	// Update local cache. No need to invalidate cache for cluster as the session cache timeout
-	// ensures each node will get an extended expiry within the next 10 minutes.
-	// Worst case is another node may generate a redundant expiry update.
+	// Evict rather than re-add: the session may have been revoked since it was read, and
+	// re-adding it would make it usable again. The next lookup reloads it from the database.
+	// No need to invalidate cache for cluster as the session cache timeout ensures each node
+	// will get an extended expiry within the next 10 minutes. Worst case is another node may
+	// generate a redundant expiry update.
 	session.ExpiresAt = newExpiry
-	if err := ps.AddSessionToCache(session); err != nil {
+	if err := ps.RemoveSessionFromCache(session.Token); err != nil {
 		ps.Logger().Error("Failed to update session cache", mlog.Err(err))
 	}
 
@@ -314,7 +329,8 @@ func (ps *PlatformService) UpdateSessionsIsGuest(rctx request.CTX, user *model.U
 			rctx.Logger().Warn("Unable to update isGuest session", mlog.Err(err))
 			continue
 		}
-		if err := ps.AddSessionToCache(session); err != nil {
+		// Evict rather than re-add, for the same reason as in ExtendSessionExpiry.
+		if err := ps.RemoveSessionFromCache(session.Token); err != nil {
 			ps.Logger().Error("Failed to update session cache", mlog.Err(err))
 		}
 	}
@@ -331,6 +347,9 @@ func (ps *PlatformService) RevokeAllSessions(rctx request.CTX, userID string) ([
 // will not be honored, so only pass in a non-OAuth sessionID. Removed sessions are returned, even when there
 // is an error so the caller can notify their devices.
 func (ps *PlatformService) RevokeSessionsExcept(rctx request.CTX, userID, keepSessionID string) ([]*model.Session, error) {
+	// List from master here and in removeOAuthSessions: a replica can miss a session inserted
+	// just before the revocation, which would then survive it.
+	rctx = store.RequestContextWithMaster(rctx)
 	sessions, err := ps.Store.Session().GetSessions(rctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", err.Error(), GetSessionError)
@@ -380,7 +399,7 @@ func (ps *PlatformService) RevokeSessionsExcept(rctx request.CTX, userID, keepSe
 // grant, so call it only after the user's grants are deleted. Returns the sessions it removed,
 // also with an error.
 func (ps *PlatformService) removeOAuthSessions(rctx request.CTX, userID string) ([]*model.Session, error) {
-	sessions, err := ps.Store.Session().GetSessions(rctx, userID)
+	sessions, err := ps.Store.Session().GetSessions(store.RequestContextWithMaster(rctx), userID)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", err.Error(), GetSessionError)
 	}
