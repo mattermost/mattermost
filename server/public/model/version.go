@@ -13,6 +13,7 @@ import (
 // It should be maintained in chronological order with most current
 // release at the front of the list.
 var versions = []string{
+	"11.7.19",
 	"11.7.18",
 	"11.7.17",
 	"11.7.16",
