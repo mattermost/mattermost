@@ -122,7 +122,7 @@ function PanelHeader({
                     {kind === 'draft' && !error && (
                         <Tag
                             className='Tag'
-                            type='danger'
+                            type='default'
                             casing='all-caps'
                             label={'draft'}
                         />
