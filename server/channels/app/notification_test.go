@@ -623,6 +623,14 @@ func assertUnmarshalsTo(t *testing.T, expected any, actual any) {
 }
 
 func connectFakeWebSocket(t *testing.T, th *TestHelper, userID string, connectionID string, eventTypes []model.WebsocketEventType) (chan *model.WebSocketEvent, func()) {
+	return connectFakeWebSocketWithSessionRoles(t, th, userID, "", connectionID, eventTypes)
+}
+
+func connectFakeWebSocketWithSessionRoles(t *testing.T, th *TestHelper, userID, roles string, connectionID string, eventTypes []model.WebsocketEventType) (chan *model.WebSocketEvent, func()) {
+	return connectFakeWebSocketWithSessionConfig(t, th, userID, roles, nil, connectionID, eventTypes)
+}
+
+func connectFakeWebSocketWithSessionConfig(t *testing.T, th *TestHelper, userID, roles string, reqAttrs *platform.RequestSessionAttributes, connectionID string, eventTypes []model.WebsocketEventType) (chan *model.WebSocketEvent, func()) {
 	var session *model.Session
 	var server *httptest.Server
 	var webConn *platform.WebConn
@@ -649,6 +657,7 @@ func connectFakeWebSocket(t *testing.T, th *TestHelper, userID string, connectio
 	var appErr *model.AppError
 	session, appErr = th.App.CreateSession(th.Context, &model.Session{
 		UserId: userID,
+		Roles:  roles,
 	})
 	require.Nil(t, appErr)
 
@@ -695,11 +704,12 @@ func connectFakeWebSocket(t *testing.T, th *TestHelper, userID string, connectio
 		connectionID = model.NewId()
 	}
 	webConn = th.App.Srv().Platform().NewWebConn(&platform.WebConnConfig{
-		WebSocket:    ws,
-		Session:      *session,
-		TFunc:        i18n.IdentityTfunc(),
-		Locale:       "en",
-		ConnectionID: connectionID,
+		WebSocket:                ws,
+		Session:                  *session,
+		TFunc:                    i18n.IdentityTfunc(),
+		Locale:                   "en",
+		ConnectionID:             connectionID,
+		RequestSessionAttributes: reqAttrs,
 	}, th.App, th.App.Channels())
 	require.NoError(t, th.App.Srv().Platform().HubRegister(webConn))
 

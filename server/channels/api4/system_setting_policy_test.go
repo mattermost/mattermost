@@ -5,9 +5,14 @@ package api4
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -15,6 +20,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
@@ -52,11 +58,56 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		return r
 	}
 
+	wireDefaultStoreMocks := func(th *TestHelper, mockACS *mocks.AccessControlServiceInterface) {
+		mockACS.On("SavePolicy", mock.Anything, mock.AnythingOfType("*model.AccessControlPolicy")).
+			Return(func(rctx request.CTX, p *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
+				saved, err := th.App.Srv().Store().AccessControlPolicy().Save(rctx, p)
+				if err != nil {
+					if appErr, ok := errors.AsType[*model.AppError](err); ok {
+						return nil, appErr
+					}
+					return nil, model.NewAppError("SavePolicy", "app.pap.save_policy.app_error", nil, err.Error(), http.StatusInternalServerError)
+				}
+				return saved, nil
+			}).
+			Maybe()
+
+		mockACS.On("GetPolicy", mock.Anything, mock.AnythingOfType("string")).
+			Return(func(rctx request.CTX, id string) *model.AccessControlPolicy {
+				p, err := th.App.Srv().Store().AccessControlPolicy().Get(rctx, id)
+				if err != nil {
+					return nil
+				}
+				return p
+			}, func(rctx request.CTX, id string) *model.AppError {
+				_, err := th.App.Srv().Store().AccessControlPolicy().Get(rctx, id)
+				if err != nil {
+					return model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, err.Error(), http.StatusNotFound)
+				}
+				return nil
+			}).
+			Maybe()
+
+		mockACS.On("DeletePolicy", mock.Anything, mock.AnythingOfType("string")).
+			Return(func(rctx request.CTX, id string) *model.AppError {
+				if err := th.App.Srv().Store().AccessControlPolicy().Delete(rctx, id); err != nil {
+					return model.NewAppError("DeletePolicy", "app.pap.delete_policy.app_error", nil, err.Error(), http.StatusInternalServerError)
+				}
+				return nil
+			}).
+			Maybe()
+
+		mockACS.On("NormalizePolicy", mock.Anything, mock.AnythingOfType("*model.AccessControlPolicy")).
+			Return(func(_ request.CTX, p *model.AccessControlPolicy) *model.AccessControlPolicy { return p }, nil).
+			Maybe()
+	}
+
 	setupServer := func(t *testing.T, customize func(th *TestHelper, mockACS *mocks.AccessControlServiceInterface)) (*TestHelper, *mocks.AccessControlServiceInterface) {
 		t.Helper()
 		th := setupMaskingOff(t)
 		mockACS := newMockAccessControlService()
 		ungovernedChannelAccess(mockACS)
+		mockACS.On("OnPropertyFieldOptionsChanged", mock.Anything, mock.Anything).Return().Maybe()
 		th.App.Srv().Channels().AccessControl = mockACS
 		th.InitBasic(t)
 
@@ -66,52 +117,19 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		if customize != nil {
 			customize(th, mockACS)
 		} else {
-			mockACS.On("SavePolicy", mock.Anything, mock.AnythingOfType("*model.AccessControlPolicy")).
-				Return(func(rctx request.CTX, p *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
-					saved, err := th.App.Srv().Store().AccessControlPolicy().Save(rctx, p)
-					if err != nil {
-						if appErr, ok := errors.AsType[*model.AppError](err); ok {
-							return nil, appErr
-						}
-						return nil, model.NewAppError("SavePolicy", "app.pap.save_policy.app_error", nil, err.Error(), http.StatusInternalServerError)
-					}
-					return saved, nil
-				}).
-				Maybe()
-
-			mockACS.On("GetPolicy", mock.Anything, mock.AnythingOfType("string")).
-				Return(func(rctx request.CTX, id string) *model.AccessControlPolicy {
-					p, err := th.App.Srv().Store().AccessControlPolicy().Get(rctx, id)
-					if err != nil {
-						return nil
-					}
-					return p
-				}, func(rctx request.CTX, id string) *model.AppError {
-					_, err := th.App.Srv().Store().AccessControlPolicy().Get(rctx, id)
-					if err != nil {
-						return model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, err.Error(), http.StatusNotFound)
-					}
-					return nil
-				}).
-				Maybe()
-
-			mockACS.On("DeletePolicy", mock.Anything, mock.AnythingOfType("string")).
-				Return(func(rctx request.CTX, id string) *model.AppError {
-					if err := th.App.Srv().Store().AccessControlPolicy().Delete(rctx, id); err != nil {
-						return model.NewAppError("DeletePolicy", "app.pap.delete_policy.app_error", nil, err.Error(), http.StatusInternalServerError)
-					}
-					return nil
-				}).
-				Maybe()
-
-			mockACS.On("NormalizePolicy", mock.Anything, mock.AnythingOfType("*model.AccessControlPolicy")).
-				Return(func(_ request.CTX, p *model.AccessControlPolicy) *model.AccessControlPolicy { return p }, nil).
-				Maybe()
+			wireDefaultStoreMocks(th, mockACS)
+			mockACS.On("RoleHasSystemSettingPolicies", mock.Anything, mock.Anything, mock.Anything).
+				Return(false, nil).Maybe()
 		}
+		mockACS.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).
+			Return([]string(nil), nil).Maybe()
+		mockACS.On("HasSystemSettingPolicyForSessionAttributes", mock.Anything, mock.Anything).
+			Return(false, nil).Maybe()
 
 		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
 			cfg.FeatureFlags.AttributeValueMasking = false
 			cfg.FeatureFlags.SystemSettingPolicies = true
+			cfg.FeatureFlags.SessionAttributes = true
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
 		})
 
@@ -493,5 +511,196 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "A policy ("+created.Name+") already configures "+settingKeyBiometrics+".", appErr.Message)
 		mockRejectACS.AssertExpectations(t)
+	})
+
+	t.Run("GET /config/client and WebSocket config_changed overrides, session attributes, and error fallback", func(t *testing.T) {
+		var forceEvalError atomic.Bool
+		th, _ := setupServer(t, func(th *TestHelper, mockACS *mocks.AccessControlServiceInterface) {
+			wireDefaultStoreMocks(th, mockACS)
+
+			group, appErr := th.App.GetPropertyGroup(th.Context, model.SessionAttributesPropertyGroupName)
+			require.Nil(t, appErr)
+			fields, appErr := th.App.SearchPropertyFields(th.Context, group.ID, model.PropertyFieldSearchOpts{PerPage: 100})
+			require.Nil(t, appErr)
+			for _, f := range fields {
+				if f.Name == model.SessionAttributesPropertyFieldHardwareID {
+					if f.Attrs == nil {
+						f.Attrs = model.StringInterface{}
+					}
+					f.Attrs["enabled"] = true
+					_, _, updAppErr := th.App.UpdatePropertyFields(th.Context, group.ID, []*model.PropertyField{f}, true, "")
+					require.Nil(t, updAppErr)
+					break
+				}
+			}
+
+			storedPolicies := func(rctx request.CTX) []*model.AccessControlPolicy {
+				policies, _, searchErr := th.App.Srv().Store().AccessControlPolicy().SearchPolicies(
+					store.RequestContextWithMaster(rctx),
+					model.AccessControlPolicySearch{
+						Type:  model.AccessControlPolicyTypeSystemSetting,
+						Limit: 100,
+					},
+				)
+				require.NoError(t, searchErr)
+				return policies
+			}
+
+			mockACS.On("RoleHasSystemSettingPolicies", mock.Anything, mock.Anything, mock.Anything).
+				Return(func(rctx request.CTX, role string, isBot bool) (bool, *model.AppError) {
+					if isBot {
+						return false, nil
+					}
+					return len(storedPolicies(rctx)) > 0 && (role == model.SystemUserRoleId || role == model.SystemAdminRoleId), nil
+				}).Maybe()
+
+			mockACS.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).
+				Return(func(rctx request.CTX, fieldIDs []string) ([]string, *model.AppError) {
+					if fieldIDs != nil && len(fieldIDs) == 0 {
+						return nil, nil
+					}
+					if len(storedPolicies(rctx)) == 0 {
+						return nil, nil
+					}
+					return []string{model.SystemUserRoleId}, nil
+				}).Maybe()
+
+			mockACS.On("HasSystemSettingPolicyForSessionAttributes", mock.Anything, mock.Anything).
+				Return(func(rctx request.CTX, attrNames []string) (bool, *model.AppError) {
+					for _, p := range storedPolicies(rctx) {
+						for _, r := range p.Rules {
+							for _, attr := range attrNames {
+								if strings.Contains(r.Expression, "user.session."+attr) {
+									return true, nil
+								}
+							}
+						}
+					}
+					return false, nil
+				}).Maybe()
+
+			mockACS.On("EvaluateSystemSettingPolicies", mock.Anything, mock.Anything).
+				Return(func(rctx request.CTX, sub model.Subject) (map[string]string, *model.AppError) {
+					if forceEvalError.Load() {
+						return nil, model.NewAppError("EvaluateSystemSettingPolicies", "app.pdp.access_evaluation.system_setting_policy.app_error", nil, "pdp error", http.StatusInternalServerError)
+					}
+					policies := storedPolicies(rctx)
+					if len(policies) == 0 {
+						return map[string]string{}, nil
+					}
+					if sub.ID == th.BasicUser.Id || sub.Session[model.SessionAttributesPropertyFieldHardwareID] == "mdm-device-1" {
+						overrides := map[string]string{}
+						for _, p := range policies {
+							for _, r := range p.Rules {
+								for _, key := range r.Actions {
+									def, ok := model.LookupSystemSettingDefinition(key)
+									if !ok {
+										continue
+									}
+									formatted, fmtErr := def.FormatClientValue(r.Values()[key])
+									if fmtErr == nil {
+										overrides[key] = formatted
+									}
+								}
+							}
+						}
+						return overrides, nil
+					}
+					return map[string]string{}, nil
+				}).Maybe()
+		})
+
+		client2 := th.CreateClient()
+		_, _, err := client2.Login(context.Background(), th.BasicUser2.Email, th.BasicUser2.Password)
+		require.NoError(t, err)
+
+		wsUser1 := th.CreateConnectedWebSocketClient(t)
+		wsUser2 := th.CreateConnectedWebSocketClientWithClient(t, client2)
+
+		baseBiometrics := th.App.Srv().Platform().ClientConfigWithComputed()[settingKeyBiometrics]
+
+		created, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), &model.AccessControlPolicy{
+			Name:  "Mobile Biometrics Live Override",
+			Type:  model.AccessControlPolicyTypeSystemSetting,
+			Roles: []string{model.SystemUserRoleId},
+			Rules: []model.AccessControlPolicyRule{
+				newSettingRule(
+					`user.attributes.dept == "finance" || user.session.hardware_id == "mdm-device-1"`,
+					map[string]any{settingKeyBiometrics: true},
+					settingKeyBiometrics,
+				),
+			},
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		t.Cleanup(func() {
+			_, _ = th.SystemAdminClient.DeleteAccessControlPolicy(context.Background(), created.ID)
+		})
+
+		waitForBiometrics := func(ws *model.WebSocketClient, expected string) {
+			t.Helper()
+			deadline := time.After(5 * time.Second)
+			for {
+				select {
+				case ev := <-ws.EventChannel:
+					require.NotEqual(t, model.WebsocketEventPermissionPolicyUpdated, ev.EventType(), "saving system_setting policy must not emit permission_policy_updated")
+					if ev.EventType() != model.WebsocketEventConfigChanged {
+						continue
+					}
+					config, ok := ev.GetData()["config"].(map[string]any)
+					require.True(t, ok, "expected a config map on config_changed")
+					assert.NotEmpty(t, config["SiteName"], "config_changed must carry the whole client config")
+					got, _ := config[settingKeyBiometrics].(string)
+					if got == expected {
+						return
+					}
+				case <-deadline:
+					t.Fatalf("timed out waiting for config_changed with %s=%q", settingKeyBiometrics, expected)
+				}
+			}
+		}
+
+		biometrics := func(client *model.Client4) string {
+			t.Helper()
+			config, cfgResp, cfgErr := client.GetClientConfig(context.Background(), "")
+			require.NoError(t, cfgErr)
+			CheckOKStatus(t, cfgResp)
+			require.NotEmpty(t, config["SiteName"])
+			return config[settingKeyBiometrics]
+		}
+
+		waitForBiometrics(wsUser1, "true")
+		waitForBiometrics(wsUser2, baseBiometrics)
+
+		assert.Equal(t, "true", biometrics(th.Client))
+		assert.Equal(t, baseBiometrics, biometrics(client2))
+		unauthCfg, unauthResp, unauthErr := th.CreateClient().GetClientConfig(context.Background(), "")
+		require.NoError(t, unauthErr)
+		CheckOKStatus(t, unauthResp)
+		assert.Equal(t, baseBiometrics, unauthCfg[settingKeyBiometrics], "unauthenticated config must not evaluate session overrides")
+		assert.Empty(t, unauthCfg["EnableDeveloper"], "unauthenticated config returns limited client config")
+
+		// PDP error falls back to serving the base config rather than failing client bootstrap.
+		forceEvalError.Store(true)
+		assert.Equal(t, baseBiometrics, biometrics(th.Client))
+		forceEvalError.Store(false)
+
+		const desktopUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_12_6) AppleWebKit/537.36 (KHTML, like Gecko) Mattermost/3.7.1 Chrome/56.0.2924.87 Electron/1.6.11 Safari/537.36"
+		headerBytes, err := json.Marshal(map[string]any{model.SessionAttributesPropertyFieldHardwareID: "mdm-device-1"})
+		require.NoError(t, err)
+		client2.HTTPHeader = map[string]string{
+			"User-Agent": desktopUserAgent,
+			model.SessionAttributeHeaderClientAttributes: base64.StdEncoding.EncodeToString(headerBytes),
+		}
+		assert.Equal(t, "true", biometrics(client2))
+		waitForBiometrics(wsUser2, "true")
+
+		resp, err = th.SystemAdminClient.DeleteAccessControlPolicy(context.Background(), created.ID)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		waitForBiometrics(wsUser1, baseBiometrics)
+		waitForBiometrics(wsUser2, baseBiometrics)
+
+		assert.Equal(t, baseBiometrics, biometrics(th.Client))
 	})
 }

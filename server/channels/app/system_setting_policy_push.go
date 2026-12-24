@@ -1,0 +1,241 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package app
+
+import (
+	"maps"
+	"slices"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
+)
+
+func (a *App) systemSettingPolicyRolesForFields(rctx request.CTX, fieldIDs []string) []string {
+	if !a.systemSettingPoliciesEvaluated() {
+		return nil
+	}
+
+	roles, appErr := a.Srv().Channels().AccessControl.SystemSettingPolicyRolesForFields(rctx, fieldIDs)
+	if appErr != nil {
+		rctx.Logger().Warn("Failed to load system setting policy roles for override push", mlog.Err(appErr))
+		return nil
+	}
+	return roles
+}
+
+// attachSystemSettingPolicyHook runs before every Publish. It applies each
+// connection's overrides to config_changed, so a config save doesn't clear them.
+func (a *App) attachSystemSettingPolicyHook(message *model.WebSocketEvent) {
+	if message.EventType() != model.WebsocketEventConfigChanged {
+		return
+	}
+	hooks := message.GetBroadcast().BroadcastHooks
+	if slices.Contains(hooks, broadcastSystemSetting) || slices.Contains(hooks, broadcastSystemSettingByID) {
+		return
+	}
+	if len(a.systemSettingPolicyRolesForFields(request.EmptyContext(a.Log()), nil)) == 0 {
+		return
+	}
+	useSystemSettingPolicyHook(message, nil)
+}
+
+// force also pushes to sessions whose role chain no policy targets, so a role
+// change that moves a user out of a targeted role clears its overrides.
+func (a *App) pushClientConfigOverrides(rctx request.CTX, userID, sessionID string, force bool) {
+	if userID == "" || len(a.systemSettingPolicyRolesForFields(rctx, nil)) == 0 {
+		return
+	}
+	a.goPushClientConfigOverrides(rctx, userID, sessionID, force)
+}
+
+// A nil fieldIDs means the changed fields are unknown.
+func (a *App) pushClientConfigOverridesForUserAttributes(rctx request.CTX, userID string, fieldIDs []string) {
+	if userID == "" || len(a.systemSettingPolicyRolesForFields(rctx, fieldIDs)) == 0 {
+		return
+	}
+	a.goPushClientConfigOverrides(rctx, userID, "", false)
+}
+
+func (a *App) pushClientConfigOverridesForSessionAttributes(rctx request.CTX, userID, sessionID string, changed []string) {
+	if userID == "" || len(changed) == 0 || !a.systemSettingPoliciesEvaluated() {
+		return
+	}
+	hasPolicy, appErr := a.Srv().Channels().AccessControl.HasSystemSettingPolicyForSessionAttributes(rctx, changed)
+	if appErr != nil {
+		rctx.Logger().Warn("Failed to check session attribute system setting policies for override push", mlog.Err(appErr))
+		return
+	}
+	if !hasPolicy {
+		return
+	}
+	a.goPushClientConfigOverrides(rctx, userID, sessionID, false)
+}
+
+// A nil fieldIDs means the changed fields are unknown.
+func (a *App) pushClientConfigOverridesForFields(rctx request.CTX, fieldIDs []string) {
+	targetRoles := a.systemSettingPolicyRolesForFields(rctx, fieldIDs)
+	if len(targetRoles) == 0 {
+		return
+	}
+	a.publishSystemSettingPolicyUpdate(targetRoles)
+}
+
+func (a *App) goPushClientConfigOverrides(rctx request.CTX, userID, sessionID string, force bool) {
+	var reqAttrs *platform.RequestSessionAttributes
+	if sessionID != "" {
+		reqAttrs = RequestSessionAttributes(rctx)
+	}
+	a.Srv().Go(func() {
+		pushCtx := WithRequestSessionAttributes(request.EmptyContext(a.Log()), reqAttrs)
+		a.pushClientConfigOverridesForUser(pushCtx, userID, sessionID, force)
+	})
+}
+
+// Overrides are evaluated on this node and sent per session, so other nodes
+// never evaluate against user attributes they may not have caught up on yet.
+// Sessions and uncached user attributes are read from the master because the
+// push may follow a write a replica hasn't caught up on; GetSessions always
+// reads a replica, so it only lists the session IDs.
+func (a *App) pushClientConfigOverridesForUser(rctx request.CTX, userID, sessionID string, force bool) {
+	masterCtx := RequestContextWithMaster(rctx)
+	sessionIDs := []string{sessionID}
+	if sessionID == "" {
+		listed, appErr := a.GetSessions(masterCtx, userID)
+		if appErr != nil {
+			rctx.Logger().Warn("Failed to load sessions for client config override push", mlog.String("user_id", userID), mlog.Err(appErr))
+			return
+		}
+		sessionIDs = make([]string, 0, len(listed))
+		for _, session := range listed {
+			sessionIDs = append(sessionIDs, session.Id)
+		}
+	}
+
+	overridesBySession := make(map[string]map[string]string, len(sessionIDs))
+	for _, id := range sessionIDs {
+		session, err := a.Srv().Store().Session().Get(masterCtx, id)
+		if err != nil {
+			if !isNotFoundError(err) {
+				rctx.Logger().Warn("Failed to load session for client config override push",
+					mlog.String("user_id", userID),
+					mlog.String("session_id", id),
+					mlog.Err(err),
+				)
+			}
+			continue
+		}
+		if session.UserId != userID || session.IsExpired() {
+			continue
+		}
+
+		overrides, hasCandidate, evalErr := a.evaluateClientConfigOverrides(masterCtx.WithSession(session))
+		if evalErr != nil {
+			rctx.Logger().Warn("Failed to evaluate client config overrides for push",
+				mlog.String("user_id", userID),
+				mlog.String("session_id", session.Id),
+				mlog.Err(evalErr),
+			)
+			continue
+		}
+		if !hasCandidate && !force {
+			continue
+		}
+		overridesBySession[session.Id] = overrides
+	}
+
+	if len(overridesBySession) == 0 {
+		return
+	}
+
+	message := model.NewWebSocketEvent(model.WebsocketEventConfigChanged, "", "", userID, nil, "")
+	message.Add("config", a.Srv().Platform().ClientConfigWithComputed())
+	useSystemSettingOverridesBySessionHook(message, overridesBySession)
+	a.Publish(message)
+}
+
+// A nil targetRoles reaches every connection.
+type systemSettingPolicyChange struct {
+	targetRoles []string
+}
+
+// Returns nil when the save can't change any session's overrides, as for a
+// rename. An unknown stored version re-evaluates every connection.
+func newSystemSettingPolicyChange(stored *model.AccessControlPolicy, storedKnown bool, next *model.AccessControlPolicy) *systemSettingPolicyChange {
+	if !storedKnown {
+		return &systemSettingPolicyChange{}
+	}
+
+	before, after := newSystemSettingPolicyVersion(stored), newSystemSettingPolicyVersion(next)
+	if before != nil && after != nil && before.role == after.role && maps.Equal(before.rules, after.rules) {
+		return nil
+	}
+
+	var roles []string
+	for _, version := range []*systemSettingPolicyVersion{before, after} {
+		if version != nil && version.role != "" && len(version.rules) > 0 {
+			roles = append(roles, version.role)
+		}
+	}
+	if len(roles) == 0 {
+		return nil
+	}
+	slices.Sort(roles)
+	return &systemSettingPolicyChange{targetRoles: slices.Compact(roles)}
+}
+
+// Must run after the policy cache is invalidated.
+func (a *App) publishSystemSettingPolicyChange(change *systemSettingPolicyChange) {
+	if change == nil {
+		return
+	}
+	a.publishSystemSettingPolicyUpdate(change.targetRoles)
+}
+
+type systemSettingRuleVersion struct {
+	expression string
+	value      string
+}
+
+type systemSettingPolicyVersion struct {
+	role  string
+	rules map[string]systemSettingRuleVersion
+}
+
+func newSystemSettingPolicyVersion(policy *model.AccessControlPolicy) *systemSettingPolicyVersion {
+	if policy == nil || policy.Type != model.AccessControlPolicyTypeSystemSetting {
+		return nil
+	}
+
+	version := &systemSettingPolicyVersion{rules: make(map[string]systemSettingRuleVersion, len(policy.Rules))}
+	if len(policy.Roles) > 0 {
+		version.role = policy.Roles[0]
+	}
+	for _, rule := range policy.Rules {
+		if rule.Expression == "" {
+			continue
+		}
+		vals := rule.Values()
+		for _, key := range rule.Actions {
+			if _, seen := version.rules[key]; seen {
+				continue
+			}
+			def, ok := model.LookupSystemSettingDefinition(key)
+			if !ok {
+				continue
+			}
+			rawVal, hasVal := vals[key]
+			if !hasVal {
+				continue
+			}
+			formatted, err := def.FormatClientValue(rawVal)
+			if err != nil {
+				continue
+			}
+			version.rules[key] = systemSettingRuleVersion{expression: rule.Expression, value: formatted}
+		}
+	}
+	return version
+}

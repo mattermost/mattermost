@@ -127,7 +127,8 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 		return nil, model.NewAppError("CreateAccessControlPolicy", "app.pap.create_access_control_policy.app_error", nil, "Policy Administration Point is not initialized", http.StatusNotImplemented)
 	}
 
-	if policy.ID == "" {
+	isNewPolicy := policy.ID == ""
+	if isNewPolicy {
 		policy.ID = model.NewId()
 	}
 
@@ -184,6 +185,25 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 		previous, _ = a.Srv().Store().AccessControlPolicy().Get(rctx, policy.ID)
 	}
 
+	var storedSystemSetting *model.AccessControlPolicy
+	var storedSystemSettingKnown, publishSystemSetting bool
+	if policy.Type == model.AccessControlPolicyTypeSystemSetting && a.systemSettingPoliciesEvaluated() {
+		if isNewPolicy {
+			storedSystemSettingKnown = true
+		} else {
+			storedSystemSetting, appErr = acs.GetPolicy(rctx, policy.ID)
+			if appErr == nil || appErr.StatusCode == http.StatusNotFound {
+				storedSystemSettingKnown = true
+			} else {
+				rctx.Logger().Warn("Failed to read system setting policy before save; the save will re-evaluate every connection",
+					mlog.String("policy_id", policy.ID),
+					mlog.Err(appErr),
+				)
+			}
+		}
+		publishSystemSetting = true
+	}
+
 	policy, appErr = acs.SavePolicy(rctx, policy)
 	if appErr != nil {
 		return nil, appErr
@@ -199,6 +219,10 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 		a.publishTeamPolicyEnforcedForTeamPoliciesWithImport(rctx, policy.ID)
 	case model.AccessControlPolicyTypePermission:
 		a.publishPermissionPolicyUpdate(rctx, policyRuleActions(previous, policy))
+	case model.AccessControlPolicyTypeSystemSetting:
+		if publishSystemSetting {
+			a.publishSystemSettingPolicyChange(newSystemSettingPolicyChange(storedSystemSetting, storedSystemSettingKnown, policy))
+		}
 	}
 
 	return policy, nil
@@ -744,6 +768,11 @@ func (a *App) DeleteAccessControlPolicy(rctx request.CTX, id string) *model.AppE
 		affectedTeamIDs = a.teamPolicyIDsWithImport(rctx, id)
 	}
 
+	var systemSettingChange *systemSettingPolicyChange
+	if policy != nil && policy.Type == model.AccessControlPolicyTypeSystemSetting && a.systemSettingPoliciesEvaluated() {
+		systemSettingChange = newSystemSettingPolicyChange(policy, true, nil)
+	}
+
 	if appErr := acs.DeletePolicy(rctx, id); appErr != nil {
 		return appErr
 	}
@@ -764,6 +793,8 @@ func (a *App) DeleteAccessControlPolicy(rctx request.CTX, id string) *model.AppE
 		a.publishTeamPolicyEnforcedUpdatesForTeams(rctx, affectedTeamIDs)
 	case policy.Type == model.AccessControlPolicyTypePermission:
 		a.publishPermissionPolicyUpdate(rctx, policyRuleActions(policy))
+	case policy.Type == model.AccessControlPolicyTypeSystemSetting:
+		a.publishSystemSettingPolicyChange(systemSettingChange)
 	}
 
 	return nil
