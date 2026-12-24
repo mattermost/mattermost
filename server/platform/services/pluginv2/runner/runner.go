@@ -72,7 +72,8 @@ const (
 
 var scrubbedEnvPrefixes = []string{
 	"MM_SQLSETTINGS_",
-	"MM_PLUGIN_DB_DSN",
+	"MM_PLUGIN_",
+	"MM_CORE_GATEWAY_",
 	"MM_CACHESETTINGS_",
 	"REDIS_",
 	"DATABASE_URL",
@@ -83,8 +84,8 @@ var scrubbedEnvPrefixes = []string{
 	"PGDATABASE",
 }
 
-// SanitizeChildEnv strips all Mattermost Core database and Redis credentials from the
-// child plugin process environment.
+// SanitizeChildEnv removes the credentials of Core and the runner's own settings from the
+// environment of the plugin's process.
 func SanitizeChildEnv(env []string) []string {
 	out := make([]string, 0, len(env))
 	for _, kv := range env {

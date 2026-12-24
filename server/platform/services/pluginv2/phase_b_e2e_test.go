@@ -172,7 +172,10 @@ plugins:
 	// 2. Zero Core DB / Redis credentials in child env by default.
 	rawEnv := []string{
 		"PATH=/usr/bin",
+		"MM_SERVICESETTINGS_SITEURL=https://mm.example.test",
 		"MM_PLUGIN_ID=com.mattermost.github",
+		"MM_PLUGIN_BUNDLE_DIR=/plugin",
+		"MM_CORE_GATEWAY_ADDR=mm-core-gateway:8444",
 		"MM_SQLSETTINGS_DATASOURCE=postgres://mmuser:secret@db:5432/mattermost",
 		"MM_PLUGIN_DB_DSN_FILE=/var/run/secrets/dsn",
 		"MM_CACHESETTINGS_REDISADDRESS=redis:6379",
@@ -181,16 +184,7 @@ plugins:
 		"PGPASSWORD=secret",
 	}
 	scrubbed := runner.SanitizeChildEnv(rawEnv)
-	for _, kv := range scrubbed {
-		require.NotContains(t, kv, "secret")
-		require.NotContains(t, kv, "MM_SQLSETTINGS_")
-		require.NotContains(t, kv, "MM_PLUGIN_DB_DSN")
-		require.NotContains(t, kv, "REDIS_")
-		require.NotContains(t, kv, "DATABASE_URL")
-		require.NotContains(t, kv, "PGPASSWORD")
-	}
-	require.Contains(t, scrubbed, "PATH=/usr/bin")
-	require.Contains(t, scrubbed, "MM_PLUGIN_ID=com.mattermost.github")
+	require.Equal(t, []string{"PATH=/usr/bin", "MM_SERVICESETTINGS_SITEURL=https://mm.example.test"}, scrubbed)
 }
 
 func TestPhaseB_ProbeSeparationReadinessAndLifecycle(t *testing.T) {
