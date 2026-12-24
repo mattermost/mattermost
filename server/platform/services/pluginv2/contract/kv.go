@@ -292,13 +292,13 @@ func (p *PGDurableKVService) CompareAndSet(ctx context.Context, pluginID, key st
 
 	// Afterwards, a row for the key has not expired and does not have the hashed name.
 	now := model.GetMillis()
-	if _, err := tx.ExecContext(ctx, `
+	if _, err = tx.ExecContext(ctx, `
 DELETE FROM pluginkeyvaluestore
 WHERE NOT `+kvLive+` AND pluginid = $2 AND pkey IN ($3, $4)
 `, now, pluginID, key, hashedKVKey(key)); err != nil {
 		return false, err
 	}
-	if _, err := tx.ExecContext(ctx, `
+	if _, err = tx.ExecContext(ctx, `
 WITH hashed AS (DELETE FROM pluginkeyvaluestore WHERE pluginid = $1 AND pkey = $3 RETURNING pvalue, expireat)
 INSERT INTO pluginkeyvaluestore (pluginid, pkey, pvalue, expireat)
 SELECT $1, $2, pvalue, expireat FROM hashed
@@ -313,7 +313,7 @@ ON CONFLICT (pluginid, pkey) DO NOTHING
 	case !hasOld && deleteOnMatch:
 		// Expect absent & delete: no-op if absent, fail if present.
 		var exists bool
-		err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM pluginkeyvaluestore WHERE pluginid = $1 AND pkey = $2)`, pluginID, key).Scan(&exists)
+		err = tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM pluginkeyvaluestore WHERE pluginid = $1 AND pkey = $2)`, pluginID, key).Scan(&exists)
 		if err != nil {
 			return false, err
 		}
