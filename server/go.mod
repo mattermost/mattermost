@@ -50,7 +50,7 @@ require (
 	github.com/mattermost/go-i18n v1.11.1-0.20211013152124-5c415071e404
 	github.com/mattermost/gosaml2 v0.11.0
 	github.com/mattermost/ldap v0.0.0-20261127163108-9606c04d9e53
-	github.com/mattermost/logr/v2 v2.0.26
+	github.com/mattermost/logr/v2 v2.0.27-0.20261224071552-7f0be7b1ca50
 	github.com/mattermost/mattermost-plugin-ai v1.14.2
 	github.com/mattermost/mattermost/server/public v0.6.1
 	github.com/mattermost/morph v1.2.0

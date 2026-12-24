@@ -372,29 +372,29 @@ func (ps *PlatformService) getLogsSkipSend(rctx request.CTX, page, perPage int, 
 }
 
 // openNewestLogBackup opens the newest backup of logFile made when it was rotated before the time
-// cutoff returns, as newestLogBackup finds it, as openLogBackup does. It returns nil when there is none.
+// cutoff returns, as logBackupBefore finds it, as openLogBackup does. It returns nil when there is none.
 func (ps *PlatformService) openNewestLogBackup(rctx request.CTX, logFile string, cutoff func() time.Time, limit func(work int64) error) (logReader, int64, error) {
 	// A backup found uncompressed can be compressed and removed before it's opened, and is then
 	// looked for again.
 	for range 2 {
-		path, err := newestLogBackup(logFile, cutoff)
-		if err != nil || path == "" {
+		backup, ok, err := logBackupBefore(logFile, cutoff)
+		if err != nil || !ok {
 			return nil, 0, err
 		}
 
-		if err = ps.validateLogFilePath(path); err != nil {
+		if err = ps.validateLogFilePath(backup.Path); err != nil {
 			rctx.Logger().Error("Blocked attempt to read log file outside allowed root",
-				mlog.String("path", path),
+				mlog.String("path", backup.Path),
 				mlog.String("config_section", "LogSettings.FileLocation"),
 				mlog.Err(err))
 			return nil, 0, err
 		}
 
-		backup, size, err := openLogBackup(path, limit)
+		reader, size, err := openLogBackup(backup, limit)
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
-		return backup, size, err
+		return reader, size, err
 	}
 
 	return nil, 0, nil
