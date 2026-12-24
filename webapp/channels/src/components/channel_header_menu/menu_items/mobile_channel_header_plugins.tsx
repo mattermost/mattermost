@@ -11,15 +11,23 @@ import type {Channel} from '@mattermost/types/channels';
 import {AppCallResponseTypes, AppBindingLocations} from 'mattermost-redux/constants/apps';
 import {makeAppBindingsSelector} from 'mattermost-redux/selectors/entities/apps';
 import {getMyCurrentChannelMembership} from 'mattermost-redux/selectors/entities/channels';
+import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
+import {getUserIdFromChannelName, isDirectChannel} from 'mattermost-redux/utils/channel_utils';
 
 import {handleBindingClick, openAppsModal, postEphemeralCallResponseForChannel} from 'actions/apps';
+import {canMattermostCallsRunIn, getOtherPluginsCallButtonAction} from 'selectors/calls';
 import {getChannelMobileHeaderPluginButtons} from 'selectors/plugins';
 
+import CallMenuItemStartJoinMobile from 'components/call_menu/call_menu_item_start_join_mobile';
+import {PluginCallMenuItem, usePluginCallRows} from 'components/call_menu/call_menu_items_other_plugins';
 import * as Menu from 'components/menu';
 
 import {createCallContext} from 'utils/apps';
 
-import type {MobileChannelHeaderButtonAction} from 'types/store/plugins';
+import type {GlobalState} from 'types/store';
+import type {CallButtonAction, MobileChannelHeaderButtonAction} from 'types/store/plugins';
+
+const NO_CALLING_PLUGINS: CallButtonAction[] = [];
 
 type Props = {
     channel: Channel;
@@ -30,6 +38,8 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
     const mobileComponents = useSelector(getChannelMobileHeaderPluginButtons);
     const channelMember = useSelector(getMyCurrentChannelMembership);
     const getChannelHeaderBindings = useSelector(makeAppBindingsSelector(AppBindingLocations.CHANNEL_HEADER_ICON));
+    const otherCallingPlugins = useSelector(getOtherPluginsCallButtonAction);
+    const currentUserId = useSelector(getCurrentUserId);
     const intl = useIntl();
     const dispatch = useDispatch();
 
@@ -158,30 +168,83 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
         handleAppResponse(res.data!);
     };
 
-    const components = mobileComponents || [];
-    const bindings = getChannelHeaderBindings || [];
+    const callItems: JSX.Element[] = [];
 
-    if (components.length === 0 && bindings.length === 0) {
-        return <></>;
-    } else if (components.length === 1 && bindings.length === 0) {
-        return createButton(components[0]);
-    } else if (components.length === 0 && bindings.length === 1) {
-        return createAppButton(bindings[0]);
+    // Checked here rather than left to the row, which renders nothing where Calls can't run: a pushed row that renders
+    // nothing would still take the call branch below and leave its separator with nothing under it.
+    const mattermostCallsCanRun = useSelector((state: GlobalState) => canMattermostCallsRunIn(state, props.channel));
+    const dmUserId = isDirectChannel(props.channel) ? getUserIdFromChannelName(currentUserId, props.channel.name) : undefined;
+    const startCall = (plugin: CallButtonAction) => plugin.startCallAction?.(props.channel, channelMember);
+    if (props.isDropdown && mattermostCallsCanRun) {
+        callItems.push(
+            <CallMenuItemStartJoinMobile
+                key='mobileChannelHeaderMattermostCallItem'
+                id='mobileChannelHeaderMattermostCallItem'
+                channel={props.channel}
+                dmUserId={dmUserId}
+                onStartCall={startCall}
+            />,
+        );
     }
 
-    if (!props.isDropdown) {
-        return <></>;
-    }
+    // Only plugins whose markup has a label get a row, so one with none doesn't leave the separator with nothing under
+    // it. The bar has no plugin call rows, so it reads none.
+    const {portals: pluginPortals, rows: pluginRows} = usePluginCallRows(props.isDropdown ? otherCallingPlugins : NO_CALLING_PLUGINS);
+    callItems.push(...pluginRows.map(({plugin, row}) => (
+        <PluginCallMenuItem
+            key={'mobileChannelHeaderCallItem' + plugin.id}
+            id={'mobileChannelHeaderCallItem' + plugin.id}
+            plugin={plugin}
+            row={row}
+            onSelect={startCall}
+        />
+    )));
 
-    const plugItems = createList(components);
-    const appItems = createAppList(bindings);
+    const renderItems = () => {
+        const components = mobileComponents || [];
+        const bindings = getChannelHeaderBindings || [];
+
+        if (callItems.length) {
+            return (
+                <>
+                    <Menu.Separator/>
+                    {createAppList(bindings)}
+                    {callItems}
+                    {createList(components)}
+                </>
+            );
+        }
+
+        if (components.length === 0 && bindings.length === 0) {
+            return <></>;
+        } else if (components.length === 1 && bindings.length === 0) {
+            return createButton(components[0]);
+        } else if (components.length === 0 && bindings.length === 1) {
+            return createAppButton(bindings[0]);
+        }
+
+        if (!props.isDropdown) {
+            return <></>;
+        }
+
+        const plugItems = createList(components);
+        const appItems = createAppList(bindings);
+        return (
+            <>
+                <Menu.Separator/>
+                {appItems}
+                {plugItems}
+            </>
+        );
+    };
+
+    // The plugins' markup stays rendered, at the same place in the tree, whatever else is drawn: their rows are read
+    // from it.
     return (
         <>
-            <Menu.Separator/>
-            {appItems}
-            {plugItems}
+            {pluginPortals}
+            {renderItems()}
         </>
-
     );
 };
 

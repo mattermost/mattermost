@@ -113,7 +113,7 @@ describe('ButtonElement', () => {
         expect(screen.getByRole('button', {name: 'Custom'})).toHaveStyle({color: 'rgb(40, 167, 69)'});
     });
 
-    it('shows loading spinner and disables while onAction promise is pending', async () => {
+    it('shows loading spinner and ignores clicks while onAction promise is pending, keeping focus', async () => {
         let resolveAction!: () => void;
         const onActionPending = jest.fn(() => new Promise<void>((resolve) => {
             resolveAction = resolve;
@@ -134,15 +134,20 @@ describe('ButtonElement', () => {
         const button = screen.getByRole('button', {name: 'Approve'});
         await user.click(button);
 
-        expect(button).toBeDisabled();
+        // A loading Compass Button stays natively enabled, so it keeps focus, but is aria-disabled and ignores clicks.
+        expect(button).toBeEnabled();
+        expect(button).toHaveFocus();
+        expect(button).toHaveAttribute('aria-disabled', 'true');
         expect(button).toHaveAttribute('aria-busy', 'true');
+        await user.click(button);
+        expect(onActionPending).toHaveBeenCalledTimes(1);
 
         // Compass Spinner is nested under an aria-hidden icon slot, so query the DOM directly.
         expect(button.querySelector('[role="status"][aria-label="Loading"]')).toBeInTheDocument();
         expect(screen.getByText('Approve')).toBeInTheDocument();
 
         resolveAction();
-        await waitFor(() => expect(button).not.toBeDisabled());
+        await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'));
         expect(button.querySelector('[role="status"][aria-label="Loading"]')).not.toBeInTheDocument();
     });
 

@@ -54,7 +54,7 @@ export function getDialablePhones(fields: UserPropertyField[], values: UserProfi
  * Returns the numbers a call button can offer to phone this user on: empty unless the calls plugin
  * registered a phone action, outbound dialing is on, and the user can be called.
  */
-export default function usePhoneCallOptions(userId: string | undefined, hasPhoneAction: boolean): DialablePhone[] {
+export default function usePhoneCall(userId: string | undefined, hasPhoneAction: boolean): DialablePhone[] {
     const dispatch = useDispatch();
     const dialingEnabled = useSelector((state: GlobalState) => hasPhoneAction && isCallsPhoneDialingEnabled(state));
     const user = useSelector((state: GlobalState) => (dialingEnabled && userId ? getUser(state, userId) : undefined));
