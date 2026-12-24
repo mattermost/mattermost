@@ -14,12 +14,38 @@ type BroadcastHook interface {
 	Process(msg *HookedWebSocketEvent, webConn *WebConn, args map[string]any) error
 }
 
-func (h *Hub) runBroadcastHooks(msg *model.WebSocketEvent, webConn *WebConn, hookIDs []string, hookArgs []map[string]any) *model.WebSocketEvent {
+// BroadcastHookCache holds values that broadcast hooks compute once per event and reuse for
+// every recipient connection on a hub. A hub runs its hooks on a single goroutine and makes
+// a new cache for each event, so the cache needs no locking. Only store values that are the
+// same for every recipient; permission decisions must stay per connection.
+type BroadcastHookCache struct {
+	values map[any]any
+}
+
+func NewBroadcastHookCache() *BroadcastHookCache {
+	return &BroadcastHookCache{values: make(map[any]any)}
+}
+
+// GetOrCompute returns the value cached under key, computing and storing it on first use.
+// With a nil cache it always computes.
+func GetOrCompute[T any](cache *BroadcastHookCache, key any, compute func() T) T {
+	if cache == nil {
+		return compute()
+	}
+	if value, ok := cache.values[key]; ok {
+		return value.(T)
+	}
+	value := compute()
+	cache.values[key] = value
+	return value
+}
+
+func (h *Hub) runBroadcastHooks(msg *model.WebSocketEvent, webConn *WebConn, hookIDs []string, hookArgs []map[string]any, cache *BroadcastHookCache) *model.WebSocketEvent {
 	if len(hookIDs) == 0 {
 		return msg
 	}
 
-	hookedEvent := MakeHookedWebSocketEvent(msg)
+	hookedEvent := MakeHookedWebSocketEventWithCache(msg, cache)
 
 	for i, hookID := range hookIDs {
 		hook := h.broadcastHooks[hookID]
@@ -43,12 +69,23 @@ func (h *Hub) runBroadcastHooks(msg *model.WebSocketEvent, webConn *WebConn, hoo
 type HookedWebSocketEvent struct {
 	original *model.WebSocketEvent
 	copy     *model.WebSocketEvent
+	cache    *BroadcastHookCache
 }
 
 func MakeHookedWebSocketEvent(event *model.WebSocketEvent) *HookedWebSocketEvent {
+	return MakeHookedWebSocketEventWithCache(event, nil)
+}
+
+func MakeHookedWebSocketEventWithCache(event *model.WebSocketEvent, cache *BroadcastHookCache) *HookedWebSocketEvent {
 	return &HookedWebSocketEvent{
 		original: event,
+		cache:    cache,
 	}
+}
+
+// Cache returns the cache shared by every recipient of this event on the hub, or nil.
+func (he *HookedWebSocketEvent) Cache() *BroadcastHookCache {
+	return he.cache
 }
 
 func (he *HookedWebSocketEvent) Add(key string, value any) {

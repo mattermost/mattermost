@@ -6,7 +6,9 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
+	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
@@ -194,13 +196,6 @@ func (h *permalinkBroadcastHook) Process(msg *platform.HookedWebSocketEvent, web
 		return nil
 	}
 
-	// Get the current post from the message (may have been modified by other hooks)
-	post, err := getPostFromMessage(msg)
-	if err != nil {
-		return errors.Wrap(err, "permalinkBroadcastHook failed to get post from message")
-	}
-
-	// Add permalink metadata to the post
 	permalinkPreviewedPost, err := getTypedArg[*model.PreviewPost](args, "permalink_previewed_post")
 	if err != nil {
 		return errors.Wrap(err, "Invalid permalink_previewed_post value passed to permalinkBroadcastHook")
@@ -212,55 +207,35 @@ func (h *permalinkBroadcastHook) Process(msg *platform.HookedWebSocketEvent, web
 	}
 
 	// Strip files from the referenced post for recipients denied download access.
-	// Clone to avoid mutating the shared hook arg across concurrent recipients.
-	embedData := permalinkPreviewedPost
-	if permalinkPreviewedPost.Post != nil &&
-		(len(permalinkPreviewedPost.Post.FileIds) > 0 ||
-			(permalinkPreviewedPost.Post.Metadata != nil && len(permalinkPreviewedPost.Post.Metadata.Files) > 0)) {
-		stripFiles := !webConn.Suite.HasPermissionToChannelAction(rctx, webConn.UserId, rctx.Session().Roles, permalinkPreviewedPost.Post.ChannelId, model.AccessControlPolicyActionDownloadFileAttachment)
-		if stripFiles {
-			postCopy := permalinkPreviewedPost.Post.Clone()
-			if postCopy.Metadata == nil {
-				postCopy.Metadata = &model.PostMetadata{}
-			}
-			actualCount := len(postCopy.Metadata.Files)
-			if actualCount == 0 {
-				actualCount = len(postCopy.FileIds)
-			}
-			postCopy.Metadata.RedactedFileCount = actualCount
-			postCopy.Metadata.Files = nil
-			postCopy.FileIds = model.StringArray{}
-			previewCopy := *permalinkPreviewedPost
-			previewCopy.Post = postCopy
-			embedData = &previewCopy
-		}
+	stripFiles := false
+	if previewedPost := permalinkPreviewedPost.Post; previewedPost != nil &&
+		(len(previewedPost.FileIds) > 0 || (previewedPost.Metadata != nil && len(previewedPost.Metadata.Files) > 0)) {
+		stripFiles = !webConn.Suite.HasPermissionToChannelAction(rctx, webConn.UserId, rctx.Session().Roles, previewedPost.ChannelId, model.AccessControlPolicyActionDownloadFileAttachment)
 	}
 
 	// The previewed post is broadcast verbatim, so its channel mentions have to be filtered
-	// for this recipient as well. Clone before mutating for the same reason as above.
-	if embedData.Post != nil {
-		if mentions, ok := embedData.Post.GetProp(model.PostPropsChannelMentions).(map[string]any); ok {
-			postCopy := embedData.Post.Clone()
-			if filtered := filterChannelMentionsForWebConn(rctx, webConn, mentions); len(filtered) > 0 {
-				postCopy.AddProp(model.PostPropsChannelMentions, filtered)
-			} else {
-				postCopy.DelProp(model.PostPropsChannelMentions)
-			}
-			previewCopy := *embedData
-			previewCopy.Post = postCopy
-			embedData = &previewCopy
-		}
+	// for this recipient as well.
+	var embedMentions, filteredEmbedMentions map[string]any
+	if permalinkPreviewedPost.Post != nil {
+		embedMentions, _ = permalinkPreviewedPost.Post.GetProp(model.PostPropsChannelMentions).(map[string]any)
+	}
+	if embedMentions != nil {
+		filteredEmbedMentions = filterChannelMentionsForWebConn(rctx, msg.Cache(), webConn, embedMentions)
 	}
 
-	post.AddProp(model.PostPropsPreviewedPost, previewProp)
-	post.Metadata.Embeds = append(post.Metadata.Embeds, &model.PostEmbed{Type: model.PostEmbedPermalink, Data: embedData})
-
-	// Marshal and write back
-	updatedPostJSON, err := post.ToJSON()
+	rewriteKey := permalinkPostRewriteKey{
+		previewProp: previewProp,
+		stripFiles:  stripFiles,
+		mentions:    channelMentionNamesKey(filteredEmbedMentions),
+	}
+	err = rewritePostInMessage(msg, rewriteKey, func(post *model.Post) {
+		embedData := permalinkEmbedForRecipient(permalinkPreviewedPost, stripFiles, embedMentions != nil, filteredEmbedMentions)
+		post.AddProp(model.PostPropsPreviewedPost, previewProp)
+		post.Metadata.Embeds = append(post.Metadata.Embeds, &model.PostEmbed{Type: model.PostEmbedPermalink, Data: embedData})
+	})
 	if err != nil {
-		return errors.Wrap(err, "Failed to marshal post in permalinkBroadcastHook")
+		return errors.Wrap(err, "permalinkBroadcastHook failed to rewrite post")
 	}
-	msg.Add("post", updatedPostJSON)
 
 	auditRec := webConn.Suite.MakeAuditRecord(rctx, model.AuditEventWebsocketPost, model.AuditStatusSuccess)
 	defer webConn.Suite.LogAuditRec(rctx, auditRec, nil)
@@ -273,6 +248,48 @@ func (h *permalinkBroadcastHook) Process(msg *platform.HookedWebSocketEvent, web
 	}
 
 	return nil
+}
+
+type permalinkPostRewriteKey struct {
+	previewProp string
+	stripFiles  bool
+	mentions    string
+}
+
+// permalinkEmbedForRecipient returns the preview to embed for one recipient. It clones
+// before changing anything, because the preview is a hook arg shared by every recipient.
+func permalinkEmbedForRecipient(preview *model.PreviewPost, stripFiles, filterMentions bool, filteredMentions map[string]any) *model.PreviewPost {
+	embedData := preview
+	if stripFiles {
+		postCopy := preview.Post.Clone()
+		if postCopy.Metadata == nil {
+			postCopy.Metadata = &model.PostMetadata{}
+		}
+		actualCount := len(postCopy.Metadata.Files)
+		if actualCount == 0 {
+			actualCount = len(postCopy.FileIds)
+		}
+		postCopy.Metadata.RedactedFileCount = actualCount
+		postCopy.Metadata.Files = nil
+		postCopy.FileIds = model.StringArray{}
+		previewCopy := *preview
+		previewCopy.Post = postCopy
+		embedData = &previewCopy
+	}
+
+	if filterMentions {
+		postCopy := embedData.Post.Clone()
+		if len(filteredMentions) > 0 {
+			postCopy.AddProp(model.PostPropsChannelMentions, filteredMentions)
+		} else {
+			postCopy.DelProp(model.PostPropsChannelMentions)
+		}
+		previewCopy := *embedData
+		previewCopy.Post = postCopy
+		embedData = &previewCopy
+	}
+
+	return embedData
 }
 
 // webConnSessionContext returns a context carrying the connection's session and the
@@ -292,7 +309,8 @@ func webConnSessionContext(webConn *platform.WebConn) (request.CTX, bool) {
 
 // filterChannelMentionsForWebConn keeps only the channel mentions whose channel the recipient
 // may resolve. Mentions without a usable channel id can't be checked, so they are dropped.
-func filterChannelMentionsForWebConn(rctx request.CTX, webConn *platform.WebConn, channelMentions map[string]any) map[string]any {
+// Channel lookups are shared through cache; the permission check runs for every recipient.
+func filterChannelMentionsForWebConn(rctx request.CTX, cache *platform.BroadcastHookCache, webConn *platform.WebConn, channelMentions map[string]any) map[string]any {
 	filteredMentions := make(map[string]any, len(channelMentions))
 
 	for channelName, channelInfo := range channelMentions {
@@ -306,8 +324,14 @@ func filterChannelMentionsForWebConn(rctx request.CTX, webConn *platform.WebConn
 			continue
 		}
 
-		channel, err := webConn.Platform.Store.Channel().Get(channelID, true)
-		if err != nil {
+		channel := platform.GetOrCompute(cache, mentionedChannelKey{channelID: channelID}, func() *model.Channel {
+			channel, err := webConn.Platform.Store.Channel().Get(channelID, true)
+			if err != nil {
+				return nil
+			}
+			return channel
+		})
+		if channel == nil {
 			continue
 		}
 
@@ -341,34 +365,42 @@ func (h *channelMentionsBroadcastHook) Process(msg *platform.HookedWebSocketEven
 		return nil
 	}
 
-	// Get the current post from the message (might have been modified by other hooks like permalink)
-	post, err := getPostFromMessage(msg)
-	if err != nil {
-		return errors.Wrap(err, "channelMentionsBroadcastHook failed to get post from message")
-	}
-
 	// Filter channel mentions based on recipient's permissions. Without a session no
 	// mention can be checked, so none is resolved.
 	filteredMentions := map[string]any{}
 	if rctx, hasSession := webConnSessionContext(webConn); hasSession {
-		filteredMentions = filterChannelMentionsForWebConn(rctx, webConn, channelMentions)
+		filteredMentions = filterChannelMentionsForWebConn(rctx, msg.Cache(), webConn, channelMentions)
 	}
 
-	// Update the post with filtered channel mentions
-	if len(filteredMentions) > 0 {
-		post.AddProp(model.PostPropsChannelMentions, filteredMentions)
-	} else {
-		post.DelProp(model.PostPropsChannelMentions)
-	}
-
-	updatedPostJSON, err := post.ToJSON()
+	// The post in the message (which earlier hooks like permalink may have rewritten) carries
+	// no channel mentions, so it is rewritten even when the recipient may resolve all of them.
+	rewriteKey := channelMentionsPostRewriteKey{mentions: channelMentionNamesKey(filteredMentions)}
+	err = rewritePostInMessage(msg, rewriteKey, func(post *model.Post) {
+		if len(filteredMentions) > 0 {
+			post.AddProp(model.PostPropsChannelMentions, filteredMentions)
+		} else {
+			post.DelProp(model.PostPropsChannelMentions)
+		}
+	})
 	if err != nil {
-		return errors.Wrap(err, "Failed to marshal post in channelMentionsBroadcastHook")
+		return errors.Wrap(err, "channelMentionsBroadcastHook failed to rewrite post")
 	}
-
-	msg.Add("post", updatedPostJSON)
 
 	return nil
+}
+
+type mentionedChannelKey struct {
+	channelID string
+}
+
+type channelMentionsPostRewriteKey struct {
+	mentions string
+}
+
+// channelMentionNamesKey identifies a filtered subset of one broadcast's channel mentions.
+// The mentions all come from the same hook arg, so their names are enough.
+func channelMentionNamesKey(mentions map[string]any) string {
+	return strings.Join(slices.Sorted(maps.Keys(mentions)), "\x00")
 }
 
 type burnOnReadBroadcastHook struct{}
@@ -489,43 +521,38 @@ func (h *abacFilesBroadcastHook) Process(msg *platform.HookedWebSocketEvent, web
 		}
 	}
 
-	post, postErr := getPostFromMessage(msg)
-	if postErr != nil {
-		mlog.Warn("abacFilesBroadcastHook: failed to deserialise post, stripping defensively",
+	err = rewritePostInMessage(msg, abacFilesPostRewriteKey{channelID: channelID, fileCount: fileCount}, func(post *model.Post) {
+		if post.Metadata == nil {
+			post.Metadata = &model.PostMetadata{}
+		}
+
+		// Use live count; fall back to registered arg if a prior hook already cleared Files.
+		actualCount := len(post.Metadata.Files)
+		if actualCount == 0 {
+			actualCount = len(post.FileIds)
+		}
+		if actualCount == 0 {
+			actualCount = fileCount
+		}
+
+		post.Metadata.RedactedFileCount = actualCount
+		post.Metadata.Files = nil
+		post.FileIds = model.StringArray{}
+	})
+	if err != nil {
+		mlog.Warn("abacFilesBroadcastHook: failed to rewrite post, stripping defensively",
 			mlog.String("user_id", webConn.UserId),
-			mlog.Err(postErr),
+			mlog.Err(err),
 		)
 		return h.stripFilesFromMessage(msg, fileCount)
 	}
 
-	if post.Metadata == nil {
-		post.Metadata = &model.PostMetadata{}
-	}
-
-	// Use live count; fall back to registered arg if a prior hook already cleared Files.
-	actualCount := len(post.Metadata.Files)
-	if actualCount == 0 {
-		actualCount = len(post.FileIds)
-	}
-	if actualCount == 0 {
-		actualCount = fileCount
-	}
-
-	post.Metadata.RedactedFileCount = actualCount
-	post.Metadata.Files = nil
-	post.FileIds = model.StringArray{}
-
-	updatedPostJSON, jsonErr := post.ToJSON()
-	if jsonErr != nil {
-		mlog.Warn("abacFilesBroadcastHook: failed to marshal post, stripping defensively",
-			mlog.String("user_id", webConn.UserId),
-			mlog.Err(jsonErr),
-		)
-		return h.stripFilesFromMessage(msg, actualCount)
-	}
-
-	msg.Add("post", updatedPostJSON)
 	return nil
+}
+
+type abacFilesPostRewriteKey struct {
+	channelID string
+	fileCount int
 }
 
 // stripFilesFromMessage is the fallback strip path when the post cannot be fully reconstructed.
@@ -803,25 +830,75 @@ func incrementWebsocketCounter(wc *platform.WebConn) {
 	wc.Platform.Metrics().IncrementNotificationCounter(model.NotificationTypeWebsocket, model.NotificationNoPlatform)
 }
 
+type postRewriteKey struct {
+	postJSON string
+	key      any
+}
+
+type postRewriteResult struct {
+	postJSON string
+	err      error
+}
+
+// rewritePostInMessage applies rewrite to the post in msg and writes the result back. key
+// must capture everything about the recipient that rewrite depends on: recipients with the
+// same key and the same current post share one rewrite per hub instead of each parsing and
+// serializing the post.
+func rewritePostInMessage(msg *platform.HookedWebSocketEvent, key any, rewrite func(post *model.Post)) error {
+	currentPostJSON, err := postJSONFromMessage(msg)
+	if err != nil {
+		return err
+	}
+
+	result := platform.GetOrCompute(msg.Cache(), postRewriteKey{postJSON: currentPostJSON, key: key}, func() postRewriteResult {
+		post, err := unmarshalPost(currentPostJSON)
+		if err != nil {
+			return postRewriteResult{err: err}
+		}
+		rewrite(post)
+		updatedPostJSON, err := post.ToJSON()
+		if err != nil {
+			return postRewriteResult{err: errors.Wrap(err, "Failed to marshal post")}
+		}
+		return postRewriteResult{postJSON: updatedPostJSON}
+	})
+	if result.err != nil {
+		return result.err
+	}
+
+	msg.Add("post", result.postJSON)
+	return nil
+}
+
 // getPostFromMessage extracts and unmarshals the current post from the WebSocket message.
 // This is used by hooks that need to read and modify the post in the message.
 func getPostFromMessage(msg *platform.HookedWebSocketEvent) (*model.Post, error) {
+	currentPostJSON, err := postJSONFromMessage(msg)
+	if err != nil {
+		return nil, err
+	}
+	return unmarshalPost(currentPostJSON)
+}
+
+func postJSONFromMessage(msg *platform.HookedWebSocketEvent) (string, error) {
 	currentPostData := msg.Get("post")
 	if currentPostData == nil {
-		return nil, errors.New("No post found in message")
+		return "", errors.New("No post found in message")
 	}
 
 	currentPostJSON, ok := currentPostData.(string)
 	if !ok {
-		return nil, errors.New("Invalid post type in message")
+		return "", errors.New("Invalid post type in message")
 	}
 
+	return currentPostJSON, nil
+}
+
+func unmarshalPost(postJSON string) (*model.Post, error) {
 	var post model.Post
-	err := json.Unmarshal([]byte(currentPostJSON), &post)
-	if err != nil {
+	if err := json.Unmarshal([]byte(postJSON), &post); err != nil {
 		return nil, errors.Wrap(err, "Failed to unmarshal post")
 	}
-
 	return &post, nil
 }
 
