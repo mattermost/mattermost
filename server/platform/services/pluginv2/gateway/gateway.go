@@ -444,7 +444,9 @@ func mapGatewayErrorToGRPC(err error) error {
 	case errors.Is(err, contract.ErrRateLimited),
 		errors.Is(err, contract.ErrCacheQuotaExceeded):
 		return status.Error(codes.ResourceExhausted, err.Error())
-	case errors.Is(err, contract.ErrCacheTTLExceeded):
+	case errors.Is(err, contract.ErrCacheTTLExceeded),
+		errors.Is(err, contract.ErrKVInvalidKey),
+		errors.Is(err, contract.ErrKVInvalidTTL):
 		return status.Error(codes.InvalidArgument, err.Error())
 	case errors.Is(err, ErrUnknownV2RPC),
 		errors.Is(err, ErrPropertiesNotConfigured),
