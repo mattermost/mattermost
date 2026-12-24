@@ -4,6 +4,7 @@
 package localcachelayer
 
 import (
+	"fmt"
 	"runtime"
 	"time"
 
@@ -154,7 +155,7 @@ type LocalCacheStore struct {
 	user                   *LocalCacheUserStore
 	allUserCache           cache.Cache
 	userProfileByIdsCache  cache.Cache
-	profilesInChannelCache cache.Cache
+	profilesInChannelCache cache.TaggedCache
 
 	team                       LocalCacheTeamStore
 	teamAllTeamIdsForUserCache cache.Cache
@@ -408,13 +409,26 @@ func NewLocalCacheLayer(baseStore store.Store, metrics einterfaces.MetricsInterf
 	}); err != nil {
 		return
 	}
-	// Hardcoding this to LRU because of the volume of SCAN calls in case of Redis.
-	if localCacheStore.profilesInChannelCache, err = cache.NewProvider().NewCache(&cache.CacheOptions{
+	// Hardcoding this to LRU: each channel is tagged with its members' user
+	// IDs so InvalidateProfilesInChannelCacheByUser doesn't scan, and only
+	// the in-memory LRU implements cache.TaggedCache. Tagging a channel costs
+	// one index update per member under its bucket's lock, so the cache is
+	// striped: caching or removing a large channel only blocks the channels
+	// in the same bucket.
+	profilesInChannelCache, err := cache.NewProvider().NewCache(&cache.CacheOptions{
 		Size:                   ProfilesInChannelCacheSize,
 		Name:                   "ProfilesInChannel",
 		DefaultExpiry:          ProfilesInChannelCacheSec * time.Second,
 		InvalidateClusterEvent: model.ClusterEventInvalidateCacheForProfileInChannel,
-	}); err != nil {
+		Striped:                true,
+		StripedBuckets:         max(runtime.NumCPU()-1, 1),
+	})
+	if err != nil {
+		return
+	}
+	var ok bool
+	if localCacheStore.profilesInChannelCache, ok = profilesInChannelCache.(cache.TaggedCache); !ok {
+		err = fmt.Errorf("profiles in channel cache %T does not support tags", profilesInChannelCache)
 		return
 	}
 	localCacheStore.user = &LocalCacheUserStore{

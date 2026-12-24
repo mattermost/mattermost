@@ -147,7 +147,7 @@ func TestIsFirstUserAccount(t *testing.T) {
 	}
 
 	// create a session, this should not affect IsFirstUserAccount
-	err := th.Service.sessionCache.SetWithDefaultExpiry("mock_session", 1)
+	err := th.Service.AddSessionToCache(&model.Session{Id: model.NewId(), Token: model.NewId(), UserId: model.NewId()})
 	require.NoError(t, err)
 
 	for _, te := range tests {
