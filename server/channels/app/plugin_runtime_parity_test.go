@@ -67,6 +67,12 @@ func TestResolvePluginPlacement_Precedence(t *testing.T) {
 			want:     PluginMode4RemoteV2,
 		},
 		{
+			name:     "v1 manifest with the registry entry of its earlier v2 version resolves to Mode 1",
+			manifest: v1Manifest,
+			regEntry: &registry.PluginEntry{PluginID: "com.example.v1", Placement: registry.PlacementRemote, Runtime: registry.RuntimeNative, ProtocolVersion: 2, ManagedBy: "console"},
+			want:     PluginMode1InProcessV1,
+		},
+		{
 			name:     "v2 protocol_version=2 manifest without registry resolves to Mode 3 local UDS",
 			manifest: v2ProtoManifest,
 			regEntry: nil,

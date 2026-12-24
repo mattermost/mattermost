@@ -47,10 +47,17 @@ func (m PluginMode) String() string {
 // ResolvePluginPlacement picks a plugin's execution mode. A remote registry entry
 // wins over the bundle: its runtime selects Mode 2 or Mode 4. Without one the plugin
 // runs locally, in Mode 3 if either the manifest or the entry declares v2.
+//
+// After a downgrade from v2 to v1 the entry is still the one of the v2 version, because the Operator
+// replaces it only once Core has published the v1 bundle. Until then the v1 plugin runs locally, as it
+// does before it gets its first pod. An entry that the cluster admin wrote does not follow the bundle.
 func ResolvePluginPlacement(manifest *model.Manifest, regEntry *registry.PluginEntry) PluginMode {
 	if regEntry != nil && regEntry.Placement == registry.PlacementRemote {
 		if regEntry.IsRunner() {
 			return PluginMode2RemoteRunner
+		}
+		if manifest != nil && !manifest.IsV2() && regEntry.ManagedBy == "console" {
+			return PluginMode1InProcessV1
 		}
 		return PluginMode4RemoteV2
 	}
