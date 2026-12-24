@@ -1759,9 +1759,9 @@ func getPostInfo(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	info, appErr := c.App.GetPostInfo(c.AppContext, c.Params.PostId, channel, team, userID, hasJoinedChannel)
-	if appErr != nil {
-		c.Err = appErr
+	info, err := c.App.GetPostInfo(c.AppContext, c.Params.PostId, channel, team, userID, hasJoinedChannel)
+	if err != nil {
+		c.SetError(err)
 		return
 	}
 
