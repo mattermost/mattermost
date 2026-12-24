@@ -39,7 +39,7 @@ runs:
       run: echo "key=e2e-cypress-deps-${{ runner.os }}-${{ hashFiles('e2e-tests/cypress/package-lock.json') }}" >> "${GITHUB_OUTPUT}"
     - name: ci/restore-cypress-deps
       id: restore
-      uses: actions/cache/restore@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       # No restore-keys: an older node_modules is not a usable substitute for
       # this lockfile, and a partial hit would silently diverge from `npm ci`.
       with:
