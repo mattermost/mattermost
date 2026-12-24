@@ -437,6 +437,10 @@
                 }
 
                 li {
+                    &.Mui-focusVisible {
+                        background-color: rgba(var(--sidebar-text-rgb), 0.08);
+                    }
+
                     .label-elements {
                         padding-left: 3px;
                         color: rgba(var(--sidebar-text-rgb), 0.8);

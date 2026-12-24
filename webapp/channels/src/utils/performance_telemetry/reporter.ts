@@ -256,8 +256,7 @@ export default class PerformanceReporter {
         let labels: Record<string, string> | undefined;
 
         if (isLCPMetric(metric)) {
-            const selector = metric.attribution?.target;
-            const element = selector ? document.querySelector(selector) : null;
+            const element = metric.attribution?.lcpEntry?.element;
 
             if (element) {
                 labels = {
