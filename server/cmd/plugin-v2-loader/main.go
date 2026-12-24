@@ -35,6 +35,13 @@ func main() {
 		}
 	}
 
+	if cfg.RootLink != "" {
+		if err := loader.LinkRoot(cfg.BundleDir, cfg.RootLink); err != nil {
+			fmt.Fprintf(os.Stderr, "plugin-v2-loader failed: %v\n", err)
+			os.Exit(1)
+		}
+	}
+
 	// Default mode (initContainer): exit 0 after verified extraction into PLUGIN_BUNDLE_DIR.
 	if cfg.Entrypoint == "" {
 		return

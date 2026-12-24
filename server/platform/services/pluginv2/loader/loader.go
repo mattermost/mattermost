@@ -51,6 +51,7 @@ type Config struct {
 	TLSServerName        string
 	Entrypoint           string
 	ExecutableLink       string
+	RootLink             string
 	MaxCompressedBytes   int64
 	MaxUncompressedBytes int64
 	MaxEntries           int
@@ -70,6 +71,7 @@ func ConfigFromEnv() (Config, error) {
 		Entrypoint:    strings.TrimSpace(os.Getenv("PLUGIN_ENTRYPOINT")),
 
 		ExecutableLink: strings.TrimSpace(os.Getenv("PLUGIN_EXECUTABLE_LINK")),
+		RootLink:       strings.TrimSpace(os.Getenv("PLUGIN_ROOT_LINK")),
 	}
 	if cfg.BundleDir == "" {
 		cfg.BundleDir = DefaultBundleDir

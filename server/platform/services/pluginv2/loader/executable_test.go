@@ -141,3 +141,24 @@ func TestLinkExecutable(t *testing.T) {
 		})
 	}
 }
+
+func TestLinkRoot(t *testing.T) {
+	manifest := []byte(`{"id": "github"}`)
+	for name, prefix := range map[string]string{"top-level directory": "GitHub-2.0/", "no top-level directory": ""} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			archive, _ := buildTarGz(t, []tarEntry{
+				{name: prefix + "plugin.json", body: manifest},
+				{name: prefix + "assets/profile.png", body: []byte("png")},
+			})
+			require.NoError(t, loader.SafeExtractTarGz(bytes.NewReader(archive), dir, 0, 0))
+			link := filepath.Join(dir, ".root")
+			require.NoError(t, loader.LinkRoot(dir, link))
+			require.NoError(t, loader.LinkRoot(dir, link), "a restarted init container runs again")
+			require.FileExists(t, filepath.Join(link, "assets", "profile.png"))
+		})
+	}
+
+	dir := t.TempDir()
+	require.ErrorContains(t, loader.LinkRoot(dir, filepath.Join(dir, ".root")), "no plugin manifest")
+}

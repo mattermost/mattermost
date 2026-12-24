@@ -48,12 +48,26 @@ func LinkExecutable(bundleDir, linkPath string) error {
 		return fmt.Errorf("make %q executable: %w", name, err)
 	}
 
-	// A restarted init container finds the link of its last run.
-	if err = os.Remove(linkPath); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("replace executable link: %w", err)
+	return replaceLink(target, linkPath)
+}
+
+// LinkRoot points linkPath at the directory that has the plugin manifest, so that whoever starts the
+// plugin does not need to know if the archive has a top-level directory.
+func LinkRoot(bundleDir, linkPath string) error {
+	root, _, err := findManifest(bundleDir)
+	if err != nil {
+		return err
 	}
-	if err = os.Symlink(target, linkPath); err != nil {
-		return fmt.Errorf("link executable: %w", err)
+	return replaceLink(root, linkPath)
+}
+
+func replaceLink(target, linkPath string) error {
+	// A restarted init container finds the link of its last run.
+	if err := os.Remove(linkPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("replace link: %w", err)
+	}
+	if err := os.Symlink(target, linkPath); err != nil {
+		return fmt.Errorf("create link: %w", err)
 	}
 	return nil
 }
