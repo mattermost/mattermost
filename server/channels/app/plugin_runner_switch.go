@@ -439,7 +439,7 @@ func (s *Server) forgetRunnersWhileV2IsOff() {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), runnerStoreLimit)
 	defer cancel()
-	if _, err := db.ExecContext(ctx, `DELETE FROM plugin_durable_kv WHERE pg_slug IN ($1, $2)`, runnerRecords, runnerCommands); err != nil {
+	if _, err := db.ExecContext(ctx, `DELETE FROM pluginkeyvaluestore WHERE pluginid IN ($1, $2)`, runnerRecords, runnerCommands); err != nil {
 		s.Log().Warn("Could not forget which plugins ran in a pod", mlog.Err(err))
 	}
 }

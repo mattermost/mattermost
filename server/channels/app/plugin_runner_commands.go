@@ -45,8 +45,9 @@ func decodeRunnerCommand(raw []byte) (*model.Command, error) {
 	return command, gob.NewDecoder(bytes.NewReader(raw)).Decode(command)
 }
 
+// The team and a long trigger would not fit into a key, so it has their hash.
 func runnerCommandKey(pluginID, teamID, trigger string) string {
-	return pluginID + "/" + teamID + "/" + trigger
+	return pluginID + "/" + getKeyHash(teamID+"/"+trigger)
 }
 
 func (api *runnerCommandAPI) RegisterCommand(command *model.Command) error {
