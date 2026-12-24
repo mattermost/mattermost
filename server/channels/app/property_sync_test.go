@@ -750,6 +750,62 @@ func TestPropertySyncer_FieldIsolation(t *testing.T) {
 	assert.True(t, result.HasErrors())
 }
 
+func TestPropertySyncer_SkipsScopedUserFields(t *testing.T) {
+	mainHelper.Parallel(t)
+	h := setupPropertySyncTest(t)
+
+	createScopedField := func(targetType, targetID string, linkedFieldID *string, attrs model.StringInterface) *model.PropertyField {
+		t.Helper()
+		field, appErr := h.App.CreatePropertyField(h.adminRctx, &model.PropertyField{
+			GroupID:       h.groupID,
+			Name:          "scoped_" + model.NewId(),
+			Type:          model.PropertyFieldTypeText,
+			ObjectType:    model.PropertyFieldObjectTypeUser,
+			TargetType:    targetType,
+			TargetID:      targetID,
+			LinkedFieldID: linkedFieldID,
+			Attrs:         attrs,
+		}, false, "")
+		require.Nil(t, appErr)
+		return field
+	}
+
+	systemField := h.createField(model.PropertyFieldTypeText, ldapAttrs("department"))
+	channelField := createScopedField(string(model.PropertyFieldTargetLevelChannel), h.BasicChannel.Id, nil, ldapAttrs("department"))
+	teamField := createScopedField(string(model.PropertyFieldTargetLevelTeam), h.BasicTeam.Id, nil, ldapAttrs("department"))
+	// A linked field takes its template's scope, so a channel-scoped user field
+	// can only reach a sync link through a channel-scoped template.
+	template, appErr := h.App.CreatePropertyField(h.adminRctx, &model.PropertyField{
+		GroupID:    h.groupID,
+		Name:       "attr_" + model.NewId(),
+		Type:       model.PropertyFieldTypeText,
+		ObjectType: model.PropertyFieldObjectTypeTemplate,
+		TargetType: string(model.PropertyFieldTargetLevelChannel),
+		TargetID:   h.BasicChannel.Id,
+		Attrs:      ldapAttrs("employeeID"),
+	}, false, "")
+	require.Nil(t, appErr)
+	linkedChannelField := createScopedField(string(model.PropertyFieldTargetLevelChannel), h.BasicChannel.Id, &template.ID, nil)
+
+	s := h.syncer(model.PropertySyncSourceLDAP)
+	result := h.sync(s, h.BasicUser.Id, map[string][]string{"department": {"Engineering"}, "employeeID": {"E-123"}}, false)
+
+	assert.Equal(t, model.PropertySyncFieldUpdated, outcomeFor(t, result, systemField.ID).Status)
+	assert.Equal(t, "Engineering", h.valueString(h.BasicUser.Id, systemField.ID))
+
+	synced := syncedFieldIDs(result)
+	for name, field := range map[string]*model.PropertyField{
+		"a channel-scoped field with a sync link":            channelField,
+		"a team-scoped field with a sync link":               teamField,
+		"a channel-scoped field linked to a synced template": linkedChannelField,
+	} {
+		t.Run(name+" is not synced", func(t *testing.T) {
+			assert.NotContains(t, synced, field.ID)
+			assert.Nil(t, h.value(h.BasicUser.Id, field.ID))
+		})
+	}
+}
+
 func TestPropertySyncer_FieldDeletedDuringRun(t *testing.T) {
 	mainHelper.Parallel(t)
 	h := setupPropertySyncTest(t)
