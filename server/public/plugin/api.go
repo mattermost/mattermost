@@ -1130,6 +1130,14 @@ type API interface {
 	// Minimum server version: 6.3
 	RolesGrantPermission(roleNames []string, permissionId string) bool
 
+	// LogTrace writes a log message to the Mattermost server log file.
+	// Appropriate context such as the plugin name will already be added as fields so plugins
+	// do not need to add that info.
+	//
+	// @tag Logging
+	// Minimum server version: 12.4
+	LogTrace(msg string, keyValuePairs ...any)
+
 	// LogDebug writes a log message to the Mattermost server log file.
 	// Appropriate context such as the plugin name will already be added as fields so plugins
 	// do not need to add that info.
