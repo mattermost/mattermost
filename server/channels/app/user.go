@@ -600,7 +600,7 @@ func (a *App) GetUser(rctx request.CTX, userID string) (*model.User, *model.AppE
 		case errors.As(err, &nfErr):
 			return nil, model.NewAppError("GetUser", MissingAccountError, nil, "", http.StatusNotFound).Wrap(err)
 		default:
-			return nil, model.NewAppError("GetUser", "app.user.get_by_username.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+			return nil, model.NewAppError("GetUser", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 	}
 
@@ -624,7 +624,7 @@ func (a *App) GetUserByUsername(username string) (*model.User, *model.AppError) 
 		case errors.As(err, &nfErr):
 			return nil, model.NewAppError("GetUserByUsername", "app.user.get_by_username.app_error", nil, "", http.StatusNotFound).Wrap(err)
 		default:
-			return nil, model.NewAppError("GetUserByUsername", "app.user.get_by_username.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+			return nil, model.NewAppError("GetUserByUsername", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 	}
 	return result, nil

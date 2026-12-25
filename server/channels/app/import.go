@@ -1096,7 +1096,7 @@ func (a *App) preCreateSSOUser(rctx request.CTX, data *imports.UserImportData, d
 	if !deactivateMissingUsers {
 		if existing, nErr := a.Srv().Store().User().GetByUsername(*data.Username); nErr != nil {
 			if _, ok := errors.AsType[*store.ErrNotFound](nErr); !ok {
-				return model.NewAppError("preCreateSSOUser", "app.user.get_by_username.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
+				return model.NewAppError("preCreateSSOUser", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 			}
 		} else {
 			if existing.AuthService != "" && existing.AuthService != *data.AuthService {
