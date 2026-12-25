@@ -63,9 +63,6 @@ func (l *LogService) Trace(message string, keyValuePairs ...any) {
 }
 
 func (l *LogService) serverSupportsTrace() bool {
-	if l.traceSupport == nil {
-		return false
-	}
 	l.traceSupport.once.Do(func() {
 		version, err := semver.NewVersion(l.api.GetServerVersion())
 		l.traceSupport.supported = err == nil && !version.LessThan(logTraceMinServerVersion)
