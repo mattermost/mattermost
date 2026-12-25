@@ -280,7 +280,7 @@ func (ch *Channels) servePluginRequest(w http.ResponseWriter, r *http.Request, h
 			handleInternalServerError(rctx, "Internal server error during MFA validation", appErr)
 			return
 		}
-		rctx.Logger().Warn("Treating session as unauthenticated since MFA required",
+		rctx.Logger().Debug("Treating session as unauthenticated since MFA required",
 			mlog.Err(appErr),
 		)
 		handler(context, w, r)
