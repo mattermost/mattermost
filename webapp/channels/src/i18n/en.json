@@ -1495,6 +1495,10 @@
     "defaultMessage": "parent policy",
     "description": "Deny reason appended to a 'Denied' chip in the access simulation results ('Denied · parent policy'); refers to the channel-level parent policy. Lowercase fragment inside a compact chip."
   },
+  "admin.access_control.simulate_access.blame.governed_no_role": {
+    "defaultMessage": "no policy covers this role",
+    "description": "Reason shown after 'Denied · ' in Simulate access when the policy governs the permission but has no rule for the user's role, so the user is denied."
+  },
   "admin.access_control.simulate_access.blame.no_applicable_policy": {
     "defaultMessage": "policy doesn't apply to this user",
     "description": "Label on a neutral chip in the access simulation results when the policy simply does not govern that user. Lowercase fragment inside a compact chip."
