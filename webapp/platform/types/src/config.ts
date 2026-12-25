@@ -240,6 +240,7 @@ export type ClientConfig = {
     ContentFlaggingEnabled: 'true' | 'false';
     PasskeyLoginEnabled: 'true' | 'false';
     PasskeyEnrollmentEnabled: 'true' | 'false';
+    PasskeyEnrollmentPrompt: 'after_login' | 'never';
     UseAnonymousURLs: string;
 
     // Burn on Read Settings
@@ -374,6 +375,7 @@ export type ServiceSettings = {
     EnableMultifactorAuthentication: boolean;
     EnforceMultifactorAuthentication: boolean;
     EnablePasskeyEnrollment: boolean;
+    PasskeyEnrollmentPrompt: 'after_login' | 'never';
     EnablePasskeyLogin: boolean;
     EnableUserAccessTokens: boolean;
     MaximumPersonalAccessTokenLifetimeDays: number;
@@ -1018,6 +1020,11 @@ export type PluginSettings = {
     SignaturePublicKeyFiles: string[];
     ChimeraOAuthProxyURL: string;
     RestrictUnauthenticatedWebappPlugins: boolean;
+    EventBusActOnBehalfPluginIds: string[];
+    EventBusMaxQueueSize: number;
+    EventBusMaxWorkers: number;
+    EventBusRootRate: number;
+    EventBusRootBurst: number;
 };
 
 export type DisplaySettings = {

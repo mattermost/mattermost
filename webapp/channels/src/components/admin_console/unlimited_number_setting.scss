@@ -1,0 +1,14 @@
+.unlimited-number-setting {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    > .form-control {
+        width: auto;
+    }
+
+    // Compass Checkbox defaults to width: 100%, which would stretch the click target across the row.
+    > label {
+        width: auto;
+    }
+}

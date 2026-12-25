@@ -30,6 +30,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/app/imaging"
 	"github.com/mattermost/mattermost/server/v8/channels/app/oembed"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
+	"github.com/mattermost/mattermost/server/v8/channels/app/teams"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/imgutils"
 )
@@ -955,7 +956,7 @@ func (a *App) getCustomEmojisForPost(rctx request.CTX, post *model.Post, reactio
 }
 
 func (a *App) isLinkAllowedForPreview(rctx request.CTX, link string) bool {
-	domains := normalizeDomains(*a.Config().ServiceSettings.RestrictLinkPreviews)
+	domains := teams.NormalizeDomains(*a.Config().ServiceSettings.RestrictLinkPreviews)
 	for _, d := range domains {
 		parsed, err := url.Parse(link)
 		if err != nil {
@@ -977,20 +978,6 @@ func (a *App) isLinkAllowedForPreview(rctx request.CTX, link string) bool {
 	}
 
 	return true
-}
-
-func normalizeDomains(domains string) []string {
-	// commas and @ signs are optional
-	// can be in the form of "@corp.mattermost.com, mattermost.com mattermost.org" -> corp.mattermost.com mattermost.com mattermost.org
-	return strings.Fields(
-		strings.TrimSpace(
-			strings.ToLower(
-				strings.ReplaceAll(
-					strings.ReplaceAll(domains, "@", " "),
-					",", " "),
-			),
-		),
-	)
 }
 
 // markdownImageURLsFromStrings collects ![alt](url) and reference-style image URLs from the given
@@ -1038,17 +1025,15 @@ func (a *App) getImages(rctx request.CTX, str string) []string {
 	return images
 }
 
+var permalinkPathRegex = regexp.MustCompile(`^[0-9a-z_-]{1,64}/pl/[a-z0-9]{26}$`)
+
 func looksLikeAPermalink(url, siteURL string) bool {
 	path, hasPrefix := strings.CutPrefix(strings.TrimSpace(url), siteURL)
 	if !hasPrefix {
 		return false
 	}
 	path = strings.TrimPrefix(path, "/")
-	matched, err := regexp.MatchString(`^[0-9a-z_-]{1,64}/pl/[a-z0-9]{26}$`, path)
-	if err != nil {
-		mlog.Warn("error matching regex", mlog.Err(err))
-	}
-	return matched
+	return permalinkPathRegex.MatchString(path)
 }
 
 func (a *App) containsPermalink(rctx request.CTX, post *model.Post) bool {

@@ -10659,6 +10659,14 @@
     "defaultMessage": "Membership Policies",
     "description": "Page title of the System Console > Membership Policies page (attribute-based access control policies for channel membership)."
   },
+  "admin.metrics.clientPerformanceMonitoring_feature_discovery.description": {
+    "defaultMessage": "With Mattermost Enterprise, you can collect performance metrics from web and desktop app users, such as page load and channel switch times, and track them alongside your server metrics in Prometheus and Grafana.",
+    "description": "Body text of the upgrade card shown in place of the Client Performance Monitoring settings on the System Console > Environment > Performance Monitoring page when the license does not include metrics."
+  },
+  "admin.metrics.clientPerformanceMonitoring_feature_discovery.title": {
+    "defaultMessage": "Monitor web and desktop app performance with Mattermost Enterprise",
+    "description": "Heading of the upgrade card shown in place of the Client Performance Monitoring settings on the System Console > Environment > Performance Monitoring page when the license does not include metrics."
+  },
   "admin.metrics.enableClientMetricsDescription": {
     "defaultMessage": "When true, Mattermost will enable performance monitoring collection for web and desktop app users. Please see <link>documentation</link> to learn more about configuring performance monitoring for Mattermost.",
     "description": "Admin console help text under the Enable Client Performance Monitoring toggle on the Performance Monitoring page; <link> wraps the word documentation."
@@ -10667,10 +10675,6 @@
     "defaultMessage": "Enable Client Performance Monitoring:",
     "description": "Setting label (toggle) on the Environment > Performance Monitoring admin page; client means web and desktop app users. Ends with a colon."
   },
-  "admin.metrics.enableDescription": {
-    "defaultMessage": "When true, Mattermost will enable performance monitoring collection and profiling. Please see <link>documentation</link> to learn more about configuring performance monitoring for Mattermost.",
-    "description": "Admin console help text under the Enable Performance Monitoring toggle; <link> wraps the word documentation."
-  },
   "admin.metrics.enableNotificationMetricsDescription": {
     "defaultMessage": "When true, Mattermost will enable notification data collection for web and Desktop App users.",
     "description": "Admin console help text under the Enable Notification Monitoring toggle on the Performance Monitoring page."
@@ -10678,6 +10682,10 @@
   "admin.metrics.enableNotificationMetricsTitle": {
     "defaultMessage": "Enable Notification Monitoring:",
     "description": "Setting label (toggle) on the Performance Monitoring admin page; collects delivery metrics about notifications. Ends with a colon."
+  },
+  "admin.metrics.enablePerformanceMonitoringDescription": {
+    "defaultMessage": "When true, Mattermost will enable performance monitoring collection and profiling. Profiling and plugin metrics are available on all plans. The Prometheus <code>/metrics</code> endpoint requires an Enterprise license. Please see <link>documentation</link> to learn more about configuring performance monitoring for Mattermost.",
+    "description": "Admin console help text under the Enable Performance Monitoring toggle; <code> wraps the literal URL path /metrics, which must not be translated, and <link> wraps the word documentation."
   },
   "admin.metrics.enableTitle": {
     "defaultMessage": "Enable Performance Monitoring:",
@@ -10694,6 +10702,18 @@
   "admin.metrics.listenAddressTitle": {
     "defaultMessage": "Listen Address:",
     "description": "Setting label for a text field on the Performance Monitoring admin page; a network listen address (host:port). Ends with a colon."
+  },
+  "admin.metrics.sections.clientPerformanceMonitoring.description": {
+    "defaultMessage": "Collect performance metrics from web and desktop app users.",
+    "description": "Description of the Client Performance Monitoring section on the System Console > Environment > Performance Monitoring page; client means web and desktop app users."
+  },
+  "admin.metrics.sections.clientPerformanceMonitoring.title": {
+    "defaultMessage": "Client Performance Monitoring",
+    "description": "Section heading on the System Console > Environment > Performance Monitoring page for settings that collect metrics from web and desktop app users."
+  },
+  "admin.metrics.sections.performanceMonitoring.title": {
+    "defaultMessage": "Performance Monitoring",
+    "description": "Section heading on the System Console > Environment > Performance Monitoring page for the server performance monitoring settings (enable toggle and listen address)."
   },
   "admin.mfa.bannerDesc": {
     "defaultMessage": "<link>Multi-factor authentication</link> is available for accounts with AD/LDAP or email login. If other login methods are used, MFA should be configured with the authentication provider.",
@@ -11127,21 +11147,105 @@
     "defaultMessage": "Settings",
     "description": "Fallback heading of a System Console settings panel, used only when the panel was given neither a title nor a subtitle, so the heading is never empty. Noun (a generic name for a group of settings)."
   },
+  "admin.passkeys.coverage.count": {
+    "defaultMessage": "{without, number} of {users, number} active users haven't added a passkey.",
+    "description": "System Console > Passkeys: how many of the users who could add a passkey (active users, not bots) have none. {without} and {users} are numbers."
+  },
+  "admin.passkeys.coverage.export": {
+    "defaultMessage": "Export all users",
+    "description": "System Console > Passkeys: button that starts a CSV export of every active user with their passkey count."
+  },
+  "admin.passkeys.coverage.exportError": {
+    "defaultMessage": "Unable to start the export: {error}",
+    "description": "System Console > Passkeys: shown when the export could not be started; {error} is the server's error message."
+  },
+  "admin.passkeys.coverage.exportRunning": {
+    "defaultMessage": "An export is already in progress. When it is ready, the System bot sends you the CSV file in a direct message.",
+    "description": "System Console > Passkeys: shown when the admin starts an export while their previous one is still running. 'System' is the name of Mattermost's system bot."
+  },
+  "admin.passkeys.coverage.exportStarted": {
+    "defaultMessage": "Export started. When it is ready, the System bot sends you the CSV file in a direct message.",
+    "description": "System Console > Passkeys: shown after the export starts. 'System' is the name of Mattermost's system bot, which sends the file in a direct message."
+  },
+  "admin.passkeys.coverage.loadError": {
+    "defaultMessage": "Unable to load passkey coverage: {error}",
+    "description": "System Console > Passkeys: shown when the passkey coverage count could not be loaded; {error} is the server's error message."
+  },
+  "admin.passkeys.coverageDesc": {
+    "defaultMessage": "Counts active users, guests included, but not bots. A user with a passkey on any device counts as covered. The export lists every such user, with or without a passkey: username, name, email, login method, number of passkeys and when one was last used.",
+    "description": "Help text under the System Console's passkey coverage panel: who is counted and what the CSV export contains."
+  },
+  "admin.passkeys.coverageTitle": {
+    "defaultMessage": "Passkey coverage:",
+    "description": "System Console > Passkeys: label of the panel showing how many users have added a passkey; ends with a colon like the other setting labels."
+  },
   "admin.passkeys.enrollmentDesc": {
-    "defaultMessage": "When true, users can add passkeys to their account and are invited to add one after signing in. A passkey lets them sign in when their usual sign-in method, for example the identity provider, is unavailable.",
+    "defaultMessage": "When true, users can add passkeys to their account. A passkey lets them log in when their usual sign-in method, for example the identity provider, is unavailable.",
     "description": "Admin console help text for the 'Enable passkey enrollment' toggle."
+  },
+  "admin.passkeys.enrollmentPromptAfterLogin": {
+    "defaultMessage": "After every login that doesn't use a passkey",
+    "description": "Option of the admin console 'Ask users to add a passkey' dropdown: users are shown the page inviting them to add a passkey each time they log in with their usual method (password or SSO) rather than a passkey."
+  },
+  "admin.passkeys.enrollmentPromptDesc": {
+    "defaultMessage": "Choose when users are shown a page inviting them to add a passkey. Users can also add one in Profile > Security.",
+    "description": "Admin console help text for the 'Ask users to add a passkey' dropdown; Profile > Security is the user's account settings tab where passkeys are managed."
+  },
+  "admin.passkeys.enrollmentPromptNever": {
+    "defaultMessage": "Never",
+    "description": "Option of the admin console 'Ask users to add a passkey' dropdown: users are never shown the page inviting them to add a passkey."
+  },
+  "admin.passkeys.enrollmentPromptTitle": {
+    "defaultMessage": "Ask users to add a passkey:",
+    "description": "Admin console label for a dropdown choosing when users are shown a page inviting them to add a passkey; ends with a colon before the dropdown."
   },
   "admin.passkeys.enrollmentTitle": {
     "defaultMessage": "Enable passkey enrollment:",
     "description": "Admin console label for a true/false setting letting users add passkeys to their accounts; ends with a colon before the radio buttons."
   },
+  "admin.passkeys.loginConfirmButton": {
+    "defaultMessage": "Turn on passkey login",
+    "description": "Confirm button of the dialog shown before saving 'Enable passkey login' as true."
+  },
+  "admin.passkeys.loginConfirmMessage": {
+    "defaultMessage": "While it's on, your identity provider's checks and policies are skipped for passkey logins. Users disabled in the identity provider but still active in Mattermost can log in with a passkey.",
+    "description": "Body of the confirmation shown before saving 'Enable passkey login' as true: what turning on passkey login bypasses. 'Identity provider' is the SSO service (for example Microsoft Entra) users normally log in with."
+  },
+  "admin.passkeys.loginConfirmTitle": {
+    "defaultMessage": "Save and turn on passkey login?",
+    "description": "Title of the confirmation shown when an admin saves 'Enable passkey login' as true in the System Console."
+  },
   "admin.passkeys.loginDesc": {
-    "defaultMessage": "When true, the login page offers \"Sign in with passkey\" to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off stops new passkey sign-ins; users already signed in with a passkey stay signed in until their session ends. To sign them out, use mmctl user revoke-passkey-sessions.",
-    "description": "Admin console help text for the 'Enable passkey login' toggle. 'Sign in with passkey' is the name of a button on the login page and must be translated the same way as that button."
+    "defaultMessage": "When true, the login page offers a \"Passkey\" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off stops new passkey logins; users already logged in with a passkey stay logged in until their session ends. To log them out, tick the option when saving, or use mmctl user revoke-passkey-sessions.",
+    "description": "Admin console help text for the 'Enable passkey login' toggle. 'Passkey' is the label of a button on the login page and must be translated the same way as that button."
+  },
+  "admin.passkeys.loginOffConfirmButton": {
+    "defaultMessage": "Turn off passkey login",
+    "description": "Confirm button of the dialog shown before saving 'Enable passkey login' as false."
+  },
+  "admin.passkeys.loginOffConfirmLogOut": {
+    "defaultMessage": "Also log out everyone who logged in with a passkey, including you if you did",
+    "description": "Checkbox in the confirmation shown before saving 'Enable passkey login' as false. When ticked, saving also ends every session that was started with a passkey, including the admin's own if they logged in with a passkey, so those users need their usual login (password or SSO) to get back in."
+  },
+  "admin.passkeys.loginOffConfirmMessage": {
+    "defaultMessage": "New passkey logins stop. Users already logged in with a passkey stay logged in until their session ends.",
+    "description": "Body of the confirmation shown before saving 'Enable passkey login' as false: saving it only stops new passkey logins; sessions already started with a passkey keep running unless the admin ticks the option below the message."
+  },
+  "admin.passkeys.loginOffConfirmTitle": {
+    "defaultMessage": "Save and turn off passkey login?",
+    "description": "Title of the confirmation shown when an admin saves 'Enable passkey login' as false in the System Console while it is saved as true."
   },
   "admin.passkeys.loginTitle": {
     "defaultMessage": "Enable passkey login:",
     "description": "Admin console label for a true/false setting letting users sign in with a passkey; ends with a colon before the radio buttons."
+  },
+  "admin.passkeys.logOutFailed": {
+    "defaultMessage": "Logging out passkey sessions failed: {error}. Try again, or use mmctl user revoke-passkey-sessions.",
+    "description": "Shown in the System Console after saving 'Enable passkey login' as false with the log-out option ticked, when ending the passkey sessions failed; it says nothing about whether the setting itself was saved. {error} is the server's error message, without a final period."
+  },
+  "admin.passkeys.logOutFailedNoReason": {
+    "defaultMessage": "Logging out passkey sessions failed. Try again, or use mmctl user revoke-passkey-sessions.",
+    "description": "Shown in the System Console after saving 'Enable passkey login' as false with the log-out option ticked, when ending the passkey sessions failed; it says nothing about whether the setting itself was saved. The server gave no reason."
   },
   "admin.passkeys.siteUrlBanner": {
     "defaultMessage": "Passkeys are unavailable: the Site URL must use HTTPS and a domain name, not an IP address or a single-word host name. localhost is allowed for development.",
@@ -13292,8 +13396,12 @@
     "description": "Error message shown to the system admin in Plugin Management when the uploaded plugin archive cannot be extracted."
   },
   "admin.plugin.installedDesc": {
-    "defaultMessage": "Installed plugins on your Mattermost server.",
+    "defaultMessage": "Currently installed plugins on your Mattermost server.",
     "description": "Help text under the 'Installed Plugins' section in System Console > Plugin Management."
+  },
+  "admin.plugin.installedPanelTitle": {
+    "defaultMessage": "Installed Plugins",
+    "description": "Panel title for the installed plugins section in System Console > Plugin Management."
   },
   "admin.plugin.installedTitle": {
     "defaultMessage": "Installed Plugins: ",
@@ -13302,6 +13410,14 @@
   "admin.plugin.management.title": {
     "defaultMessage": "Plugin Management",
     "description": "Page title of the Plugin Management page in the System Console."
+  },
+  "admin.plugin.marketplacePanelDesc": {
+    "defaultMessage": "Control access to the Mattermost Marketplace and remote plugin directory.",
+    "description": "Panel subtitle for the Plugin Marketplace section in System Console > Plugin Management."
+  },
+  "admin.plugin.marketplacePanelTitle": {
+    "defaultMessage": "Plugin Marketplace",
+    "description": "Panel title for the Plugin Marketplace section in System Console > Plugin Management."
   },
   "admin.plugin.more_about.button": {
     "defaultMessage": "More about this plugin",
@@ -13338,6 +13454,14 @@
   "admin.plugin.settingsButton": {
     "defaultMessage": "Settings",
     "description": "Link label on an installed plugin entry in Plugin Management that navigates to that plugin's settings page in the System Console."
+  },
+  "admin.plugin.settingsPanelDesc": {
+    "defaultMessage": "Configure global plugin availability, security, and prepackaged plugin behavior.",
+    "description": "Panel subtitle for the Plugin Settings section in System Console > Plugin Management."
+  },
+  "admin.plugin.settingsPanelTitle": {
+    "defaultMessage": "Plugin Settings",
+    "description": "Panel title for the Plugin Settings section in System Console > Plugin Management."
   },
   "admin.plugin.state": {
     "defaultMessage": "State",
@@ -13522,6 +13646,82 @@
   "admin.plugin.viewLogs": {
     "defaultMessage": "View logs",
     "description": "Link and button on the System Console plugin pages (Plugin Management and each plugin's settings page) that open the Server Logs page showing only the log entries that plugin wrote."
+  },
+  "admin.plugins.eventBus.actOnBehalf": {
+    "defaultMessage": "Act on behalf of users",
+    "description": "Label of a setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management, where an admin selects the plugins allowed to call actions and emit events on behalf of a user."
+  },
+  "admin.plugins.eventBus.actOnBehalfAll": {
+    "defaultMessage": "All plugins",
+    "description": "Option in the Act on behalf of users plugin selector in the Plugin Event Configuration section of System Console > Plugins > Plugin Management. Selecting it lets every plugin, including ones installed later, call actions and emit events on behalf of a user."
+  },
+  "admin.plugins.eventBus.actOnBehalfAllWarningDesc": {
+    "defaultMessage": "This includes plugins installed in the future, which will get this access automatically without review. Select specific plugins instead unless you trust every plugin that may be installed on this server.",
+    "description": "Body of the warning shown under the Act on behalf of users setting in System Console > Plugins > Plugin Management when the admin selects All plugins. It explains that plugins installed later automatically get the same access."
+  },
+  "admin.plugins.eventBus.actOnBehalfAllWarningTitle": {
+    "defaultMessage": "Every plugin can act on behalf of users",
+    "description": "Title of the warning shown under the Act on behalf of users setting in System Console > Plugins > Plugin Management when the admin selects All plugins."
+  },
+  "admin.plugins.eventBus.actOnBehalfDesc": {
+    "defaultMessage": "Plugins that may call actions and emit events on behalf of a user.",
+    "description": "Help text under the Act on behalf of users setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management."
+  },
+  "admin.plugins.eventBus.actOnBehalfEmpty": {
+    "defaultMessage": "No installed plugins match. Type a plugin ID to add it.",
+    "description": "Shown in the Act on behalf of users plugin selector in the Plugin Event Configuration section of System Console > Plugins > Plugin Management when no installed plugin matches what the admin typed; the admin can still add the plugin by its ID."
+  },
+  "admin.plugins.eventBus.actOnBehalfPlaceholder": {
+    "defaultMessage": "Select plugins or type a plugin ID",
+    "description": "Placeholder text for the Act on behalf of users plugin selector in System Console > Plugin Management."
+  },
+  "admin.plugins.eventBus.maxQueueSize": {
+    "defaultMessage": "Max queue size",
+    "description": "Label of a number setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management: the largest event queue a plugin subscription may have."
+  },
+  "admin.plugins.eventBus.maxQueueSizeDesc": {
+    "defaultMessage": "The maximum number of events a plugin subscription can have waiting to be delivered.",
+    "description": "Help text under the Max queue size setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management."
+  },
+  "admin.plugins.eventBus.maxWorkers": {
+    "defaultMessage": "Max workers",
+    "description": "Label of a number setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management: the most events a plugin subscription may handle at once. Workers are the parallel handlers that process events."
+  },
+  "admin.plugins.eventBus.maxWorkersDesc": {
+    "defaultMessage": "The maximum number of events a plugin subscription can handle at the same time.",
+    "description": "Help text under the Max workers setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management."
+  },
+  "admin.plugins.eventBus.minError": {
+    "defaultMessage": "Enter a whole number of at least {min}.",
+    "description": "Validation error under a number setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management that has no upper limit, when the value entered is not a whole number of at least the minimum; {min} is the smallest allowed value."
+  },
+  "admin.plugins.eventBus.rangeError": {
+    "defaultMessage": "Enter a whole number from {min} to {max}.",
+    "description": "Validation error under a number setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management when the value entered is not a whole number in the allowed range; {min} and {max} are the smallest and largest allowed values."
+  },
+  "admin.plugins.eventBus.rootBurst": {
+    "defaultMessage": "Root burst",
+    "description": "Label of a number setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management: how many new chains of events a plugin may start at once before the Root rate limit applies."
+  },
+  "admin.plugins.eventBus.rootBurstDesc": {
+    "defaultMessage": "How many new chains a plugin can start at once before the root rate applies.",
+    "description": "Help text under the Root burst setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management; \"root rate\" refers to the Root rate setting."
+  },
+  "admin.plugins.eventBus.rootRate": {
+    "defaultMessage": "Root rate",
+    "description": "Label of a number setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management: how many new chains of events each plugin may start per second. A root is the first event of a chain, one not caused by another event."
+  },
+  "admin.plugins.eventBus.rootRateDesc": {
+    "defaultMessage": "How many new chains of events each plugin can start per second.",
+    "description": "Help text under the Root rate setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management."
+  },
+  "admin.plugins.eventBus.subtitle": {
+    "defaultMessage": "Control how plugins exchange events and call each other's actions.",
+    "description": "Subheading under the Plugin Event Configuration heading in System Console > Plugins > Plugin Management, explaining what the section's settings control."
+  },
+  "admin.plugins.eventBus.title": {
+    "defaultMessage": "Plugin Event Configuration",
+    "description": "Heading of the Plugin Event Configuration section in System Console > Plugins > Plugin Management, which holds the settings for how plugins exchange events and call each other's actions."
   },
   "admin.plugins.pluginManagement": {
     "defaultMessage": "Plugin Management",
@@ -18359,6 +18559,30 @@
     "defaultMessage": "OpenID Connect: {propertyName}",
     "description": "Chip on a user's detail page in the System Console naming the OpenID Connect claim an attribute is synced from. {propertyName} is the claim name."
   },
+  "admin.userManagement.userDetail.passkeysDelete": {
+    "defaultMessage": "Delete",
+    "description": "Button on a row of the Passkeys panel on a user's System Console page that starts deleting that passkey."
+  },
+  "admin.userManagement.userDetail.passkeysDeleteLabel": {
+    "defaultMessage": "Delete passkey {name}",
+    "description": "Accessible name of the Delete button on one row of the Passkeys panel on a user's System Console page; {name} is the passkey's name."
+  },
+  "admin.userManagement.userDetail.passkeysDeleteMessage": {
+    "defaultMessage": "{username} will no longer be able to log in with \"{name}\". Any session started with it will be logged out, and {username} will be sent an email that it was removed, if email is set up.",
+    "description": "Body of the dialog confirming that a system admin wants to delete one of a user's passkeys; {username} is the user, {name} is the passkey name."
+  },
+  "admin.userManagement.userDetail.passkeysNone": {
+    "defaultMessage": "This user has no passkeys.",
+    "description": "Shown in the Passkeys panel on a user's System Console page when the user has no passkeys."
+  },
+  "admin.userManagement.userDetail.passkeysSubtitle": {
+    "defaultMessage": "Passkeys this user can log in with",
+    "description": "Subtitle of the Passkeys panel on a user's System Console page."
+  },
+  "admin.userManagement.userDetail.passkeysTitle": {
+    "defaultMessage": "Passkeys",
+    "description": "Title of the panel on a user's System Console page that lists the passkeys on their account."
+  },
   "admin.userManagement.userDetail.picture.edit": {
     "defaultMessage": "Edit profile picture",
     "description": "Screen-reader label for the camera button on the user's profile picture on the user detail page in System Console > Users. It opens a menu of picture options."
@@ -19423,6 +19647,10 @@
     "defaultMessage": "Failed to allow a new OAuth service access - the redirect URI did not match the previously registered callback",
     "description": "Audit log entry: authorizing an OAuth service failed because the redirect URI did not match the registered callback."
   },
+  "audit_table.failedPasskeyLogin": {
+    "defaultMessage": "Failed passkey login attempt",
+    "description": "Access history entry: a login with one of the user's passkeys was refused, for example because the account is deactivated."
+  },
   "audit_table.failedPassword": {
     "defaultMessage": "Failed to change password - tried to update user password who was logged in through OAuth",
     "description": "Audit log entry: a password change failed because the account authenticates through OAuth."
@@ -19471,6 +19699,14 @@
     "defaultMessage": "Failed to get an OAuth access token - {token}",
     "description": "Audit log entry: obtaining an OAuth access token failed; {token} holds the failure description."
   },
+  "audit_table.passkeyAdded": {
+    "defaultMessage": "Added a passkey",
+    "description": "Access history entry: a passkey was added to the user's account."
+  },
+  "audit_table.passkeyRemoved": {
+    "defaultMessage": "Removed a passkey",
+    "description": "Access history entry: a passkey was removed from the user's account, by the user or by a system admin."
+  },
   "audit_table.revokedAll": {
     "defaultMessage": "Revoked all current sessions for the team",
     "description": "Audit log entry: all active sessions for the team were revoked."
@@ -19502,6 +19738,10 @@
   "audit_table.successfulOAuthToken": {
     "defaultMessage": "Successfully added a new OAuth service",
     "description": "Audit log entry: a new OAuth service was added successfully."
+  },
+  "audit_table.successfulPasskeyLogin": {
+    "defaultMessage": "Successfully logged in with a passkey",
+    "description": "Access history entry: the user logged in with a passkey."
   },
   "audit_table.successfulPassword": {
     "defaultMessage": "Successfully changed password",
@@ -20051,33 +20291,73 @@
     "defaultMessage": "Try it out",
     "description": "Button in the burn-on-read onboarding tour tip that enables burn-on-read for the current draft."
   },
-  "call_button.menuAriaLabel": {
-    "defaultMessage": "Call type selector",
-    "description": "Accessibility label for the dropdown in the channel header used to pick which call plugin/type to start."
-  },
-  "call_button.start_call": {
+  "call_menu.button": {
     "defaultMessage": "Start call",
-    "description": "Label on the channel header button that opens a menu of ways to call the other user in a DM: a Mattermost call or a phone call."
+    "description": "Accessible name and tooltip of the call button, in the channel header and profile popover, that starts a Mattermost call."
   },
-  "call_options.aria_label": {
+  "call_menu.call_link_copied": {
+    "defaultMessage": "Call link copied",
+    "description": "Toast under the call button, also read by screen readers, after Copy call link put the link to join a call in the channel on the clipboard."
+  },
+  "call_menu.call_link_copy_failed": {
+    "defaultMessage": "Couldn't copy call link",
+    "description": "Toast under the call button, also read by screen readers, when Copy call link could not put the link on the clipboard, for example because the browser blocked it."
+  },
+  "call_menu.call_options": {
     "defaultMessage": "Call options",
-    "description": "Accessible label for the call button, and the menu it opens, offering ways to call a user from a DM channel header or their profile popover."
+    "description": "Accessible name and tooltip of the chevron button, beside the call button in the channel header and profile popover, that opens the menu of other ways to call."
   },
-  "call_options.audio": {
-    "defaultMessage": "Start an Audio Call",
-    "description": "Call options menu item that starts a voice call through the Mattermost Calls plugin."
+  "call_menu.call_settings": {
+    "defaultMessage": "Call settings",
+    "description": "Menu item that opens the Calls tab of the user settings."
   },
-  "call_options.audio_sub": {
-    "defaultMessage": "Mattermost Call",
-    "description": "Secondary line under the call options menu item that starts an audio call, naming it as a call made within Mattermost rather than a phone call."
+  "call_menu.copy_call_link": {
+    "defaultMessage": "Copy call link",
+    "description": "Call menu item, in a channel, direct message, group message, or profile popover, that copies a link to join a call there without starting the call."
+  },
+  "call_menu.in_call": {
+    "defaultMessage": "In call",
+    "description": "Label of the call button once the user has started or joined a Mattermost call, including while it still rings the other person."
+  },
+  "call_menu.join_call": {
+    "defaultMessage": "Join call",
+    "description": "Label of the call button when a call is already going in the channel and this user has not joined it."
+  },
+  "call_menu.joining_call": {
+    "defaultMessage": "Joining call…",
+    "description": "Call button label and tooltip, shown with a spinner, while the user is joining a Mattermost call that has not connected yet."
+  },
+  "call_menu.mattermost_call": {
+    "defaultMessage": "Mattermost Calls",
+    "description": "Heading of the call menu group with ways to call someone with Mattermost Calls, the product name of the Calls plugin."
+  },
+  "call_menu.others": {
+    "defaultMessage": "Others",
+    "description": "Heading of the call menu group listing other plugins' rows, such as a Zoom or Google Meet meeting. Not all of them are calls."
+  },
+  "call_menu.phone_call": {
+    "defaultMessage": "Phone call",
+    "description": "Heading of the call menu group listing the phone numbers the other person can be called on."
+  },
+  "call_menu.starting_call": {
+    "defaultMessage": "Starting call…",
+    "description": "Call button label and tooltip, shown with a spinner, while a Mattermost call is being started and has not connected yet."
+  },
+  "call_menu.unavailable.archived_channel": {
+    "defaultMessage": "Calls are not available in archived channels.",
+    "description": "Why a call cannot be started in an archived channel. Read by screen readers with the call button, and shown as its tooltip in the channel header."
+  },
+  "call_menu.unavailable.call_full": {
+    "defaultMessage": "This call is full.",
+    "description": "Why a call going in the channel cannot be joined: it already has as many participants as the server allows. Read by screen readers with the call button, and shown as its tooltip."
+  },
+  "call_menu.unavailable.deactivated_user": {
+    "defaultMessage": "Calls are not available with a deactivated user.",
+    "description": "Why a call cannot be started with a deactivated user, in their direct message or profile popover. Read by screen readers with the call button, and shown as its tooltip in the channel header."
   },
   "call_options.phone": {
     "defaultMessage": "Call {label}",
     "description": "Call options menu item that phones the user on one of their numbers; {label} is the name of the profile attribute holding the number, such as \"Mobile\" or \"Work phone\"."
-  },
-  "call_options.phone_sub": {
-    "defaultMessage": "{number} • Phone call",
-    "description": "Secondary line under a call options menu item that phones the user; {number} is the phone number that will be dialed."
   },
   "carousel.nextButton": {
     "defaultMessage": "Next",
@@ -25227,10 +25507,6 @@
     "defaultMessage": "Breadcrumb Icon",
     "description": "Accessible title of the small arrow icon separating breadcrumb items in backstage (integrations/emoji) page headers."
   },
-  "generic_icons.call": {
-    "defaultMessage": "Call icon",
-    "description": "Accessibility title for the phone/call icon on the channel header call button."
-  },
   "generic_icons.channel_files": {
     "defaultMessage": "Channel Files Icon",
     "description": "Accessible label (aria-label) of a decorative illustration shown in the empty state of the channel files list."
@@ -27823,6 +28099,10 @@
     "defaultMessage": "Couldn’t log in with your passkey. Try again.",
     "description": "Login page error when passkey login fails and the server sent no message."
   },
+  "login.passkeyNotUsed": {
+    "defaultMessage": "No passkey was used. Use a device that has a passkey for this server, or log in another way.",
+    "description": "Login page error after the Passkey button's browser prompt was closed, or the device had no passkey for this server; browsers report both the same way."
+  },
   "login.passkeyTimedOut": {
     "defaultMessage": "Your passkey sign-in timed out. Choose your passkey again.",
     "description": "Login page error when the passkey sign-in ceremony expired before the user chose a passkey."
@@ -29343,6 +29623,66 @@
     "defaultMessage": "1-50",
     "description": "Company size option '1-50' employees in the Start Trial form dropdown; keep the numeric range."
   },
+  "passkey_enrollment_page.cantAdd": {
+    "defaultMessage": "Can't add a passkey here",
+    "description": "Title of the page offered after login when a passkey cannot be added: in the desktop app, in a browser without passkey support, or after an error that cannot be retried."
+  },
+  "passkey_enrollment_page.desktop": {
+    "defaultMessage": "Open this page in your web browser.",
+    "description": "Shown when the passkey enrollment page is opened inside the Mattermost desktop app, which cannot create passkeys."
+  },
+  "passkey_enrollment_page.logInAgain": {
+    "defaultMessage": "Log in again",
+    "description": "Button on the page offered after login that logs the user out and, once they have logged in again, returns them to the page so they can add a passkey."
+  },
+  "passkey_enrollment_page.logInAgainToAdd": {
+    "defaultMessage": "For your security, you can add a passkey only soon after logging in. Log in again and you'll come back here.",
+    "description": "Shown under the page text on the page offered after login, when adding a passkey was refused because the user logged in too long ago. The \"Log in again\" button logs them out and brings them back to this page after they log in."
+  },
+  "passkey_enrollment_page.skip": {
+    "defaultMessage": "Skip",
+    "description": "Button on the page offered after login that continues to where the user was going without adding a passkey. Skipping is only for this login: the page is offered again at their next login. Keep it short, since it shares one row with two other buttons."
+  },
+  "passkey_enrollment_page.tooLong": {
+    "defaultMessage": "That took too long. Try again.",
+    "description": "Error shown when the passkey setup started on the page timed out on the server."
+  },
+  "passkey_enrollment_page.unavailable": {
+    "defaultMessage": "Passkeys aren't available on this server.",
+    "description": "Error shown when the server has passkeys or passkey enrollment turned off."
+  },
+  "passkey_enrollment_page.unsupported": {
+    "defaultMessage": "This browser can't create passkeys. Open this page in a different browser.",
+    "description": "Shown when the browser opening the passkey enrollment page has no WebAuthn support, or opens it inside another site's frame, where passkeys are refused."
+  },
+  "passkey_enrollment.add": {
+    "defaultMessage": "Add passkey",
+    "description": "Button, on the page shown after login, that starts adding a passkey."
+  },
+  "passkey_enrollment.body": {
+    "defaultMessage": "Log in with your fingerprint, face or screen lock. A passkey also lets you log in if your usual sign-in method is unavailable.",
+    "description": "Explanation on the page that offers to add a passkey, shown after login."
+  },
+  "passkey_enrollment.counterRegressed": {
+    "defaultMessage": "This passkey couldn't be confirmed. Its security key or device may have been copied. Remove it from your account and add a new one.",
+    "description": "Error shown when the user checks an existing passkey and the server refuses it because its security key or device looks cloned."
+  },
+  "passkey_enrollment.invalidCredential": {
+    "defaultMessage": "That passkey doesn't belong to your account on this server. Choose another, or add a new one.",
+    "description": "Error shown when the passkey the user chose is not one of their account's passkeys."
+  },
+  "passkey_enrollment.noneRegistered": {
+    "defaultMessage": "You don't have a passkey for this account yet. Add one instead.",
+    "description": "Error shown when the user says they already have a passkey but their account has none."
+  },
+  "passkey_enrollment.title": {
+    "defaultMessage": "Add a passkey",
+    "description": "Title of the page that offers to add a passkey, shown after login."
+  },
+  "passkey_enrollment.useExisting": {
+    "defaultMessage": "I already have a passkey",
+    "description": "Button, on the page shown after login, for a user who already has a passkey for this account, for example one synced from another device; it checks the passkey instead of adding a duplicate."
+  },
   "password_form.change": {
     "defaultMessage": "Change my password",
     "description": "Submit button label on the password reset form that saves the new password."
@@ -29515,6 +29855,10 @@
     "defaultMessage": "Message in ~{channel}",
     "description": "Text of an attribute chip under a post whose value is a link to another message. {channel} is the name of the channel that message is in."
   },
+  "post_attributes.chip.tooltip": {
+    "defaultMessage": "{attribute}: {value}",
+    "description": "Tooltip over an attribute chip under a post. {attribute} is the name of the attribute and {value} is what the post has set for it, for example \"Caveat: NOFORN\"."
+  },
   "post_attributes.chip.users_more": {
     "defaultMessage": "{name} <more>{count, plural, one {+ # more} other {+ # more}}</more>",
     "description": "Text of an attribute chip, under a post or in the composer, for an attribute that names several people. {name} is the first person, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are, and selects the plural form."
@@ -29522,6 +29866,10 @@
   "post_attributes.chips.overflow": {
     "defaultMessage": "+{count, number}",
     "description": "Visible text of the overflow badge after the attribute chips under a post, for chips that do not fit. {count} is the number of hidden attributes."
+  },
+  "post_attributes.chips.show_all": {
+    "defaultMessage": "Show all {count, number} attributes",
+    "description": "Accessible label (screen readers only) on the row of attribute chips under a post when some of them do not fit; activating it opens a card listing every attribute. {count} is the number of attributes."
   },
   "post_attributes.chips.unavailable": {
     "defaultMessage": "Attributes unavailable",
@@ -34663,14 +35011,6 @@
     "defaultMessage": "Add to a Channel",
     "description": "Menu option in a user's profile popover that opens a dialog to add that user to a channel."
   },
-  "user_profile.call.ongoing": {
-    "defaultMessage": "Call with {user} is ongoing",
-    "description": "Tooltip on the disabled call button in a user's profile popover when a call with that user is already in progress; {user} is their display name."
-  },
-  "user_profile.call.start": {
-    "defaultMessage": "Start Call",
-    "description": "Tooltip/label of the button in a user's profile popover that starts a voice call with them."
-  },
   "user_profile.close": {
     "defaultMessage": "Close user profile popover",
     "description": "Accessible label of the X button that closes the user profile popover."
@@ -36103,49 +36443,73 @@
     "defaultMessage": "Delete",
     "description": "Confirm button of the dialog for deleting a passkey."
   },
+  "user.settings.passkeys.deleteForgetOnDevice": {
+    "defaultMessage": "If it's saved on this device, we'll ask your browser to remove it too.",
+    "description": "Second sentence of the passkey delete dialog, shown only in browsers that can be asked to remove a passkey; the browser may ignore the request."
+  },
   "user.settings.passkeys.deleteLabel": {
     "defaultMessage": "Delete passkey {name}",
     "description": "Accessible name of the Delete button on one row of the passkey list; {name} is the passkey name the user gave it."
   },
+  "user.settings.passkeys.deleteLast": {
+    "defaultMessage": "This is your only passkey. Without it, you can't log in with a passkey.",
+    "description": "Added to the passkey delete dialog when it is the only passkey the user has: once it is deleted, passkey login no longer works for them."
+  },
   "user.settings.passkeys.deleteMessage": {
-    "defaultMessage": "You will no longer be able to sign in with \"{name}\". This doesn't sign you out anywhere.",
-    "description": "Body of the confirmation dialog for deleting a passkey; {name} is the passkey name."
+    "defaultMessage": "You will no longer be able to log in with \"{name}\". Any session started with it will be logged out, including this one if you logged in with it.",
+    "description": "Body of the confirmation dialog for deleting a passkey; {name} is the passkey name. Every session the passkey started is ended; the dialog does not know whether the current one is among them, so the text covers both cases."
   },
   "user.settings.passkeys.deleteTitle": {
     "defaultMessage": "Delete passkey?",
     "description": "Title of the confirmation dialog for deleting a passkey."
   },
+  "user.settings.passkeys.description": {
+    "defaultMessage": "Passkeys let you log in with your fingerprint, face, screen lock or a security key instead of your password.",
+    "description": "Introduction at the top of the expanded Passkeys section in Profile > Security."
+  },
   "user.settings.passkeys.lastUsed": {
     "defaultMessage": "Last used {date}",
-    "description": "Date a passkey was last used to sign in, shown on its row in the passkey list; {date} is a formatted date."
+    "description": "Date a passkey was last used to log in, shown on its row in the passkey list; {date} is a formatted date."
   },
   "user.settings.passkeys.limit": {
     "defaultMessage": "You have reached the limit of {max} passkeys. Delete one to add another.",
     "description": "Shown instead of the add-passkey control when the user already has the maximum number of passkeys; {max} is that maximum."
   },
-  "user.settings.passkeys.nameHelp": {
-    "defaultMessage": "Leave blank to name it after this browser",
-    "description": "Help text under the passkey name field: an empty name makes the server name the passkey after the browser."
+  "user.settings.passkeys.logInAgain": {
+    "defaultMessage": "Log in again",
+    "description": "Button in Profile > Security that logs the user out so they can log back in and then add a passkey."
+  },
+  "user.settings.passkeys.logInAgainHint": {
+    "defaultMessage": "To add a passkey, log in again first.",
+    "description": "Shown in place of the add-passkey controls when the current session is too old, or the server refused an add for that reason, to say the user must log in again before adding a passkey."
   },
   "user.settings.passkeys.nameLabel": {
     "defaultMessage": "Passkey name",
-    "description": "Label of the optional text field naming a passkey that is about to be added."
+    "description": "Accessible name of the text field that renames a passkey on its row in the passkey list."
   },
-  "user.settings.passkeys.namePlaceholder": {
-    "defaultMessage": "e.g. Work laptop",
-    "description": "Placeholder in the passkey name field; the example is a name a user might give a passkey."
+  "user.settings.passkeys.nameRequired": {
+    "defaultMessage": "Enter a name.",
+    "description": "Error under the passkey name field when the user tries to save an empty name."
   },
   "user.settings.passkeys.neverUsed": {
     "defaultMessage": "Never used",
-    "description": "Shown on a passkey row when the passkey has never been used to sign in."
+    "description": "Shown on a passkey row when the passkey has never been used to log in."
   },
   "user.settings.passkeys.none": {
     "defaultMessage": "You have no passkeys.",
     "description": "Shown in the expanded Passkeys section when the user has not added any passkey."
   },
-  "user.settings.passkeys.recentLoginRequired": {
-    "defaultMessage": "For your security, sign out and sign back in, then add your passkey within 10 minutes.",
-    "description": "Error shown when adding a passkey is refused because the user did not sign in recently enough."
+  "user.settings.passkeys.passkeySessionHint": {
+    "defaultMessage": "You logged in with a passkey. To add a passkey, log out and log in with your password or single sign-on.",
+    "description": "Shown in place of the add-passkey controls when the current session started with a passkey, which cannot be used to add another one."
+  },
+  "user.settings.passkeys.rename": {
+    "defaultMessage": "Rename",
+    "description": "Button on a passkey row that turns its name into an editable field."
+  },
+  "user.settings.passkeys.renameLabel": {
+    "defaultMessage": "Rename passkey {name}",
+    "description": "Accessible name of the Rename button on one row of the passkey list; {name} is the passkey's current name."
   },
   "user.settings.passkeys.title": {
     "defaultMessage": "Passkeys",
@@ -37044,16 +37408,16 @@
     "description": "Body of the tour tip shown next to the formatting button in the message composer, inviting users still on markdown to try the rich text editor. \"Settings > Display\" is a navigation path."
   },
   "wysiwyg_editor.tour_tip.dismiss": {
-    "defaultMessage": "Not now",
-    "description": "Button in the rich text editor tour tip that closes it without enabling the editor."
+    "defaultMessage": "Dismiss",
+    "description": "Secondary button on the standalone rich text editor tour tip that closes it without enabling the editor."
   },
   "wysiwyg_editor.tour_tip.title": {
     "defaultMessage": "Try the rich text editor",
     "description": "Title of the tour tip in the message composer promoting the rich text (WYSIWYG) editor."
   },
   "wysiwyg_editor.tour_tip.try_it_out": {
-    "defaultMessage": "Try it out",
-    "description": "Button in the rich text editor tour tip that switches the user to the rich text editor."
+    "defaultMessage": "Try now",
+    "description": "Primary button on the standalone rich text editor tour tip that enables the editor."
   },
   "wysiwyg.link.display_text": {
     "defaultMessage": "Display text",

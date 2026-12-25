@@ -22,14 +22,23 @@ function AttachmentCard({
     author_name: authorName,
     pretext,
 }: Props) {
+    const heading = [authorName, title].filter(Boolean).join(': ');
+
+    // fallback summarizes the whole attachment, so it usually repeats the heading
+    const summary = text || pretext || (heading ? '' : fallback);
+
     return (
         <div>
-            <div className='attachment__truncated'>
-                {`${authorName}: ${title}`}
-            </div>
-            <div className='attachment__truncated'>
-                {stripMarkdown(text || pretext || fallback || '')}
-            </div>
+            {heading && (
+                <div className='attachment__truncated'>
+                    {heading}
+                </div>
+            )}
+            {summary && (
+                <div className='attachment__truncated'>
+                    {stripMarkdown(summary)}
+                </div>
+            )}
         </div>
     );
 }

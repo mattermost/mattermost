@@ -3731,6 +3731,14 @@ func TestLooksLikeAPermalink(t *testing.T) {
 	}
 }
 
+func BenchmarkLooksLikeAPermalink(b *testing.B) {
+	const siteURL = "http://localhost:8065"
+	const url = siteURL + "/private-core/pl/dppezk51jp8afbhwxf1jpag66r"
+	for b.Loop() {
+		_ = looksLikeAPermalink(url, siteURL)
+	}
+}
+
 func TestContainsPermalink(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)

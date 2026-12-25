@@ -5,10 +5,13 @@ package api4
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 )
 
@@ -68,9 +72,9 @@ func TestGetPasskeys(t *testing.T) {
 		}
 	})
 
-	t.Run("response carries no credential material", func(t *testing.T) {
+	t.Run("response carries the credential id and user handle but no other credential material", func(t *testing.T) {
 		th := setupPasskeys(t, true)
-		savePasskey(t, th, th.BasicUser.Id, "laptop")
+		saved := savePasskey(t, th, th.BasicUser.Id, "laptop")
 
 		r, err := th.Client.DoAPIGet(context.Background(), "/users/me/passkeys", "")
 		require.NoError(t, err)
@@ -82,7 +86,13 @@ func TestGetPasskeys(t *testing.T) {
 		for k := range raw[0] {
 			keys = append(keys, k)
 		}
-		assert.ElementsMatch(t, []string{"id", "user_id", "name", "create_at", "last_used_at"}, keys)
+		assert.ElementsMatch(t, []string{"id", "user_id", "name", "create_at", "last_used_at", "credential_id", "user_handle"}, keys)
+		credentialId, err := base64.RawURLEncoding.DecodeString(raw[0]["credential_id"].(string))
+		require.NoError(t, err)
+		assert.Equal(t, saved.CredentialId, credentialId)
+		userHandle, err := base64.RawURLEncoding.DecodeString(raw[0]["user_handle"].(string))
+		require.NoError(t, err)
+		assert.Equal(t, saved.UserHandle, userHandle)
 	})
 
 	t.Run("none is an empty array", func(t *testing.T) {
@@ -101,6 +111,57 @@ func TestGetPasskeys(t *testing.T) {
 		savePasskey(t, th, th.BasicUser2.Id, "theirs")
 
 		_, resp, err := th.Client.GetPasskeysForUser(context.Background(), th.BasicUser2.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("a system admin lists another user's passkeys", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		passkeys, resp, err := th.SystemAdminClient.GetPasskeysForUser(context.Background(), th.BasicUser2.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Len(t, passkeys, 1)
+		assert.Equal(t, theirs.Id, passkeys[0].Id)
+	})
+
+	t.Run("a system admin's OAuth app session cannot list another user's passkeys", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		session, appErr := th.App.GetSession(th.SystemAdminClient.AuthToken)
+		require.Nil(t, appErr)
+		session.IsOAuth = true
+		th.App.AddSessionToCache(session)
+
+		_, resp, err := th.SystemAdminClient.GetPasskeysForUser(context.Background(), th.BasicUser2.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("an OAuth app session lists its own user's passkeys", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		mine := savePasskey(t, th, th.BasicUser.Id, "laptop")
+
+		session, appErr := th.App.GetSession(th.Client.AuthToken)
+		require.Nil(t, appErr)
+		session.IsOAuth = true
+		th.App.AddSessionToCache(session)
+
+		passkeys, resp, err := th.Client.GetPasskeysForUser(context.Background(), model.Me)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Len(t, passkeys, 1)
+		assert.Equal(t, mine.Id, passkeys[0].Id)
+	})
+
+	t.Run("a system manager cannot list another user's passkeys", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		th.LoginSystemManager(t)
+		savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		_, resp, err := th.SystemManagerClient.GetPasskeysForUser(context.Background(), th.BasicUser2.Id)
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
 	})
@@ -180,6 +241,44 @@ func TestDeletePasskey(t *testing.T) {
 		assert.Len(t, passkeys, 1)
 	})
 
+	t.Run("a system admin deletes another user's passkey and ends the sessions it started", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId: th.BasicUser2.Id,
+			Roles:  th.BasicUser2.GetRawRoles(),
+			Props: model.StringMap{
+				model.SessionPropLoginMethod: model.SessionLoginMethodPasskey,
+				model.SessionPropPasskeyId:   theirs.Id,
+			},
+		})
+		require.Nil(t, appErr)
+
+		resp, err := th.SystemAdminClient.DeletePasskey(context.Background(), th.BasicUser2.Id, theirs.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		passkeys, err := th.App.GetPasskeysForUser(th.BasicUser2.Id)
+		require.NoError(t, err)
+		assert.Empty(t, passkeys)
+		_, appErr = th.App.GetSession(session.Token)
+		require.NotNil(t, appErr)
+	})
+
+	t.Run("a system manager cannot delete another user's passkey", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		th.LoginSystemManager(t)
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		resp, err := th.SystemManagerClient.DeletePasskey(context.Background(), th.BasicUser2.Id, theirs.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		passkeys, appErr := th.App.GetPasskeysForUser(th.BasicUser2.Id)
+		require.NoError(t, appErr)
+		assert.Len(t, passkeys, 1)
+	})
+
 	t.Run("OAuth app session is forbidden and the passkey survives", func(t *testing.T) {
 		th := setupPasskeys(t, true)
 		pk := savePasskey(t, th, th.BasicUser.Id, "laptop")
@@ -197,6 +296,25 @@ func TestDeletePasskey(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, passkeys, 1)
 		assert.Equal(t, pk.Id, passkeys[0].Id)
+	})
+
+	t.Run("a system admin's OAuth app session cannot delete another user's passkey", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		session, appErr := th.App.GetSession(th.SystemAdminClient.AuthToken)
+		require.Nil(t, appErr)
+		session.IsOAuth = true
+		th.App.AddSessionToCache(session)
+
+		resp, err := th.SystemAdminClient.DeletePasskey(context.Background(), th.BasicUser2.Id, theirs.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		passkeys, err := th.App.GetPasskeysForUser(th.BasicUser2.Id)
+		require.NoError(t, err)
+		require.Len(t, passkeys, 1)
+		assert.Equal(t, theirs.Id, passkeys[0].Id)
 	})
 
 	t.Run("malformed passkey id", func(t *testing.T) {
@@ -244,6 +362,162 @@ func TestDeletePasskey(t *testing.T) {
 		resp, err := th.Client.DeletePasskey(context.Background(), model.Me, pk.Id)
 		require.NoError(t, err)
 		assert.Equal(t, http.StatusOK, resp.StatusCode)
+	})
+}
+
+func TestRenamePasskey(t *testing.T) {
+	t.Run("renames own passkey through me and the explicit id, trimming the name", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		pk := savePasskey(t, th, th.BasicUser.Id, "Chrome on macOS")
+
+		renamed, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, pk.Id, "  Work laptop ")
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, pk.Id, renamed.Id)
+		assert.Equal(t, "Work laptop", renamed.Name)
+
+		renamed, _, err = th.Client.RenamePasskey(context.Background(), th.BasicUser.Id, pk.Id, "Laptop")
+		require.NoError(t, err)
+		assert.Equal(t, "Laptop", renamed.Name)
+
+		passkeys, _, err := th.Client.GetPasskeysForUser(context.Background(), model.Me)
+		require.NoError(t, err)
+		require.Len(t, passkeys, 1)
+		assert.Equal(t, "Laptop", passkeys[0].Name)
+	})
+
+	t.Run("an empty or too long name is refused and the name kept", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		pk := savePasskey(t, th, th.BasicUser.Id, "kept")
+
+		for _, name := range []string{"", "  ", strings.Repeat("a", model.PasskeyNameMaxRunes+1)} {
+			_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, pk.Id, name)
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+			CheckErrorID(t, err, "model.passkey.is_valid.name.app_error")
+		}
+
+		passkeys, err := th.App.GetPasskeysForUser(th.BasicUser.Id)
+		require.NoError(t, err)
+		assert.Equal(t, "kept", passkeys[0].Name)
+	})
+
+	t.Run("a passkey session may rename", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, pk := registerAndAuthenticator(t, th)
+		client := th.CreateClient()
+		_, _, err := signInWithPasskey(t, client, auth)
+		require.NoError(t, err)
+
+		renamed, resp, err := client.RenamePasskey(context.Background(), model.Me, pk.Id, "Phone")
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, "Phone", renamed.Name)
+	})
+
+	t.Run("another user's passkey under own path is not found and keeps its name", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, theirs.Id, "mine")
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+
+		passkeys, err := th.App.GetPasskeysForUser(th.BasicUser2.Id)
+		require.NoError(t, err)
+		assert.Equal(t, "theirs", passkeys[0].Name)
+	})
+
+	t.Run("another user's path is forbidden even for a system admin", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		theirs := savePasskey(t, th, th.BasicUser.Id, "theirs")
+
+		_, resp, err := th.SystemAdminClient.RenamePasskey(context.Background(), th.BasicUser.Id, theirs.Id, "admin's")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("malformed passkey id", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+
+		_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, "short", "name")
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("unknown passkey id", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+
+		_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, model.NewId(), "name")
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+	})
+
+	t.Run("flag off", func(t *testing.T) {
+		th := setupPasskeys(t, false)
+		_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, model.NewId(), "name")
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+	})
+
+	t.Run("license below Enterprise", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuE20))
+		_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, model.NewId(), "name")
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+	})
+
+	t.Run("works with enrollment, login and Site URL all unset", func(t *testing.T) {
+		th := SetupConfig(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.Passkeys = true
+			cfg.ServiceSettings.EnablePasskeyEnrollment = model.NewPointer(false)
+			cfg.ServiceSettings.EnablePasskeyLogin = model.NewPointer(false)
+			cfg.ServiceSettings.SiteURL = model.NewPointer("")
+		})
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+		th.LoginBasic(t)
+		pk := savePasskey(t, th, th.BasicUser.Id, "laptop")
+
+		_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, pk.Id, "desk")
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	t.Run("a system admin cannot rename another user's passkey", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		_, resp, err := th.SystemAdminClient.RenamePasskey(context.Background(), th.BasicUser2.Id, theirs.Id, "renamed")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("audit-logs the old and new names", func(t *testing.T) {
+		logFile, err := os.CreateTemp("", "rename_passkey_audit.log")
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			require.NoError(t, logFile.Close())
+			require.NoError(t, os.Remove(logFile.Name()))
+		})
+		th := SetupConfig(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.Passkeys = true
+			cfg.ExperimentalAuditSettings.FileEnabled = model.NewPointer(true)
+			cfg.ExperimentalAuditSettings.FileName = model.NewPointer(logFile.Name())
+		})
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		th.LoginBasic(t)
+		pk := savePasskey(t, th, th.BasicUser.Id, "Chrome on macOS")
+
+		_, _, err = th.Client.RenamePasskey(context.Background(), model.Me, pk.Id, "Work laptop")
+		require.NoError(t, err)
+
+		entry := readAuditEntry(t, th, logFile, model.AuditEventRenamePasskey, th.BasicUser.Id)
+		assert.Equal(t, model.AuditStatusSuccess, entry.Status)
+		assert.Equal(t, pk.Id, entry.Parameters["passkey_id"])
+		event := entry.Raw["event"].(map[string]any)
+		assert.Equal(t, "Chrome on macOS", event["prior_state"].(map[string]any)["name"])
+		assert.Equal(t, "Work laptop", event["resulting_state"].(map[string]any)["name"])
 	})
 }
 
@@ -302,6 +576,308 @@ func ageSession(t *testing.T, th *TestHelper, client *model.Client4) {
 	th.App.ClearSessionCacheForUser(th.BasicUser.Id)
 }
 
+func TestPasskeyVerification(t *testing.T) {
+	begin := func(t *testing.T, client *model.Client4) *model.PasskeyLoginOptions {
+		t.Helper()
+		opts, _, err := client.BeginPasskeyVerification(context.Background(), model.Me)
+		require.NoError(t, err)
+		return opts
+	}
+
+	assertion := func(t *testing.T, auth *testlib.SoftAuthenticator, opts *model.PasskeyLoginOptions) []byte {
+		t.Helper()
+		credential, err := auth.GetAssertion(opts.Options, "http://localhost:8065")
+		require.NoError(t, err)
+		return credential
+	}
+
+	finish := func(t *testing.T, client *model.Client4, auth *testlib.SoftAuthenticator, opts *model.PasskeyLoginOptions) (*model.Response, error) {
+		t.Helper()
+		return client.FinishPasskeyVerification(context.Background(), model.Me, &model.PasskeyLoginFinish{
+			CeremonyId: opts.CeremonyId,
+			Credential: assertion(t, auth, opts),
+		})
+	}
+
+	sessionCount := func(t *testing.T, th *TestHelper) int {
+		t.Helper()
+		sessions, appErr := th.App.GetSessions(th.Context, th.BasicUser.Id)
+		require.Nil(t, appErr)
+		return len(sessions)
+	}
+
+	lastUsedAt := func(t *testing.T, th *TestHelper) int64 {
+		t.Helper()
+		list, appErr := th.App.GetPasskeysForUser(th.BasicUser.Id)
+		require.NoError(t, appErr)
+		require.Len(t, list, 1)
+		return list[0].LastUsedAt
+	}
+
+	t.Run("verifies the user's own passkey through me and the explicit id, and records its use", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+
+		for i, userID := range []string{model.Me, th.BasicUser.Id} {
+			auth.SignCount = uint32(i + 1)
+			opts, _, err := th.Client.BeginPasskeyVerification(context.Background(), userID)
+			require.NoError(t, err)
+			resp, err := th.Client.FinishPasskeyVerification(context.Background(), userID, &model.PasskeyLoginFinish{
+				CeremonyId: opts.CeremonyId,
+				Credential: assertion(t, auth, opts),
+			})
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+		}
+		assert.NotZero(t, lastUsedAt(t, th))
+	})
+
+	t.Run("creates no session and sets no cookies", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		th.Client.HTTPHeader[model.HeaderRequestedWith] = model.HeaderRequestedWithXML
+		token := th.Client.AuthToken
+		before := sessionCount(t, th)
+
+		resp, err := finish(t, th.Client, auth, begin(t, th.Client))
+		require.NoError(t, err)
+		assert.Empty(t, resp.Header.Get(model.HeaderToken))
+		assert.Empty(t, resp.Header.Values("Set-Cookie"))
+		assert.Equal(t, token, th.Client.AuthToken)
+		assert.Equal(t, before, sessionCount(t, th))
+	})
+
+	t.Run("login off still verifies", func(t *testing.T) {
+		th := setupPasskeyLogin(t, func(cfg *model.Config) {
+			*cfg.ServiceSettings.EnablePasskeyLogin = false
+		})
+		auth, _ := registerAndAuthenticator(t, th)
+
+		resp, err := finish(t, th.Client, auth, begin(t, th.Client))
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	t.Run("a session older than the recent sign-in window still verifies", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		ageSession(t, th, th.Client)
+
+		resp, err := finish(t, th.Client, auth, begin(t, th.Client))
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	t.Run("a user without passkeys has nothing to verify", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+
+		_, resp, err := th.Client.BeginPasskeyVerification(context.Background(), model.Me)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "app.passkey.none_registered.app_error")
+	})
+
+	t.Run("another user's id is forbidden even for a system admin", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		registerAndAuthenticator(t, th)
+		th.LoginSystemAdmin(t)
+
+		for _, tc := range []struct {
+			client *model.Client4
+			userID string
+		}{
+			{th.SystemAdminClient, th.BasicUser.Id},
+			{th.Client, th.BasicUser2.Id},
+		} {
+			_, resp, err := tc.client.BeginPasskeyVerification(context.Background(), tc.userID)
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+
+			resp, err = tc.client.FinishPasskeyVerification(context.Background(), tc.userID, &model.PasskeyLoginFinish{
+				CeremonyId: model.NewId(), Credential: json.RawMessage(`{}`),
+			})
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+		}
+	})
+
+	t.Run("a ceremony begun in another session of the same user is refused", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		other := th.CreateClient()
+		th.LoginBasicWithClient(t, other)
+
+		resp, err := finish(t, other, auth, begin(t, th.Client))
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "app.passkey.ceremony_invalid.app_error")
+		assert.Zero(t, lastUsedAt(t, th))
+	})
+
+	t.Run("a ceremony can only be finished once", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		opts := begin(t, th.Client)
+		credential := assertion(t, auth, opts)
+
+		for i := range 2 {
+			resp, err := th.Client.FinishPasskeyVerification(context.Background(), model.Me, &model.PasskeyLoginFinish{
+				CeremonyId: opts.CeremonyId, Credential: credential,
+			})
+			if i == 0 {
+				require.NoError(t, err)
+				continue
+			}
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+			CheckErrorID(t, err, "app.passkey.ceremony_invalid.app_error")
+		}
+	})
+
+	t.Run("an undecodable credential is refused", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		registerAndAuthenticator(t, th)
+		opts := begin(t, th.Client)
+
+		resp, err := th.Client.FinishPasskeyVerification(context.Background(), model.Me, &model.PasskeyLoginFinish{
+			CeremonyId: opts.CeremonyId,
+			Credential: json.RawMessage(`{"id":1}`),
+		})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "app.passkey.invalid_credential.app_error")
+	})
+
+	t.Run("another user's authenticator is refused", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		registerAndAuthenticator(t, th)
+		other := th.CreateClient()
+		th.LoginBasic2WithClient(t, other)
+		otherAuth, err := testlib.NewSoftAuthenticator()
+		require.NoError(t, err)
+		regOpts, _, err := other.BeginPasskeyRegistration(context.Background(), model.Me)
+		require.NoError(t, err)
+		credential, err := otherAuth.CreateResponse(regOpts.Options, "http://localhost:8065")
+		require.NoError(t, err)
+		_, _, err = other.FinishPasskeyRegistration(context.Background(), model.Me, &model.PasskeyRegistrationFinish{
+			CeremonyId: regOpts.CeremonyId, Credential: credential,
+		})
+		require.NoError(t, err)
+
+		resp, err := finish(t, th.Client, otherAuth, begin(t, th.Client))
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+		CheckErrorID(t, err, "app.passkey.invalid_credential.app_error")
+		assert.Zero(t, lastUsedAt(t, th))
+	})
+
+	t.Run("a counter that did not advance is refused", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		auth.SignCount = 5
+		resp, err := finish(t, th.Client, auth, begin(t, th.Client))
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		resp, err = finish(t, th.Client, auth, begin(t, th.Client))
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+		CheckErrorID(t, err, "app.passkey.counter_regressed.app_error")
+	})
+
+	t.Run("a verification ceremony cannot finish as a sign-in", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		opts := begin(t, th.Client)
+		browser := th.CreateClient()
+
+		user, resp, err := browser.FinishPasskeyLogin(context.Background(), &model.PasskeyLoginFinish{
+			CeremonyId: opts.CeremonyId,
+			Credential: assertion(t, auth, opts),
+		})
+		require.Error(t, err)
+		assert.Nil(t, user)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "app.passkey.ceremony_invalid.app_error")
+		assert.Empty(t, browser.AuthToken)
+	})
+
+	t.Run("a client without a session is refused", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		browser := th.CreateClient()
+
+		_, resp, err := browser.BeginPasskeyVerification(context.Background(), th.BasicUser.Id)
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+
+		resp, err = browser.FinishPasskeyVerification(context.Background(), th.BasicUser.Id, &model.PasskeyLoginFinish{
+			CeremonyId: model.NewId(), Credential: json.RawMessage(`{}`),
+		})
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+	})
+
+	checkGated := func(t *testing.T, th *TestHelper, id string) {
+		t.Helper()
+		_, resp, err := th.Client.BeginPasskeyVerification(context.Background(), model.Me)
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+		CheckErrorID(t, err, id)
+
+		resp, err = th.Client.FinishPasskeyVerification(context.Background(), model.Me, &model.PasskeyLoginFinish{
+			CeremonyId: model.NewId(), Credential: json.RawMessage(`{}`),
+		})
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+		CheckErrorID(t, err, id)
+	}
+
+	t.Run("flag off", func(t *testing.T) {
+		th := setupPasskeyRegistration(t, func(cfg *model.Config) { cfg.FeatureFlags.Passkeys = false })
+		checkGated(t, th, "api.passkey.feature_disabled.app_error")
+	})
+
+	t.Run("no license", func(t *testing.T) {
+		th := setupPasskeyRegistration(t)
+		th.App.Srv().SetLicense(nil)
+		checkGated(t, th, "api.passkey.license.app_error")
+	})
+
+	t.Run("enrollment off", func(t *testing.T) {
+		th := setupPasskeyRegistration(t, func(cfg *model.Config) {
+			*cfg.ServiceSettings.EnablePasskeyEnrollment = false
+		})
+		checkGated(t, th, "api.passkey.enrollment_disabled.app_error")
+	})
+
+	t.Run("Site URL that cannot serve passkeys", func(t *testing.T) {
+		th := setupPasskeyRegistration(t, func(cfg *model.Config) {
+			*cfg.ServiceSettings.SiteURL = "http://chat.example.com"
+		})
+		checkGated(t, th, "api.passkey.unavailable.app_error")
+	})
+
+	t.Run("malformed body or missing fields", func(t *testing.T) {
+		th := setupPasskeyRegistration(t)
+
+		r, err := th.Client.DoAPIPost(context.Background(), "/users/me/passkeys/verification/finish", "not json")
+		require.Error(t, err)
+		CheckBadRequestStatus(t, model.BuildResponse(r))
+
+		resp, err := th.Client.FinishPasskeyVerification(context.Background(), model.Me, &model.PasskeyLoginFinish{
+			Credential: json.RawMessage(`{}`),
+		})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+
+		resp, err = th.Client.FinishPasskeyVerification(context.Background(), model.Me, &model.PasskeyLoginFinish{
+			CeremonyId: model.NewId(),
+		})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+}
+
 func TestPasskeyEndpointsRequireEnterpriseLicense(t *testing.T) {
 	th := setupPasskeyRegistration(t)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional))
@@ -345,7 +921,7 @@ func TestPasskeyRegistration(t *testing.T) {
 		assert.Len(t, passkeys, 2)
 	})
 
-	t.Run("finish response carries no credential material", func(t *testing.T) {
+	t.Run("finish response carries the credential id and user handle but no other credential material", func(t *testing.T) {
 		th := setupPasskeyRegistration(t)
 
 		opts, _, err := th.Client.BeginPasskeyRegistration(context.Background(), model.Me)
@@ -367,8 +943,18 @@ func TestPasskeyRegistration(t *testing.T) {
 		for k := range raw {
 			keys = append(keys, k)
 		}
-		assert.ElementsMatch(t, []string{"id", "user_id", "name", "create_at", "last_used_at"}, keys)
+		assert.ElementsMatch(t, []string{"id", "user_id", "name", "create_at", "last_used_at", "credential_id", "user_handle"}, keys)
 		assert.NotEmpty(t, raw["name"], "empty name falls back to the default")
+
+		stored, err := th.App.Srv().Store().Passkey().GetForUser(th.BasicUser.Id)
+		require.NoError(t, err)
+		require.Len(t, stored, 1)
+		credentialId, err := base64.RawURLEncoding.DecodeString(raw["credential_id"].(string))
+		require.NoError(t, err)
+		assert.Equal(t, stored[0].CredentialId, credentialId)
+		userHandle, err := base64.RawURLEncoding.DecodeString(raw["user_handle"].(string))
+		require.NoError(t, err)
+		assert.Equal(t, stored[0].UserHandle, userHandle)
 	})
 
 	t.Run("enrollment on with login off still registers", func(t *testing.T) {
@@ -564,7 +1150,7 @@ func signInWithPasskey(t *testing.T, client *model.Client4, auth *testlib.SoftAu
 func TestPasskeyLogin(t *testing.T) {
 	t.Run("signs in on a fresh client and marks the session", func(t *testing.T) {
 		th := setupPasskeyLogin(t)
-		auth, _ := registerAndAuthenticator(t, th)
+		auth, pk := registerAndAuthenticator(t, th)
 
 		client := th.CreateClient()
 		user, resp, err := signInWithPasskey(t, client, auth)
@@ -581,6 +1167,7 @@ func TestPasskeyLogin(t *testing.T) {
 		session, appErr := th.App.GetSession(client.AuthToken)
 		require.Nil(t, appErr)
 		assert.Equal(t, model.SessionLoginMethodPasskey, session.Props[model.SessionPropLoginMethod])
+		assert.Equal(t, pk.Id, session.Props[model.SessionPropPasskeyId])
 	})
 
 	t.Run("sets session cookies with X-Requested-With", func(t *testing.T) {
@@ -697,7 +1284,7 @@ func TestPasskeyLogin(t *testing.T) {
 		CheckErrorID(t, err, "app.passkey.recent_login_required.app_error")
 	})
 
-	t.Run("deleting the passkey just used keeps the session", func(t *testing.T) {
+	t.Run("deleting the passkey just used ends the session", func(t *testing.T) {
 		th := setupPasskeyLogin(t)
 		auth, pk := registerAndAuthenticator(t, th)
 
@@ -708,8 +1295,38 @@ func TestPasskeyLogin(t *testing.T) {
 		resp, err := client.DeletePasskey(context.Background(), model.Me, pk.Id)
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
-		_, _, err = client.GetMe(context.Background(), "")
+		_, resp, err = client.GetMe(context.Background(), "")
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+	})
+
+	t.Run("a passkey deleted just after the session was made leaves no session", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, pk := registerAndAuthenticator(t, th)
+		original := th.App.Srv().Store()
+		// UpdateUsage is the last passkey write before the session is made, so deleting there
+		// makes the re-check after the session exists find the row gone.
+		passkeys := &deleteAfterUpdateUsagePasskeyStore{PasskeyStore: original.Passkey(), onUpdateUsage: func() {
+			require.NoError(t, original.Passkey().Delete(th.BasicUser.Id, pk.Id))
+		}}
+		th.App.Srv().SetStore(&deleteAfterUpdateUsageStore{Store: original, passkeys: passkeys})
+		t.Cleanup(func() { th.App.Srv().SetStore(original) })
+
+		client := th.CreateClient()
+		client.HTTPHeader[model.HeaderRequestedWith] = model.HeaderRequestedWithXML
+		_, resp, err := signInWithPasskey(t, client, auth)
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+		CheckErrorID(t, err, "app.passkey.unknown_credential.app_error")
+		assert.Empty(t, resp.Header.Get(model.HeaderToken))
+		assert.Empty(t, resp.Header.Get("Set-Cookie"))
+		assert.Empty(t, client.AuthToken)
+
+		sessions, err := th.App.Srv().Store().Session().GetSessionsByLoginMethod(model.SessionLoginMethodPasskey)
 		require.NoError(t, err)
+		for _, s := range sessions {
+			assert.NotEqual(t, th.BasicUser.Id, s.UserId)
+		}
 	})
 
 	t.Run("refused when the server cannot offer sign-in", func(t *testing.T) {
@@ -814,6 +1431,88 @@ func TestPasskeyLogin(t *testing.T) {
 	})
 }
 
+// A refused passkey login says why, as a password login does for the same account, rather than one
+// generic error: the person has already proven they hold the passkey.
+func TestPasskeyLoginRefusalMessages(t *testing.T) {
+	loginErr := func(t *testing.T, err error) *model.AppError {
+		t.Helper()
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		return appErr
+	}
+
+	for name, tc := range map[string]struct {
+		refuse func(t *testing.T, th *TestHelper)
+		id     string
+	}{
+		"deactivated": {
+			refuse: func(t *testing.T, th *TestHelper) {
+				_, appErr := th.App.UpdateActive(th.Context, th.BasicUser, false)
+				require.Nil(t, appErr)
+			},
+			id: "api.user.login.inactive.app_error",
+		},
+		"locked out by failed password attempts": {
+			refuse: func(t *testing.T, th *TestHelper) {
+				require.NoError(t, th.App.Srv().Store().User().UpdateFailedPasswordAttempts(th.BasicUser.Id, *th.App.Config().ServiceSettings.MaximumLoginAttempts))
+				th.App.InvalidateCacheForUser(th.BasicUser.Id)
+			},
+			id: "api.user.check_user_login_attempts.too_many.app_error",
+		},
+		"email not verified": {
+			refuse: func(t *testing.T, th *TestHelper) {
+				_, err := th.Server.Store().GetInternalMasterDB().Exec(`UPDATE Users SET EmailVerified = false WHERE Id = $1`, th.BasicUser.Id)
+				require.NoError(t, err)
+				th.App.InvalidateCacheForUser(th.BasicUser.Id)
+				th.App.UpdateConfig(func(cfg *model.Config) { *cfg.EmailSettings.RequireEmailVerification = true })
+			},
+			id: "api.user.login.not_verified.app_error",
+		},
+	} {
+		t.Run("an account "+name+" gets the password login's message", func(t *testing.T) {
+			th := setupPasskeyLogin(t)
+			auth, _ := registerAndAuthenticator(t, th)
+			// UpdateActive sanitizes the user it is given, password included.
+			email, password := th.BasicUser.Email, th.BasicUser.Password
+			tc.refuse(t, th)
+
+			_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+			passkeyErr := loginErr(t, err)
+			CheckUnauthorizedStatus(t, resp)
+			_, _, err = th.CreateClient().Login(context.Background(), email, password)
+			passwordErr := loginErr(t, err)
+
+			assert.Equal(t, tc.id, passkeyErr.Id)
+			assert.Equal(t, passwordErr.Id, passkeyErr.Id)
+			assert.Equal(t, passwordErr.Message, passkeyErr.Message)
+		})
+	}
+
+	t.Run("an unknown passkey gets its own message", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, pk := registerAndAuthenticator(t, th)
+		require.NoError(t, th.App.Srv().Store().Passkey().Delete(th.BasicUser.Id, pk.Id))
+
+		_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+		CheckUnauthorizedStatus(t, resp)
+		CheckErrorID(t, err, "app.passkey.unknown_credential.app_error")
+		assert.Equal(t, "This passkey isn't registered on this server.", loginErr(t, err).Message)
+	})
+
+	t.Run("a cloned passkey gets its own message", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		auth.SignCount = 5
+		_, _, err := signInWithPasskey(t, th.CreateClient(), auth)
+		require.NoError(t, err)
+
+		_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+		CheckUnauthorizedStatus(t, resp)
+		CheckErrorID(t, err, "app.passkey.counter_regressed.app_error")
+	})
+}
+
 func TestPasskeyRateLimit(t *testing.T) {
 	// The server-wide limiter comes on with RateLimitSettings.Enable too; its limits are set out of
 	// reach so any 429 below comes from a route limiter (burst 10, so X-RateLimit-Limit is 11).
@@ -853,6 +1552,8 @@ func TestPasskeyRateLimit(t *testing.T) {
 			"/users/login/passkey/finish",
 			"/users/me/passkeys/registration/begin",
 			"/users/me/passkeys/registration/finish",
+			"/users/me/passkeys/verification/begin",
+			"/users/me/passkeys/verification/finish",
 		} {
 			assert.True(t, limited(th, path), path)
 		}
@@ -957,29 +1658,41 @@ func TestRevokePasskeySessions(t *testing.T) {
 		assert.True(t, works(t, passkey))
 	})
 
-	t.Run("flag off", func(t *testing.T) {
+	t.Run("works with the flag off", func(t *testing.T) {
 		th := setupPasskeyLogin(t, func(cfg *model.Config) {
 			cfg.FeatureFlags.Passkeys = false
 		})
 		passkey := sessionClient(t, th, th.BasicUser, model.SessionLoginMethodPasskey)
 
 		resp, err := revoke(th.SystemAdminClient)
-		require.Error(t, err)
-		CheckNotImplementedStatus(t, resp)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
 
-		assert.True(t, works(t, passkey))
+		assert.False(t, works(t, passkey))
 	})
 
-	t.Run("no license", func(t *testing.T) {
+	t.Run("works with no license", func(t *testing.T) {
 		th := setupPasskeyLogin(t)
 		passkey := sessionClient(t, th, th.BasicUser, model.SessionLoginMethodPasskey)
 		th.App.Srv().SetLicense(nil)
 
 		resp, err := revoke(th.SystemAdminClient)
-		require.Error(t, err)
-		CheckNotImplementedStatus(t, resp)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
 
-		assert.True(t, works(t, passkey))
+		assert.False(t, works(t, passkey))
+	})
+
+	t.Run("works with a license below Enterprise", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		passkey := sessionClient(t, th, th.BasicUser, model.SessionLoginMethodPasskey)
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuE20))
+
+		resp, err := revoke(th.SystemAdminClient)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		assert.False(t, works(t, passkey))
 	})
 
 	t.Run("local mode", func(t *testing.T) {
@@ -991,5 +1704,541 @@ func TestRevokePasskeySessions(t *testing.T) {
 		CheckOKStatus(t, resp)
 
 		assert.False(t, works(t, passkey))
+	})
+}
+
+// deleteAfterUpdateUsagePasskeyStore runs onUpdateUsage after the real UpdateUsage succeeds. Every
+// other call passes through to the real store.
+type deleteAfterUpdateUsagePasskeyStore struct {
+	store.PasskeyStore
+	onUpdateUsage func()
+}
+
+func (s *deleteAfterUpdateUsagePasskeyStore) UpdateUsage(id string, prevSignCount, signCount, lastUsedAt int64) error {
+	if err := s.PasskeyStore.UpdateUsage(id, prevSignCount, signCount, lastUsedAt); err != nil {
+		return err
+	}
+	s.onUpdateUsage()
+	return nil
+}
+
+type deleteAfterUpdateUsageStore struct {
+	store.Store
+	passkeys store.PasskeyStore
+}
+
+func (s *deleteAfterUpdateUsageStore) Passkey() store.PasskeyStore { return s.passkeys }
+
+func TestGetPasskeyCoverage(t *testing.T) {
+	t.Run("system admin sees coverage with enrollment and login off", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		require.False(t, *th.App.Config().ServiceSettings.EnablePasskeyEnrollment)
+		require.False(t, *th.App.Config().ServiceSettings.EnablePasskeyLogin)
+
+		before, resp, err := th.SystemAdminClient.GetPasskeyCoverage(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Positive(t, before.UsersWithoutPasskey)
+
+		savePasskey(t, th, th.BasicUser.Id, "Laptop")
+		savePasskey(t, th, th.BasicUser.Id, "Phone")
+
+		after, _, err := th.SystemAdminClient.GetPasskeyCoverage(context.Background())
+		require.NoError(t, err)
+		assert.Equal(t, before.Users, after.Users)
+		assert.Equal(t, before.UsersWithoutPasskey-1, after.UsersWithoutPasskey)
+	})
+
+	t.Run("a regular user is forbidden", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		_, resp, err := th.Client.GetPasskeyCoverage(context.Background())
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("refused with the flag off", func(t *testing.T) {
+		th := setupPasskeys(t, false)
+		_, resp, err := th.SystemAdminClient.GetPasskeyCoverage(context.Background())
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+	})
+
+	t.Run("refused below an Enterprise license", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		th.App.Srv().SetLicense(nil)
+		_, resp, err := th.SystemAdminClient.GetPasskeyCoverage(context.Background())
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+	})
+}
+
+func TestStartPasskeyCoverageExport(t *testing.T) {
+	pendingExports := func(t *testing.T, th *TestHelper, userID string) int {
+		t.Helper()
+		jobs, appErr := th.App.Srv().Jobs.GetJobsByTypeAndStatus(th.Context, model.JobTypeExportPasskeyCoverage, model.JobStatusPending)
+		require.Nil(t, appErr)
+		n := 0
+		for _, job := range jobs {
+			if job.Data["requesting_user_id"] == userID {
+				n++
+			}
+		}
+		return n
+	}
+
+	t.Run("system admin starts one export at a time", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+
+		resp, err := th.SystemAdminClient.StartPasskeyCoverageExport(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, 1, pendingExports(t, th, th.SystemAdminUser.Id))
+
+		resp, err = th.SystemAdminClient.StartPasskeyCoverageExport(context.Background())
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "app.report.start_users_batch_export.job_exists")
+		assert.Equal(t, 1, pendingExports(t, th, th.SystemAdminUser.Id))
+	})
+
+	t.Run("a regular user is forbidden", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		resp, err := th.Client.StartPasskeyCoverageExport(context.Background())
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		assert.Zero(t, pendingExports(t, th, th.BasicUser.Id))
+	})
+
+	t.Run("refused with the flag off", func(t *testing.T) {
+		th := setupPasskeys(t, false)
+		resp, err := th.SystemAdminClient.StartPasskeyCoverageExport(context.Background())
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+		assert.Zero(t, pendingExports(t, th, th.SystemAdminUser.Id))
+	})
+}
+
+// withPasskeyAuditLog returns a config change that writes the audit log to a new temporary file,
+// and a function that returns every entry logged so far for one event.
+func withPasskeyAuditLog(t *testing.T) (func(cfg *model.Config), func(t *testing.T, th *TestHelper, event string) []*AuditEntry) {
+	t.Helper()
+
+	logFile, err := os.CreateTemp("", "passkey_audit.log")
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		require.NoError(t, logFile.Close())
+		require.NoError(t, os.Remove(logFile.Name()))
+	})
+
+	configure := func(cfg *model.Config) {
+		cfg.ExperimentalAuditSettings.FileEnabled = model.NewPointer(true)
+		cfg.ExperimentalAuditSettings.FileName = model.NewPointer(logFile.Name())
+	}
+	entries := func(t *testing.T, th *TestHelper, event string) []*AuditEntry {
+		t.Helper()
+		require.NoError(t, th.Server.Audit.Flush())
+		data, err := os.ReadFile(logFile.Name())
+		require.NoError(t, err)
+		var found []*AuditEntry
+		for line := range strings.SplitSeq(string(data), "\n") {
+			if entry := FindAuditEntry(line, event, ""); entry != nil {
+				found = append(found, entry)
+			}
+		}
+		return found
+	}
+	return configure, entries
+}
+
+func TestPasskeyAudit(t *testing.T) {
+	// The audit log needs an Enterprise Advanced license, which also satisfies the passkey gate.
+	setup := func(t *testing.T) (*TestHelper, func(t *testing.T, th *TestHelper, event string) []*AuditEntry) {
+		t.Helper()
+		configure, entries := withPasskeyAuditLog(t)
+		th := setupPasskeyLogin(t, configure)
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		return th, entries
+	}
+	only := func(t *testing.T, entries []*AuditEntry) *AuditEntry {
+		t.Helper()
+		require.Len(t, entries, 1)
+		return entries[0]
+	}
+	eventData := func(entry *AuditEntry, key string) map[string]any {
+		state, _ := entry.Raw["event"].(map[string]any)[key].(map[string]any)
+		return state
+	}
+	meta := func(entry *AuditEntry) map[string]any {
+		return entry.Raw["meta"].(map[string]any)
+	}
+
+	t.Run("a registration from a session records the new passkey", func(t *testing.T) {
+		th, entries := setup(t)
+
+		pk, _, err := registerPasskey(t, th, model.Me, "laptop")
+		require.NoError(t, err)
+
+		entry := only(t, entries(t, th, model.AuditEventRegisterPasskey))
+		assert.Equal(t, model.AuditStatusSuccess, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+		assert.Equal(t, pk.Id, eventData(entry, "resulting_state")["id"])
+		assert.Equal(t, th.BasicUser.Id, eventData(entry, "resulting_state")["user_id"])
+		assert.Equal(t, "laptop", eventData(entry, "resulting_state")["name"])
+	})
+
+	t.Run("a registration refused with enrollment off is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyEnrollment = false })
+
+		_, resp, err := th.Client.FinishPasskeyRegistration(context.Background(), model.Me, &model.PasskeyRegistrationFinish{
+			CeremonyId: model.NewId(),
+			Credential: []byte(`{}`),
+		})
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+
+		entry := only(t, entries(t, th, model.AuditEventRegisterPasskey))
+		assert.Equal(t, model.AuditStatusFail, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+	})
+
+	verifyPasskey := func(t *testing.T, th *TestHelper, auth *testlib.SoftAuthenticator) (*model.Response, error) {
+		t.Helper()
+		opts, _, err := th.Client.BeginPasskeyVerification(context.Background(), model.Me)
+		require.NoError(t, err)
+		credential, err := auth.GetAssertion(opts.Options, "http://localhost:8065")
+		require.NoError(t, err)
+		return th.Client.FinishPasskeyVerification(context.Background(), model.Me, &model.PasskeyLoginFinish{
+			CeremonyId: opts.CeremonyId,
+			Credential: credential,
+		})
+	}
+
+	t.Run("a verification records the user and the passkey the device holds", func(t *testing.T) {
+		th, entries := setup(t)
+		auth, pk := registerAndAuthenticator(t, th)
+
+		_, err := verifyPasskey(t, th, auth)
+		require.NoError(t, err)
+
+		entry := only(t, entries(t, th, model.AuditEventVerifyPasskey))
+		assert.Equal(t, model.AuditStatusSuccess, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+		assert.Equal(t, th.BasicUser.Id, eventData(entry, "parameters")["user_id"])
+		assert.Equal(t, pk.Id, meta(entry)["passkey_id"])
+	})
+
+	t.Run("a verification refused after the passkey is verified still names it", func(t *testing.T) {
+		th, entries := setup(t)
+		auth, pk := registerAndAuthenticator(t, th)
+		auth.SignCount = 5
+		_, err := verifyPasskey(t, th, auth)
+		require.NoError(t, err)
+
+		resp, err := verifyPasskey(t, th, auth)
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+
+		got := entries(t, th, model.AuditEventVerifyPasskey)
+		require.Len(t, got, 2)
+		assert.Equal(t, model.AuditStatusFail, got[1].Status)
+		assert.Equal(t, pk.Id, meta(got[1])["passkey_id"])
+	})
+
+	t.Run("a verification refused with enrollment off is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyEnrollment = false })
+
+		resp, err := th.Client.FinishPasskeyVerification(context.Background(), model.Me, &model.PasskeyLoginFinish{
+			CeremonyId: model.NewId(),
+			Credential: []byte(`{}`),
+		})
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+
+		entry := only(t, entries(t, th, model.AuditEventVerifyPasskey))
+		assert.Equal(t, model.AuditStatusFail, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+		m, _ := entry.Raw["meta"].(map[string]any)
+		assert.Nil(t, m["passkey_id"])
+	})
+
+	passkeySession := func(t *testing.T, th *TestHelper, user *model.User, passkeyID string) *model.Session {
+		t.Helper()
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId: user.Id,
+			Roles:  user.GetRawRoles(),
+			Props: model.StringMap{
+				model.SessionPropLoginMethod: model.SessionLoginMethodPasskey,
+				model.SessionPropPasskeyId:   passkeyID,
+			},
+		})
+		require.Nil(t, appErr)
+		return session
+	}
+
+	t.Run("a deletion by the user records the passkey and the sessions it ended", func(t *testing.T) {
+		th, entries := setup(t)
+		pk := savePasskey(t, th, th.BasicUser.Id, "laptop")
+		ended := passkeySession(t, th, th.BasicUser, pk.Id)
+
+		_, err := th.Client.DeletePasskey(context.Background(), model.Me, pk.Id)
+		require.NoError(t, err)
+
+		entry := only(t, entries(t, th, model.AuditEventDeletePasskey))
+		assert.Equal(t, model.AuditStatusSuccess, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+		assert.Equal(t, th.BasicUser.Id, entry.Parameters["user_id"])
+		assert.Equal(t, pk.Id, entry.Parameters["passkey_id"])
+		assert.Equal(t, "laptop", eventData(entry, "prior_state")["name"])
+		assert.Equal(t, []any{ended.Id}, meta(entry)["ended_session_ids"])
+	})
+
+	t.Run("a deletion by a system admin records the admin as the actor", func(t *testing.T) {
+		th, entries := setup(t)
+		pk := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+		ended := passkeySession(t, th, th.BasicUser2, pk.Id)
+
+		_, err := th.SystemAdminClient.DeletePasskey(context.Background(), th.BasicUser2.Id, pk.Id)
+		require.NoError(t, err)
+
+		entry := only(t, entries(t, th, model.AuditEventDeletePasskey))
+		assert.Equal(t, model.AuditStatusSuccess, entry.Status)
+		assert.Equal(t, th.SystemAdminUser.Id, entry.UserID)
+		assert.Equal(t, th.BasicUser2.Id, entry.Parameters["user_id"])
+		assert.Equal(t, []any{ended.Id}, meta(entry)["ended_session_ids"])
+	})
+
+	t.Run("a deletion refused for another user's passkey is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+		pk := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		resp, err := th.Client.DeletePasskey(context.Background(), th.BasicUser2.Id, pk.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		entry := only(t, entries(t, th, model.AuditEventDeletePasskey))
+		assert.Equal(t, model.AuditStatusFail, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+		assert.Equal(t, th.BasicUser2.Id, entry.Parameters["user_id"])
+		assert.Equal(t, pk.Id, entry.Parameters["passkey_id"])
+	})
+
+	t.Run("a login records the user, the passkey and the new session", func(t *testing.T) {
+		th, entries := setup(t)
+		auth, pk := registerAndAuthenticator(t, th)
+		client := th.CreateClient()
+
+		_, _, err := signInWithPasskey(t, client, auth)
+		require.NoError(t, err)
+		session, appErr := th.App.GetSession(client.AuthToken)
+		require.Nil(t, appErr)
+
+		entry := only(t, entries(t, th, model.AuditEventLoginWithPasskey))
+		assert.Equal(t, model.AuditStatusSuccess, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+		assert.Equal(t, session.Id, entry.SessionID)
+		assert.Equal(t, pk.Id, meta(entry)["passkey_id"])
+		assert.Equal(t, th.BasicUser.Id, eventData(entry, "resulting_state")["id"])
+	})
+
+	t.Run("a login with a deleted passkey is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+		auth, pk := registerAndAuthenticator(t, th)
+		_, _, err := th.App.DeletePasskey(th.Context, th.BasicUser.Id, th.BasicUser.Id, pk.Id)
+		require.NoError(t, err)
+
+		_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+
+		entry := only(t, entries(t, th, model.AuditEventLoginWithPasskey))
+		assert.Equal(t, model.AuditStatusFail, entry.Status)
+		assert.Empty(t, entry.UserID)
+		assert.EqualValues(t, http.StatusUnauthorized, entry.Raw["error"].(map[string]any)["status_code"])
+	})
+
+	for name, refuse := range map[string]func(t *testing.T, th *TestHelper, auth *testlib.SoftAuthenticator){
+		"a counter that did not increase": func(t *testing.T, th *TestHelper, auth *testlib.SoftAuthenticator) {
+			auth.SignCount = 5
+			_, _, err := signInWithPasskey(t, th.CreateClient(), auth)
+			require.NoError(t, err)
+		},
+		"a deactivated user": func(t *testing.T, th *TestHelper, _ *testlib.SoftAuthenticator) {
+			_, appErr := th.App.UpdateActive(th.Context, th.BasicUser, false)
+			require.Nil(t, appErr)
+		},
+	} {
+		t.Run("a login refused for "+name+" records the account and the passkey", func(t *testing.T) {
+			th, entries := setup(t)
+			auth, pk := registerAndAuthenticator(t, th)
+			refuse(t, th, auth)
+
+			_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+			require.Error(t, err)
+			CheckUnauthorizedStatus(t, resp)
+
+			var failed []*AuditEntry
+			for _, entry := range entries(t, th, model.AuditEventLoginWithPasskey) {
+				if entry.Status == model.AuditStatusFail {
+					failed = append(failed, entry)
+				}
+			}
+			entry := only(t, failed)
+			assert.Equal(t, th.BasicUser.Id, eventData(entry, "resulting_state")["id"])
+			assert.Equal(t, pk.Id, meta(entry)["passkey_id"])
+		})
+	}
+
+	t.Run("a login refused with login off is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = false })
+
+		_, resp, err := th.CreateClient().FinishPasskeyLogin(context.Background(), &model.PasskeyLoginFinish{
+			CeremonyId: model.NewId(),
+			Credential: []byte(`{}`),
+		})
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+
+		assert.Equal(t, model.AuditStatusFail, only(t, entries(t, th, model.AuditEventLoginWithPasskey)).Status)
+	})
+
+	t.Run("a rename refused for another user's passkey is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+		pk := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		_, resp, err := th.Client.RenamePasskey(context.Background(), th.BasicUser2.Id, pk.Id, "mine now")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		entry := only(t, entries(t, th, model.AuditEventRenamePasskey))
+		assert.Equal(t, model.AuditStatusFail, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+		assert.Equal(t, th.BasicUser2.Id, entry.Parameters["user_id"])
+		assert.Equal(t, pk.Id, entry.Parameters["passkey_id"])
+	})
+
+	t.Run("a coverage export refused for a non-admin is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+
+		resp, err := th.Client.StartPasskeyCoverageExport(context.Background())
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		entry := only(t, entries(t, th, model.AuditEventExportPasskeyCoverage))
+		assert.Equal(t, model.AuditStatusFail, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+	})
+
+	t.Run("a passkey session revoke refused for a non-admin is recorded as a failure", func(t *testing.T) {
+		th, entries := setup(t)
+
+		resp, err := th.Client.RevokePasskeySessions(context.Background())
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		entry := only(t, entries(t, th, model.AuditEventRevokePasskeySessions))
+		assert.Equal(t, model.AuditStatusFail, entry.Status)
+		assert.Equal(t, th.BasicUser.Id, entry.UserID)
+	})
+}
+
+func TestPasskeyAccessHistory(t *testing.T) {
+	// history returns the user's passkey entries in the Audits table, newest first, as
+	// "<path> <first word of extra info>".
+	history := func(t *testing.T, th *TestHelper, userID string) []string {
+		t.Helper()
+		audits, appErr := th.App.GetAuditsPage(th.Context, userID, 0, 100)
+		require.Nil(t, appErr)
+		var got []string
+		for _, a := range audits {
+			if strings.Contains(a.Action, "passkey") {
+				got = append(got, a.Action+" "+strings.Fields(a.ExtraInfo)[0])
+			}
+		}
+		return got
+	}
+
+	t.Run("a registration, a login and a deletion are written to the user's access history", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, pk := registerAndAuthenticator(t, th)
+		_, _, err := signInWithPasskey(t, th.CreateClient(), auth)
+		require.NoError(t, err)
+		_, err = th.Client.DeletePasskey(context.Background(), model.Me, pk.Id)
+		require.NoError(t, err)
+
+		assert.Equal(t, []string{
+			"/api/v4/users/me/passkeys/" + pk.Id + " success",
+			"/api/v4/users/login/passkey/finish success",
+			"/api/v4/users/me/passkeys/registration/finish success",
+		}, history(t, th, th.BasicUser.Id))
+	})
+
+	t.Run("a deletion whose sessions fail to end is still written to the access history", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		pk := savePasskey(t, th, th.BasicUser.Id, "failing")
+		// An OAuth session with no access data behind it cannot be revoked.
+		_, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId:  th.BasicUser.Id,
+			IsOAuth: true,
+			Props: model.StringMap{
+				model.SessionPropLoginMethod: model.SessionLoginMethodPasskey,
+				model.SessionPropPasskeyId:   pk.Id,
+			},
+		})
+		require.Nil(t, appErr)
+
+		resp, err := th.Client.DeletePasskey(context.Background(), model.Me, pk.Id)
+		require.Error(t, err)
+		CheckInternalErrorStatus(t, resp)
+
+		assert.Equal(t, []string{"/api/v4/users/me/passkeys/" + pk.Id + " success"}, history(t, th, th.BasicUser.Id))
+	})
+
+	t.Run("an admin's deletion leaves the admin's IP address and session out of the owner's access history", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		own := savePasskey(t, th, th.BasicUser.Id, "own")
+		byAdmin := savePasskey(t, th, th.BasicUser.Id, "by admin")
+
+		_, err := th.Client.DeletePasskey(context.Background(), model.Me, own.Id)
+		require.NoError(t, err)
+		_, err = th.SystemAdminClient.DeletePasskey(context.Background(), th.BasicUser.Id, byAdmin.Id)
+		require.NoError(t, err)
+
+		audits, appErr := th.App.GetAuditsPage(th.Context, th.BasicUser.Id, 0, 100)
+		require.Nil(t, appErr)
+		rows := map[string]model.Audit{}
+		for _, a := range audits {
+			for _, id := range []string{own.Id, byAdmin.Id} {
+				if strings.HasSuffix(a.Action, "/passkeys/"+id) {
+					rows[id] = a
+				}
+			}
+		}
+		require.Len(t, rows, 2)
+
+		assert.NotEmpty(t, rows[own.Id].IpAddress)
+		assert.NotEmpty(t, rows[own.Id].SessionId)
+
+		assert.Empty(t, rows[byAdmin.Id].IpAddress)
+		assert.Empty(t, rows[byAdmin.Id].SessionId)
+		assert.Contains(t, rows[byAdmin.Id].ExtraInfo, "session_user="+th.SystemAdminUser.Id)
+	})
+
+	t.Run("a login refused once the account is known is written as a failure", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		_, appErr := th.App.UpdateActive(th.Context, th.BasicUser, false)
+		require.Nil(t, appErr)
+
+		_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+
+		assert.Equal(t, []string{
+			"/api/v4/users/login/passkey/finish failure",
+			"/api/v4/users/me/passkeys/registration/finish success",
+		}, history(t, th, th.BasicUser.Id))
 	})
 }

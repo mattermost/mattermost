@@ -209,14 +209,16 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 
 	if opts.DeviceId != "" {
 		if err := a.RevokeOtherSessionsForDeviceId(rctx, user.Id, opts.DeviceId, ""); err != nil {
-			err.StatusCode = http.StatusInternalServerError
-			return nil, err
+			appErr := model.AsAppError(err)
+			appErr.StatusCode = http.StatusInternalServerError
+			return nil, appErr
 		}
 	}
 	if opts.VoIPDeviceId != "" {
 		if err := a.RevokeOtherSessionsForVoIPDeviceId(rctx, user.Id, opts.VoIPDeviceId, ""); err != nil {
-			err.StatusCode = http.StatusInternalServerError
-			return nil, err
+			appErr := model.AsAppError(err)
+			appErr.StatusCode = http.StatusInternalServerError
+			return nil, appErr
 		}
 	}
 
@@ -232,6 +234,9 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 		loginMethod = model.SessionLoginMethodPasskey
 	}
 	session.AddProp(model.SessionPropLoginMethod, loginMethod)
+	if opts.IsPasskey && opts.PasskeyId != "" {
+		session.AddProp(model.SessionPropPasskeyId, opts.PasskeyId)
+	}
 	session.AddProp(model.SessionPropPlatform, plat)
 	session.AddProp(model.SessionPropOs, os)
 	session.AddProp(model.SessionPropBrowser, fmt.Sprintf("%v/%v", bname, bversion))

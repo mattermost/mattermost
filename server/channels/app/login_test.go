@@ -374,6 +374,35 @@ func TestDoLoginMethodProp(t *testing.T) {
 		assert.Equal(t, model.SessionLoginMethodPasskey, stored.Props[model.SessionPropLoginMethod])
 	})
 
+	t.Run("passkey sign-in records the passkey id", func(t *testing.T) {
+		id := model.NewId()
+		session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, model.LoginOptions{IsPasskey: true, PasskeyId: id})
+		require.Nil(t, err)
+
+		stored, err := th.App.GetSession(session.Token)
+		require.Nil(t, err)
+		assert.Equal(t, id, stored.Props[model.SessionPropPasskeyId])
+	})
+
+	t.Run("passkey sign-in without an id adds no passkey id", func(t *testing.T) {
+		session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, model.LoginOptions{IsPasskey: true})
+		require.Nil(t, err)
+
+		stored, err := th.App.GetSession(session.Token)
+		require.Nil(t, err)
+		assert.Equal(t, model.SessionLoginMethodPasskey, stored.Props[model.SessionPropLoginMethod])
+		assert.NotContains(t, stored.Props, model.SessionPropPasskeyId)
+	})
+
+	t.Run("standard sign-in ignores a passkey id", func(t *testing.T) {
+		session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, model.LoginOptions{PasskeyId: model.NewId()})
+		require.Nil(t, err)
+
+		stored, err := th.App.GetSession(session.Token)
+		require.Nil(t, err)
+		assert.NotContains(t, stored.Props, model.SessionPropPasskeyId)
+	})
+
 	t.Run("personal access token session is not marked", func(t *testing.T) {
 		token := createPersonalAccessToken(t, th, th.BasicUser.Id)
 		session, err := th.App.createSessionForUserAccessToken(th.Context, token.Token)
@@ -556,10 +585,10 @@ func TestDoLoginVoIPDeviceId(t *testing.T) {
 
 		// Prior session matching the VoIP token must be gone; the new one stays.
 		_, getErr := th.App.GetSessionById(th.Context, prior.Id)
-		require.NotNil(t, getErr, "prior session with the same VoIP token must be revoked")
+		require.Error(t, getErr, "prior session with the same VoIP token must be revoked")
 
 		fresh, getErr := th.App.GetSessionById(th.Context, session.Id)
-		require.Nil(t, getErr)
+		require.NoError(t, getErr)
 		require.NotNil(t, fresh)
 	})
 
@@ -590,9 +619,9 @@ func TestDoLoginVoIPDeviceId(t *testing.T) {
 		assert.Equal(t, voIPToken, session.VoIPDeviceId)
 
 		_, getErr := th.App.GetSessionById(th.Context, priorStandard.Id)
-		require.NotNil(t, getErr, "prior session matched by DeviceId must be revoked")
+		require.Error(t, getErr, "prior session matched by DeviceId must be revoked")
 		_, getErr = th.App.GetSessionById(th.Context, priorVoIP.Id)
-		require.NotNil(t, getErr, "prior session matched by VoIPDeviceId must be revoked")
+		require.Error(t, getErr, "prior session matched by VoIPDeviceId must be revoked")
 	})
 }
 

@@ -5,6 +5,7 @@ import type {Channel} from '@mattermost/types/channels';
 import type {Post} from '@mattermost/types/posts';
 import type {Team} from '@mattermost/types/teams';
 
+import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getRedirectChannelNameForTeam} from 'mattermost-redux/selectors/entities/channels';
 import {
     getCurrentRelativeTeamUrl,
@@ -14,6 +15,7 @@ import {
 } from 'mattermost-redux/selectors/entities/teams';
 
 import Constants from 'utils/constants';
+import {getSiteURL} from 'utils/url';
 
 import type {GlobalState} from 'types/store';
 
@@ -50,4 +52,20 @@ export function getChannelURL(state: GlobalState, channel: Pick<Channel, 'type' 
         notificationURL = getCurrentRelativeTeamUrl(state) + `/channels/${redirectChannel}`;
     }
     return notificationURL;
+}
+
+export function makeGetAbsoluteTeamURL(): (state: GlobalState, teamName: Team['name'] | undefined) => string {
+    return createSelector(
+        'makeGetAbsoluteTeamURL',
+        (state: GlobalState, teamName: Team['name'] | undefined) => teamName,
+        (teamName) => `${getSiteURL()}/${teamName}`,
+    );
+}
+
+export function makeGetAbsoluteChannelURL(): (state: GlobalState, relativeChannelURL: string) => string {
+    return createSelector(
+        'makeGetAbsoluteChannelURL',
+        (state: GlobalState, relativeChannelURL: string) => relativeChannelURL,
+        (relativeChannelURL) => `${getSiteURL()}${relativeChannelURL}`,
+    );
 }

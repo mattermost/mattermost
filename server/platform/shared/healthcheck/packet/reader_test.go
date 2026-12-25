@@ -172,6 +172,10 @@ func TestReadGoldenPackets(t *testing.T) {
 				{Code: "CLUSTER_PLUGIN_DRIFT", State: healthcheck.StateFiring, Subject: "cluster.plugins", Scope: "app-3.example.com"},
 				{Code: "DB_HA_FAILOVER_STORM_RISK", State: healthcheck.StateFiring, Subject: "SqlSettings.MaxOpenConns"},
 				{Code: "DB_POSTS_DEAD_TUPLES", State: healthcheck.StateUnknown, Subject: "Database.PostsDeadTuples"},
+				// app-2 runs 11.0 on RHEL 8, which 12.0 drops. app-3 predates the os_release field, so
+				// only the coming drop is unknown there.
+				{Code: "ENV_OS_SUPPORT_ENDING", State: healthcheck.StateFiring, Subject: "Server.OS", Scope: "app-2.example.com"},
+				{Code: "ENV_OS_SUPPORT_ENDING", State: healthcheck.StateUnknown, Subject: "Server.OS", Scope: "app-3.example.com"},
 				// The 11.0 packet predates EnableCJKAnalyzers.
 				{Code: "ES_CJK_PLUGINS_MISSING", State: healthcheck.StateUnknown, Subject: "ElasticsearchSettings.EnableCJKAnalyzers"},
 				{Code: "ES_LIVE_BATCH_SYNC", State: healthcheck.StateFiring, Subject: "ElasticsearchSettings.LiveIndexingBatchSize"},

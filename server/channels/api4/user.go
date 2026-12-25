@@ -914,6 +914,7 @@ func getUsers(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	if inactiveBool && activeBool {
 		c.SetInvalidURLParam("inactive")
+		return
 	}
 
 	roleNamesAll := []string{}
@@ -2605,7 +2606,7 @@ func Logout(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RemoveSessionCookie(w, r)
 	if c.AppContext.Session().Id != "" {
 		if err := c.App.RevokeSessionById(c.AppContext, c.AppContext.Session().Id); err != nil {
-			c.Err = err
+			c.SetError(err)
 			return
 		}
 	}
@@ -2670,7 +2671,7 @@ func revokeSession(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	session, err := c.App.GetSessionById(c.AppContext, sessionId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2683,7 +2684,7 @@ func revokeSession(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := c.App.RevokeSession(c.AppContext, session); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2709,7 +2710,7 @@ func revokeAllSessionsForUser(c *Context, w http.ResponseWriter, r *http.Request
 	}
 
 	if err := c.App.RevokeAllSessions(c.AppContext, c.Params.UserId); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2729,7 +2730,7 @@ func revokeAllSessionsAllUsers(c *Context, w http.ResponseWriter, r *http.Reques
 	defer c.LogAuditRec(auditRec)
 
 	if err := c.App.RevokeSessionsFromAllUsers(c.AppContext); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2786,7 +2787,7 @@ func handleDeviceProps(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := c.App.SetExtraSessionProps(c.AppContext.Session(), newProps); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2812,13 +2813,13 @@ func attachDeviceIds(c *Context, w http.ResponseWriter, r *http.Request, deviceI
 	// Logout other sessions for the same device(s).
 	if deviceId != "" {
 		if err := c.App.RevokeOtherSessionsForDeviceId(c.AppContext, c.AppContext.Session().UserId, deviceId, c.AppContext.Session().Id); err != nil {
-			c.Err = err
+			c.SetError(err)
 			return
 		}
 	}
 	if voIPDeviceId != "" {
 		if err := c.App.RevokeOtherSessionsForVoIPDeviceId(c.AppContext, c.AppContext.Session().UserId, voIPDeviceId, c.AppContext.Session().Id); err != nil {
-			c.Err = err
+			c.SetError(err)
 			return
 		}
 	}
@@ -2863,7 +2864,7 @@ func attachDeviceIds(c *Context, w http.ResponseWriter, r *http.Request, deviceI
 	}
 
 	if err := c.App.AttachDeviceId(c.AppContext.Session().Id, deviceId, voIPDeviceId, c.AppContext.Session().ExpiresAt); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -3268,6 +3269,7 @@ func revokeUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 	tokenId := props["token_id"]
 	if tokenId == "" {
 		c.SetInvalidParam("token_id")
+		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventRevokeUserAccessToken, model.AuditStatusFail)
@@ -3301,8 +3303,8 @@ func revokeUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err = c.App.RevokeUserAccessToken(c.AppContext, accessToken); err != nil {
-		c.Err = err
+	if revokeErr := c.App.RevokeUserAccessToken(c.AppContext, accessToken); revokeErr != nil {
+		c.SetError(revokeErr)
 		return
 	}
 
@@ -3318,6 +3320,7 @@ func disableUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) 
 
 	if tokenId == "" {
 		c.SetInvalidParam("token_id")
+		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventDisableUserAccessToken, model.AuditStatusFail)
@@ -3352,8 +3355,8 @@ func disableUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if err = c.App.DisableUserAccessToken(c.AppContext, accessToken); err != nil {
-		c.Err = err
+	if disableErr := c.App.DisableUserAccessToken(c.AppContext, accessToken); disableErr != nil {
+		c.SetError(disableErr)
 		return
 	}
 
@@ -3369,6 +3372,7 @@ func enableUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 	tokenId := props["token_id"]
 	if tokenId == "" {
 		c.SetInvalidParam("token_id")
+		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventEnableUserAccessToken, model.AuditStatusFail)
@@ -3403,8 +3407,8 @@ func enableUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err = c.App.EnableUserAccessToken(c.AppContext, accessToken); err != nil {
-		c.Err = err
+	if enableErr := c.App.EnableUserAccessToken(c.AppContext, accessToken); enableErr != nil {
+		c.SetError(enableErr)
 		return
 	}
 
@@ -3800,8 +3804,15 @@ func getChannelMembersForUser(c *Context, w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	// page=-1 selects the NDJSON stream below. ParamsFromRequest resets every
+	// negative page to 0, so the raw query value decides the mode.
+	stream := false
+	if page, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && page == -1 {
+		stream = true
+	}
+
 	// For backward compatibility purposes
-	if c.Params.Page != -1 {
+	if !stream {
 		currentUserId := c.AppContext.Session().UserId
 
 		// Filled rather than filtered after a single read: this page is client-visible,
