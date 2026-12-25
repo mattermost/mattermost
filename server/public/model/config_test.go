@@ -3440,9 +3440,39 @@ func TestLogSettingsIsValid(t *testing.T) {
 			},
 			ExpectError: true,
 		},
+		"file max size of 1": {
+			LogSettings: LogSettings{
+				FileMaxSizeMB: new(1),
+			},
+			ExpectError: false,
+		},
+		"zero file max size": {
+			LogSettings: LogSettings{
+				FileMaxSizeMB: new(0),
+			},
+			ExpectError: true,
+		},
+		"negative file max size": {
+			LogSettings: LogSettings{
+				FileMaxSizeMB: new(-1),
+			},
+			ExpectError: true,
+		},
+		"zero file max age": {
+			LogSettings: LogSettings{
+				FileMaxAgeDays: new(0),
+			},
+			ExpectError: false,
+		},
+		"negative file max age": {
+			LogSettings: LogSettings{
+				FileMaxAgeDays: new(-1),
+			},
+			ExpectError: true,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			test.LogSettings.SetDefaults()
+			test.LogSettings.SetDefaults(false)
 
 			appErr := test.LogSettings.isValid()
 			if test.ExpectError {
@@ -3450,6 +3480,41 @@ func TestLogSettingsIsValid(t *testing.T) {
 			} else {
 				assert.Nil(t, appErr)
 			}
+		})
+	}
+}
+
+func TestLogSettingsFileRotationDefaults(t *testing.T) {
+	for name, tc := range map[string]struct {
+		cfg            Config
+		expectedSizeMB int
+		expectedAge    int
+	}{
+		"new install": {
+			cfg:            Config{},
+			expectedSizeMB: 100,
+			expectedAge:    90,
+		},
+		"existing install": {
+			cfg:            Config{ServiceSettings: ServiceSettings{SiteURL: new("https://example.com")}},
+			expectedSizeMB: 100,
+			expectedAge:    0,
+		},
+		"existing install keeps its values": {
+			cfg: Config{
+				ServiceSettings: ServiceSettings{SiteURL: new("https://example.com")},
+				LogSettings:     LogSettings{FileMaxSizeMB: new(300), FileMaxAgeDays: new(30)},
+			},
+			expectedSizeMB: 300,
+			expectedAge:    30,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tc.cfg.SetDefaults()
+
+			assert.Equal(t, tc.expectedSizeMB, *tc.cfg.LogSettings.FileMaxSizeMB)
+			assert.Equal(t, tc.expectedAge, *tc.cfg.LogSettings.FileMaxAgeDays)
+			assert.Nil(t, tc.cfg.LogSettings.isValid())
 		})
 	}
 }
@@ -5323,7 +5388,7 @@ func validateAdvancedLoggingJSON(audit bool, raw json.RawMessage) *AppError {
 		return settings.isValid()
 	}
 	settings := LogSettings{AdvancedLoggingJSON: raw}
-	settings.SetDefaults()
+	settings.SetDefaults(false)
 	return settings.isValid()
 }
 
