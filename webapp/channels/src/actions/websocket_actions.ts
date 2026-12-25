@@ -141,6 +141,7 @@ import {
     getCurrentTeamUrl,
     getTeam,
     getRelativeTeamUrl,
+    getMyTeamMember,
 } from 'mattermost-redux/selectors/entities/teams';
 import {getNewestThreadInTeam, getThread, getThreads} from 'mattermost-redux/selectors/entities/threads';
 import {getCurrentUser, getCurrentUserId, getUser, getIsManualStatusForUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
@@ -967,7 +968,8 @@ function refreshPostsAfterPolicyChange(channelId?: string): ThunkActionFunc<void
     };
 }
 
-// Permission policies are system-scoped, hence no resource ID on the event and no narrower reset.
+// A system permission policy names no resource, so every decision is reset. A team's permission
+// rules (team_id set) only decide in that team's channels, so only those are reset.
 export function handlePermissionPolicyUpdatedEvent(msg: WebSocketMessages.PermissionPolicyUpdated): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {
         if (!isPermissionPoliciesEnabled(doGetState())) {
@@ -977,22 +979,31 @@ export function handlePermissionPolicyUpdatedEvent(msg: WebSocketMessages.Permis
         // Every connected client gets this event, so each step runs only when an action it
         // depends on changed. A server that predates the action list sends none, and then any
         // action may have.
-        const {actions} = msg.data;
+        const {actions, team_id: teamId} = msg.data;
         const changed = (...dependsOn: string[]) => !actions || dependsOn.some((action) => actions.includes(action));
+        const teamChannelIds = teamId ? [...(getChannelsInTeam(doGetState())[teamId] ?? [])] : [];
 
         // Every permission policy action is answered as a render decision, the channel write
         // and management gates included.
         if (changed(...ACCESS_CONTROL_PERMISSION_ACTIONS)) {
-            doDispatch(clearRenderDecisions());
+            if (teamId) {
+                teamChannelIds.forEach((channelId) => doDispatch(invalidateRenderDecisionsForChannel(channelId)));
+            } else {
+                doDispatch(clearRenderDecisions());
+            }
         }
 
         // Loaded posts carry file metadata sanitized under download_file_attachment, and
         // lists that drop posts of channels channel_read_access denies.
         if (changed(ACCESS_CONTROL_ACTION_DOWNLOAD_FILE, ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS)) {
-            doDispatch(refreshPostsAfterPolicyChange());
+            if (teamId) {
+                teamChannelIds.forEach((channelId) => doDispatch(refreshPostsAfterPolicyChange(channelId)));
+            } else {
+                doDispatch(refreshPostsAfterPolicyChange());
+            }
         }
 
-        // Only a channel_read_access change can hide or reveal a channel.
+        // Only a channel_read_access change can hide or reveal a channel, in any team.
         if (changed(ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS)) {
             doDispatch(reconcileChannelReadAccessWithJitter());
         }
@@ -1326,6 +1337,22 @@ async function handleTeamAddedEvent(msg: WebSocketMessages.UserAddedToTeam) {
     if (license.Cloud === 'true') {
         dispatch(getTeamsUsage());
     }
+
+    if (msg.data.user_id === getCurrentUserId(getState())) {
+        refreshTeamRenderDecisions(getState(), getChannelsInTeam(getState())[msg.data.team_id] ?? []);
+    }
+}
+
+// The current user's team role decides which of the team's permission rules apply to them, and
+// no permission_policy_updated is sent when it changes. Decisions cached for the team's channels
+// are dropped (refetched on demand), and read access is reconciled, as for a channel role change.
+function refreshTeamRenderDecisions(state: GlobalState, channelIds: Iterable<string>) {
+    for (const channelId of channelIds) {
+        dispatch(invalidateRenderDecisionsForChannel(channelId));
+    }
+    if (isChannelPermissionActionsEnabled(state)) {
+        dispatch(reconcileChannelReadAccess());
+    }
 }
 
 export function handleLeaveTeamEvent(msg: WebSocketMessages.UserRemovedFromTeam) {
@@ -1363,6 +1390,8 @@ export function handleLeaveTeamEvent(msg: WebSocketMessages.UserRemovedFromTeam)
     if (currentUser.id === msg.data.user_id) {
         // Include channel IDs so reducers can clean up posts/embeds for those channels
         dispatch({type: TeamTypes.LEAVE_TEAM, data: {id: msg.data.team_id, channelIds: channels}});
+
+        refreshTeamRenderDecisions(state, channels);
 
         // if they are on the team being removed redirect them to default team
         if (getCurrentTeamId(state) === msg.data.team_id) {
@@ -1474,12 +1503,31 @@ function handleUpdateMemberRoleEvent(msg: WebSocketMessages.TeamMemberRoleUpdate
     const memberData = JSON.parse(msg.data.member) as TeamMembership;
     const newRoles = memberData.roles.split(' ');
 
+    const state = getState();
+    const teamRoleChanged = memberData.user_id === getCurrentUserId(state) && hasTeamRoleChanged(state, memberData);
+
     dispatch(loadRolesIfNeeded(newRoles));
 
     dispatch({
         type: TeamTypes.RECEIVED_MY_TEAM_MEMBER,
         data: memberData,
     });
+
+    if (teamRoleChanged) {
+        refreshTeamRenderDecisions(state, getChannelsInTeam(state)[memberData.team_id] ?? []);
+    }
+}
+
+function hasTeamRoleChanged(state: GlobalState, member: TeamMembership): boolean {
+    const previous = getMyTeamMember(state, member.team_id);
+    if (!previous) {
+        return true;
+    }
+
+    return previous.roles !== member.roles ||
+        previous.scheme_admin !== member.scheme_admin ||
+        previous.scheme_user !== member.scheme_user ||
+        previous.scheme_guest !== member.scheme_guest;
 }
 
 function handleDirectAddedEvent(msg: WebSocketMessages.DirectChannelCreated) {

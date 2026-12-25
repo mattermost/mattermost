@@ -272,8 +272,12 @@ export type ChannelAccessControlUpdated = BaseWebSocketMessage<WebSocketEvents.C
 }>;
 
 // Emitted after a system-scoped (TypePermission) permission policy is created, updated,
-// deleted, or has auto-add toggled. The policy is global, so the event names no resource.
+// deleted, or has auto-add toggled, and to one team's members after that team's permission
+// rules change. A system policy is global, so its event names no resource.
 export type PermissionPolicyUpdated = BaseWebSocketMessage<WebSocketEvents.PermissionPolicyUpdated, {
+
+    // Set when the team's own permission rules changed: they only decide in its channels.
+    team_id?: string;
 
     // The rule actions the change touched: the old and new rules' on a save, the deleted
     // policy's on a delete, and none on an auto-add toggle, which changes no rule. Servers
