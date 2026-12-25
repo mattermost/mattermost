@@ -170,4 +170,11 @@ export const LOG_LEVEL_OPTIONS = [
         value: 'WARN',
         display_name: defineMessage({id: 'admin.log.levelOptions.WARN', defaultMessage: 'WARN'}),
     },
+
+    // Last, so a stored value that matches no option doesn't fall back to it
+    {
+        value: 'TRACE',
+        display_name: defineMessage({id: 'admin.log.levelOptions.TRACE', defaultMessage: 'TRACE'}),
+        help_text: defineMessage({id: 'admin.log.levelOptions.TRACE.helpText', defaultMessage: 'TRACE: Logs everything DEBUG does, plus high-frequency events such as every successful HTTP request. It writes much more than DEBUG, so use it only for short troubleshooting sessions and then set a lower level.'}),
+    },
 ];

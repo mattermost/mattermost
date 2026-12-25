@@ -10,6 +10,7 @@ import type {AdminConfig, EnvironmentConfig} from '@mattermost/types/config';
 import {defaultIntl} from 'tests/helpers/intl-test-helper';
 import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
+import {LOG_LEVEL_OPTIONS} from './admin_definition_constants';
 import {it} from './admin_definition_helpers';
 import SchemaAdminSettings, {SchemaAdminSettings as SchemaAdminSettingsClass, getConfigFromState} from './schema_admin_settings';
 import type {ConsoleAccess, AdminDefinitionSubSectionSchema, AdminDefinitionSettingInput} from './types';
@@ -922,6 +923,69 @@ describe('components/admin_console/SchemaAdminSettings', () => {
 
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
         expect(container.textContent).toContain(`See ${samlHelpUrl}`);
+    });
+
+    describe('log level dropdown', () => {
+        const logLevelSchema = {
+            id: 'LogSettings',
+            name: 'Logging',
+            settings: [
+                {
+                    key: 'LogSettings.FileLevel',
+                    label: 'File Log Level:',
+                    type: 'dropdown',
+                    help_text: 'Level help text',
+                    options: LOG_LEVEL_OPTIONS,
+                },
+            ],
+        } as unknown as AdminDefinitionSubSectionSchema;
+
+        const renderLogLevel = (fileLevel: string) => renderWithContext(
+            <SchemaAdminSettings
+                {...DefaultProps}
+                config={{LogSettings: {FileLevel: fileLevel}} as Partial<AdminConfig>}
+                environmentConfig={environmentConfig}
+                schema={logLevelSchema}
+                patchConfig={jest.fn()}
+            />,
+        );
+
+        const traceHelpText = /TRACE: Logs everything DEBUG does/;
+
+        test('should offer TRACE as the last option', () => {
+            renderLogLevel('DEBUG');
+
+            const options = screen.getAllByRole('option').map((option) => option.textContent);
+            expect(options).toEqual(['DEBUG', 'INFO', 'ERROR', 'WARN', 'TRACE']);
+        });
+
+        test.each([
+            ['TRACE', 'TRACE'],
+            ['trace', 'TRACE'],
+            ['debug', 'DEBUG'],
+            ['info', 'INFO'],
+            ['Warn', 'WARN'],
+        ])('should show the stored level %s as %s', (stored, shown) => {
+            renderLogLevel(stored);
+
+            expect(screen.getByRole('combobox', {name: /File Log Level/})).toHaveValue(shown);
+        });
+
+        test('should show the TRACE help text only while TRACE is selected', async () => {
+            renderLogLevel('DEBUG');
+            const dropdown = screen.getByRole('combobox', {name: /File Log Level/});
+
+            expect(screen.getByText('Level help text')).toBeInTheDocument();
+            expect(screen.queryByText(traceHelpText)).not.toBeInTheDocument();
+
+            await userEvent.selectOptions(dropdown, 'TRACE');
+            expect(screen.getByText(traceHelpText)).toBeInTheDocument();
+            expect(screen.queryByText('Level help text')).not.toBeInTheDocument();
+
+            await userEvent.selectOptions(dropdown, 'INFO');
+            expect(screen.getByText('Level help text')).toBeInTheDocument();
+            expect(screen.queryByText(traceHelpText)).not.toBeInTheDocument();
+        });
     });
 
     test('should render radio button setting', () => {

@@ -10032,8 +10032,8 @@
     "description": "Setting label (toggle) on the Logging admin page; controls whether file log output is JSON-formatted. Ends with a colon."
   },
   "admin.log.fileLevelDescription": {
-    "defaultMessage": "This setting determines the level of detail at which log events are written to the log file. ERROR: Outputs only error messages. INFO: Outputs error messages and information around startup and initialization. DEBUG: Prints high detail for developers working on debugging issues.",
-    "description": "Admin console help text under the File Log Level dropdown; ERROR, INFO, and DEBUG are literal log level values and must not be translated."
+    "defaultMessage": "This setting determines the level of detail at which log events are written to the log file. ERROR: Outputs only error messages. INFO: Outputs error messages and information around startup and initialization. DEBUG: Prints high detail for developers working on debugging issues. TRACE: Also prints high-frequency events, such as every successful HTTP request; use it only for short troubleshooting sessions.",
+    "description": "Admin console help text under the File Log Level dropdown; ERROR, INFO, DEBUG and TRACE are literal log level values and must not be translated."
   },
   "admin.log.fileLevelTitle": {
     "defaultMessage": "File Log Level:",
@@ -10048,8 +10048,8 @@
     "description": "Admin console help text under a JSON log output toggle on the Logging page."
   },
   "admin.log.levelDescription": {
-    "defaultMessage": "This setting determines the level of detail at which log events are written to the console. ERROR: Outputs only error messages. INFO: Outputs error messages and information around startup and initialization. DEBUG: Prints high detail for developers working on debugging issues.",
-    "description": "Admin console help text under the Console Log Level dropdown; ERROR, INFO, and DEBUG are literal log level values and must not be translated."
+    "defaultMessage": "This setting determines the level of detail at which log events are written to the console. ERROR: Outputs only error messages. INFO: Outputs error messages and information around startup and initialization. DEBUG: Prints high detail for developers working on debugging issues. TRACE: Also prints high-frequency events, such as every successful HTTP request; use it only for short troubleshooting sessions.",
+    "description": "Admin console help text under the Console Log Level dropdown; ERROR, INFO, DEBUG and TRACE are literal log level values and must not be translated."
   },
   "admin.log.levelOptions.DEBUG": {
     "defaultMessage": "DEBUG",
@@ -10062,6 +10062,14 @@
   "admin.log.levelOptions.INFO": {
     "defaultMessage": "INFO",
     "description": "Dropdown option for a log level admin setting; standard logging level name, usually left as-is."
+  },
+  "admin.log.levelOptions.TRACE": {
+    "defaultMessage": "TRACE",
+    "description": "Dropdown option for a log level admin setting; standard logging level name, usually left as-is."
+  },
+  "admin.log.levelOptions.TRACE.helpText": {
+    "defaultMessage": "TRACE: Logs everything DEBUG does, plus high-frequency events such as every successful HTTP request. It writes much more than DEBUG, so use it only for short troubleshooting sessions and then set a lower level.",
+    "description": "Admin console help text under the Console and File Log Level dropdowns, shown only while TRACE is selected; TRACE and DEBUG are literal log level values and must not be translated."
   },
   "admin.log.levelOptions.WARN": {
     "defaultMessage": "WARN",
