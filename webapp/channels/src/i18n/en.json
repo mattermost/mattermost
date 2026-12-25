@@ -10087,6 +10087,22 @@
     "defaultMessage": "Log Level",
     "description": "Name of the Log Level setting, inserted in bold into the Enable Webhook Debugging help text to refer the admin to that other setting."
   },
+  "admin.log.slowRequestThreshold.minValue": {
+    "defaultMessage": "Threshold must be 0 or greater.",
+    "description": "Validation error under the Slow Request Threshold field on the System Console Logging page, shown when the admin enters a negative number."
+  },
+  "admin.log.slowRequestThresholdDescription": {
+    "defaultMessage": "Every HTTP request is logged with its duration. Successful requests faster than this threshold are logged at TRACE level; slower and failed requests are logged at DEBUG level. Set to 0 to log every request at DEBUG level.",
+    "description": "Help text for the Slow Request Threshold setting on the System Console Logging page. TRACE and DEBUG are log level names and stay in English. The threshold is a number of milliseconds."
+  },
+  "admin.log.slowRequestThresholdExample": {
+    "defaultMessage": "E.g.: \"1000\"",
+    "description": "Placeholder in the empty Slow Request Threshold field on the System Console Logging page, showing an example number of milliseconds."
+  },
+  "admin.log.slowRequestThresholdTitle": {
+    "defaultMessage": "Slow Request Threshold (Milliseconds):",
+    "description": "Label of the Slow Request Threshold setting on the System Console Logging page: the duration in milliseconds at which an HTTP request counts as slow in the server logs."
+  },
   "admin.logs.allLevels": {
     "defaultMessage": "All levels",
     "description": "Option in the log level filter on the System Console Server Logs page; shows entries of every level."

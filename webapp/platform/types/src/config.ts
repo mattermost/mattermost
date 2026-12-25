@@ -531,6 +531,7 @@ export type LogSettings = {
     EnableSentry: boolean;
     AdvancedLoggingJSON: Record<string, any>;
     MaxFieldSize: number;
+    SlowRequestThresholdMilliseconds: number;
 };
 
 export type ExperimentalAuditSettings = {

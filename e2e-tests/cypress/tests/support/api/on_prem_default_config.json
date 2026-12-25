@@ -172,7 +172,8 @@
         "EnableDiagnostics": false,
         "EnableSentry": false,
         "AdvancedLoggingJSON": {},
-        "MaxFieldSize": 2048
+        "MaxFieldSize": 2048,
+        "SlowRequestThresholdMilliseconds": 1000
     },
     "ExperimentalAuditSettings": {
         "FileEnabled": false,
