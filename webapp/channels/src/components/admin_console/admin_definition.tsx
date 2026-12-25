@@ -2223,7 +2223,7 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'bool',
                             key: 'LogSettings.EnableFile',
                             label: defineMessage({id: 'admin.log.fileTitle', defaultMessage: 'Output logs to file: '}),
-                            help_text: defineMessage({id: 'admin.log.fileDescription', defaultMessage: 'Typically set to true in production. When true, logged events are written to the mattermost.log file in the directory specified in the File Log Directory field. When the file reaches the Maximum Log File Size, it is compressed and archived in the same directory, with the time of rotation in its name. For example, mattermost-2017-03-31T15-04-05.000.log.gz.'}),
+                            help_text: defineMessage({id: 'admin.log.fileRotationDescription', defaultMessage: 'Typically set to true in production. When true, logged events are written to the mattermost.log file in the directory specified in the File Log Directory field. When the file reaches the Maximum Log File Size, it is compressed and archived in the same directory, with the time of rotation in its name. For example, mattermost-2017-03-31T15-04-05.000.log.gz.'}),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.LOGGING)),
                         },
                         {
