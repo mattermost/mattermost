@@ -932,7 +932,7 @@ function PermissionPolicyEditor({
                         [ACCESS_CONTROL_ACTION_CREATE_BURN_ON_READ]: formatMessage(permissionMessages.createBorLabel),
                     }}
                     targetRole={selectedRole}
-                    targetScope='system'
+                    targetScope={ownerScope.type}
                     accessControlFields={mergedAttributes}
                 />
             )}
@@ -940,7 +940,8 @@ function PermissionPolicyEditor({
             {showChannelAccessConfirmModal && (
                 <ChannelAccessConfirmModal
                     show={true}
-                    targetScope='system'
+                    targetScope={ownerScope.type}
+                    teamName={ownerScope.type === 'team' ? ownerScope.teamName : undefined}
                     actions={confirmableActions}
                     isSaving={saving}
                     onHide={() => setShowChannelAccessConfirmModal(false)}

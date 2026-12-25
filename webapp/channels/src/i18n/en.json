@@ -11303,6 +11303,10 @@
     "defaultMessage": "This policy controls Manage Channel for this channel only.",
     "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Manage Channel' action is saved, when the policy applies to a single channel. 'Manage Channel' is the name of the policy action: translate it exactly as admin.permission_policies.permission.channel_management_access.label."
   },
+  "admin.permission_policies.channel_management_access_confirm.body_scope_team": {
+    "defaultMessage": "This policy controls Manage Channel across every channel in {teamName}.",
+    "description": "Scope sentence in the save confirmation of a team permission policy that carries Manage Channel; {teamName} is the team's display name."
+  },
   "admin.permission_policies.channel_management_access_confirm.body_scope_workspace": {
     "defaultMessage": "This policy controls Manage Channel across every channel in the workspace, except direct messages and group messages.",
     "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Manage Channel' action is saved, when the policy applies to every channel in the workspace. 'Manage Channel' is the name of the policy action: translate it exactly as admin.permission_policies.permission.channel_management_access.label."
@@ -11314,6 +11318,10 @@
   "admin.permission_policies.channel_read_access_confirm.body_scope_channel": {
     "defaultMessage": "This policy controls Channel Read Access for this channel only.",
     "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Channel Read Access' action is saved, when the policy applies to a single channel. 'Channel Read Access' is the name of the policy action: translate it exactly as admin.permission_policies.permission.channel_read_access.label."
+  },
+  "admin.permission_policies.channel_read_access_confirm.body_scope_team": {
+    "defaultMessage": "This policy controls Channel Read Access across every channel in {teamName}.",
+    "description": "Scope sentence in the save confirmation of a team permission policy that carries Channel Read Access; {teamName} is the team's display name."
   },
   "admin.permission_policies.channel_read_access_confirm.body_scope_workspace": {
     "defaultMessage": "This policy controls Channel Read Access across every channel in the workspace, except direct messages and group messages.",

@@ -349,6 +349,28 @@ describe('components/permission_policy_editor/PermissionPolicyEditor', () => {
             expect(offeredActions(menu)).toEqual(['download_file_attachment', 'upload_file_attachment', 'create_burn_on_read_post']);
         });
 
+        test('confirms a Channel Read Access save with the team sentence, then saves', async () => {
+            renderWithContext(
+                <PermissionPolicyEditor
+                    {...teamProps()}
+                    initialRule={{name: 'Read', role: 'team_user', expression: E, actions: ['channel_read_access']}}
+                />,
+                flagsOnState,
+            );
+            await screen.findByTestId('table-editor');
+            await editTable(E);
+
+            await clickSave();
+
+            expect(await screen.findByText('This policy controls Channel Read Access across every channel in Engineering.')).toBeInTheDocument();
+            expect(screen.queryByText(/workspace/)).not.toBeInTheDocument();
+            expect(onSave).not.toHaveBeenCalled();
+
+            await userEvent.click(screen.getByRole('button', {name: 'Save policy'}));
+
+            await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+        });
+
         test('Cancel calls onBack', async () => {
             renderWithContext(<PermissionPolicyEditor {...teamProps()}/>, flagsOnState);
             await screen.findByTestId('table-editor');

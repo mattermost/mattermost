@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, defineMessages} from 'react-intl';
 
 import {GenericModal} from '@mattermost/components';
 import {Button} from '@mattermost/shared/components/button';
@@ -19,6 +19,9 @@ type Props = {
     isSaving?: boolean;
     targetScope: TargetScope;
 
+    // Names the team in the scope sentences when targetScope is 'team'.
+    teamName?: string;
+
     // The confirmable actions the policy carries: channel_read_access,
     // channel_management_access or both. Each gets its own scope and effect copy.
     actions: string[];
@@ -27,6 +30,19 @@ type Props = {
     // one stacks instead of replacing its parent.
     isStacked?: boolean;
 };
+
+const teamScopeMessages = defineMessages({
+    readAccess: {
+        id: 'admin.permission_policies.channel_read_access_confirm.body_scope_team',
+        defaultMessage: 'This policy controls Channel Read Access across every channel in {teamName}.',
+        description: 'Scope sentence in the save confirmation of a team permission policy that carries Channel Read Access; {teamName} is the team\'s display name.',
+    },
+    manageChannel: {
+        id: 'admin.permission_policies.channel_management_access_confirm.body_scope_team',
+        defaultMessage: 'This policy controls Manage Channel across every channel in {teamName}.',
+        description: 'Scope sentence in the save confirmation of a team permission policy that carries Manage Channel; {teamName} is the team\'s display name.',
+    },
+});
 
 /**
  * Save confirmation for a permission policy that carries the `channel_read_access` or
@@ -40,6 +56,7 @@ export default function ChannelAccessConfirmModal({
     onHide,
     onConfirm,
     targetScope,
+    teamName = '',
     actions,
     isSaving = false,
     isStacked = false,
@@ -88,12 +105,19 @@ export default function ChannelAccessConfirmModal({
                 {actions.includes(ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS) && (
                     <>
                         <p>
-                            {targetScope === 'channel' ? (
+                            {targetScope === 'channel' && (
                                 <FormattedMessage
                                     id='admin.permission_policies.channel_read_access_confirm.body_scope_channel'
                                     defaultMessage='This policy controls Channel Read Access for this channel only.'
                                 />
-                            ) : (
+                            )}
+                            {targetScope === 'team' && (
+                                <FormattedMessage
+                                    {...teamScopeMessages.readAccess}
+                                    values={{teamName}}
+                                />
+                            )}
+                            {targetScope === 'system' && (
                                 <FormattedMessage
                                     id='admin.permission_policies.channel_read_access_confirm.body_scope_workspace'
                                     defaultMessage='This policy controls Channel Read Access across every channel in the workspace, except direct messages and group messages.'
@@ -111,12 +135,19 @@ export default function ChannelAccessConfirmModal({
                 {actions.includes(ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS) && (
                     <>
                         <p>
-                            {targetScope === 'channel' ? (
+                            {targetScope === 'channel' && (
                                 <FormattedMessage
                                     id='admin.permission_policies.channel_management_access_confirm.body_scope_channel'
                                     defaultMessage='This policy controls Manage Channel for this channel only.'
                                 />
-                            ) : (
+                            )}
+                            {targetScope === 'team' && (
+                                <FormattedMessage
+                                    {...teamScopeMessages.manageChannel}
+                                    values={{teamName}}
+                                />
+                            )}
+                            {targetScope === 'system' && (
                                 <FormattedMessage
                                     id='admin.permission_policies.channel_management_access_confirm.body_scope_workspace'
                                     defaultMessage='This policy controls Manage Channel across every channel in the workspace, except direct messages and group messages.'

@@ -118,4 +118,63 @@ describe('components/admin_console/permission_policies/modals/ChannelAccessConfi
         expect(screen.getByRole('button', {name: 'Save policy'})).toBeDisabled();
         expect(screen.getByRole('button', {name: 'Cancel'})).toBeDisabled();
     });
+
+    describe('team scope', () => {
+        const teamReadCopy = 'This policy controls Channel Read Access across every channel in Engineering.';
+        const teamManageCopy = 'This policy controls Manage Channel across every channel in Engineering.';
+        const readEffectCopy = 'Any session that does not meet the conditions will lose access to channels covered by this policy.';
+
+        test('Read Access shows the team sentence with the team name and the unchanged effect, title and buttons', () => {
+            renderWithContext(
+                <ChannelAccessConfirmModal
+                    {...baseProps}
+                    targetScope='team'
+                    teamName='Engineering'
+                />,
+            );
+
+            expect(screen.getByText(teamReadCopy)).toBeInTheDocument();
+            expect(screen.queryByText(teamManageCopy)).not.toBeInTheDocument();
+            expect(screen.getByText(readEffectCopy)).toBeInTheDocument();
+            expect(screen.getByText('Save this policy?')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Save policy'})).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Cancel'})).toBeInTheDocument();
+            expect(screen.getByText('Run Simulate rules first if you have not confirmed who this affects.')).toBeInTheDocument();
+            expect(screen.queryByText(/workspace/)).not.toBeInTheDocument();
+            expect(screen.queryByText(channelScopeCopy)).not.toBeInTheDocument();
+        });
+
+        test('Manage Channel shows the team Manage sentence', () => {
+            renderWithContext(
+                <ChannelAccessConfirmModal
+                    {...baseProps}
+                    targetScope='team'
+                    teamName='Engineering'
+                    actions={[ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS]}
+                />,
+            );
+
+            expect(screen.getByText(teamManageCopy)).toBeInTheDocument();
+            expect(screen.queryByText(teamReadCopy)).not.toBeInTheDocument();
+            expect(screen.getByText(managementEffectCopy)).toBeInTheDocument();
+            expect(screen.queryByText(/workspace/)).not.toBeInTheDocument();
+        });
+
+        test('a policy with both actions shows both team sections', () => {
+            renderWithContext(
+                <ChannelAccessConfirmModal
+                    {...baseProps}
+                    targetScope='team'
+                    teamName='Engineering'
+                    actions={[ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS, ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS]}
+                />,
+            );
+
+            expect(screen.getByText(teamReadCopy)).toBeInTheDocument();
+            expect(screen.getByText(teamManageCopy)).toBeInTheDocument();
+            expect(screen.getByText(readEffectCopy)).toBeInTheDocument();
+            expect(screen.getByText(managementEffectCopy)).toBeInTheDocument();
+            expect(screen.queryByText(/workspace/)).not.toBeInTheDocument();
+        });
+    });
 });
