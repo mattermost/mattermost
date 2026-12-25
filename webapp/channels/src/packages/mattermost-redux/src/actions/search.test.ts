@@ -311,5 +311,38 @@ describe('Actions.Search', () => {
 
         expect(getState().requests.search.files.status).toBe(RequestStatus.FAILURE);
         expect(getState().entities.search.current[teamId].filesParams).toEqual(filesParams);
+
+        // The first search's files must not show under the second search's terms, nor page on.
+        expect(getState().entities.search.fileResults).toEqual([]);
+        expect(getState().entities.search.current[teamId].isFilesEnd).toBe(true);
+    });
+
+    it('should clear the previous results when a new message search fails, and keep them when a later page fails', async () => {
+        const teamId = TestHelper.basicTeam!.id;
+        const params = {terms: 'first', is_or_search: false, include_deleted_channels: false, page: 0, per_page: 1};
+        store = configureStore({
+            entities: {
+                search: {
+                    results: ['post1'],
+                    matches: {post1: ['first']},
+                    current: {[teamId]: {params, isEnd: false, hasNextReported: true}},
+                },
+            },
+        });
+        const searchPosts = jest.spyOn(Client4, 'searchPostsWithParams').mockRejectedValue(new Error('failed'));
+
+        await store.dispatch(Actions.getMorePostsForSearch(teamId));
+        let search = store.getState().entities.search;
+        expect(search.results).toEqual(['post1']);
+        expect(search.matches).toEqual({post1: ['first']});
+        expect(search.current[teamId].isEnd).toBe(false);
+
+        await store.dispatch(Actions.searchPostsWithParams(teamId, {...params, terms: 'second'}));
+        search = store.getState().entities.search;
+        expect(search.results).toEqual([]);
+        expect(search.matches).toEqual({});
+        expect(search.current[teamId].isEnd).toBe(true);
+        expect(search.isSearchingTerm).toBe(false);
+        searchPosts.mockRestore();
     });
 });

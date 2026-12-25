@@ -28,6 +28,8 @@ function results(state: string[] = [], action: MMReduxAction) {
         }
         return state;
     }
+    case SearchTypes.SEARCH_POSTS_FAILURE:
+        return action.isGettingMore ? state : [];
     case SearchTypes.REMOVE_SEARCH_POSTS:
     case UserTypes.LOGOUT_SUCCESS:
         return [];
@@ -45,6 +47,8 @@ function fileResults(state: string[] = [], action: MMReduxAction) {
         }
         return action.data.order;
     }
+    case SearchTypes.SEARCH_FILES_FAILURE:
+        return action.isGettingMore ? state : [];
     case SearchTypes.REMOVE_SEARCH_FILES:
     case UserTypes.LOGOUT_SUCCESS:
         return [];
@@ -70,6 +74,8 @@ function matches(state: Record<string, string[]> = {}, action: MMReduxAction) {
         Reflect.deleteProperty(newState, action.data.id);
         return newState;
     }
+    case SearchTypes.SEARCH_POSTS_FAILURE:
+        return action.isGettingMore ? state : {};
     case SearchTypes.REMOVE_SEARCH_POSTS:
     case UserTypes.LOGOUT_SUCCESS:
         return {};
@@ -226,6 +232,17 @@ function current(state: any = {}, action: MMReduxAction) {
                 filesPagingCapped: keepIfUndefined('filesPagingCapped'),
             },
         };
+    }
+    case SearchTypes.SEARCH_POSTS_FAILURE:
+    case SearchTypes.SEARCH_FILES_FAILURE: {
+        // A failed first page leaves the previous search's parameters, so stop paging them: the next
+        // page would belong to the previous search.
+        const teamId = action.teamId || 'ALL_TEAMS';
+        if (action.isGettingMore || !state[teamId]) {
+            return state;
+        }
+        const ended = action.type === SearchTypes.SEARCH_POSTS_FAILURE ? {isEnd: true, pagingCapped: false} : {isFilesEnd: true, filesPagingCapped: false};
+        return {...state, [teamId]: {...state[teamId], ...ended}};
     }
     case UserTypes.LOGOUT_SUCCESS:
         return {};

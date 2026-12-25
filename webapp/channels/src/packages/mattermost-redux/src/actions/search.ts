@@ -125,8 +125,9 @@ export function searchPostsWithParams(teamId: string, params: SearchParameter): 
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
             if (request === latestPostSearchRequest) {
-                // Clear the loading flags so the next scroll can retry the page.
-                dispatch({type: SearchTypes.SEARCH_POSTS_FAILURE, error});
+                // Clears the loading flags, so the next scroll can retry a later page. A failed first page
+                // also clears the previous search's results, which would otherwise show under the new terms.
+                dispatch({type: SearchTypes.SEARCH_POSTS_FAILURE, error, isGettingMore, teamId});
             }
             dispatch(logError(error));
             return {error};
@@ -198,9 +199,13 @@ export function clearSearch(): ActionFuncAsync {
     };
 }
 
+// Counts file search requests, for the same reason as latestPostSearchRequest.
+let latestFileSearchRequest = 0;
+
 export function searchFilesWithParams(teamId: string, params: SearchParameter): ActionFuncAsync {
     return async (dispatch, getState) => {
         const isGettingMore = params.page > 0;
+        const request = ++latestFileSearchRequest;
         dispatch({
             type: SearchTypes.SEARCH_FILES_REQUEST,
             isGettingMore,
@@ -224,7 +229,10 @@ export function searchFilesWithParams(teamId: string, params: SearchParameter): 
             await dispatch(getMissingChannelsFromFiles(files.file_infos));
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
-            dispatch({type: SearchTypes.SEARCH_FILES_FAILURE, error});
+            if (request === latestFileSearchRequest) {
+                // As for messages: a failed first page clears the previous search's files.
+                dispatch({type: SearchTypes.SEARCH_FILES_FAILURE, error, isGettingMore, teamId});
+            }
             dispatch(logError(error));
             return {error};
         }
