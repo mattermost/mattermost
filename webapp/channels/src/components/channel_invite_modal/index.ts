@@ -5,6 +5,7 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
+import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {getTeamStats, getTeamMembersByIds} from 'mattermost-redux/actions/teams';
@@ -14,7 +15,7 @@ import {getRecentProfilesFromDMs, getChannel} from 'mattermost-redux/selectors/e
 import {getConfig, getLicense} from 'mattermost-redux/selectors/entities/general';
 import {makeGetAllAssociatedGroupsForReference} from 'mattermost-redux/selectors/entities/groups';
 import {getTeammateNameDisplaySetting, isCustomGroupsEnabled} from 'mattermost-redux/selectors/entities/preferences';
-import {haveICurrentTeamPermission} from 'mattermost-redux/selectors/entities/roles';
+import {haveITeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentTeam, getMembersInCurrentTeam, getMembersInTeam, getTeam} from 'mattermost-redux/selectors/entities/teams';
 import {getProfilesNotInCurrentChannel, getProfilesInCurrentChannel, getProfilesNotInCurrentTeam, getProfilesNotInTeam, getUserStatuses, makeGetProfilesNotInChannel, makeGetProfilesInChannel} from 'mattermost-redux/selectors/entities/users';
 
@@ -33,6 +34,19 @@ type OwnProps = {
     channelId?: string;
     teamId?: string;
 };
+
+export function channelInvitePermissions(state: GlobalState, team?: Team) {
+    const config = getConfig(state);
+    const license = getLicense(state);
+    const guestAccountsEnabled = config.EnableGuestAccounts === 'true';
+    const isLicensed = license && license.IsLicensed === 'true';
+    const isGroupConstrained = Boolean(team?.group_constrained);
+
+    return {
+        canInviteGuests: !isGroupConstrained && isLicensed && guestAccountsEnabled && haveITeamPermission(state, team?.id, Permissions.INVITE_GUEST),
+        canAddUsers: haveITeamPermission(state, team?.id, Permissions.ADD_USER_TO_TEAM),
+    };
+}
 
 function makeMapStateToProps(initialState: GlobalState, initialProps: OwnProps) {
     const getAllAssociatedGroupsForReference = makeGetAllAssociatedGroupsForReference();
@@ -83,12 +97,9 @@ function makeMapStateToProps(initialState: GlobalState, initialProps: OwnProps) 
         const license = getLicense(state);
 
         const currentTeam = props.teamId ? getTeam(state, props.teamId) : getCurrentTeam(state);
+        const {canInviteGuests, canAddUsers} = channelInvitePermissions(state, currentTeam);
 
-        const guestAccountsEnabled = config.EnableGuestAccounts === 'true';
         const emailInvitationsEnabled = config.EnableEmailInvitations === 'true';
-        const isLicensed = license && license.IsLicensed === 'true';
-        const isGroupConstrained = Boolean(currentTeam?.group_constrained);
-        const canInviteGuests = !isGroupConstrained && isLicensed && guestAccountsEnabled && haveICurrentTeamPermission(state, Permissions.INVITE_GUEST);
         const enableCustomUserGroups = isCustomGroupsEnabled(state);
 
         const isGroupsEnabled = enableCustomUserGroups || (license?.IsLicensed === 'true' && license?.LDAPGroups === 'true');
@@ -107,6 +118,7 @@ function makeMapStateToProps(initialState: GlobalState, initialProps: OwnProps) 
             profilesFromRecentDMs,
             userStatuses,
             canInviteGuests,
+            canAddUsers,
             emailInvitationsEnabled,
             groups,
             isGroupsEnabled,
