@@ -11,7 +11,7 @@ import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {GenericModal} from '@mattermost/components';
-import type {AccessControlPolicyRule} from '@mattermost/types/access_control';
+import type {AccessControlPolicy, AccessControlPolicyRule} from '@mattermost/types/access_control';
 import {
     ACCESS_CONTROL_ACTION_DOWNLOAD_FILE,
     ACCESS_CONTROL_ACTION_UPLOAD_FILE,
@@ -237,6 +237,10 @@ export interface PermissionPolicyEditorProps {
     // Leaves the editor: Cancel, and after a successful save.
     onBack: () => void;
     onDirtyChange: (dirty: boolean) => void;
+
+    // Builds what Simulate access evaluates for the rule being edited. Without
+    // it the rule is simulated alone, as a `permission` row.
+    buildSimulation?: (rule: PermissionPolicyRule) => {policy: AccessControlPolicy; channelId?: string};
 }
 
 export function getPermissionActions(rules: AccessControlPolicyRule[]): string[] {
@@ -264,6 +268,7 @@ function PermissionPolicyEditor({
     onDeleted,
     onBack,
     onDirtyChange,
+    buildSimulation,
 }: PermissionPolicyEditorProps): JSX.Element {
     const [policyName, setPolicyName] = useState(initialRule?.name || '');
     const [expression, setExpression] = useState(initialRule?.expression || '');
@@ -490,6 +495,13 @@ function PermissionPolicyEditor({
 
     const handleTestClick = () => setShowTest(true);
 
+    const simulation = useMemo(() => (showTest && buildSimulation ? buildSimulation({
+        name: policyName,
+        role: selectedRole,
+        expression,
+        actions: selectedPermissions,
+    }) : undefined), [showTest, buildSimulation, policyName, selectedRole, expression, selectedPermissions]);
+
     // Channel Read Access hides channels from users without telling them, and Manage
     // Channel can take editing away from the people maintaining them, so either gets a
     // confirmation step. Other policies save straight through.
@@ -646,13 +658,15 @@ function PermissionPolicyEditor({
                                     id: 'admin.permission_policies.edit.notice.text',
                                     defaultMessage: 'You haven\'t configured any user attributes yet. Attribute-Based Access Control requires user attributes that are either synced from an external system (like LDAP or SAML) or manually configured and enabled on this server.',
                                 })}
-                                primaryButtonLabel={formatMessage({
+
+                                // A team admin can't open the System Console attributes page.
+                                primaryButtonLabel={ownerScope.type === 'system' ? formatMessage({
                                     id: 'admin.permission_policies.edit.notice.button',
                                     defaultMessage: 'Configure user attributes',
-                                })}
-                                onPrimaryAction={() => {
+                                }) : undefined}
+                                onPrimaryAction={ownerScope.type === 'system' ? () => {
                                     getHistory().push('/admin_console/system_attributes/manage_attributes');
-                                }}
+                                } : undefined}
                             />
                         </div>
                     )}
@@ -914,13 +928,15 @@ function PermissionPolicyEditor({
             {policySimulationEnabled && showTest && (
                 <SimulateAccessModal
                     onExited={() => setShowTest(false)}
-                    policy={{
+                    policy={simulation?.policy ?? {
                         id: policyId || '',
                         name: policyName,
                         type: 'permission',
                         roles: [selectedRole],
                         rules: buildRulesWithActions(expression, selectedPermissions),
                     }}
+                    channelId={simulation?.channelId}
+                    teamId={ownerScope.type === 'team' ? ownerScope.teamId : undefined}
                     actions={selectedPermissions}
                     ruleName={policyName}
                     actionLabels={{

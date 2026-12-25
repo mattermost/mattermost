@@ -47,3 +47,13 @@
         }
     }
 }
+
+.TeamPermissionPoliciesTab__unsaved,
+.TeamPermissionPoliciesTab__error {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+    color: var(--error-text);
+    font-size: 14px;
+    gap: 4px;
+}

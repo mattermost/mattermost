@@ -80,7 +80,11 @@ const TeamSettings = ({
         break;
     case 'permission_policies':
         result = (
-            <TeamPermissionPoliciesTab team={team}/>
+            <TeamPermissionPoliciesTab
+                team={team}
+                setAreThereUnsavedChanges={setAreThereUnsavedChanges}
+                showTabSwitchError={showTabSwitchError}
+            />
         );
         break;
     default:
