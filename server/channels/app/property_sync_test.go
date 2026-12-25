@@ -1023,7 +1023,7 @@ func TestPropertySyncer_LogLevels(t *testing.T) {
 	fileAtTrace := append(slices.Clone(fileAtDebug), mlog.LvlTrace)
 	ldapAtDebug := []mlog.Level{mlog.LvlLDAPError, mlog.LvlLDAPWarn, mlog.LvlLDAPInfo, mlog.LvlLDAPDebug}
 
-	syncLogs := func(t *testing.T, source string, title string, levels []mlog.Level) string {
+	syncLogs := func(t *testing.T, source, title string, levels []mlog.Level) string {
 		t.Helper()
 		logger, err := mlog.NewLogger()
 		require.NoError(t, err)
