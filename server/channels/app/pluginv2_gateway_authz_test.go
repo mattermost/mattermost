@@ -152,6 +152,40 @@ func TestGetOwnPluginConfigReturnsDeclaredSecrets(t *testing.T) {
 	require.ErrorIs(t, err, contract.ErrCrossPluginDeny)
 }
 
+func TestGetOwnPluginConfigReturnsDefaults(t *testing.T) {
+	th := Setup(t)
+	manifest := &model.Manifest{Id: authzPluginID, SettingsSchema: &model.PluginSettingsSchema{
+		Settings: []*model.PluginSetting{
+			{Key: "EnableAutocomplete", Type: "bool", Default: true},
+			{Key: "Color", Type: "text", Default: "blue"},
+			{Key: "Empty", Type: "text", Default: "not empty"},
+			{Key: "Off", Type: "bool", Default: true},
+			{Key: "WebhookSecret", Type: "text", Default: "from the manifest"},
+			{Key: "NoDefault", Type: "text"},
+		},
+		Sections: []*model.PluginSettingsSection{{Key: "more", Settings: []*model.PluginSetting{{Key: "Limit", Type: "number", Default: 5}}}},
+	}}
+	b := NewPluginV2GatewayBackend(th.App, nil, nil, nil)
+	b.SetManifest(manifest)
+	config := func() map[string]any {
+		t.Helper()
+		resp, err := b.GetOwnPluginConfig(t.Context(), authzPluginID, nil)
+		require.NoError(t, err)
+		return resp.Config
+	}
+	require.Equal(t, map[string]any{
+		"enableautocomplete": true, "color": "blue", "empty": "not empty", "off": true, "webhooksecret": "from the manifest", "limit": 5,
+	}, config(), "nothing is stored")
+
+	// A stored value wins, also with other upper and lower case letters. An undeclared secret stays
+	// left out: its default would look like the stored value.
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.PluginSettings.Plugins[authzPluginID] = map[string]any{"Color": "red", "empty": "", "off": false, "webhooksecret": "x"}
+	})
+	require.Equal(t, map[string]any{"enableautocomplete": true, "Color": "red", "empty": "", "off": false, "limit": 5}, config())
+	require.Equal(t, "blue", manifest.SettingsSchema.Settings[1].Default)
+}
+
 func TestPluginV2CannotUseAccessControlProperties(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))

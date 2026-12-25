@@ -102,7 +102,7 @@ func (b *PluginV2GatewayBackend) SetReplicaBroadcaster(fn func(ctx context.Conte
 	b.broadcaster = fn
 }
 
-// SetManifest records a plugin's manifest, which tells GetOwnPluginConfig its declared secrets.
+// SetManifest records a plugin's manifest, which tells GetOwnPluginConfig its defaults and declared secrets.
 func (b *PluginV2GatewayBackend) SetManifest(m *model.Manifest) {
 	if m == nil || m.Id == "" {
 		return
@@ -773,23 +773,30 @@ func (b *PluginV2GatewayBackend) enforceActorUserMatch(ctx context.Context, plug
 	return claims.ActingUserID, nil
 }
 
-func (b *PluginV2GatewayBackend) declaredSecretKeysFor(pluginID string) map[string]struct{} {
-	out := make(map[string]struct{})
-
+// manifestsOf returns the recorded manifest of a plugin, if any, and then that of its installed bundle.
+func (b *PluginV2GatewayBackend) manifestsOf(pluginID string) []*model.Manifest {
+	var out []*model.Manifest
 	if m := b.manifest(pluginID); m != nil {
-		for _, k := range m.DeclaredSecretKeys() {
-			out[strings.ToLower(k)] = struct{}{}
-		}
+		out = append(out, m)
 	}
 	if env := b.app.GetPluginsEnvironment(); env != nil {
-		if manifests, err := env.Available(); err == nil {
-			for _, bundle := range manifests {
+		if bundles, err := env.Available(); err == nil {
+			for _, bundle := range bundles {
 				if bundle != nil && bundle.Manifest != nil && strings.EqualFold(bundle.Manifest.Id, pluginID) {
-					for _, k := range bundle.Manifest.DeclaredSecretKeys() {
-						out[strings.ToLower(k)] = struct{}{}
-					}
+					out = append(out, bundle.Manifest)
 				}
 			}
+		}
+	}
+	return out
+}
+
+func (b *PluginV2GatewayBackend) declaredSecretKeysFor(pluginID string, manifests []*model.Manifest) map[string]struct{} {
+	out := make(map[string]struct{})
+
+	for _, m := range manifests {
+		for _, k := range m.DeclaredSecretKeys() {
+			out[strings.ToLower(k)] = struct{}{}
 		}
 	}
 	if b.scoped != nil {
@@ -802,8 +809,8 @@ func (b *PluginV2GatewayBackend) declaredSecretKeysFor(pluginID string) map[stri
 	return out
 }
 
-// GetOwnPluginConfig returns the plugin's own settings, including the values of the secrets that its
-// manifest declares. It leaves out keys that look like a secret but are not declared, and refuses
+// GetOwnPluginConfig returns the plugin's own settings, with the default of each setting that is not
+// stored, and including the values of the secrets that its manifest declares. It leaves out keys that look like a secret but are not declared, and refuses
 // Core secret config paths. Never log the result.
 func (b *PluginV2GatewayBackend) GetOwnPluginConfig(_ context.Context, pluginID string, req *gateway.V2GetOwnPluginConfigRequest) (*gateway.V2GetOwnPluginConfigResponse, error) {
 	if req != nil && req.PluginID != "" && !strings.EqualFold(req.PluginID, pluginID) {
@@ -815,9 +822,15 @@ func (b *PluginV2GatewayBackend) GetOwnPluginConfig(_ context.Context, pluginID 
 		raw = plugins[pluginID]
 	}
 
-	declaredSecrets := b.declaredSecretKeysFor(pluginID)
-	filtered := make(map[string]any, len(raw))
+	manifests := b.manifestsOf(pluginID)
+	declaredSecrets := b.declaredSecretKeysFor(pluginID, manifests)
+	var defaults map[string]any
+	if len(manifests) > 0 {
+		defaults = pluginSettingDefaults(manifests[0])
+	}
+	filtered := make(map[string]any, len(raw)+len(defaults))
 	for k, v := range raw {
+		delete(defaults, strings.ToLower(k))
 		if contract.IsCoreSecretConfigPath(k) {
 			return nil, fmt.Errorf("%w: %s", contract.ErrConfigSecretDeny, k)
 		}
@@ -829,6 +842,11 @@ func (b *PluginV2GatewayBackend) GetOwnPluginConfig(_ context.Context, pluginID 
 			continue
 		}
 		filtered[k] = v
+	}
+	for k, v := range defaults {
+		if v != nil {
+			filtered[k] = v
+		}
 	}
 	return &gateway.V2GetOwnPluginConfigResponse{Config: filtered}, nil
 }

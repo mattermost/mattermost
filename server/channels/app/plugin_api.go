@@ -60,20 +60,25 @@ func (api *PluginAPI) checkLDAPLicense() error {
 	return nil
 }
 
-func (api *PluginAPI) LoadPluginConfiguration(dest any) error {
-	finalConfig := make(map[string]any)
-
-	// First set final config to defaults
-	if api.manifest.SettingsSchema != nil {
-		for _, setting := range api.manifest.SettingsSchema.Settings {
-			finalConfig[strings.ToLower(setting.Key)] = setting.Default
-		}
-		for _, section := range api.manifest.SettingsSchema.Sections {
-			for _, setting := range section.Settings {
-				finalConfig[strings.ToLower(setting.Key)] = setting.Default
-			}
+// pluginSettingDefaults returns the defaults from the manifest by lowercase key.
+func pluginSettingDefaults(manifest *model.Manifest) map[string]any {
+	defaults := make(map[string]any)
+	if manifest == nil || manifest.SettingsSchema == nil {
+		return defaults
+	}
+	for _, setting := range manifest.SettingsSchema.Settings {
+		defaults[strings.ToLower(setting.Key)] = setting.Default
+	}
+	for _, section := range manifest.SettingsSchema.Sections {
+		for _, setting := range section.Settings {
+			defaults[strings.ToLower(setting.Key)] = setting.Default
 		}
 	}
+	return defaults
+}
+
+func (api *PluginAPI) LoadPluginConfiguration(dest any) error {
+	finalConfig := pluginSettingDefaults(api.manifest)
 
 	// If we have settings given we override the defaults with them
 	for setting, value := range api.app.Config().PluginSettings.Plugins[api.id] {
