@@ -1881,16 +1881,24 @@ func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User
 			})
 		}
 		if err != nil {
-			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+			return model.NewAppError("UpdatePassword", "api.user.update_password.revoke_sessions.app_error", nil, "user_id="+user.Id, http.StatusInternalServerError).Wrap(err)
 		}
 	}
 
 	return nil
 }
 
+// passwordSaved reports whether the new password was saved by UpdatePassword or
+// UpdateHashedPassword, given the error they returned: they return an error after
+// saving it when revoking the user's other sessions fails.
+func passwordSaved(appErr *model.AppError) bool {
+	return appErr == nil || appErr.Id == "api.user.update_password.revoke_sessions.app_error"
+}
+
 func (a *App) UpdatePasswordSendEmail(rctx request.CTX, user *model.User, newPassword, method string) *model.AppError {
-	if err := a.UpdatePassword(rctx, user, newPassword); err != nil {
-		return err
+	appErr := a.UpdatePassword(rctx, user, newPassword)
+	if !passwordSaved(appErr) {
+		return appErr
 	}
 
 	a.Srv().Go(func() {
@@ -1899,7 +1907,7 @@ func (a *App) UpdatePasswordSendEmail(rctx request.CTX, user *model.User, newPas
 		}
 	})
 
-	return nil
+	return appErr
 }
 
 func (a *App) UpdateHashedPasswordByUserId(rctx request.CTX, userID, newHashedPassword string) *model.AppError {
@@ -1908,8 +1916,9 @@ func (a *App) UpdateHashedPasswordByUserId(rctx request.CTX, userID, newHashedPa
 		return err
 	}
 
-	if err := a.UpdateHashedPassword(rctx, user, newHashedPassword); err != nil {
-		return err
+	appErr := a.UpdateHashedPassword(rctx, user, newHashedPassword)
+	if !passwordSaved(appErr) {
+		return appErr
 	}
 
 	T := i18n.GetUserTranslations(user.Locale)
@@ -1920,7 +1929,7 @@ func (a *App) UpdateHashedPasswordByUserId(rctx request.CTX, userID, newHashedPa
 		}
 	})
 
-	return nil
+	return appErr
 }
 
 func (a *App) UpdateHashedPassword(rctx request.CTX, user *model.User, newHashedPassword string) *model.AppError {
@@ -1992,15 +2001,17 @@ func (a *App) resetPasswordFromToken(rctx request.CTX, userSuppliedTokenString, 
 
 	T := i18n.GetUserTranslations(user.Locale)
 
-	if err := a.UpdatePasswordSendEmail(rctx, user, newPassword, T("api.user.reset_password.method")); err != nil {
-		return err
+	appErr := a.UpdatePasswordSendEmail(rctx, user, newPassword, T("api.user.reset_password.method"))
+	if !passwordSaved(appErr) {
+		return appErr
 	}
 
+	// The token was used once the password is saved, even if revoking sessions failed.
 	if err := a.DeleteToken(token); err != nil {
 		rctx.Logger().Warn("Failed to delete token", mlog.Err(err))
 	}
 
-	return nil
+	return appErr
 }
 
 func (a *App) SendPasswordReset(rctx request.CTX, email string, siteURL string) (bool, *model.AppError) {
@@ -3145,7 +3156,7 @@ func (a *App) ConvertBotToUser(rctx request.CTX, bot *model.Bot, userPatch *mode
 	}
 
 	err = a.UpdatePassword(rctx, user, *userPatch.Password)
-	if err != nil {
+	if !passwordSaved(err) {
 		return nil, err
 	}
 
@@ -3154,7 +3165,7 @@ func (a *App) ConvertBotToUser(rctx request.CTX, bot *model.Bot, userPatch *mode
 		return nil, model.NewAppError("ConvertBotToUser", "app.user.convert_bot_to_user.app_error", nil, "", http.StatusInternalServerError).Wrap(appErr)
 	}
 
-	return user, nil
+	return user, err
 }
 
 func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options model.GetUserThreadsOpts) (*model.Threads, *model.AppError) {

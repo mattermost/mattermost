@@ -6773,6 +6773,11 @@
     "description": "API error when hashing/saving the new password fails internally."
   },
   {
+    "id": "api.user.update_password.revoke_sessions.app_error",
+    "translation": "The password was changed, but signing out of other sessions failed. To try again, change the password again, entering the new password as the current one if asked.",
+    "description": "API error shown after a password change (by the user, by an admin, or from a password reset link) when the new password was saved but signing the account out of its other sessions failed. Tells the reader the new password is already in effect and how to retry."
+  },
+  {
     "id": "api.user.update_password.user_and_hashed.app_error",
     "translation": "Only system administrators can set already-hashed passwords.",
     "description": "API error when a non-admin submits an already-hashed password value; only system admins may set pre-hashed passwords."

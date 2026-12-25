@@ -225,12 +225,10 @@ func (a *App) SwitchLdapToEmail(rctx request.CTX, ldapPassword, code, email, new
 		return "", err
 	}
 
-	if err := a.UpdatePassword(rctx, user, newPassword); err != nil {
+	// Once the password is saved the account signs in with email, so carry on: the
+	// RevokeAllSessions below retries a failed revoke of the user's sessions.
+	if err := a.UpdatePassword(rctx, user, newPassword); !passwordSaved(err) {
 		return "", err
-	}
-
-	if err := a.RevokeAllSessions(rctx, user.Id); err != nil {
-		return "", model.AsAppError(err)
 	}
 
 	T := i18n.GetUserTranslations(user.Locale)
@@ -240,6 +238,10 @@ func (a *App) SwitchLdapToEmail(rctx request.CTX, ldapPassword, code, email, new
 			rctx.Logger().Error("Could not send sign in method changed e-mail", mlog.Err(err))
 		}
 	})
+
+	if err := a.RevokeAllSessions(rctx, user.Id); err != nil {
+		return "", model.AsAppError(err)
+	}
 
 	return "/login?extra=signin_change", nil
 }
