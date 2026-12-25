@@ -1,0 +1,51 @@
+---
+title: "Video calls in direct messages"
+---
+
+In Calls v2, participants in a direct message call can turn their camera on, including while the call is still ringing. Video is on by default, except in Calls v2.0.15 to v2.0.18, where it is off. No license is required.
+
+This page covers Calls v2. For Calls v1, see [Enable video calls in DMs (Experimental)](/administration-guide/configure/plugins-configuration-settings#enable-video-calls-in-dms-experimental).
+
+## Where video is available
+
+| Call | Video |
+|---|---|
+| Direct message call | Yes |
+| Group message call | No |
+| Channel call | No |
+| [Phone call](sip-outbound.mdx) placed from a direct message | No. Phone calls are audio only. |
+
+:::note
+The Mattermost mobile apps don't support video in Calls v2 yet. Mobile users can still start and join direct message calls when video is on: the call works for them as an audio call, and they don't see or send camera video.
+:::
+
+## Plan LiveKit capacity
+
+Each camera sends one 720p video stream to LiveKit, with no simulcast layers. Plan LiveKit capacity for one 720p stream per participant with their camera on, on top of the audio and screen sharing you already plan for.
+
+Screen sharing keeps its full resolution while cameras are on. When a participant's upload bandwidth runs short, the screen share gets bandwidth first and the camera gives way.
+
+## Settings reference
+
+This setting is in **System Console > Plugins > Calls > General Settings**.
+
+| Setting | Default | Description |
+|---|---|---|
+| **Enable video calls in direct messages** | On. Off in Calls v2.0.15 to v2.0.18. | When on, participants in a direct message call can turn their camera on. When off, camera controls are hidden and participants can't turn their camera on. |
+
+| | |
+|---|---|
+| `config.json` setting | `PluginSettings` > `Plugins` > `com.mattermost.calls_v2` > `enabledmvideo` (`com.mattermost.calls` on Calls v2.0.x) |
+| Environment variable | `MM_CALLS_ENABLE_DM_VIDEO` |
+
+{/* TODO(MM-72725): confirm the first Calls release that includes plugin PR #1474 (video on by default) and update the default's version range if it isn't the release after v2.0.18. */}
+
+## Migrating from Calls v1
+
+The Calls v1 **Enable video calls in DMs** setting isn't copied when you migrate. Calls v2 uses its own setting, which is on by default. If you kept video off in Calls v1, turn it off in Calls v2 after you migrate.
+
+If you upgrade from Calls v2.0.x and saved the Calls settings there, the value saved in Calls v2.0.x carries over. That value is off unless you turned video on.
+
+## Recordings
+
+Call recordings include camera video from Calls v2.0.18.
