@@ -3424,4 +3424,52 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             });
         });
     });
+
+    describe('message status announcements', () => {
+        const messageStatus = () => {
+            const statuses = screen.getByTestId('create-post').querySelectorAll('.sr-only[aria-live="assertive"]');
+            return statuses[statuses.length - 1];
+        };
+
+        it('should not announce a failed submission as sent', async () => {
+            mockedOnSubmit.mockImplementationOnce((() => () => Promise.resolve({error: {message: 'failed', server_error_id: 'api.error'}})) as unknown as typeof onSubmit);
+
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            await userEvent.type(screen.getByTestId('post_textbox'), 'failed message');
+            await userEvent.click(screen.getByTestId('SendMessageButton'));
+
+            expect(messageStatus()).toBeEmptyDOMElement();
+        });
+
+        it('should announce successful submissions with stable text', async () => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            const textbox = screen.getByTestId('post_textbox');
+            await userEvent.type(textbox, 'first message');
+            await userEvent.click(screen.getByTestId('SendMessageButton'));
+            expect(messageStatus()).toHaveTextContent('Message Sent');
+            expect(messageStatus()).not.toHaveTextContent('&nbsp;');
+
+            mockedOnSubmit.mockImplementationOnce((() => () => Promise.resolve({error: {message: 'failed', server_error_id: 'api.error'}})) as unknown as typeof onSubmit);
+            await userEvent.type(textbox, 'failed message');
+            await userEvent.click(screen.getByTestId('SendMessageButton'));
+            expect(messageStatus()).toBeEmptyDOMElement();
+
+            await userEvent.type(textbox, 'second message');
+            await userEvent.click(screen.getByTestId('SendMessageButton'));
+            expect(messageStatus()).toHaveTextContent('Message Sent');
+            expect(messageStatus()).not.toHaveTextContent('&nbsp;');
+        });
+    });
 });
