@@ -3893,7 +3893,8 @@
         "unified": "1F64F",
         "short_name": "pray",
         "short_names": [
-            "pray"
+            "pray",
+            "folded_hands"
         ],
         "text": null,
         "texts": null,
@@ -49310,7 +49311,8 @@
         "unified": "1F64F-1F3FB",
         "short_name": "pray_light_skin_tone",
         "short_names": [
-            "pray_light_skin_tone"
+            "pray_light_skin_tone",
+            "folded_hands_light_skin_tone"
         ],
         "name": "PERSON WITH FOLDED HANDS: LIGHT SKIN TONE",
         "category": "people-body",
@@ -49322,7 +49324,8 @@
         "unified": "1F64F-1F3FC",
         "short_name": "pray_medium_light_skin_tone",
         "short_names": [
-            "pray_medium_light_skin_tone"
+            "pray_medium_light_skin_tone",
+            "folded_hands_medium_light_skin_tone"
         ],
         "name": "PERSON WITH FOLDED HANDS: MEDIUM LIGHT SKIN TONE",
         "category": "people-body",
@@ -49334,7 +49337,8 @@
         "unified": "1F64F-1F3FD",
         "short_name": "pray_medium_skin_tone",
         "short_names": [
-            "pray_medium_skin_tone"
+            "pray_medium_skin_tone",
+            "folded_hands_medium_skin_tone"
         ],
         "name": "PERSON WITH FOLDED HANDS: MEDIUM SKIN TONE",
         "category": "people-body",
@@ -49346,7 +49350,8 @@
         "unified": "1F64F-1F3FE",
         "short_name": "pray_medium_dark_skin_tone",
         "short_names": [
-            "pray_medium_dark_skin_tone"
+            "pray_medium_dark_skin_tone",
+            "folded_hands_medium_dark_skin_tone"
         ],
         "name": "PERSON WITH FOLDED HANDS: MEDIUM DARK SKIN TONE",
         "category": "people-body",
@@ -49358,7 +49363,8 @@
         "unified": "1F64F-1F3FF",
         "short_name": "pray_dark_skin_tone",
         "short_names": [
-            "pray_dark_skin_tone"
+            "pray_dark_skin_tone",
+            "folded_hands_dark_skin_tone"
         ],
         "name": "PERSON WITH FOLDED HANDS: DARK SKIN TONE",
         "category": "people-body",
