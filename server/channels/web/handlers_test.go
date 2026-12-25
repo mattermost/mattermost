@@ -9,8 +9,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -1435,4 +1437,85 @@ type userLookupOuterStore struct {
 
 func (s *userLookupOuterStore) User() store.UserStore {
 	return s.users
+}
+
+func TestHandlerServeHTTPRequestLogLine(t *testing.T) {
+	th := Setup(t)
+
+	logger, err := mlog.NewLogger()
+	require.NoError(t, err)
+	buffer := &mlog.Buffer{}
+	require.NoError(t, mlog.AddWriterTarget(logger, buffer, true, mlog.StdAll...))
+	mlog.InitGlobalLogger(logger)
+	t.Cleanup(func() {
+		mlog.InitGlobalLogger(nil)
+		require.NoError(t, logger.Shutdown())
+	})
+
+	setThreshold := func(ms int) {
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.LogSettings.SlowRequestThresholdMilliseconds = ms })
+	}
+
+	handler := New(th.Server).NewHandler(func(c *Context, w http.ResponseWriter, r *http.Request) {
+		sleep, _ := time.ParseDuration(r.URL.Query().Get("sleep"))
+		time.Sleep(sleep)
+		if status, _ := strconv.Atoi(r.URL.Query().Get("status")); status != 0 {
+			w.WriteHeader(status)
+		}
+	})
+
+	// serve returns the level and duration_ms of the request line logged for path.
+	serve := func(t *testing.T, path, query string) (string, float64) {
+		t.Helper()
+		handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, path+"?"+query, nil))
+		require.NoError(t, logger.Flush())
+
+		for line := range strings.SplitSeq(buffer.String(), "\n") {
+			var entry map[string]any
+			if json.Unmarshal([]byte(line), &entry) != nil || entry["msg"] != "Received HTTP request" || entry["url"] != path {
+				continue
+			}
+			duration, ok := entry["duration_ms"].(float64)
+			require.True(t, ok, "request line has no numeric duration_ms: %s", line)
+			return entry["level"].(string), duration
+		}
+		require.FailNow(t, "no request line logged", "path %s", path)
+		return "", 0
+	}
+
+	for _, tc := range []struct {
+		name          string
+		thresholdMs   int
+		query         string
+		expectedLevel string
+		minDurationMs float64
+	}{
+		{name: "fast 200", thresholdMs: 1000, query: "status=200", expectedLevel: "trace"},
+		{name: "fast 302", thresholdMs: 1000, query: "status=302", expectedLevel: "trace"},
+		{name: "fast 404", thresholdMs: 1000, query: "status=404", expectedLevel: "debug"},
+		{name: "fast 500", thresholdMs: 1000, query: "status=500", expectedLevel: "debug"},
+		{name: "slow 200", thresholdMs: 100, query: "status=200&sleep=150ms", expectedLevel: "debug", minDurationMs: 150},
+		{name: "slow hijacked connection", thresholdMs: 100, query: "sleep=150ms", expectedLevel: "trace", minDurationMs: 150},
+		{name: "fast 200 with zero threshold", thresholdMs: 0, query: "status=200", expectedLevel: "debug"},
+		{name: "hijacked connection with zero threshold", thresholdMs: 0, query: "", expectedLevel: "trace"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setThreshold(tc.thresholdMs)
+
+			level, duration := serve(t, "/api/v4/test/"+strings.ReplaceAll(tc.name, " ", "_"), tc.query)
+
+			assert.Equal(t, tc.expectedLevel, level)
+			assert.GreaterOrEqual(t, duration, tc.minDurationMs)
+		})
+	}
+
+	t.Run("threshold change applies to the next request", func(t *testing.T) {
+		setThreshold(1000)
+		level, _ := serve(t, "/api/v4/test/before_change", "status=200")
+		assert.Equal(t, "trace", level)
+
+		setThreshold(0)
+		level, _ = serve(t, "/api/v4/test/after_change", "status=200")
+		assert.Equal(t, "debug", level)
+	})
 }
