@@ -2976,8 +2976,8 @@ Typically set to **true** in a production environment.
 </colgroup>
 <tbody>
 <tr>
-<td><p>The level of detail in general log events when when Mattermost outputs log messages to a file.</p><ul><li><strong>DEBUG</strong>: Outputs verbose detail for developers debugging issues.</li><li><strong>ERROR</strong>: Outputs only error messages.</li><li><strong>INFO</strong>: <strong>(Default)</strong> Outputs error messages and information around startup and initialization.</li></ul><p><strong>TRACE</strong>, <strong>WARN</strong>, <strong>FATAL</strong>, and <strong>PANIC</strong> are also accepted. Values are case-insensitive, and any other value fails configuration validation.</p></td>
-<td><ul><li>System Config path: <strong>Environment &gt; Logging</strong></li><li><code>config.json</code> setting: <code>LogSettings</code> &gt; <code>FileLevel</code> &gt; <code>"INFO"</code></li><li>Environment variable: <code>MM_LOGSETTINGS_FILELEVEL</code></li></ul></td>
+<td><p>The level of detail in general log events when Mattermost outputs log messages to a file.</p><ul><li><strong>DEBUG</strong>: <strong>(Default on new installations)</strong> Outputs the detail Mattermost Support needs to troubleshoot most issues.</li><li><strong>ERROR</strong>: Outputs only error messages.</li><li><strong>INFO</strong>: <strong>(Default on installations upgraded without this setting in their configuration)</strong> Outputs error messages and information around startup and initialization.</li><li><strong>TRACE</strong>: Also outputs high-frequency events. Use it only for short troubleshooting sessions, as it grows log files quickly.</li></ul><p><strong>WARN</strong>, <strong>FATAL</strong>, and <strong>PANIC</strong> are also accepted. Values are case-insensitive, and any other value fails configuration validation.</p></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Logging</strong></li><li><code>config.json</code> setting: <code>LogSettings</code> &gt; <code>FileLevel</code> &gt; <code>"DEBUG"</code></li><li>Environment variable: <code>MM_LOGSETTINGS_FILELEVEL</code></li></ul></td>
 </tr>
 </tbody>
 </table>
