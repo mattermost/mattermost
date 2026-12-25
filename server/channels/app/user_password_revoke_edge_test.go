@@ -218,3 +218,33 @@ func TestResetPasswordFromTokenDeletesTokenWhenRevokingSessionsFails(t *testing.
 	assert.Equal(t, "api.user.reset_password.invalid_link.app_error", appErr.Id)
 	requirePasswordSaved(t, th, user.Id, newPassword)
 }
+
+func TestConvertBotToUserWhenRevokingSessionsFails(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.TerminateSessionsOnPasswordChange = true
+	})
+
+	user, _, _, _ := setupPasswordRevokeFailure(t, th)
+	bot, err := th.App.Srv().Store().Bot().Save(&model.Bot{
+		UserId:   user.Id,
+		Username: user.Username,
+		OwnerId:  model.NewId(),
+	})
+	require.NoError(t, err)
+
+	newPassword := model.NewTestPassword()
+	converted, appErr := th.App.ConvertBotToUser(th.Context, bot, &model.UserPatch{Password: &newPassword}, false)
+
+	require.NotNil(t, appErr, "a failure to revoke sessions must still be reported")
+	assert.Equal(t, revokeSessionsErrorID, appErr.Id)
+	require.NotNil(t, converted)
+	assert.Equal(t, user.Id, converted.Id)
+	requirePasswordSaved(t, th, user.Id, newPassword)
+
+	_, err = th.App.Srv().Store().Bot().Get(user.Id, true)
+	var nfErr *store.ErrNotFound
+	require.True(t, errors.As(err, &nfErr), "the bot must be deleted once the account is converted, got: %v", err)
+}

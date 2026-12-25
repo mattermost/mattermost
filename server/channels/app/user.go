@@ -3156,7 +3156,7 @@ func (a *App) ConvertBotToUser(rctx request.CTX, bot *model.Bot, userPatch *mode
 	}
 
 	err = a.UpdatePassword(rctx, user, *userPatch.Password)
-	if err != nil {
+	if !passwordSaved(err) {
 		return nil, err
 	}
 
@@ -3165,7 +3165,7 @@ func (a *App) ConvertBotToUser(rctx request.CTX, bot *model.Bot, userPatch *mode
 		return nil, model.NewAppError("ConvertBotToUser", "app.user.convert_bot_to_user.app_error", nil, "", http.StatusInternalServerError).Wrap(appErr)
 	}
 
-	return user, nil
+	return user, err
 }
 
 func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options model.GetUserThreadsOpts) (*model.Threads, *model.AppError) {
