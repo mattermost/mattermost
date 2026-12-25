@@ -21,6 +21,7 @@ export default class ChannelsSidebarRight {
     readonly collapseButton;
     readonly manageMembersButton;
     readonly addMembersButton;
+    readonly channelInfoTopButtons;
     readonly postCreate;
     readonly rhsPostBody;
     readonly scheduledPostIndicator;
@@ -67,6 +68,9 @@ export default class ChannelsSidebarRight {
         // avatar buttons are named after random usernames (e.g. "user6567add profile image").
         this.manageMembersButton = container.getByRole('button', {name: 'Manage'});
         this.addMembersButton = container.getByRole('button', {name: 'Add', exact: true});
+
+        // The Channel Info top buttons row has no role or name of its own, so anchor on its Favorite button.
+        this.channelInfoTopButtons = container.getByRole('button', {name: 'Favorite', exact: true}).locator('..');
 
         this.editTextbox = container.locator('#edit_textbox');
         this.postEdit = new ChannelsPostEdit(container.getByTestId('post-edit-container'));
