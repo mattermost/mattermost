@@ -146,6 +146,26 @@ const panelMessages = defineMessages({
     deleteButton: {id: 'admin.permission_policies.edit.delete.button', defaultMessage: 'Delete'},
 });
 
+// The System Console's subtitle and info banner say a policy overrides the
+// scheme, which is wrong: the scheme is checked first. Team scope uses its own copy.
+const teamMessages = defineMessages({
+    roleLabel: {
+        id: 'admin.permission_policies.edit.who.role_label_team',
+        defaultMessage: 'Select a role from the predefined list of team roles',
+        description: 'Label above the role selector in the team permission policy editor in Team Settings.',
+    },
+    permissionsSubtitle: {
+        id: 'admin.permission_policies.edit.permissions.subtitle_team',
+        defaultMessage: 'People who don\'t meet the conditions lose these permissions. A policy can\'t grant a permission that the scheme doesn\'t allow.',
+        description: 'Subtitle of the \'What permissions are modified\' section in the team permission policy editor in Team Settings.',
+    },
+    schemeNote: {
+        id: 'admin.permission_policies.edit.scheme_note_team',
+        defaultMessage: 'System and team permission schemes are checked first. System, team and channel policies can only restrict what the schemes allow.',
+        description: 'Information notice at the top of the team permission policy editor in Team Settings, explaining that policies only restrict what permission schemes allow.',
+    },
+});
+
 // The channel permission actions a permission policy can carry, at every owner
 // scope. Actions that apply only to direct or group messages don't belong here:
 // team policies must never offer them.
@@ -575,33 +595,42 @@ function PermissionPolicyEditor({
                         />
                     </div>
 
-                    <div className='pp-info-notice'>
-                        <SectionNotice
-                            type='info'
-                            title={
-                                <FormattedMessage
-                                    id='admin.permission_policies.edit.info_banner.title'
-                                    defaultMessage='The permissions defined in this policy override the {link} when its conditions are met'
-                                    values={{
-                                        link: (
-                                            <BlockableLink to='/admin_console/user_management/permissions'>
-                                                <FormattedMessage
-                                                    id='admin.permission_policies.edit.info_banner.link'
-                                                    defaultMessage='system permission schemes'
-                                                />
-                                            </BlockableLink>
-                                        ),
-                                    }}
-                                />
-                            }
-                            description={
-                                <FormattedMessage
-                                    id='admin.permission_policies.edit.info_banner.evaluation_order'
-                                    defaultMessage='Permissions evaluation order: Permission policies (evaluated first) → System scheme / Team override scheme (fallback when no policy applies).'
-                                />
-                            }
-                        />
-                    </div>
+                    {ownerScope.type === 'team' ? (
+                        <div className='pp-info-notice'>
+                            <SectionNotice
+                                type='info'
+                                title={formatMessage(teamMessages.schemeNote)}
+                            />
+                        </div>
+                    ) : (
+                        <div className='pp-info-notice'>
+                            <SectionNotice
+                                type='info'
+                                title={
+                                    <FormattedMessage
+                                        id='admin.permission_policies.edit.info_banner.title'
+                                        defaultMessage='The permissions defined in this policy override the {link} when its conditions are met'
+                                        values={{
+                                            link: (
+                                                <BlockableLink to='/admin_console/user_management/permissions'>
+                                                    <FormattedMessage
+                                                        id='admin.permission_policies.edit.info_banner.link'
+                                                        defaultMessage='system permission schemes'
+                                                    />
+                                                </BlockableLink>
+                                            ),
+                                        }}
+                                    />
+                                }
+                                description={
+                                    <FormattedMessage
+                                        id='admin.permission_policies.edit.info_banner.evaluation_order'
+                                        defaultMessage='Permissions evaluation order: Permission policies (evaluated first) → System scheme / Team override scheme (fallback when no policy applies).'
+                                    />
+                                }
+                            />
+                        </div>
+                    )}
 
                     {noUsableAttributes && (
                         <div className='admin-console__warning-notice'>
@@ -636,10 +665,14 @@ function PermissionPolicyEditor({
                     >
                         <div className='pp-role-selector'>
                             <span className='pp-role-selector-label'>
-                                <FormattedMessage
-                                    id='admin.permission_policies.edit.who.role_label'
-                                    defaultMessage='Select a role from the predefined list of system roles'
-                                />
+                                {ownerScope.type === 'team' ? (
+                                    <FormattedMessage {...teamMessages.roleLabel}/>
+                                ) : (
+                                    <FormattedMessage
+                                        id='admin.permission_policies.edit.who.role_label'
+                                        defaultMessage='Select a role from the predefined list of system roles'
+                                    />
+                                )}
                             </span>
                             <Menu.Container
                                 menuButton={{
@@ -750,7 +783,7 @@ function PermissionPolicyEditor({
                     <AdminPanel
                         id='permission_policy_permissions'
                         title={panelMessages.permissionsTitle}
-                        subtitle={panelMessages.permissionsSubtitle}
+                        subtitle={ownerScope.type === 'team' ? teamMessages.permissionsSubtitle : panelMessages.permissionsSubtitle}
                     >
                         <div className='pp-permissions-table'>
                             <div className='pp-permissions-table-header'>

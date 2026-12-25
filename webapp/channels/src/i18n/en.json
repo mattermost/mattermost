@@ -11495,6 +11495,10 @@
     "defaultMessage": "These permissions override the default system permission scheme when policy conditions are met",
     "description": "Subtitle of the permissions section on the permission policy edit page explaining the override behavior."
   },
+  "admin.permission_policies.edit.permissions.subtitle_team": {
+    "defaultMessage": "People who don't meet the conditions lose these permissions. A policy can't grant a permission that the scheme doesn't allow.",
+    "description": "Subtitle of the 'What permissions are modified' section in the team permission policy editor in Team Settings."
+  },
   "admin.permission_policies.edit.permissions.title": {
     "defaultMessage": "What permissions are modified",
     "description": "Heading of the permissions section on the permission policy edit page."
@@ -11510,6 +11514,10 @@
   "admin.permission_policies.edit.save": {
     "defaultMessage": "Save",
     "description": "Save button on the permission policy edit page."
+  },
+  "admin.permission_policies.edit.scheme_note_team": {
+    "defaultMessage": "System and team permission schemes are checked first. System, team and channel policies can only restrict what the schemes allow.",
+    "description": "Information notice at the top of the team permission policy editor in Team Settings, explaining that policies only restrict what permission schemes allow."
   },
   "admin.permission_policies.edit.serverError": {
     "defaultMessage": "There are errors in the form above: {serverError}",
@@ -11562,6 +11570,10 @@
   "admin.permission_policies.edit.who.role_label": {
     "defaultMessage": "Select a role from the predefined list of system roles",
     "description": "Label above the role selector on the permission policy edit page."
+  },
+  "admin.permission_policies.edit.who.role_label_team": {
+    "defaultMessage": "Select a role from the predefined list of team roles",
+    "description": "Label above the role selector in the team permission policy editor in Team Settings."
   },
   "admin.permission_policies.edit.who.role_menu_aria": {
     "defaultMessage": "Role selection menu",
@@ -11690,6 +11702,18 @@
   "admin.permission_policies.role.system_user.label": {
     "defaultMessage": "Members",
     "description": "Role label in the System Console permission policy details page identifying the regular-member role a policy rule applies to; sibling of 'Guest users' and 'System administrators' labels."
+  },
+  "admin.permission_policies.role.team_admin.description": {
+    "defaultMessage": "Applies only to team administrators",
+    "description": "Description under the 'Team administrators' option in the role dropdown of the team permission policy editor in Team Settings."
+  },
+  "admin.permission_policies.role.team_admin.label": {
+    "defaultMessage": "Team administrators",
+    "description": "Name of the team administrators role in the role dropdown and the policy list of team permission policies in Team Settings."
+  },
+  "admin.permission_policies.role.team_user.description": {
+    "defaultMessage": "Applies to regular members, including bot accounts. Team administrators and bot accounts fall back to this rule if no role specific policy with the same permission exists",
+    "description": "Description under the 'Members' option in the role dropdown of the team permission policy editor in Team Settings."
   },
   "admin.permission_policies.search_errored": {
     "defaultMessage": "Something went wrong. Try again",
