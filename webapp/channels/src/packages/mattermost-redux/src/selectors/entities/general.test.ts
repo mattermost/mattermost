@@ -411,6 +411,19 @@ describe('Selectors.General', () => {
             expect(Selectors.isChannelPermissionPoliciesEnabled(state)).toBe(true);
         });
 
+        test.each([
+            ['false', 'false', false],
+            ['false', 'true', false],
+            ['true', 'false', false],
+            ['true', 'true', true],
+        ])('isTeamPermissionPoliciesEnabled with PermissionPolicies=%s and TeamPermissionPolicies=%s is %s', (umbrella, team, expected) => {
+            const state = buildState({
+                FeatureFlagPermissionPolicies: umbrella,
+                FeatureFlagTeamPermissionPolicies: team,
+            });
+            expect(Selectors.isTeamPermissionPoliciesEnabled(state)).toBe(expected);
+        });
+
         test('isPolicySimulationEnabled returns false when umbrella is off', () => {
             const state = buildState({
                 FeatureFlagPermissionPolicies: 'false',
