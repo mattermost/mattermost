@@ -3,15 +3,36 @@ title: "Calls Logging"
 ---
 <PlanAvailability slug="all-commercial" />
 
-When troubleshooting Mattermost Calls, gathering the appropriate log files for analysis is critical. The required logs include:
+This page applies to both Calls v1 and Calls v2. When troubleshooting Mattermost Calls, gathering the appropriate log files for analysis is critical. The required logs include:
 
-## RTCD logs
+- [Media server logs](#media-server-logs)
+- [Client logs](#client-logs)
+- [Mattermost server logs](#mattermost-server-logs)
 
-The location of the RTCD log file is determined by the settings in your RTCD `config.toml` file. If you are running Calls using the integrated RTCD, these logs are included within the standard Mattermost server logs.
+## Media server logs
+
+The media server is the service that carries call audio and screen sharing.
+
+- **Calls v1 with RTCD:** see [RTCD logging](calls-rtcd-setup.mdx#rtcd-logging). If you are running Calls using the integrated media server, these logs are included within the standard Mattermost server logs.
+- **Calls v2 (LiveKit):** collect the LiveKit server logs from your deployment. See the **Logs** bullet in the operations section of the [Docker Compose](v2/deploy-docker-compose.mdx) or [Kubernetes with Helm](v2/deploy-kubernetes-helm.mdx) guide. For LiveKit Cloud, see the [LiveKit Cloud guide](v2/deploy-livekit-cloud.mdx).
+
+{/* TODO: confirm where LiveKit Cloud logs are found and what to tell customers to collect for Support. */}
+
+<Note>
+
+Interpreting Calls v1 RTC and RTCD logs can be challenging, as the Interactive Connectivity Establishment (ICE) negotiation during call setup often logs expected and benign failure or error messages. We strongly recommend providing the complete set of logs to Mattermost Support for analysis.
+
+</Note>
 
 ## Client logs
 
-You can retrieve basic client logs by running the `/call logs` slash command to output the log for the most recent call. However, capturing the JavaScript console logs is often more helpful. The method for capturing these logs depends on your client:
+### Using the `/call logs` command
+
+On the desktop app and the web app, run the `/call logs` slash command to retrieve the detailed client logs for the most recent call. The logs are posted in your direct message channel with the Calls bot, where you can read them or download them as a file to send to Mattermost Support. You can run the command from any channel. A message in that channel links to the post. The logs automatically include the RTC statistics for the call, which are added at the end of each call. The command needs the Site URL to be configured, and reports "No call logs available" if the client has no logs yet.
+
+### Capturing the browser console
+
+If `/call logs` is not available or you need the raw JavaScript console output, you can capture it from the developer tools. The method depends on your client:
 
 - **Desktop App:** While a call is in progress, navigate to **View > Developer Tools > Developer Tools for Call Widget**. Next to the **Filter** field, select **Verbose** from the log level drop-down menu to view the debug output. To save the log, right-click within the console and select **Save as...**.
 
@@ -19,16 +40,19 @@ You can retrieve basic client logs by running the `/call logs` slash command to 
 
 - **Chrome browser:** Select the **More menu** (three vertical dots) next to the address bar, then go to **More Tools > Developer Tools**. Select the **Console** tab to view the output. Next to the **Filter** field, select **Verbose** from the log level drop-down menu to view the debug output. To save the log, right-click within the console and select **Save as...**.
 
-## Client statistics
+### Mobile app logs
 
-You can gather client call statistics by running the `/call stats` slash command. While you can run this command during an active call, it is best to run it immediately after a call concludes. This command provides valuable information regarding the negotiated connection between the client and RTCD, as well as statistics on media packets sent and lost.
+The `/call logs` command isn't available on the mobile app. To collect logs from the mobile app, enable app log attachments and attach the logs to a post:
+
+1. In the mobile app, go to your profile, then **Settings > Report a problem**.
+2. Enable app log attachments.
+3. In a channel or direct message, select the **+** button to attach a file. **Attach app logs** appears at the bottom of the menu.
+4. Select **Attach app logs** to attach the app logs to your post, then send the post.
+
+You can send the post with the attached logs directly to Mattermost Support. You don't need to download them first.
+
+{/* TODO: confirm the exact menu labels and the name of the setting on the Report a problem screen, and whether the logs cover call activity. Mobile Oxide logging is not covered yet because it is not released. */}
 
 ## Mattermost server logs
 
-The Mattermost server logs often contain entries related to the Calls plugin. If you are using an external RTCD instance, these logs are generally less critical than the RTCD and client logs.
-
-<Note>
-
-Interpreting RTCD and client logs can be challenging, as the Interactive Connectivity Establishment (ICE) negotiation during call setup often logs expected and benign failure or error messages. We strongly recommend providing the complete set of logs to Mattermost Support for analysis.
-
-</Note>
+The Mattermost server logs often contain entries related to the Calls plugin, including the integrated RTC logs if you run Calls v1 without RTCD. When media is handled by an external service (RTCD or LiveKit), these logs are generally less critical than the media server and client logs.
