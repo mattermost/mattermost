@@ -3521,6 +3521,10 @@ func (a *App) CheckPostReminders(rctx request.CTX) {
 		for _, postID := range postIDs {
 			metadata, err := a.Srv().Store().Post().GetPostReminderMetadata(postID)
 			if err != nil {
+				if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
+					rctx.Logger().Debug("Skipping Post reminder because post is deleted or not found", mlog.Err(err), mlog.String("post_id", postID))
+					continue
+				}
 				rctx.Logger().Error("Failed to get post reminder metadata", mlog.Err(err), mlog.String("post_id", postID))
 				continue
 			}
