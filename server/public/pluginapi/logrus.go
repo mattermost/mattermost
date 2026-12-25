@@ -15,6 +15,13 @@ import (
 //	pluginapi.ConfigureLogrus(logrus.StandardLogger(), pluginAPIClient)
 //
 // Alternatively, construct your own logger to pass to pluginapi.ConfigureLogrus.
+//
+// Field values that are errors, including the one set by WithError, are logged as their
+// message plus a "<key>_origin" field with the file and line where a github.com/pkg/errors
+// error was created, not as a full stack trace. To log the stack for a rare error, format it
+// into a string field yourself; the server cuts each field to LogSettings.MaxFieldSize:
+//
+//	logrus.WithError(err).WithField("stack", fmt.Sprintf("%+v", err)).Error("failed to get run")
 type LogrusHook struct {
 	log LogService
 }
@@ -35,6 +42,10 @@ func (lh *LogrusHook) Levels() []logrus.Level {
 func (lh *LogrusHook) Fire(entry *logrus.Entry) error {
 	fields := []any{}
 	for key, value := range entry.Data {
+		if err, ok := value.(error); ok {
+			fields = append(fields, key, err)
+			continue
+		}
 		fields = append(fields, key, fmt.Sprintf("%+v", value))
 	}
 

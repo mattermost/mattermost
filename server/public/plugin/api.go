@@ -1150,6 +1150,13 @@ type API interface {
 	// Appropriate context such as the plugin name will already be added as fields so plugins
 	// do not need to add that info.
 	//
+	// An error value is logged as its message plus a "<key>_origin" pair with the file and line
+	// where a github.com/pkg/errors error was created, not as a full stack trace. To log the
+	// stack for a rare error, pass it as a string; the server cuts each value to
+	// LogSettings.MaxFieldSize:
+	//
+	//	p.API.LogError("failed to get run", "err", err, "stack", fmt.Sprintf("%+v", err))
+	//
 	// @tag Logging
 	// Minimum server version: 5.2
 	LogError(msg string, keyValuePairs ...any)
