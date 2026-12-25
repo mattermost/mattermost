@@ -1162,13 +1162,13 @@ func (s *MmctlUnitTestSuite) TestHealthExport() {
 	packetFiles := healthTestPacketFiles()
 	var cfg model.Config
 	s.Require().NoError(json.Unmarshal([]byte(packetFiles[model.SupportPacketConfigFileName]), &cfg))
-	cfg.LogSettings.FileLevel = model.NewPointer("DEBUG")
+	cfg.PluginSettings.Enable = model.NewPointer(false)
 	cfgJSON, err := json.Marshal(cfg)
 	s.Require().NoError(err)
 	packetFiles[model.SupportPacketConfigFileName] = string(cfgJSON)
 	packetFiles[model.SupportPacketDiagnosticsFileName] = strings.Replace(packetFiles[model.SupportPacketDiagnosticsFileName], "license:\n", "license:\n  company: Acme Corp\n  is_gov_sku: true\n", 1)
 	packetPath := s.writeHealthTestPacket(packetFiles)
-	internalTitle := "File logging at debug or trace level"
+	internalTitle := "Plugins disabled"
 
 	s.Run("health check of the packet includes internal findings", func() {
 		printer.Clean()

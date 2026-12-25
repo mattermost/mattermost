@@ -16503,6 +16503,21 @@
     "description": "Health dashboard finding title when the server does not write a log file."
   },
   {
+    "id": "health.rule.log_trace_prod.message",
+    "translation": "`LogSettings.FileLevel` is `{{.level}}`. Trace-level file logging adds high-frequency events to the log file, which grows quickly and can fill the disk if left on. Use it only for short troubleshooting sessions.",
+    "description": "Health dashboard finding detail when the file log level is trace; {{.level}} is the configured level. 'LogSettings.FileLevel' is a config setting path and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
+    "id": "health.rule.log_trace_prod.remediation",
+    "translation": "If you are not actively troubleshooting, set `LogSettings.FileLevel` to `DEBUG`, which keeps the detail Mattermost Support needs.",
+    "description": "Health dashboard fix-it step for a trace file log level; 'LogSettings.FileLevel' is a config setting path and 'DEBUG' is a setting value; do not translate them. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
+    "id": "health.rule.log_trace_prod.title",
+    "translation": "File logging at trace level",
+    "description": "Health dashboard finding title when the server writes its log file at the very verbose trace level."
+  },
+  {
     "id": "health.rule.log_webhook_payloads.message",
     "translation": "`LogSettings.EnableWebhookDebugging` is `true`, so failed incoming webhook requests are logged with their payload, which can contain message text.",
     "description": "Health dashboard finding detail when webhook debugging logs incoming webhook payloads; 'LogSettings.EnableWebhookDebugging' is a config setting path and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."

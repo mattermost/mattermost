@@ -4,6 +4,7 @@
 package healthcheck
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
 func TestReconcileUnknownTransitions(t *testing.T) {
@@ -723,6 +725,81 @@ func TestReconcileKeepsResolvedNodeFindingsWhenNodesAreUnknown(t *testing.T) {
 
 	assert.Equal(t, string(StateUnknown), h.finding(t, clusterWide.Fingerprint).State, "a resolved cluster-wide finding still ages")
 	assert.Equal(t, string(StateUnknown), h.finding(t, firing.Fingerprint).State, "a firing finding still ages")
+}
+
+func TestReconcileLeavesFindingsOfRetiredRulesToAgeOut(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name        string
+		retired     bool
+		logsMissing bool
+	}{
+		{name: "retired rule", retired: true, logsMissing: false},
+		{name: "unregistered rule", retired: false, logsMissing: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			lastSeen := time.UnixMilli(5_000_000)
+			now := lastSeen.Add(DefaultFindingRetention - time.Hour)
+			store := NewMemoryStore()
+			registry := testRegistry(testRule("CHECK_A", VolatilityStable))
+			if tc.retired {
+				registry.Retire("OLD_CHECK")
+			}
+
+			old := testPersistedFinding("OLD_CHECK", "cluster", "", StateFiring, lastSeen.UnixMilli(), lastSeen.UnixMilli())
+			require.NoError(t, store.Upsert([]*model.HealthFinding{old}))
+
+			logger, err := mlog.NewLogger()
+			require.NoError(t, err)
+			var logs mlog.Buffer
+			require.NoError(t, mlog.AddWriterTarget(logger, &logs, false, mlog.StdAll...))
+
+			reconciler := NewReconciler(ReconcilerOpts{
+				Store:    store,
+				Registry: registry,
+				Logger:   logger,
+				Now:      func() time.Time { return now },
+			})
+
+			transitions, err := reconciler.Reconcile(nil, nil)
+			require.NoError(t, err)
+			require.NoError(t, logger.Flush())
+
+			assert.Empty(t, transitions)
+			assert.Equal(t, tc.logsMissing, strings.Contains(logs.String(), "rule not found"), logs.String())
+
+			kept, err := store.GetByFingerprints([]string{old.Fingerprint})
+			require.NoError(t, err)
+			require.Len(t, kept, 1)
+			assert.Equal(t, string(StateFiring), kept[0].State)
+
+			deleted, err := NewReconciler(ReconcilerOpts{
+				Store:    store,
+				Registry: registry,
+				Now:      func() time.Time { return lastSeen.Add(DefaultFindingRetention + time.Hour) },
+			}).GCFindings(DefaultFindingRetention)
+			require.NoError(t, err)
+			assert.EqualValues(t, 1, deleted)
+		})
+	}
+}
+
+func TestRegistryRejectsRetiredCode(t *testing.T) {
+	t.Parallel()
+
+	rule := testRule("CHECK_A", VolatilityStable)
+	rule.TitleID = "health.rule.check_a.title"
+	rule.RemediationID = "health.rule.check_a.remediation"
+	rule.Eval = func(*Snapshot) []Result { return nil }
+
+	registry := testRegistry(rule)
+	require.NoError(t, registry.Validate())
+
+	registry.Retire("CHECK_A")
+	assert.ErrorContains(t, registry.Validate(), `rule code "CHECK_A" is retired`)
 }
 
 func testRegistry(rules ...Rule) *Registry {

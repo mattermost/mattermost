@@ -194,7 +194,9 @@ func (r *Reconciler) Reconcile(evals []Evaluation, nodes []string) ([]Transition
 
 		rule, ok := r.registry.Get(finding.Code)
 		if !ok {
-			r.logMissingRuleEvalCode(finding.Code, finding.Fingerprint)
+			if !r.registry.IsRetired(finding.Code) {
+				r.logMissingRuleEvalCode(finding.Code, finding.Fingerprint)
+			}
 			continue
 		}
 		policy := r.policyFor(rule.Volatility)
