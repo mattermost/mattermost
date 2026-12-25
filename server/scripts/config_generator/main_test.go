@@ -64,6 +64,7 @@ func TestReleasePackageResetsDeveloperSettings(t *testing.T) {
 	var config model.Config
 	require.NoError(t, json.Unmarshal(b, &config))
 	require.Equal(t, "INFO", *config.LogSettings.ConsoleLevel)
+	require.Equal(t, "DEBUG", *config.LogSettings.FileLevel)
 	require.Equal(t, "", *config.ServiceSettings.SiteURL)
 	require.False(t, *config.EmailSettings.SendEmailNotifications)
 	require.Equal(t, "", *config.EmailSettings.FeedbackEmail)
