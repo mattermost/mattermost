@@ -1,0 +1,49 @@
+.TeamPermissionPoliciesTab {
+    &__header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 16px;
+        gap: 16px;
+    }
+
+    &__title {
+        margin: 0;
+        color: var(--center-channel-color);
+        font-family: 'Metropolis', sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 24px;
+    }
+
+    &__description {
+        margin: 4px 0 0;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 14px;
+        line-height: 20px;
+    }
+
+    // The shared list and editor are styled for the System Console; use the
+    // channels theme inside the Team Settings modal.
+    .PolicyTable .DataGrid,
+    .PolicyTable .DataGrid_search,
+    .PolicyTable .DataGrid_rows,
+    .PolicyTable .DataGrid_row,
+    .PolicyTable .DataGrid_footer {
+        background: var(--center-channel-bg);
+        color: var(--center-channel-color);
+    }
+
+    .PolicyTable .DataGrid_row:hover {
+        background-color: rgba(var(--center-channel-color-rgb), 0.08);
+    }
+
+    .PolicyTable .DataGrid_searchBar {
+        border-color: rgba(var(--center-channel-color-rgb), 0.2);
+
+        input {
+            background: var(--center-channel-bg);
+            color: var(--center-channel-color);
+        }
+    }
+}

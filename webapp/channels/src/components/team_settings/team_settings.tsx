@@ -9,6 +9,7 @@ import AccessPoliciesTab from './team_access_policies_tab';
 import AccessTab from './team_access_tab';
 import InfoTab from './team_info_tab';
 import TeamMembershipTab from './team_membership_tab';
+import TeamPermissionPoliciesTab from './team_permission_policies_tab';
 
 type Props = {
     activeTab: string;
@@ -75,6 +76,11 @@ const TeamSettings = ({
                 showTabSwitchError={showTabSwitchError}
                 setShowTabSwitchError={setShowTabSwitchError}
             />
+        );
+        break;
+    case 'permission_policies':
+        result = (
+            <TeamPermissionPoliciesTab team={team}/>
         );
         break;
     default:

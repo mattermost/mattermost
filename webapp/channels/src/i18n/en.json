@@ -25367,6 +25367,10 @@
     "defaultMessage": "Next Icon",
     "description": "Accessibility title for a 'next' arrow icon."
   },
+  "generic_icons.permission_policies": {
+    "defaultMessage": "Permission Policies Icon",
+    "description": "Accessible title of the shield icon next to the Permission Policies tab in Team Settings."
+  },
   "generic_icons.permissions_policy": {
     "defaultMessage": "Permissions Policy Icon",
     "description": "Accessible title of the icon next to the Permissions Policy tab in Channel Settings."
@@ -33758,6 +33762,10 @@
   "team_settings.openInviteDescription.groupConstrained": {
     "defaultMessage": "Members of this team are added and removed by linked groups. <link>Learn More</link>",
     "description": "Notice in team settings when team membership is managed by linked LDAP/AD groups; <link> tags wrap a documentation link."
+  },
+  "team_settings.permission_policies.description": {
+    "defaultMessage": "These policies can restrict permissions across all channels in {teamName}. They can't grant permissions.",
+    "description": "Description under the Permission Policies heading in Team Settings. {teamName} is the team's display name."
   },
   "team_settings.policy_editor.channel_selector.subtitle": {
     "defaultMessage": "Add channels that this membership policy will apply to.",
