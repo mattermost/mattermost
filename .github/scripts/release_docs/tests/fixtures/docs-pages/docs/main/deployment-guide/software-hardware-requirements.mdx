@@ -15,6 +15,7 @@ Please see the [Application architecture](/deployment-guide/application-architec
 
 #### Desktop apps
 
+{/* requirements:start desktop-apps */}
 <table>
 <thead>
 <tr>
@@ -41,6 +42,7 @@ Please see the [Application architecture](/deployment-guide/application-architec
 </tr>
 </tbody>
 </table>
+{/* requirements:end */}
 
 Though not officially supported, the Linux desktop app also runs on RHEL/CentOS 7+.
 
@@ -65,6 +67,7 @@ Flatpak packages are available for x86_64 (Intel/AMD) and aarch64 (ARM) architec
 
 #### PC web
 
+{/* requirements:start browsers */}
 <table>
 <thead>
 <tr>
@@ -96,11 +99,13 @@ Flatpak packages are available for x86_64 (Intel/AMD) and aarch64 (ARM) architec
 </tr>
 </tbody>
 </table>
+{/* requirements:end */}
 
 <code>\*</code> Internet Explorer (IE11) is no longer supported. We recommend using the [Mattermost desktop app](https://mattermost.com/apps/) or another supported browser. See [this forum post](https://forum.mattermost.com/t/mattermost-is-dropping-support-for-internet-explorer-ie11-in-v5-16/7575) to learn more.
 
 #### Mobile apps
 
+{/* requirements:start mobile-apps */}
 <table>
 <thead>
 <tr>
@@ -119,6 +124,7 @@ Flatpak packages are available for x86_64 (Intel/AMD) and aarch64 (ARM) architec
 </tr>
 </tbody>
 </table>
+{/* requirements:end */}
 
 <Note>
 
@@ -130,6 +136,7 @@ Flatpak packages are available for x86_64 (Intel/AMD) and aarch64 (ARM) architec
 
 #### Mobile web
 
+{/* requirements:start mobile-web */}
 <table>
 <thead>
 <tr>
@@ -148,6 +155,7 @@ Flatpak packages are available for x86_64 (Intel/AMD) and aarch64 (ARM) architec
 </tr>
 </tbody>
 </table>
+{/* requirements:end */}
 
 #### Email client
 
@@ -159,7 +167,7 @@ Flatpak packages are available for x86_64 (Intel/AMD) and aarch64 (ARM) architec
 
 #### Mattermost server operating system
 
-- Ubuntu 22.04+, Debian Bookworm+, CentOS Stream 9+, Red Hat Enterprise Linux 9+, Oracle Linux 9+.
+- {/* requirements:start server-os */}Ubuntu 22.04+, Debian Bookworm+, CentOS Stream 9+, Red Hat Enterprise Linux 9+, Oracle Linux 9+.{/* requirements:end */}
 - Using the Mattermost [Docker deployment](https://github.com/mattermost/docker) on a Docker-compatible operating system (Linux-based OS) is still recommended.
 
 <Important>
@@ -172,7 +180,7 @@ While community support exists for Fedora, FreeBSD, and Arch Linux, Mattermost d
 
 #### Database software
 
-- PostgreSQL 15.0+
+- {/* requirements:start postgresql */}PostgreSQL 15.0+{/* requirements:end */}
 
 Amazon Aurora equivalents of PostgreSQL is also supported. Our [Migration Guide](https://docs.mattermost.com/administration-guide/manage/admin/postgres-migration.html) outlines the steps, tools and support available for migrating from MySQL to PostgreSQL.
 
@@ -197,6 +205,7 @@ Mattermost v10.6 is not an [Extended Support Release (ESR)](/product-overview/re
 
 When a PostgreSQL version reaches its end of life (EOL), Mattermost will require a newer version starting with the next scheduled ESR release. This means the following future PostgreSQL minimum version increases as follows:
 
+{/* requirements:start postgresql-esr */}
 <table>
 <thead>
 <tr>
@@ -238,6 +247,7 @@ When a PostgreSQL version reaches its end of life (EOL), Mattermost will require
 </tr>
 </tbody>
 </table>
+{/* requirements:end */}
 
 Customers will have 9 months to plan, test, and upgrade their PostgreSQL version before the new requirement takes effect. This policy aims to provide clarity and transparency so you can align database upgrades with the Mattermost release schedule. Contact a [Mattermost Expert](https://mattermost.com/contact-sales/). to discuss your options.
 
@@ -322,5 +332,5 @@ For Enterprise Edition deployments with a multi-server setup, we highly recommen
 
 - Prometheus to track system health of your Mattermost deployment, through [performance monitoring feature](/administration-guide/scale/deploy-prometheus-grafana-for-performance-monitoring) available in Mattermost Enterprise.
 - Grafana to visualize the system health metrics collected by Prometheus with the [performance monitoring feature](/administration-guide/scale/deploy-prometheus-grafana-for-performance-monitoring). Grafana 5.0.0 and later is recommended.
-- Elasticsearch to support highly efficient database searches in a cluster environment. Elasticsearch v8.x and v9.x are supported, and Elasticsearch v9.x or AWS OpenSearch is recommended. As of Mattermost Server v12.0, OpenSearch v2.x is the minimum supported version; OpenSearch v1.x is no longer a supported search backend. [Learn more](/deployment-guide/scale/enterprise-search).
+- Elasticsearch to support highly efficient database searches in a cluster environment. {/* requirements:start search */}Elasticsearch v8.x and v9.x are supported, and Elasticsearch v9.x or AWS OpenSearch is recommended. As of Mattermost Server v12.0 (October 2026), OpenSearch v2.x is the minimum supported version; OpenSearch v1.x is no longer a supported search backend.{/* requirements:end */} [Learn more](/deployment-guide/scale/enterprise-search).
 - AWS S3 or any S3-compatible service. Mattermost is compatible with object storage systems which implement the S3 API. You can also use local storage or a network drive using NFS. Learn more about file storage configuration options [in our documentation](/administration-guide/configure/environment-configuration-settings#file-storage).
