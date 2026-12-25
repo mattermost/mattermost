@@ -371,6 +371,17 @@ describe('components/permission_policy_editor/PermissionPolicyEditor', () => {
             await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
         });
 
+        test('sends the team ID with its access control requests; the system scope sends none', async () => {
+            renderWithContext(<PermissionPolicyEditor {...teamProps()}/>, flagsOnState);
+            await screen.findByTestId('table-editor');
+            expect(mockUseChannelAccessControlActions).toHaveBeenLastCalledWith(undefined, 'team1');
+
+            mockUseChannelAccessControlActions.mockClear();
+            renderWithContext(<PermissionPolicyEditor {...systemProps()}/>, flagsOnState);
+            await screen.findAllByTestId('table-editor');
+            expect(mockUseChannelAccessControlActions).toHaveBeenLastCalledWith(undefined, undefined);
+        });
+
         test('Cancel calls onBack', async () => {
             renderWithContext(<PermissionPolicyEditor {...teamProps()}/>, flagsOnState);
             await screen.findByTestId('table-editor');

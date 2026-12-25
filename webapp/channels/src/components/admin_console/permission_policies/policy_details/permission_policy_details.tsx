@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useState, useEffect, useCallback, type JSX} from 'react';
+import React, {useState, useEffect, useCallback, useRef, type JSX} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
@@ -66,18 +66,30 @@ function PermissionPolicyDetails({
 
     const {formatMessage} = useIntl();
 
+    // Counts loads so a response for an earlier policyId (browser history moved
+    // on while it was pending) can't seed the editor of the current one.
+    const latestLoad = useRef(0);
+
     useEffect(() => {
-        // The editor reads its rule on mount, so it waits for every load.
+        // The editor reads its rule on mount, so it waits for the current load.
+        const loadId = ++latestLoad.current;
         setPageLoaded(false);
-        loadPolicy().finally(() => setPageLoaded(true));
+        loadPolicy(loadId).finally(() => {
+            if (loadId === latestLoad.current) {
+                setPageLoaded(true);
+            }
+        });
     }, [policyId]);
 
-    const loadPolicy = async (): Promise<void> => {
+    const loadPolicy = async (loadId: number): Promise<void> => {
         setLoadError(undefined);
         if (!policyId) {
             return;
         }
         const result = await actions.fetchPolicy(policyId);
+        if (loadId !== latestLoad.current) {
+            return;
+        }
         if (result.error) {
             setLoadError(result.error.message || formatMessage({
                 id: 'admin.permission_policies.edit.error.load',
