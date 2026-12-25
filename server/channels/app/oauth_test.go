@@ -3299,3 +3299,31 @@ func TestGetOAuthSignupEndpoint(t *testing.T) {
 		assert.Equal(t, "api.user.authorize_oauth_user.unsupported.app_error", appErr.Id)
 	})
 }
+
+func TestCompleteSwitchWithOAuthClearsCachedUser(t *testing.T) {
+	th := Setup(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GitLabSettings.Enable = true })
+
+	user := th.CreateUser(t)
+	cached, appErr := th.App.GetUser(th.Context, user.Id)
+	require.Nil(t, appErr)
+	require.Empty(t, cached.AuthService)
+
+	authData := model.NewId()
+	provider := &mocks.OAuthProvider{}
+	provider.On("GetSSOSettings", mock.Anything, mock.Anything, model.ServiceGitlab).Return(&model.SSOSettings{}, nil)
+	provider.On("GetUserFromJSON", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&model.User{AuthData: &authData, Email: user.Email}, nil)
+	previous := einterfaces.GetOAuthProvider(model.ServiceGitlab)
+	einterfaces.RegisterOAuthProvider(model.ServiceGitlab, provider)
+	t.Cleanup(func() { einterfaces.RegisterOAuthProvider(model.ServiceGitlab, previous) })
+
+	_, appErr = th.App.CompleteSwitchWithOAuth(th.Context, model.ServiceGitlab, strings.NewReader("{}"), user.Email, nil)
+	require.Nil(t, appErr)
+
+	switched, appErr := th.App.GetUser(th.Context, user.Id)
+	require.Nil(t, appErr)
+	assert.Equal(t, model.ServiceGitlab, switched.AuthService)
+	require.NotNil(t, switched.AuthData)
+	assert.Equal(t, authData, *switched.AuthData)
+}

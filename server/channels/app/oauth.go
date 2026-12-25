@@ -956,6 +956,7 @@ func (a *App) CompleteSwitchWithOAuth(rctx request.CTX, service string, userData
 			return nil, model.NewAppError("importUser", "app.user.update_auth_data.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
 	}
+	a.InvalidateCacheForUser(user.Id)
 
 	a.Srv().Go(func() {
 		if err := a.Srv().EmailService.SendSignInChangeEmail(user.Email, strings.Title(service)+" SSO", user.Locale, a.GetSiteURL()); err != nil {

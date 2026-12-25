@@ -537,6 +537,7 @@ func (a *App) CreateOAuthUser(rctx request.CTX, service string, userData io.Read
 				// if the user is not updated, write a warning to the log, but don't prevent user login
 				rctx.Logger().Warn("Error attempting to update user AuthData", mlog.Err(updateErr))
 			}
+			a.InvalidateCacheForUser(userByEmail.Id)
 			return userByEmail, false, nil
 		}
 		// Admins need the incoming auth data to relink the account, e.g. when the
