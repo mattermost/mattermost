@@ -98,10 +98,6 @@
     "target": "Nachricht",
     "note": "Same as message. A few newer server strings use 'Beitrag'."
   },
-  "message": {
-    "target": "Nachricht",
-    "note": "Feminine: die Nachricht."
-  },
   "thread": {
     "target": "Unterhaltung",
     "note": "Consistently 'Unterhaltung' (not 'Thread') across webapp, server, and mobile; the Threads view is 'Unterhaltungen'."
@@ -185,14 +181,6 @@
     "target": "Gast",
     "note": "Masculine: der Gast, Plural Gäste. Guest access = Gastzugang."
   },
-  "member": {
-    "target": "Mitglied",
-    "note": "Neuter: das Mitglied, Plural Mitglieder."
-  },
-  "user": {
-    "target": "Benutzer",
-    "note": "Not 'Nutzer', which appears sporadically."
-  },
   "system admin": {
     "target": "Systemadministrator",
     "note": "Also 'Systemadmin' in short labels; prefer the full compound."
@@ -213,14 +201,6 @@
   "sign out": {
     "target": "abmelden",
     "note": "Both 'sign out' and 'log out' = abmelden (button: 'Abmelden')."
-  },
-  "join": {
-    "target": "beitreten",
-    "note": "Takes dative: 'dem Kanal beitreten'."
-  },
-  "leave": {
-    "target": "verlassen",
-    "note": "'Kanal verlassen', 'Team verlassen'."
   },
   "archive": {
     "target": "archivieren",
@@ -245,10 +225,6 @@
   "favorite": {
     "target": "Favorit",
     "note": "Masculine: der Favorit, Plural Favoriten (sidebar category 'Favoriten'). Verb: 'zu Favoriten hinzufügen'; unfavorite: 'aus Favoriten entfernen'."
-  },
-  "search": {
-    "target": "Suche",
-    "note": "Verb: suchen; 'browse' = durchsuchen."
   },
   "integration": {
     "target": "Integration"
@@ -283,7 +259,7 @@
   },
   "permission": {
     "target": "Berechtigung",
-    "note": "Consistent existing rendering (not 'Erlaubnis'/'Recht')."
+    "note": "Consistent existing rendering (not 'Erlaubnis'/'Recht'). An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "Schema",
@@ -304,20 +280,9 @@
     "target": "Arbeitsbereich",
     "note": "Strong majority (56 vs 2 occurrences of untranslated 'Workspace')."
   },
-  "subscription": {
-    "target": "Abonnement",
-    "note": "Informal 'Abo' appears in a few strings."
-  },
   "deactivate": {
     "target": "deaktivieren",
     "note": "Deactivated account = deaktiviertes Konto."
-  },
-  "invite": {
-    "target": "einladen",
-    "note": "Verb; as a noun use 'Einladung'."
-  },
-  "invitation": {
-    "target": "Einladung"
   },
   "sidebar": {
     "target": "Seitenleiste"
@@ -325,10 +290,6 @@
   "unread": {
     "target": "ungelesen",
     "note": "'Unreads' view = 'Ungelesene Nachrichten' / 'Ungelesenes'."
-  },
-  "attachment": {
-    "target": "Anhang",
-    "note": "Masculine: der Anhang, Plural Anhänge."
   },
   "public channel": {
     "target": "Öffentlicher Kanal"
@@ -391,10 +352,6 @@
     "target": "Kanal-Banner",
     "note": "Existing strings mix 'Kanal-Banner' and 'Kanalbanner'."
   },
-  "keyword": {
-    "target": "Schlüsselwort",
-    "note": "Notification settings use 'Schlüsselwörter'; compliance UI uses 'Stichworte' (inconsistent). For mention keywords use Schlüsselwort."
-  },
   "user group": {
     "target": "Benutzergruppe",
     "note": "Bare 'group' = Gruppe."
@@ -448,14 +405,6 @@
   },
   "Off-Topic": {
     "target": "Sonstiges"
-  },
-  "read-only": {
-    "target": "schreibgeschützt",
-    "note": "Channel context uses 'Dieser Kanal ist schreibgeschützt'; admin strings also use 'Nur Lesen'/'Nur-Lese-…'. Prefer schreibgeschützt for channels."
-  },
-  "server": {
-    "target": "Server",
-    "note": "Masculine: der Server; plural Server."
   },
   "health dashboard": {
     "target": "Systemzustand",
@@ -557,5 +506,29 @@
   },
   "LaTeX": {
     "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "beschränkte Sitzung",
+    "note": "Feminine: die beschränkte Sitzung, Plural beschränkte Sitzungen. Session = Sitzung as in `activity_log.activeSessions` and `activity_log.sessionsDescription`; scoped = beschränkt as in the scoped-export errors `app.import.bulk_import.destination_channel_requires_channel_scope.error` (auf Kanäle beschränkten Export) and `app.import.bulk_import.destination_channel_requires_single_team_scope.error`. The scoped-session strings themselves (`app.session.create_scoped.*`, `app.session.revoke_scoped.app_error`) have no translations yet."
+  },
+  "session scope": {
+    "target": "Geltungsbereich der Sitzung",
+    "note": "Masculine: der Geltungsbereich der Sitzung. Scope = Geltungsbereich as in `model.access_policy.is_valid.scope.app_error`, `app.team.access_policies.reconcile_scope.app_error` and `api.property_field.get.scope_required.app_error`; session = Sitzung as in `activity_log.activeSessions`. Not the permission-scheme Bereich of `app.import.validate_scheme_import_data.null_scope.error`, nor the OAuth loanword of `model.authorize.is_valid.scope.app_error`. `api.context.scoped_session_out_of_scope.app_error` has no translation yet."
+  },
+  "server classification level": {
+    "target": "Server-Klassifizierungsstufe",
+    "note": "Feminine: die Server-Klassifizierungsstufe. Classification level = Klassifizierungsstufe as in `admin.classification_markings.levels.title`, `channel_settings.classification.level_label` and `channel_modal.classification.level_label`; hyphenated after Server like `about.serverVersion` (Server-Version) and `admin.elasticsearch.connectionUrlTitle`. The translations of `admin.classification_markings.error.global_banner_level_missing`, `admin.classification_markings.error.global_banner_no_level`, `admin.classification_markings.global_banner.enable.description`, `admin.classification_markings.global_banner.level.title` and `admin.classification_markings.global_banner.section_description` predate the rename from 'Global classification level' (globale Klassifizierungsstufe); keep their Klassifizierungsstufe, not their 'global' wording."
+  },
+  "server level": {
+    "target": "Serverstufe",
+    "note": "Feminine: die Serverstufe. Short form of Server-Klassifizierungsstufe: level = Stufe as in `admin.classification_markings.global_banner.level.missing_error`, short Server compound written solid like `admin.logs.title` (Serverprotokoll). The 'server level' strings in System Console > Attributes (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title`) have no translations yet."
+  },
+  "exposure report": {
+    "target": "Offenlegungsbericht",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more. Masculine: der Offenlegungsbericht."
+  },
+  "Identity Provider": {
+    "target": "Identitätsanbieter",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 21 more. Departs from 'Identitätsprovider' in `ent.saml.do_login.empty_response.app_error` and `model.config.is_valid.saml_idp_descriptor_url.app_error`, the minority rendering. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.configure.certificate_parse_error.app_error` and 6 more. Masculine: der Identitätsanbieter."
   }
 }

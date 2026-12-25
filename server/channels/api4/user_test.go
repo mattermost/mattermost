@@ -15,6 +15,7 @@ import (
 	"image/png"
 	"io"
 	"maps"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
@@ -2913,6 +2914,28 @@ func TestUserUnicodeNames(t *testing.T) {
 	})
 }
 
+func TestUpdateUserAuthPasskeySession(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
+
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId: th.SystemAdminUser.Id,
+		Roles:  th.SystemAdminUser.Roles,
+		Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
+	})
+	require.Nil(t, appErr)
+	client := th.CreateClient()
+	client.AuthToken = session.Token
+	client.AuthType = model.HeaderBearer
+
+	authData := "admin-own@test.com"
+	ruser, resp, err := client.UpdateUserAuth(context.Background(), th.SystemAdminUser.Id, &model.UserAuth{AuthData: &authData, AuthService: model.UserAuthServiceSaml})
+	require.NoError(t, err)
+	CheckOKStatus(t, resp)
+	require.Equal(t, model.UserAuthServiceSaml, ruser.AuthService)
+}
+
 func TestUpdateUserAuth(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
@@ -3648,8 +3671,10 @@ func TestGetActiveUsersInTeam(t *testing.T) {
 	require.Len(t, rusers, 1, "should be 1 per page")
 
 	// Check case where we have supplied both active and inactive flags
-	_, err = th.Client.DoAPIGet(context.Background(), "/users?inactive=true&active=true", "")
+	httpResp, err := th.Client.DoAPIGet(context.Background(), "/users?inactive=true&active=true", "")
 	require.Error(t, err)
+	CheckBadRequestStatus(t, model.BuildResponse(httpResp))
+	CheckErrorID(t, err, "api.context.invalid_url_param.app_error")
 
 	_, err = th.Client.Logout(context.Background())
 	require.NoError(t, err)
@@ -4500,6 +4525,34 @@ func TestGenerateMfaSecret(t *testing.T) {
 	CheckUnauthorizedStatus(t, resp)
 }
 
+func TestUserMfaPasskeySession(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.App.Srv().SetLicense(model.NewTestLicense("mfa"))
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableMultifactorAuthentication = true })
+
+	user := th.CreateUser(t)
+	oldSecret, appErr := th.App.GenerateMfaSecret(th.Context, user.Id)
+	require.Nil(t, appErr)
+	require.NoError(t, th.Server.Store().User().UpdateMfaActive(user.Id, true))
+
+	client := passkeySessionClient(t, th, user)
+
+	newSecret, _, err := client.GenerateMfaSecret(context.Background(), user.Id)
+	require.NoError(t, err)
+	require.NotEqual(t, oldSecret.Secret, newSecret.Secret)
+
+	_, err = client.UpdateUserMfa(context.Background(), user.Id, "", false)
+	require.NoError(t, err)
+
+	th.App.InvalidateCacheForUser(user.Id)
+	stored, appErr := th.App.GetUser(th.Context, user.Id)
+	require.Nil(t, appErr)
+	require.False(t, stored.MfaActive)
+	require.Empty(t, stored.MfaSecret)
+}
+
 func TestUpdateUserPassword(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -5122,8 +5175,8 @@ func TestRevokeSessionBotPermissions(t *testing.T) {
 		require.NoError(t, err)
 
 		// Confirm the session row is gone.
-		_, appErr = th.App.GetSessionById(th.Context, botSession.Id)
-		require.NotNil(t, appErr, "session should no longer exist after revocation")
+		_, err = th.App.GetSessionById(th.Context, botSession.Id)
+		require.Error(t, err, "session should no longer exist after revocation")
 	})
 }
 
@@ -5457,11 +5510,11 @@ func TestAttachDeviceId(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		_, appErr = th.App.GetSessionById(th.Context, priorSession.Id)
-		require.NotNil(t, appErr, "prior session matching both tokens must be revoked")
+		_, err = th.App.GetSessionById(th.Context, priorSession.Id)
+		require.Error(t, err, "prior session matching both tokens must be revoked")
 
-		fresh, appErr := th.App.GetSessionById(th.Context, currentSession.Id)
-		require.Nil(t, appErr, "current session must survive its own attach")
+		fresh, err := th.App.GetSessionById(th.Context, currentSession.Id)
+		require.NoError(t, err, "current session must survive its own attach")
 		assert.Equal(t, deviceId, fresh.DeviceId)
 		assert.Equal(t, voIPId, fresh.VoIPDeviceId)
 	})
@@ -5492,11 +5545,11 @@ func TestAttachDeviceId(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		_, appErr = th.App.GetSessionById(th.Context, priorVoIPOnly.Id)
-		require.NotNil(t, appErr, "prior VoIP-only session must be revoked")
+		_, err = th.App.GetSessionById(th.Context, priorVoIPOnly.Id)
+		require.Error(t, err, "prior VoIP-only session must be revoked")
 
-		_, appErr = th.App.GetSessionById(th.Context, priorStandardOnly.Id)
-		require.Nil(t, appErr, "prior standard-only session must not be touched")
+		_, err = th.App.GetSessionById(th.Context, priorStandardOnly.Id)
+		require.NoError(t, err, "prior standard-only session must not be touched")
 	})
 }
 
@@ -5510,6 +5563,19 @@ func TestGetUserAudits(t *testing.T) {
 		require.Equal(t, user.Id, audit.UserId, "user id should match audit user id")
 	}
 	require.NoError(t, err)
+
+	t.Run("a negative page returns the first page", func(t *testing.T) {
+		require.NotEmpty(t, audits)
+		negative, _, negativeErr := th.Client.GetUserAudits(context.Background(), user.Id, -1, 100, "")
+		require.NoError(t, negativeErr)
+		require.Equal(t, audits, negative)
+	})
+
+	t.Run("a page too large to multiply is empty", func(t *testing.T) {
+		empty, _, emptyErr := th.Client.GetUserAudits(context.Background(), user.Id, math.MaxInt, 100, "")
+		require.NoError(t, emptyErr)
+		require.Empty(t, empty)
+	})
 
 	_, resp, err := th.Client.GetUserAudits(context.Background(), th.BasicUser2.Id, 0, 100, "")
 	require.Error(t, err)
@@ -6655,6 +6721,30 @@ func TestSwitchAccount(t *testing.T) {
 		require.NoError(t, tokenErr)
 		require.Equal(t, th.BasicUser.Email, appToken.Extra)
 	})
+
+	t.Run("Passkey session can switch sign-in method", func(t *testing.T) {
+		setupUserAuth(t, model.UserAuthServiceGitlab, true)
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId: th.BasicUser.Id,
+			Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
+		})
+		require.Nil(t, appErr)
+		passkey := th.CreateClient()
+		passkey.AuthToken = session.Token
+		passkey.AuthType = model.HeaderBearer
+
+		sr := &model.SwitchRequest{
+			CurrentService: model.UserAuthServiceGitlab,
+			NewService:     model.UserAuthServiceEmail,
+			Email:          th.BasicUser.Email,
+			NewPassword:    th.BasicUser.Password,
+		}
+
+		link, _, err := passkey.SwitchAccountType(context.Background(), sr)
+		require.NoError(t, err)
+		require.Equal(t, "/login?extra=signin_change", link)
+	})
 }
 
 func assertToken(t *testing.T, th *TestHelper, token *model.UserAccessToken, expectedUserId string) {
@@ -6680,6 +6770,22 @@ func assertInvalidToken(t *testing.T, th *TestHelper, token *model.UserAccessTok
 	_, resp, err := th.Client.GetMe(context.Background(), "")
 	require.Error(t, err)
 	CheckUnauthorizedStatus(t, resp)
+}
+
+// passkeySessionClient returns a client whose session records a passkey sign-in for user.
+// It turns passkey login on, since the server refuses passkey sessions while it is off.
+func passkeySessionClient(t *testing.T, th *TestHelper, user *model.User) *model.Client4 {
+	t.Helper()
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId: user.Id,
+		Roles:  user.GetRawRoles(),
+		Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
+	})
+	require.Nil(t, appErr)
+	client := th.CreateClient()
+	client.SetToken(session.Token)
+	return client
 }
 
 func TestCreateUserAccessToken(t *testing.T) {
@@ -6869,6 +6975,19 @@ func TestCreateUserAccessToken(t *testing.T) {
 		_, resp, err := th.Client.CreateUserAccessToken(context.Background(), th.BasicUser.Id, "test token", 0)
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("create access token as passkey session", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+		user, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.SystemUserAccessTokenRoleId, false)
+		require.Nil(t, appErr)
+
+		rtoken, _, err := passkeySessionClient(t, th, user).CreateUserAccessToken(context.Background(), user.Id, "test token", 0)
+		require.NoError(t, err)
+		assertToken(t, th, rtoken, user.Id)
 	})
 
 	t.Run("create access token for bot created by user", func(t *testing.T) {
@@ -7914,6 +8033,24 @@ func TestEnableUserAccessToken(t *testing.T) {
 		assertToken(t, th, token, th.BasicUser.Id)
 	})
 
+	t.Run("enable own token as passkey session", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+		user, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.SystemUserAccessTokenRoleId, false)
+		require.Nil(t, appErr)
+
+		token, _, err := th.Client.CreateUserAccessToken(context.Background(), user.Id, "test token", 0)
+		require.NoError(t, err)
+		_, err = th.Client.DisableUserAccessToken(context.Background(), token.Id)
+		require.NoError(t, err)
+
+		_, err = passkeySessionClient(t, th, user).EnableUserAccessToken(context.Background(), token.Id)
+		require.NoError(t, err)
+		assertToken(t, th, token, user.Id)
+	})
+
 	t.Run("enable token belonging to another user", func(t *testing.T) {
 		mainHelper.Parallel(t)
 		th := Setup(t).InitBasic(t)
@@ -8034,6 +8171,26 @@ func TestEnableUserAccessToken(t *testing.T) {
 	})
 }
 
+func TestUserAccessTokenActionsRequireTokenId(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+
+	for name, action := range map[string]func(context.Context, string) (*model.Response, error){
+		"revoke":  th.SystemAdminClient.RevokeUserAccessToken,
+		"disable": th.SystemAdminClient.DisableUserAccessToken,
+		"enable":  th.SystemAdminClient.EnableUserAccessToken,
+	} {
+		t.Run(name, func(t *testing.T) {
+			resp, err := action(context.Background(), "")
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+			CheckErrorID(t, err, "api.context.invalid_body_param.app_error")
+		})
+	}
+}
+
 func TestRevokeUserAccessTokenDeniesOAuthSession(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -8136,6 +8293,23 @@ func TestRotateUserAccessToken(t *testing.T) {
 		// Old secret must no longer authenticate.
 		oldToken := &model.UserAccessToken{Token: oldSecret}
 		assertInvalidToken(t, th, oldToken)
+	})
+
+	t.Run("rotate own token as passkey session", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+		user, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.SystemUserAccessTokenRoleId, false)
+		require.Nil(t, appErr)
+
+		token, _, err := th.Client.CreateUserAccessToken(context.Background(), user.Id, "test token", 0)
+		require.NoError(t, err)
+
+		newToken, _, err := passkeySessionClient(t, th, user).RotateUserAccessToken(context.Background(), token.Id, 0)
+		require.NoError(t, err)
+		assertToken(t, th, newToken, user.Id)
+		assertInvalidToken(t, th, token)
 	})
 
 	t.Run("rotate token without permission", func(t *testing.T) {
@@ -9342,6 +9516,22 @@ func TestGetChannelMembersWithTeamData(t *testing.T) {
 	for _, ch := range channels {
 		assert.Equal(t, th.BasicTeam.DisplayName, ch.TeamDisplayName)
 	}
+
+	t.Run("page=-1 streams for the me alias", func(t *testing.T) {
+		members, resp, err := th.Client.GetChannelMembersWithTeamData(context.Background(), "me", -1, 2)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, "application/x-ndjson", resp.Header.Get("Content-Type"))
+		assert.Len(t, members, 6)
+	})
+
+	t.Run("a page below -1 returns the first page, not the stream", func(t *testing.T) {
+		members, resp, err := th.Client.GetChannelMembersWithTeamData(context.Background(), th.BasicUser.Id, -2, 5)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.NotEqual(t, "application/x-ndjson", resp.Header.Get("Content-Type"))
+		assert.Len(t, members, 5)
+	})
 }
 
 func TestMigrateAuthToLDAP(t *testing.T) {
@@ -12778,7 +12968,7 @@ func TestSessionAttributesProxyDeviceIDIsRequestScoped(t *testing.T) {
 	const managedDeviceID = "managed-device"
 
 	// Stands in for a policy that grants downloads only to the managed device.
-	mockACS := &mocks.AccessControlServiceInterface{}
+	mockACS := newMockAccessControlService()
 	original := th.App.Srv().Channels().AccessControl
 	th.App.Srv().Channels().AccessControl = mockACS
 	t.Cleanup(func() { th.App.Srv().Channels().AccessControl = original })

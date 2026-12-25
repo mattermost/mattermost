@@ -4,10 +4,10 @@
 package api4
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
-	"math"
 	"net/http"
 	"slices"
 	"strconv"
@@ -17,6 +17,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
+	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
 const maxListSize = 1000
@@ -162,6 +163,8 @@ func createChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.SetInvalidParamWithDetails("type", "cannot create space channels via /channels endpoint")
 		return
 	}
+
+	channel.HiddenFromChannelList = false
 
 	license := c.App.Channels().License()
 	if !channel.IsGroupOrDirect() && model.SafeDereference(c.App.Config().PrivacySettings.UseAnonymousURLs) && model.MinimumEnterpriseAdvancedLicense(license) {
@@ -339,6 +342,8 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.SetInvalidParam("channel_id")
 		return
 	}
+
+	channel.HiddenFromChannelList = false
 
 	auditRec := c.MakeAuditRecord(model.AuditEventUpdateChannel, model.AuditStatusFail)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "channel", channel)
@@ -1528,13 +1533,6 @@ func getPublicChannelsForTeam(c *Context, w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	// A page too large to multiply is past the end of any list.
-	if c.Params.PerPage > 0 && c.Params.Page > math.MaxInt/c.Params.PerPage {
-		if err := json.NewEncoder(w).Encode(model.ChannelList{}); err != nil {
-			c.Logger.Warn("Error while writing response", mlog.Err(err))
-		}
-		return
-	}
 	offset := c.Params.Page * c.Params.PerPage
 
 	var channels model.ChannelList
@@ -2726,7 +2724,13 @@ func addChannelMember(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	props := model.StringInterfaceFromJSON(r.Body)
+	// A read error is ignored on purpose: the truncated body then fails below as a missing user_id or user_ids.
+	body, _ := io.ReadAll(r.Body)
+	if err := utils.CheckJSONValues(body); err != nil {
+		c.SetInvalidParamWithErr("user_id or user_ids", err)
+		return
+	}
+	props := model.StringInterfaceFromJSON(bytes.NewReader(body))
 
 	var userIds []string
 	interfaceIds, ok := props["user_ids"].([]any)
@@ -3653,6 +3657,7 @@ func convertGroupMessageToChannel(c *Context, w http.ResponseWriter, r *http.Req
 func canEditChannelBanner(c *Context, originalChannel *model.Channel) {
 	if !model.MinimumEnterpriseAdvancedLicense(c.App.License()) {
 		c.Err = model.NewAppError("patchChannel", "license_error.feature_unavailable.specific", map[string]any{"Feature": "Channel Banner"}, "feature is not available for the current license", http.StatusForbidden)
+		return
 	}
 
 	switch originalChannel.Type {

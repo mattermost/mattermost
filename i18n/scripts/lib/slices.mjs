@@ -3,7 +3,8 @@
 
 // A locale's work, cut into slices a translator can hold at once, for
 // translators who work side by side. A slice never splits a feature, the keys
-// that share a surface and the first two segments of their name, unless the
+// that share a surface and the first two segments of their name, or, on a
+// surface whose keys are hashes, the source file an item names, unless the
 // feature alone is too big for one: the strings of one screen are worded by one
 // translator, so the same concept is worded the same way.
 import fs from 'fs';
@@ -17,7 +18,7 @@ import {readJSON, writeJSON} from './workdir.mjs';
 // and to write its answers. A normal month is one slice per locale.
 export const SLICE_BUDGET = 150000;
 
-const featureOf = (surface, k) => `${surface}:${k.split('.').slice(0, 2).join('.')}`;
+const featureOf = (surface, k, item) => (item.source ? `${surface}:${item.source}` : `${surface}:${k.split('.').slice(0, 2).join('.')}`);
 const sizeOf = (k, item) => k.length + JSON.stringify(item).length;
 
 /**
@@ -28,7 +29,7 @@ export function cut(items, budget = SLICE_BUDGET) {
     const byFeature = new Map();
     for (const surface of Object.keys(SURFACES)) {
         for (const [k, item] of Object.entries(items[surface] || {})) {
-            const id = featureOf(surface, k);
+            const id = featureOf(surface, k, item);
             if (!byFeature.has(id)) {
                 byFeature.set(id, {entries: [], size: 0});
             }
@@ -140,7 +141,7 @@ export function readSlices(dir) {
     let header;
     for (const f of files) {
         const body = readJSON(path.join(dir, f));
-        header ||= {locale: body.locale, base: body.base, language: body.language};
+        header ||= {locale: body.locale, base: body.base, ...(body.catalogs ? {catalogs: body.catalogs} : {}), language: body.language};
         for (const surface of Object.keys(SURFACES)) {
             Object.assign(items[surface] ||= {}, body[surface] || {});
         }

@@ -5,6 +5,7 @@ import React, {useState, useEffect, useCallback, useMemo, useRef} from 'react';
 import {FormattedMessage, defineMessage} from 'react-intl';
 import {useSelector} from 'react-redux';
 
+import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 import type {Channel} from '@mattermost/types/channels';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 
@@ -99,21 +100,18 @@ const ChannelLevelAccessRules: React.FC<ChannelLevelAccessRulesProps> = ({
             <div className='channel-access-rules__auto-sync'>
                 <div className='channel-access-rules__auto-sync-divider'/>
                 <div className='channel-access-rules__auto-sync-content'>
-                    <label className='channel-access-rules__auto-sync-label'>
-                        <input
-                            type='checkbox'
-                            checked={autoSyncMembers}
-                            onChange={handleAutoSyncToggle}
-                            disabled={isDisabled}
-                            className='channel-access-rules__auto-sync-checkbox'
-                        />
+                    <Checkbox
+                        checked={autoSyncMembers}
+                        onChange={handleAutoSyncToggle}
+                        disabled={isDisabled}
+                    >
                         <span className='channel-access-rules__auto-sync-text'>
                             <FormattedMessage
                                 id='admin.channel_details.rules.auto_sync'
                                 defaultMessage='Auto-add members based on access rules'
                             />
                         </span>
-                    </label>
+                    </Checkbox>
                     <div className='channel-access-rules__auto-sync-help'>
                         <FormattedMessage
                             id='admin.channel_details.rules.auto_sync_help'

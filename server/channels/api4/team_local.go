@@ -14,6 +14,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app/email"
+	"github.com/mattermost/mattermost/server/v8/channels/app/teams"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
@@ -43,7 +44,7 @@ func localDeleteTeam(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventLocalDeleteTeam, model.AuditStatusFail)
-	model.AddEventParameterToAuditRec(auditRec, "team_id", c.Params.TeamId)
+	auditRec.AddEventParameter("team_id", c.Params.TeamId)
 	defer c.LogAuditRec(auditRec)
 
 	if team, err := c.App.GetTeam(c.Params.TeamId); err == nil {
@@ -109,7 +110,7 @@ func localInviteUsersToTeam(c *Context, w http.ResponseWriter, r *http.Request) 
 	auditRec := c.MakeAuditRecord(model.AuditEventLocalInviteUsersToTeam, model.AuditStatusFail)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "member_invite", memberInvite)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "team_id", c.Params.TeamId)
+	auditRec.AddEventParameter("team_id", c.Params.TeamId)
 	auditRec.AddMeta("count", len(emailList))
 	auditRec.AddMeta("emails", emailList)
 
@@ -137,6 +138,7 @@ func localInviteUsersToTeam(c *Context, w http.ResponseWriter, r *http.Request) 
 		channels, err = c.App.Srv().Store().Channel().GetChannelsByIds(memberInvite.ChannelIds, false)
 		if err != nil {
 			c.Err = model.NewAppError("prepareLocalInviteNewUsersToTeam", "app.channel.get_channels_by_ids.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+			return
 		}
 	}
 
@@ -160,7 +162,7 @@ func localInviteUsersToTeam(c *Context, w http.ResponseWriter, r *http.Request) 
 			var goodEmails []string
 			for _, emailAddress := range emailList {
 				invite := &model.EmailInviteWithError{Email: emailAddress}
-				if !isEmailAddressAllowed(emailAddress, allowedDomains) {
+				if !teams.IsEmailAddressAllowed(emailAddress, allowedDomains) {
 					invite.Error = model.NewAppError("localInviteUsersToTeam", "api.team.invite_members.invalid_email.app_error", map[string]any{"Addresses": emailAddress}, "", http.StatusBadRequest)
 					errList = append(errList, model.EmailInviteWithErrorToString(invite))
 				} else if deactivated, userErr := c.App.IsDeactivatedUserEmail(emailAddress); userErr != nil {
@@ -228,7 +230,7 @@ func localInviteUsersToTeam(c *Context, w http.ResponseWriter, r *http.Request) 
 		var invalidEmailList []string
 
 		for _, emailAddr := range emailList {
-			if !isEmailAddressAllowed(emailAddr, allowedDomains) {
+			if !teams.IsEmailAddressAllowed(emailAddr, allowedDomains) {
 				invalidEmailList = append(invalidEmailList, emailAddr)
 			}
 		}
@@ -266,32 +268,6 @@ func localInviteUsersToTeam(c *Context, w http.ResponseWriter, r *http.Request) 
 		ReturnStatusOK(w)
 	}
 	auditRec.Success()
-}
-
-func isEmailAddressAllowed(email string, allowedDomains []string) bool {
-	for _, restriction := range allowedDomains {
-		domains := normalizeDomains(restriction)
-		if len(domains) <= 0 {
-			continue
-		}
-		matched := false
-		for _, d := range domains {
-			if strings.HasSuffix(email, "@"+d) {
-				matched = true
-				break
-			}
-		}
-		if !matched {
-			return false
-		}
-	}
-	return true
-}
-
-func normalizeDomains(domains string) []string {
-	// commas and @ signs are optional
-	// can be in the form of "@corp.mattermost.com, mattermost.com mattermost.org" -> corp.mattermost.com mattermost.com mattermost.org
-	return strings.Fields(strings.TrimSpace(strings.ToLower(strings.Replace(strings.Replace(domains, "@", " ", -1), ",", " ", -1))))
 }
 
 func localCreateTeam(c *Context, w http.ResponseWriter, r *http.Request) {

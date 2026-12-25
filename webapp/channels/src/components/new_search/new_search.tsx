@@ -17,7 +17,7 @@ import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 import styled from 'styled-components';
 
-import {isDesktopApp, getDesktopVersion, isMacApp} from '@mattermost/shared/utils/user_agent';
+import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
 
 import {getCurrentChannelNameForSearchShortcut} from 'mattermost-redux/selectors/entities/channels';
 import {getIsCrossTeamSearchEnabled} from 'mattermost-redux/selectors/entities/general';
@@ -31,7 +31,6 @@ import a11yController from 'utils/a11y_controller_instance';
 import {focusElement} from 'utils/a11y_utils';
 import {RootHtmlPortalId, Constants, A11yCustomEventTypes} from 'utils/constants';
 import * as Keyboard from 'utils/keyboard';
-import {isServerVersionGreaterThanOrEqualTo} from 'utils/server_version';
 
 import SearchBox from './search_box';
 
@@ -148,8 +147,6 @@ const NewSearch = (): JSX.Element => {
     ]);
 
     useEffect(() => {
-        const isDesktop = isDesktopApp() && isServerVersionGreaterThanOrEqualTo(getDesktopVersion(), '4.7.0');
-
         const handleKeyDown = (e: KeyboardEvent) => {
             if (Keyboard.isKeyPressed(e, Constants.KeyCodes.ESCAPE)) {
                 e.preventDefault();
@@ -165,16 +162,7 @@ const NewSearch = (): JSX.Element => {
                 setFocused(false);
             }
 
-            if (Keyboard.cmdOrCtrlPressed(e) && Keyboard.isKeyPressed(e, Constants.KeyCodes.F)) {
-                if (!isDesktop && !e.shiftKey) {
-                    return;
-                }
-
-                // Special case for Mac Desktop xApp where Ctrl+Cmd+F triggers full screen view
-                if (isMacApp() && e.ctrlKey) {
-                    return;
-                }
-
+            if (Keyboard.isSearchShortcut(e)) {
                 e.preventDefault();
                 setCurrentChannel(currentChannelName || '');
                 setFocused(true);

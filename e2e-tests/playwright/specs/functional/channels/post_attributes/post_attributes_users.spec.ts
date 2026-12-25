@@ -15,6 +15,7 @@ import {
     createPostWithValues,
     deleteFields,
     fieldName,
+    hoverForTooltip,
     optionId,
     patchFieldAttrs,
     purgeFields,
@@ -23,7 +24,6 @@ import {
 } from './support';
 
 const CHIPS = 'post-attributes-chips';
-const CARD = 'post-attributes-card';
 const OPTION_CHIP = 'select-property';
 const TEXT_CHIP = 'text-property';
 
@@ -255,13 +255,13 @@ test('follows a field changing while a post by another user is on screen', {tag:
         const renamed = `${classification.name}_renamed`;
         await adminClient.patchPropertyField(GROUP, OBJECT_TYPE, classification.id, {name: renamed});
 
-        // * Verify the hover card, the one place a chip's field name is read, shows it
-        await chips.hover();
-        const card = page.getByTestId(CARD);
-        await expect(card.getByText(renamed, {exact: true})).toBeVisible();
-        await expect(card.getByText(classification.name, {exact: true})).toHaveCount(0);
+        // * Verify the chip's tooltip, the one place a chip's field name is read while nothing is
+        // hidden behind a badge, shows it
+        const tooltip = await hoverForTooltip(page, chips.getByTestId(OPTION_CHIP));
+        await expect(tooltip).toHaveText(`${renamed}: TOP SECRET`);
+        await expect(tooltip).not.toContainText(`${classification.name}:`);
         await page.mouse.move(0, 0);
-        await expect(card).toBeHidden();
+        await expect(tooltip).toBeHidden();
 
         // # A field is created after the page loaded, and the author sets it on the post
         const note = await createField(adminClient, fieldName('note', suffix), {type: 'text', sortOrder: 2});

@@ -32,7 +32,9 @@ body {
     }
 
     .LoadingScreen__background-texture {
-        fill: var(--background-texture);
+        background-color: var(--background-texture);
+        -webkit-mask: url('./loading_screen_texture.svg') center / cover no-repeat;
+        mask: url('./loading_screen_texture.svg') center / cover no-repeat;
     }
 }
 
@@ -48,6 +50,7 @@ body {
 }
 
 .LoadingScreen__background,
+.LoadingScreen__background-texture,
 .LoadingScreen__background > svg {
     position: absolute;
     top: 0;

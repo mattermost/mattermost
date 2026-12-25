@@ -436,6 +436,7 @@ func (s SqlChannelStore) getOrphanedSidebarChannels(db sqlxExecutor, userId stri
 			sq.Eq{"ChannelMembers.UserId": userId},
 			channelTypeFilter,
 			sq.Eq{"Channels.DeleteAt": 0},
+			sq.Eq{"Channels.HiddenFromChannelList": false},
 			doesNotHaveSidebarChannel,
 		}).
 		OrderBy("DisplayName ASC").ToSql()
@@ -777,7 +778,7 @@ func (s SqlChannelStore) UpdateSidebarCategories(userId, teamId string, categori
 			for _, channelID := range category.Channels {
 				// This breaks the PreferenceStore abstraction, but it should be safe to assume that everything is a SQL
 				// store in this package.
-				if err = s.Preference().(*SqlPreferenceStore).save(transaction, &model.Preference{
+				if err = s.Preference().(*SqlPreferenceStore).saveTx(transaction, &model.Preference{
 					Name:     channelID,
 					UserId:   userId,
 					Category: model.PreferenceCategoryFavoriteChannel,

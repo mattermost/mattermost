@@ -23,6 +23,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
+	"github.com/mattermost/mattermost/server/v8/channels/utils"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/testutils"
 	einterfacesmocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
@@ -1189,6 +1190,69 @@ func TestConvertGroupMessageToChannel(t *testing.T) {
 		channel, err := convert(th.Client, gm)
 		require.NoError(t, err)
 		require.Equal(t, model.ChannelTypePrivate, channel.Type)
+	})
+}
+
+func TestCreateChannelStripsHiddenFromChannelList(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	client := th.Client
+	team := th.BasicTeam
+
+	t.Run("POST /channels strips HiddenFromChannelList", func(t *testing.T) {
+		ch := &model.Channel{
+			DisplayName:           "Hidden Attempt",
+			Name:                  GenerateTestChannelName(),
+			Type:                  model.ChannelTypeOpen,
+			TeamId:                team.Id,
+			HiddenFromChannelList: true,
+		}
+		created, _, err := client.CreateChannel(context.Background(), ch)
+		require.NoError(t, err)
+		require.False(t, created.HiddenFromChannelList, "REST API must strip HiddenFromChannelList on create")
+	})
+
+	t.Run("PUT /channels cannot hide a channel", func(t *testing.T) {
+		ch := &model.Channel{
+			DisplayName: "Will Try Hide",
+			Name:        GenerateTestChannelName(),
+			Type:        model.ChannelTypeOpen,
+			TeamId:      team.Id,
+		}
+		created, _, err := client.CreateChannel(context.Background(), ch)
+		require.NoError(t, err)
+
+		created.HiddenFromChannelList = true
+		updated, _, err := client.UpdateChannel(context.Background(), created)
+		require.NoError(t, err)
+		require.False(t, updated.HiddenFromChannelList, "REST API must strip HiddenFromChannelList on update")
+	})
+
+	t.Run("PUT and PATCH /channels keep a hidden channel hidden", func(t *testing.T) {
+		hidden, appErr := th.App.CreateChannel(th.Context, &model.Channel{
+			DisplayName:           "Plugin Hidden",
+			Name:                  GenerateTestChannelName(),
+			Type:                  model.ChannelTypeOpen,
+			TeamId:                team.Id,
+			HiddenFromChannelList: true,
+		}, false)
+		require.Nil(t, appErr)
+		th.AddUserToChannel(t, th.BasicUser, hidden)
+
+		toUpdate := hidden.DeepCopy()
+		toUpdate.Header = "new header"
+		toUpdate.HiddenFromChannelList = false
+		_, _, err := client.UpdateChannel(context.Background(), toUpdate)
+		require.NoError(t, err)
+
+		_, _, err = client.PatchChannel(context.Background(), hidden.Id, &model.ChannelPatch{Purpose: model.NewPointer("new purpose")})
+		require.NoError(t, err)
+
+		stored, appErr := th.App.GetChannel(th.Context, hidden.Id)
+		require.Nil(t, appErr)
+		require.True(t, stored.HiddenFromChannelList)
+		require.Equal(t, "new header", stored.Header)
+		require.Equal(t, "new purpose", stored.Purpose)
 	})
 }
 
@@ -3103,7 +3167,7 @@ func TestCanEditChannelBanner(t *testing.T) {
 		canEditChannelBanner(webContext, channel)
 
 		require.NotNil(t, webContext.Err)
-		assert.Equal(t, "api.context.permissions.app_error", webContext.Err.Id)
+		assert.Equal(t, "license_error.feature_unavailable.specific", webContext.Err.Id)
 		assert.Equal(t, http.StatusForbidden, webContext.Err.StatusCode)
 	})
 
@@ -3126,7 +3190,7 @@ func TestCanEditChannelBanner(t *testing.T) {
 		canEditChannelBanner(webContext, channel)
 
 		require.NotNil(t, webContext.Err)
-		assert.Equal(t, "api.context.permissions.app_error", webContext.Err.Id)
+		assert.Equal(t, "license_error.feature_unavailable.specific", webContext.Err.Id)
 		assert.Equal(t, http.StatusForbidden, webContext.Err.StatusCode)
 	})
 
@@ -10661,4 +10725,12 @@ func TestPatchChannelManagedCategory(t *testing.T) {
 		_, exists := mappings2[channel.Id]
 		assert.False(t, exists, "managed category should be cleared")
 	})
+}
+
+func TestAddChannelMemberBodyComplexity(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	body := `{"user_id":"` + th.BasicUser2.Id + `","x":` + jsonValues(utils.MaxJSONValues) + `}`
+	checkBodyTooComplex(t, th.Client, "/channels/"+th.BasicChannel.Id+"/members", body)
 }

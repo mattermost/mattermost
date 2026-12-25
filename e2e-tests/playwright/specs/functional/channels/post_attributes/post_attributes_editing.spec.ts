@@ -9,6 +9,7 @@ import {
     activeSystemFields,
     countLoads,
     createField,
+    createOverflowFields,
     deleteFields,
     fieldName,
     modalClear,
@@ -16,6 +17,7 @@ import {
     modalTrigger,
     openModalFromPostMenu,
     optionId,
+    overflowValues,
     pickerItem,
     purgeFields,
     recordRequests,
@@ -255,9 +257,9 @@ test('clears a value with the trash button, dropping chip and card row', {tag: '
     await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
-    // # Provision two set fields. The one being cleared is declared `always`, so its
-    // row survives losing its value and the trash button's disappearance is separable
-    // from the row's.
+    // # Provision two set fields, and three more behind them so the card still opens once one
+    // is cleared. The one being cleared is declared `always`, so its row survives losing its
+    // value and the trash button's disappearance is separable from the row's.
     const {adminClient, user, userClient, team} = await pw.initSetup();
     const suffix = pw.random.id();
     const created: PropertyField[] = [];
@@ -274,13 +276,15 @@ test('clears a value with the trash button, dropping chip and card row', {tag: '
             options: ['NOFORN'],
             sortOrder: 2,
         });
-        created.push(classification, caveat);
+        const fillers = await createOverflowFields(adminClient, suffix, 3);
+        created.push(classification, caveat, ...fillers);
 
         const channel = await adminClient.getChannelByName(team.id, 'town-square');
         const post = await userClient.createTestPost({channel_id: channel.id, message: 'about to be cleared'});
         await setPostValues(adminClient, post.id, [
             {field_id: classification.id, value: optionId(classification, 'SECRET')},
             {field_id: caveat.id, value: optionId(caveat, 'NOFORN')},
+            ...overflowValues(fillers),
         ]);
 
         const {page, channelsPage} = await pw.testBrowser.login(user);
@@ -354,8 +358,8 @@ test('clears a value with the trash button, dropping chip and card row', {tag: '
         await expect(card).toBeVisible();
 
         // * Verify the card lost the row with the value, rather than keeping a named
-        // row with nothing in it
-        await expect(card.getByRole('listitem')).toHaveCount(1);
+        // row with nothing in it: it lists the other four attributes
+        await expect(card.getByRole('listitem')).toHaveCount(4);
         await expect(card).toContainText('NOFORN');
         await expect(card.getByText(classification.name, {exact: true})).toHaveCount(0);
     } finally {

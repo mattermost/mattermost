@@ -15,13 +15,15 @@ import * as Menu from 'components/menu';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import AttributeAppliesToChannelItem from './attribute_applies_to_channel_item';
-import {ALL_RESOURCE_TYPES, ATTRIBUTE_APPLIES_TO_ADD_HEADER_TRIGGER_ID, resourceTypeLabels} from './attribute_applies_to_constants';
-import type {AttributeAppliesToItemProps, ResourceObjectType, UserManagedValue} from './attribute_applies_to_constants';
+import {ALL_RESOURCE_TYPES, APPLIES_TO_ORDER, ATTRIBUTE_APPLIES_TO_ADD_HEADER_TRIGGER_ID, resourceTypeLabels} from './attribute_applies_to_constants';
+import type {AttributeAppliesToItemProps, AttributeAppliesToSystemItemProps, ResourceObjectType, UserManagedValue} from './attribute_applies_to_constants';
 import AttributeAppliesToPostItem from './attribute_applies_to_post_item';
+import AttributeAppliesToSystemItem from './attribute_applies_to_system_item';
 import AttributeAppliesToUserItem from './attribute_applies_to_user_item';
 import type {ExternalSource} from './external_source';
 import ResourceTypeIcon from './resource_type_icon';
 
+import type {ChannelsAboveLevel} from '../applies_to/channels/channels_above_level';
 import type {ChannelResourceConfig} from '../applies_to/channels/types';
 import type {ValueRules} from '../applies_to/value_rules';
 
@@ -91,6 +93,15 @@ type Props = {
     // the Required toggle's missing-values banner (MM-70717).
     channelFieldId?: string;
     attributeDisplayName?: string;
+
+    // System only: what its row edits. Required whenever allowedTypes offers System.
+    system?: Pick<AttributeAppliesToSystemItemProps, 'field' | 'value' | 'onValueChange' | 'licensed' | 'valueDeferred' | 'breaches'>;
+
+    // Channels only: the name of the System row's value, and whether a stored
+    // limit makes its removal worth a warning. See ValueRulesFields.
+    serverLevelName?: string;
+    warnWithoutLimit?: boolean;
+    limitBreaches?: ChannelsAboveLevel | null;
 };
 
 // Every entry here must implement AttributeAppliesToItemProps exactly --
@@ -98,7 +109,7 @@ type Props = {
 // that shared signature, rather than only failing wherever they happen to get
 // used. Channels and Posts are absent: each has settings of its own, so they
 // take props Users has no use for.
-const RESOURCE_TYPE_ITEM_COMPONENTS: Record<Exclude<ResourceObjectType, 'channel' | 'post'>, ComponentType<AttributeAppliesToItemProps>> = {
+const RESOURCE_TYPE_ITEM_COMPONENTS: Record<Exclude<ResourceObjectType, 'system' | 'channel' | 'post'>, ComponentType<AttributeAppliesToItemProps>> = {
     user: AttributeAppliesToUserItem,
 };
 
@@ -132,11 +143,15 @@ function AttributeAppliesTo({
     allowedTypes = ALL_RESOURCE_TYPES,
     channelFieldId,
     attributeDisplayName,
+    system,
+    serverLevelName,
+    warnWithoutLimit,
+    limitBreaches,
 }: Props): JSX.Element {
     const {formatMessage} = useIntl();
 
     const availableTypes = useMemo(
-        () => ALL_RESOURCE_TYPES.filter((type) => allowedTypes.includes(type) && !appliesTo.includes(type)),
+        () => APPLIES_TO_ORDER.filter((type) => allowedTypes.includes(type) && !appliesTo.includes(type)),
         [appliesTo, allowedTypes],
     );
 
@@ -227,6 +242,10 @@ function AttributeAppliesTo({
                                             onRemove={() => onRemove(type)}
                                             channelFieldId={channelFieldId}
                                             attributeDisplayName={attributeDisplayName}
+                                            serverField={appliesTo.includes('system')}
+                                            serverLevelName={serverLevelName}
+                                            warnWithoutLimit={warnWithoutLimit}
+                                            limitBreaches={limitBreaches}
                                         />
                                     );
                                 }
@@ -247,6 +266,19 @@ function AttributeAppliesTo({
                                             onRemove={() => onRemove(type)}
                                         />
                                     );
+                                }
+
+                                if (type === 'system') {
+                                    return system ? (
+                                        <AttributeAppliesToSystemItem
+                                            key={type}
+                                            {...system}
+                                            disabled={disabled}
+                                            lockedTooltip={lockedTooltip}
+                                            removeLockedTooltip={removeLockedTooltips?.[type]}
+                                            onRemove={() => onRemove(type)}
+                                        />
+                                    ) : null;
                                 }
 
                                 const Item = RESOURCE_TYPE_ITEM_COMPONENTS[type];

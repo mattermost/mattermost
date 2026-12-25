@@ -4,6 +4,7 @@
         "WebsocketURL": null,
         "LicenseFileLocation": null,
         "ListenAddress": null,
+        "ProbeListenAddress": null,
         "ConnectionSecurity": null,
         "TLSCertFile": null,
         "TLSKeyFile": null,
@@ -18,6 +19,9 @@
         "ReadTimeout": null,
         "WriteTimeout": null,
         "IdleTimeout": null,
+        "ShutdownDelaySeconds": null,
+        "WebSocketDrainSeconds": null,
+        "ShutdownTimeoutSeconds": null,
         "MaximumLoginAttempts": null,
         "GoroutineHealthThreshold": null,
         "EnableOAuthServiceProvider": null,
@@ -43,6 +47,9 @@
         "AllowedUntrustedInternalConnections": null,
         "EnableMultifactorAuthentication": null,
         "EnforceMultifactorAuthentication": null,
+        "EnablePasskeyEnrollment": null,
+        "PasskeyEnrollmentPrompt": null,
+        "EnablePasskeyLogin": null,
         "EnableUserAccessTokens": null,
         "MaximumPersonalAccessTokenLifetimeDays": null,
         "AllowCorsFrom": null,
@@ -345,6 +352,9 @@
     "ThemeSettings": {
         "EnableThemeSelection": null,
         "DefaultTheme": null,
+        "DefaultFollowOSAppearance": null,
+        "DefaultLightTheme": null,
+        "DefaultDarkTheme": null,
         "AllowCustomThemes": null,
         "AllowedThemes": null
     },
@@ -636,7 +646,12 @@
         "RequirePluginSignature": null,
         "MarketplaceURL": null,
         "SignaturePublicKeyFiles": null,
-        "RestrictUnauthenticatedWebappPlugins": null
+        "RestrictUnauthenticatedWebappPlugins": null,
+        "EventBusActOnBehalfPluginIds": null,
+        "EventBusMaxQueueSize": null,
+        "EventBusMaxWorkers": null,
+        "EventBusRootRate": null,
+        "EventBusRootBurst": null
     },
     "DisplaySettings": {
         "CustomURLSchemes": null,
@@ -766,9 +781,11 @@
         "EnforceLogPathRoot": false,
         "HealthDashboard": false,
         "EnableBrotliCompression": false,
+        "Passkeys": false,
         "OpenIdAttributeSync": false,
         "SamlResponseXMLLimits": false,
         "WebSocketFrameLimits": false,
-        "ContentTypeHeaderLimit": false
+        "ContentTypeHeaderLimit": false,
+        "PluginEventBus": false
     }
 }

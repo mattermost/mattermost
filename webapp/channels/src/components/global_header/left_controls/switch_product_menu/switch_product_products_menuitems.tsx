@@ -114,6 +114,7 @@ function ProductSwitcherProductMenuItem(props: ProductSwitcherProductMenuItemPro
                     </button>
                 </WithTooltip>
             )}
+            aria-current={props.isActive ? 'page' : undefined}
             onClick={handleClick}
         />
     );

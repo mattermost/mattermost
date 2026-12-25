@@ -4,11 +4,14 @@
 package app
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -21,6 +24,8 @@ import (
 
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
 )
 
 func getLicWithSkuShortName(skuShortName string) *model.License {
@@ -630,8 +635,8 @@ func connectFakeWebSocket(t *testing.T, th *TestHelper, userID string, connectio
 			server.Close()
 		}
 		if session != nil {
-			appErr := th.App.RevokeSession(th.Context, session)
-			require.Nil(t, appErr)
+			err := th.App.RevokeSession(th.Context, session)
+			require.NoError(t, err)
 		}
 	}
 
@@ -790,6 +795,80 @@ func TestSendNotificationsWithManyUsers(t *testing.T) {
 			})
 		}
 	})
+}
+
+type profileImageReadCounter struct {
+	filestore.FileBackend
+	path  string
+	reads atomic.Int32
+}
+
+func (c *profileImageReadCounter) ReadFile(path string) ([]byte, error) {
+	if path == c.path {
+		c.reads.Add(1)
+	}
+	return c.FileBackend.ReadFile(path)
+}
+
+func TestSendNotificationsReadsSenderProfileImageOnce(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.ConfigureInbucketMail()
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.EmailSettings.SendEmailNotifications = true
+		*cfg.EmailSettings.EnableEmailBatching = false
+	})
+
+	sender := th.BasicUser
+	senderImage, appErr := th.App.GetDefaultProfileImage(sender)
+	require.Nil(t, appErr)
+	_, appErr = th.App.WriteFile(bytes.NewReader(senderImage), getProfileImagePath(sender.Id))
+	require.Nil(t, appErr)
+
+	counter := &profileImageReadCounter{
+		FileBackend: th.App.Srv().FileBackend(),
+		path:        getProfileImagePath(sender.Id),
+	}
+	require.NoError(t, platform.SetFileStore(counter)(th.App.Srv().Platform()))
+	t.Cleanup(func() {
+		require.NoError(t, platform.SetFileStore(counter.FileBackend)(th.App.Srv().Platform()))
+	})
+
+	var recipients []*model.User
+	var mentions []string
+	for range 3 {
+		user := th.CreateUser(t)
+		th.LinkUserToTeam(t, user, th.BasicTeam)
+		th.AddUserToChannel(t, user, th.BasicChannel)
+		recipients = append(recipients, user)
+		mentions = append(mentions, "@"+user.Username)
+	}
+
+	post, err := th.App.Srv().Store().Post().Save(th.Context, &model.Post{
+		UserId:    sender.Id,
+		ChannelId: th.BasicChannel.Id,
+		Message:   strings.Join(mentions, " "),
+	})
+	require.NoError(t, err)
+
+	_, err = th.App.SendNotifications(th.Context, post, th.BasicTeam, th.BasicChannel, sender, nil, true)
+	require.NoError(t, err)
+
+	for _, recipient := range recipients {
+		var mailbox mail.JSONMessageHeaderInbucket
+		require.Eventually(t, func() bool {
+			mailbox, err = mail.GetMailBox(recipient.Email)
+			return err == nil && len(mailbox) > 0
+		}, 10*time.Second, 200*time.Millisecond, "no notification email reached %s", recipient.Email)
+
+		message, err := mail.GetMessageFromMailbox(recipient.Email, mailbox[0].ID)
+		require.NoError(t, err)
+		require.Len(t, message.Attachments, 1, "the email to %s should embed the sender's profile image", recipient.Email)
+		assert.Equal(t, "user-avatar.png", message.Attachments[0].Filename)
+		assert.Equal(t, senderImage, message.Attachments[0].Bytes)
+	}
+
+	assert.Equal(t, int32(1), counter.reads.Load(), "the sender's profile image should be read once per post, not once per recipient")
 }
 
 func TestSendOutOfChannelMentions(t *testing.T) {

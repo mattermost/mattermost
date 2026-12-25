@@ -25,7 +25,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
-import {BASELINE, catalogPath, localesOf, SOURCE, SURFACES} from './catalogs.mjs';
+import {BASELINE, catalogPath, CONFIG, localesOf, SOURCE, SURFACES, SYNC} from './catalogs.mjs';
 
 export const PLAN_VERSION = 1;
 
@@ -75,7 +75,7 @@ export function answerFiles(p) {
  */
 export function digest(tree) {
     const hash = crypto.createHash('sha256');
-    const files = [BASELINE];
+    const files = [CONFIG, BASELINE, SYNC];
     for (const [surface, {dir}] of Object.entries(SURFACES)) {
         files.push(`${dir}/${SOURCE}`, ...localesOf(tree, surface).map((locale) => catalogPath(surface, locale)));
     }

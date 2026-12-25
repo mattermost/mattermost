@@ -1,12 +1,10 @@
-@use "utils/variables";
-
 .edit-post-time-limit-button {
     height: 26px;
     padding: 0 8px;
-    border-color: #5b6672;
+    border-color: rgba(var(--center-channel-color-rgb), 0.72);
     border-radius: var(--radius-s);
     background: transparent;
-    color: #5b6672;
+    color: rgba(var(--center-channel-color-rgb), 0.72);
     transition: all 0.15s ease;
 
     i {
@@ -18,8 +16,8 @@
     }
 
     &:hover {
-        border-color: variables.$primary-color;
-        background: variables.$primary-color;
-        color: variables.$white;
+        border-color: var(--button-bg);
+        background: var(--button-bg);
+        color: var(--button-color);
     }
 }

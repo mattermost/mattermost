@@ -1,0 +1,46 @@
+// * The profile popover's overlay sits above menus, so its call menu has to sit above the overlay
+// or clicks on the menu land on the overlay and close the popover instead.
+// * The Copy call link toast is placed under the call button by Floating UI, above the profile popover.
+// * On phones the menu opens as a modal instead, which the modal's id names, with its backdrop just before it in the
+// page. Both go above the overlay, the backdrop first.
+.MuiPopover-root:has(#profilePopoverStartCallMenu),
+.modal-backdrop:has(+ #profilePopoverStartCallMenu),
+.CallLinkCopyToast {
+    z-index: calc(var(--z-index-popover) + 1);
+}
+
+#profilePopoverStartCallMenu.modal {
+    z-index: calc(var(--z-index-popover) + 2);
+}
+
+// The Copy call link toast is anchored to this wrapper, so it hugs the button.
+.CallMenu {
+    display: inline-flex;
+}
+
+// A copy of a calling plugin's own icon, drawn at whatever size the plugin chose. Size it as the menu's other leading
+// icons: 18px, in the row's icon color.
+.CallMenu__pluginIcon {
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
+
+    > svg,
+    > img {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+        object-fit: contain;
+    }
+
+    > i {
+        font-size: 18px;
+        line-height: 18px;
+
+        &::before {
+            margin: 0;
+        }
+    }
+}

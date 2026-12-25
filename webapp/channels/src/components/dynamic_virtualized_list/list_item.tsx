@@ -12,13 +12,12 @@ const listItemSizeObserver = ListItemSizeObserver.getInstance();
 export interface Props {
     item: ReactNode;
     itemId: string;
-    index: number;
     height: number;
     width?: number; // Its optional since it may not be available when the parent component is mounted
 
     // height is rounded up to a whole pixel, exactHeight is the unrounded height of the row
     onHeightChange: (itemId: string, height: number, forceScrollCorrection: boolean, exactHeight: number) => void;
-    onUnmount: (itemId: string, index: number) => void;
+    onUnmount: (itemId: string) => void;
 }
 
 /**
@@ -30,7 +29,6 @@ const ListItem = (props: Props) => {
 
     const heightRef = useRef(props.height);
     const widthRef = useRef(props.width);
-    const indexRef = useRef(props.index);
 
     // This prevents stale closures in the ResizeObserver callback
     // and ensures event handlers always have the latest values
@@ -38,8 +36,7 @@ const ListItem = (props: Props) => {
     useLayoutEffect(() => {
         heightRef.current = props.height;
         widthRef.current = props.width;
-        indexRef.current = props.index;
-    }, [props.itemId, props.height, props.width, props.index]);
+    }, [props.itemId, props.height, props.width]);
 
     // This effect is used to measure the height of the row as soon as the component mounts.
     // It has to round the same way as the size observer, otherwise the first observed size would differ by a pixel.
@@ -77,7 +74,7 @@ const ListItem = (props: Props) => {
         return () => {
             // We remove the observer here from a row
             cleanupSizeObserver?.();
-            props.onUnmount(props.itemId, indexRef.current);
+            props.onUnmount(props.itemId);
         };
     }, [props.itemId]);
 

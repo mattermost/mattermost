@@ -69,14 +69,30 @@ type SqlThreadStore struct {
 func (s *SqlThreadStore) ClearCaches() {
 }
 
-// channelMembershipPredicate filters out ThreadMemberships whose user is no
+// joinChannelMembership filters out ThreadMemberships whose user is no
 // longer a member of the thread's channel. DM/GM threads have an empty
 // ThreadTeamId and are exempt because their access is intrinsic to the
-// channel members.
-func channelMembershipPredicate() sq.Sqlizer {
+// channel members. The query must already join Threads and ThreadMemberships.
+//
+// This is a join rather than a correlated EXISTS so that Postgres can read the
+// user's channel memberships once and hash them, instead of probing
+// ChannelMembers for every followed thread.
+func joinChannelMembership(query sq.SelectBuilder) sq.SelectBuilder {
+	return query.
+		LeftJoin("ChannelMembers ON ChannelMembers.ChannelId = Threads.ChannelId AND ChannelMembers.UserId = ThreadMemberships.UserId").
+		Where(sq.Or{
+			sq.Eq{"Threads.ThreadTeamId": ""},
+			sq.NotEq{"ChannelMembers.UserId": nil},
+		})
+}
+
+// threadNotDeleted matches threads that are not deleted. Comparing the column
+// directly, rather than COALESCE(ThreadDeleteAt, 0) = 0, lets Postgres use the
+// column statistics instead of guessing that almost no threads match.
+func threadNotDeleted() sq.Sqlizer {
 	return sq.Or{
-		sq.Eq{"Threads.ThreadTeamId": ""},
-		sq.Expr("EXISTS (SELECT 1 FROM ChannelMembers WHERE ChannelMembers.ChannelId = Threads.ChannelId AND ChannelMembers.UserId = ThreadMemberships.UserId)"),
+		sq.Eq{"Threads.ThreadDeleteAt": nil},
+		sq.Eq{"Threads.ThreadDeleteAt": 0},
 	}
 }
 
@@ -149,8 +165,8 @@ func (s *SqlThreadStore) getTotalThreadsQuery(userId, teamId string, opts model.
 		Where(sq.Eq{
 			"ThreadMemberships.UserId":    userId,
 			"ThreadMemberships.Following": true,
-		}).
-		Where(channelMembershipPredicate())
+		})
+	query = joinChannelMembership(query)
 
 	if teamId != "" {
 		if opts.ExcludeDirect {
@@ -166,7 +182,7 @@ func (s *SqlThreadStore) getTotalThreadsQuery(userId, teamId string, opts model.
 	}
 
 	if !opts.Deleted {
-		query = query.Where(sq.Eq{"COALESCE(Threads.ThreadDeleteAt, 0)": 0})
+		query = query.Where(threadNotDeleted())
 	}
 
 	return excludeThreadChannels(query, opts.ExcludeChannelIds)
@@ -217,8 +233,8 @@ func (s *SqlThreadStore) GetTotalUnreadMentions(userId, teamId string, opts mode
 		Where(sq.Eq{
 			"ThreadMemberships.UserId":    userId,
 			"ThreadMemberships.Following": true,
-		}).
-		Where(channelMembershipPredicate())
+		})
+	query = joinChannelMembership(query)
 
 	if teamId != "" {
 		if opts.ExcludeDirect {
@@ -234,7 +250,7 @@ func (s *SqlThreadStore) GetTotalUnreadMentions(userId, teamId string, opts mode
 	}
 
 	if !opts.Deleted {
-		query = query.Where(sq.Eq{"COALESCE(Threads.ThreadDeleteAt, 0)": 0})
+		query = query.Where(threadNotDeleted())
 	}
 
 	query = excludeThreadChannels(query, opts.ExcludeChannelIds)
@@ -261,8 +277,8 @@ func (s *SqlThreadStore) GetTotalUnreadUrgentMentions(userId, teamId string, opt
 			"ThreadMemberships.UserId":    userId,
 			"ThreadMemberships.Following": true,
 			"PostsPriority.Priority":      model.PostPriorityUrgent,
-		}).
-		Where(channelMembershipPredicate())
+		})
+	query = joinChannelMembership(query)
 
 	if teamId != "" {
 		if opts.ExcludeDirect {
@@ -278,8 +294,7 @@ func (s *SqlThreadStore) GetTotalUnreadUrgentMentions(userId, teamId string, opt
 	}
 
 	if !opts.Deleted {
-		query = query.
-			Where(sq.Eq{"COALESCE(Threads.ThreadDeleteAt, 0)": 0})
+		query = query.Where(threadNotDeleted())
 	}
 
 	query = excludeThreadChannels(query, opts.ExcludeChannelIds)
@@ -320,8 +335,8 @@ func (s *SqlThreadStore) GetThreadsForUser(rctx request.CTX, userId, teamId stri
 
 	query = query.
 		Where(sq.Eq{"ThreadMemberships.UserId": userId}).
-		Where(sq.Eq{"ThreadMemberships.Following": true}).
-		Where(channelMembershipPredicate())
+		Where(sq.Eq{"ThreadMemberships.Following": true})
+	query = joinChannelMembership(query)
 
 	if opts.IncludeIsUrgent {
 		urgencyCase := sq.
@@ -350,10 +365,7 @@ func (s *SqlThreadStore) GetThreadsForUser(rctx request.CTX, userId, teamId stri
 	}
 
 	if !opts.Deleted {
-		query = query.Where(sq.Or{
-			sq.Eq{"Threads.ThreadDeleteAt": nil},
-			sq.Eq{"Threads.ThreadDeleteAt": 0},
-		})
+		query = query.Where(threadNotDeleted())
 	}
 
 	if opts.Since > 0 {
@@ -367,6 +379,8 @@ func (s *SqlThreadStore) GetThreadsForUser(rctx request.CTX, userId, teamId stri
 	if opts.Unread {
 		query = query.Where(sq.Expr("ThreadMemberships.LastViewed < Threads.LastReplyAt"))
 	}
+
+	query = excludeThreadChannels(query, opts.ExcludeChannelIds)
 
 	order := "DESC"
 	if opts.Before != "" {
@@ -427,8 +441,7 @@ func (s *SqlThreadStore) GetTeamsUnreadForUser(userID string, teamIDs []string, 
 		sq.Eq{"ThreadMemberships.UserId": userID},
 		sq.Eq{"ThreadMemberships.Following": true},
 		sq.Eq{"Threads.ThreadTeamId": teamIDs},
-		sq.Eq{"COALESCE(Threads.ThreadDeleteAt, 0)": 0},
-		channelMembershipPredicate(),
+		threadNotDeleted(),
 	}
 	if len(excludeChannelIDs) > 0 {
 		fetchConditions = append(fetchConditions, sq.NotEq{"Threads.ChannelId": excludeChannelIDs})
@@ -453,10 +466,10 @@ func (s *SqlThreadStore) GetTeamsUnreadForUser(userID string, teamIDs []string, 
 	// than running them serially. So using a bit of perf boost.
 	// In any case, they will be replaced by computed columns later.
 	eg.Go(func() error {
-		repliesQuery := s.getQueryBuilder().
+		repliesQuery := joinChannelMembership(s.getQueryBuilder().
 			Select("COUNT(Threads.PostId) AS Count, ThreadTeamId AS TeamId").
 			From("Threads").
-			LeftJoin("ThreadMemberships ON Threads.PostId = ThreadMemberships.PostId").
+			LeftJoin("ThreadMemberships ON Threads.PostId = ThreadMemberships.PostId")).
 			Where(fetchConditions).
 			Where("Threads.LastReplyAt > ThreadMemberships.LastViewed").
 			GroupBy("Threads.ThreadTeamId")
@@ -465,10 +478,10 @@ func (s *SqlThreadStore) GetTeamsUnreadForUser(userID string, teamIDs []string, 
 	})
 
 	eg.Go(func() error {
-		mentionsQuery := s.getQueryBuilder().
+		mentionsQuery := joinChannelMembership(s.getQueryBuilder().
 			Select("COALESCE(SUM(ThreadMemberships.UnreadMentions),0) AS Count, ThreadTeamId AS TeamId").
 			From("ThreadMemberships").
-			LeftJoin("Threads ON Threads.PostId = ThreadMemberships.PostId").
+			LeftJoin("Threads ON Threads.PostId = ThreadMemberships.PostId")).
 			Where(fetchConditions).
 			GroupBy("Threads.ThreadTeamId")
 
@@ -477,10 +490,10 @@ func (s *SqlThreadStore) GetTeamsUnreadForUser(userID string, teamIDs []string, 
 
 	if includeUrgentMentionCount {
 		eg.Go(func() error {
-			urgentMentionsQuery := s.getQueryBuilder().
+			urgentMentionsQuery := joinChannelMembership(s.getQueryBuilder().
 				Select("COALESCE(SUM(ThreadMemberships.UnreadMentions),0) AS Count, ThreadTeamId AS TeamId").
 				From("ThreadMemberships").
-				LeftJoin("Threads ON Threads.PostId = ThreadMemberships.PostId").
+				LeftJoin("Threads ON Threads.PostId = ThreadMemberships.PostId")).
 				Join("PostsPriority ON PostsPriority.PostId = ThreadMemberships.PostId").
 				Where(sq.Eq{"PostsPriority.Priority": model.PostPriorityUrgent}).
 				Where(fetchConditions).

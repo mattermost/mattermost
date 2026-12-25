@@ -33,6 +33,17 @@ describe('components/user_settings/display/manage_timezones/manage_timezones', (
         },
     };
 
+    test('should name the timezone dropdown', () => {
+        renderWithContext(
+            <ManageTimezones
+                {...requiredProps}
+                useAutomaticTimezone={false}
+            />,
+        );
+
+        expect(screen.getByRole('combobox', {name: 'Timezone'})).toBeInTheDocument();
+    });
+
     test('submitUser() should have called [updateMe, updateSection]', async () => {
         const updateMe = jest.fn(() => Promise.resolve({data: true}));
         const updateSection = jest.fn();

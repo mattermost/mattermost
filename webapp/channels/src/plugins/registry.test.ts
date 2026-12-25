@@ -168,6 +168,25 @@ describe('PluginRegistry — registerChannelKind', () => {
         expect(getKinds()).toEqual([expect.objectContaining({id, pluginId: PLUGIN_ID, matcher, kind: 'board'})]);
     });
 
+    it('stores fetchBrowsable when it is a function', () => {
+        const registry = new PluginRegistry(PLUGIN_ID);
+        const fetchBrowsable = jest.fn().mockResolvedValue(undefined);
+        registry.registerChannelKind({matcher: () => true, kind: 'board', fetchBrowsable});
+
+        expect(getKinds()[0].fetchBrowsable).toBe(fetchBrowsable);
+    });
+
+    it('does not store fetchBrowsable when it is not a function', () => {
+        const registry = new PluginRegistry(PLUGIN_ID);
+        registry.registerChannelKind({matcher: () => true, kind: 'board'});
+        registry.registerChannelKind({matcher: () => true, kind: 'board', fetchBrowsable: 'not a function' as unknown as () => Promise<unknown>});
+
+        expect(getKinds()).toHaveLength(2);
+        for (const entry of getKinds()) {
+            expect(entry).not.toHaveProperty('fetchBrowsable');
+        }
+    });
+
     it('ignores a kind the webapp has no wording for', () => {
         const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
         const registry = new PluginRegistry(PLUGIN_ID);
@@ -396,6 +415,120 @@ describe('PluginRegistry — registerChannelIntro', () => {
         const entries = getIntroRegs();
         expect(entries).toHaveLength(1);
         expect(entries[0].pluginId).toBe('other_plugin');
+    });
+});
+
+describe('PluginRegistry — registerCallButtonAction', () => {
+    beforeEach(() => {
+        mockCurrentStore = createStore(pluginsReducer);
+    });
+
+    function getCallButtons() {
+        return mockCurrentStore.getState().components.CallButton;
+    }
+
+    function getMobileHeaderButtons() {
+        return mockCurrentStore.getState().components.MobileChannelHeaderButton;
+    }
+
+    it('passes every field through to the call button', () => {
+        const registry = new PluginRegistry('com.mattermost.calls');
+        const startCallAction = jest.fn();
+        const startPhoneCallAction = jest.fn();
+        const callSettingsAction = jest.fn();
+        const getCallLink = jest.fn();
+
+        registry.registerCallButtonAction({
+            icon: null,
+            labels: null,
+            startCallAction,
+            startPhoneCallAction,
+            callSettingsAction,
+            getCallLink,
+        });
+
+        const [entry] = getCallButtons();
+        expect(entry.startCallAction).toBe(startCallAction);
+        expect(entry.startPhoneCallAction).toBe(startPhoneCallAction);
+        expect(entry.callSettingsAction).toBe(callSettingsAction);
+        expect(entry.getCallLink).toBe(getCallLink);
+    });
+
+    it('maps positional arguments in order, as the Calls plugin passes them, ignoring the mobile icon and label', () => {
+        const registry = new PluginRegistry('com.mattermost.calls');
+        const icon = '🎥';
+        const labels = 'Start a meeting';
+        const startCallAction = jest.fn();
+        const startPhoneCallAction = jest.fn();
+        const callSettingsAction = jest.fn();
+        const getCallLink = jest.fn();
+
+        registry.registerCallButtonAction(icon, labels, startCallAction, '☎', 'Start call', startPhoneCallAction, getCallLink, callSettingsAction);
+
+        const [entry] = getCallButtons();
+        expect(entry.icon).toBe(icon);
+        expect(entry.labels).toBe(labels);
+        expect(entry).not.toHaveProperty('mobileIcon');
+        expect(entry).not.toHaveProperty('mobileLabel');
+        expect(entry.startCallAction).toBe(startCallAction);
+        expect(entry.startPhoneCallAction).toBe(startPhoneCallAction);
+        expect(entry.callSettingsAction).toBe(callSettingsAction);
+        expect(entry.getCallLink).toBe(getCallLink);
+    });
+
+    it('still accepts the old action and phoneAction names from plugins that pass an object', () => {
+        const registry = new PluginRegistry('com.mattermost.calls');
+        const action = jest.fn();
+        const phoneAction = jest.fn();
+
+        registry.registerCallButtonAction({icon: null, labels: null, action, phoneAction});
+
+        const [entry] = getCallButtons();
+        expect(entry.startCallAction).toBe(action);
+        expect(entry.startPhoneCallAction).toBe(phoneAction);
+    });
+
+    it('reads an object in the old form as the old positional order: button as the icon, dropdownButton as the label', () => {
+        const registry = new PluginRegistry('com.example.meetings');
+        const action = jest.fn();
+        const phoneAction = jest.fn();
+
+        registry.registerCallButtonAction({
+            button: '🎥',
+            dropdownButton: 'Start a meeting',
+            action,
+            icon: '☎',
+            dropdownText: 'Start call',
+            phoneAction,
+        });
+
+        const [entry] = getCallButtons();
+        expect(entry.icon).toBe('🎥');
+        expect(entry.labels).toBe('Start a meeting');
+        expect(entry.startCallAction).toBe(action);
+        expect(entry.startPhoneCallAction).toBe(phoneAction);
+        expect(entry).not.toHaveProperty('dropdownText');
+    });
+
+    it('keeps the call button out of the mobile channel header', () => {
+        const registry = new PluginRegistry('com.mattermost.calls');
+
+        registry.registerCallButtonAction({icon: null, labels: null, startCallAction: jest.fn()});
+
+        expect(getMobileHeaderButtons()).toEqual([]);
+    });
+
+    it('leaves the new fields undefined for a plugin that registers positionally, as older plugins do', () => {
+        const registry = new PluginRegistry('com.mattermost.calls');
+        const startCallAction = jest.fn();
+
+        registry.registerCallButtonAction(null, null, startCallAction);
+
+        const [entry] = getCallButtons();
+        expect(entry.startCallAction).toBe(startCallAction);
+        expect(entry.startPhoneCallAction).toBeUndefined();
+        expect(entry.callSettingsAction).toBeUndefined();
+        expect(entry.getCallLink).toBeUndefined();
     });
 });
 

@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {GlobalState} from '@mattermost/types/store';
+
 import {getRemoteNamesForChannel, getRemotesForChannel} from '../shared_channels';
 
 describe('shared_channels selectors', () => {
@@ -40,6 +42,37 @@ describe('shared_channels selectors', () => {
     test('getRemoteNamesForChannel should return empty array when no remotes exist', () => {
         const result = getRemoteNamesForChannel(state as any, 'nonexistent_channel');
         expect(result).toEqual([]);
+    });
+
+    function makeState(remotesByChannel: Record<string, typeof remotes>, typing = {}) {
+        return {entities: {sharedChannels: {remotes: remotesByChannel}, typing}} as unknown as GlobalState;
+    }
+
+    test('getRemoteNamesForChannel should return the same array across unrelated state changes', () => {
+        const before = makeState({[channelId]: remotes});
+        const after = makeState({[channelId]: remotes}, {other_channel: {user1: 1}});
+
+        expect(getRemoteNamesForChannel(after, channelId)).toBe(getRemoteNamesForChannel(before, channelId));
+        expect(getRemoteNamesForChannel(after, 'nonexistent_channel')).toBe(getRemoteNamesForChannel(before, 'nonexistent_channel'));
+    });
+
+    test('getRemoteNamesForChannel should keep a separate result for each channel', () => {
+        const twoChannels = makeState({
+            [channelId]: remotes,
+            channel2: [{...remotes[0], display_name: 'Remote 3'}],
+        });
+
+        const first = getRemoteNamesForChannel(twoChannels, channelId);
+        expect(getRemoteNamesForChannel(twoChannels, 'channel2')).toEqual(['Remote 3']);
+        expect(getRemoteNamesForChannel(twoChannels, channelId)).toBe(first);
+    });
+
+    test('getRemoteNamesForChannel should return the new names when the channel remotes change', () => {
+        const first = getRemoteNamesForChannel(makeState({[channelId]: remotes}), channelId);
+        const updated = getRemoteNamesForChannel(makeState({[channelId]: [{...remotes[0], display_name: 'Renamed remote'}]}), channelId);
+
+        expect(updated).not.toBe(first);
+        expect(updated).toEqual(['Renamed remote']);
     });
 
     test('getRemotesForChannel should return all remote info', () => {
