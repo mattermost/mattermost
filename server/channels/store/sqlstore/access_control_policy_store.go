@@ -1004,7 +1004,8 @@ func (s *SqlAccessControlPolicyStore) GetPoliciesByFieldID(_ request.CTX, fieldI
 }
 
 // GetEtagEpoch covers the system-scoped permission policies plus the given channel's own policy
-// row (a channel policy's ID equals the channel ID); an empty channelID covers only the former.
+// row (a channel policy's ID equals the channel ID) and its team's policy row (a team policy's
+// ID equals the team ID); an empty channelID or teamID leaves that row out.
 //
 // MAX(CreateAt), because the table has no UpdateAt and saves are delete-and-reinsert. The count is
 // folded in to catch deletes: dropping a policy that isn't the newest leaves the max untouched, so
@@ -1012,14 +1013,18 @@ func (s *SqlAccessControlPolicyStore) GetPoliciesByFieldID(_ request.CTX, fieldI
 //
 // Matching the channel by primary key instead of scanning every policy's rules JSON costs a benign
 // false positive: a membership-only change to this channel's policy also advances the epoch.
-func (s *SqlAccessControlPolicyStore) GetEtagEpoch(rctx request.CTX, channelID string) (string, error) {
+func (s *SqlAccessControlPolicyStore) GetEtagEpoch(rctx request.CTX, channelID, teamID string) (string, error) {
+	scope := sq.Or{
+		sq.Eq{"Type": model.AccessControlPolicyTypePermission},
+		sq.Eq{"Id": channelID},
+	}
+	if teamID != "" {
+		scope = append(scope, sq.Eq{"Id": teamID})
+	}
 	query, args, err := s.getQueryBuilder().
 		Select("COALESCE(MAX(CreateAt), 0) AS MaxCreateAt", "COUNT(*) AS Total").
 		From("AccessControlPolicies").
-		Where(sq.Or{
-			sq.Eq{"Type": model.AccessControlPolicyTypePermission},
-			sq.Eq{"Id": channelID},
-		}).
+		Where(scope).
 		ToSql()
 	if err != nil {
 		return "", errors.Wrap(err, "GetEtagEpoch: failed to build query")

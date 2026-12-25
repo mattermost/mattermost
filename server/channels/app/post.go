@@ -1671,6 +1671,9 @@ func degradedABACEtagEpoch() string {
 //
 // Pass "" for channelID when no channel is in scope; the policy epoch then covers only the
 // system-scoped permission policies.
+//
+// With team permission policies on, a channel's team policy is folded into the policy epoch
+// and the user's role in that team is appended, since team rules are chosen by team role.
 func (a *App) AppendABACEtag(rctx request.CTX, base string, channelID string) string {
 	if !a.attributeBasedAccessControlEnabled() {
 		return base
@@ -1678,12 +1681,35 @@ func (a *App) AppendABACEtag(rctx request.CTX, base string, channelID string) st
 
 	userID := rctx.Session().UserId
 
+	// teamRole is nil when no team component applies: the flag is off, no channel is in
+	// scope, or the channel is a DM or GM.
+	var teamID string
+	var teamRole *string
 	policyEpoch := degradedABACEtagEpoch()
-	if epoch, err := a.Srv().Store().AccessControlPolicy().GetEtagEpoch(rctx, channelID); err == nil {
-		policyEpoch = epoch
-	} else {
-		a.Log().Warn("ABAC ETag: failed to get access control policy epoch; policy component will be unknown",
-			mlog.Err(err))
+	teamLookupFailed := false
+	if channelID != "" && a.Config().FeatureFlags.IsTeamPermissionPoliciesEnabled() {
+		var role string
+		var err error
+		teamID, _, role, err = a.GetSubjectTeamRole(rctx, userID, channelID)
+		if err != nil {
+			teamLookupFailed = true
+			degraded := degradedABACEtagEpoch()
+			teamRole = &degraded
+			a.Log().Warn("ABAC ETag: failed to get the channel's team role; policy component will be unknown",
+				mlog.String("channel_id", channelID),
+				mlog.Err(err))
+		} else if teamID != "" {
+			teamRole = &role
+		}
+	}
+
+	if !teamLookupFailed {
+		if epoch, err := a.Srv().Store().AccessControlPolicy().GetEtagEpoch(rctx, channelID, teamID); err == nil {
+			policyEpoch = epoch
+		} else {
+			a.Log().Warn("ABAC ETag: failed to get access control policy epoch; policy component will be unknown",
+				mlog.Err(err))
+		}
 	}
 
 	cpaEpoch := unknownABACEtagEpoch
@@ -1722,7 +1748,18 @@ func (a *App) AppendABACEtag(rctx request.CTX, base string, channelID string) st
 		}
 	}
 
-	return fmt.Sprintf("%s.%s.%s.%s", base, policyEpoch, cpaEpoch, sessionEpoch)
+	etag := fmt.Sprintf("%s.%s.%s.%s", base, policyEpoch, cpaEpoch, sessionEpoch)
+	if teamRole != nil {
+		// The role is never empty in a team the user belongs to, so "none" can't collide.
+		role := *teamRole
+		if role == "" {
+			role = "none"
+		}
+		// Two teams' policy epochs can match, so the team ID keeps a channel moved
+		// between them from answering 304 with the old team's sanitization.
+		etag += "." + teamID + "." + role
+	}
+	return etag
 }
 
 func (a *App) GetPostsEtag(rctx request.CTX, channel *model.Channel, collapsedThreads bool) string {

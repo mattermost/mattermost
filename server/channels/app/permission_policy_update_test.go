@@ -52,7 +52,7 @@ func TestPublishPermissionPolicyUpdateCarriesActions(t *testing.T) {
 
 		cluster := &testlib.FakeClusterInterface{}
 		th.Server.Platform().SetCluster(cluster)
-		th.App.publishPermissionPolicyUpdate(th.Context, actions)
+		th.App.publishPermissionPolicyUpdate(th.Context, actions, "")
 
 		// The server publishes other events of its own, so pick this one out.
 		var published []*model.WebSocketEvent

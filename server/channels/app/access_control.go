@@ -8,6 +8,7 @@ import (
 	"errors"
 	"maps"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -181,7 +182,7 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 	// The update event lists the actions the change touched, including any the save
 	// removes, so read the stored version before it is replaced. A new policy has none.
 	var previous *model.AccessControlPolicy
-	if policy.Type == model.AccessControlPolicyTypePermission && policy.ID != "" {
+	if (policy.Type == model.AccessControlPolicyTypePermission || policy.Type == model.AccessControlPolicyTypeTeam) && policy.ID != "" {
 		previous, _ = a.Srv().Store().AccessControlPolicy().Get(rctx, policy.ID)
 	}
 
@@ -195,11 +196,14 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 		a.publishChannelPolicyEnforcedUpdate(rctx, policy.ID)
 	case model.AccessControlPolicyTypeTeam:
 		a.publishTeamPolicyEnforcedUpdate(rctx, policy.ID)
+		if actions, changed := teamPermissionRuleChange(previous, policy); changed {
+			a.publishPermissionPolicyUpdate(rctx, actions, policy.ID)
+		}
 	case model.AccessControlPolicyTypeParent:
 		a.publishChannelPolicyEnforcedForChannelPoliciesWithImport(rctx, policy.ID)
 		a.publishTeamPolicyEnforcedForTeamPoliciesWithImport(rctx, policy.ID)
 	case model.AccessControlPolicyTypePermission:
-		a.publishPermissionPolicyUpdate(rctx, policyRuleActions(previous, policy))
+		a.publishPermissionPolicyUpdate(rctx, policyRuleActions(previous, policy), "")
 	}
 
 	return policy, nil
@@ -836,11 +840,14 @@ func (a *App) DeleteAccessControlPolicy(rctx request.CTX, id string) *model.AppE
 		a.publishChannelPolicyEnforcedUpdate(rctx, id)
 	case policy.Type == model.AccessControlPolicyTypeTeam:
 		a.publishTeamPolicyEnforcedUpdate(rctx, id)
+		if actions, changed := teamPermissionRuleChange(policy, nil); changed {
+			a.publishPermissionPolicyUpdate(rctx, actions, id)
+		}
 	case policy.Type == model.AccessControlPolicyTypeParent:
 		a.publishChannelPolicyEnforcedUpdatesForChannels(rctx, affectedChannelIDs)
 		a.publishTeamPolicyEnforcedUpdatesForTeams(rctx, affectedTeamIDs)
 	case policy.Type == model.AccessControlPolicyTypePermission:
-		a.publishPermissionPolicyUpdate(rctx, policyRuleActions(policy))
+		a.publishPermissionPolicyUpdate(rctx, policyRuleActions(policy), "")
 	}
 
 	return nil
@@ -2321,7 +2328,7 @@ func (a *App) UpdateAccessControlPoliciesAutoAdd(rctx request.CTX, updates []mod
 	}
 	if permissionPolicyChanged {
 		// Auto-add only decides who joins a channel; no permission rule changed.
-		a.publishPermissionPolicyUpdate(rctx, []string{})
+		a.publishPermissionPolicyUpdate(rctx, []string{}, "")
 	}
 
 	return policies, nil
@@ -2650,23 +2657,61 @@ func (a *App) publishChannelPolicyEnforcedUpdate(rctx request.CTX, channelID str
 	a.Publish(messageWs)
 }
 
-// publishPermissionPolicyUpdate broadcasts a system-scoped permission policy change.
-// TypePermission policies are global, so no channel ID is included in the event.
+// publishPermissionPolicyUpdate broadcasts a permission policy change. With no teamID it
+// is a system-scoped (TypePermission) change and goes to every connection; with one it is
+// a change to that team's permission rules and goes to that team only, carrying team_id.
 //
 // actions lists the rule actions the change touched, so a client can skip work an action
-// it cares about isn't part of: every connected client gets this event, and refetching its
-// whole channel list is only needed when channel_read_access changed.
-func (a *App) publishPermissionPolicyUpdate(rctx request.CTX, actions []string) {
-	// Permission policies are system-scoped, so every channel's render-ETag epoch folds them in.
-	// Clear the whole epoch cache rather than a single channel key.
+// it cares about isn't part of: refetching its whole channel list is only needed when
+// channel_read_access changed.
+func (a *App) publishPermissionPolicyUpdate(rctx request.CTX, actions []string, teamID string) {
+	// Every channel's render-ETag epoch folds in the system policies, and a team's in its
+	// team's policy. Clear the whole epoch cache rather than a single channel key.
 	a.Srv().Store().AccessControlPolicy().ClearEtagCache()
 	if actions == nil {
 		// An empty list, not null: clients read a missing list as "anything may have changed".
 		actions = []string{}
 	}
-	messageWs := model.NewWebSocketEvent(model.WebsocketEventPermissionPolicyUpdated, "", "", "", nil, "")
+	messageWs := model.NewWebSocketEvent(model.WebsocketEventPermissionPolicyUpdated, teamID, "", "", nil, "")
 	messageWs.Add("actions", actions)
+	if teamID != "" {
+		messageWs.Add("team_id", teamID)
+	}
 	a.Publish(messageWs)
+}
+
+// teamPermissionRuleChange reports whether a team policy's permission rules differ between
+// previous and current (either may be nil), and the permission actions the rules on
+// either side declare. The membership rule and imports are left out, so editing only
+// them is no permission change.
+func teamPermissionRuleChange(previous, current *model.AccessControlPolicy) (actions []string, changed bool) {
+	before, after := teamPermissionRules(previous), teamPermissionRules(current)
+	if reflect.DeepEqual(before, after) {
+		return nil, false
+	}
+
+	actions = []string{}
+	for _, rule := range slices.Concat(before, after) {
+		for _, action := range rule.Actions {
+			if model.IsPermissionAction(action) && !slices.Contains(actions, action) {
+				actions = append(actions, action)
+			}
+		}
+	}
+	return actions, true
+}
+
+func teamPermissionRules(policy *model.AccessControlPolicy) []model.AccessControlPolicyRule {
+	if policy == nil {
+		return nil
+	}
+	var rules []model.AccessControlPolicyRule
+	for _, rule := range policy.Rules {
+		if slices.ContainsFunc(rule.Actions, model.IsPermissionAction) {
+			rules = append(rules, rule)
+		}
+	}
+	return rules
 }
 
 // policyRuleActions returns the distinct actions the policies' rules declare.

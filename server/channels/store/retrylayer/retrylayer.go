@@ -753,11 +753,11 @@ func (s *RetryLayerAccessControlPolicyStore) GetActionsForPolicy(rctx request.CT
 
 }
 
-func (s *RetryLayerAccessControlPolicyStore) GetEtagEpoch(rctx request.CTX, channelID string) (string, error) {
+func (s *RetryLayerAccessControlPolicyStore) GetEtagEpoch(rctx request.CTX, channelID string, teamID string) (string, error) {
 
 	tries := 0
 	for {
-		result, err := s.AccessControlPolicyStore.GetEtagEpoch(rctx, channelID)
+		result, err := s.AccessControlPolicyStore.GetEtagEpoch(rctx, channelID, teamID)
 		if err == nil {
 			return result, nil
 		}

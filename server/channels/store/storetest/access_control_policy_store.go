@@ -45,7 +45,7 @@ func testAccessControlPolicyStoreGetEtagEpoch(t *testing.T, rctx request.CTX, ss
 	// baseline is the epoch contributed by any system-scoped permission policies already present
 	// (queried against a channel ID that cannot match anything). Every per-channel assertion is
 	// made relative to it, so the test stays deterministic regardless of unrelated policies.
-	baseline, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, model.NewId())
+	baseline, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, model.NewId(), "")
 	require.NoError(t, err)
 
 	channelID := model.NewId()
@@ -72,22 +72,64 @@ func testAccessControlPolicyStoreGetEtagEpoch(t *testing.T, rctx request.CTX, ss
 	})
 
 	t.Run("includes the target channel's own policy row", func(t *testing.T) {
-		epoch, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, channelID)
+		epoch, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, channelID, "")
 		require.NoError(t, err)
 		require.NotEqual(t, baseline, epoch)
 		require.True(t, strings.HasPrefix(epoch, fmt.Sprintf("%d-", saved.CreateAt)))
 	})
 
 	t.Run("a channel policy does not affect a different channel's epoch", func(t *testing.T) {
-		epoch, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, model.NewId())
+		epoch, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, model.NewId(), "")
 		require.NoError(t, err)
 		require.Equal(t, baseline, epoch)
 	})
 
 	t.Run("empty channel id is scoped to permission policies only", func(t *testing.T) {
-		epoch, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, "")
+		epoch, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, "", "")
 		require.NoError(t, err)
 		require.Equal(t, baseline, epoch)
+	})
+
+	t.Run("a team ID folds in that team's policy row only", func(t *testing.T) {
+		teamID, otherTeamID := model.NewId(), model.NewId()
+		before, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, channelID, teamID)
+		require.NoError(t, err)
+
+		teamPolicy := func(id string) *model.AccessControlPolicy {
+			return &model.AccessControlPolicy{
+				ID:       id,
+				Name:     "Team " + id,
+				Type:     model.AccessControlPolicyTypeTeam,
+				Active:   true,
+				Revision: 1,
+				Version:  model.AccessControlPolicyVersionV0_4,
+				Imports:  []string{},
+				Rules: []model.AccessControlPolicyRule{{
+					Name:       "posting",
+					Role:       model.TeamUserRoleId,
+					Actions:    []string{model.AccessControlPolicyActionChannelWriteAccess},
+					Expression: "true",
+				}},
+			}
+		}
+
+		_, err = ss.AccessControlPolicy().Save(rctx, teamPolicy(otherTeamID))
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, ss.AccessControlPolicy().Delete(rctx, otherTeamID)) })
+		afterOther, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, channelID, teamID)
+		require.NoError(t, err)
+		require.Equal(t, before, afterOther, "another team's save must not move the epoch")
+
+		_, err = ss.AccessControlPolicy().Save(rctx, teamPolicy(teamID))
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, ss.AccessControlPolicy().Delete(rctx, teamID)) })
+		after, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, channelID, teamID)
+		require.NoError(t, err)
+		require.NotEqual(t, before, after)
+
+		withoutTeam, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, channelID, "")
+		require.NoError(t, err)
+		require.NotEqual(t, after, withoutTeam, "an empty team ID leaves the team row out")
 	})
 
 	// Guards the case MAX(CreateAt) alone misses. Permission policies matter most here: they are
@@ -123,12 +165,12 @@ func testAccessControlPolicyStoreGetEtagEpoch(t *testing.T, rctx request.CTX, ss
 		})
 
 		observerChannelID := model.NewId()
-		before, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, observerChannelID)
+		before, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, observerChannelID, "")
 		require.NoError(t, err)
 
 		require.NoError(t, ss.AccessControlPolicy().Delete(rctx, older.ID))
 
-		after, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, observerChannelID)
+		after, err := ss.AccessControlPolicy().GetEtagEpoch(rctx, observerChannelID, "")
 		require.NoError(t, err)
 		require.NotEqual(t, before, after)
 	})

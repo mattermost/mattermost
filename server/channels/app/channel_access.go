@@ -36,10 +36,11 @@ type channelActionGovernedKey struct {
 }
 
 // channelGovernance is whether any policy governs an action in a channel, and whether
-// the channel's own policy is one of them.
+// the channel's own policy and its team's policy are among them.
 type channelGovernance struct {
 	governed        bool
 	byChannelPolicy bool
+	byTeamPolicy    bool
 }
 
 // channelRoleKey is the user and channel a prefetched channel role belongs to.
@@ -467,10 +468,15 @@ func (a *App) channelActionGoverned(rctx request.CTX, channel *model.Channel, ac
 // channelAccessGoverned reports whether any policy governs action in channel, and whether
 // the channel's own policy is one of them. Only that lane reads the subject's channel role.
 func (a *App) channelAccessGoverned(rctx request.CTX, channel *model.Channel, action string) (governed, byChannelPolicy bool) {
+	governance := a.channelAccessGovernance(rctx, channel, action)
+	return governance.governed, governance.byChannelPolicy
+}
+
+func (a *App) channelAccessGovernance(rctx request.CTX, channel *model.Channel, action string) channelGovernance {
 	memo := getChannelAccessMemo(rctx)
 	if memo != nil {
 		if governance, ok := memo.getActionGoverned(channel.Id, action); ok {
-			return governance.governed, governance.byChannelPolicy
+			return governance
 		}
 	}
 
@@ -478,7 +484,7 @@ func (a *App) channelAccessGoverned(rctx request.CTX, channel *model.Channel, ac
 	if memo != nil {
 		memo.setActionGoverned(channel.Id, action, governance)
 	}
-	return governance.governed, governance.byChannelPolicy
+	return governance
 }
 
 func (a *App) evaluateChannelAccessGoverned(rctx request.CTX, channel *model.Channel, action string) channelGovernance {
@@ -510,7 +516,27 @@ func (a *App) evaluateChannelAccessGoverned(rctx request.CTX, channel *model.Cha
 		}
 	}
 
-	return channelGovernance{governed: bySystemPolicy || byChannelPolicy, byChannelPolicy: byChannelPolicy}
+	// The team's own policy carries the team permission rules. A channel with no team
+	// is a DM or GM, which the team lane never governs.
+	var byTeamPolicy bool
+	if channel.TeamId != "" && a.Config().FeatureFlags.IsTeamPermissionPoliciesEnabled() {
+		byTeamPolicy, appErr = acs.ResourcePolicyGovernsAction(rctx, channel.TeamId, action)
+		if appErr != nil {
+			rctx.Logger().Debug("Failed to check whether the team's policy governs the channel action; evaluating anyway",
+				mlog.String("action", action),
+				mlog.String("channel_id", channel.Id),
+				mlog.String("team_id", channel.TeamId),
+				mlog.Err(appErr),
+			)
+			byTeamPolicy = true
+		}
+	}
+
+	return channelGovernance{
+		governed:        bySystemPolicy || byChannelPolicy || byTeamPolicy,
+		byChannelPolicy: byChannelPolicy,
+		byTeamPolicy:    byTeamPolicy,
+	}
 }
 
 func isChannelAccessAction(action string) bool {
@@ -668,8 +694,8 @@ func (a *App) channelAccessBaseSubject(rctx request.CTX, userID string) (*model.
 }
 
 // PrepareChannelReadAccess fetches userID's role in every channel of a page whose own
-// policy declares channel_read_access, in one query, so evaluating the page does not read
-// a member row per channel. It only fills the request memo: without one it does nothing,
+// policy declares channel_read_access, and in every team of the page whose policy does,
+// one query each, so evaluating the page does not read a member row per channel. It only fills the request memo: without one it does nothing,
 // and a role it did not fetch is read when its channel is evaluated.
 func (a *App) PrepareChannelReadAccess(rctx request.CTX, userID string, channels []*model.Channel) {
 	a.prepareChannelAccess(rctx, userID, channels, model.AccessControlPolicyActionChannelReadAccess)
@@ -687,7 +713,7 @@ func (a *App) prepareChannelAccess(rctx request.CTX, userID string, channels []*
 		return
 	}
 
-	var channelIDs []string
+	var channelIDs, teamIDs []string
 	for _, channel := range channels {
 		if channel == nil || channelAccessExempt(channel) {
 			continue
@@ -695,13 +721,24 @@ func (a *App) prepareChannelAccess(rctx request.CTX, userID string, channels []*
 		if _, decided := memo.get(channelAccessKey{userID: userID, channelID: channel.Id, action: action}); decided {
 			continue
 		}
-		if _, fetched := memo.getChannelRole(channelRoleKey{userID: userID, channelID: channel.Id}); fetched {
-			continue
+		governance := a.channelAccessGovernance(rctx, channel, action)
+		if governance.byChannelPolicy {
+			if _, fetched := memo.getChannelRole(channelRoleKey{userID: userID, channelID: channel.Id}); !fetched {
+				channelIDs = append(channelIDs, channel.Id)
+			}
 		}
-		if _, byChannelPolicy := a.channelAccessGoverned(rctx, channel, action); byChannelPolicy {
-			channelIDs = append(channelIDs, channel.Id)
+		if governance.byTeamPolicy && !slices.Contains(teamIDs, channel.TeamId) {
+			if _, fetched := memo.getTeamRole(teamRoleKey{userID: userID, teamID: channel.TeamId}); !fetched {
+				teamIDs = append(teamIDs, channel.TeamId)
+			}
 		}
 	}
+
+	a.prefetchChannelRoles(rctx, memo, userID, channelIDs, action)
+	a.prefetchTeamRoles(rctx, memo, userID, teamIDs, action)
+}
+
+func (a *App) prefetchChannelRoles(rctx request.CTX, memo *channelAccessMemo, userID string, channelIDs []string, action string) {
 	if len(channelIDs) == 0 {
 		return
 	}
@@ -725,6 +762,34 @@ func (a *App) prepareChannelAccess(rctx request.CTX, userID string, channels []*
 			role = channelRoleForMember(rctx, userID, channelID, cm)
 		}
 		memo.setChannelRole(channelRoleKey{userID: userID, channelID: channelID}, role)
+	}
+}
+
+// prefetchTeamRoles reads userID's role in every team whose policy governs the page's
+// action in one query, for the engine's GetSubjectTeamRole to find in the memo.
+func (a *App) prefetchTeamRoles(rctx request.CTX, memo *channelAccessMemo, userID string, teamIDs []string, action string) {
+	if len(teamIDs) == 0 {
+		return
+	}
+
+	memberRoles, err := a.Srv().Store().Team().GetTeamMemberRoles(rctx, userID, teamIDs, true)
+	if err != nil {
+		rctx.Logger().Warn("Failed to fetch team roles for channel-access evaluation; reading them per channel",
+			mlog.String("action", action),
+			mlog.String("user_id", userID),
+			mlog.Int("teams", len(teamIDs)),
+			mlog.Err(err),
+		)
+		return
+	}
+
+	for _, teamID := range teamIDs {
+		// No row means not a member, which GetTeamRoleForUser also reports as no role.
+		var role string
+		if tm, ok := memberRoles[teamID]; ok {
+			role = teamRoleForMember(tm)
+		}
+		memo.setTeamRole(teamRoleKey{userID: userID, teamID: teamID}, role)
 	}
 }
 
