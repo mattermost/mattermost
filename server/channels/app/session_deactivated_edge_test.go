@@ -337,13 +337,17 @@ func TestDeactivationRevokesSessionHiddenByLaggingReplica(t *testing.T) {
 	assert.ErrorAs(t, err, &nfErr, "deactivation must revoke a session the replica does not list yet")
 }
 
+// countingGetSessionStore counts lookups by token, not the background revocation's lookup by ID.
 type countingGetSessionStore struct {
 	store.SessionStore
-	gets atomic.Int32
+	token string
+	gets  atomic.Int32
 }
 
 func (s *countingGetSessionStore) Get(rctx request.CTX, sessionIDOrToken string) (*model.Session, error) {
-	s.gets.Add(1)
+	if sessionIDOrToken == s.token {
+		s.gets.Add(1)
+	}
 	return s.SessionStore.Get(rctx, sessionIDOrToken)
 }
 
@@ -364,7 +368,7 @@ func TestCachedSessionRefusedAfterDeactivation(t *testing.T) {
 	require.NoError(t, err)
 	th.App.InvalidateCacheForUser(user.Id)
 
-	sessions := &countingGetSessionStore{SessionStore: th.App.Srv().Store().Session()}
+	sessions := &countingGetSessionStore{SessionStore: th.App.Srv().Store().Session(), token: session.Token}
 	original := overrideSessionStore(t, th, sessions)
 	_, getErr := th.App.GetSession(session.Token)
 	th.App.Srv().SetStore(original)
@@ -402,6 +406,34 @@ func TestReactivationRevokesSessions(t *testing.T) {
 		assert.Empty(t, stored)
 	})
 
+	t.Run("a failed revocation keeps the account deactivated and a retry revokes", func(t *testing.T) {
+		user := th.CreateUser(t)
+		deactivateUserForTest(t, th, user.Id)
+
+		session, err := th.App.Srv().Store().Session().Save(th.Context, &model.Session{UserId: user.Id, Roles: user.Roles})
+		require.NoError(t, err)
+
+		current, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
+
+		sessions := &failingRemoveSessionStore{SessionStore: th.App.Srv().Store().Session()}
+		original := overrideSessionStore(t, th, sessions)
+		_, appErr = th.App.UpdateActive(th.Context, current.DeepCopy(), true)
+		th.App.Srv().SetStore(original)
+		require.NotNil(t, appErr)
+
+		stillDeactivated, err := th.App.Srv().Store().User().GetProfileByIds(RequestContextWithMaster(th.Context), []string{user.Id}, nil, false)
+		require.NoError(t, err)
+		require.Len(t, stillDeactivated, 1)
+		assert.NotZero(t, stillDeactivated[0].DeleteAt, "the account must stay deactivated when revocation fails")
+
+		_, appErr = th.App.UpdateActive(th.Context, current.DeepCopy(), true)
+		require.Nil(t, appErr)
+
+		_, getErr := th.App.GetSession(session.Token)
+		assert.NotNil(t, getErr, "the retry must revoke the session saved while deactivated")
+	})
+
 	t.Run("activating an active account keeps its sessions", func(t *testing.T) {
 		user := th.CreateUser(t)
 		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: user.Id, Roles: user.Roles})
@@ -417,18 +449,38 @@ func TestReactivationRevokesSessions(t *testing.T) {
 	})
 }
 
-// countingInvalidationUserStore counts profile cache invalidations for userID.
-type countingInvalidationUserStore struct {
-	store.UserStore
-	userID string
-	count  atomic.Int32
+type failingRemoveSessionStore struct {
+	store.SessionStore
 }
 
-func (s *countingInvalidationUserStore) InvalidateProfileCacheForUser(userID string) {
+func (s *failingRemoveSessionStore) Remove(sessionIDOrToken string) error {
+	return errors.New("remove failed")
+}
+
+// recordingInvalidationUserStore records when the profile cache of userID is invalidated.
+type recordingInvalidationUserStore struct {
+	store.UserStore
+	userID string
+	mut    sync.Mutex
+	times  []time.Time
+}
+
+func (s *recordingInvalidationUserStore) InvalidateProfileCacheForUser(userID string) {
 	if userID == s.userID {
-		s.count.Add(1)
+		s.mut.Lock()
+		s.times = append(s.times, time.Now())
+		s.mut.Unlock()
 	}
 	s.UserStore.InvalidateProfileCacheForUser(userID)
+}
+
+func (s *recordingInvalidationUserStore) spanSinceFirst() time.Duration {
+	s.mut.Lock()
+	defer s.mut.Unlock()
+	if len(s.times) == 0 {
+		return 0
+	}
+	return s.times[len(s.times)-1].Sub(s.times[0])
 }
 
 type userStoreOverride struct {
@@ -447,14 +499,13 @@ func TestDeactivationClearsUserCacheAgainAfterDelay(t *testing.T) {
 
 	user := th.CreateUser(t)
 	original := th.App.Srv().Store()
-	users := &countingInvalidationUserStore{UserStore: original.User(), userID: user.Id}
+	users := &recordingInvalidationUserStore{UserStore: original.User(), userID: user.Id}
 	th.App.Srv().SetStore(userStoreOverride{Store: original, users: users})
 	t.Cleanup(func() { th.App.Srv().SetStore(original) })
 
 	deactivateUserForTest(t, th, user.Id)
-	afterDeactivation := users.count.Load()
 
 	require.Eventually(t, func() bool {
-		return users.count.Load() == afterDeactivation+1
+		return users.spanSinceFirst() >= userCacheReclearDelay
 	}, 5*time.Second, 20*time.Millisecond, "the user cache must be cleared again after the delay")
 }

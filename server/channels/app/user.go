@@ -1295,6 +1295,18 @@ func (a *App) UpdateActive(rctx request.CTX, user *model.User, active bool) (*mo
 			}
 			return nil, model.NewAppError("UpdateActive", "app.user.update_active.user_limit.exceeded", nil, "", http.StatusBadRequest)
 		}
+
+		// Revoke before activating so that a failure leaves the account deactivated and a retry
+		// revokes again: a session saved while it was deactivated would otherwise work again.
+		current, err := a.Srv().Store().User().GetProfileByIds(RequestContextWithMaster(rctx), []string{user.Id}, nil, false)
+		if err != nil {
+			return nil, model.NewAppError("UpdateActive", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		if len(current) == 1 && current[0].DeleteAt != 0 {
+			if appErr := a.RevokeAllSessions(rctx, user.Id); appErr != nil {
+				return nil, appErr
+			}
+		}
 	}
 
 	user.UpdateAt = model.GetMillis()
@@ -1327,11 +1339,6 @@ func (a *App) UpdateActive(rctx request.CTX, user *model.User, active bool) (*mo
 			return nil, revokeErr
 		}
 		if err := a.userDeactivated(rctx, ruser.Id); err != nil {
-			return nil, err
-		}
-	} else if userUpdate.Old.DeleteAt != 0 {
-		// A session saved while the account was deactivated would otherwise work again.
-		if err := a.RevokeAllSessions(rctx, ruser.Id); err != nil {
 			return nil, err
 		}
 	}
