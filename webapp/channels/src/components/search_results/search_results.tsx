@@ -161,7 +161,8 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
     };
 
     // Results too short to fill the panel can't be scrolled, so when the server says more exist, ask for
-    // them now. Checked after every page, even one that added no rows, and whenever the panel is resized.
+    // them now. Checked after every page, even one that added no rows, when a new search's results
+    // arrive, and whenever the panel is resized.
     const loadMoreIfShort = useRef<() => void>(undefined);
     loadMoreIfShort.current = () => {
         if (hasNextReported && scrollbars.current?.clientHeight) {
@@ -171,7 +172,7 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
 
     useEffect(() => {
         loadMoreIfShort.current?.();
-    }, [props.searchPage, props.searchFilesPage, props.isSearchAtEnd, props.isSearchFilesAtEnd, searchType, hasNextReported]);
+    }, [props.searchPage, props.searchFilesPage, props.isSearchAtEnd, props.isSearchFilesAtEnd, searchType, hasNextReported, props.searchTerms, props.isSearchingTerm, messagesCount, props.fileResults.length]);
 
     useEffect(() => {
         const el = scrollbars.current;

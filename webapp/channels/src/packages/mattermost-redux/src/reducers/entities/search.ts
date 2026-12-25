@@ -240,6 +240,7 @@ function isSearchingTerm(state = false, action: MMReduxAction) {
     case SearchTypes.SEARCH_POSTS_REQUEST:
         return !action.isGettingMore;
     case SearchTypes.SEARCH_POSTS_SUCCESS:
+    case SearchTypes.SEARCH_POSTS_FAILURE:
         return false;
     default:
         return state;
@@ -251,6 +252,7 @@ function isSearchGettingMore(state = false, action: MMReduxAction) {
     case SearchTypes.SEARCH_POSTS_REQUEST:
         return action.isGettingMore;
     case SearchTypes.SEARCH_POSTS_SUCCESS:
+    case SearchTypes.SEARCH_POSTS_FAILURE:
         return false;
     default:
         return state;

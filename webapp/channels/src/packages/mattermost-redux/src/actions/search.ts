@@ -90,9 +90,13 @@ export function getMissingChannelsFromFiles(files: Map<string, FileSearchResultI
     };
 }
 
+// Counts message search requests, so a failure only clears the loading flags if no newer request started.
+let latestPostSearchRequest = 0;
+
 export function searchPostsWithParams(teamId: string, params: SearchParameter): ActionFuncAsync<PostSearchResults> {
     return async (dispatch, getState) => {
         const isGettingMore = params.page > 0;
+        const request = ++latestPostSearchRequest;
         dispatch({
             type: SearchTypes.SEARCH_POSTS_REQUEST,
             isGettingMore,
@@ -120,6 +124,10 @@ export function searchPostsWithParams(teamId: string, params: SearchParameter): 
             await Promise.all(arr);
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
+            if (request === latestPostSearchRequest) {
+                // Clear the loading flags so the next scroll can retry the page.
+                dispatch({type: SearchTypes.SEARCH_POSTS_FAILURE, error});
+            }
             dispatch(logError(error));
             return {error};
         }

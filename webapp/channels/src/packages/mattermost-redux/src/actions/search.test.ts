@@ -246,6 +246,48 @@ describe('Actions.Search', () => {
         searchPosts.mockRestore();
     });
 
+    it('should retry a page whose load-more request failed', async () => {
+        const teamId = TestHelper.basicTeam!.id;
+        const params = {terms: 'word', is_or_search: false, include_deleted_channels: false, page: 0, per_page: 1};
+        store = configureStore({
+            entities: {
+                search: {
+                    current: {[teamId]: {params, isEnd: false}},
+                },
+            },
+        });
+        const searchPosts = jest.spyOn(Client4, 'searchPostsWithParams').
+            mockRejectedValueOnce(new Error('failed')).
+            mockResolvedValueOnce({order: [], posts: {}, matches: {}, has_next: false} as any);
+
+        await store.dispatch(Actions.getMorePostsForSearch(teamId));
+        expect(store.getState().entities.search.isSearchGettingMore).toBe(false);
+
+        await store.dispatch(Actions.getMorePostsForSearch(teamId));
+        expect(searchPosts).toHaveBeenCalledTimes(2);
+        expect(searchPosts.mock.calls[1][1]).toMatchObject({page: 1});
+        searchPosts.mockRestore();
+    });
+
+    it('should keep a newer request loading when an older one fails', async () => {
+        const teamId = TestHelper.basicTeam!.id;
+        const params = {terms: 'word', is_or_search: false, include_deleted_channels: false, page: 1, per_page: 1};
+        let failOlder: (error: Error) => void = () => {};
+        const searchPosts = jest.spyOn(Client4, 'searchPostsWithParams').
+            mockImplementationOnce(() => new Promise((resolve, reject) => {
+                failOlder = reject;
+            })).
+            mockImplementationOnce(() => new Promise(() => {}));
+
+        const older = store.dispatch(Actions.searchPostsWithParams(teamId, params));
+        store.dispatch(Actions.searchPostsWithParams(teamId, {...params, page: 2}));
+        failOlder(new Error('failed'));
+        await older;
+
+        expect(store.getState().entities.search.isSearchGettingMore).toBe(true);
+        searchPosts.mockRestore();
+    });
+
     it('should keep the previous file search when a new one fails', async () => {
         const {dispatch, getState} = store;
         const teamId = TestHelper.basicTeam!.id;

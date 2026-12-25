@@ -393,6 +393,49 @@ describe('components/SearchResults', () => {
             clientHeight.mockRestore();
         });
 
+        test('should ask for more when a new search leaves a short panel at the same page', () => {
+            // jsdom does no layout: the first search fills the panel, the second one doesn't.
+            const clientHeight = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500);
+            const scrollHeight = jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(10000);
+            const props = {
+                searchTerms: 'first',
+                searchPage: 0,
+                hasNextReported: true,
+                isSearchAtEnd: false,
+            };
+
+            const {rerender} = renderSearchResults(props);
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+            expect(baseProps.getMorePostsForSearch).not.toHaveBeenCalled();
+
+            rerender(
+                <SearchResults
+                    {...baseProps}
+                    {...props}
+                    searchTerms='second'
+                    isSearchingTerm={true}
+                />,
+            );
+            scrollHeight.mockReturnValue(0);
+            rerender(
+                <SearchResults
+                    {...baseProps}
+                    {...props}
+                    searchTerms='second'
+                    isSearchingTerm={false}
+                />,
+            );
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+            expect(baseProps.getMorePostsForSearch).toHaveBeenCalledTimes(1);
+
+            scrollHeight.mockRestore();
+            clientHeight.mockRestore();
+        });
+
         test('should not load more channel files when the server does not report has_next', () => {
             const {container} = renderSearchResults({
                 isChannelFiles: true,
