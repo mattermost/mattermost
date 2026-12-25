@@ -301,10 +301,30 @@ describe('components/admin_console/server_logs/LogList', () => {
 
             expect(levelMenuItem('Error')).toHaveTextContent('Error2');
             expect(levelMenuItem('Info')).toHaveTextContent('Info2');
-            expect(levelMenuItem('Debug')).toHaveTextContent('Debug2');
+            expect(levelMenuItem('Debug')).toHaveTextContent('Debug1');
+            expect(levelMenuItem('Trace')).toHaveTextContent('Trace1');
 
             fireEvent.click(levelMenuItem('Debug'));
-            expect(rowMessages()).toEqual(['an error', 'a warning', 'some info', 'a fatal error', 'a std log line']);
+            expect(rowMessages()).toEqual(['an error', 'a warning', 'some info', 'a fatal error', 'a trace line', 'a std log line']);
+        });
+
+        test('should offer Trace as its own group, selected by default and filtered apart from Debug', () => {
+            renderList([
+                ...mixedLevels,
+                makeLog('a trace line', '2026-03-12T10:00:05.000Z', LogLevelEnum.TRACE),
+            ]);
+            openLevelsMenu();
+
+            const groups = screen.getAllByRole('menuitemcheckbox');
+            expect(groups.map((item) => item.textContent?.replace(/\d+$/, ''))).toEqual(['Error', 'Warn', 'Info', 'Debug', 'Trace']);
+            groups.forEach((item) => expect(item).toHaveAttribute('aria-checked', 'true'));
+
+            fireEvent.click(levelMenuItem('Trace'));
+            expect(rowMessages()).toEqual(['an error', 'a warning', 'some info', 'a debug line']);
+
+            fireEvent.click(levelMenuItem('Trace'));
+            fireEvent.click(levelMenuItem('Debug'));
+            expect(rowMessages()).toEqual(['an error', 'a warning', 'some info', 'a trace line']);
         });
 
         test('should hide and restore a level when it is unchecked', () => {
@@ -627,7 +647,7 @@ describe('components/admin_console/server_logs/LogList', () => {
             expect(storedPrefs()).toEqual({
                 pageSize: 200,
                 wrapText: false,
-                enabledLevels: ['error', 'warn', 'info', 'debug'],
+                enabledLevels: ['error', 'warn', 'info', 'debug', 'trace'],
                 sortAsc: false,
                 node: '',
             });
@@ -640,7 +660,7 @@ describe('components/admin_console/server_logs/LogList', () => {
             expect(storedPrefs()).toEqual({
                 pageSize: 200,
                 wrapText: true,
-                enabledLevels: ['error', 'warn', 'info', 'debug'],
+                enabledLevels: ['error', 'warn', 'info', 'debug', 'trace'],
                 sortAsc: false,
                 node: '',
             });
@@ -660,7 +680,7 @@ describe('components/admin_console/server_logs/LogList', () => {
             expect(storedPrefs()).toEqual({
                 pageSize: 200,
                 wrapText: true,
-                enabledLevels: ['error', 'warn', 'info', 'debug'],
+                enabledLevels: ['error', 'warn', 'info', 'debug', 'trace'],
                 sortAsc: false,
                 node: '',
             });

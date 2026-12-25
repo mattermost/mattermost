@@ -10239,6 +10239,10 @@
     "defaultMessage": "Keyboard shortcuts",
     "description": "Accessible label for the keyboard shortcuts help button on the System Console Server Logs page."
   },
+  "admin.logs.level.critical": {
+    "defaultMessage": "Critical",
+    "description": "Log level name shown as a badge on the System Console Server Logs page; an error-severity level."
+  },
   "admin.logs.level.debug": {
     "defaultMessage": "Debug",
     "description": "Log level name shown as a badge and filter option on the System Console Server Logs page."
@@ -10247,9 +10251,25 @@
     "defaultMessage": "Error",
     "description": "Log level name shown as a badge and filter option on the System Console Server Logs page."
   },
+  "admin.logs.level.fatal": {
+    "defaultMessage": "Fatal",
+    "description": "Log level name shown as a badge on the System Console Server Logs page; an error-severity level for failures that stop the server."
+  },
   "admin.logs.level.info": {
     "defaultMessage": "Info",
     "description": "Log level name shown as a badge and filter option on the System Console Server Logs page; short for \"Information\"."
+  },
+  "admin.logs.level.panic": {
+    "defaultMessage": "Panic",
+    "description": "Log level name shown as a badge on the System Console Server Logs page; the most severe error level, used when the server panics."
+  },
+  "admin.logs.level.stdlog": {
+    "defaultMessage": "Stdlog",
+    "description": "Log level name shown as a badge on the System Console Server Logs page; marks lines written through the Go standard library logger. Usually left as-is."
+  },
+  "admin.logs.level.trace": {
+    "defaultMessage": "Trace",
+    "description": "Log level name shown as a badge and filter option on the System Console Server Logs page; the most detailed level, more verbose than Debug."
   },
   "admin.logs.level.warn": {
     "defaultMessage": "Warn",
