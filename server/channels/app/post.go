@@ -1755,7 +1755,9 @@ func (a *App) AppendABACEtag(rctx request.CTX, base string, channelID string) st
 		if role == "" {
 			role = "none"
 		}
-		etag += "." + role
+		// Two teams' policy epochs can match, so the team ID keeps a channel moved
+		// between them from answering 304 with the old team's sanitization.
+		etag += "." + teamID + "." + role
 	}
 	return etag
 }

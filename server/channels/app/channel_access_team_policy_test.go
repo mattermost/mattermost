@@ -606,8 +606,9 @@ func sessionCtx(t *testing.T, th *TestHelper, user *model.User) request.CTX {
 
 func TestTeamPolicyEnforcement(t *testing.T) {
 	// "Members: Clearance is Secret" and "Team administrators: true", Channel Write Access,
-	// with secret as the only member holding Secret.
-	setup := func(t *testing.T) (*channelReadAccessHarness, *eMocks.AccessControlServiceInterface, *model.User) {
+	// with secret as the only member holding Secret. extraActions adds governed actions;
+	// testify answers with the first matching expectation, so they can't be declared later.
+	setup := func(t *testing.T, extraActions ...string) (*channelReadAccessHarness, *eMocks.AccessControlServiceInterface, *model.User) {
 		t.Helper()
 		h := setupTeamPolicyTest(t, true)
 		secret := h.th.CreateUser(t)
@@ -616,8 +617,9 @@ func TestTeamPolicyEnforcement(t *testing.T) {
 
 		mockACS := h.mockACS(t)
 		mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(false, nil)
-		teamPolicyDeclares(mockACS, h.th.BasicTeam.Id,
-			model.AccessControlPolicyActionChannelWriteAccess, model.AccessControlPolicyActionDownloadFileAttachment)
+		teamPolicyDeclares(mockACS, h.th.BasicTeam.Id, append([]string{
+			model.AccessControlPolicyActionChannelWriteAccess, model.AccessControlPolicyActionDownloadFileAttachment,
+		}, extraActions...)...)
 		teamLaneEngineFunc(h, mockACS, func(userID, role, _ string) bool {
 			return role == model.TeamAdminRoleId || (role == model.TeamUserRoleId && userID == secret.Id)
 		})
@@ -674,8 +676,9 @@ func TestTeamPolicyEnforcement(t *testing.T) {
 	})
 
 	t.Run("system admins are exempt from Manage Channel only", func(t *testing.T) {
-		h, mockACS, _ := setup(t)
-		teamPolicyDeclares(mockACS, h.th.BasicTeam.Id, model.AccessControlPolicyActionChannelManagementAccess)
+		h, _, _ := setup(t, model.AccessControlPolicyActionChannelManagementAccess)
+		require.False(t, h.th.App.EnforceChannelManagementAccess(h.rctx, h.th.BasicUser.Id, h.th.BasicChannel),
+			"the team rule governs Manage Channel")
 		admin := h.th.CreateUser(t)
 		_, appErr := h.th.App.UpdateUserRoles(h.th.Context, admin.Id, model.SystemUserRoleId+" "+model.SystemAdminRoleId, false)
 		require.Nil(t, appErr)

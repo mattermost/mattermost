@@ -8328,6 +8328,40 @@ func TestGetPostsEtagTeamPolicy(t *testing.T) {
 		require.NotEqual(t, before, etagFor(th, rctx, channel.Id))
 	})
 
+	t.Run("moving the channel between teams with matching policy epochs changes the ETag", func(t *testing.T) {
+		th, rctx := setup(t, true)
+		other := th.CreateTeam(t)
+		th.LinkUserToTeam(t, th.BasicUser, other)
+		saveTeamPolicy(t, th, th.BasicTeam.Id, teamPolicyRules("true"))
+		saveTeamPolicy(t, th, other.Id, teamPolicyRules("false"))
+		// Saved last, this policy holds the newest CreateAt, so both teams' epochs read
+		// the same MaxCreateAt and count.
+		systemPolicy, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, &model.AccessControlPolicy{
+			ID:       model.NewId(),
+			Name:     "System uploads",
+			Type:     model.AccessControlPolicyTypePermission,
+			Active:   true,
+			Revision: 1,
+			Version:  model.AccessControlPolicyVersionV0_3,
+			Imports:  []string{},
+			Roles:    []string{model.SystemUserRoleId},
+			Rules: []model.AccessControlPolicyRule{{
+				Actions:    []string{model.AccessControlPolicyActionUploadFileAttachment},
+				Expression: "true",
+			}},
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, systemPolicy.ID) })
+		th.App.Srv().Store().AccessControlPolicy().ClearEtagCache()
+		channel := th.CreatePrivateChannel(t, th.BasicTeam)
+
+		// A fixed base stands in for a single post's ETag, which the move leaves alone.
+		before := th.App.AppendABACEtag(rctx, "base", channel.Id)
+		require.Nil(t, th.App.MoveChannel(th.Context, other, channel, th.BasicUser))
+		th.App.Srv().Store().AccessControlPolicy().ClearEtagCache()
+		require.NotEqual(t, before, th.App.AppendABACEtag(rctx, "base", channel.Id))
+	})
+
 	t.Run("a team role change changes the ETag; one in another team does not", func(t *testing.T) {
 		th, rctx := setup(t, true)
 		other := th.CreateTeam(t)
@@ -8360,10 +8394,10 @@ func TestGetPostsEtagTeamPolicy(t *testing.T) {
 	t.Run("DM ETags carry no team component", func(t *testing.T) {
 		th, rctx := setup(t, true)
 		dm := th.CreateDmChannel(t, th.BasicUser2)
-		// "base" then the policy, attribute and session epochs, and a team role only for a
-		// team channel.
+		// "base" then the policy, attribute and session epochs, and a team ID and role only
+		// for a team channel.
 		require.Equal(t, 3, strings.Count(th.App.AppendABACEtag(rctx, "base", dm.Id), "."))
-		require.Equal(t, 4, strings.Count(th.App.AppendABACEtag(rctx, "base", th.BasicChannel.Id), "."))
+		require.Equal(t, 5, strings.Count(th.App.AppendABACEtag(rctx, "base", th.BasicChannel.Id), "."))
 	})
 
 	t.Run("with the flag off the team policy and role are left out", func(t *testing.T) {
