@@ -70,6 +70,9 @@ type Props = {
     abacActions: TableEditorProps['actions'];
     onTestClick: () => void;
 
+    // The team that owns the rule, for a team admin's expression checks. Unset at system scope.
+    teamId?: string;
+
     // Why the simulator can't run yet; disables the test button.
     simulateBlockedBy?: SimulateBlockedReason;
     children?: React.ReactNode;
@@ -90,6 +93,7 @@ function RuleEditorCard({
     enableUserManagedAttributes,
     abacActions,
     onTestClick,
+    teamId,
     simulateBlockedBy,
     children,
 }: Props) {
@@ -163,6 +167,7 @@ function RuleEditorCard({
                     disabled={editorDisabled}
                     userAttributes={celUserAttributes}
                     resourceAttributes={resourceFields.map((attr) => ({attribute: attr.name}))}
+                    teamId={teamId}
                     {...testButtonProps}
                 />
             ) : (
@@ -177,6 +182,7 @@ function RuleEditorCard({
                     helpText={text.tableHelp && formatMessage(text.tableHelp)}
                     emptyStateText={text.tableEmpty && formatMessage(text.tableEmpty)}
                     hiddenPickerAttributeNames={hiddenNativeNames}
+                    teamId={teamId}
                     {...testButtonProps}
                 />
             )}

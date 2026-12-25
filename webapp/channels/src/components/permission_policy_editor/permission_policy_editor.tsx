@@ -780,6 +780,7 @@ function PermissionPolicyEditor({
                         enableUserManagedAttributes={accessControlSettings.EnableUserManagedAttributes}
                         abacActions={abacActions}
                         onTestClick={handleTestClick}
+                        teamId={ownerScope.type === 'team' ? ownerScope.teamId : undefined}
                         simulateBlockedBy={simulateBlockedBy}
                     >
                         {unverifiedNotice && (

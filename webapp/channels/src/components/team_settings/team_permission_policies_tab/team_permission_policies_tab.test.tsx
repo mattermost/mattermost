@@ -7,6 +7,7 @@ import type {AccessControlPolicy, AccessControlPolicyRule} from '@mattermost/typ
 
 import {getTeamAccessControlPolicy} from 'mattermost-redux/actions/access_control';
 
+import CELEditor from 'components/admin_console/access_control/editors/cel_editor/editor';
 import TableEditor from 'components/admin_console/access_control/editors/table_editor/table_editor';
 import SimulateAccessModal from 'components/admin_console/access_control/modals/simulate_access/simulate_access_modal';
 
@@ -53,6 +54,7 @@ jest.mock('components/admin_console/access_control/modals/simulate_access/simula
 const mockGetTeamPolicy = getTeamAccessControlPolicy as jest.MockedFunction<typeof getTeamAccessControlPolicy>;
 const mockUseActions = useChannelAccessControlActions as jest.MockedFunction<typeof useChannelAccessControlActions>;
 const MockedTableEditor = TableEditor as jest.MockedFunction<typeof TableEditor>;
+const MockedCELEditor = CELEditor as jest.MockedFunction<typeof CELEditor>;
 const MockedSimulateModal = SimulateAccessModal as jest.MockedFunction<typeof SimulateAccessModal>;
 
 const team = TestHelper.getTeamMock({id: 'team1', display_name: 'Program ALPHA'});
@@ -349,6 +351,22 @@ describe('components/team_settings/TeamPermissionPoliciesTab', () => {
     });
 
     describe('editor', () => {
+        test('passes the team to both expression editors, so a team admin can check expressions', async () => {
+            mockStoredPolicy(teamPolicy([permissionRule('Channel posting'), permissionRule('Admin posting', 'team_admin', ['channel_write_access'], 'true')]));
+
+            const {unmount} = renderTab();
+            await openAddPolicy();
+            expect(lastTableProps().teamId).toBe(team.id);
+            unmount();
+
+            // An expression the table can't show opens in the CEL editor.
+            renderTab();
+            await openRowMenu('Admin posting');
+            await userEvent.click(screen.getByRole('menuitem', {name: 'Edit'}));
+            await screen.findByTestId('cel-editor');
+            expect(MockedCELEditor.mock.calls[MockedCELEditor.mock.calls.length - 1][0].teamId).toBe(team.id);
+        });
+
         test('shows the team roles with their descriptions, the team copy with the team name and no override text', async () => {
             mockStoredPolicy(null);
 

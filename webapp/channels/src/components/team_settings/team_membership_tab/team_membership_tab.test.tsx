@@ -404,6 +404,79 @@ describe('components/team_settings/TeamMembershipTab', () => {
         expect(screen.queryByText('Failed to save access rules')).not.toBeInTheDocument();
     });
 
+    describe('with team permission rules on the row', () => {
+        const permissionRules = [
+            {name: 'Channel posting', role: 'team_user', actions: ['channel_write_access'], expression: 'user.attributes.Clearance == "Secret"'},
+            {name: 'Admin posting', role: 'team_admin', actions: ['channel_write_access'], expression: 'true'},
+        ];
+
+        beforeEach(() => {
+            const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
+            getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
+                data: {
+                    policy: {
+                        id: 'team_id',
+                        type: 'team',
+                        version: 'v0.4',
+                        rules: [
+                            {actions: ['membership'], expression: 'user.attributes.department in ["Sales"]'},
+                            ...permissionRules,
+                        ],
+                        imports: [],
+                    },
+                    enforced: true,
+                },
+            }));
+        });
+
+        afterEach(() => {
+            const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
+            getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({data: {policy: null, enforced: false}}));
+        });
+
+        it('saving the membership rule keeps the permission rules', async () => {
+            renderWithContext(
+                <TeamMembershipTab {...baseProps}/>,
+                initialState,
+            );
+            await waitFor(() => expect(screen.getByTestId('table-editor')).toBeInTheDocument());
+
+            await userEvent.click(screen.getByTestId('table-editor-change'));
+            await userEvent.click(screen.getByText('Save'));
+            await waitFor(() => expect(screen.getByText('Save team membership rules?')).toBeInTheDocument());
+            const confirmButtons = screen.getAllByText('Save');
+            await userEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+            await waitFor(() => expect(mockActions.saveChannelPolicy).toHaveBeenCalledTimes(1));
+            const saved = mockActions.saveChannelPolicy.mock.calls[0][0];
+            expect(saved.rules).toEqual([
+                expect.objectContaining({actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]'}),
+                ...permissionRules,
+            ]);
+            expect(mockActions.deleteChannelPolicy).not.toHaveBeenCalled();
+        });
+
+        it('clearing the membership rule saves the permission rules instead of deleting the row', async () => {
+            renderWithContext(
+                <TeamMembershipTab {...baseProps}/>,
+                initialState,
+            );
+            await waitFor(() => expect(screen.getByTestId('table-editor')).toBeInTheDocument());
+
+            await userEvent.click(screen.getByTestId('table-editor-clear'));
+            await userEvent.click(screen.getByText('Save'));
+            await waitFor(() => expect(screen.getByText('Remove membership rules?')).toBeInTheDocument());
+            await userEvent.click(screen.getByText('Remove rules'));
+
+            await waitFor(() => expect(mockActions.saveChannelPolicy).toHaveBeenCalledTimes(1));
+            expect(mockActions.deleteChannelPolicy).not.toHaveBeenCalled();
+            const saved = mockActions.saveChannelPolicy.mock.calls[0][0];
+            expect(saved.rules.filter((rule: {actions?: string[]}) => !rule.actions?.includes('membership'))).toEqual(permissionRules);
+            expect(saved.rules.some((rule: {actions?: string[]; expression: string}) => rule.actions?.includes('membership') && rule.expression.trim() !== '')).toBe(false);
+            await waitFor(() => expect(screen.getByText('Settings saved')).toBeInTheDocument());
+        });
+    });
+
     it('does not show the removal warning when a parent import remains, even if its policy is not yet loaded', async () => {
         const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
         getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
