@@ -371,8 +371,11 @@ describe('components/CommercialSupportModal', () => {
         });
 
         test.each([
-            ['file logging is on but the level is not DEBUG', {enableFile: 'true', fileLevel: 'INFO'}, true],
+            ['file logging is on at INFO level', {enableFile: 'true', fileLevel: 'INFO'}, true],
             ['file logging is on at DEBUG level', {enableFile: 'true', fileLevel: 'DEBUG'}, false],
+            ['file logging is on at TRACE level', {enableFile: 'true', fileLevel: 'TRACE'}, false],
+            ['file logging is on at lowercase trace level', {enableFile: 'true', fileLevel: 'trace'}, false],
+            ['file logging is off at TRACE level', {enableFile: 'false', fileLevel: 'TRACE'}, true],
             ['the server is on Cloud', {isCloud: true}, false],
         ])('should set banner visibility correctly when %s', (_, state, shown) => {
             renderWithContext(<ConnectedCommercialSupportModal onExited={jest.fn()}/>, getState(state));
