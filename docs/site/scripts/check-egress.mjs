@@ -15,7 +15,7 @@ export const DOCS_HOST = 'docs.mattermost.com';
 export const EMPTY_BUILD_MESSAGE =
   'docs/site/build is missing or empty; run npm run build first';
 
-// Hosted docs keep YouTube/Wistia players; build-offline-bundle.py strips them
+// Hosted docs keep YouTube/Wistia iframes; build-offline-bundle.py strips them
 // from the airgap tarball. Allowlisted so check-egress matches the public site.
 const HOSTED_EMBED_BASES = [
   'youtube.com',
@@ -33,6 +33,9 @@ const CSS_URL =
   /(?:@import\s+(?:url\s*\()?['"]?(?:https?:)?\/\/[^'")\s]+)|(?:url\(\s*['"]?(?:https?:)?\/\/[^'")\s]+)/gi;
 // Quoted URL, complete template literal, or template with a remote prefix
 // before ${ (e.g. fetch(`https://api.example/${path}`)).
+// e.g. jsx("script",{src:"https://..."}) in a page chunk.
+const JS_SCRIPT_ELEMENT =
+  /\(\s*["']script["']\s*,\s*\{[^{}]*?\bsrc\s*:\s*["']((?:https?:)?\/\/[^"']+)["']/g;
 const JS_FETCH =
   /\b(?:fetch|import)\s*\(\s*(?:['"]((?:https?:)?\/\/[^'"]+)['"]|`((?:https?:)?\/\/(?:(?!\$\{)[^`])+)`|`((?:https?:)?\/\/[^`$]*)\$\{)/g;
 const STYLE_BLOCK = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
@@ -128,29 +131,13 @@ export function isAllowedHostedEmbed(url, kind) {
   }
   const path = parsed.pathname;
 
-  if (kind === 'iframe[src]') {
-    if (isYoutubeHost(host) && path.startsWith('/embed/')) {
-      return true;
-    }
-    if (isWistiaHost(host) && (path.startsWith('/embed/') || path.startsWith('/medias/'))) {
-      return true;
-    }
+  if (kind !== 'iframe[src]') {
     return false;
   }
-  if (kind === 'script[src]') {
-    if (!isWistiaHost(host)) {
-      return false;
-    }
-    return (
-      path.startsWith('/assets/external/') ||
-      (path.startsWith('/embed/medias/') && path.endsWith('.jsonp'))
-    );
+  if (isYoutubeHost(host) && path.startsWith('/embed/')) {
+    return true;
   }
-  // Wistia MDX embed also emits <link rel=preload> for the swatch image.
-  if (kind === 'img[src]' || kind === 'link[rel=preload]') {
-    return isWistiaHost(host) && path.startsWith('/embed/medias/');
-  }
-  return false;
+  return isWistiaHost(host) && (path.startsWith('/embed/') || path.startsWith('/medias/'));
 }
 
 function lineAt(text, index) {
@@ -348,6 +335,14 @@ function scanJs(text, file, violations, fullFile, bodyStart) {
   }
 }
 
+function scanJsScriptElements(text, file, violations) {
+  JS_SCRIPT_ELEMENT.lastIndex = 0;
+  let match;
+  while ((match = JS_SCRIPT_ELEMENT.exec(text))) {
+    considerUrl(violations, file, lineAt(text, match.index), 'script element in js', match[1]);
+  }
+}
+
 function isJsonScript(attrText) {
   const type = (getAttr(`<script ${attrText}>`, 'type') || '').toLowerCase();
   return JSON_SCRIPT_TYPES.has(type);
@@ -435,6 +430,9 @@ export function scanSources({html = {}, css = {}, js = {}} = {}) {
     stats.js++;
     if (text.includes('fetch(') || text.includes('import(')) {
       scanJs(text, file, violations, text, 0);
+    }
+    if (text.includes('script')) {
+      scanJsScriptElements(text, file, violations);
     }
   }
 
@@ -538,7 +536,7 @@ export function formatReport(rootLabel, violations) {
   );
   lines.push('  - <a href> / <area href> (never fetched; includes editUrl)');
   lines.push(
-    '  - YouTube/Wistia embeds (hosted site only; stripped in offline packaging)',
+    '  - YouTube/Wistia iframe embeds (hosted site only; stripped in offline packaging)',
   );
   lines.push('');
   return lines.join('\n');
