@@ -6,7 +6,7 @@ import React from 'react';
 import type {AccessControlSettings} from '@mattermost/types/config';
 
 import TableEditor from 'components/admin_console/access_control/editors/table_editor/table_editor';
-import {AVAILABLE_ROLES} from 'components/admin_console/permission_policies/roles';
+import {AVAILABLE_ROLES, TEAM_ROLES} from 'components/admin_console/permission_policies/roles';
 
 import {useChannelAccessControlActions} from 'hooks/useChannelAccessControlActions';
 import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
@@ -202,6 +202,160 @@ describe('components/permission_policy_editor/PermissionPolicyEditor', () => {
             await screen.findByTestId('table-editor');
 
             expect(screen.queryByText('Delete policy')).not.toBeInTheDocument();
+        });
+    });
+
+    describe('team scope', () => {
+        const teamProps = (): PermissionPolicyEditorProps => ({
+            ...systemProps(),
+            ownerScope: {type: 'team', teamId: 'team1', teamName: 'Engineering'},
+            roles: TEAM_ROLES,
+        });
+
+        const ALL_ACTIONS = [
+            'download_file_attachment',
+            'upload_file_attachment',
+            'channel_read_access',
+            'channel_write_access',
+            'channel_management_access',
+            'create_burn_on_read_post',
+        ];
+
+        const openAddPermissionMenu = async () => {
+            await userEvent.click(document.getElementById('pp-add-permission-btn')!);
+            return document.getElementById('pp-add-permission-menu')!;
+        };
+
+        const offeredActions = (menu: HTMLElement) => Array.from(menu.querySelectorAll('[id^="pp-add-permission-"]')).
+            map((el) => el.id.replace('pp-add-permission-', ''));
+
+        test('shows the team roles with their descriptions, the team texts and never the override texts', async () => {
+            renderWithContext(<PermissionPolicyEditor {...teamProps()}/>, flagsOnState);
+            await screen.findByTestId('table-editor');
+
+            expect(screen.getByText('Select a role from the predefined list of team roles')).toBeInTheDocument();
+            expect(screen.getByText('People who don\'t meet the conditions lose these permissions. A policy can\'t grant a permission that the scheme doesn\'t allow.')).toBeInTheDocument();
+            expect(screen.getByText('System and team permission schemes are checked first. System, team and channel policies can only restrict what the schemes allow.')).toBeInTheDocument();
+            expect(document.querySelector('#pp-role-selector-btn')!.textContent).toContain('Members');
+
+            await userEvent.click(document.querySelector('#pp-role-selector-btn')!);
+            const options = Array.from(document.querySelectorAll('[id^="pp-role-option-"]')).map((el) => el.id.replace('pp-role-option-', ''));
+            expect(options).toEqual(['team_user', 'team_admin', 'team_guest', 'system_bot']);
+            expect(screen.getByText('Applies to regular members, including bot accounts. Team administrators and bot accounts fall back to this rule if no role specific policy with the same permission exists')).toBeInTheDocument();
+            expect(screen.getByText('Team administrators')).toBeInTheDocument();
+            expect(screen.getByText('Applies only to team administrators')).toBeInTheDocument();
+            expect(screen.getByText('Guest users')).toBeInTheDocument();
+            expect(screen.getByText('Applies only to guest users')).toBeInTheDocument();
+            expect(screen.getByText('Bot accounts')).toBeInTheDocument();
+            expect(screen.getByText('Applies only to bot accounts')).toBeInTheDocument();
+
+            expect(screen.queryByText(/override/)).not.toBeInTheDocument();
+            expect(screen.queryByText(/system roles/)).not.toBeInTheDocument();
+            expect(screen.queryByText(/Permissions evaluation order/)).not.toBeInTheDocument();
+        });
+
+        test('the system scope keeps the System Console texts', async () => {
+            renderWithContext(<PermissionPolicyEditor {...systemProps()}/>, flagsOnState);
+            await screen.findByTestId('table-editor');
+
+            expect(screen.getByText('Select a role from the predefined list of system roles')).toBeInTheDocument();
+            expect(screen.getByText('These permissions override the default system permission scheme when policy conditions are met')).toBeInTheDocument();
+            expect(screen.getByText(/Permissions evaluation order/)).toBeInTheDocument();
+            expect(screen.queryByText(/System and team permission schemes are checked first/)).not.toBeInTheDocument();
+        });
+
+        test.each([
+            ['no name', {name: '', role: 'team_user', expression: E, actions: ['upload_file_attachment']}, 'Please add a name to the policy'],
+            ['no expression', {name: 'R', role: 'team_user', expression: '  ', actions: ['upload_file_attachment']}, 'Please add an expression to the policy'],
+            ['a system role', {name: 'R', role: 'system_user', expression: E, actions: ['upload_file_attachment']}, 'Please select a role'],
+            ['no permission', {name: 'R', role: 'team_user', expression: E, actions: []}, 'Please select at least one permission'],
+        ])('blocks save with %s', async (_, initialRule, message) => {
+            renderWithContext(
+                <PermissionPolicyEditor
+                    {...teamProps()}
+                    initialRule={initialRule}
+                />,
+                flagsOnState,
+            );
+            await screen.findByTestId('table-editor');
+            await editTable(initialRule.expression);
+
+            await clickSave();
+
+            expect(await screen.findByText(new RegExp(message))).toBeInTheDocument();
+            expect(onSave).not.toHaveBeenCalled();
+        });
+
+        test('checks the role against the roles it is given: a team role saves', async () => {
+            renderWithContext(
+                <PermissionPolicyEditor
+                    {...teamProps()}
+                    initialRule={{name: 'Admins upload', role: 'team_admin', expression: E, actions: ['upload_file_attachment']}}
+                />,
+                flagsOnState,
+            );
+            await screen.findByTestId('table-editor');
+            await editTable(E);
+
+            await clickSave();
+
+            await waitFor(() => expect(onSave).toHaveBeenCalledWith({name: 'Admins upload', role: 'team_admin', expression: E, actions: ['upload_file_attachment']}));
+        });
+
+        test('true is a valid expression', async () => {
+            renderWithContext(
+                <PermissionPolicyEditor
+                    {...teamProps()}
+                    initialRule={{name: 'Always', role: 'team_user', expression: '', actions: ['upload_file_attachment']}}
+                />,
+                flagsOnState,
+            );
+            await screen.findByTestId('table-editor');
+            await editTable('true');
+
+            await clickSave();
+
+            await waitFor(() => expect(onSave).toHaveBeenCalledWith({name: 'Always', role: 'team_user', expression: 'true', actions: ['upload_file_attachment']}));
+        });
+
+        test.each(['team_user', 'team_admin', 'team_guest', 'system_bot'])('offers exactly the six channel permission actions to %s', async (role) => {
+            renderWithContext(
+                <PermissionPolicyEditor
+                    {...teamProps()}
+                    initialRule={{name: 'R', role, expression: E, actions: []}}
+                />,
+                flagsOnState,
+            );
+            await screen.findByTestId('table-editor');
+
+            const menu = await openAddPermissionMenu();
+
+            expect(offeredActions(menu)).toEqual(ALL_ACTIONS);
+        });
+
+        test('offers the channel actions only while ChannelPermissionActions is on', async () => {
+            const flagOffState = {entities: {general: {config: {FeatureFlagPermissionPolicies: 'true'}}}};
+            renderWithContext(
+                <PermissionPolicyEditor
+                    {...teamProps()}
+                    initialRule={{name: 'R', role: 'system_bot', expression: E, actions: []}}
+                />,
+                flagOffState,
+            );
+            await screen.findByTestId('table-editor');
+
+            const menu = await openAddPermissionMenu();
+
+            expect(offeredActions(menu)).toEqual(['download_file_attachment', 'upload_file_attachment', 'create_burn_on_read_post']);
+        });
+
+        test('Cancel calls onBack', async () => {
+            renderWithContext(<PermissionPolicyEditor {...teamProps()}/>, flagsOnState);
+            await screen.findByTestId('table-editor');
+
+            await userEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+
+            expect(onBack).toHaveBeenCalledTimes(1);
         });
     });
 });
