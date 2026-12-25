@@ -286,7 +286,7 @@ function PermissionPolicyEditor({
     const scope: PolicyScope = isBotScope ? 'bot' : 'user';
 
     const {formatMessage, formatList} = useIntl();
-    const abacActions = useChannelAccessControlActions();
+    const abacActions = useChannelAccessControlActions(undefined, ownerScope.type === 'team' ? ownerScope.teamId : undefined);
 
     // Gate the "Simulate rules" button + modal. The
     // /cel/simulate_users endpoint returns 501 when this is off, so
