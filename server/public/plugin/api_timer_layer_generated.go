@@ -1153,6 +1153,12 @@ func (api *apiTimerLayer) RolesGrantPermission(roleNames []string, permissionId 
 	return _returnsA
 }
 
+func (api *apiTimerLayer) LogTrace(msg string, keyValuePairs ...any) {
+	startTime := timePkg.Now()
+	api.apiImpl.LogTrace(msg, keyValuePairs...)
+	api.recordTime(startTime, "LogTrace", true)
+}
+
 func (api *apiTimerLayer) LogDebug(msg string, keyValuePairs ...any) {
 	startTime := timePkg.Now()
 	api.apiImpl.LogDebug(msg, keyValuePairs...)

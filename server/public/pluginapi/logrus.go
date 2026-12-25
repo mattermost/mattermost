@@ -49,8 +49,10 @@ func (lh *LogrusHook) Fire(entry *logrus.Entry) error {
 		lh.log.Warn(entry.Message, fields...)
 	case logrus.InfoLevel:
 		lh.log.Info(entry.Message, fields...)
-	case logrus.DebugLevel, logrus.TraceLevel:
+	case logrus.DebugLevel:
 		lh.log.Debug(entry.Message, fields...)
+	case logrus.TraceLevel:
+		lh.log.Trace(entry.Message, fields...)
 	}
 
 	return nil

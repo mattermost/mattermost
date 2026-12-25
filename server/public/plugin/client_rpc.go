@@ -1268,6 +1268,33 @@ func (s *hooksRPCServer) MessagesWillBeConsumedWithContext(args *Z_MessagesWillB
 	return nil
 }
 
+type Z_LogTraceArgs struct {
+	A string
+	B []any
+}
+
+type Z_LogTraceReturns struct{}
+
+func (g *apiRPCClient) LogTrace(msg string, keyValuePairs ...any) {
+	stringifiedPairs := stringifyToObjects(keyValuePairs)
+	_args := &Z_LogTraceArgs{msg, stringifiedPairs}
+	_returns := &Z_LogTraceReturns{}
+	if err := g.client.Call("Plugin.LogTrace", _args, _returns); err != nil {
+		log.Printf("RPC call to LogTrace API failed: %s", err.Error())
+	}
+}
+
+func (s *apiRPCServer) LogTrace(args *Z_LogTraceArgs, returns *Z_LogTraceReturns) error {
+	if hook, ok := s.impl.(interface {
+		LogTrace(msg string, keyValuePairs ...any)
+	}); ok {
+		hook.LogTrace(args.A, args.B...)
+	} else {
+		return encodableError(fmt.Errorf("API LogTrace called but not implemented"))
+	}
+	return nil
+}
+
 type Z_LogDebugArgs struct {
 	A string
 	B []any

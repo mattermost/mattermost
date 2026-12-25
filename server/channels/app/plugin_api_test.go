@@ -32,6 +32,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/plugin/utils"
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
@@ -2735,6 +2736,46 @@ func TestPluginCreatePostSilentNotification(t *testing.T) {
 	actualPost, err := api.GetPost(post.Id)
 	require.Nil(t, err)
 	require.True(t, actualPost.HasSilentNotification())
+}
+
+func TestPluginAPILogTrace(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	tearDown, _, activationErrs := SetAppEnvironmentWithPlugins(t, []string{
+		`
+		package main
+
+		import (
+			"github.com/mattermost/mattermost/server/public/plugin"
+		)
+
+		type MyPlugin struct {
+			plugin.MattermostPlugin
+		}
+
+		func (p *MyPlugin) OnActivate() error {
+			p.API.LogTrace("plugin trace line", "key", "value", "unexported", struct{ n float64 }{3.1416})
+			p.API.LogDebug("plugin debug line")
+			return nil
+		}
+
+		func main() {
+			plugin.ClientMain(&MyPlugin{})
+		}
+		`,
+	}, th.App, th.NewPluginAPI)
+	require.NoError(t, activationErrs[0])
+
+	// Shut down plugins first so that the read on the log buffer is race-free.
+	th.App.ch.ShutDownPlugins()
+	tearDown()
+	require.NoError(t, th.TestLogger.Flush())
+
+	logs := th.LogBuffer.String()
+	testlib.AssertLog(t, strings.NewReader(logs), mlog.LvlTrace.Name, "plugin trace line")
+	testlib.AssertNoLog(t, strings.NewReader(logs), mlog.LvlDebug.Name, "plugin trace line")
+	testlib.AssertLog(t, strings.NewReader(logs), mlog.LvlDebug.Name, "plugin debug line")
 }
 
 func TestPluginAPIGetConfig(t *testing.T) {

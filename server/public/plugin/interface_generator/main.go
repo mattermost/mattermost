@@ -35,6 +35,7 @@ var excludedPluginHooks = []string{
 	"LogDebug",
 	"LogError",
 	"LogInfo",
+	"LogTrace",
 	"LogWarn",
 	"MessageWillBePosted",
 	"MessageWillBeUpdated",
