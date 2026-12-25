@@ -175,6 +175,6 @@ export const LOG_LEVEL_OPTIONS = [
     {
         value: 'TRACE',
         display_name: defineMessage({id: 'admin.log.levelOptions.TRACE', defaultMessage: 'TRACE'}),
-        help_text: defineMessage({id: 'admin.log.levelOptions.TRACE.helpText', defaultMessage: 'TRACE: Logs everything DEBUG does, plus high-frequency events such as every successful HTTP request. It writes much more than DEBUG, so use it only for short troubleshooting sessions and then set a lower level.'}),
+        help_text: defineMessage({id: 'admin.log.levelOptions.TRACE.helpText', defaultMessage: 'TRACE: Logs everything DEBUG does, plus high-frequency events. It writes much more than DEBUG, so use it only for short troubleshooting sessions and then set a lower level.'}),
     },
 ];
