@@ -33,6 +33,7 @@ import CompassDesignProvider from 'components/compass_design_provider';
 import Constants, {A11yClassNames} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
+import {getCompassItems, moveCompassFocus} from './compass_menu_focus';
 import {compassSurfaceOriginClass, useCompassMenuPresence} from './compass_menu_motion';
 import {InsideMenuListContext, MenuContext, SubMenuContext, useMenuContextValue} from './menu_context';
 import {MenuItem} from './menu_item';
@@ -118,6 +119,14 @@ export function SubMenu(props: Props) {
         setAnchorElement(null);
     }, [clearCloseTimer]);
 
+    // MUI's MenuList focuses only its own MenuItems, and Compass menu items are native buttons.
+    const [compassList, setCompassList] = useState<HTMLElement | null>(null);
+    useEffect(() => {
+        if (compassList && isSubMenuOpen) {
+            getCompassItems(compassList)[0]?.focus();
+        }
+    }, [compassList, isSubMenuOpen]);
+
     const providerValue = useMenuContextValue(closeSubMenu, isSubMenuOpen, compass);
     const {present: compassPresent, onExited: compassExited} = useCompassMenuPresence(isSubMenuOpen);
 
@@ -161,6 +170,10 @@ export function SubMenu(props: Props) {
     }
 
     function handleSubMenuKeyDown(event: KeyboardEvent<HTMLUListElement>) {
+        if (compass && moveCompassFocus(event.currentTarget, event)) {
+            event.preventDefault();
+        }
+
         const isTypeahead = event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey;
         if (
             isKeyPressed(event, Constants.KeyCodes.UP) ||
@@ -229,6 +242,7 @@ export function SubMenu(props: Props) {
                 className={classNames(A11yClassNames.POPUP, {
                     'menu_menuStyled__list--compass': compass,
                 })}
+                ref={compass ? setCompassList : undefined}
                 onKeyDown={handleSubMenuKeyDown}
                 autoFocusItem={isSubMenuOpen}
                 sx={{

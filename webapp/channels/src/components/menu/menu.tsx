@@ -36,6 +36,7 @@ import CompassDesignProvider from 'components/compass_design_provider';
 import Constants, {A11yClassNames} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
+import {getCompassItems, moveCompassFocus} from './compass_menu_focus';
 import {compassSurfaceOriginClass, useCompassMenuPresence} from './compass_menu_motion';
 import {InsideMenuListContext, MenuContext, useMenuContextValue} from './menu_context';
 
@@ -293,6 +294,19 @@ export function Menu(props: Props) {
     const [menuButton, setMenuButton] = useState<HTMLElement | null>(null);
     const mobileModalOpenedRef = useRef(false);
 
+    // MUI's MenuList focuses only its own MenuItems, and Compass menu items are native buttons.
+    const [compassList, setCompassList] = useState<HTMLElement | null>(null);
+    const autoFocusItem = props.menu.autoFocusItem ?? true;
+    useEffect(() => {
+        if (!compassList || !autoFocusItem || openedByHover) {
+            return;
+        }
+        const items = getCompassItems(compassList);
+        if (!items.includes(document.activeElement as HTMLElement)) {
+            items[0]?.focus();
+        }
+    }, [compassList, autoFocusItem, openedByHover]);
+
     // Mirror the controlled prop into internal state on transition.
     // undefined → no sync; release of control keeps the current state.
     // Pattern: https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
@@ -399,6 +413,10 @@ export function Menu(props: Props) {
     // Stop propagation so the arrow event doesn't also reach the Popover's
     // onKeyDown, which could cause double-movement.
     function handleMenuListKeyDown(event: KeyboardEvent<HTMLUListElement>) {
+        if (props.menu.compass && moveCompassFocus(event.currentTarget, event)) {
+            event.preventDefault();
+        }
+
         if (isKeyPressed(event, Constants.KeyCodes.UP) || isKeyPressed(event, Constants.KeyCodes.DOWN)) {
             event.stopPropagation();
         }
@@ -663,20 +681,19 @@ export function Menu(props: Props) {
                         // so the trigger behind it stays usable. Paper stays
                         // interactive so the list itself still receives them.
                         style={pointerEventsPassThrough ? {pointerEvents: 'none'} : undefined}
-                        transitionDuration={compass ? 0 : undefined}
-                        TransitionProps={{
-                            mountOnEnter: true,
-                            unmountOnExit: true,
-                            timeout: compass ? 0 : {
-                                enter: MENU_OPEN_ANIMATION_DURATION,
-                                exit: MENU_CLOSE_ANIMATION_DURATION,
-                            },
+                        transitionDuration={compass ? 0 : {
+                            enter: MENU_OPEN_ANIMATION_DURATION,
+                            exit: MENU_CLOSE_ANIMATION_DURATION,
                         }}
                         slotProps={{
                             paper: {
                                 style: paperStyle,
                                 onMouseEnter: hoverEnabled ? handleHoverEnter : undefined,
                                 onMouseLeave: hoverEnabled ? handleHoverLeave : undefined,
+                            },
+                            transition: {
+                                mountOnEnter: true,
+                                unmountOnExit: true,
                             },
                             root: {
                                 slotProps: {
@@ -719,7 +736,8 @@ export function Menu(props: Props) {
                                             minWidth: props.menu.minWidth,
                                             maxWidth: props.menu.maxWidth,
                                         }}
-                                        autoFocusItem={(props.menu.autoFocusItem ?? true) && isMenuOpen && !openedByHover}
+                                        ref={compass ? setCompassList : undefined}
+                                        autoFocusItem={autoFocusItem && isMenuOpen && !openedByHover}
                                         onKeyDown={handleMenuListKeyDown}
                                     >
                                         {props.children}
