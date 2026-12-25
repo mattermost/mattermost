@@ -220,8 +220,9 @@ func modifyIncomingWebhookCmdF(c client.Client, command *cobra.Command, args []s
 	if iconURL != "" {
 		updatedHook.IconURL = iconURL
 	}
-	channelLocked, _ := command.Flags().GetBool("lock-to-channel")
-	updatedHook.ChannelLocked = channelLocked
+	if command.Flags().Changed("lock-to-channel") {
+		updatedHook.ChannelLocked, _ = command.Flags().GetBool("lock-to-channel")
+	}
 
 	var newHook *model.IncomingWebhook
 	if newHook, _, err = c.UpdateIncomingWebhook(context.TODO(), updatedHook); err != nil {
