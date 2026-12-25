@@ -10092,7 +10092,7 @@
     "description": "Validation error under the Slow Request Threshold field on the System Console Logging page, shown when the admin enters a negative number."
   },
   "admin.log.slowRequestThresholdDescription": {
-    "defaultMessage": "Every HTTP request is logged with its duration. Successful requests faster than this threshold are logged at TRACE level; slower and failed requests are logged at DEBUG level. Set to 0 to log every request at DEBUG level.",
+    "defaultMessage": "Every HTTP request is logged with its duration. Successful requests faster than this threshold are logged at TRACE level; slower and failed requests are logged at DEBUG level. Set to 0 to log every request except WebSocket connections at DEBUG level.",
     "description": "Help text for the Slow Request Threshold setting on the System Console Logging page. TRACE and DEBUG are log level names and stay in English. The threshold is a number of milliseconds."
   },
   "admin.log.slowRequestThresholdExample": {
