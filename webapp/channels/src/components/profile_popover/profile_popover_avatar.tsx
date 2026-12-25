@@ -35,6 +35,7 @@ const ProfilePopoverAvatar = ({
                 username={username}
                 url={urlSrc}
                 tabIndex={-1}
+                alt=''
             />
             {statusBadgeProps && (
                 <StatusBadge
