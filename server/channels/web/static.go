@@ -57,11 +57,7 @@ func (w *Web) InitStatic() {
 		}))
 		w.MainRouter.Handle("/robots.txt", http.HandlerFunc(robotsHandler))
 		w.MainRouter.Handle("/unsupported_browser.js", http.HandlerFunc(unsupportedBrowserScriptHandler))
-		rootHandler := w.NewStaticHandler(root)
-		if w.srv.Config().ServiceSettings.CompressResponses() {
-			rootHandler = gzhttp.GzipHandler(rootHandler)
-		}
-		w.MainRouter.Handle("/{anything:.*}", rootHandler).Methods(http.MethodGet, http.MethodHead)
+		w.MainRouter.Handle("/{anything:.*}", w.NewStaticHandler(root)).Methods(http.MethodGet, http.MethodHead)
 
 		// When a subpath is defined, it's necessary to handle redirects without a
 		// trailing slash. We don't want to use StrictSlash on the w.MainRouter and affect
@@ -133,8 +129,8 @@ func root(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// The ETag is a hash of the bytes actually sent, so it changes whenever the page does: a new
-	// build, a rewritten subpath, or a new site name or description. It is weak because the same
-	// value is sent for the compressed and the uncompressed response. Last-Modified is deliberately
+	// build, a rewritten subpath, or a new site name or description. It is weak so that it still
+	// matches after a proxy compresses the page and weakens the tag. Last-Modified is deliberately
 	// not sent: file times differ between cluster nodes and would allow stale 304s during upgrades.
 	etag := rootHTMLETag(contents)
 	w.Header().Set("ETag", etag)

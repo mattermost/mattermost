@@ -4,8 +4,6 @@
 package web
 
 import (
-	"compress/gzip"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -53,11 +51,11 @@ func TestIfNoneMatch(t *testing.T) {
 	}
 }
 
-func TestRootHTMLRevalidationAndCompression(t *testing.T) {
+func TestRootHTMLRevalidation(t *testing.T) {
 	th := Setup(t)
 
-	// Large enough for gzhttp to compress (its minimum is 1 KB), and containing the default
-	// title so root() rewrites it when the site name changes.
+	// Larger than gzhttp's 1 KB minimum, so the test would notice if the page were compressed,
+	// and containing the default title so root() rewrites it when the site name changes.
 	fakeRootHTML := `<html>
 <head>
 	<title>Mattermost</title>
@@ -118,23 +116,12 @@ func TestRootHTMLRevalidationAndCompression(t *testing.T) {
 		require.Equal(t, fakeRootHTML, res.Body.String())
 	})
 
-	t.Run("compressed when the client accepts gzip, with the same etag", func(t *testing.T) {
+	t.Run("not compressed, so proxies that rewrite the page still get plain HTML", func(t *testing.T) {
 		res := get(t, http.MethodGet, map[string]string{"Accept-Encoding": "gzip"})
 		require.Equal(t, http.StatusOK, res.Code)
-		require.Equal(t, "gzip", res.Header().Get("Content-Encoding"))
-		require.Contains(t, res.Header().Values("Vary"), "Accept-Encoding")
+		require.Empty(t, res.Header().Get("Content-Encoding"))
+		require.Equal(t, fakeRootHTML, res.Body.String())
 		require.Equal(t, etag, res.Header().Get("ETag"))
-		require.Less(t, res.Body.Len(), len(fakeRootHTML))
-
-		gz, err := gzip.NewReader(res.Body)
-		require.NoError(t, err)
-		body, err := io.ReadAll(gz)
-		require.NoError(t, err)
-		require.Equal(t, fakeRootHTML, string(body))
-
-		res = get(t, http.MethodGet, map[string]string{"Accept-Encoding": "gzip", "If-None-Match": etag})
-		require.Equal(t, http.StatusNotModified, res.Code)
-		require.Empty(t, res.Body.String())
 	})
 
 	t.Run("changing the site name changes the etag and the page", func(t *testing.T) {
