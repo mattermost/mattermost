@@ -10032,8 +10032,8 @@
     "description": "Setting label (toggle) on the Logging admin page; controls whether file log output is JSON-formatted. Ends with a colon."
   },
   "admin.log.fileLevelDescription": {
-    "defaultMessage": "This setting determines the level of detail at which log events are written to the log file. ERROR: Outputs only error messages. INFO: Outputs error messages and information around startup and initialization. DEBUG: Prints high detail for developers working on debugging issues.",
-    "description": "Admin console help text under the File Log Level dropdown; ERROR, INFO, and DEBUG are literal log level values and must not be translated."
+    "defaultMessage": "This setting determines the level of detail at which log events are written to the log file. ERROR: Outputs only error messages. INFO: Outputs error messages and information around startup and initialization. DEBUG: The default on new installations. Prints the detail Mattermost Support needs to troubleshoot most issues. TRACE: Also prints high-frequency events; use it only for short troubleshooting sessions.",
+    "description": "Admin console help text under the File Log Level dropdown; ERROR, INFO, DEBUG, and TRACE are literal log level values and must not be translated."
   },
   "admin.log.fileLevelTitle": {
     "defaultMessage": "File Log Level:",

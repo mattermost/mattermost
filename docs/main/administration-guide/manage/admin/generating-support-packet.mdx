@@ -12,7 +12,7 @@ The Support Packet is used to help customers diagnose and troubleshoot issues. U
 
 <Important>
 
-- Before generating a Support Packet, go to **System Console \> Environment \> Logging** and ensure **Output logs to file** is set to **true**, and set **File Log Level** to **DEBUG**
+- Before generating a Support Packet, go to **System Console \> Environment \> Logging** and ensure **Output logs to file** is set to **true**, and **File Log Level** is set to **DEBUG** or **TRACE**. **DEBUG** is the default on new installations.
 - From Mattermost v11.4, support packet generation is recorded in the audit log (when [audit logging is enabled and configured](/administration-guide/manage/logging#audit-logging)). The audit event includes the username, timestamp, success/failure status, whether logs were included, plugin packets requested, and the output filename. This audit trail helps track access to potentially sensitive log data for compliance purposes.
 
 </Important>
@@ -65,7 +65,7 @@ Add the generated Support Packet to a [standard support request](https://support
 
 <Important>
 
-Disable debug logging once you've generated the Support Packet. Debug logging can cause log files to expand substantially, and may adversely impact server performance. We recommend enabling it temporarily, or in development environments, but not production environments.
+If you set **File Log Level** to **TRACE** to generate the Support Packet, set it back to **DEBUG** afterwards. Trace logging grows log files quickly and can fill the disk if left on.
 
 </Important>
 
