@@ -526,6 +526,8 @@ export type LogSettings = {
     FileLevel: string;
     FileJson: boolean;
     FileLocation: string;
+    FileMaxSizeMB: number;
+    FileMaxAgeDays: number;
     EnableWebhookDebugging: boolean;
     EnableDiagnostics: boolean;
     EnableSentry: boolean;
