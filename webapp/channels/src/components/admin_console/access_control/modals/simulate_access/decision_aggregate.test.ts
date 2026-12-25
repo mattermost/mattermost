@@ -161,4 +161,26 @@ describe('aggregateDecisions', () => {
             false,
         )).toBe('not-applicable');
     });
+
+    test('governed_no_role counts as denied, not not-applicable', () => {
+        expect(aggregateDecisions(
+            ['a', 'b'],
+            {
+                a: {decision: false, blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.GOVERNED_NO_ROLE}]},
+                b: {decision: false, blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.GOVERNED_NO_ROLE}]},
+            },
+            false,
+        )).toBe('denied');
+    });
+
+    test('governed_no_role on one action and an allow on another is mixed', () => {
+        expect(aggregateDecisions(
+            ['a', 'b'],
+            {
+                a: {decision: false, blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.GOVERNED_NO_ROLE}]},
+                b: {decision: true},
+            },
+            false,
+        )).toBe('mixed');
+    });
 });
