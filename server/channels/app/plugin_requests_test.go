@@ -378,6 +378,9 @@ func TestServePluginRequest(t *testing.T) {
 			})
 		})
 
+		buffer := &mlog.Buffer{}
+		require.NoError(t, mlog.AddWriterTarget(th.TestLogger, buffer, true, mlog.StdAll...))
+
 		req := httptest.NewRequest(http.MethodGet, "/plugins/testplugin/endpoint", nil)
 		req = mux.SetURLVars(req, map[string]string{"plugin_id": "testplugin"})
 		req.Header.Set(model.HeaderAuth, model.HeaderBearer+" "+session.Token)
@@ -392,6 +395,20 @@ func TestServePluginRequest(t *testing.T) {
 
 		th.App.ch.servePluginRequest(rr, req, mockHandler)
 		require.True(t, handlerCalled)
+
+		require.NoError(t, th.TestLogger.Flush())
+		var mfaLines []string
+		for line := range strings.SplitSeq(buffer.String(), "\n") {
+			if strings.Contains(line, `"msg":"Treating session as unauthenticated since MFA required"`) {
+				mfaLines = append(mfaLines, line)
+			}
+		}
+		require.Len(t, mfaLines, 1)
+		line := mfaLines[0]
+		assert.Contains(t, line, `"level":"debug"`)
+		assert.Equal(t, 1, strings.Count(line, `"plugin_id":"testplugin"`))
+		assert.Equal(t, 1, strings.Count(line, `"user_id":"`+th.BasicUser.Id+`"`))
+		assert.Equal(t, 1, strings.Count(line, `"error":"`))
 	})
 
 	t.Run("header and cookie cleanup", func(t *testing.T) {
