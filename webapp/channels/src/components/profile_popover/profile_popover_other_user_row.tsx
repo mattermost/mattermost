@@ -16,11 +16,10 @@ import {getFeatureFlagValue} from 'mattermost-redux/selectors/entities/general';
 import {canUserDirectMessage} from 'actions/user_actions';
 
 import ProfilePopoverAddToChannel from 'components/profile_popover/profile_popover_add_to_channel';
-import ProfilePopoverCallButtonWrapper from 'components/profile_popover/profile_popover_call_button_wrapper';
+import ProfilePopoverCallMenuWrapper from 'components/profile_popover/profile_popover_call_menu_wrapper';
 
 type Props = {
     user: UserProfile;
-    fullname: string;
     currentUserId: string;
     haveOverrideProp: boolean;
     handleShowDirectChannel: (e: React.MouseEvent<HTMLButtonElement>) => void;
@@ -37,7 +36,6 @@ const ProfilePopoverOtherUserRow = ({
     handleCloseModals,
     returnFocus,
     hide,
-    fullname,
 }: Props) => {
     const intl = useIntl();
     const dispatch = useDispatch();
@@ -165,11 +163,9 @@ const ProfilePopoverOtherUserRow = ({
                     user={user}
                     hide={hide}
                 />
-                <ProfilePopoverCallButtonWrapper
+                <ProfilePopoverCallMenuWrapper
                     currentUserId={currentUserId}
-                    fullname={fullname}
                     userId={user.id}
-                    username={user.username}
                     hide={hide}
                 />
             </div>

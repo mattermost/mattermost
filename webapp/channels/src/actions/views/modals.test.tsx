@@ -4,7 +4,7 @@
 import React from 'react';
 import {Modal} from 'react-bootstrap';
 
-import {openModal, closeModal} from 'actions/views/modals';
+import {openModal, closeModal, closeAllOpenModals} from 'actions/views/modals';
 
 import mockStore from 'tests/test_store';
 import {ActionTypes, ModalIdentifiers} from 'utils/constants';
@@ -59,5 +59,42 @@ describe('modals view actions', () => {
         };
 
         expect(store.getActions()).toEqual([action]);
+    });
+
+    test('closeAllOpenModals closes only the open modals', () => {
+        store = mockStore({
+            views: {
+                modals: {
+                    modalState: {
+                        [ModalIdentifiers.DELETE_CHANNEL]: {open: true},
+                        [ModalIdentifiers.USER_SETTINGS]: {open: false},
+                        [ModalIdentifiers.TEAM_MEMBERS]: {open: true},
+                    },
+                },
+            },
+        });
+
+        store.dispatch(closeAllOpenModals());
+
+        expect(store.getActions()).toEqual([
+            {type: ActionTypes.MODAL_CLOSE, modalId: ModalIdentifiers.DELETE_CHANNEL},
+            {type: ActionTypes.MODAL_CLOSE, modalId: ModalIdentifiers.TEAM_MEMBERS},
+        ]);
+    });
+
+    test('closeAllOpenModals does nothing when no modal is open', () => {
+        store = mockStore({
+            views: {
+                modals: {
+                    modalState: {
+                        [ModalIdentifiers.USER_SETTINGS]: {open: false},
+                    },
+                },
+            },
+        });
+
+        store.dispatch(closeAllOpenModals());
+
+        expect(store.getActions()).toEqual([]);
     });
 });

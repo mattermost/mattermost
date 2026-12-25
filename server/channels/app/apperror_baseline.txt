@@ -29,7 +29,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).AppendFile
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).AssignAccessControlPolicyToChannels
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).AssignAccessControlPolicyToTeams
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).AssignFlaggedPostReviewer
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).AttachDeviceId
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).AuthenticateUserForGuestMagicLink
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).AuthenticateUserForLogin
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).AuthorizeOAuthUser
@@ -184,7 +183,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteToken
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DemoteUserToGuest
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DisableAutoResponder
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DisablePlugin
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).DisableUserAccessToken
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DoActionRequest
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DoCheckForAdminNotifications
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DoCommandRequest
@@ -194,7 +192,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).DoPostActionWithC
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DoUploadFile
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DoUploadFileExpectModification
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).EnablePlugin
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).EnableUserAccessToken
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).EvaluatePluginAccessRequest
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).ExecuteCommand
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).ExecuteDialogAction
@@ -455,7 +452,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetServerLimits
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetSession
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetSessionAttributes
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetSessionAttributesManifest
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetSessionById
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetSessions
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetSharedChannels
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetSidebarCategories
@@ -669,14 +665,7 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).RestoreTeam
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).RestrictUsersGetByPermissions
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).RestrictUsersSearchByPermissions
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).RevokeAccessToken
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).RevokeAllSessions
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).RevokeNonCompliantUserAccessTokens
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).RevokeOtherSessionsForDeviceId
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).RevokeOtherSessionsForVoIPDeviceId
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).RevokeSession
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).RevokeSessionById
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).RevokeSessionsFromAllUsers
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).RevokeUserAccessToken
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).RewriteMessage
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).RotateUserAccessToken
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SanitizePostListMetadataForUser
@@ -739,7 +728,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).SetChannelManaged
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SetChannelMembers
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SetCustomStatus
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SetDefaultProfileImage
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).SetExtraSessionProps
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SetFileSearchableContent
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SetPluginKey
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SetPluginKeyWithExpiry

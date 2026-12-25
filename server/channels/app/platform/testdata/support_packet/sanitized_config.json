@@ -646,7 +646,12 @@
         "RequirePluginSignature": null,
         "MarketplaceURL": null,
         "SignaturePublicKeyFiles": null,
-        "RestrictUnauthenticatedWebappPlugins": null
+        "RestrictUnauthenticatedWebappPlugins": null,
+        "EventBusActOnBehalfPluginIds": null,
+        "EventBusMaxQueueSize": null,
+        "EventBusMaxWorkers": null,
+        "EventBusRootRate": null,
+        "EventBusRootBurst": null
     },
     "DisplaySettings": {
         "CustomURLSchemes": null,
@@ -780,6 +785,7 @@
         "OpenIdAttributeSync": false,
         "SamlResponseXMLLimits": false,
         "WebSocketFrameLimits": false,
-        "ContentTypeHeaderLimit": false
+        "ContentTypeHeaderLimit": false,
+        "PluginEventBus": false
     }
 }

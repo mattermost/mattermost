@@ -13,6 +13,7 @@ import {Posts} from 'mattermost-redux/constants';
 import {renderWithContext, screen} from 'tests/react_testing_utils';
 import {PostTypes} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
+import * as TextFormatting from 'utils/text_formatting';
 
 import PostMarkdown from './post_markdown';
 
@@ -85,6 +86,51 @@ describe('components/PostMarkdown', () => {
         renderWithContext(<PostMarkdown {...props}/>, state);
 
         expect(screen.getByText('message')).toBeInTheDocument();
+    });
+
+    describe('re-rendering', () => {
+        let formatText: jest.SpyInstance;
+
+        beforeEach(() => {
+            formatText = jest.spyOn(TextFormatting, 'formatText');
+        });
+
+        afterEach(() => {
+            formatText.mockRestore();
+        });
+
+        test('should not format the message again when re-rendered with an updated channel', () => {
+            const props = {...baseProps, message: 'Some **bold** text'};
+            const {rerender} = renderWithContext(<PostMarkdown {...props}/>, state);
+            expect(screen.getByText('bold')).toBeInTheDocument();
+            formatText.mockClear();
+
+            rerender(
+                <PostMarkdown
+                    {...props}
+                    channel={TestHelper.getChannelMock({...props.channel, delete_at: 1000})}
+                />,
+            );
+
+            expect(formatText).not.toHaveBeenCalled();
+        });
+
+        test('should format the message again when the post is edited', () => {
+            const props = {...baseProps, message: 'Some **bold** text'};
+            const {rerender} = renderWithContext(<PostMarkdown {...props}/>, state);
+            expect(screen.getByText('bold')).toBeInTheDocument();
+
+            rerender(
+                <PostMarkdown
+                    {...props}
+                    message='Some **edited** text'
+                    post={TestHelper.getPostMock({...props.post, message: 'Some **edited** text', edit_at: 2000})}
+                />,
+            );
+
+            expect(screen.getByText('edited')).toBeInTheDocument();
+            expect(screen.queryByText('bold')).not.toBeInTheDocument();
+        });
     });
 
     test('should render properly with an empty post', () => {
