@@ -209,18 +209,13 @@ func (ps *PlatformService) SaveLicense(licenseBytes []byte) (*model.License, *mo
 		}
 	}()
 
-	if ok := ps.SetLicense(&license); !ok {
-		return nil, model.NewAppError("addLicense", model.ExpiredLicenseError, nil, "", http.StatusBadRequest)
-	}
-
 	record := &model.LicenseRecord{}
 	record.Id = license.Id
 	record.Bytes = string(licenseBytes)
 
+	// Save the record before applying the license: rolling back with RemoveLicense
+	// reloads the license from disk, which would retry this save forever.
 	if err := ps.Store.License().Save(record); err != nil {
-		if appErr := ps.RemoveLicense(); appErr != nil {
-			ps.logger.Error("Failed to remove license after saving it to the license store failed", mlog.Err(appErr))
-		}
 		var appErr *model.AppError
 		switch {
 		case errors.As(err, &appErr):
@@ -228,6 +223,10 @@ func (ps *PlatformService) SaveLicense(licenseBytes []byte) (*model.License, *mo
 		default:
 			return nil, model.NewAppError("addLicense", "api.license.add_license.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+	}
+
+	if ok := ps.SetLicense(&license); !ok {
+		return nil, model.NewAppError("addLicense", model.ExpiredLicenseError, nil, "", http.StatusBadRequest)
 	}
 
 	sysVar := &model.System{}
