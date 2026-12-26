@@ -4285,6 +4285,11 @@
     "description": "API error when a user tries to edit a message after the admin-configured edit window has closed; {{.timeLimit}} is the number of seconds edits are allowed."
   },
   {
+    "id": "api.post.update_post.priority_immutable.app_error",
+    "translation": "A post's priority cannot be changed after it is created.",
+    "description": "API error when an edit request tries to change the priority, acknowledgement or persistent-notification settings of an existing post."
+  },
+  {
     "id": "api.post.update_post.system_message.app_error",
     "translation": "Unable to update system message.",
     "description": "API error when a user tries to edit an automated system message, which is not allowed."
