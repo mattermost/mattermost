@@ -14,7 +14,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck/rules/search"
 )
 
 func newTestClient(t *testing.T, handler http.Handler) *elastic.TypedClient {
@@ -123,4 +125,12 @@ func TestCheckVersionConnectionError(t *testing.T) {
 	_, _, appErr := checkVersion(context.Background(), client, mlog.CreateConsoleTestLogger(t))
 	require.NotNil(t, appErr)
 	assert.Equal(t, "ent.elasticsearch.start.get_server_version.app_error", appErr.Id)
+}
+
+// The health check judges support packets by its own copy of each release's range. Master reports
+// the last branched release until its version is bumped, so a later release's entry also matches.
+func TestVersionRangeMatchesHealthCheck(t *testing.T) {
+	assert.Contains(t, search.SupportedMajors(model.ElasticsearchSettingsESBackend, model.CurrentVersion),
+		search.MajorRange{Min: elasticsearchMinVersion, Max: elasticsearchMaxVersion},
+		"add a searchSupportTable entry in platform/shared/healthcheck/rules/search for the release that ships this range")
 }
