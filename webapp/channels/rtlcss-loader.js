@@ -6,109 +6,122 @@ const postcss = require('postcss');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const rtlcss = require('rtlcss');
 
-function splitSelectors(selectorList) {
-    const selectors = [];
-    let selector = '';
-    let bracketDepth = 0;
-    let parenthesisDepth = 0;
-    let quote;
-    let escaped = false;
+const KEYFRAMES = /keyframes$/i;
+const ANIMATION = /^(-\w+-)?animation(-name)?$/i;
 
-    for (const character of selectorList) {
-        if (escaped) {
-            selector += character;
-            escaped = false;
-            continue;
-        }
+// Rules that already target a direction are written by hand and must not be mirrored.
+const DIRECTIONAL_SELECTOR = /\[dir[\s~|^$*]*=|:dir\(/i;
 
-        if (character === '\\') {
-            selector += character;
-            escaped = true;
-            continue;
-        }
+// :where() adds no specificity, so scoped rules keep the same priority as the originals.
+function scopeSelector(selector, direction) {
+    const condition = direction === 'rtl' ? '[dir="rtl"]' : ':not([dir="rtl"])';
+    const rootMatch = selector.match(/^(html|:root)(?![\w-])/);
 
-        if (quote) {
-            selector += character;
-            if (character === quote) {
-                quote = undefined;
-            }
-            continue;
-        }
-
-        if ((character === '"' || character === '\'')) {
-            quote = character;
-        } else if (character === '[') {
-            bracketDepth++;
-        } else if (character === ']') {
-            bracketDepth--;
-        } else if (character === '(') {
-            parenthesisDepth++;
-        } else if (character === ')') {
-            parenthesisDepth--;
-        } else if (character === ',' && bracketDepth === 0 && parenthesisDepth === 0) {
-            selectors.push(selector.trim());
-            selector = '';
-            continue;
-        }
-
-        selector += character;
+    if (rootMatch) {
+        return `${rootMatch[0]}:where(${condition})${selector.slice(rootMatch[0].length)}`;
     }
 
-    if (selector.trim()) {
-        selectors.push(selector.trim());
-    }
-
-    return selectors;
+    return `:where(html${condition}) ${selector}`;
 }
 
-function scopeRTLSelector(selector) {
-    if ((/^:root(?:$|[\s.#:[>+~])/).test(selector)) {
-        return selector.replace(/^:root/, ':root[dir="rtl"]');
-    }
-
-    if ((/^html(?:$|[\s.#:[>+~])/).test(selector)) {
-        if ((/^html\[dir=["']rtl["']\]/).test(selector)) {
-            return selector;
+function isInKeyframes(node) {
+    for (let parent = node.parent; parent && parent.type !== 'root'; parent = parent.parent) {
+        if (parent.type === 'atrule' && KEYFRAMES.test(parent.name)) {
+            return true;
         }
-        return selector.replace(/^html/, 'html[dir="rtl"]');
     }
+    return false;
+}
 
-    return `html[dir="rtl"] ${selector}`;
+function collectRules(root) {
+    const rules = [];
+    root.walkRules((rule) => {
+        if (!isInKeyframes(rule)) {
+            rules.push(rule);
+        }
+    });
+    return rules;
+}
+
+function collectKeyframes(root) {
+    const keyframes = [];
+    root.walkAtRules(KEYFRAMES, (atRule) => {
+        keyframes.push(atRule);
+    });
+    return keyframes;
+}
+
+function signature(node) {
+    const declarations = [];
+    node.walkDecls((decl) => {
+        declarations.push(`${decl.parent.selector}|${decl.prop}:${decl.value}:${Boolean(decl.important)}`);
+    });
+    return declarations.join(';');
+}
+
+// Mirrored keyframes get their own name. Reusing the name would override the LTR animation.
+function addRTLKeyframes(root, flippedRoot) {
+    const flipped = collectKeyframes(flippedRoot);
+    const renamed = new Set();
+
+    collectKeyframes(root).forEach((original, index) => {
+        if (signature(original) === signature(flipped[index])) {
+            return;
+        }
+
+        const clone = flipped[index].clone();
+        clone.params = `${original.params}-rtl`;
+        original.after(clone);
+        renamed.add(original.params);
+    });
+
+    return renamed;
+}
+
+function useRTLKeyframes(rule, names) {
+    rule.walkDecls(ANIMATION, (decl) => {
+        decl.value = decl.value.split(/(\s+|,)/).map((token) => (names.has(token) ? `${token}-rtl` : token)).join('');
+    });
 }
 
 function transformRTL(css) {
-    const transformedCSS = rtlcss.process(css);
-    if (transformedCSS === css) {
-        return css;
-    }
+    const root = postcss.parse(css);
+    const flippedRoot = postcss.parse(rtlcss.process(css));
+    const rules = collectRules(root);
+    const flippedRules = collectRules(flippedRoot);
+    const keyframes = addRTLKeyframes(root, flippedRoot);
+    let changed = keyframes.size > 0;
 
-    const rtlRoot = postcss.parse(transformedCSS);
-
-    rtlRoot.walkRules((rule) => {
-        let parent = rule.parent;
-        while (parent && parent.type !== 'root') {
-            if (parent.type === 'atrule' && (/keyframes$/i).test(parent.name)) {
-                return;
-            }
-            parent = parent.parent;
+    rules.forEach((rule, index) => {
+        const flipped = flippedRules[index];
+        if (DIRECTIONAL_SELECTOR.test(rule.selector)) {
+            return;
         }
 
-        rule.selector = splitSelectors(rule.selector).map(scopeRTLSelector).join(', ');
+        useRTLKeyframes(flipped, keyframes);
+        if (signature(rule) === signature(flipped)) {
+            return;
+        }
+
+        const ltrRule = rule.clone();
+        ltrRule.selectors = rule.selectors.map((selector) => scopeSelector(selector, 'ltr'));
+
+        const rtlRule = flipped.clone();
+        rtlRule.selectors = rule.selectors.map((selector) => scopeSelector(selector, 'rtl'));
+        rtlRule.raws.before = rule.raws.before;
+
+        // Replace in place so the cascade order stays as written.
+        rule.replaceWith(ltrRule, rtlRule);
+        changed = true;
     });
 
-    return rtlRoot.toString();
+    return changed ? root.toString() : css;
 }
 
 module.exports = function rtlcssLoader(source, inputSourceMap) {
     this.cacheable?.();
-
-    const scopedRTL = transformRTL(source);
-    if (scopedRTL === source) {
-        this.callback(null, source, inputSourceMap);
-        return;
-    }
-
-    this.callback(null, `${source}\n${scopedRTL}`, inputSourceMap);
+    this.callback(null, transformRTL(source), inputSourceMap);
 };
 
 module.exports.transformRTL = transformRTL;
+module.exports.scopeSelector = scopeSelector;

@@ -1,0 +1,17 @@
+// Code is always read left to right, including in RTL locales.
+// The RTL loader does not mirror rules that already select a direction.
+html[dir='rtl'] {
+    pre,
+    code,
+    .post-code,
+    .monaco-editor {
+        direction: ltr;
+        unicode-bidi: isolate;
+    }
+
+    pre,
+    .post-code,
+    .monaco-editor {
+        text-align: left;
+    }
+}
