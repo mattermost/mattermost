@@ -34,6 +34,22 @@ describe('components/QuickSwitchModal', () => {
         },
     };
 
+    describe('layout', () => {
+        it('does not apply the generic top inset to the channel switcher', () => {
+            const ref = React.createRef<QuickSwitchModalClass>();
+            renderWithContext(
+                <QuickSwitchModalWithRef
+                    {...baseProps}
+                    ref={ref}
+                />,
+            );
+
+            const dialog = document.querySelector('.channel-switcher.modal-dialog');
+            expect(dialog).toBeInTheDocument();
+            expect(dialog).not.toHaveClass('GenericModal__location--top');
+        });
+    });
+
     describe('handleSubmit', () => {
         it('should do nothing if nothing selected', () => {
             const props = {...baseProps};

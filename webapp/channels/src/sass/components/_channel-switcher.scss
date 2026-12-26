@@ -1,12 +1,14 @@
 @use "utils/functions";
 
 .modal {
-    .channel-switcher,
     .channel-invite {
         &.modal-dialog {
             margin-top: calc(50vh - 240px);
         }
+    }
 
+    .channel-switcher,
+    .channel-invite {
         .modal-header {
             padding-top: 26px;
             padding-right: 32px;
@@ -19,21 +21,19 @@
         }
     }
 
-    .channel-switcher {
-        .suggestion-list {
-            position: relative;
-        }
-
-        .suggestion-list__content {
-            height: calc(100vh - 110px);
-            max-height: 100%;
-        }
+    .channel-switcher.modal-dialog.GenericModal {
+        height: auto;
+        align-items: flex-start;
+        padding-bottom: 0;
+        // Reduce the inset only when needed to fit the minimum modal height.
+        margin-top: max(0px, min(max(24px, 15vh), calc(50vh - 112.5px)));
     }
 
     .channel-switcher__suggestion-box {
         position: relative;
         display: flex;
-        height: 362px;
+        min-height: clamp(104px, calc(70vh - 113px), 362px);
+        max-height: clamp(112px, calc(70vh - 113px), 664px);
         flex-direction: column;
         padding: 0;
 
@@ -71,6 +71,7 @@
         }
 
         .suggestion-list {
+            position: relative;
             padding-top: 0.6rem;
             border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
             margin-top: 2.3rem;
@@ -83,11 +84,14 @@
         }
 
         .suggestion-list__content {
+            position: relative;
             overflow: auto;
             width: 100%;
             height: auto;
+            max-height: clamp(40px, calc(70vh - 185px), 592px);
             padding: 0;
             border: none;
+            border-radius: 0 0 11px 11px;
             box-shadow: none;
         }
 
@@ -121,6 +125,23 @@
 
         .suggestion-list__icon {
             height: auto;
+        }
+    }
+
+}
+
+@media screen and (min-height: 240px) and (max-height: 367px) {
+    body.app__body .modal .channel-switcher.modal-dialog.GenericModal .modal-content {
+        max-height: none;
+    }
+
+    .modal .channel-switcher__suggestion-box {
+        .suggestion-list__content {
+            min-height: 40px;
+        }
+
+        .suggestion-list__divider:first-child {
+            display: none;
         }
     }
 }
