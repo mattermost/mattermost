@@ -161,6 +161,21 @@ Looking for an automated setup? Check out these community-maintained [Calls Inst
    sudo chown -R mattermost:mattermost /opt/rtcd
    ```
 
+   Then set `data_source` in the `[store]` section of `/opt/rtcd/rtcd.toml` to this directory:
+
+   ```toml
+   [store]
+   data_source = "/opt/rtcd/data/db"
+   ```
+
+   Alternatively, set the `RTCD_STORE_DATASOURCE` environment variable to the same path, for example with `Environment="RTCD_STORE_DATASOURCE=/opt/rtcd/data/db"` in the `[Service]` section of the systemd unit file below.
+
+   <Warning>
+
+   The sample configuration file defaults `data_source` to `/tmp/rtcd_db`. If you don't change it, RTCD keeps its client credentials in `/tmp`, which many systems clear on reboot or through periodic temporary file cleanup. Losing the store breaks Calls the next time RTCD restarts. See [Preserve the Data Store](#preserve-the-data-store).
+
+   </Warning>
+
 5. Create a systemd service file (`/etc/systemd/system/rtcd.service`):
 
    ```ini
@@ -246,6 +261,26 @@ docker run -d --name rtcd \
 ```
 
 For a complete sample configuration file, see the [RTCD config.sample.toml](https://github.com/mattermost/rtcd/blob/master/config/config.sample.toml) in the official repository.
+
+#### Persist the data store
+
+RTCD stores client credentials at the `data_source` path, which defaults to `/tmp/rtcd_db` inside the container. Without a mounted volume, that data is lost whenever the container is removed or recreated, for example when upgrading the image. Set `data_source` to a dedicated path and mount a persistent volume there:
+
+```bash
+# The image runs as an unprivileged user (UID/GID 65532), which must be able to write to the directory
+sudo mkdir -p /opt/rtcd/data/db
+sudo chown -R 65532:65532 /opt/rtcd/data
+
+docker run -d --name rtcd \
+  -e "RTCD_STORE_DATASOURCE=/data/db" \
+  -p 8443:8443/udp \
+  -p 8443:8443/tcp \
+  -p 8045:8045/tcp \
+  -v /opt/rtcd/data/db:/data/db \
+  mattermost/rtcd:latest
+```
+
+If you use a mounted configuration file, set `data_source = "/data/db"` in its `[store]` section instead of the environment variable.
 
 ### Kubernetes Deployment
 
@@ -389,8 +424,8 @@ Releases are published to the [RTCD GitHub repository](https://github.com/matter
 
 RTCD keeps a small local store at the path set by `data_source` in the `[store]` section of the configuration file, which defaults to `/tmp/rtcd_db`. It holds the client IDs registered by Mattermost servers along with a bcrypt hash of each client's authentication key. This is the only state RTCD persists, and it has to survive the upgrade:
 
-- **Bare metal or VM.** The store lives outside the binary, so replacing the binary in place preserves it. Verify that `data_source` doesn't point at a location cleared on reboot: the default `/tmp/rtcd_db` is on a temporary filesystem on many distributions.
-- **Docker.** The store is inside the container filesystem unless it's mounted, so recreating the container discards it. Mount a volume over the `data_source` path to keep it across image replacements.
+- **Bare metal or VM.** The store lives outside the binary, so replacing the binary in place preserves it. Set `data_source` to a persistent path, such as `/opt/rtcd/data/db`, and don't leave it at the default `/tmp/rtcd_db`. `/tmp` is on a temporary filesystem on many distributions and can also be emptied by periodic cleanup tools, so the store can be deleted at the next reboot or restart, and Calls stops working until it's restored (see the warning below). If you're upgrading an existing deployment that still uses `/tmp/rtcd_db`, stop the service, copy the directory to the new location, update `data_source`, and then start the service again.
+- **Docker.** The store is inside the container filesystem unless it's mounted, so recreating the container discards it. Set `data_source` to a dedicated path, such as `/data/db`, and mount a persistent volume at that path to keep the store across image replacements. See [Persist the data store](#persist-the-data-store).
 
 Back the store up by copying its directory while the service is stopped.
 
@@ -505,7 +540,23 @@ The [RTCD Helm chart](calls-kubernetes#rtcd-helm-chart) defaults to a `RollingUp
 Before changing the image, decide how the data store is handled. The chart ships no `PersistentVolumeClaim` template, and the store defaults to a path inside the container, so each replaced pod starts with an empty store. Since the store is a local embedded database with one instance per pod, a single volume can't be shared across replicas. There are two workable approaches:
 
 - **Let pods re-register.** Enable `allow_self_registration` on a private, access-controlled network, as described in the warning above, and the plugin re-registers against each new pod automatically. This is the simpler option and needs no storage configuration.
-- **Give each pod its own storage.** With `deploymentType: daemonset`, one pod runs per node, so a per-node `hostPath` mounted at the `data_source` path through `configuration.extraVolumes` and `configuration.extraVolumeMounts` gives each pod a store that survives image replacement.
+- **Give each pod its own storage.** With `deploymentType: daemonset`, one pod runs per node, so a per-node `hostPath` mounted at the `data_source` path through `configuration.extraVolumes` and `configuration.extraVolumeMounts` gives each pod a store that survives image replacement. The chart defaults both values to empty, so there's no persistence unless you set them. For example:
+
+  ```yaml
+  configuration:
+    environmentVariables:
+      RTCD_STORE_DATASOURCE: /data/db
+    extraVolumes:
+      - name: rtcd-data
+        hostPath:
+          path: /var/lib/rtcd
+          type: DirectoryOrCreate
+    extraVolumeMounts:
+      - name: rtcd-data
+        mountPath: /data/db
+  ```
+
+  The RTCD container runs as UID/GID 65532, so make sure the host directory is writable by that user (for example, `chown 65532:65532 /var/lib/rtcd` on each node).
 
 To upgrade, set `image.tag` to the new version in your values file and apply the chart. Kubernetes sends `SIGTERM` to each pod it replaces, which starts the drain described above.
 
