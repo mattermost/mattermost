@@ -2189,6 +2189,7 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 			"app.team.join_user_to_team.max_accounts.app_error",
 			"store.sql_user.save.max_accounts.app_error",
 			"api.user.check_user_login_attempts.too_many_ldap.app_error",
+			"app.password.hash_busy.app_error",
 		}
 
 		maskError := true

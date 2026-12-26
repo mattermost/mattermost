@@ -10961,6 +10961,11 @@
     "description": "API error when a bot or remote (shared-channel) user tries to register a passkey."
   },
   {
+    "id": "app.password.hash_busy.app_error",
+    "translation": "The server is busy. Please try again in a few seconds.",
+    "description": "API error returned when signing in, signing up or changing a password can't be processed right now because the server is already checking too many passwords at once."
+  },
+  {
     "id": "app.pdp.access_evaluation.app_error",
     "translation": "Failed to evaluate access control policy.",
     "description": "Error when the server fails to evaluate an attribute-based access control policy while deciding whether a user may access a resource."
