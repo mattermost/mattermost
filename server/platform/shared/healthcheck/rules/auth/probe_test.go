@@ -4,6 +4,7 @@
 package auth
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 
@@ -52,6 +53,13 @@ func threeNodes(results ...[2]string) []*healthcheck.NodeSnapshot {
 	return nodes
 }
 
+// ldapNotFinished fails the LDAP probe section of nodes[i], as the collector does when the probe times out.
+func ldapNotFinished(nodes []*healthcheck.NodeSnapshot, i int) []*healthcheck.NodeSnapshot {
+	nodes[i].Diagnostics.Errors = model.SectionErrors{model.SectionLDAPProbe: errors.New("ldap: probe did not complete: context deadline exceeded")}
+	nodes[i].Diagnostics.Diagnostics.LDAP.Status = ""
+	return nodes
+}
+
 func TestProbeRules(t *testing.T) {
 	t.Parallel()
 
@@ -96,6 +104,18 @@ func TestProbeRules(t *testing.T) {
 			want: map[string]want{
 				"LDAP_PROBE_FAILED": firing("health.rule.ldap_probe_failed.message", map[string]string{"nodes": "app-1.example.com, app-3.example.com", "error": "connection refused"}),
 				"SAML_PROBE_FAILED": firing("health.rule.saml_probe_failed.message", map[string]string{"nodes": "app-1.example.com, app-3.example.com", "error": "connection refused"}),
+			},
+		},
+		{
+			name:     "one node of three did not finish the LDAP probe",
+			snapshot: probeSnapshot(ldapNotFinished(threeNodes(passed, passed, passed), 2), nil),
+			want: map[string]want{
+				"LDAP_PROBE_FAILED": {
+					state:     healthcheck.StateUnknown,
+					messageID: healthcheck.ReasonDiagnosticsFailed,
+					details:   map[string]string{"nodes": "app-3.example.com", "error": "ldap: probe did not complete: context deadline exceeded"},
+				},
+				"SAML_PROBE_FAILED": resolved,
 			},
 		},
 		{

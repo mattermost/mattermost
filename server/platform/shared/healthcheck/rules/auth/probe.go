@@ -57,6 +57,7 @@ var oauthProbeFailed = healthcheck.Rule{
 
 type oauthProvider struct {
 	id      string
+	section model.NodeSection
 	enabled func(*model.Config) *bool
 	feature func(*model.Features) *bool
 	status  func(*model.OAuthProviders) model.OAuthProviderStatus
@@ -65,32 +66,34 @@ type oauthProvider struct {
 var oauthProviders = []oauthProvider{
 	{
 		id:      model.ServiceGitlab,
+		section: model.SectionOAuthGitLab,
 		enabled: func(cfg *model.Config) *bool { return cfg.GitLabSettings.Enable },
 		status:  func(p *model.OAuthProviders) model.OAuthProviderStatus { return p.GitLab },
 	},
 	{
 		id:      model.ServiceGoogle,
+		section: model.SectionOAuthGoogle,
 		enabled: func(cfg *model.Config) *bool { return cfg.GoogleSettings.Enable },
 		feature: healthcheck.FeatureGoogleOAuth,
 		status:  func(p *model.OAuthProviders) model.OAuthProviderStatus { return p.Google },
 	},
 	{
 		id:      model.ServiceOffice365,
+		section: model.SectionOAuthOffice365,
 		enabled: func(cfg *model.Config) *bool { return cfg.Office365Settings.Enable },
 		feature: healthcheck.FeatureOffice365OAuth,
 		status:  func(p *model.OAuthProviders) model.OAuthProviderStatus { return p.Office365 },
 	},
 	{
 		id:      model.ServiceOpenid,
+		section: model.SectionOAuthOpenID,
 		enabled: func(cfg *model.Config) *bool { return cfg.OpenIdSettings.Enable },
 		feature: healthcheck.FeatureOpenID,
 		status:  func(p *model.OAuthProviders) model.OAuthProviderStatus { return p.OpenID },
 	},
 }
 
-// An empty or disabled status means the node never ran the probe, so it is left out. Probe
-// section errors are ignored: the collector sets them when LDAP vendor info fails after a passing
-// test, or when a probe does not finish in time, which leaves its status empty.
+// An empty or disabled status means the node never ran the probe, so it is left out.
 func ldapProbe(n *healthcheck.NodeSnapshot) (status, probeErr string) {
 	diag, ok := n.Diag()
 	if !ok {
@@ -110,13 +113,13 @@ func samlProbe(n *healthcheck.NodeSnapshot) (status, probeErr string) {
 }
 
 func evalLdapProbeFailed(s *healthcheck.Snapshot) healthcheck.Result {
-	return probes.Eval(s, ldapProbe,
+	return probes.Eval(s, model.SectionLDAPProbe, ldapProbe,
 		healthcheck.TranslationId("health.rule.ldap_probe_failed.message"),
 		healthcheck.TranslationId("health.rule.ldap_probe_failed.message.partial"))
 }
 
 func evalSamlProbeFailed(s *healthcheck.Snapshot) healthcheck.Result {
-	return probes.Eval(s, samlProbe,
+	return probes.Eval(s, model.SectionSAMLProbe, samlProbe,
 		healthcheck.TranslationId("health.rule.saml_probe_failed.message"),
 		healthcheck.TranslationId("health.rule.saml_probe_failed.message.partial"))
 }
@@ -134,8 +137,8 @@ func evalOAuthProbeFailed(s *healthcheck.Snapshot) []healthcheck.Result {
 			continue
 		}
 
-		result := probes.Eval(s, func(n *healthcheck.NodeSnapshot) (string, string) {
-			diag, ok := n.SectionDiag(model.SectionOAuthProbes)
+		result := probes.Eval(s, provider.section, func(n *healthcheck.NodeSnapshot) (string, string) {
+			diag, ok := n.Diag()
 			if !ok {
 				return "", ""
 			}

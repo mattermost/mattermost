@@ -27,7 +27,10 @@ const (
 	SectionSAMLProbe        NodeSection = "saml_probe"
 	SectionSearchProbe      NodeSection = "search_probe"
 	SectionSMTPProbe        NodeSection = "smtp_probe"
-	SectionOAuthProbes      NodeSection = "oauth_probes"
+	SectionOAuthGitLab      NodeSection = "oauth_gitlab"
+	SectionOAuthGoogle      NodeSection = "oauth_google"
+	SectionOAuthOffice365   NodeSection = "oauth_office365"
+	SectionOAuthOpenID      NodeSection = "oauth_openid"
 	SectionPushProbe        NodeSection = "push_probe"
 
 	SectionStats   WorkspaceSection = "stats"
@@ -60,7 +63,10 @@ func AllNodeSections() []NodeSection {
 		SectionSAMLProbe,
 		SectionSearchProbe,
 		SectionSMTPProbe,
-		SectionOAuthProbes,
+		SectionOAuthGitLab,
+		SectionOAuthGoogle,
+		SectionOAuthOffice365,
+		SectionOAuthOpenID,
 		SectionPushProbe,
 	}
 }

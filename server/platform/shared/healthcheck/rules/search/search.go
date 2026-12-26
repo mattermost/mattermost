@@ -271,12 +271,12 @@ func evalESLocalhostURL(s *healthcheck.Snapshot) healthcheck.Result {
 }
 
 func evalESServerError(s *healthcheck.Snapshot) healthcheck.Result {
-	return probes.Eval(s, esProbe, esServerErrorMessage(s), healthcheck.TranslationId("health.rule.es_server_error.message.partial"))
+	return probes.Eval(s, model.SectionSearchProbe, esProbe, esServerErrorMessage(s), healthcheck.TranslationId("health.rule.es_server_error.message.partial"))
 }
 
 // A disabled status means the node does not use the search engine, so it counts as passing.
 func esProbe(n *healthcheck.NodeSnapshot) (status, probeErr string) {
-	diag, ok := n.SectionDiag(model.SectionSearchProbe)
+	diag, ok := n.Diag()
 	if !ok {
 		return "", ""
 	}
