@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/properties"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
@@ -1008,6 +1010,54 @@ func TestPropertySyncer_UnlinkedWhileSyncing(t *testing.T) {
 	assert.NotContains(t, syncedFieldIDs(again), field.ID)
 	assert.Empty(t, h.prune(s).Fields)
 	assert.Equal(t, []string{"Engineering", "Finance"}, h.optionNames(template.ID))
+}
+
+func TestPropertySyncer_LogLevels(t *testing.T) {
+	mainHelper.Parallel(t)
+	h := setupPropertySyncTest(t)
+	user := h.BasicUser.Id
+	h.createField(model.PropertyFieldTypeText, ldapAttrs("title"))
+	h.createField(model.PropertyFieldTypeText, samlAttrs("title"))
+
+	fileAtDebug := []mlog.Level{mlog.LvlError, mlog.LvlWarn, mlog.LvlInfo, mlog.LvlDebug}
+	fileAtTrace := append(slices.Clone(fileAtDebug), mlog.LvlTrace)
+	ldapAtDebug := []mlog.Level{mlog.LvlLDAPError, mlog.LvlLDAPWarn, mlog.LvlLDAPInfo, mlog.LvlLDAPDebug}
+
+	syncLogs := func(t *testing.T, source string, levels []mlog.Level) string {
+		t.Helper()
+		logger, err := mlog.NewLogger()
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, logger.Shutdown()) })
+		buffer := &mlog.Buffer{}
+		require.NoError(t, mlog.AddWriterTarget(logger, buffer, true, levels...))
+
+		_, appErr := h.syncer(source).SyncUser(request.TestContext(t).WithLogger(logger), user, map[string][]string{"title": {model.NewId()}}, model.PropertySyncOptions{})
+		require.Nil(t, appErr)
+		require.NoError(t, logger.Flush())
+		return buffer.String()
+	}
+
+	for _, tc := range []struct {
+		name       string
+		source     string
+		levels     []mlog.Level
+		wantSynced bool
+	}{
+		{"AD/LDAP with the file level at DEBUG", model.PropertySyncSourceLDAP, fileAtDebug, false},
+		{"AD/LDAP with the file level at TRACE", model.PropertySyncSourceLDAP, fileAtTrace, true},
+		{"AD/LDAP to an LDAPDebug target", model.PropertySyncSourceLDAP, ldapAtDebug, false},
+		{"AD/LDAP to an LDAPTrace target", model.PropertySyncSourceLDAP, []mlog.Level{mlog.LvlLDAPTrace}, true},
+		{"SAML with the file level at DEBUG", model.PropertySyncSourceSAML, fileAtDebug, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			logs := syncLogs(t, tc.source, tc.levels)
+			if tc.wantSynced {
+				assert.Contains(t, logs, "Synced custom profile attribute")
+			} else {
+				assert.NotContains(t, logs, "Synced custom profile attribute")
+			}
+		})
+	}
 }
 
 func TestPropertySyncer_ClearsARequiredField(t *testing.T) {
