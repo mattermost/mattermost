@@ -153,15 +153,8 @@ export const WEBSERVER_MODE_HELP_TEXT = (
     </div>
 );
 
+// Least to most verbose, so a stored level that matches no option, such as panic or fatal, shows as ERROR
 export const LOG_LEVEL_OPTIONS = [
-    {
-        value: 'DEBUG',
-        display_name: defineMessage({id: 'admin.log.levelOptions.DEBUG', defaultMessage: 'DEBUG'}),
-    },
-    {
-        value: 'INFO',
-        display_name: defineMessage({id: 'admin.log.levelOptions.INFO', defaultMessage: 'INFO'}),
-    },
     {
         value: 'ERROR',
         display_name: defineMessage({id: 'admin.log.levelOptions.ERROR', defaultMessage: 'ERROR'}),
@@ -170,8 +163,14 @@ export const LOG_LEVEL_OPTIONS = [
         value: 'WARN',
         display_name: defineMessage({id: 'admin.log.levelOptions.WARN', defaultMessage: 'WARN'}),
     },
-
-    // Last, so a stored value that matches no option doesn't fall back to it
+    {
+        value: 'INFO',
+        display_name: defineMessage({id: 'admin.log.levelOptions.INFO', defaultMessage: 'INFO'}),
+    },
+    {
+        value: 'DEBUG',
+        display_name: defineMessage({id: 'admin.log.levelOptions.DEBUG', defaultMessage: 'DEBUG'}),
+    },
     {
         value: 'TRACE',
         display_name: defineMessage({id: 'admin.log.levelOptions.TRACE', defaultMessage: 'TRACE'}),

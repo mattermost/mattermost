@@ -952,11 +952,11 @@ describe('components/admin_console/SchemaAdminSettings', () => {
 
         const traceHelpText = /TRACE: Logs everything DEBUG does/;
 
-        test('should offer TRACE as the last option', () => {
+        test('should offer the levels from least to most verbose, with TRACE last', () => {
             renderLogLevel('DEBUG');
 
             const options = screen.getAllByRole('option').map((option) => option.textContent);
-            expect(options).toEqual(['DEBUG', 'INFO', 'ERROR', 'WARN', 'TRACE']);
+            expect(options).toEqual(['ERROR', 'WARN', 'INFO', 'DEBUG', 'TRACE']);
         });
 
         test.each([
@@ -965,6 +965,8 @@ describe('components/admin_console/SchemaAdminSettings', () => {
             ['debug', 'DEBUG'],
             ['info', 'INFO'],
             ['Warn', 'WARN'],
+            ['fatal', 'ERROR'],
+            ['panic', 'ERROR'],
         ])('should show the stored level %s as %s', (stored, shown) => {
             renderLogLevel(stored);
 
