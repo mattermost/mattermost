@@ -1717,8 +1717,10 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 
 	newUser := userUpdate.New
 
-	if (newUser.Username != userUpdate.Old.Username) && (newUser.LastPictureUpdate <= 0) {
-		// When a username is updated and the profile is still using a default profile picture, generate a new one based on their username
+	if (newUser.Username != userUpdate.Old.Username ||
+		newUser.FirstName != userUpdate.Old.FirstName ||
+		newUser.LastName != userUpdate.Old.LastName) && (newUser.LastPictureUpdate <= 0) {
+		// When a name or username is updated and the profile is still using a default profile picture, regenerate it.
 		if err := a.UpdateDefaultProfileImage(rctx, newUser); err != nil {
 			rctx.Logger().Warn("Error with updating default profile image", mlog.Err(err))
 		}
