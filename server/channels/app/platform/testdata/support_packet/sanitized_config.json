@@ -662,7 +662,8 @@
         "HideTags": null,
         "EnforceMultifactorAuthentication": null,
         "RestrictCreationToDomains": null,
-        "EnableGuestMagicLink": null
+        "EnableGuestMagicLink": null,
+        "MagicLinkInvitationExpiryMinutes": null
     },
     "ImageProxySettings": {
         "Enable": null,

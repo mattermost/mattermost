@@ -55,7 +55,7 @@ func (a *App) CreateUserWithToken(rctx request.CTX, user *model.User, token *mod
 		return nil, model.NewAppError("CreateUserWithToken", "api.user.create_user.signup_link_invalid.app_error", nil, "", http.StatusBadRequest)
 	}
 
-	if token.IsExpired() {
+	if token.IsExpiredWithConfig(a.Config()) {
 		if appErr := a.DeleteToken(token); appErr != nil {
 			rctx.Logger().Warn("Error while deleting expired signup-invite token", mlog.Err(appErr))
 		}
@@ -167,7 +167,7 @@ func (a *App) AuthenticateUserForGuestMagicLink(rctx request.CTX, tokenString st
 		}
 	}
 
-	if token.IsExpired() {
+	if token.IsExpiredWithConfig(a.Config()) {
 		return nil, model.NewAppError("AuthenticateUserForGuestMagicLink", "api.user.guest_magic_link.expired_token.app_error", nil, "", http.StatusBadRequest)
 	}
 
