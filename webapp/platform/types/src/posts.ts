@@ -188,6 +188,10 @@ export type PaginatedPostList = PostList & {
 
 export type PostSearchResults = PostList & {
     matches: RelationOneToOne<Post, string[]>;
+
+    // has_next is absent on older servers. truncated is set when more posts matched than paging can reach.
+    has_next?: boolean;
+    truncated?: boolean;
 };
 
 export type PostOrderBlock = {

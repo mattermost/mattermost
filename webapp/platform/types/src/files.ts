@@ -65,4 +65,8 @@ export type FileSearchResults = {
     file_infos: Map<string, FileSearchResultItem>;
     next_file_info_id: string;
     prev_file_info_id: string;
+
+    // has_next is absent on older servers. truncated is set when more files matched than paging can reach.
+    has_next?: boolean;
+    truncated?: boolean;
 };

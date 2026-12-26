@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {within} from '@testing-library/react';
+import {act, fireEvent, within} from '@testing-library/react';
 import merge from 'lodash/merge';
 import React from 'react';
 
@@ -95,6 +95,7 @@ describe('components/SearchResults', () => {
         fileResults: [],
         matches: {},
         searchPage: 0,
+        searchFilesPage: 0,
         searchTerms: 'hello',
         searchSelectedType: 'messages',
         isSearchingTerm: false,
@@ -103,6 +104,9 @@ describe('components/SearchResults', () => {
         isSearchGettingMore: false,
         isSearchAtEnd: true,
         isSearchFilesAtEnd: true,
+        hasNextReported: undefined,
+        isPagingCapped: false,
+        isFilesPagingCapped: false,
         currentTeamName: team.name,
         channelDisplayName: '',
         crossTeamSearchEnabled: false,
@@ -271,6 +275,205 @@ describe('components/SearchResults', () => {
 
             const counter = container.querySelector('.messages-tab .counter');
             expect(counter?.textContent).toBe('1+');
+        });
+
+        test('should append "+" to the files counter once a later page of files has been fetched', () => {
+            const fileSearchEnabled = merge({}, baseState, {entities: {general: {config: {EnableFileAttachments: 'true', EnableFileSearch: 'true'}}}});
+            const {container} = renderSearchResults({
+                fileResults: [{...TestHelper.getFileInfoMock({id: 'file1'}), channel_id: channel.id}],
+                searchType: 'files',
+                isSearchFilesAtEnd: false,
+                searchPage: 0,
+                searchFilesPage: 1,
+            }, fileSearchEnabled);
+
+            const counter = container.querySelector('.files-tab .counter');
+            expect(counter?.textContent).toBe('1+');
+        });
+
+        test('should append "+" on the first page when the server reports another page', () => {
+            const post = TestHelper.getPostMock({id: 'post1', message: 'unique message'});
+
+            const {container} = renderSearchResults({
+                results: [post],
+                searchType: 'files',
+                isSearchAtEnd: false,
+                hasNextReported: true,
+                searchPage: 0,
+            });
+
+            const counter = container.querySelector('.messages-tab .counter');
+            expect(counter?.textContent).toBe('1+');
+        });
+    });
+
+    describe('loading more results', () => {
+        const fileResults = [
+            {...TestHelper.getFileInfoMock({id: 'file1', name: 'file1.txt'}), channel_id: channel.id},
+            {...TestHelper.getFileInfoMock({id: 'file2', name: 'file2.txt'}), channel_id: channel.id},
+        ];
+
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        test('should ask for the second page after the first when the server does not report has_next', () => {
+            renderSearchResults();
+
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+
+            expect(baseProps.getMorePostsForSearch).toHaveBeenCalledTimes(1);
+            expect(baseProps.getMoreFilesForSearch).toHaveBeenCalledTimes(1);
+        });
+
+        test('should not ask for the second page up front when the server reports has_next', () => {
+            renderSearchResults({hasNextReported: true, isSearchAtEnd: false, isSearchFilesAtEnd: false});
+
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+
+            expect(baseProps.getMorePostsForSearch).not.toHaveBeenCalled();
+            expect(baseProps.getMoreFilesForSearch).not.toHaveBeenCalled();
+        });
+
+        test('should load more channel files on scroll when the server reports has_next', () => {
+            const {container} = renderSearchResults({
+                isChannelFiles: true,
+                searchType: 'files',
+                fileResults,
+                hasNextReported: true,
+                isSearchFilesAtEnd: false,
+            });
+
+            fireEvent.scroll(container.querySelector('.simplebar-content-wrapper')!);
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+
+            expect(baseProps.getMoreFilesForSearch).toHaveBeenCalledTimes(1);
+            expect(baseProps.getMorePostsForSearch).not.toHaveBeenCalled();
+        });
+
+        test('should keep asking for more while the panel is not filled, even after a page adds no rows', () => {
+            // jsdom does no layout, so give the panel a height that its content does not fill.
+            const clientHeight = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500);
+            const props = {
+                isChannelFiles: true,
+                searchType: 'files' as const,
+                fileResults,
+                hasNextReported: true,
+                isSearchFilesAtEnd: false,
+            };
+
+            const {rerender} = renderSearchResults(props);
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+            expect(baseProps.getMoreFilesForSearch).toHaveBeenCalledTimes(1);
+
+            rerender(
+                <SearchResults
+                    {...baseProps}
+                    {...props}
+                    searchFilesPage={1}
+                />,
+            );
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+            expect(baseProps.getMoreFilesForSearch).toHaveBeenCalledTimes(2);
+
+            clientHeight.mockRestore();
+        });
+
+        test('should ask for more when a new search leaves a short panel at the same page', () => {
+            // jsdom does no layout: the first search fills the panel, the second one doesn't.
+            const clientHeight = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500);
+            const scrollHeight = jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(10000);
+            const props = {
+                searchTerms: 'first',
+                searchPage: 0,
+                hasNextReported: true,
+                isSearchAtEnd: false,
+            };
+
+            const {rerender} = renderSearchResults(props);
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+            expect(baseProps.getMorePostsForSearch).not.toHaveBeenCalled();
+
+            rerender(
+                <SearchResults
+                    {...baseProps}
+                    {...props}
+                    searchTerms='second'
+                    isSearchingTerm={true}
+                />,
+            );
+            scrollHeight.mockReturnValue(0);
+            rerender(
+                <SearchResults
+                    {...baseProps}
+                    {...props}
+                    searchTerms='second'
+                    isSearchingTerm={false}
+                />,
+            );
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+            expect(baseProps.getMorePostsForSearch).toHaveBeenCalledTimes(1);
+
+            scrollHeight.mockRestore();
+            clientHeight.mockRestore();
+        });
+
+        test('should not load more channel files when the server does not report has_next', () => {
+            const {container} = renderSearchResults({
+                isChannelFiles: true,
+                searchType: 'files',
+                fileResults,
+                isSearchFilesAtEnd: false,
+            });
+
+            fireEvent.scroll(container.querySelector('.simplebar-content-wrapper')!);
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+
+            expect(baseProps.getMoreFilesForSearch).not.toHaveBeenCalled();
+        });
+
+        test('should say only the first results are shown when the search was truncated', () => {
+            const {container} = renderSearchResults({
+                searchType: 'files',
+                fileResults,
+                hasNextReported: true,
+                isSearchFilesAtEnd: true,
+                isFilesPagingCapped: true,
+            });
+
+            expect(within(container).getByText('Showing the first 2 results. Refine your search to see more.')).toBeInTheDocument();
+        });
+
+        test('should not mention truncation before the last page', () => {
+            const {container} = renderSearchResults({
+                searchType: 'files',
+                fileResults,
+                hasNextReported: true,
+                isSearchFilesAtEnd: false,
+                isFilesPagingCapped: true,
+            });
+
+            expect(within(container).queryByText(/Refine your search to see more/)).not.toBeInTheDocument();
         });
     });
 

@@ -28,6 +28,8 @@ function results(state: string[] = [], action: MMReduxAction) {
         }
         return state;
     }
+    case SearchTypes.SEARCH_POSTS_FAILURE:
+        return action.isGettingMore ? state : [];
     case SearchTypes.REMOVE_SEARCH_POSTS:
     case UserTypes.LOGOUT_SUCCESS:
         return [];
@@ -45,6 +47,8 @@ function fileResults(state: string[] = [], action: MMReduxAction) {
         }
         return action.data.order;
     }
+    case SearchTypes.SEARCH_FILES_FAILURE:
+        return action.isGettingMore ? state : [];
     case SearchTypes.REMOVE_SEARCH_FILES:
     case UserTypes.LOGOUT_SUCCESS:
         return [];
@@ -70,6 +74,8 @@ function matches(state: Record<string, string[]> = {}, action: MMReduxAction) {
         Reflect.deleteProperty(newState, action.data.id);
         return newState;
     }
+    case SearchTypes.SEARCH_POSTS_FAILURE:
+        return action.isGettingMore ? state : {};
     case SearchTypes.REMOVE_SEARCH_POSTS:
     case UserTypes.LOGOUT_SUCCESS:
         return {};
@@ -207,16 +213,36 @@ function current(state: any = {}, action: MMReduxAction) {
     switch (action.type) {
     case SearchTypes.RECEIVED_SEARCH_TERM: {
         const nextState = {...state};
-        const {params, isEnd, isFilesEnd} = action.data;
         const teamId = action.data.teamId || 'ALL_TEAMS';
+        const previous = state[teamId];
+        const keepIfUndefined = (key: string) => (typeof action.data[key] === 'undefined' && previous ? previous[key] : action.data[key]);
+
+        // A file search page carries filesParams and leaves the message search parameters alone. Any other
+        // search term replaces them, even when it has none.
+        const isFileSearch = typeof action.data.filesParams !== 'undefined';
         return {
             ...nextState,
             [teamId]: {
-                params,
-                isEnd: typeof isEnd === 'undefined' && state[teamId] ? state[teamId].isEnd : isEnd,
-                isFilesEnd: typeof isFilesEnd === 'undefined' && state[teamId] ? state[teamId].isFilesEnd : isFilesEnd,
+                params: isFileSearch ? previous?.params : action.data.params,
+                filesParams: keepIfUndefined('filesParams'),
+                isEnd: keepIfUndefined('isEnd'),
+                isFilesEnd: keepIfUndefined('isFilesEnd'),
+                hasNextReported: keepIfUndefined('hasNextReported'),
+                pagingCapped: keepIfUndefined('pagingCapped'),
+                filesPagingCapped: keepIfUndefined('filesPagingCapped'),
             },
         };
+    }
+    case SearchTypes.SEARCH_POSTS_FAILURE:
+    case SearchTypes.SEARCH_FILES_FAILURE: {
+        // A failed first page leaves the previous search's parameters, so stop paging them: the next
+        // page would belong to the previous search.
+        const teamId = action.teamId || 'ALL_TEAMS';
+        if (action.isGettingMore || !state[teamId]) {
+            return state;
+        }
+        const ended = action.type === SearchTypes.SEARCH_POSTS_FAILURE ? {isEnd: true, pagingCapped: false} : {isFilesEnd: true, filesPagingCapped: false};
+        return {...state, [teamId]: {...state[teamId], ...ended}};
     }
     case UserTypes.LOGOUT_SUCCESS:
         return {};
@@ -231,6 +257,7 @@ function isSearchingTerm(state = false, action: MMReduxAction) {
     case SearchTypes.SEARCH_POSTS_REQUEST:
         return !action.isGettingMore;
     case SearchTypes.SEARCH_POSTS_SUCCESS:
+    case SearchTypes.SEARCH_POSTS_FAILURE:
         return false;
     default:
         return state;
@@ -242,6 +269,7 @@ function isSearchGettingMore(state = false, action: MMReduxAction) {
     case SearchTypes.SEARCH_POSTS_REQUEST:
         return action.isGettingMore;
     case SearchTypes.SEARCH_POSTS_SUCCESS:
+    case SearchTypes.SEARCH_POSTS_FAILURE:
         return false;
     default:
         return state;

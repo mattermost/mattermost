@@ -6,8 +6,20 @@ export type Search = {
     isOrSearch: boolean;
 };
 
+// The search last run for a team, as current[teamId] holds it. File searches keep their own parameters, and
+// truncated from the server is stored as pagingCapped.
+export type CurrentSearch = {
+    params?: SearchParameter;
+    filesParams?: SearchParameter;
+    isEnd?: boolean;
+    isFilesEnd?: boolean;
+    hasNextReported?: boolean;
+    pagingCapped?: boolean;
+    filesPagingCapped?: boolean;
+};
+
 export type SearchState = {
-    current: any;
+    current: Record<string, CurrentSearch>;
     results: string[];
     fileResults: string[];
     flagged: string[];

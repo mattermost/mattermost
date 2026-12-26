@@ -6,9 +6,11 @@ import keyMirror from 'mattermost-redux/utils/key_mirror';
 export default keyMirror({
     SEARCH_POSTS_REQUEST: null,
     SEARCH_POSTS_SUCCESS: null,
+    SEARCH_POSTS_FAILURE: null,
 
     SEARCH_FILES_REQUEST: null,
     SEARCH_FILES_SUCCESS: null,
+    SEARCH_FILES_FAILURE: null,
 
     SEARCH_FLAGGED_POSTS_REQUEST: null,
     SEARCH_FLAGGED_POSTS_SUCCESS: null,
