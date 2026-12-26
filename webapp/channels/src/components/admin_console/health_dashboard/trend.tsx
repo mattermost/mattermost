@@ -5,16 +5,22 @@ import React, {useEffect, useState} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
+import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {HealthFinding} from '@mattermost/types/health';
 
 import {isHealthFindingNodeLeft} from 'mattermost-redux/utils/health_utils';
 
-import RelativeTime from './relative_time';
+import RelativeTime, {ExactTime} from './relative_time';
 
 const durationMessages = defineMessages({
     days: {id: 'admin.health_dashboard.duration.whole_days', defaultMessage: '{days, plural, one {# day} other {# days}}'},
     hours: {id: 'admin.health_dashboard.duration.whole_hours', defaultMessage: '{hours, plural, one {# hour} other {# hours}}'},
     minutes: {id: 'admin.health_dashboard.duration.whole_minutes', defaultMessage: '{minutes, plural, one {# minute} other {# minutes}}'},
+});
+
+const sinceMessages = defineMessages({
+    firing: {id: 'admin.health_dashboard.trend.firing_since', defaultMessage: 'Open since {time}'},
+    unknown: {id: 'admin.health_dashboard.trend.unknown_since', defaultMessage: "Couldn't run since {time}"},
 });
 
 const MINUTE = 60 * 1000;
@@ -90,21 +96,32 @@ const Trend = ({finding, now}: Props) => {
     }
 
     const duration = formatDuration(elapsed, formatMessage);
-    if (finding.state === 'unknown') {
-        return (
-            <FormattedMessage
-                id='admin.health_dashboard.trend.unknown'
-                defaultMessage="Couldn't run for {duration}"
-                values={{duration}}
-            />
-        );
-    }
+    const unknown = finding.state === 'unknown';
     return (
-        <FormattedMessage
-            id='admin.health_dashboard.trend.firing'
-            defaultMessage='Open for {duration}'
-            values={{duration}}
-        />
+        <WithTooltip
+            title={(
+                <FormattedMessage
+                    {...(unknown ? sinceMessages.unknown : sinceMessages.firing)}
+                    values={{time: <ExactTime value={finding.state_since}/>}}
+                />
+            )}
+        >
+            <span>
+                {unknown ? (
+                    <FormattedMessage
+                        id='admin.health_dashboard.trend.unknown'
+                        defaultMessage="Couldn't run for {duration}"
+                        values={{duration}}
+                    />
+                ) : (
+                    <FormattedMessage
+                        id='admin.health_dashboard.trend.firing'
+                        defaultMessage='Open for {duration}'
+                        values={{duration}}
+                    />
+                )}
+            </span>
+        </WithTooltip>
     );
 };
 
