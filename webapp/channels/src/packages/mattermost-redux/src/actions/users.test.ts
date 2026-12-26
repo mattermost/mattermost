@@ -1340,6 +1340,12 @@ describe('Actions.Users', () => {
         await store.dispatch(Actions.loadMe());
 
         const currentUserId = store.getState().entities.users.currentUserId;
+        const baseProfile = store.getState().entities.users.profiles[currentUserId];
+
+        store.dispatch({
+            type: UserTypes.RECEIVED_PROFILE,
+            data: {...baseProfile, last_picture_update: 1700000000000},
+        });
 
         nock(Client4.getBaseRoute()).
             delete(`/users/${TestHelper.basicUser!.id}/image`).
@@ -1347,11 +1353,24 @@ describe('Actions.Users', () => {
 
         await store.dispatch(Actions.setDefaultProfileImage(currentUserId));
 
-        const {profiles} = store.getState().entities.users;
-        const currentUser = profiles[currentUserId];
-
+        let currentUser = store.getState().entities.users.profiles[currentUserId];
         expect(currentUser).toBeTruthy();
-        expect(currentUser.last_picture_update).toBe(0);
+        expect(currentUser.last_picture_update).toBeLessThan(0);
+
+        const serverResetTimestamp = -1700000001234;
+        store.dispatch({
+            type: UserTypes.RECEIVED_PROFILE,
+            data: {...currentUser, last_picture_update: serverResetTimestamp},
+        });
+
+        nock(Client4.getBaseRoute()).
+            delete(`/users/${TestHelper.basicUser!.id}/image`).
+            reply(200, OK_RESPONSE);
+
+        await store.dispatch(Actions.setDefaultProfileImage(currentUserId));
+
+        currentUser = store.getState().entities.users.profiles[currentUserId];
+        expect(currentUser.last_picture_update).toBe(serverResetTimestamp);
     });
 
     it('switchEmailToOAuth', async () => {
