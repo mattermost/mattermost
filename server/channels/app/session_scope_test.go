@@ -745,7 +745,7 @@ func TestRevokeScopedSessionsForPlugin(t *testing.T) {
 		// An OAuth session without access data fails to revoke. It sorts first.
 		broken := &model.Session{UserId: f.bot.Id, IsOAuth: true, ExpiresAt: expiresAt}
 		broken.AddProp(model.SessionPropScope, mine.Props[model.SessionPropScope])
-		_, err := th.App.Srv().Store().Session().Save(th.Context, broken)
+		broken, err := th.App.Srv().Store().Session().Save(th.Context, broken)
 		require.NoError(t, err)
 		time.Sleep(2 * time.Millisecond)
 		next := mintScoped(t, th, f.bot.Id, f.scope())
@@ -758,6 +758,12 @@ func TestRevokeScopedSessionsForPlugin(t *testing.T) {
 		assert.Equal(t, "Unable to revoke 1 scoped session.", appErr.Message)
 		_, appErr = th.App.GetSession(next.Token)
 		assert.NotNil(t, appErr, "the session after the failure is revoked")
+
+		// Revoking an OAuth session deletes its row in a goroutine that outlives the failed call.
+		require.Eventually(t, func() bool {
+			_, err := th.App.Srv().Store().Session().Get(th.Context, broken.Token)
+			return store.IsErrNotFound(err)
+		}, 10*time.Second, 10*time.Millisecond, "the broken session's row is deleted in the background")
 	})
 
 	t.Run("all scoped sessions", func(t *testing.T) {
