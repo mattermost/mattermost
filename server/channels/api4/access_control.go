@@ -45,6 +45,20 @@ func preserveSystemManagedFields(c *Context, policy *model.AccessControlPolicy) 
 	return nil
 }
 
+func preserveStoredScope(c *Context, policy *model.AccessControlPolicy) *model.AppError {
+	stored, appErr := c.App.GetAccessControlPolicy(c.AppContext, policy.ID)
+	if appErr != nil {
+		if appErr.StatusCode == http.StatusNotFound {
+			return nil
+		}
+		return appErr
+	}
+
+	policy.Scope = stored.Scope
+	policy.ScopeID = stored.ScopeID
+	return nil
+}
+
 // requirePolicyChannelManagementAccess gates channel-scoped policy administration on the
 // channel's own channel_management_access policy, so a channel or team admin who may not
 // manage the channel can no longer add, edit, read or delete its membership and permission
@@ -213,12 +227,19 @@ func createAccessControlPolicy(c *Context, w http.ResponseWriter, r *http.Reques
 		// override from the authenticated query param so a crafted request cannot assign
 		// the policy to a different team. For system admins, inject only when the body
 		// did not supply scope (preserves the existing sysadmin-sets-scope-explicitly path).
+		// A system admin update with neither scope nor team_id (the System Console editor)
+		// keeps the stored scope, since team ownership depends on it.
 		if !hasManageSystem {
 			policy.Scope = model.AccessControlPolicyScopeTeam
 			policy.ScopeID = teamID
 		} else if teamID != "" && model.IsValidId(teamID) && policy.Scope == "" {
 			policy.Scope = model.AccessControlPolicyScopeTeam
 			policy.ScopeID = teamID
+		} else if policy.Scope == "" && policy.ID != "" {
+			if appErr := preserveStoredScope(c, &policy); appErr != nil {
+				c.Err = appErr
+				return
+			}
 		}
 	case model.AccessControlPolicyTypePermission:
 		if !hasManageSystem {
@@ -1244,8 +1265,7 @@ func assignAccessPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Reconcile team scope: if all channels now belong to one team, set scope;
-	// if channels span multiple teams (e.g. system admin added cross-team), clear scope.
+	// Clear a team scope that does not match the channels now assigned.
 	if appErr := c.App.ReconcilePolicyTeamScope(c.AppContext, policyID); appErr != nil {
 		c.Logger.Warn("Failed to reconcile policy team scope after assign", mlog.String("policy_id", policyID), mlog.Err(appErr))
 	}
@@ -1334,15 +1354,6 @@ func unassignAccessPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Pre-flight: ensure scope is set before removing channels. This handles
-	// pre-scope policies (created before the scope field existed) by capturing
-	// the team from current channels before they are removed. Without this,
-	// unassigning all channels would leave the policy with no scope and no
-	// channels, making it unmanageable by team admins.
-	if appErr := c.App.ReconcilePolicyTeamScope(c.AppContext, policyID); appErr != nil {
-		c.Logger.Warn("Failed to reconcile policy team scope before unassign", mlog.String("policy_id", policyID), mlog.Err(appErr))
-	}
-
 	if len(assignments.ChannelIds) != 0 {
 		appErr := c.App.UnassignPoliciesFromChannels(c.AppContext, policyID, assignments.ChannelIds)
 		if appErr != nil {
@@ -1358,9 +1369,8 @@ func unassignAccessPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Post-unassign reconcile: update scope based on remaining channels.
-	// If channels remain in one team → scope set. Multiple teams → scope cleared.
-	// No channels remain → no-op (scope preserved from pre-flight or creation).
+	// Clear a team scope that does not match the channels still assigned.
+	// An empty scope is left empty, including when no channels remain.
 	if appErr := c.App.ReconcilePolicyTeamScope(c.AppContext, policyID); appErr != nil {
 		c.Logger.Warn("Failed to reconcile policy team scope after unassign", mlog.String("policy_id", policyID), mlog.Err(appErr))
 	}
