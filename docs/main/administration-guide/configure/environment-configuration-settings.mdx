@@ -2850,7 +2850,7 @@ By default, all Mattermost editions write logs to both the console and to the `m
 
 ### Log settings
 
-Configure general logging by going to **System Console \> Environment \> Logging**, or by editing the `config.json` file as described in the following tables. Changes to configuration settings in this section require a server restart before taking effect.
+Configure general logging by going to **System Console \> Environment \> Logging**, or by editing the `config.json` file as described in the following tables. Changes to configuration settings in this section take effect without a server restart, except [maximum field size](#maximum-field-size), [enable diagnostics and error reporting](#enable-diagnostics-and-error-reporting), and [enable Sentry reporting](#enable-sentry-reporting), which require a server restart.
 
 #### Output logs to console
 
@@ -2985,9 +2985,7 @@ Typically set to **true** in a production environment.
 
 <Note>
 
-- Changes take effect without a server restart.
-- A Support Packet loads the whole current `mattermost.log` file of each node into memory, so a larger size uses more memory on every node while a Support Packet is generated.
-- This setting applies only to `mattermost.log`. The audit log file and files written by [Advanced Logging](#output-logs-to-multiple-targets) targets keep their own rotation.
+This setting applies only to `mattermost.log`. The audit log file and files written by [Advanced Logging](#output-logs-to-multiple-targets) targets keep their own rotation.
 
 </Note>
 
@@ -3008,7 +3006,7 @@ Typically set to **true** in a production environment.
 
 <Note>
 
-- Changes take effect without a server restart. Rotated files older than the new value are deleted the next time a log entry is written, so lowering this value deletes older logs right away.
+- Rotated files older than the new value are deleted the next time a log entry is written, so lowering this value deletes older logs right away.
 - The current `mattermost.log` file is never deleted. A rotated file's age comes from the time in its name, which is when it was rotated, so it can contain older entries.
 - Logs contain user IDs, IP addresses and some email addresses. We recommend that upgraded installations set a maximum age that matches their retention policy.
 - Disk use depends on the log level. Over 90 days, compressed rotated logs typically take well under 1 GB at the `INFO` level, but can reach tens of GB on a busy server left at the `DEBUG` level. Use `DEBUG` only for short troubleshooting sessions, or lower the maximum age.
