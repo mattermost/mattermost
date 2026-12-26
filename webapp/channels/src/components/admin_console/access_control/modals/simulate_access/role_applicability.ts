@@ -16,12 +16,15 @@ import {General} from 'mattermost-redux/constants';
  *   - channel_admin's chain is [channel_admin, channel_user]
  *   - channel_user's chain is [channel_user]
  *   - channel_guest's chain is [channel_guest]
+ *   - team_admin's chain is [team_admin, team_user]
+ *   - team_user's chain is [team_user]
+ *   - team_guest's chain is [team_guest]
  *
  * "draft applies to user" means targetRole is in the user's chain. So a
  * system_admin draft applies only to admin users; a system_user draft
  * applies to both admins (via fallback) and members.
  */
-export type TargetScope = 'system' | 'channel';
+export type TargetScope = 'system' | 'team' | 'channel';
 
 const SYSTEM_ROLE_FALLBACK: Record<string, string> = {
     [General.SYSTEM_ADMIN_ROLE]: General.SYSTEM_USER_ROLE,
@@ -31,6 +34,16 @@ const CHANNEL_ROLE_FALLBACK: Record<string, string> = {
     [General.CHANNEL_ADMIN_ROLE]: General.CHANNEL_USER_ROLE,
 };
 
+const TEAM_ROLE_FALLBACK: Record<string, string> = {
+    [General.TEAM_ADMIN_ROLE]: General.TEAM_USER_ROLE,
+};
+
+const ROLE_FALLBACK: Record<TargetScope, Record<string, string>> = {
+    system: SYSTEM_ROLE_FALLBACK,
+    team: TEAM_ROLE_FALLBACK,
+    channel: CHANNEL_ROLE_FALLBACK,
+};
+
 /**
  * Build the role chain for a subject role, primary first.
  */
@@ -38,8 +51,7 @@ export function roleChain(role: string, scope: TargetScope): string[] {
     if (!role) {
         return [];
     }
-    const fallbackMap = scope === 'system' ? SYSTEM_ROLE_FALLBACK : CHANNEL_ROLE_FALLBACK;
-    const fallback = fallbackMap[role];
+    const fallback = ROLE_FALLBACK[scope][role];
     return fallback ? [role, fallback] : [role];
 }
 
