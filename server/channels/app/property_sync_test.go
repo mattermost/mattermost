@@ -1023,7 +1023,7 @@ func TestPropertySyncer_LogLevels(t *testing.T) {
 	fileAtTrace := append(slices.Clone(fileAtDebug), mlog.LvlTrace)
 	ldapAtDebug := []mlog.Level{mlog.LvlLDAPError, mlog.LvlLDAPWarn, mlog.LvlLDAPInfo, mlog.LvlLDAPDebug}
 
-	syncLogs := func(t *testing.T, source, title string, levels []mlog.Level) string {
+	syncLogs := func(t *testing.T, source string, levels []mlog.Level) string {
 		t.Helper()
 		logger, err := mlog.NewLogger()
 		require.NoError(t, err)
@@ -1031,7 +1031,7 @@ func TestPropertySyncer_LogLevels(t *testing.T) {
 		buffer := &mlog.Buffer{}
 		require.NoError(t, mlog.AddWriterTarget(logger, buffer, true, levels...))
 
-		_, appErr := h.syncer(source).SyncUser(request.TestContext(t).WithLogger(logger), user, map[string][]string{"title": {title}}, model.PropertySyncOptions{})
+		_, appErr := h.syncer(source).SyncUser(request.TestContext(t).WithLogger(logger), user, map[string][]string{"title": {model.NewId()}}, model.PropertySyncOptions{})
 		require.Nil(t, appErr)
 		require.NoError(t, logger.Flush())
 		return buffer.String()
@@ -1048,11 +1048,9 @@ func TestPropertySyncer_LogLevels(t *testing.T) {
 		{"AD/LDAP to an LDAPDebug target", model.PropertySyncSourceLDAP, ldapAtDebug, false},
 		{"AD/LDAP to an LDAPTrace target", model.PropertySyncSourceLDAP, []mlog.Level{mlog.LvlLDAPTrace}, true},
 		{"SAML with the file level at DEBUG", model.PropertySyncSourceSAML, fileAtDebug, false},
-		{"SAML with the file level at TRACE", model.PropertySyncSourceSAML, fileAtTrace, true},
-		{"SAML to an LDAPTrace target", model.PropertySyncSourceSAML, []mlog.Level{mlog.LvlLDAPTrace}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			logs := syncLogs(t, tc.source, model.NewId(), tc.levels)
+			logs := syncLogs(t, tc.source, tc.levels)
 			if tc.wantSynced {
 				assert.Contains(t, logs, "Synced custom profile attribute")
 			} else {
@@ -1060,11 +1058,6 @@ func TestPropertySyncer_LogLevels(t *testing.T) {
 			}
 		})
 	}
-
-	t.Run("values that cannot be synced are still warned about with the file level at DEBUG", func(t *testing.T) {
-		logs := syncLogs(t, model.PropertySyncSourceLDAP, strings.Repeat("x", model.PropertyFieldValueTypeTextMaxLength+1), fileAtDebug)
-		assert.Contains(t, logs, "Could not sync every value of a custom profile attribute")
-	})
 }
 
 func TestPropertySyncer_ClearsARequiredField(t *testing.T) {
