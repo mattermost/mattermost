@@ -165,3 +165,43 @@ func TestGlobalAttributeListingOptsIsValid(t *testing.T) {
 		assert.Error(t, o.IsValid())
 	})
 }
+
+func TestGlobalAttributeListingOrderIsValid(t *testing.T) {
+	first, second := NewId(), NewId()
+
+	assert.NoError(t, (&GlobalAttributeListingOrder{Order: []string{first, second}}).IsValid())
+	assert.Error(t, (*GlobalAttributeListingOrder)(nil).IsValid())
+	assert.Error(t, (&GlobalAttributeListingOrder{Order: []string{first, "not-an-id"}}).IsValid())
+	assert.Error(t, (&GlobalAttributeListingOrder{Order: []string{first, second, first}}).IsValid())
+
+	overLimit := make([]string, AccessControlGroupFieldLimit+1)
+	for i := range overLimit {
+		overLimit[i] = NewId()
+	}
+	assert.NoError(t, (&GlobalAttributeListingOrder{Order: overLimit[:AccessControlGroupFieldLimit]}).IsValid())
+	assert.Error(t, (&GlobalAttributeListingOrder{Order: overLimit}).IsValid())
+}
+
+func TestIsGlobalAttributeListingRow(t *testing.T) {
+	system := string(PropertyFieldTargetLevelSystem)
+	linked := NewId()
+
+	cases := map[string]struct {
+		field *PropertyField
+		want  bool
+	}{
+		"system template":         {&PropertyField{TargetType: system, ObjectType: PropertyFieldObjectTypeTemplate}, true},
+		"unlinked user field":     {&PropertyField{TargetType: system, ObjectType: PropertyFieldObjectTypeUser}, true},
+		"unlinked channel field":  {&PropertyField{TargetType: system, ObjectType: PropertyFieldObjectTypeChannel}, true},
+		"unlinked post field":     {&PropertyField{TargetType: system, ObjectType: PropertyFieldObjectTypePost}, true},
+		"empty link id":           {&PropertyField{TargetType: system, ObjectType: PropertyFieldObjectTypeUser, LinkedFieldID: new("")}, true},
+		"linked user field":       {&PropertyField{TargetType: system, ObjectType: PropertyFieldObjectTypeUser, LinkedFieldID: &linked}, false},
+		"team-level user field":   {&PropertyField{TargetType: string(PropertyFieldTargetLevelTeam), ObjectType: PropertyFieldObjectTypeUser}, false},
+		"system field of no kind": {&PropertyField{TargetType: system, ObjectType: ""}, false},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, tc.want, IsGlobalAttributeListingRow(tc.field))
+		})
+	}
+}

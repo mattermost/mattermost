@@ -342,6 +342,28 @@ func ValidatePropertyFieldSortOrder(field *PropertyField) error {
 	}
 }
 
+// PropertyFieldSortOrder returns the numeric attrs.sort_order and whether the
+// field carries one. A missing, null or non-numeric value reads as unset.
+func PropertyFieldSortOrder(attrs StringInterface) (float64, bool) {
+	switch v := attrs[PropertyFieldAttrSortOrder].(type) {
+	case float64:
+		return v, true
+	case float32:
+		return float64(v), true
+	case int:
+		return float64(v), true
+	case int32:
+		return float64(v), true
+	case int64:
+		return float64(v), true
+	case json.Number:
+		f, err := v.Float64()
+		return f, err == nil
+	default:
+		return 0, false
+	}
+}
+
 // SanitizeAndValidatePropertyFieldBoolAttr validates a boolean attr and removes it
 // when explicitly unset, so absent and cleared read alike. A string such as "true"
 // is rejected rather than coerced: a silently-coerced typo would flip whether a

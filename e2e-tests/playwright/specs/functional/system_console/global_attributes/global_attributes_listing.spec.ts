@@ -233,20 +233,21 @@ test.describe('System Console - Global Attributes listing', {tag: '@system_conso
             const thirdName = `mmm_e2e_sort_fallback_${timestamp}`;
 
             try {
-                // # Seed all three fields inside the try block — if creation fails
-                // partway through, the finally below still cleans up whatever was
-                // already created instead of leaving it orphaned on the shared server.
+                // # Seed all three fields with the same sort_order so the display-name
+                // tie-break applies. Without equal sort_orders the creation order (not
+                // the display name) would determine the listing position, defeating the
+                // purpose of this test.
                 await createGlobalAttributeField(adminClient, firstName, {
                     type: 'text',
-                    attrs: {display_name: firstDisplayName},
+                    attrs: {display_name: firstDisplayName, sort_order: 0},
                 });
                 await createGlobalAttributeField(adminClient, secondName, {
                     type: 'text',
-                    attrs: {display_name: secondDisplayName},
+                    attrs: {display_name: secondDisplayName, sort_order: 0},
                 });
                 await createGlobalAttributeField(adminClient, thirdName, {
                     type: 'text',
-                    attrs: {},
+                    attrs: {sort_order: 0},
                 });
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);

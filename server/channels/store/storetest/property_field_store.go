@@ -6377,6 +6377,36 @@ func testSearchGlobalAttributeListing(t *testing.T, rctx request.CTX, ss store.S
 		names := f.search(rctx)
 		require.Equal(t, []string{"zzz_name_first_alphabetically", "apple", "banana", "Cherry", "dragonfruit"}, names)
 
+		t.Run("numeric sort_order leads and unset rows stay alphabetical after it", func(t *testing.T) {
+			ordered := newListingFixture(t, ss)
+			ordered.template("mango")
+			first := ordered.template("zebra", withAttrs(map[string]any{model.PropertyFieldAttrSortOrder: 0}))
+			second := ordered.template("apple", withAttrs(map[string]any{model.PropertyFieldAttrSortOrder: 1}))
+
+			require.Equal(t, []string{first.Name, second.Name, "mango"}, ordered.search(rctx))
+		})
+
+		t.Run("Create writes only the new row", func(t *testing.T) {
+			group, err := ss.PropertyGroup().Register(&model.PropertyGroup{Name: model.AccessControlPropertyGroupName})
+			require.NoError(t, err)
+			ordered := &listingFixture{t: t, ss: ss, groupID: group.ID}
+			suffix := model.NewId()
+			numbered := ordered.template("numbered_"+suffix, withAttrs(map[string]any{model.PropertyFieldAttrSortOrder: 4}))
+			unnumbered := ordered.template("unnumbered_" + suffix)
+
+			ordered.template("created_" + suffix)
+
+			for _, before := range []*model.PropertyField{numbered, unnumbered} {
+				after, err := ss.PropertyField().Get(rctx, ordered.groupID, before.ID)
+				require.NoError(t, err)
+				beforeOrder, beforeOK := model.PropertyFieldSortOrder(before.Attrs)
+				afterOrder, afterOK := model.PropertyFieldSortOrder(after.Attrs)
+				require.Equal(t, beforeOK, afterOK)
+				require.Equal(t, beforeOrder, afterOrder)
+				require.Equal(t, before.UpdateAt, after.UpdateAt)
+			}
+		})
+
 		t.Run("breaks ties on the id", func(t *testing.T) {
 			tied := newListingFixture(t, ss)
 			ids := []string{

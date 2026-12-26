@@ -37,6 +37,17 @@ describe('global_attributes/utils', () => {
             jest.restoreAllMocks();
         });
 
+        it('leaves sort_order to the server on create', async () => {
+            const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
+            const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes');
+
+            await createAttributeField('My Attribute', 'my_attribute', 'text', []);
+
+            expect(reorder).not.toHaveBeenCalled();
+            const attrs = createPropertyField.mock.calls[0][2].attrs as Record<string, unknown>;
+            expect(attrs).not.toHaveProperty('sort_order');
+        });
+
         it('calls Client4.createPropertyField with the expected bare-text template shape', async () => {
             const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
 
