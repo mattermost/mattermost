@@ -3009,7 +3009,7 @@ This setting applies only to `mattermost.log`. The audit log file and files writ
 - Rotated files older than the new value are deleted the next time a log entry is written, so lowering this value deletes older logs right away.
 - The current `mattermost.log` file is never deleted. A rotated file's age comes from the time in its name, which is when it was rotated, so it can contain older entries.
 - Logs contain user IDs, IP addresses and some email addresses. We recommend that upgraded installations set a maximum age that matches their retention policy.
-- Disk use depends on the log level. Over 90 days, compressed rotated logs typically take well under 1 GB at the `INFO` level, but can reach tens of GB on a busy server left at the `DEBUG` level. Use `DEBUG` only for short troubleshooting sessions, or lower the maximum age.
+- Disk use depends on the log level. Over 90 days, compressed rotated logs typically take well under 1 GB at the `INFO` level, but can reach tens of GB on a busy server left at the `DEBUG` level.
 - This setting applies only to `mattermost.log`. The audit log file keeps its rotated files, and files written by [Advanced Logging](#output-logs-to-multiple-targets) targets use their own `max_age` option.
 
 </Note>
