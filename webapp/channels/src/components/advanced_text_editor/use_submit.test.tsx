@@ -3,6 +3,7 @@
 
 import {createElement} from 'react';
 
+import type {ChannelType} from '@mattermost/types/channels';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {Permissions} from 'mattermost-redux/constants';
@@ -273,6 +274,63 @@ describe('useSubmit', () => {
         expect(openModal).not.toHaveBeenCalledWith(expect.objectContaining({
             modalId: ModalIdentifiers.EDIT_CHANNEL_HEADER,
         }));
+    });
+
+    describe('/purpose', () => {
+        function submitPurpose(channelType: ChannelType) {
+            const state = getBaseState();
+            state.entities!.channels!.channels!.channel_id = {id: 'channel_id', type: channelType};
+
+            const {result} = renderHookWithContext(() => useSubmit(
+                {...mockDraft, rootId: '', message: '/purpose'},
+                mockPostError,
+                'channel_id',
+                '',
+                mockServerError,
+                mockLastBlurAt,
+                mockFocusTextbox,
+                mockSetServerError,
+                mockSetShowPreview,
+                mockHandleDraftChange,
+                mockPrioritySubmitCheck,
+                mockAfterOptimisticSubmit,
+                mockAfterSubmit,
+                false,
+                false,
+                'post_id',
+            ), state);
+
+            return result.current[0]();
+        }
+
+        beforeEach(() => {
+            jest.mocked(openModal).mockClear();
+            jest.mocked(onSubmit).mockClear();
+        });
+
+        it('opens Channel Settings with the purpose focused instead of posting', async () => {
+            const result = await submitPurpose('O');
+
+            expect(result).toEqual({skipped: true});
+            expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
+                modalId: ModalIdentifiers.CHANNEL_SETTINGS,
+                dialogProps: expect.objectContaining({
+                    channelId: 'channel_id',
+                    initialTab: 'info',
+                    initialFocusField: 'purpose',
+                }),
+            }));
+            expect(onSubmit).not.toHaveBeenCalled();
+        });
+
+        it('is sent as a command in a direct message', async () => {
+            await submitPurpose('D');
+
+            expect(openModal).not.toHaveBeenCalledWith(expect.objectContaining({
+                modalId: ModalIdentifiers.CHANNEL_SETTINGS,
+            }));
+            expect(onSubmit).toHaveBeenCalled();
+        });
     });
 
     describe('scheduling a message', () => {

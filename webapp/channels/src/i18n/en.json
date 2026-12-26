@@ -24415,38 +24415,6 @@
     "defaultMessage": "Edit Header",
     "description": "Title of the modal for editing the header text of a direct message conversation; 'Header' is the channel header, not a page heading."
   },
-  "edit_channel_private_purpose_modal.body": {
-    "defaultMessage": "This text appears in the \"View Info\" modal of the private channel.",
-    "description": "Explanatory text in the Edit Purpose modal shown for private channels; 'View Info' is the name of another modal."
-  },
-  "edit_channel_private_purpose_modal.body.board": {
-    "defaultMessage": "This text appears in the \"View Info\" modal of the private board.",
-    "description": "Explanatory text in the Edit Purpose modal shown for private channels; 'View Info' is the name of another modal. This is the wording used when the channel is a board."
-  },
-  "edit_channel_purpose_modal.body": {
-    "defaultMessage": "Describe how this channel should be used. This text appears in the channel list in the \"More...\" menu and helps others decide whether to join.",
-    "description": "Explanatory text in the Edit Purpose modal for public channels; 'More...' is a menu name in the channel list."
-  },
-  "edit_channel_purpose_modal.body.board": {
-    "defaultMessage": "Describe how this board should be used. This text appears in the channel list in the \"More...\" menu and helps others decide whether to join.",
-    "description": "Explanatory text in the Edit Purpose modal for public channels; 'More...' is a menu name in the channel list. This is the wording used when the channel is a board."
-  },
-  "edit_channel_purpose_modal.cancel": {
-    "defaultMessage": "Cancel",
-    "description": "Cancel button in the Edit Channel Purpose modal."
-  },
-  "edit_channel_purpose_modal.save": {
-    "defaultMessage": "Save",
-    "description": "Save button in the Edit Channel Purpose modal."
-  },
-  "edit_channel_purpose_modal.title1": {
-    "defaultMessage": "Edit Purpose",
-    "description": "Title of the Edit Channel Purpose modal when no channel name is available; also used lowercased as part of an accessibility label."
-  },
-  "edit_channel_purpose_modal.title2": {
-    "defaultMessage": "Edit Purpose for ",
-    "description": "Title of the Edit Channel Purpose modal; the channel's display name is appended directly after this string, so keep the trailing space."
-  },
   "edit_command.update": {
     "defaultMessage": "Update",
     "description": "Submit button label (verb) on the Edit Slash Command form."

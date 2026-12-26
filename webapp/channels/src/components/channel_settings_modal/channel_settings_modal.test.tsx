@@ -107,6 +107,19 @@ jest.mock('./channel_settings_info_tab', () => {
         return React.createElement('div', {'data-testid': 'info-tab'}, [
             'Info Tab Content',
 
+            React.createElement('textarea', {
+                key: 'purpose',
+                id: 'channel_settings_purpose_textbox',
+                'aria-label': 'Purpose',
+                defaultValue: 'Testing purpose',
+            }),
+            React.createElement('textarea', {
+                key: 'header',
+                id: 'channel_settings_header_textbox',
+                'aria-label': 'Header',
+                defaultValue: 'Channel header',
+            }),
+
             // Stands in for the disabled controls and the explanatory banner the real tab
             // renders, so the modal test can assert the flag is threaded through.
             isReadOnly && React.createElement('div', {
@@ -957,6 +970,28 @@ describe('ChannelSettingsModal', () => {
             await waitFor(() => {
                 expect(getLatestSettingsSidebarProps().activeTab).toBe('info');
             });
+        });
+    });
+
+    describe('initialFocusField', () => {
+        it.each([
+            ['purpose', 'Purpose', 'Testing purpose'],
+            ['header', 'Header', 'Channel header'],
+        ] as const)('focuses the %s textbox with the caret at the end once open', async (field, label, value) => {
+            renderWithContext(
+                <ChannelSettingsModal
+                    {...baseProps}
+                    initialTab='info'
+                    initialFocusField={field}
+                />,
+                makeTestState(),
+            );
+
+            const textbox = await screen.findByRole('textbox', {name: label}) as HTMLTextAreaElement;
+            await waitFor(() => {
+                expect(textbox).toHaveFocus();
+            });
+            expect(textbox.selectionStart).toBe(value.length);
         });
     });
 

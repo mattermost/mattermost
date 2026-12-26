@@ -395,7 +395,6 @@ export const ModalIdentifiers = {
     ADD_USER_TO_TEAM: 'add_user_to_team',
     CREATE_DM_CHANNEL: 'create_dm_channel',
     EDIT_CHANNEL_HEADER: 'edit_channel_header',
-    EDIT_CHANNEL_PURPOSE: 'edit_channel_purpose',
     NOTIFICATIONS: 'notifications',
     DELETE_POST: 'delete_post',
     BURN_ON_READ_CONFIRMATION: 'burn_on_read_confirmation',
