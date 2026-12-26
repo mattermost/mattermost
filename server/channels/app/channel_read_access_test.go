@@ -858,27 +858,43 @@ func TestSanitizePostMetadataForUserDropsMentionsOfDeniedChannels(t *testing.T) 
 	require.NotContains(t, mentions, deniedChannel.Name, "a denied channel's mention must not resolve to its name and link")
 }
 
-// The database search path ignores perPage and returns up to its own limit, so the
-// top-up must only ever append. Trimming the page back to perPage would silently drop
-// the remainder on a store that cannot serve page 1 at all.
-func TestSearchPostsForUserDoesNotTruncateAnOverlongStorePage(t *testing.T) {
+// Database search returns every match up to its cap; the app filters that list,
+// then pages it. With part of it denied, every page is exact and no page repeats a
+// post another page returned.
+func TestSearchPostsForUserPagesFilteredDatabaseResults(t *testing.T) {
 	h := setupChannelReadAccessTest(t)
 
-	const term = "overlongpage"
-	const perPage = 5
-	channel := h.th.CreateChannel(t, h.th.BasicTeam)
+	const term = "filteredpages"
+	const perPage = 3
+	allowed := h.th.CreateChannel(t, h.th.BasicTeam)
+	denied := h.th.CreateChannel(t, h.th.BasicTeam)
+	allowedIDs := map[string]bool{}
 	for range perPage * 2 {
-		h.th.CreatePost(t, channel, func(p *model.Post) { p.Message = term })
+		allowedIDs[h.th.CreatePost(t, allowed, func(p *model.Post) { p.Message = term }).Id] = true
+		h.th.CreatePost(t, denied, func(p *model.Post) { p.Message = term })
 	}
 
 	mockACS := h.mockACS(t)
 	governed(mockACS)
-	decides(mockACS, true)
+	deniesChannel(mockACS, denied.Id)
 
-	results, _, appErr := h.th.App.SearchPostsForUser(h.rctx, term, h.th.BasicUser.Id, h.th.BasicTeam.Id, false, false, 0, 0, perPage)
-	require.Nil(t, appErr)
-	require.Len(t, results.Order, perPage*2,
-		"the store returned a full page for perPage=%d; trimming it would lose posts", perPage)
+	seen := map[string]bool{}
+	for page, wantHasNext := range []bool{true, false, false} {
+		results, _, appErr := h.th.App.SearchPostsForUser(h.rctx, term, h.th.BasicUser.Id, h.th.BasicTeam.Id, false, false, 0, page, perPage)
+		require.Nil(t, appErr)
+		if page < 2 {
+			require.Len(t, results.Order, perPage, "page %d", page)
+		} else {
+			require.Empty(t, results.Order)
+		}
+		require.Equal(t, wantHasNext, *results.HasNext, "page %d", page)
+		for _, id := range results.Order {
+			require.True(t, allowedIDs[id], "post %s comes from the denied channel", id)
+			require.False(t, seen[id], "post %s repeated on page %d", id, page)
+			seen[id] = true
+		}
+	}
+	require.Len(t, seen, len(allowedIDs), "the pages hold every allowed post")
 }
 
 // Matches is keyed by post id and carries the terms each post matched on, so leaving an

@@ -467,13 +467,14 @@
                 page:
                   type: integer
                   default: 0
-                  description: The page to select. (Only works with Elasticsearch)
+                  description: The page to select. Without Elasticsearch or OpenSearch,
+                    search pages through the newest 100 matches only.
                 per_page:
                   type: integer
                   default: 60
                   maximum: 200
                   description: The number of files per page, up to 200. A missing, zero
-                    or negative value uses the default. (Only works with Elasticsearch)
+                    or negative value uses the default.
         description: The search terms and logic to use in the search.
         required: true
       responses:
@@ -537,13 +538,14 @@
                 page:
                   type: integer
                   default: 0
-                  description: The page to select. (Only works with Elasticsearch)
+                  description: The page to select. Without Elasticsearch or OpenSearch,
+                    search pages through the newest 100 matches only.
                 per_page:
                   type: integer
                   default: 60
                   maximum: 200
                   description: The number of files per page, up to 200. A missing, zero
-                    or negative value uses the default. (Only works with Elasticsearch)
+                    or negative value uses the default.
         description: The search terms and logic to use in the search.
         required: true
       responses:

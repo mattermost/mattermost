@@ -2709,10 +2709,16 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 		return nil, false, model.AsAppError(err)
 	}
 
-	// Top up the page that channel_read_access just shortened, while the store says it
-	// has more. Deliberately additive rather than a putils.FetchUntil over perPage: the
-	// database search path ignores perPage and can hand back more rows than were asked
-	// for, and trimming to perPage would silently drop the remainder.
+	// Database search returns every match up to its cap, which the filters have just
+	// run over, so the page comes straight out of what they left: no top-up, and no
+	// overlap with the next page.
+	if postSearchResults.IsUnpaged() {
+		pageFilteredPostSearchResults(postSearchResults, page, perPage)
+		return postSearchResults, allPostHaveMembership, nil
+	}
+
+	// Top up the page of search engine results that channel_read_access just shortened,
+	// while the engine says it has more. Each round fetches the engine's next page.
 	topUp := a.ChannelAccessEnforcementActive()
 	for round := 0; topUp && len(postSearchResults.Order) < perPage && model.SafeDereference(postSearchResults.HasNext); round++ {
 		if round == putils.FetchUntilMaxRounds {
@@ -2729,8 +2735,15 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 			return nil, false, model.AsAppError(nextErr)
 		}
 
-		// Extend calls UniqueOrder, so an overlapping page dedupes and the original
-		// ordering - CreateAt on the database path, relevance on the engine path - holds.
+		// The engine failed and the search layer fell back to the whole database
+		// result, whose order doesn't continue this page: stop here.
+		if next.IsUnpaged() {
+			postSearchResults.HasNext = model.NewPointer(false)
+			break
+		}
+
+		// Extend calls UniqueOrder, so an overlapping engine page dedupes and relevance
+		// order holds.
 		postSearchResults.PostList.Extend(next.PostList)
 		for postID, matches := range next.Matches {
 			if postSearchResults.Matches == nil {
@@ -2744,7 +2757,7 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 		allPostHaveMembership = allPostHaveMembership && nextAllHaveMembership
 	}
 
-	// Only the search engines page; a store that did not say otherwise has no next page.
+	// A store that did not say otherwise has no next page.
 	if postSearchResults.HasNext == nil {
 		postSearchResults.HasNext = model.NewPointer(false)
 	}
@@ -2752,7 +2765,8 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 	return postSearchResults, allPostHaveMembership, nil
 }
 
-// searchPostsForUserPage runs one store page through the filters.
+// searchPostsForUserPage runs one store result through the filters: an engine page,
+// or the whole unpaged database result.
 func (a *App) searchPostsForUserPage(rctx request.CTX, finalParamsList []*model.SearchParams, userID, teamID string, page, perPage int) (results *model.PostSearchResults, allPostHaveMembership bool, err error) {
 	postSearchResults, searchErr := a.Srv().Store().Post().SearchPostsForUser(rctx, finalParamsList, userID, teamID, page, perPage)
 	if searchErr != nil {
@@ -2765,9 +2779,9 @@ func (a *App) searchPostsForUserPage(rctx request.CTX, finalParamsList []*model.
 	if filterErr := a.filterInaccessiblePosts(postSearchResults.PostList, filterPostOptions{assumeSortedCreatedAt: true}); filterErr != nil {
 		return nil, false, filterErr
 	}
-	if postSearchResults.FirstInaccessiblePostTime > 0 {
-		// Results run newest first, so once the post history limit cuts into a page,
-		// every later page is past it too.
+	if postSearchResults.FirstInaccessiblePostTime > 0 && !postSearchResults.IsUnpaged() {
+		// Results run newest first, so once the post history limit cuts into an engine
+		// page, every later page is past it too.
 		postSearchResults.HasNext = model.NewPointer(false)
 	}
 

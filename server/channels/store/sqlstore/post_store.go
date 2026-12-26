@@ -2343,7 +2343,13 @@ func (s *SqlPostStore) buildCJKSearchClause(baseQuery sq.SelectBuilder, searchTy
 	return baseQuery
 }
 
-// searchPostsLimit caps the rows one database post search query returns.
+// searchPostsLimit caps the rows one database post search query returns, and the
+// merged results a search returns.
+//
+// Every request runs the query with this fixed LIMIT and the app cuts the page from
+// the filtered result, rather than lowering the LIMIT to perPage: with a small LIMIT,
+// PostgreSQL prefers a backward walk of idx_posts_create_at that takes seconds for
+// rare terms (MM-53907).
 const searchPostsLimit = 100
 
 // search runs one database post search. It sets Truncated on the list when more
@@ -2365,7 +2371,9 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 	).From("Posts q2").
 		Where("q2.DeleteAt = 0").
 		Where(fmt.Sprintf("q2.Type NOT LIKE '%s%%'", model.PostSystemMessagePrefix)).
-		OrderByClause("q2.CreateAt DESC").
+		// Id breaks CreateAt ties so every request keeps the same rows at the LIMIT cut
+		// and pages slice them the same way; idx_posts_create_at_id covers this order.
+		OrderByClause("q2.CreateAt DESC, q2.Id DESC").
 		// One row past the limit tells a truncated result from one of exactly the limit.
 		Limit(searchPostsLimit + 1)
 
@@ -3208,13 +3216,15 @@ func (s *SqlPostStore) GetDirectPostParentsForExportAfter(limit int, afterId str
 	return result, nil
 }
 
+// SearchPostsForUser runs every params set's query, merges the results newest first
+// and returns the newest searchPostsLimit of them, marked unpaged: unlike the search
+// engines, the database doesn't page, and the app filters the whole list before it
+// cuts the page, so page and perPage are unused. Each query's newest
+// searchPostsLimit+1 rows hold every row of the merged newest searchPostsLimit, so
+// the merged list is exact.
+//
 //nolint:unparam
 func (s *SqlPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*model.SearchParams, userId, teamId string, page, perPage int) (*model.PostSearchResults, error) {
-	// Since we don't support paging for DB search, we just return nothing for later pages
-	if page > 0 {
-		return model.MakePostSearchResults(model.NewPostList(), nil), nil
-	}
-
 	if err := model.IsSearchParamsListValid(paramsList); err != nil {
 		return nil, err
 	}
@@ -3223,7 +3233,11 @@ func (s *SqlPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*model.
 
 	pchan := make(chan store.StoreResult[*model.PostList], len(paramsList))
 
-	for _, params := range paramsList {
+	for _, callerParams := range paramsList {
+		// Rewrite a copy: callers search again with the same params when they page, and
+		// trimMentionPrefixes is not idempotent.
+		paramsCopy := *callerParams
+		params := &paramsCopy
 		params.Terms = trimMentionPrefixes(params.Terms)
 		params.ExcludedTerms = trimMentionPrefixes(params.ExcludedTerms)
 
@@ -3253,7 +3267,17 @@ func (s *SqlPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*model.
 		posts.Truncated = posts.Truncated || result.Data.Truncated
 	}
 
+	// Same order as the query: CreateAt, then Id, both descending, so every request
+	// orders the same rows the same way and no post moves between pages.
 	posts.SortByCreateAt()
+	if len(posts.Order) > searchPostsLimit {
+		posts.Truncated = true
+		for _, id := range posts.Order[searchPostsLimit:] {
+			delete(posts.Posts, id)
+		}
+		posts.Order = posts.Order[:searchPostsLimit]
+	}
+	posts.MarkUnpaged()
 
 	return model.MakePostSearchResults(posts, nil), nil
 }

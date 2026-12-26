@@ -5560,35 +5560,28 @@ func TestSearchPosts(t *testing.T) {
 	require.NotNil(t, posts.HasNext, "post search must report has_next")
 	require.False(t, *posts.HasNext, "database search has no next page")
 
-	terms = "search"
-	page := 0
-	perPage := 2
-	searchParams = model.SearchParameter{
-		Terms:          &terms,
-		IsOrSearch:     &isOrSearch,
-		TimeZoneOffset: &timezoneOffset,
-		Page:           &page,
-		PerPage:        &perPage,
-	}
-	posts2, _, err := client.SearchPostsWithParams(context.Background(), th.BasicTeam.Id, &searchParams)
-	require.NoError(t, err)
-	// We don't support paging for DB search yet, modify this when we do.
-	require.Len(t, posts2.Order, 3, "Wrong number of posts")
-	assert.Equal(t, posts.Order[0], posts2.Order[0])
-	assert.Equal(t, posts.Order[1], posts2.Order[1])
+	require.False(t, posts.Truncated)
 
-	page = 1
-	searchParams = model.SearchParameter{
-		Terms:          &terms,
-		IsOrSearch:     &isOrSearch,
-		TimeZoneOffset: &timezoneOffset,
-		Page:           &page,
-		PerPage:        &perPage,
+	// Database search pages through the same results.
+	perPage := 2
+	var paged []string
+	for page, wantHasNext := range []bool{true, false, false} {
+		searchParams = model.SearchParameter{
+			Terms:          &terms,
+			IsOrSearch:     &isOrSearch,
+			TimeZoneOffset: &timezoneOffset,
+			Page:           &page,
+			PerPage:        &perPage,
+		}
+		posts2, _, searchErr := client.SearchPostsWithParams(context.Background(), th.BasicTeam.Id, &searchParams)
+		require.NoError(t, searchErr)
+		require.LessOrEqual(t, len(posts2.Order), perPage, "page %d", page)
+		require.Len(t, posts2.Posts, len(posts2.Order), "page %d", page)
+		require.NotNil(t, posts2.HasNext, "page %d", page)
+		require.Equal(t, wantHasNext, *posts2.HasNext, "page %d", page)
+		paged = append(paged, posts2.Order...)
 	}
-	posts2, _, err = client.SearchPostsWithParams(context.Background(), th.BasicTeam.Id, &searchParams)
-	require.NoError(t, err)
-	// We don't support paging for DB search yet, modify this when we do.
-	require.Empty(t, posts2.Order, "Wrong number of posts")
+	require.Equal(t, posts.Order, paged, "the pages hold every result once, in order")
 
 	posts, _, err = client.SearchPosts(context.Background(), th.BasicTeam.Id, "search", false)
 	require.NoError(t, err)
@@ -5703,21 +5696,27 @@ func TestSearchPostsReportsTruncated(t *testing.T) {
 	_, _, err := th.App.Srv().Store().Post().SaveMultiple(th.Context, posts)
 	require.NoError(t, err)
 
-	searchParams := model.SearchParameter{Terms: &term}
-	resp, err := th.Client.DoAPIPostJSON(context.Background(), "/teams/"+th.BasicTeam.Id+"/posts/search", searchParams)
-	require.NoError(t, err)
-	defer resp.Body.Close()
+	// Pages of 60 cover the 100 results the database search keeps.
+	for page, want := range []struct {
+		length  int
+		hasNext bool
+	}{{60, true}, {40, false}} {
+		searchParams := model.SearchParameter{Terms: &term, Page: model.NewPointer(page)}
+		resp, err := th.Client.DoAPIPostJSON(context.Background(), "/teams/"+th.BasicTeam.Id+"/posts/search", searchParams)
+		require.NoError(t, err)
 
-	var results struct {
-		Order     []string `json:"order"`
-		HasNext   *bool    `json:"has_next"`
-		Truncated bool     `json:"truncated"`
+		var results struct {
+			Order     []string `json:"order"`
+			HasNext   *bool    `json:"has_next"`
+			Truncated bool     `json:"truncated"`
+		}
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&results))
+		resp.Body.Close()
+		require.Len(t, results.Order, want.length, "page %d", page)
+		require.True(t, results.Truncated, "the response must carry the store's truncated flag")
+		require.NotNil(t, results.HasNext, "page %d", page)
+		require.Equal(t, want.hasNext, *results.HasNext, "page %d", page)
 	}
-	require.NoError(t, json.NewDecoder(resp.Body).Decode(&results))
-	require.Len(t, results.Order, 100)
-	require.True(t, results.Truncated, "the response must carry the store's truncated flag")
-	require.NotNil(t, results.HasNext)
-	require.False(t, *results.HasNext)
 }
 
 func TestSearchHashtagPosts(t *testing.T) {

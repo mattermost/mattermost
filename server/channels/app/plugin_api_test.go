@@ -4445,6 +4445,27 @@ func TestPluginAPISearchPostsInTeamByUser(t *testing.T) {
 			model.SearchParameter{Terms: basicPostText},
 			1,
 		},
+		{
+			"zero per page uses the default",
+			th.BasicTeam.Id,
+			th.BasicUser.Id,
+			model.SearchParameter{Terms: basicPostText, PerPage: model.NewPointer(0)},
+			1,
+		},
+		{
+			"negative per page uses the default",
+			th.BasicTeam.Id,
+			th.BasicUser.Id,
+			model.SearchParameter{Terms: basicPostText, PerPage: model.NewPointer(-5)},
+			1,
+		},
+		{
+			"negative page is the first page",
+			th.BasicTeam.Id,
+			th.BasicUser.Id,
+			model.SearchParameter{Terms: basicPostText, Page: model.NewPointer(-1)},
+			1,
+		},
 	}
 
 	for _, testCase := range testCases {

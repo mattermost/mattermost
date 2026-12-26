@@ -99,6 +99,47 @@ func TestSearchLayerReportsHasNext(t *testing.T) {
 		require.Same(t, dbResults, results)
 	})
 
+	// The database result is unpaged and the app slices it, so a fallback serves
+	// every page from the same ordered list.
+	t.Run("an engine error on a later page also falls back to the database", func(t *testing.T) {
+		layer, postStore, fileStore, es := setup(t)
+		es.On("SearchPosts", mock.Anything, mock.Anything, 1, 20).Return(nil, nil, searchengine.SearchPageInfo{}, &model.AppError{})
+		es.On("SearchFiles", mock.Anything, mock.Anything, 1, 20).Return(nil, searchengine.SearchPageInfo{}, &model.AppError{})
+
+		dbResults := model.MakePostSearchResults(model.NewPostList(), nil)
+		postStore.On("SearchPostsForUser", mock.Anything, mock.Anything, userID, "", 1, 20).Return(dbResults, nil)
+		posts, err := layer.Post().SearchPostsForUser(request.TestContext(t), params(), userID, "", 1, 20)
+		require.NoError(t, err)
+		require.Same(t, dbResults, posts)
+
+		dbFiles := model.NewFileInfoList()
+		fileStore.On("Search", mock.Anything, mock.Anything, userID, "", 1, 20).Return(dbFiles, nil)
+		files, err := layer.FileInfo().Search(request.TestContext(t), params(), userID, "", 1, 20)
+		require.NoError(t, err)
+		require.Same(t, dbFiles, files)
+	})
+
+	t.Run("without an engine, later database pages are served", func(t *testing.T) {
+		layer, postStore, fileStore, es := setup(t)
+		es.ExpectedCalls = nil
+		es.On("IsActive").Return(false)
+		es.On("IsHealthy").Return(true).Maybe()
+		es.On("IsSearchEnabled").Return(false).Maybe()
+		es.On("GetName").Return("mock").Maybe()
+
+		dbResults := model.MakePostSearchResults(model.NewPostList(), nil)
+		postStore.On("SearchPostsForUser", mock.Anything, mock.Anything, userID, "", 1, 20).Return(dbResults, nil)
+		posts, err := layer.Post().SearchPostsForUser(request.TestContext(t), params(), userID, "", 1, 20)
+		require.NoError(t, err)
+		require.Same(t, dbResults, posts)
+
+		dbFiles := model.NewFileInfoList()
+		fileStore.On("Search", mock.Anything, mock.Anything, userID, "", 1, 20).Return(dbFiles, nil)
+		files, err := layer.FileInfo().Search(request.TestContext(t), params(), userID, "", 1, 20)
+		require.NoError(t, err)
+		require.Same(t, dbFiles, files)
+	})
+
 	t.Run("files: an engine error falls back to the database result as is", func(t *testing.T) {
 		layer, _, fileStore, es := setup(t)
 		es.On("SearchFiles", mock.Anything, mock.Anything, 0, 20).Return(nil, searchengine.SearchPageInfo{}, &model.AppError{})
