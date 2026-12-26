@@ -39,6 +39,10 @@ const migrationsTableName = "db_config_migrations"
 // The timeout value for each migration file to run.
 const migrationsTimeoutInSeconds = 100000
 
+// Advisory transaction lock key serializing writes to the Configurations table
+// so concurrent pods do not collide on its UNIQUE (active) constraint.
+const configPersistLockKey = "mm-config-persist"
+
 // DatabaseStore is a config store backed by a database.
 // Not to be used directly. Only to be used as a backing store for config.Store
 type DatabaseStore struct {
@@ -154,37 +158,49 @@ func (ds *DatabaseStore) Set(newCfg *model.Config) error {
 	return ds.persist(newCfg)
 }
 
+// setIfActiveID persists newCfg only if the active row's Id still equals expectedActiveID.
+func (ds *DatabaseStore) setIfActiveID(expectedActiveID string, newCfg *model.Config) (bool, error) {
+	return ds.persistConditional(newCfg, &expectedActiveID)
+}
+
 // persist writes the configuration to the configured database.
 func (ds *DatabaseStore) persist(cfg *model.Config) error {
+	_, err := ds.persistConditional(cfg, nil)
+	return err
+}
+
+// persistConditional writes the configuration to the configured database.
+// When expectedActiveID is non-nil, the write only proceeds if the active row's Id still matches it.
+func (ds *DatabaseStore) persistConditional(cfg *model.Config, expectedActiveID *string) (bool, error) {
 	b, err := marshalConfig(cfg)
 	if err != nil {
-		return errors.Wrap(err, "failed to serialize")
+		return false, errors.Wrap(err, "failed to serialize")
 	}
 
 	value := string(b)
 	sum := sha256.Sum256(b)
 
-	// Skip the persist altogether if we're effectively writing the same configuration.
-	var oldValue string
-	row := ds.db.QueryRow("SELECT SHA FROM Configurations WHERE Active")
-	if err = row.Scan(&oldValue); err != nil && err != sql.ErrNoRows {
-		return errors.Wrap(err, "failed to query active configuration")
-	}
+	// Fast path for unconditional writes: skip opening a transaction when the active SHA already matches.
+	if expectedActiveID == nil {
+		var oldValue string
+		row := ds.db.QueryRow("SELECT COALESCE(SHA, '') FROM Configurations WHERE Active")
+		if err = row.Scan(&oldValue); err != nil && err != sql.ErrNoRows {
+			return false, errors.Wrap(err, "failed to query active configuration")
+		}
 
-	// postgres retruns blank-padded therefore we trim the space
-	oldSum, err := hex.DecodeString(strings.TrimSpace(oldValue))
-	if err != nil {
-		return errors.Wrap(err, "could not encode value")
-	}
+		oldSum, decErr := hex.DecodeString(strings.TrimSpace(oldValue))
+		if decErr != nil {
+			return false, errors.Wrap(decErr, "could not encode value")
+		}
 
-	// compare checksums, it's more efficient rather than comparing entire config itself
-	if bytes.Equal(oldSum, sum[0:]) {
-		return nil
+		if bytes.Equal(oldSum, sum[0:]) {
+			return true, nil
+		}
 	}
 
 	tx, err := ds.db.Beginx()
 	if err != nil {
-		return errors.Wrap(err, "failed to begin transaction")
+		return false, errors.Wrap(err, "failed to begin transaction")
 	}
 	defer func() {
 		// Rollback after Commit just returns sql.ErrTxDone.
@@ -193,8 +209,30 @@ func (ds *DatabaseStore) persist(cfg *model.Config) error {
 		}
 	}()
 
+	if _, err = tx.Exec("SELECT pg_advisory_xact_lock(hashtext($1))", configPersistLockKey); err != nil {
+		return false, errors.Wrap(err, "failed to acquire configuration lock")
+	}
+
+	var currentID, currentSHA string
+	row := tx.QueryRow("SELECT Id, COALESCE(SHA, '') FROM Configurations WHERE Active")
+	if err = row.Scan(&currentID, &currentSHA); err != nil && err != sql.ErrNoRows {
+		return false, errors.Wrap(err, "failed to query active configuration")
+	}
+
+	if expectedActiveID != nil && currentID != *expectedActiveID {
+		return false, nil
+	}
+
+	oldSum, err := hex.DecodeString(strings.TrimSpace(currentSHA))
+	if err != nil {
+		return false, errors.Wrap(err, "could not encode value")
+	}
+	if bytes.Equal(oldSum, sum[0:]) {
+		return true, nil
+	}
+
 	if _, err := tx.Exec("UPDATE Configurations SET Active = NULL WHERE Active"); err != nil {
-		return errors.Wrap(err, "failed to deactivate current configuration")
+		return false, errors.Wrap(err, "failed to deactivate current configuration")
 	}
 
 	params := map[string]any{
@@ -206,23 +244,24 @@ func (ds *DatabaseStore) persist(cfg *model.Config) error {
 	}
 
 	if _, err := tx.NamedExec("INSERT INTO Configurations (Id, Value, CreateAt, Active, SHA) VALUES (:id, :value, :create_at, TRUE, :sha)", params); err != nil {
-		return errors.Wrap(err, "failed to record new configuration")
+		return false, errors.Wrap(err, "failed to record new configuration")
 	}
 
 	if err := tx.Commit(); err != nil {
-		return errors.Wrap(err, "failed to commit transaction")
+		return false, errors.Wrap(err, "failed to commit transaction")
 	}
 
-	return nil
+	return true, nil
 }
 
-// Load updates the current configuration from the backing store.
-func (ds *DatabaseStore) Load() ([]byte, error) {
+// loadWithID returns the active configuration bytes and its row Id (empty when no active row exists).
+func (ds *DatabaseStore) loadWithID() ([]byte, string, error) {
+	var activeID string
 	var configurationData []byte
 
-	row := ds.db.QueryRow("SELECT Value FROM Configurations WHERE Active")
-	if err := row.Scan(&configurationData); err != nil && err != sql.ErrNoRows {
-		return nil, errors.Wrap(err, "failed to query active configuration")
+	row := ds.db.QueryRow("SELECT Id, Value FROM Configurations WHERE Active")
+	if err := row.Scan(&activeID, &configurationData); err != nil && err != sql.ErrNoRows {
+		return nil, "", errors.Wrap(err, "failed to query active configuration")
 	}
 
 	// Initialize from the default config if no active configuration could be found.
@@ -230,10 +269,17 @@ func (ds *DatabaseStore) Load() ([]byte, error) {
 		configWithDB := model.Config{}
 		configWithDB.SqlSettings.DriverName = new(ds.driverName)
 		configWithDB.SqlSettings.DataSource = new(ds.dataSourceName)
-		return json.Marshal(configWithDB)
+		data, err := json.Marshal(configWithDB)
+		return data, "", err
 	}
 
-	return configurationData, nil
+	return configurationData, activeID, nil
+}
+
+// Load updates the current configuration from the backing store.
+func (ds *DatabaseStore) Load() ([]byte, error) {
+	data, _, err := ds.loadWithID()
+	return data, err
 }
 
 // GetFile fetches the contents of a previously persisted configuration file.

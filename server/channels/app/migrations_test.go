@@ -4,6 +4,10 @@
 package app
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -11,6 +15,8 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
+	"github.com/mattermost/mattermost/server/v8/config"
+	einterfacesmocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -1548,4 +1554,223 @@ func TestDoFirstAdminSetupCompleteMigration(t *testing.T) {
 		createPostsUntil(t, 10)
 		assert.True(t, runMigration(t))
 	})
+}
+
+type failingSetBackingStore struct {
+	config.BackingStore
+	setErr error
+}
+
+func (f *failingSetBackingStore) Set(cfg *model.Config) error {
+	return f.setErr
+}
+
+func TestDoRestrictUnauthenticatedWebappPluginsConfigMigrationClusterConsistency(t *testing.T) {
+	t.Run("peer loaded before migration reloads migrated false when skipping marked migration", func(t *testing.T) {
+		th := Setup(t)
+		th.CreateUser(t)
+
+		_, err := th.Store.System().PermanentDeleteByName(restrictUnauthenticatedWebappPluginsMigrationKey)
+		require.NoError(t, err)
+
+		dsn := *th.App.Config().SqlSettings.DataSource
+		baseCfg := th.App.Config().Clone()
+		*baseCfg.ClusterSettings.Enable = false
+		raw, err := json.MarshalIndent(baseCfg, "", "    ")
+		require.NoError(t, err)
+		var doc map[string]any
+		require.NoError(t, json.Unmarshal(raw, &doc))
+		delete(doc["PluginSettings"].(map[string]any), "RestrictUnauthenticatedWebappPlugins")
+		stripped, err := json.MarshalIndent(doc, "", "    ")
+		require.NoError(t, err)
+
+		seedStore, err := config.NewDatabaseStore(dsn)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = seedStore.Close() })
+
+		sum := sha256.Sum256(stripped)
+		master := th.SQLStore.GetMaster()
+		_, err = master.Exec("UPDATE Configurations SET Active = NULL WHERE Active")
+		require.NoError(t, err)
+		_, err = master.Exec(
+			"INSERT INTO Configurations (Id, Value, CreateAt, Active, SHA) VALUES ($1, $2, $3, TRUE, $4)",
+			model.NewId(), string(stripped), model.GetMillis(), hex.EncodeToString(sum[:]),
+		)
+		require.NoError(t, err)
+
+		backing1, err := config.NewDatabaseStore(dsn)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = backing1.Close() })
+		store1, err := config.NewStoreFromBacking(backing1, nil, false)
+		require.NoError(t, err)
+
+		backing2, err := config.NewDatabaseStore(dsn)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = backing2.Close() })
+		store2, err := config.NewStoreFromBacking(backing2, nil, false)
+		require.NoError(t, err)
+
+		// Both pods booted before the migration ran: nil -> SetDefaults -> true.
+		require.True(t, *store1.Get().PluginSettings.RestrictUnauthenticatedWebappPlugins)
+		require.True(t, *store2.Get().PluginSettings.RestrictUnauthenticatedWebappPlugins)
+
+		newPeer := func(cfgStore *config.Store) (*Server, *einterfacesmocks.ClusterInterface) {
+			srv, srvErr := NewServer(
+				ConfigStore(cfgStore),
+				StoreOverride(th.Store),
+				SkipPostInitialization(),
+				DisableGlobalLogger(),
+			)
+			require.NoError(t, srvErr)
+			t.Cleanup(srv.Shutdown)
+
+			clusterSpy := &einterfacesmocks.ClusterInterface{}
+			clusterSpy.On("ConfigChanged", mock.Anything, mock.Anything, true).Return(nil).Maybe()
+			clusterSpy.On("SendClusterMessage", mock.Anything).Return().Maybe()
+			clusterSpy.On("StopInterNodeCommunication").Return().Maybe()
+			clusterSpy.On("Shutdown").Return().Maybe()
+			clusterSpy.On("IsLeader").Return(true).Maybe()
+			srv.Platform().SetCluster(clusterSpy)
+			return srv, clusterSpy
+		}
+
+		s1, cluster1 := newPeer(store1)
+		s2, _ := newPeer(store2)
+
+		// Pod 1 runs the migration: persists false, notifies cluster, and records marker.
+		require.NoError(t, s1.doRestrictUnauthenticatedWebappPluginsConfigMigration())
+		cluster1.AssertCalled(t, "ConfigChanged", mock.Anything, mock.Anything, true)
+
+		// Pod 2 sees the marker and reloads from DB instead of keeping stale true.
+		require.NoError(t, s2.doRestrictUnauthenticatedWebappPluginsConfigMigration())
+
+		assert.False(t, *s1.Config().PluginSettings.RestrictUnauthenticatedWebappPlugins)
+		assert.False(t, *s2.Config().PluginSettings.RestrictUnauthenticatedWebappPlugins)
+	})
+
+	t.Run("failed config persist returns error and does not mark migration complete", func(t *testing.T) {
+		th := Setup(t)
+		th.CreateUser(t)
+
+		_, err := th.Store.System().PermanentDeleteByName(restrictUnauthenticatedWebappPluginsMigrationKey)
+		require.NoError(t, err)
+
+		baseCfg := th.App.Config().Clone()
+		*baseCfg.PluginSettings.RestrictUnauthenticatedWebappPlugins = true
+		memStore, err := config.NewMemoryStoreWithOptions(&config.MemoryStoreOptions{InitialConfig: baseCfg})
+		require.NoError(t, err)
+		cfgStore, err := config.NewStoreFromBacking(&failingSetBackingStore{
+			BackingStore: memStore,
+			setErr:       errors.New("simulated persist failure"),
+		}, nil, false)
+		require.NoError(t, err)
+
+		srv, err := NewServer(
+			ConfigStore(cfgStore),
+			StoreOverride(th.Store),
+			SkipPostInitialization(),
+			DisableGlobalLogger(),
+		)
+		require.NoError(t, err)
+		t.Cleanup(srv.Shutdown)
+
+		err = srv.doRestrictUnauthenticatedWebappPluginsConfigMigration()
+		require.Error(t, err)
+
+		_, getErr := th.Store.System().GetByName(restrictUnauthenticatedWebappPluginsMigrationKey)
+		_, isNotFound := errors.AsType[*store.ErrNotFound](getErr)
+		assert.True(t, isNotFound, "migration marker must not be written when persisting config fails")
+	})
+}
+
+func TestConfigMigrationsReloadOnSkipAndPersistFail(t *testing.T) {
+	tests := []struct {
+		name      string
+		markerKey string
+		setFalse  func(*model.Config)
+		setTrue   func(*model.Config)
+		getVal    func(*model.Config) bool
+		run       func(*Server) error
+	}{
+		{
+			name:      "content extraction",
+			markerKey: ContentExtractionConfigDefaultTrueMigrationKey,
+			setFalse:  func(c *model.Config) { c.FileSettings.ExtractContent = new(false) },
+			setTrue:   func(c *model.Config) { c.FileSettings.ExtractContent = new(true) },
+			getVal:    func(c *model.Config) bool { return *c.FileSettings.ExtractContent },
+			run:       func(s *Server) error { return s.doContentExtractionConfigDefaultTrueMigration() },
+		},
+		{
+			name:      "post priority",
+			markerKey: postPriorityConfigDefaultTrueMigrationKey,
+			setFalse:  func(c *model.Config) { c.ServiceSettings.PostPriority = new(false) },
+			setTrue:   func(c *model.Config) { c.ServiceSettings.PostPriority = new(true) },
+			getVal:    func(c *model.Config) bool { return *c.ServiceSettings.PostPriority },
+			run:       func(s *Server) error { return s.doPostPriorityConfigDefaultTrueMigration() },
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name+"/reload on skip", func(t *testing.T) {
+			th := Setup(t)
+
+			baseCfg := th.App.Config().Clone()
+			tc.setFalse(baseCfg)
+			memStore, err := config.NewMemoryStoreWithOptions(&config.MemoryStoreOptions{InitialConfig: baseCfg})
+			require.NoError(t, err)
+			cfgStore, err := config.NewStoreFromBacking(memStore, nil, false)
+			require.NoError(t, err)
+
+			srv, err := NewServer(
+				ConfigStore(cfgStore),
+				StoreOverride(th.Store),
+				SkipPostInitialization(),
+				DisableGlobalLogger(),
+			)
+			require.NoError(t, err)
+			t.Cleanup(srv.Shutdown)
+
+			// Simulate a peer having persisted the migrated value and written the completion marker.
+			migratedCfg := baseCfg.Clone()
+			tc.setTrue(migratedCfg)
+			require.NoError(t, memStore.Set(migratedCfg))
+			require.NoError(t, th.Store.System().SaveOrUpdate(&model.System{Name: tc.markerKey, Value: "true"}))
+
+			require.False(t, tc.getVal(srv.Config()))
+			require.NoError(t, tc.run(srv))
+			assert.True(t, tc.getVal(srv.Config()))
+		})
+
+		t.Run(tc.name+"/persist fail does not write marker", func(t *testing.T) {
+			th := Setup(t)
+
+			_, err := th.Store.System().PermanentDeleteByName(tc.markerKey)
+			require.NoError(t, err)
+
+			baseCfg := th.App.Config().Clone()
+			tc.setFalse(baseCfg)
+			memStore, err := config.NewMemoryStoreWithOptions(&config.MemoryStoreOptions{InitialConfig: baseCfg})
+			require.NoError(t, err)
+			cfgStore, err := config.NewStoreFromBacking(&failingSetBackingStore{
+				BackingStore: memStore,
+				setErr:       errors.New("simulated persist failure"),
+			}, nil, false)
+			require.NoError(t, err)
+
+			srv, err := NewServer(
+				ConfigStore(cfgStore),
+				StoreOverride(th.Store),
+				SkipPostInitialization(),
+				DisableGlobalLogger(),
+			)
+			require.NoError(t, err)
+			t.Cleanup(srv.Shutdown)
+
+			require.Error(t, tc.run(srv))
+
+			_, getErr := th.Store.System().GetByName(tc.markerKey)
+			_, isNotFound := errors.AsType[*store.ErrNotFound](getErr)
+			assert.True(t, isNotFound, "migration marker must not be written when persisting config fails")
+		})
+	}
 }

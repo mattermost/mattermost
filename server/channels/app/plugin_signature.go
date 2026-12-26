@@ -69,11 +69,13 @@ func (a *App) AddPublicKey(name string, key io.Reader) error {
 		return model.NewAppError("AddPublicKey", "app.plugin.write_file.saving.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	a.UpdateConfig(func(cfg *model.Config) {
-		if !slices.Contains(cfg.PluginSettings.SignaturePublicKeyFiles, name) {
-			cfg.PluginSettings.SignaturePublicKeyFiles = append(cfg.PluginSettings.SignaturePublicKeyFiles, name)
-		}
-	})
+	cfg := a.Config().Clone()
+	if !slices.Contains(cfg.PluginSettings.SignaturePublicKeyFiles, name) {
+		cfg.PluginSettings.SignaturePublicKeyFiles = append(cfg.PluginSettings.SignaturePublicKeyFiles, name)
+	}
+	if _, _, appErr := a.SaveConfig(cfg, true); appErr != nil {
+		return appErr
+	}
 
 	return nil
 }
@@ -88,9 +90,11 @@ func (a *App) DeletePublicKey(name string) error {
 		return model.NewAppError("DeletePublicKey", "app.plugin.delete_public_key.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	a.UpdateConfig(func(cfg *model.Config) {
-		cfg.PluginSettings.SignaturePublicKeyFiles = utils.RemoveStringFromSlice(filename, cfg.PluginSettings.SignaturePublicKeyFiles)
-	})
+	cfg := a.Config().Clone()
+	cfg.PluginSettings.SignaturePublicKeyFiles = utils.RemoveStringFromSlice(filename, cfg.PluginSettings.SignaturePublicKeyFiles)
+	if _, _, appErr := a.SaveConfig(cfg, true); appErr != nil {
+		return appErr
+	}
 
 	return nil
 }
