@@ -12,13 +12,15 @@ export interface TaskProps {
     completedStatus: boolean;
 }
 
-const StyledTask = styled.div`
+const StyledTask = styled.button`
     display: flex;
+    border: none;
     background-color: var(--center-channel-bg);
     cursor: pointer;
     width: 100%;
     padding: 8px 20px;
     font-size: 14px;
+    text-align: start;
     align-items: flex-start;
     color: var(--center-channel-color);
     position: relative;
@@ -72,6 +74,7 @@ export const Task = (props: TaskProps): JSX.Element => {
 
     return (
         <StyledTask
+            type='button'
             className={completedStatus ? 'completed' : ''}
             onClick={handleOnClick}
         >
