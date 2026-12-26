@@ -19,6 +19,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/app/password/hashers"
+	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -80,10 +81,15 @@ func createFile(creatorID, channelID, postID, content, name, extension string) *
 // ClusterRecorder records the request bodies a fake search cluster receives. Its methods are safe
 // to call from a test server handler.
 type ClusterRecorder struct {
-	mut           sync.Mutex
-	postsTemplate []byte
-	searchBodies  [][]byte
+	mut            sync.Mutex
+	postsTemplate  []byte
+	searchBodies   [][]byte
+	searchQueries  []url.Values
+	searchResponse string
 }
+
+// emptySearchResponse is what a fake cluster answers a search with by default.
+const emptySearchResponse = `{"took":1,"timed_out":false,"_shards":{"total":1,"successful":1,"skipped":0,"failed":0},"hits":{"total":{"value":0,"relation":"eq"},"max_score":0,"hits":[]}}`
 
 func (r *ClusterRecorder) RecordPostsTemplate(body []byte) {
 	r.mut.Lock()
@@ -92,11 +98,51 @@ func (r *ClusterRecorder) RecordPostsTemplate(body []byte) {
 	r.postsTemplate = body
 }
 
-func (r *ClusterRecorder) RecordSearch(body []byte) {
+// RecordSearch records a search request and returns the response body to send.
+func (r *ClusterRecorder) RecordSearch(req *http.Request, body []byte) string {
 	r.mut.Lock()
 	defer r.mut.Unlock()
 
 	r.searchBodies = append(r.searchBodies, body)
+	r.searchQueries = append(r.searchQueries, req.URL.Query())
+	if r.searchResponse == "" {
+		return emptySearchResponse
+	}
+	return r.searchResponse
+}
+
+// SetSearchResponse sets the body the fake cluster answers searches with.
+func (r *ClusterRecorder) SetSearchResponse(body string) {
+	r.mut.Lock()
+	defer r.mut.Unlock()
+
+	r.searchResponse = body
+}
+
+// LastSearchWindow returns the from and size of the last search, read from the
+// request body or, where a client sends them there, the query string.
+func (r *ClusterRecorder) LastSearchWindow(t *testing.T) (from, size string) {
+	t.Helper()
+	r.mut.Lock()
+	defer r.mut.Unlock()
+
+	require.NotEmpty(t, r.searchBodies, "no search request was made")
+	last := len(r.searchBodies) - 1
+	var window struct {
+		From *int `json:"from"`
+		Size *int `json:"size"`
+	}
+	if len(r.searchBodies[last]) > 0 {
+		require.NoError(t, json.Unmarshal(r.searchBodies[last], &window))
+	}
+	from, size = r.searchQueries[last].Get("from"), r.searchQueries[last].Get("size")
+	if window.From != nil {
+		from = fmt.Sprint(*window.From)
+	}
+	if window.Size != nil {
+		size = fmt.Sprint(*window.Size)
+	}
+	return from, size
 }
 
 func (r *ClusterRecorder) PostsTemplate() []byte {
@@ -118,6 +164,64 @@ func (r *ClusterRecorder) ResetSearches() {
 	defer r.mut.Unlock()
 
 	r.searchBodies = nil
+	r.searchQueries = nil
+}
+
+// CheckSearchPagesReportPageInfo checks that a started engine, talking to a fake
+// cluster that answers searches through recorder, asks for one hit past the page
+// and turns it into hasNext, and that a page at the result window reports
+// truncated when hits.total says more matches exist.
+func CheckSearchPagesReportPageInfo(t *testing.T, engine searchengine.SearchEngineInterface, recorder *ClusterRecorder) {
+	ids := []string{model.NewId(), model.NewId(), model.NewId()}
+	respond := func(n, total int, relation string) {
+		hits := make([]string, n)
+		for i := range n {
+			hits[i] = fmt.Sprintf(`{"_index":"x","_id":%[1]q,"_score":1,"_source":{"id":%[1]q},"highlight":{"message":["<em>deployment</em>"]}}`, ids[i])
+		}
+		recorder.SetSearchResponse(fmt.Sprintf(`{"took":1,"timed_out":false,"_shards":{"total":1,"successful":1,"skipped":0,"failed":0},"hits":{"total":{"value":%d,"relation":%q},"max_score":1,"hits":[%s]}}`, total, relation, strings.Join(hits, ",")))
+	}
+	t.Cleanup(func() { recorder.SetSearchResponse("") })
+
+	const perPage = 2
+	channels := model.ChannelList{{Id: model.NewId(), TeamId: model.NewId(), Type: model.ChannelTypeOpen}}
+	search := map[string]func(page int) ([]string, searchengine.SearchPageInfo, *model.AppError){
+		"posts": func(page int) ([]string, searchengine.SearchPageInfo, *model.AppError) {
+			postIDs, matches, pageInfo, appErr := engine.SearchPosts(channels, model.ParseSearchParams("deployment", 0), page, perPage)
+			assert.Len(t, matches, len(postIDs), "only the posts on the page carry matches")
+			return postIDs, pageInfo, appErr
+		},
+		"files": func(page int) ([]string, searchengine.SearchPageInfo, *model.AppError) {
+			return engine.SearchFiles(channels, model.ParseSearchParams("deployment", 0), page, perPage)
+		},
+	}
+
+	lastPage := MaxResultWindow/perPage - 1
+	for _, tc := range []struct {
+		name         string
+		page         int
+		hits, total  int
+		relation     string
+		wantPageInfo searchengine.SearchPageInfo
+	}{
+		{"more than a page", 1, 3, 3, "eq", searchengine.SearchPageInfo{HasNext: true}},
+		{"window edge with more matches", lastPage, 2, MaxResultWindow, "gte", searchengine.SearchPageInfo{Truncated: true}},
+		{"window edge with no more matches", lastPage, 2, MaxResultWindow, "eq", searchengine.SearchPageInfo{}},
+	} {
+		for kind, run := range search {
+			t.Run(kind+", "+tc.name, func(t *testing.T) {
+				respond(tc.hits, tc.total, tc.relation)
+				got, pageInfo, appErr := run(tc.page)
+				require.Nil(t, appErr)
+
+				wantFrom, wantSize := SearchPageWindow(tc.page, perPage)
+				from, size := recorder.LastSearchWindow(t)
+				assert.Equal(t, fmt.Sprint(wantFrom), from)
+				assert.Equal(t, fmt.Sprint(wantSize), size)
+				assert.Equal(t, ids[:perPage], got)
+				assert.Equal(t, tc.wantPageInfo, pageInfo)
+			})
+		}
+	}
 }
 
 // BulkDeleteRecorder is a pass-through proxy to a search cluster that records

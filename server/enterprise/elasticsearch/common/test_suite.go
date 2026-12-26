@@ -158,7 +158,7 @@ func (c *CommonTestSuite) TestSearchPosts() {
 	}
 
 	// Check the post is found as expected
-	ids, matches, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+	ids, matches, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 	c.Nil(err)
 	c.Len(ids, 1)
 	c.Equal(ids[0], post.Id)
@@ -175,7 +175,7 @@ func (c *CommonTestSuite) TestSearchPosts() {
 		},
 	}
 
-	ids, matches, err = c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+	ids, matches, _, err = c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 	c.Nil(err)
 	c.Len(ids, 0)
 	c.Len(matches, 0)
@@ -198,11 +198,11 @@ func (c *CommonTestSuite) TestSearchPostsURLsInIndexWithCaseSensitiveAnalyzer() 
 
 	channels := model.ChannelList{c.TH.BasicChannel}
 
-	ids, _, err := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "docs"}}, 0, 20)
+	ids, _, _, err := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "docs"}}, 0, 20)
 	c.Nil(err)
 	c.Equal([]string{post.Id}, ids)
 
-	ids, _, err = c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "details", ExcludedTerms: "docs"}}, 0, 20)
+	ids, _, _, err = c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "details", ExcludedTerms: "docs"}}, 0, 20)
 	c.Nil(err)
 	c.Empty(ids)
 }
@@ -216,7 +216,7 @@ func (c *CommonTestSuite) TestSearchPostsWithIllegalXMLCharacters() {
 	c.NoError(c.RefreshIndexFn())
 
 	searchParams := []*model.SearchParams{{Terms: term}}
-	ids, matches, err := c.ESImpl.SearchPosts(model.ChannelList{c.TH.BasicChannel}, searchParams, 0, 20)
+	ids, matches, _, err := c.ESImpl.SearchPosts(model.ChannelList{c.TH.BasicChannel}, searchParams, 0, 20)
 	c.Nil(err)
 	c.ElementsMatch([]string{cleanPost.Id, controlCharPost.Id}, ids)
 	CheckMatchesEqual(c.T(), map[string][]string{
@@ -248,7 +248,7 @@ func (c *CommonTestSuite) TestSearchPostsMentionFallsBackForPostsIndexedWithoutM
 
 	channels := model.ChannelList{c.TH.BasicChannel}
 
-	ids, matches, appErr := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "@testjob"}}, 0, 20)
+	ids, matches, _, appErr := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "@testjob"}}, 0, 20)
 	c.Require().Nil(appErr)
 	c.Equal([]string{post.Id}, ids)
 	CheckMatchesEqual(c.T(), map[string][]string{post.Id: {"testjob"}}, matches)
@@ -256,7 +256,7 @@ func (c *CommonTestSuite) TestSearchPostsMentionFallsBackForPostsIndexedWithoutM
 	c.Require().Nil(c.ESImpl.IndexPost(post, c.TH.BasicTeam.Id, string(c.TH.BasicChannel.Type)))
 	c.Require().NoError(c.RefreshIndexFn())
 
-	ids, _, appErr = c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "@testjob"}}, 0, 20)
+	ids, _, _, appErr = c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "@testjob"}}, 0, 20)
 	c.Require().Nil(appErr)
 	c.Empty(ids, "a reindexed post that doesn't mention the name shouldn't match")
 }
@@ -601,7 +601,7 @@ func (c *CommonTestSuite) TestSearchPublicChannelsWithoutMembership() {
 			OrTerms:   false,
 		}}
 
-		ids, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+		ids, _, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 		c.Nil(err)
 		c.Len(ids, 0, "post should not be found before backfill")
 
@@ -610,7 +610,7 @@ func (c *CommonTestSuite) TestSearchPublicChannelsWithoutMembership() {
 		c.NoError(c.RefreshIndexFn())
 
 		// Search again — the post should now be found via the public channel filter.
-		ids, matches, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+		ids, matches, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 		c.Nil(err)
 		c.Len(ids, 1, "post should be found after backfill")
 		c.Equal(post.Id, ids[0])
@@ -646,7 +646,7 @@ func (c *CommonTestSuite) TestSearchPublicChannelsWithoutMembership() {
 			OrTerms:   false,
 		}}
 
-		ids, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+		ids, _, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 		c.Nil(err)
 		c.Len(ids, 1, "should only find the post in teamA's public channel")
 		c.Equal(postA.Id, ids[0])
@@ -661,7 +661,7 @@ func (c *CommonTestSuite) TestSearchPublicChannelsWithoutMembership() {
 		c.NoError(c.RefreshIndexFn())
 
 		channels := model.ChannelList{c.TH.BasicChannel}
-		ids, _, err := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: searchTerm}}, 0, 20)
+		ids, _, _, err := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: searchTerm}}, 0, 20)
 		c.Nil(err)
 		c.Len(ids, 1, "an unscoped search reaches the public channel")
 
@@ -669,7 +669,7 @@ func (c *CommonTestSuite) TestSearchPublicChannelsWithoutMembership() {
 			Terms:          searchTerm,
 			ScopedChannels: &model.SessionScopeResources{ChannelIDs: []string{c.TH.BasicChannel.Id}},
 		}}
-		ids, _, err = c.ESImpl.SearchPosts(channels, scoped, 0, 20)
+		ids, _, _, err = c.ESImpl.SearchPosts(channels, scoped, 0, 20)
 		c.Nil(err)
 		c.Len(ids, 0, "a scoped search stays on the channels it is given")
 	})
@@ -691,7 +691,7 @@ func (c *CommonTestSuite) TestSearchPublicChannelsWithoutMembership() {
 
 		// Positive control: with public channel search enabled (and compliance off),
 		// the post should be found.
-		ids, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+		ids, _, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 		c.Nil(err)
 		c.Len(ids, 1, "public channel post should be found before compliance mode is enabled")
 
@@ -702,7 +702,7 @@ func (c *CommonTestSuite) TestSearchPublicChannelsWithoutMembership() {
 			*cfg.ComplianceSettings.Enable = originalCompliance
 		}()
 
-		ids, _, err = c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+		ids, _, _, err = c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 		c.Nil(err)
 		c.Len(ids, 0, "public channel post should not be found when compliance mode is enabled")
 	})
@@ -722,7 +722,7 @@ func (c *CommonTestSuite) TestSearchPublicChannelsWithoutMembership() {
 			OrTerms:   false,
 		}}
 
-		ids, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+		ids, _, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 		c.Nil(err)
 		c.Len(ids, 0, "private channel post should not be found by non-member even with public channel search enabled")
 	})
@@ -1172,7 +1172,7 @@ func (c *CommonTestSuite) TestSearchFiles() {
 			},
 		}
 
-		fileIds, err := c.ESImpl.SearchFiles(channels, searchParams, 0, 10)
+		fileIds, _, err := c.ESImpl.SearchFiles(channels, searchParams, 0, 10)
 		c.Nil(err)
 		c.Contains(fileIds, file1.Id)
 		c.NotContains(fileIds, file2.Id)
@@ -1190,7 +1190,7 @@ func (c *CommonTestSuite) TestSearchFiles() {
 			},
 		}
 
-		fileIds, err := c.ESImpl.SearchFiles(channels, searchParams, 0, 10)
+		fileIds, _, err := c.ESImpl.SearchFiles(channels, searchParams, 0, 10)
 		c.Nil(err)
 		c.NotContains(fileIds, file1.Id)
 		c.Contains(fileIds, file2.Id)
@@ -1207,7 +1207,7 @@ func (c *CommonTestSuite) TestSearchFiles() {
 			},
 		}
 
-		fileIds, err := c.ESImpl.SearchFiles(channels, searchParams, 0, 10)
+		fileIds, _, err := c.ESImpl.SearchFiles(channels, searchParams, 0, 10)
 		c.Nil(err)
 		c.Contains(fileIds, file1.Id)
 		c.NotContains(fileIds, file2.Id)
@@ -1225,7 +1225,7 @@ func (c *CommonTestSuite) TestSearchFiles() {
 			},
 		}
 
-		fileIds, err := c.ESImpl.SearchFiles(channels, searchParams, 0, 10)
+		fileIds, _, err := c.ESImpl.SearchFiles(channels, searchParams, 0, 10)
 		c.Nil(err)
 		c.Contains(fileIds, file1.Id)
 		c.NotContains(fileIds, file2.Id)
@@ -1289,7 +1289,7 @@ func (c *CommonTestSuite) TestSearchMultiDC() {
 			},
 		}
 
-		postIds, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+		postIds, _, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 		c.Nil(err)
 		c.Contains(postIds, postDC1.Id)
 		c.NotContains(postIds, postDC2.Id)
@@ -1310,7 +1310,7 @@ func (c *CommonTestSuite) TestSearchMultiDC() {
 			},
 		}
 
-		postIds, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+		postIds, _, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 		c.Nil(err)
 		c.Contains(postIds, postDC2.Id)
 		c.NotContains(postIds, postDC1.Id)
@@ -1332,7 +1332,7 @@ func (c *CommonTestSuite) TestSearchMultiDC() {
 			},
 		}
 
-		postIds, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+		postIds, _, _, err := c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 		c.Nil(err)
 		c.Len(postIds, 2)
 		c.Contains(postIds, postDC1.Id)
@@ -1347,7 +1347,7 @@ func (c *CommonTestSuite) TestSearchMultiDC() {
 			},
 		}
 
-		postIds, _, err = c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+		postIds, _, _, err = c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 		c.Nil(err)
 		c.Contains(postIds, postDC1.Id)
 		c.NotContains(postIds, postDC2.Id)
@@ -1361,7 +1361,7 @@ func (c *CommonTestSuite) TestSearchMultiDC() {
 			},
 		}
 
-		postIds, _, err = c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+		postIds, _, _, err = c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 		c.Nil(err)
 		c.Contains(postIds, postDC2.Id)
 		c.NotContains(postIds, postDC1.Id)
@@ -1375,7 +1375,7 @@ func (c *CommonTestSuite) TestSearchMultiDC() {
 			},
 		}
 
-		postIds, _, err = c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+		postIds, _, _, err = c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 		c.Nil(err)
 		c.Contains(postIds, postDC1.Id)
 		c.NotContains(postIds, postDC2.Id)
@@ -1388,7 +1388,7 @@ func (c *CommonTestSuite) TestSearchMultiDC() {
 			},
 		}
 
-		postIds, _, err = c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
+		postIds, _, _, err = c.ESImpl.SearchPosts(channels, searchParams, 0, 20)
 		c.Nil(err)
 		c.Contains(postIds, postDC2.Id)
 		c.NotContains(postIds, postDC1.Id)

@@ -2343,6 +2343,12 @@ func (s *SqlPostStore) buildCJKSearchClause(baseQuery sq.SelectBuilder, searchTy
 	return baseQuery
 }
 
+// searchPostsLimit caps the rows one database post search query returns.
+const searchPostsLimit = 100
+
+// search runs one database post search. It sets Truncated on the list when more
+// than searchPostsLimit rows matched, counted before any post-filtering, so older
+// matches were left out.
 func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId string, params *model.SearchParams, channelsByName bool, userByUsername bool) (*model.PostList, error) {
 	list := model.NewPostList()
 	if params.Terms == "" && params.ExcludedTerms == "" &&
@@ -2360,7 +2366,8 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		Where("q2.DeleteAt = 0").
 		Where(fmt.Sprintf("q2.Type NOT LIKE '%s%%'", model.PostSystemMessagePrefix)).
 		OrderByClause("q2.CreateAt DESC").
-		Limit(100)
+		// One row past the limit tells a truncated result from one of exactly the limit.
+		Limit(searchPostsLimit + 1)
 
 	var err error
 	baseQuery, err = s.buildSearchPostFilterClause(teamId, params.FromUsers, params.ExcludedUsers, userByUsername, baseQuery)
@@ -2495,6 +2502,11 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		logger.Warn("Query error searching posts.", mlog.String("error", trimInput(err.Error())))
 		// Don't return the error to the caller as it is of no use to the user. Instead return an empty set of search results.
 	} else {
+		if len(posts) > searchPostsLimit {
+			// Rows come newest first, so dropping the extra row keeps the newest ones.
+			list.Truncated = true
+			posts = posts[:searchPostsLimit]
+		}
 		for _, p := range posts {
 			// exclude burn on read posts from search results
 			if p.Type == model.PostTypeBurnOnRead {
@@ -3238,6 +3250,7 @@ func (s *SqlPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*model.
 			return nil, result.NErr
 		}
 		posts.Extend(result.Data)
+		posts.Truncated = posts.Truncated || result.Data.Truncated
 	}
 
 	posts.SortByCreateAt()

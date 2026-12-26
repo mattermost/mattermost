@@ -5557,6 +5557,8 @@ func TestSearchPosts(t *testing.T) {
 	posts, _, err := client.SearchPostsWithParams(context.Background(), th.BasicTeam.Id, &searchParams)
 	require.NoError(t, err)
 	require.Len(t, posts.Order, 3, "wrong search")
+	require.NotNil(t, posts.HasNext, "post search must report has_next")
+	require.False(t, *posts.HasNext, "database search has no next page")
 
 	terms = "search"
 	page := 0
@@ -5643,6 +5645,79 @@ func TestSearchPosts(t *testing.T) {
 	_, resp, err = client.SearchPosts(context.Background(), th.BasicTeam.Id, "#sgtitlereview", false)
 	require.Error(t, err)
 	CheckUnauthorizedStatus(t, resp)
+}
+
+func TestSearchPaging(t *testing.T) {
+	for _, tc := range []struct {
+		name              string
+		page, perPage     *int
+		wantPage, wantPer int
+	}{
+		{"missing", nil, nil, 0, web.PerPageDefault},
+		{"given", model.NewPointer(2), model.NewPointer(30), 2, 30},
+		{"zero per_page is the default", nil, model.NewPointer(0), 0, web.PerPageDefault},
+		{"negative per_page is the default", nil, model.NewPointer(-1), 0, web.PerPageDefault},
+		{"per_page is capped", nil, model.NewPointer(web.PerPageMaximum + 1), 0, web.PerPageMaximum},
+		{"negative page is the first page", model.NewPointer(-3), nil, 0, web.PerPageDefault},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			page, perPage := searchPaging(model.SearchParameter{Page: tc.page, PerPage: tc.perPage})
+			require.Equal(t, tc.wantPage, page)
+			require.Equal(t, tc.wantPer, perPage)
+		})
+	}
+}
+
+// A non-positive per_page used to reach the search engines as is, where it could
+// panic or page forever.
+func TestSearchWithNonPositivePerPage(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := Setup(t).InitBasic(t)
+	th.LoginBasic(t)
+	th.CreateMessagePost(t, "nonpositive")
+
+	for _, perPage := range []int{0, -1} {
+		params := model.SearchParameter{Terms: model.NewPointer("nonpositive"), PerPage: model.NewPointer(perPage)}
+		posts, _, err := th.Client.SearchPostsWithParams(context.Background(), th.BasicTeam.Id, &params)
+		require.NoError(t, err)
+		require.Len(t, posts.Order, 1)
+
+		_, _, err = th.Client.SearchFilesWithParams(context.Background(), th.BasicTeam.Id, &params)
+		require.NoError(t, err)
+	}
+}
+
+// Database search stops at 100 rows per query, and the response must say so.
+func TestSearchPostsReportsTruncated(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := Setup(t).InitBasic(t)
+	th.LoginBasic(t)
+
+	term := "trunc" + model.NewId()[:8]
+	posts := make([]*model.Post, 101)
+	for i := range posts {
+		posts[i] = &model.Post{ChannelId: th.BasicChannel.Id, UserId: th.BasicUser.Id, Message: term}
+	}
+	_, _, err := th.App.Srv().Store().Post().SaveMultiple(th.Context, posts)
+	require.NoError(t, err)
+
+	searchParams := model.SearchParameter{Terms: &term}
+	resp, err := th.Client.DoAPIPostJSON(context.Background(), "/teams/"+th.BasicTeam.Id+"/posts/search", searchParams)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+
+	var results struct {
+		Order     []string `json:"order"`
+		HasNext   *bool    `json:"has_next"`
+		Truncated bool     `json:"truncated"`
+	}
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&results))
+	require.Len(t, results.Order, 100)
+	require.True(t, results.Truncated, "the response must carry the store's truncated flag")
+	require.NotNil(t, results.HasNext)
+	require.False(t, *results.HasNext)
 }
 
 func TestSearchHashtagPosts(t *testing.T) {

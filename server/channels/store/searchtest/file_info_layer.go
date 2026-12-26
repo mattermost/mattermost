@@ -31,6 +31,11 @@ var searchFileInfoStoreTests = []searchTest{
 		Tags: []string{EngineElasticSearch},
 	},
 	{
+		Name: "Should report truncated results when database search hits its row limit",
+		Fn:   testFileInfoSearchTruncatedAtDatabaseLimit,
+		Tags: []string{EnginePostgres},
+	},
+	{
 		Name: "Should be able to search for exact phrases in quotes",
 		Fn:   testFileInfoSearchExactPhraseInQuotes,
 		Tags: []string{EnginePostgres, EngineElasticSearch},
@@ -290,12 +295,16 @@ func testFileInfoSearchFileInfosWithPagination(t *testing.T, th *SearchTestHelpe
 
 		require.Len(t, results.FileInfos, 1)
 		th.checkFileInfoInSearchResults(t, p2.Id, results.FileInfos)
+		require.NotNil(t, results.HasNext)
+		require.True(t, *results.HasNext, "a second match remains for page 1")
 
 		results, err = th.Store.FileInfo().Search(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 1, 1)
 		require.NoError(t, err)
 
 		require.Len(t, results.FileInfos, 1)
 		th.checkFileInfoInSearchResults(t, p1.Id, results.FileInfos)
+		require.NotNil(t, results.HasNext)
+		require.False(t, *results.HasNext, "page 1 holds the last match")
 	})
 
 	t.Run("by-content", func(t *testing.T) {
@@ -1806,4 +1815,38 @@ func testFileInfoSearchAcrossTeams(t *testing.T, th *SearchTestHelper) {
 		require.Len(t, results.FileInfos, 1)
 		th.checkFileInfoInSearchResults(t, p1.Id, results.FileInfos)
 	})
+}
+
+func testFileInfoSearchTruncatedAtDatabaseLimit(t *testing.T, th *SearchTestHelper) {
+	post, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "files", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	defer th.deleteUserPosts(th.User.Id)
+	defer th.deleteUserFileInfos(th.User.Id)
+
+	search := func(t *testing.T) *model.FileInfoList {
+		t.Helper()
+		params := &model.SearchParams{Terms: "overflow"}
+		results, searchErr := th.Store.FileInfo().Search(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		require.NoError(t, searchErr)
+		return results
+	}
+
+	var newest *model.FileInfo
+	for i := range databaseSearchLimit {
+		newest, err = th.createFileInfo(th.User.Id, post.Id, post.ChannelId, "overflow", "", "txt", "text/plain", int64(1000000+i), 0)
+		require.NoError(t, err)
+	}
+
+	results := search(t)
+	require.Len(t, results.FileInfos, databaseSearchLimit)
+	require.False(t, results.Truncated, "exactly the limit is a complete result")
+
+	oldest, err := th.createFileInfo(th.User.Id, post.Id, post.ChannelId, "overflow", "", "txt", "text/plain", 999990, 0)
+	require.NoError(t, err)
+
+	results = search(t)
+	require.Len(t, results.FileInfos, databaseSearchLimit)
+	require.True(t, results.Truncated, "a match past the limit was left out")
+	require.Contains(t, results.FileInfos, newest.Id)
+	require.NotContains(t, results.FileInfos, oldest.Id, "the oldest match is the one left out")
 }

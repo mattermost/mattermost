@@ -459,12 +459,25 @@ func (es *ElasticsearchInterfaceImpl) getFieldVariants(fieldName string, query s
 	return append(variants, common.CJKFieldVariants(fieldName, query, es.plugins)...)
 }
 
-func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) ([]string, model.PostSearchMatches, *model.AppError) {
+// totalHitsRelation returns a search response's hits.total relation, empty
+// when the response has none.
+func totalHitsRelation(total *types.TotalHits) string {
+	if total == nil {
+		return ""
+	}
+	return total.Relation.String()
+}
+
+func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) ([]string, model.PostSearchMatches, searchengine.SearchPageInfo, *model.AppError) {
 	es.mutex.RLock()
 	defer es.mutex.RUnlock()
 
 	if es.ready.Load() == 0 {
-		return []string{}, nil, model.NewAppError("Elasticsearch.SearchPosts", "ent.elasticsearch.search_posts.disabled", map[string]any{"Backend": model.ElasticsearchSettingsESBackend}, "", http.StatusInternalServerError)
+		return []string{}, nil, searchengine.SearchPageInfo{}, model.NewAppError("Elasticsearch.SearchPosts", "ent.elasticsearch.search_posts.disabled", map[string]any{"Backend": model.ElasticsearchSettingsESBackend}, "", http.StatusInternalServerError)
+	}
+
+	if perPage <= 0 {
+		return []string{}, nil, searchengine.SearchPageInfo{}, nil
 	}
 
 	var channelIds []string
@@ -780,6 +793,7 @@ func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, se
 		},
 	}
 
+	from, size := common.SearchPageWindow(page, perPage)
 	search := es.client.Search().
 		Index(common.SearchIndexName(es.Platform.Config().ElasticsearchSettings, common.IndexBasePosts+"*")).
 		Request(&search.Request{
@@ -789,8 +803,8 @@ func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, se
 		Sort(types.SortOptions{SortOptions: map[string]types.FieldSort{
 			"create_at": {Order: &sortorder.Desc},
 		}}).
-		From(page * perPage).
-		Size(perPage)
+		From(from).
+		Size(size)
 
 	searchResult, err := search.Do(ctx)
 	if err != nil {
@@ -798,17 +812,18 @@ func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, se
 		if *es.Platform.Config().ElasticsearchSettings.Trace == "error" {
 			errorStr = "Query=" + getJSONOrErrorStr(query) + ", " + errorStr
 		}
-		return []string{}, nil, model.NewAppError("Elasticsearch.SearchPosts", "ent.elasticsearch.search_posts.search_failed", nil, errorStr, http.StatusInternalServerError)
+		return []string{}, nil, searchengine.SearchPageInfo{}, model.NewAppError("Elasticsearch.SearchPosts", "ent.elasticsearch.search_posts.search_failed", nil, errorStr, http.StatusInternalServerError)
 	}
 
-	postIds := make([]string, len(searchResult.Hits.Hits))
-	matches := make(model.PostSearchMatches, len(searchResult.Hits.Hits))
+	keep, pageInfo := common.SearchPageResult(from, perPage, len(searchResult.Hits.Hits), totalHitsRelation(searchResult.Hits.Total))
+	postIds := make([]string, keep)
+	matches := make(model.PostSearchMatches, keep)
 
-	for i, hit := range searchResult.Hits.Hits {
+	for i, hit := range searchResult.Hits.Hits[:keep] {
 		var post common.ESPost
 		err := json.Unmarshal(hit.Source_, &post)
 		if err != nil {
-			return postIds, matches, model.NewAppError("Elasticsearch.SearchPosts", "ent.elasticsearch.search_posts.unmarshall_post_failed", nil, "", http.StatusInternalServerError).Wrap(err)
+			return postIds, matches, searchengine.SearchPageInfo{}, model.NewAppError("Elasticsearch.SearchPosts", "ent.elasticsearch.search_posts.unmarshall_post_failed", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 		postIds[i] = post.Id
 
@@ -819,7 +834,7 @@ func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, se
 		matches[post.Id] = matchesForPost
 	}
 
-	return postIds, matches, nil
+	return postIds, matches, pageInfo, nil
 }
 
 func (es *ElasticsearchInterfaceImpl) DeletePost(post *model.Post) *model.AppError {
@@ -1845,12 +1860,16 @@ func (es *ElasticsearchInterfaceImpl) IndexFile(file *model.FileInfo, channelId 
 	return nil
 }
 
-func (es *ElasticsearchInterfaceImpl) SearchFiles(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) ([]string, *model.AppError) {
+func (es *ElasticsearchInterfaceImpl) SearchFiles(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) ([]string, searchengine.SearchPageInfo, *model.AppError) {
 	es.mutex.RLock()
 	defer es.mutex.RUnlock()
 
 	if es.ready.Load() == 0 {
-		return []string{}, model.NewAppError("Elasticsearch.SearchPosts", "ent.elasticsearch.search_files.disabled", map[string]any{"Backend": model.ElasticsearchSettingsESBackend}, "", http.StatusInternalServerError)
+		return []string{}, searchengine.SearchPageInfo{}, model.NewAppError("Elasticsearch.SearchPosts", "ent.elasticsearch.search_files.disabled", map[string]any{"Backend": model.ElasticsearchSettingsESBackend}, "", http.StatusInternalServerError)
+	}
+
+	if perPage <= 0 {
+		return []string{}, searchengine.SearchPageInfo{}, nil
 	}
 
 	var channelIds []string
@@ -2057,6 +2076,7 @@ func (es *ElasticsearchInterfaceImpl) SearchFiles(channels model.ChannelList, se
 		},
 	}
 
+	from, size := common.SearchPageWindow(page, perPage)
 	search := es.client.Search().
 		Index(common.SearchIndexName(es.Platform.Config().ElasticsearchSettings, common.IndexBaseFiles)).
 		Request(&search.Request{
@@ -2065,8 +2085,8 @@ func (es *ElasticsearchInterfaceImpl) SearchFiles(channels model.ChannelList, se
 		Sort(types.SortOptions{SortOptions: map[string]types.FieldSort{
 			"create_at": {Order: &sortorder.Desc},
 		}}).
-		From(page * perPage).
-		Size(perPage)
+		From(from).
+		Size(size)
 
 	searchResult, err := search.Do(ctx)
 	if err != nil {
@@ -2074,20 +2094,21 @@ func (es *ElasticsearchInterfaceImpl) SearchFiles(channels model.ChannelList, se
 		if *es.Platform.Config().ElasticsearchSettings.Trace == "error" {
 			errorStr = "Query=" + getJSONOrErrorStr(query) + ", " + errorStr
 		}
-		return []string{}, model.NewAppError("Elasticsearch.SearchFiles", "ent.elasticsearch.search_files.search_failed", nil, errorStr, http.StatusInternalServerError)
+		return []string{}, searchengine.SearchPageInfo{}, model.NewAppError("Elasticsearch.SearchFiles", "ent.elasticsearch.search_files.search_failed", nil, errorStr, http.StatusInternalServerError)
 	}
 
-	fileIds := make([]string, len(searchResult.Hits.Hits))
+	keep, pageInfo := common.SearchPageResult(from, perPage, len(searchResult.Hits.Hits), totalHitsRelation(searchResult.Hits.Total))
+	fileIds := make([]string, keep)
 
-	for i, hit := range searchResult.Hits.Hits {
+	for i, hit := range searchResult.Hits.Hits[:keep] {
 		var file common.ESFile
 		if err := json.Unmarshal(hit.Source_, &file); err != nil {
-			return fileIds, model.NewAppError("Elasticsearch.SearchFiles", "ent.elasticsearch.search_files.unmarshall_file_failed", nil, "", http.StatusInternalServerError).Wrap(err)
+			return fileIds, searchengine.SearchPageInfo{}, model.NewAppError("Elasticsearch.SearchFiles", "ent.elasticsearch.search_files.unmarshall_file_failed", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 		fileIds[i] = file.Id
 	}
 
-	return fileIds, nil
+	return fileIds, pageInfo, nil
 }
 
 func (es *ElasticsearchInterfaceImpl) DeleteFile(fileID string) *model.AppError {

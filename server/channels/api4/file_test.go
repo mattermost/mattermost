@@ -2607,6 +2607,9 @@ func TestSearchFilesInTeam(t *testing.T) {
 	fileInfos, _, err := client.SearchFilesWithParams(context.Background(), th.BasicTeam.Id, &searchParams)
 	require.NoError(t, err)
 	require.Len(t, fileInfos.Order, 3, "wrong search")
+	require.NotNil(t, fileInfos.HasNext, "file search must report has_next")
+	require.False(t, *fileInfos.HasNext, "database search has no next page")
+	require.False(t, fileInfos.Truncated)
 
 	terms = "search"
 	page := 0

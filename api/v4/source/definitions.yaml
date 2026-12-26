@@ -1120,6 +1120,20 @@ components:
         prev_file_id:
           type: string
           description: The ID of previous file info. Not omitted when empty or not relevant.
+        has_next:
+          type: boolean
+          description: >
+            Returned by file search. Whether a later page has more results, so a
+            client can stop paging without requesting an empty page. Omitted when
+            the server can't tell.
+        truncated:
+          type: boolean
+          description: >
+            Returned by file search when more files matched than paging can
+            reach, so older matches can't be fetched on any page. Database
+            search stops at 100 results; Elasticsearch and OpenSearch stop at
+            the cluster's result window (10,000 results by default). Omitted
+            when false.
     PostList:
       type: object
       properties:
@@ -1170,6 +1184,19 @@ components:
             post_id1:
               - search match 1
               - search match 2
+        has_next:
+          type: boolean
+          description: >
+            Whether a later page has more results, so a client can stop paging
+            without requesting an empty page. Omitted when the server can't tell.
+        truncated:
+          type: boolean
+          description: >
+            Set by post search when more posts matched than paging can reach,
+            so older matches can't be fetched on any page. Database search
+            stops at 100 results; Elasticsearch and OpenSearch stop at the
+            cluster's result window (10,000 results by default). Omitted when
+            false.
     PostMetadata:
       type: object
       description: Additional information used to display a post.

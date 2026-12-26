@@ -560,6 +560,9 @@ func (fs SqlFileInfoStore) PermanentDeleteByUser(rctx request.CTX, userId string
 	return rowsAffected, nil
 }
 
+// searchFilesLimit caps the rows a database file search returns.
+const searchFilesLimit = 100
+
 func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchParams, userId, teamId string, page, perPage int) (*model.FileInfoList, error) {
 	// Since we don't support paging for DB search, we just return nothing for later pages
 	if page > 0 {
@@ -590,7 +593,8 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 		}).
 		Where(sq.Expr("NOT EXISTS (SELECT 1 FROM TemporaryPosts WHERE TemporaryPosts.PostId = FileInfo.PostId)")).
 		OrderBy("FileInfo.CreateAt DESC").
-		Limit(100)
+		// One row past the limit tells a truncated result from one of exactly the limit.
+		Limit(searchFilesLimit + 1)
 
 	if teamId != "" {
 		query = query.Where(sq.Or{sq.Eq{"C.TeamId": teamId}, sq.Eq{"C.TeamId": ""}})
@@ -721,6 +725,11 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 		rctx.Logger().Warn("Query error searching files.", mlog.String("error", trimInput(err.Error())))
 		// Don't return the error to the caller as it is of no use to the user. Instead return an empty set of search results.
 	} else {
+		if len(items) > searchFilesLimit {
+			// Rows come newest first, so dropping the extra row keeps the newest ones.
+			list.Truncated = true
+			items = items[:searchFilesLimit]
+		}
 		for _, item := range items {
 			info := item.ToModel()
 			list.AddFileInfo(info)

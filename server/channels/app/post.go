@@ -2699,29 +2699,32 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 
 	// If the processed search params are empty, return empty search results.
 	if len(finalParamsList) == 0 {
-		return model.MakePostSearchResults(model.NewPostList(), nil), true, nil
+		emptyList := model.NewPostList()
+		emptyList.HasNext = model.NewPointer(false)
+		return model.MakePostSearchResults(emptyList, nil), true, nil
 	}
 
-	postSearchResults, rawLen, allPostHaveMembership, err := a.searchPostsForUserPage(rctx, finalParamsList, userID, teamID, page, perPage)
+	postSearchResults, allPostHaveMembership, err := a.searchPostsForUserPage(rctx, finalParamsList, userID, teamID, page, perPage)
 	if err != nil {
 		return nil, false, model.AsAppError(err)
 	}
 
-	if !a.ChannelAccessEnforcementActive() {
-		return postSearchResults, allPostHaveMembership, nil
-	}
-
-	// Top up the page that channel_read_access just shortened. Deliberately additive
-	// rather than a putils.FetchUntil over perPage: the database search path ignores
-	// perPage and can hand back more rows than were asked for, and trimming to perPage
-	// would silently drop the remainder on a store that cannot serve page 1.
-	for range putils.FetchUntilMaxRounds {
-		if len(postSearchResults.Order) >= perPage || rawLen < perPage {
-			return postSearchResults, allPostHaveMembership, nil
+	// Top up the page that channel_read_access just shortened, while the store says it
+	// has more. Deliberately additive rather than a putils.FetchUntil over perPage: the
+	// database search path ignores perPage and can hand back more rows than were asked
+	// for, and trimming to perPage would silently drop the remainder.
+	topUp := a.ChannelAccessEnforcementActive()
+	for round := 0; topUp && len(postSearchResults.Order) < perPage && model.SafeDereference(postSearchResults.HasNext); round++ {
+		if round == putils.FetchUntilMaxRounds {
+			rctx.Logger().Warn("Gave up filling a page of search results; the policy denies most of what this query returns",
+				mlog.String("user_id", userID),
+				mlog.Int("rounds", putils.FetchUntilMaxRounds),
+			)
+			break
 		}
 
 		page++
-		next, nextRawLen, nextAllHaveMembership, nextErr := a.searchPostsForUserPage(rctx, finalParamsList, userID, teamID, page, perPage)
+		next, nextAllHaveMembership, nextErr := a.searchPostsForUserPage(rctx, finalParamsList, userID, teamID, page, perPage)
 		if nextErr != nil {
 			return nil, false, model.AsAppError(nextErr)
 		}
@@ -2735,52 +2738,55 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 			}
 			postSearchResults.Matches[postID] = matches
 		}
+		// HasNext describes the last page fetched; Truncated sticks once any page was.
+		postSearchResults.HasNext = next.HasNext
+		postSearchResults.Truncated = postSearchResults.Truncated || next.Truncated
 		allPostHaveMembership = allPostHaveMembership && nextAllHaveMembership
-		rawLen = nextRawLen
 	}
 
-	rctx.Logger().Warn("Gave up filling a page of search results; the policy denies most of what this query returns",
-		mlog.String("user_id", userID),
-		mlog.Int("rounds", putils.FetchUntilMaxRounds),
-	)
+	// Only the search engines page; a store that did not say otherwise has no next page.
+	if postSearchResults.HasNext == nil {
+		postSearchResults.HasNext = model.NewPointer(false)
+	}
 
 	return postSearchResults, allPostHaveMembership, nil
 }
 
-// searchPostsForUserPage runs one store page through the filters. rawLen is the number
-// of posts the store returned before any filtering, which is the only reliable signal
-// for whether it still has more to give.
-func (a *App) searchPostsForUserPage(rctx request.CTX, finalParamsList []*model.SearchParams, userID, teamID string, page, perPage int) (results *model.PostSearchResults, rawLen int, allPostHaveMembership bool, err error) {
+// searchPostsForUserPage runs one store page through the filters.
+func (a *App) searchPostsForUserPage(rctx request.CTX, finalParamsList []*model.SearchParams, userID, teamID string, page, perPage int) (results *model.PostSearchResults, allPostHaveMembership bool, err error) {
 	postSearchResults, searchErr := a.Srv().Store().Post().SearchPostsForUser(rctx, finalParamsList, userID, teamID, page, perPage)
 	if searchErr != nil {
 		if nErr, ok := errors.AsType[*model.AppError](searchErr); ok {
-			return nil, 0, false, nErr
+			return nil, false, nErr
 		}
-		return nil, 0, false, model.NewAppError("SearchPostsForUser", "app.post.search.app_error", nil, "", http.StatusInternalServerError).Wrap(searchErr)
+		return nil, false, model.NewAppError("SearchPostsForUser", "app.post.search.app_error", nil, "", http.StatusInternalServerError).Wrap(searchErr)
 	}
 
-	rawLen = len(postSearchResults.Order)
-
 	if filterErr := a.filterInaccessiblePosts(postSearchResults.PostList, filterPostOptions{assumeSortedCreatedAt: true}); filterErr != nil {
-		return nil, 0, false, filterErr
+		return nil, false, filterErr
+	}
+	if postSearchResults.FirstInaccessiblePostTime > 0 {
+		// Results run newest first, so once the post history limit cuts into a page,
+		// every later page is past it too.
+		postSearchResults.HasNext = model.NewPointer(false)
 	}
 
 	allPostHaveMembership, appErr := a.FilterPostsByChannelPermissions(rctx, postSearchResults.PostList, userID)
 	if appErr != nil {
-		return nil, 0, false, appErr
+		return nil, false, appErr
 	}
 
 	if borErr := a.filterBurnOnReadPosts(postSearchResults.PostList); borErr != nil {
-		return nil, 0, false, borErr
+		return nil, false, borErr
 	}
 
 	if suppressErr := a.filterSuppressedMembershipPosts(rctx, postSearchResults.PostList); suppressErr != nil {
-		return nil, 0, false, suppressErr
+		return nil, false, suppressErr
 	}
 
 	pruneSearchMatches(postSearchResults)
 
-	return postSearchResults, rawLen, allPostHaveMembership, nil
+	return postSearchResults, allPostHaveMembership, nil
 }
 
 // pruneSearchMatches drops the match entries of posts the filters removed. Every filter

@@ -5,6 +5,7 @@ package common
 
 import (
 	"encoding/json"
+	"math"
 	"testing"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine"
 )
 
 func TestElasticsearchBuildPostIndexName(t *testing.T) {
@@ -744,6 +746,62 @@ func TestBulkRequestTimeout(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.want, BulkRequestTimeout(tc.seconds))
+		})
+	}
+}
+
+func TestSearchPageWindow(t *testing.T) {
+	for _, tc := range []struct {
+		name               string
+		page, perPage      int
+		wantFrom, wantSize int
+	}{
+		{"first page", 0, 20, 0, 21},
+		{"later page keeps the offset, one extra hit", 3, 20, 60, 21},
+		{"last page that fits the extra hit", 498, 20, 9960, 21},
+		{"extra hit would pass the window", 499, 20, 9980, 20},
+		{"page partly past the window", 166, 60, 9960, 40},
+		{"page starting at the window", 500, 20, 10000, 20},
+		{"page far past the window does not overflow", math.MaxInt / 2, 20, MaxResultWindow, 20},
+		{"negative page is the first page", -1, 20, 0, 21},
+		{"zero perPage asks for nothing", 3, 0, 0, 0},
+		{"negative perPage asks for nothing", 3, -1, 0, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			from, size := SearchPageWindow(tc.page, tc.perPage)
+			assert.Equal(t, tc.wantFrom, from)
+			assert.Equal(t, tc.wantSize, size)
+		})
+	}
+}
+
+func TestSearchPageResult(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		from, perPage int
+		hits          int
+		relation      string
+		wantKeep      int
+		wantPageInfo  searchengine.SearchPageInfo
+	}{
+		{"no hits", 0, 20, 0, "eq", 0, searchengine.SearchPageInfo{}},
+		{"short page", 0, 20, 5, "eq", 5, searchengine.SearchPageInfo{}},
+		{"exactly a page", 0, 20, 20, "eq", 20, searchengine.SearchPageInfo{}},
+		{"one past the page", 0, 20, 21, "eq", 20, searchengine.SearchPageInfo{HasNext: true}},
+		{"before the window, many matches", 60, 20, 21, "gte", 20, searchengine.SearchPageInfo{HasNext: true}},
+		{"last page that fits the extra hit", 9960, 20, 21, "gte", 20, searchengine.SearchPageInfo{HasNext: true}},
+		{"window edge, more matches", 9980, 20, 20, "gte", 20, searchengine.SearchPageInfo{Truncated: true}},
+		{"window edge, all matches read", 9980, 20, 20, "eq", 20, searchengine.SearchPageInfo{}},
+		{"page partly past the window, more matches", 9960, 60, 40, "gte", 40, searchengine.SearchPageInfo{Truncated: true}},
+		{"page partly past the window, all matches read", 9960, 60, 30, "eq", 30, searchengine.SearchPageInfo{}},
+		{"no total in the response", 9980, 20, 20, "", 20, searchengine.SearchPageInfo{}},
+		{"zero perPage", 9980, 0, 1, "gte", 0, searchengine.SearchPageInfo{}},
+		{"negative perPage", 0, -1, 0, "eq", 0, searchengine.SearchPageInfo{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			keep, pageInfo := SearchPageResult(tc.from, tc.perPage, tc.hits, tc.relation)
+			assert.Equal(t, tc.wantKeep, keep)
+			assert.Equal(t, tc.wantPageInfo, pageInfo)
 		})
 	}
 }

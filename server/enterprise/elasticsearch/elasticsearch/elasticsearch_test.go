@@ -373,7 +373,7 @@ func TestSearchPostsReturnsHitsWithUnparseableHighlights(t *testing.T) {
 	require.Nil(t, es.Start(context.Background()))
 
 	channels := model.ChannelList{{Id: model.NewId(), TeamId: model.NewId(), Type: model.ChannelTypeOpen}}
-	ids, matches, appErr := es.SearchPosts(channels, model.ParseSearchParams("deployment", 0), 0, 20)
+	ids, matches, _, appErr := es.SearchPosts(channels, model.ParseSearchParams("deployment", 0), 0, 20)
 	require.Nil(t, appErr)
 	require.Equal(t, []string{goodPostID, badPostID}, ids)
 	require.Equal(t, []string{"deployment"}, matches[goodPostID])
@@ -381,6 +381,14 @@ func TestSearchPostsReturnsHitsWithUnparseableHighlights(t *testing.T) {
 
 	require.NoError(t, th.TestLogger.Flush())
 	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Failed to parse search result highlights, returning post without highlights")
+}
+
+func TestSearchPagesReportHasNext(t *testing.T) {
+	recorder := &common.ClusterRecorder{}
+	_, es := setupCJKCluster(t, recorder)
+	require.Nil(t, es.Start(context.Background()))
+
+	common.CheckSearchPagesReportPageInfo(t, es, recorder)
 }
 
 // pluginsHandler serves the endpoints Start and SearchPosts need, reporting one node per given list
@@ -422,8 +430,7 @@ func pluginsHandler(t *testing.T, recorder *common.ClusterRecorder, nodePlugins 
 			if !ok {
 				return
 			}
-			recorder.RecordSearch(body)
-			_, _ = fmt.Fprint(w, `{"took":1,"timed_out":false,"hits":{"total":{"value":0,"relation":"eq"},"max_score":0,"hits":[]}}`)
+			_, _ = fmt.Fprint(w, recorder.RecordSearch(r, body))
 		default:
 			w.WriteHeader(http.StatusInternalServerError)
 		}
@@ -491,7 +498,7 @@ func TestCJKAnalyzersWithPrefixedPluginNames(t *testing.T) {
 				t.Helper()
 
 				recorder.ResetSearches()
-				_, _, appErr := es.SearchPosts(channels, model.ParseSearchParams(terms, 0), 0, 20)
+				_, _, _, appErr := es.SearchPosts(channels, model.ParseSearchParams(terms, 0), 0, 20)
 				require.Nil(t, appErr)
 
 				bodies := recorder.SearchBodies()
@@ -570,7 +577,7 @@ func TestCJKAnalyzersWithoutAnyCJKPlugin(t *testing.T) {
 	require.Empty(t, common.TemplatePropertyFields(t, template, "message"))
 
 	channels := model.ChannelList{{Id: model.NewId(), TeamId: model.NewId(), Type: model.ChannelTypeOpen}}
-	_, _, appErr := es.SearchPosts(channels, model.ParseSearchParams("검색", 0), 0, 20)
+	_, _, _, appErr := es.SearchPosts(channels, model.ParseSearchParams("검색", 0), 0, 20)
 	require.Nil(t, appErr)
 
 	bodies := recorder.SearchBodies()

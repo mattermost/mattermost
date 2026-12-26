@@ -1242,15 +1242,7 @@ func searchFiles(c *Context, w http.ResponseWriter, r *http.Request, teamID stri
 		isOrSearch = *params.IsOrSearch
 	}
 
-	page := 0
-	if params.Page != nil {
-		page = *params.Page
-	}
-
-	perPage := 60
-	if params.PerPage != nil {
-		perPage = *params.PerPage
-	}
+	page, perPage := searchPaging(params)
 
 	includeDeletedChannels := false
 	if params.IncludeDeletedChannels != nil {

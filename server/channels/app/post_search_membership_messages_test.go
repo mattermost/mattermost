@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine"
 	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine/mocks"
 )
 
@@ -44,7 +45,7 @@ func TestSearchPostsForUserDropsSuppressedMembershipPosts(t *testing.T) {
 		*cfg.ElasticsearchSettings.EnableSearching = true
 	})
 	es := &mocks.SearchEngineInterface{}
-	es.On("SearchPosts", mock.Anything, mock.Anything, 0, 10).Return([]string{kept.Id, leave.Id}, nil, nil)
+	es.On("SearchPosts", mock.Anything, mock.Anything, 0, 10).Return([]string{kept.Id, leave.Id}, nil, searchengine.SearchPageInfo{}, nil)
 	es.On("Start").Return(nil).Maybe()
 	es.On("IsActive").Return(true)
 	es.On("IsHealthy").Return(true)

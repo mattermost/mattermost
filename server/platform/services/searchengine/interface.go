@@ -11,6 +11,14 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 )
 
+// SearchPageInfo says what lies past a page of post or file search results.
+type SearchPageInfo struct {
+	// HasNext reports whether a later page has more results.
+	HasNext bool
+	// Truncated reports whether more matches exist than paging can reach.
+	Truncated bool
+}
+
 type SearchEngineInterface interface {
 	// Start initializes the engine connection. Implementations must set the
 	// initial health state (e.g. healthy) before returning, because the broker
@@ -45,7 +53,10 @@ type SearchEngineInterface interface {
 	IsAutocompletionEnabled() bool
 	IsIndexingSync() bool
 	IndexPost(post *model.Post, teamId string, channelType string) *model.AppError
-	SearchPosts(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) ([]string, model.PostSearchMatches, *model.AppError)
+	// SearchPosts returns at most perPage post ids for the given page, and
+	// pageInfo says whether a later page has more and whether matches exist
+	// that no page can reach.
+	SearchPosts(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) (postIds []string, matches model.PostSearchMatches, pageInfo SearchPageInfo, appErr *model.AppError)
 	DeletePost(post *model.Post) *model.AppError
 	DeleteChannelPosts(rctx request.CTX, channelID string) *model.AppError
 	UpdatePostsChannelTypeByChannelId(rctx request.CTX, channelID string, channelType string) *model.AppError
@@ -62,7 +73,10 @@ type SearchEngineInterface interface {
 	SearchUsersInTeam(teamId string, restrictedToChannels []string, term string, options *model.UserSearchOptions) ([]string, *model.AppError)
 	DeleteUser(user *model.User) *model.AppError
 	IndexFile(file *model.FileInfo, channelId string) *model.AppError
-	SearchFiles(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) ([]string, *model.AppError)
+	// SearchFiles returns at most perPage file ids for the given page, and
+	// pageInfo says whether a later page has more and whether matches exist
+	// that no page can reach.
+	SearchFiles(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) (fileIds []string, pageInfo SearchPageInfo, appErr *model.AppError)
 	DeleteFile(fileID string) *model.AppError
 	DeletePostFiles(rctx request.CTX, postID string) *model.AppError
 	DeleteUserFiles(rctx request.CTX, userID string) *model.AppError

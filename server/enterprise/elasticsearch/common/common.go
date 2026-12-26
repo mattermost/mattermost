@@ -320,6 +320,48 @@ func ESUserFromUserForIndexing(userForIndexing *model.UserForIndexing) *ESUser {
 	return ESUserFromUserAndTeams(user, userForIndexing.TeamsIds, userForIndexing.ChannelsIds)
 }
 
+// MaxResultWindow is the default index.max_result_window of Elasticsearch and
+// OpenSearch: a search may not read past from+size = 10000 hits. Mattermost does
+// not change the setting on the indexes it creates.
+const MaxResultWindow = 10000
+
+// SearchPageWindow returns the offset and size of a search request for the
+// given page. It asks for one hit more than perPage so that SearchPageResult can
+// tell whether a later page has results without a second request. Near the end
+// of MaxResultWindow the size shrinks to what the window allows, which leaves no
+// room for the extra hit, so the page reports no next page. A page that starts
+// past the window gets a request the engine rejects, as it always has. A
+// non-positive perPage asks for no hits.
+func SearchPageWindow(page, perPage int) (from, size int) {
+	if perPage <= 0 {
+		return 0, 0
+	}
+	page = max(page, 0)
+	if page > (MaxResultWindow-1)/perPage {
+		return MaxResultWindow, perPage
+	}
+	from = page * perPage
+	return from, min(perPage+1, MaxResultWindow-from)
+}
+
+// SearchPageResult takes the number of hits a SearchPageWindow request at offset
+// from returned, and the response's hits.total relation. It says how many hits
+// belong to the page and what lies past it: HasNext when the extra hit came back,
+// Truncated when the page reaches MaxResultWindow, so no later page can be
+// requested, and more matches exist.
+func SearchPageResult(from, perPage, hits int, relation string) (keep int, pageInfo searchengine.SearchPageInfo) {
+	if perPage <= 0 {
+		return 0, pageInfo
+	}
+	if hits > 0 {
+		keep, pageInfo.HasNext = min(hits, perPage), hits > perPage
+	}
+	// No search sets track_total_hits, so hits.total counts exactly up to
+	// MaxResultWindow and its relation is "gte" only when more matches exist.
+	pageInfo.Truncated = from >= MaxResultWindow-perPage && relation == "gte"
+	return keep, pageInfo
+}
+
 // SearchIndexName returns the index pattern to search for a given index name.
 func SearchIndexName(settings model.ElasticsearchSettings, name string) string {
 	if *settings.GlobalSearchPrefix == "" {
