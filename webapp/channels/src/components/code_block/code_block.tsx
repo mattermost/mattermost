@@ -4,6 +4,10 @@
 import React, {Suspense, useCallback, useContext, useEffect, useMemo, useState, type JSX} from 'react';
 import {useSelector} from 'react-redux';
 
+import {getPost} from 'mattermost-redux/selectors/entities/posts';
+
+import {isRevealedBurnOnReadForRecipient} from 'selectors/burn_on_read_posts';
+
 import CopyButton from 'components/copy_button';
 import MarkdownToggleContext, {MarkdownPostIdContext} from 'components/markdown_view_toggle/markdown_toggle_context';
 import MarkdownViewToggle from 'components/markdown_view_toggle/markdown_view_toggle';
@@ -112,6 +116,8 @@ const CodeBlock: React.FC<Props> = ({code, language, searchedContent}: Props) =>
         htmlContent = searchedContent + content;
     }
 
+    const hideCopyButton = useSelector((state: GlobalState) => isRevealedBurnOnReadForRecipient(state, postId ? getPost(state, postId) : undefined));
+
     const codeBlockActions = useSelector((state: GlobalState) => state.plugins.components.CodeBlockAction);
     const pluginItems = codeBlockActions?.
         map((item) => {
@@ -146,7 +152,7 @@ const CodeBlock: React.FC<Props> = ({code, language, searchedContent}: Props) =>
                         onChange={setMarkdownView}
                     />
                 )}
-                <CopyButton content={code}/>
+                {!hideCopyButton && <CopyButton content={code}/>}
                 {pluginItems}
                 {header}
             </div>

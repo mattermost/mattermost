@@ -8,6 +8,7 @@ import type {Post} from '@mattermost/types/posts';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getPost} from 'mattermost-redux/selectors/entities/posts';
 
+import {isRevealedBurnOnReadForRecipient} from 'selectors/burn_on_read_posts';
 import {getIsMobileView} from 'selectors/views/browser';
 
 import {makeAsyncComponent} from 'components/async_load';
@@ -27,13 +28,15 @@ type OwnProps = {
 
 function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
     const config = getConfig(state);
+    const post = ownProps.post || getPost(state, ownProps.postId || '');
 
     return {
         canDownloadFiles: canDownloadFiles(config),
         enablePublicLink: config.EnablePublicLink === 'true',
         isMobileView: getIsMobileView(state),
+        isRevealedBurnOnRead: isRevealedBurnOnReadForRecipient(state, post),
         pluginFilePreviewComponents: state.plugins.components.FilePreview,
-        post: ownProps.post || getPost(state, ownProps.postId || ''),
+        post,
     };
 }
 
