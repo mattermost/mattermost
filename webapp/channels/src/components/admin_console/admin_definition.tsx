@@ -2262,7 +2262,7 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'number',
                             key: 'LogSettings.FileMaxSizeMB',
                             label: defineMessage({id: 'admin.log.fileMaxSizeTitle', defaultMessage: 'Maximum Log File Size (MB):'}),
-                            help_text: defineMessage({id: 'admin.log.fileMaxSizeDescription', defaultMessage: 'The size in megabytes at which mattermost.log is rotated. Must be 1 or more. A Support Packet loads the whole current log file into memory on each node, so a larger size uses more memory while one is generated.'}),
+                            help_text: defineMessage({id: 'admin.log.fileMaxSizeDescription', defaultMessage: 'The size in megabytes at which mattermost.log is rotated. Must be 1 or more.'}),
                             placeholder: defineMessage({id: 'admin.log.fileMaxSizeExample', defaultMessage: 'E.g.: "100"'}),
                             isDisabled: it.any(
                                 it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.LOGGING)),

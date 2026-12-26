@@ -10048,8 +10048,8 @@
     "description": "Setting label for a number field on the Environment > Logging admin page: the number of days rotated log files are kept. Ends with a colon."
   },
   "admin.log.fileMaxSizeDescription": {
-    "defaultMessage": "The size in megabytes at which mattermost.log is rotated. Must be 1 or more. A Support Packet loads the whole current log file into memory on each node, so a larger size uses more memory while one is generated.",
-    "description": "Admin console help text under the Maximum Log File Size setting on the Environment > Logging page; mattermost.log is a literal file name, and Support Packet is the name of a diagnostics download."
+    "defaultMessage": "The size in megabytes at which mattermost.log is rotated. Must be 1 or more.",
+    "description": "Admin console help text under the Maximum Log File Size setting on the Environment > Logging page; mattermost.log is a literal file name."
   },
   "admin.log.fileMaxSizeExample": {
     "defaultMessage": "E.g.: \"100\"",
