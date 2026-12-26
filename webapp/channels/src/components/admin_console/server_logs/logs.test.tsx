@@ -311,7 +311,7 @@ describe('components/admin_console/server_logs/Logs fetching', () => {
         await pickMenuItem('Open menu to select which log levels to show', 'Debug', 'menuitemcheckbox');
 
         await waitFor(() => expect(getLogs).toHaveBeenCalledTimes(2));
-        expect(getLogs.mock.calls[1][0].logLevels).toEqual(['panic', 'fatal', 'critical', 'error', 'warn', 'info', 'stdlog']);
+        expect(getLogs.mock.calls[1][0].logLevels).toEqual(['panic', 'fatal', 'critical', 'error', 'warn', 'info', 'stdlog', 'trace']);
     });
 
     test('should recompute the time preset when switching back to structured logs', async () => {
@@ -899,7 +899,7 @@ describe('components/admin_console/server_logs/Logs live tail', () => {
         await pickMenuItem('Open menu to select which log levels to show', 'Debug', 'menuitemcheckbox');
 
         await waitFor(() => expect(getLogs).toHaveBeenCalledTimes(2));
-        expect(getLogs).toHaveBeenLastCalledWith({serverNames: [], logLevels: ['panic', 'fatal', 'critical', 'error', 'warn', 'info', 'stdlog'], dateFrom: '', dateTo: '', search: '', fields: undefined}, expect.any(AbortSignal));
+        expect(getLogs).toHaveBeenLastCalledWith({serverNames: [], logLevels: ['panic', 'fatal', 'critical', 'error', 'warn', 'info', 'stdlog', 'trace'], dateFrom: '', dateTo: '', search: '', fields: undefined}, expect.any(AbortSignal));
     });
 
     test('should reload everything on a manual reload while live tail is on', async () => {
@@ -1100,13 +1100,13 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
         await pickMenuItem('Open menu to select a node', 'node-b');
         await pickMenuItem('Open menu to select a time range', 'Last 15 minutes');
 
-        await waitFor(() => expect(history.location.search).toBe('?levels=error,warn&node=node-b&range=15'));
+        await waitFor(() => expect(history.location.search).toBe('?levels=error,warn,trace&node=node-b&range=15'));
         expect(history.length).toBe(1);
 
         await pickMenuItem('Open menu to select a time range', 'Custom range');
         await userEvent.click(screen.getByRole('button', {name: 'Apply'}));
         await waitFor(() => expect(urlParams(history)).toEqual({
-            levels: 'error,warn',
+            levels: 'error,warn,trace',
             node: 'node-b',
             from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/),
             to: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:59\.999Z$/),

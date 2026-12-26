@@ -134,6 +134,16 @@ export function descriptorOrStringToString(text: string | MessageDescriptor | un
     return typeof text === 'string' ? text : intl.formatMessage(text, values);
 }
 
+// The server accepts some values in any case, such as log levels set through mmctl, and a select
+// shows its first option for a value that matches none
+function matchingOptionValue(values: Array<{value: string}>, stored: unknown): string | undefined {
+    const exact = values.find((option) => option.value === stored);
+    if (exact || typeof stored !== 'string') {
+        return exact?.value;
+    }
+    return values.find((option) => option.value.toLowerCase() === stored.toLowerCase())?.value;
+}
+
 function getSchemaSettings(schema: AdminDefinitionSubSectionSchema | null): AdminDefinitionSetting[] {
     if (!schema || !('settings' in schema || 'sections' in schema)) {
         return [];
@@ -815,7 +825,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
         });
 
         const values = options.map((o) => ({value: o.value, text: descriptorOrStringToString(o.display_name, this.props.intl)!}));
-        const selectedValue = this.state[setting.key] ?? values[0].value;
+        const selectedValue = matchingOptionValue(values, this.state[setting.key]) ?? this.state[setting.key] ?? values[0].value;
 
         let selectedOptionForHelpText = null;
         for (const option of options) {

@@ -153,15 +153,8 @@ export const WEBSERVER_MODE_HELP_TEXT = (
     </div>
 );
 
+// Least to most verbose, so a stored level that matches no option, such as panic or fatal, shows as ERROR
 export const LOG_LEVEL_OPTIONS = [
-    {
-        value: 'DEBUG',
-        display_name: defineMessage({id: 'admin.log.levelOptions.DEBUG', defaultMessage: 'DEBUG'}),
-    },
-    {
-        value: 'INFO',
-        display_name: defineMessage({id: 'admin.log.levelOptions.INFO', defaultMessage: 'INFO'}),
-    },
     {
         value: 'ERROR',
         display_name: defineMessage({id: 'admin.log.levelOptions.ERROR', defaultMessage: 'ERROR'}),
@@ -169,5 +162,18 @@ export const LOG_LEVEL_OPTIONS = [
     {
         value: 'WARN',
         display_name: defineMessage({id: 'admin.log.levelOptions.WARN', defaultMessage: 'WARN'}),
+    },
+    {
+        value: 'INFO',
+        display_name: defineMessage({id: 'admin.log.levelOptions.INFO', defaultMessage: 'INFO'}),
+    },
+    {
+        value: 'DEBUG',
+        display_name: defineMessage({id: 'admin.log.levelOptions.DEBUG', defaultMessage: 'DEBUG'}),
+    },
+    {
+        value: 'TRACE',
+        display_name: defineMessage({id: 'admin.log.levelOptions.TRACE', defaultMessage: 'TRACE'}),
+        help_text: defineMessage({id: 'admin.log.levelOptions.TRACE.helpText', defaultMessage: 'TRACE: Logs everything DEBUG does, plus high-frequency events. It writes much more than DEBUG, so use it only for short troubleshooting sessions and then set a lower level.'}),
     },
 ];

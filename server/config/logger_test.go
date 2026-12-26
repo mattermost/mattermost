@@ -53,6 +53,37 @@ func TestMloggerConfigFromAuditConfig(t *testing.T) {
 	})
 }
 
+func TestMloggerConfigFromLoggerConfigLevels(t *testing.T) {
+	testCases := []struct {
+		level      string
+		wantLevels []mlog.Level
+	}{
+		{"TRACE", []mlog.Level{mlog.LvlPanic, mlog.LvlFatal, mlog.LvlError, mlog.LvlWarn, mlog.LvlInfo, mlog.LvlDebug, mlog.LvlTrace}},
+		{"trace", []mlog.Level{mlog.LvlPanic, mlog.LvlFatal, mlog.LvlError, mlog.LvlWarn, mlog.LvlInfo, mlog.LvlDebug, mlog.LvlTrace}},
+		{"DEBUG", []mlog.Level{mlog.LvlPanic, mlog.LvlFatal, mlog.LvlError, mlog.LvlWarn, mlog.LvlInfo, mlog.LvlDebug}},
+		{"ERROR", []mlog.Level{mlog.LvlPanic, mlog.LvlFatal, mlog.LvlError}},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.level, func(t *testing.T) {
+			logSettings := model.LogSettings{}
+			logSettings.SetDefaults()
+			logSettings.EnableConsole = new(true)
+			logSettings.ConsoleLevel = new(tc.level)
+			logSettings.EnableFile = new(true)
+			logSettings.FileLevel = new(tc.level)
+
+			cfg, err := MloggerConfigFromLoggerConfig(&logSettings, nil, GetLogFileLocation)
+			require.NoError(t, err)
+
+			for _, target := range []string{"_defConsole", "_defFile"} {
+				require.Contains(t, cfg, target)
+				assert.ElementsMatch(t, tc.wantLevels, cfg[target].Levels, target)
+			}
+		})
+	}
+}
+
 func TestGetLogRootPath(t *testing.T) {
 	t.Run("returns MM_LOG_PATH when set", func(t *testing.T) {
 		// Create a temp directory to use as MM_LOG_PATH
