@@ -31,6 +31,11 @@ jest.mock('components/modal_controller', () => ({
     default: () => <div data-testid='modal-controller'>{'Modal Controller'}</div>,
 }));
 
+jest.mock('components/window_size_observer/WindowSizeObserver', () => ({
+    __esModule: true,
+    default: () => <div data-testid='window-size-observer'/>,
+}));
+
 jest.mock('components/thread_popout', () => ({
     __esModule: true,
     default: () => <div data-testid='thread-popout'>{'Thread Popout'}</div>,
@@ -110,6 +115,14 @@ describe('PopoutController', () => {
         );
 
         expect(screen.getByTestId('modal-controller')).toBeInTheDocument();
+    });
+
+    it('should render the window size observer so sidebar sizes follow the popout window', () => {
+        renderWithContext(
+            <PopoutController {...baseRouteProps}/>,
+        );
+
+        expect(screen.getByTestId('window-size-observer')).toBeInTheDocument();
     });
 
     it('should add popout classes to document body on mount', () => {

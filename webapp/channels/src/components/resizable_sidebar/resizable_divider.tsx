@@ -153,6 +153,11 @@ function ResizableDivider({
 
     useEffect(() => {
         if (!isActive || disabled) {
+            if (isActive) {
+                containerRef.current?.style.removeProperty(cssVarKey);
+                document.body.classList.remove('layout-changing');
+                setIsActive(false);
+            }
             reset();
             return undefined;
         }

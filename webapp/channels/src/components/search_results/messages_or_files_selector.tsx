@@ -44,6 +44,8 @@ export default function MessagesOrFilesSelector(props: Props): JSX.Element {
     const searchTeam = useSelector((state: GlobalState) => getSearchTeam(state));
     const myTeams = useSelector(getMyTeams);
     const hasMoreThanOneTeam = myTeams.length > 1;
+    const showTeamSelector = props.crossTeamSearchEnabled && hasMoreThanOneTeam;
+    const showFilesFilter = props.selected === DataSearchTypes.FILES_SEARCH_TYPE;
 
     // REFS to the tabs so there is ability to pass the custom A11y focus event
     const messagesTabRef = useRef<HTMLButtonElement>(null);
@@ -135,22 +137,26 @@ export default function MessagesOrFilesSelector(props: Props): JSX.Element {
                     </button>
                 )}
             </div>
-            {props.crossTeamSearchEnabled && hasMoreThanOneTeam && (
-                <div
-                    className='team-selector-container'
-                    data-testid='searchResultsTeamSelector'
-                >
-                    <SelectTeam
-                        selectedTeamId={searchTeam}
-                        onTeamSelected={props.onTeamChange}
-                    />
+            {(showTeamSelector || showFilesFilter) && (
+                <div className='MessagesOrFilesSelector__filters'>
+                    {showTeamSelector && (
+                        <div
+                            className='team-selector-container'
+                            data-testid='searchResultsTeamSelector'
+                        >
+                            <SelectTeam
+                                selectedTeamId={searchTeam}
+                                onTeamSelected={props.onTeamChange}
+                            />
+                        </div>
+                    )}
+                    {showFilesFilter && (
+                        <FilesFilterMenu
+                            selectedFilter={props.selectedFilter}
+                            onFilter={props.onFilter}
+                        />
+                    )}
                 </div>
-            )}
-            {props.selected === DataSearchTypes.FILES_SEARCH_TYPE && (
-                <FilesFilterMenu
-                    selectedFilter={props.selectedFilter}
-                    onFilter={props.onFilter}
-                />
             )}
         </div>
     );
