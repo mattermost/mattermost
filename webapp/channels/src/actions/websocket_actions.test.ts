@@ -20,12 +20,13 @@ import type {Job, JobStatus} from '@mattermost/types/jobs';
 import type {Post} from '@mattermost/types/posts';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
-import {ChannelTypes, CloudTypes, JobTypes, PostTypes, RenderPermissionTypes, TeamTypes} from 'mattermost-redux/action_types';
+import {ChannelTypes, CloudTypes, GeneralTypes, JobTypes, PostTypes, RenderPermissionTypes, TeamTypes} from 'mattermost-redux/action_types';
 import {fetchMyCategories} from 'mattermost-redux/actions/channel_categories';
-import {getChannelMember} from 'mattermost-redux/actions/channels';
+import {fetchAllMyChannelMembers, getChannelMember} from 'mattermost-redux/actions/channels';
 import {getClientConfig, getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
 import {getGroup} from 'mattermost-redux/actions/groups';
 import {
+    getPosts,
     getPostThreads,
     getPostsAround,
     receivedNewPost,
@@ -48,6 +49,7 @@ import store from 'stores/redux_store';
 
 import {invalidateAccessControlAttributesCache} from 'components/common/hooks/useAccessControlAttributes';
 
+import webSocketClient from 'client/web_websocket_client';
 import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
 import {defaultIntl} from 'tests/helpers/intl-test-helper';
 import configureStore from 'tests/test_store';
@@ -58,6 +60,7 @@ import {setIntl} from 'utils/i18n';
 import type {GlobalState} from 'types/store';
 
 import {
+    close,
     handleChannelUpdatedEvent,
     handleChannelAccessControlUpdatedEvent,
     handleChannelMemberUpdatedEvent,
@@ -74,6 +77,7 @@ import {
     handleUserAddedEvent,
     handleUserRemovedEvent,
     handleLeaveTeamEvent,
+    initialize,
     reconnect,
     handleAppsPluginEnabled,
     handleAppsPluginDisabled,
@@ -85,8 +89,6 @@ import {
     handleCustomAttributesUpdated,
     handleCustomAttributesDeleted,
     handleJobUpdated,
-    initialize as initializeWebSocket,
-    close as closeWebSocket,
 } from './websocket_actions';
 
 // A real client per test, so the connection id a test ends with doesn't leak into the next one.
@@ -100,6 +102,7 @@ jest.mock('client/web_websocket_client', () => ({
 
 jest.mock('mattermost-redux/actions/posts', () => ({
     ...jest.requireActual('mattermost-redux/actions/posts'),
+    getPosts: jest.fn(() => ({type: 'GET_POSTS'})),
     getPostThreads: jest.fn(() => ({type: 'GET_THREADS_FOR_POSTS'})),
     getPostsAround: jest.fn(() => ({type: 'GET_POSTS_AROUND'})),
     getMentionsAndStatusesForPosts: jest.fn(),
@@ -1080,6 +1083,244 @@ describe('reconnect', () => {
     });
 });
 
+describe('reconnect resync gating via hello and missed-message listeners', () => {
+    let originalState: GlobalState;
+    let originalWebSocket: typeof window.WebSocket;
+    let firstConnectListener: () => void;
+    let reconnectListener: () => void;
+    let missedMessageListener: () => void;
+    let messageListener: (msg: WebSocketMessage) => void;
+
+    const helloMessage = (connectionId: string, seq: number): WebSocketMessages.Hello => wsMessage<WebSocketMessages.Hello>({
+        event: WebSocketEvents.Hello,
+        seq,
+        data: {
+            server_version: '10.0.0',
+            connection_id: connectionId,
+            server_hostname: 'pod-1',
+        },
+    });
+
+    beforeEach(() => {
+        originalState = mockState;
+        originalWebSocket = window.WebSocket;
+        if (!window.WebSocket) {
+            window.WebSocket = jest.fn() as unknown as typeof WebSocket;
+        }
+
+        mockWebSocketClient = new WebSocketClient();
+
+        jest.mocked(store.dispatch).mockClear();
+        jest.mocked(getPosts).mockClear();
+        jest.mocked(syncPostsInChannel).mockClear();
+        jest.mocked(fetchMyCategories).mockClear();
+        jest.mocked(reconcileChannelReadAccess).mockClear();
+        jest.mocked(fetchAllMyChannelMembers).mockClear();
+        jest.mocked(getClientConfig).mockClear();
+
+        jest.spyOn(webSocketClient, 'initialize').mockImplementation(() => {});
+        jest.spyOn(webSocketClient, 'close').mockImplementation(() => {});
+        jest.spyOn(webSocketClient, 'addFirstConnectListener').mockImplementation((listener) => {
+            firstConnectListener = listener;
+        });
+        jest.spyOn(webSocketClient, 'addReconnectListener').mockImplementation((listener) => {
+            reconnectListener = listener;
+        });
+        jest.spyOn(webSocketClient, 'addMissedMessageListener').mockImplementation((listener) => {
+            missedMessageListener = listener;
+        });
+        jest.spyOn(webSocketClient, 'addMessageListener').mockImplementation((listener) => {
+            messageListener = listener;
+        });
+
+        initialize();
+    });
+
+    afterEach(() => {
+        close();
+        mockState = originalState;
+        window.WebSocket = originalWebSocket;
+        jest.restoreAllMocks();
+    });
+
+    test('does not run heavy REST resync on initial connect hello', () => {
+        mockState = mergeObjects(mockState, {websocket: {connectionId: ''}});
+
+        firstConnectListener();
+        messageListener(helloMessage('conn-1', 0));
+
+        expect(syncPostsInChannel).not.toHaveBeenCalled();
+        expect(fetchMyCategories).not.toHaveBeenCalled();
+        expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        expect(fetchAllMyChannelMembers).not.toHaveBeenCalled();
+        expect(getClientConfig).not.toHaveBeenCalled();
+        expect(store.dispatch).toHaveBeenCalledWith({
+            type: GeneralTypes.SET_CONNECTION_ID,
+            payload: {connectionId: 'conn-1'},
+        });
+    });
+
+    test('skips heavy REST resync on reconnect when hello returns the same connection_id and continuous sequence', () => {
+        mockState = mergeObjects(mockState, {websocket: {connectionId: 'conn-1'}});
+
+        reconnectListener();
+        messageListener(helloMessage('conn-1', 12));
+
+        expect(syncPostsInChannel).not.toHaveBeenCalled();
+        expect(fetchMyCategories).not.toHaveBeenCalled();
+        expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        expect(fetchAllMyChannelMembers).not.toHaveBeenCalled();
+        expect(getClientConfig).not.toHaveBeenCalled();
+
+        // Still marks the socket connected and clears error state
+        expect(store.dispatch).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'BATCHING_REDUCER.BATCH',
+            payload: expect.arrayContaining([
+                expect.objectContaining({type: GeneralTypes.WEBSOCKET_SUCCESS}),
+                {type: ActionTypes.RESET_WS_ERROR_COUNT},
+            ]),
+        }));
+    });
+
+    test('runs heavy REST resync once (no double-fire) when connection_id changes on server restart', () => {
+        mockState = mergeObjects(mockState, {websocket: {connectionId: 'conn-1'}});
+
+        // Matches WebSocketClient order: onopen -> reconnectListener, then onmessage(hello) -> missedMessageListener -> messageListener
+        reconnectListener();
+        expect(syncPostsInChannel).not.toHaveBeenCalled();
+
+        missedMessageListener();
+        expect(getClientConfig).toHaveBeenCalledTimes(1);
+        expect(syncPostsInChannel).not.toHaveBeenCalled();
+
+        messageListener(helloMessage('conn-2', 0));
+
+        expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(reconcileChannelReadAccess).toHaveBeenCalledTimes(1);
+        expect(fetchAllMyChannelMembers).toHaveBeenCalledTimes(1);
+        expect(getClientConfig).toHaveBeenCalledTimes(1);
+        expect(store.dispatch).toHaveBeenCalledWith({
+            type: GeneralTypes.SET_CONNECTION_ID,
+            payload: {connectionId: 'conn-2'},
+        });
+    });
+
+    test('runs heavy REST resync once when sequence resets to 0 on the same connection_id', () => {
+        mockState = mergeObjects(mockState, {websocket: {connectionId: 'conn-1'}});
+
+        reconnectListener();
+        messageListener(helloMessage('conn-1', 0));
+
+        expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(reconcileChannelReadAccess).toHaveBeenCalledTimes(1);
+        expect(fetchAllMyChannelMembers).toHaveBeenCalledTimes(1);
+    });
+
+    test('runs heavy REST resync once when initial connect failed before hello and reconnect establishes a new connection', () => {
+        mockState = mergeObjects(mockState, {websocket: {connectionId: ''}});
+
+        reconnectListener();
+        messageListener(helloMessage('conn-1', 0));
+
+        expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(reconcileChannelReadAccess).toHaveBeenCalledTimes(1);
+        expect(fetchAllMyChannelMembers).toHaveBeenCalledTimes(1);
+    });
+
+    test('runs heavy REST resync once on reconnect when hello omits connection_id', () => {
+        mockState = mergeObjects(mockState, {websocket: {connectionId: ''}});
+
+        reconnectListener();
+        messageListener(helloMessage('', 0));
+
+        expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(reconcileChannelReadAccess).toHaveBeenCalledTimes(1);
+        expect(fetchAllMyChannelMembers).toHaveBeenCalledTimes(1);
+    });
+
+    test('retries getPosts on lossless reconnect when current channel has no cached posts without running full resync', () => {
+        mockState = {
+            ...mockState,
+            entities: {
+                ...mockState.entities,
+                posts: {
+                    ...mockState.entities.posts,
+                    postsInChannel: {},
+                },
+            },
+            websocket: {
+                ...mockState.websocket,
+                connectionId: 'conn-1',
+            },
+        };
+
+        reconnectListener();
+
+        expect(getPosts).toHaveBeenCalledTimes(1);
+        expect(getPosts).toHaveBeenCalledWith('otherChannel');
+        expect(syncPostsInChannel).not.toHaveBeenCalled();
+        expect(fetchMyCategories).not.toHaveBeenCalled();
+        expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        expect(fetchAllMyChannelMembers).not.toHaveBeenCalled();
+    });
+
+    test('does not double-fire getPosts when current channel has no cached posts and connection_id changes on restart', () => {
+        mockState = {
+            ...mockState,
+            entities: {
+                ...mockState.entities,
+                posts: {
+                    ...mockState.entities.posts,
+                    postsInChannel: {},
+                },
+            },
+            websocket: {
+                ...mockState.websocket,
+                connectionId: 'conn-1',
+            },
+        };
+
+        reconnectListener();
+        missedMessageListener();
+        messageListener(helloMessage('conn-2', 0));
+
+        expect(getPosts).toHaveBeenCalledTimes(1);
+        expect(getPosts).toHaveBeenCalledWith('otherChannel');
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(reconcileChannelReadAccess).toHaveBeenCalledTimes(1);
+    });
+
+    test('clears getPosts suppression once the reconnect fetch settles so a later reconnect can retry', async () => {
+        mockState = {
+            ...mockState,
+            entities: {
+                ...mockState.entities,
+                posts: {
+                    ...mockState.entities.posts,
+                    postsInChannel: {},
+                },
+            },
+            websocket: {
+                ...mockState.websocket,
+                connectionId: 'conn-1',
+            },
+        };
+
+        reconnectListener();
+        expect(getPosts).toHaveBeenCalledTimes(1);
+
+        // Allow the dispatched getPosts promise to settle
+        await Promise.resolve();
+
+        reconnect();
+        expect(getPosts).toHaveBeenCalledTimes(2);
+    });
+});
+
 describe('resync when the websocket reconnects', () => {
     class FakeSocket {
         static instances: FakeSocket[] = [];
@@ -1147,7 +1388,7 @@ describe('resync when the websocket reconnects', () => {
     // Connects, then drops the socket and waits for the client to open a new one. Without a
     // connection id, the first socket drops before its hello.
     function connectThenReopen(firstConnectionId?: string) {
-        initializeWebSocket();
+        initialize();
         latestSocket().open();
         if (firstConnectionId) {
             latestSocket().hello(firstConnectionId);
@@ -1167,31 +1408,31 @@ describe('resync when the websocket reconnects', () => {
     });
 
     afterEach(() => {
-        closeWebSocket();
+        close();
         jest.useRealTimers();
         mockState = originalState;
     });
 
-    test('should skip the thread syncs when the server resumes the connection', () => {
+    test('should skip the heavy REST resync when the server resumes the connection', () => {
         connectThenReopen('connection1');
 
-        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
-        expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
+        expect(fetchMyCategories).not.toHaveBeenCalled();
+        expect(syncPostsInChannel).not.toHaveBeenCalled();
         expect(getCountsAndThreadsSince).not.toHaveBeenCalled();
         expect(getClientConfig).not.toHaveBeenCalled();
     });
 
-    test('should resync again after the hello, but sync threads once, when the server restarted', () => {
+    test('should resync once after the hello when the server restarted', () => {
         connectThenReopen('connection1');
         latestSocket().hello('connection2');
 
-        expect(fetchMyCategories).toHaveBeenCalledTimes(2);
-        expect(syncPostsInChannel).toHaveBeenCalledTimes(2);
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
         expect(syncedThreadTeams()).toEqual(['currentTeamId', 'otherTeam']);
         expect(getClientConfig).toHaveBeenCalledTimes(1);
     });
 
-    test('should sync threads on a reconnect when the first socket dropped before its hello', () => {
+    test('should run the full resync on a reconnect when the first socket dropped before its hello', () => {
         connectThenReopen();
         latestSocket().hello('connection1');
 
@@ -1201,12 +1442,12 @@ describe('resync when the websocket reconnects', () => {
     });
 
     test('should run the whole resync when a socket opened after close gets a new connection id', () => {
-        initializeWebSocket();
+        initialize();
         latestSocket().open();
         latestSocket().hello('connection1');
-        closeWebSocket();
+        close();
 
-        initializeWebSocket();
+        initialize();
         latestSocket().open();
         expect(fetchMyCategories).not.toHaveBeenCalled();
 
