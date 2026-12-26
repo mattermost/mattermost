@@ -187,7 +187,52 @@ func newSqlPostStore(sqlStore *SqlStore, metrics einterfaces.MetricsInterface) s
 	return s
 }
 
+// burnOnReadOriginal is the message and file IDs CreateTemporaryPost clears.
+// fileIDs keeps the original slice header so a nil slice stays nil and an
+// empty slice stays empty.
+type burnOnReadOriginal struct {
+	index   int
+	message string
+	fileIDs model.StringArray
+}
+
 func (s *SqlPostStore) SaveMultiple(rctx request.CTX, posts []*model.Post) ([]*model.Post, int, error) {
+	// PreSave assigns an ID when the caller did not, and CreateTemporaryPost
+	// clears a burn-on-read message and its file IDs. A rolled-back attempt
+	// must put those back, or the retry rejects the insert and stores an empty
+	// burn-on-read payload. Caller-supplied IDs are the values saved here.
+	// Regular posts only record an ID.
+	originalIDs := make([]string, len(posts))
+	// Nil until this batch contains a burn-on-read post. The slice header is
+	// saved before PreSave replaces a nil file list, and before
+	// CreateTemporaryPost clears the message and file IDs.
+	var burnOnReadOriginals []burnOnReadOriginal
+	for i, post := range posts {
+		originalIDs[i] = post.Id
+		if post.Type != model.PostTypeBurnOnRead {
+			continue
+		}
+		burnOnReadOriginals = append(burnOnReadOriginals, burnOnReadOriginal{
+			index:   i,
+			message: post.Message,
+			fileIDs: post.FileIds,
+		})
+	}
+	committed := false
+	defer func() {
+		if committed {
+			return
+		}
+		for i, post := range posts {
+			post.Id = originalIDs[i]
+		}
+		for _, original := range burnOnReadOriginals {
+			post := posts[original.index]
+			post.Message = original.message
+			post.FileIds = original.fileIDs
+		}
+	}()
+
 	channelNewPosts := make(map[string]int)
 	channelNewRootPosts := make(map[string]int)
 	maxDateNewPosts := make(map[string]int64)
@@ -322,6 +367,7 @@ func (s *SqlPostStore) SaveMultiple(rctx request.CTX, posts []*model.Post) ([]*m
 		// don't need to rollback here since the transaction is already closed
 		return posts, -1, errors.Wrap(err, "commit_transaction")
 	}
+	committed = true
 
 	for channelId, count := range channelNewPosts {
 		countRoot := channelNewRootPosts[channelId]
