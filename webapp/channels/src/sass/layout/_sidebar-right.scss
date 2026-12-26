@@ -46,6 +46,12 @@
         }
     }
 
+    // There isn't room for the RHS beside the center channel, so the RHS covers it instead
+    &.sidebar--right--width-holder.sidebar--right--overlaps-center {
+        width: 0;
+        min-width: 0;
+    }
+
     .sidebar-right__table {
         display: table;
 
@@ -294,6 +300,10 @@
     height: 100%;
     border-left: var(--border-default);
     box-shadow: var(--elevation-2);
+
+    &.sidebar--right--overlaps-center {
+        box-shadow: var(--elevation-4);
+    }
 
     &.expanded {
         position: absolute;

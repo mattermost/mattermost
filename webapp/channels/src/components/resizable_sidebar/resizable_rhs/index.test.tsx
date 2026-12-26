@@ -71,4 +71,67 @@ describe('components/resizable_sidebar/ResizableRhs', () => {
 
         expect(container.querySelector('#rhs')!.childElementCount).toBe(childCount);
     });
+
+    describe('when there may not be room beside the center channel', () => {
+        function MainWrapper() {
+            const rightWidthHolderRef = useRef<HTMLDivElement>(null);
+
+            return (
+                <div className='main-wrapper'>
+                    <div id='SidebarContainer'/>
+                    <div
+                        id='width-holder'
+                        ref={rightWidthHolderRef}
+                    />
+                    <ResizableRhs
+                        id='rhs'
+                        rightWidthHolderRef={rightWidthHolderRef}
+                    >
+                        <div/>
+                    </ResizableRhs>
+                </div>
+            );
+        }
+
+        const overlapsCenterClass = 'sidebar--right--overlaps-center';
+
+        beforeEach(() => {
+            jest.mocked(isChannelPopoutWindow).mockReturnValue(false);
+            jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(264);
+        });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        test.each([
+            ['cover the center channel when it would be narrower than its minimum', 900, true],
+            ['sit beside the center channel when there is room', 1000, false],
+        ])('should %s', (_, mainWrapperWidth, overlaps) => {
+            jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(mainWrapperWidth);
+
+            const {container} = renderWithContext(
+                <MainWrapper/>,
+                {views: {rhs: {size: SidebarSize.MEDIUM, isSidebarExpanded: false}}},
+            );
+
+            expect(container.querySelector('#rhs')).toHaveProperty('className', overlaps ? overlapsCenterClass : '');
+            expect(container.querySelector('#width-holder')!.classList.contains(overlapsCenterClass)).toBe(overlaps);
+        });
+
+        test.each([
+            ['the RHS is expanded', {size: SidebarSize.MEDIUM, isSidebarExpanded: true}],
+            ['the RHS is resizable', {size: SidebarSize.LARGE, isSidebarExpanded: false}],
+        ])('should not cover the center channel when %s', (_, rhsState) => {
+            jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
+
+            const {container} = renderWithContext(
+                <MainWrapper/>,
+                {views: {rhs: rhsState}},
+            );
+
+            expect(container.querySelector('#width-holder')!.classList.contains(overlapsCenterClass)).toBe(false);
+            expect(container.querySelector('#rhs')!.classList.contains(overlapsCenterClass)).toBe(false);
+        });
+    });
 });

@@ -1,43 +1,54 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {ChannelsCenterView, expect, test} from '@mattermost/playwright-lib';
+import {ChannelsCenterView, expect, test, type PlaywrightExtended} from '@mattermost/playwright-lib';
 
-for (const windowWidth of [901, 1000, 1100, 1200]) {
+async function openThreadAtWidth(pw: PlaywrightExtended, windowWidth: number) {
+    const {adminClient, user, userClient, team} = await pw.initSetup();
+
+    // # Add the user to a second team so the team sidebar takes up width too
+    const otherTeam = await adminClient.createTeam(await pw.random.team());
+    await adminClient.addToTeam(otherTeam.id, user.id);
+
+    const townSquare = await userClient.getChannelByName(team.id, 'town-square');
+    const root = await userClient.createPost({channel_id: townSquare.id, message: 'Post to edit'});
+    await userClient.createPost({channel_id: townSquare.id, root_id: root.id, message: 'Reply'});
+
+    const {channelsPage, page} = await pw.testBrowser.login(user);
+    await page.setViewportSize({width: windowWidth, height: 800});
+    await channelsPage.goto(team.name, 'town-square');
+    await channelsPage.toBeVisible();
+
+    // # Open the thread in the RHS
+    const post = await channelsPage.centerView.getPostById(root.id);
+    await post.reply();
+    await channelsPage.sidebarRight.toBeVisible();
+
+    return {channelsPage, page, post};
+}
+
+for (const windowWidth of [1100, 1200]) {
     /**
-     * @objective Verify that at a window width between 901 and 1200px the open RHS does not cover the
-     * center channel, so the post menu of a center channel post can be clicked to edit the post.
+     * @objective Verify that at a medium window width with room for both, the open RHS sits beside the
+     * center channel instead of covering it, so the post menu of a center channel post can be clicked.
      */
     test(
         `MM-61205 RHS does not cover center channel post actions at a ${windowWidth}px window width`,
         {tag: '@channels'},
         async ({pw}) => {
-            const {adminClient, user, userClient, team} = await pw.initSetup();
-
-            // # Add the user to a second team so the team sidebar takes up width too
-            const otherTeam = await adminClient.createTeam(await pw.random.team());
-            await adminClient.addToTeam(otherTeam.id, user.id);
-
-            const townSquare = await userClient.getChannelByName(team.id, 'town-square');
-            const root = await userClient.createPost({channel_id: townSquare.id, message: 'Post to edit'});
-            await userClient.createPost({channel_id: townSquare.id, root_id: root.id, message: 'Reply'});
-
-            const {channelsPage, page} = await pw.testBrowser.login(user);
-            await page.setViewportSize({width: windowWidth, height: 800});
-            await channelsPage.goto(team.name, 'town-square');
-            await channelsPage.toBeVisible();
-
-            // # Open the thread in the RHS
-            const post = await channelsPage.centerView.getPostById(root.id);
-            await post.reply();
-            await channelsPage.sidebarRight.toBeVisible();
+            const {channelsPage, page, post} = await openThreadAtWidth(pw, windowWidth);
 
             // * Verify the RHS is 304px wide and starts where the center channel ends
-            const rhsBox = await channelsPage.sidebarRight.container.boundingBox();
+            const rhs = channelsPage.sidebarRight.container;
+            const rhsBox = await rhs.boundingBox();
             // The center channel tucks its padding under the RHS, so measure its content
             const centerBox = await channelsPage.centerView.container.locator('.channel-view-inner').boundingBox();
             expect(rhsBox?.width).toBe(304);
             expect(rhsBox!.x).toBeGreaterThanOrEqual(centerBox!.x + centerBox!.width);
+            await expect(rhs).not.toHaveClass(/sidebar--right--overlaps-center/);
+
+            // * Verify the page doesn't scroll sideways
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(windowWidth);
 
             // # Click the post menu of the center channel post and choose Edit
             await post.hover();
@@ -46,6 +57,32 @@ for (const windowWidth of [901, 1000, 1100, 1200]) {
 
             // * Verify the post opens for editing in the center channel
             await expect(channelsPage.centerView.postEdit.input).toHaveValue('Post to edit');
+        },
+    );
+}
+
+for (const windowWidth of [901, 1000]) {
+    /**
+     * @objective Verify that at a medium window width without room for both, the open RHS covers the
+     * center channel instead of squeezing it below its minimum width.
+     */
+    test(
+        `MM-61205 RHS covers the center channel instead of squeezing it at a ${windowWidth}px window width`,
+        {tag: '@channels'},
+        async ({pw}) => {
+            const {channelsPage, page} = await openThreadAtWidth(pw, windowWidth);
+
+            // * Verify the RHS is 304px wide and covers the center channel, which keeps its minimum width
+            const rhs = channelsPage.sidebarRight.container;
+            const rhsBox = await rhs.boundingBox();
+            const centerBox = await channelsPage.centerView.container.boundingBox();
+            expect(rhsBox?.width).toBe(304);
+            await expect(rhs).toHaveClass(/sidebar--right--overlaps-center/);
+            expect(centerBox!.width).toBeGreaterThanOrEqual(385);
+            expect(rhsBox!.x).toBeLessThan(centerBox!.x + centerBox!.width);
+
+            // * Verify the page doesn't scroll sideways
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(windowWidth);
         },
     );
 }
