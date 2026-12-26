@@ -575,7 +575,7 @@ func TestSyncMessageErrChannelNotSharedResponse(t *testing.T) {
 	assert.Equal(t, "Test Remote", systemPost.GetProps()[model.PostPropsSharedChannelWorkspaceName])
 }
 
-func TestSharedChannelSyncPostEditAttachesFiles(t *testing.T) {
+func TestSharedChannelReceiveFiles(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := setupSharedChannels(t).InitBasic(t)
 
@@ -644,16 +644,40 @@ func TestSharedChannelSyncPostEditAttachesFiles(t *testing.T) {
 		require.Empty(t, syncResp.PostErrors)
 	}
 
+	otherUserOfRemoteID := model.NewId()
+	otherUserOfRemote := &model.User{
+		Id:       otherUserOfRemoteID,
+		Username: "remote" + otherUserOfRemoteID[:8],
+		Email:    "remote" + otherUserOfRemoteID[:8] + "@example.com",
+		Roles:    model.SystemUserRoleId,
+	}
+
+	syncUsers := model.NewSyncMsg(channel.Id)
+	syncUsers.Users = map[string]*model.User{
+		remoteUserID:        remoteUser.DeepCopy(),
+		otherUserOfRemoteID: otherUserOfRemote.DeepCopy(),
+	}
+	receive(t, syncUsers)
+
+	otherRemoteUser, err := ss.User().Save(th.Context, &model.User{
+		Username: "otherremote" + model.NewId()[:8],
+		Email:    "otherremote" + model.NewId()[:8] + "@example.com",
+		RemoteId: new(model.NewId()),
+	})
+	require.NoError(t, err)
+
+	otherChannel := th.CreateChannel(t, th.BasicTeam)
+
 	// Mirrors the remote's upload: the file is saved unattached, created by the
 	// uploading user and tagged with the remote that sent it.
-	upload := func(t *testing.T, userID, remoteID string) *model.FileInfo {
+	upload := func(t *testing.T, userID, remoteID, channelID string) *model.FileInfo {
 		t.Helper()
 		data := []byte("attachment added by edit")
 		us, appErr := th.App.CreateUploadSession(th.Context, &model.UploadSession{
 			Id:        model.NewId(),
 			Type:      model.UploadTypeAttachment,
 			UserId:    userID,
-			ChannelId: channel.Id,
+			ChannelId: channelID,
 			Filename:  "edit.txt",
 			FileSize:  int64(len(data)),
 			RemoteId:  remoteID,
@@ -665,7 +689,7 @@ func TestSharedChannelSyncPostEditAttachesFiles(t *testing.T) {
 		return info
 	}
 
-	createRemotePost := func(t *testing.T) *model.Post {
+	createRemotePost := func(t *testing.T, fileIDs ...string) *model.Post {
 		t.Helper()
 		now := model.GetMillis()
 		post := &model.Post{
@@ -673,6 +697,7 @@ func TestSharedChannelSyncPostEditAttachesFiles(t *testing.T) {
 			ChannelId: channel.Id,
 			UserId:    remoteUserID,
 			Message:   "original",
+			FileIds:   fileIDs,
 			CreateAt:  now,
 			UpdateAt:  now,
 		}
@@ -687,7 +712,7 @@ func TestSharedChannelSyncPostEditAttachesFiles(t *testing.T) {
 		t.Helper()
 		edited := post.Clone()
 		edited.UserId = userID
-		edited.Message = "edited with a file"
+		edited.Message = post.Message + " edited"
 		edited.FileIds = fileIDs
 		edited.EditAt = model.GetMillis()
 		edited.UpdateAt = edited.EditAt
@@ -696,15 +721,78 @@ func TestSharedChannelSyncPostEditAttachesFiles(t *testing.T) {
 		receive(t, syncMsg)
 	}
 
-	t.Run("file added by a remote edit is attached to the post", func(t *testing.T) {
-		post := createRemotePost(t)
-		info := upload(t, remoteUserID, rc.RemoteId)
+	assertNotAttached := func(t *testing.T, postID string, info *model.FileInfo) {
+		t.Helper()
+		saved, appErr := th.App.GetSinglePost(th.Context, postID, false)
+		require.Nil(t, appErr)
+		assert.NotContains(t, saved.FileIds, info.Id)
 
-		editRemotePost(t, post, remoteUserID, info.Id)
+		savedInfo, appErr := th.App.GetFileInfo(th.Context, info.Id)
+		require.Nil(t, appErr)
+		assert.Equal(t, info.PostId, savedInfo.PostId)
+		assert.Equal(t, info.ChannelId, savedInfo.ChannelId)
+	}
+
+	receiveUploadCreate := func(t *testing.T, userID string) (string, error) {
+		t.Helper()
+		sessionID := model.NewId()
+		payload, jsonErr := json.Marshal(&model.UploadSession{
+			Id:        sessionID,
+			Type:      model.UploadTypeAttachment,
+			UserId:    userID,
+			ChannelId: channel.Id,
+			Filename:  "upload.txt",
+			FileSize:  10,
+			ReqFileId: model.NewId(),
+		})
+		require.NoError(t, jsonErr)
+		return sessionID, service.OnReceiveUploadCreateForTesting(model.NewRemoteClusterMsg(sharedchannel.TopicUploadCreate, payload), rc, &remotecluster.Response{})
+	}
+
+	t.Run("upload session for a user of the remote is created", func(t *testing.T) {
+		sessionID, err := receiveUploadCreate(t, remoteUserID)
+		require.NoError(t, err)
+
+		saved, err := ss.UploadSession().Get(th.Context, sessionID)
+		require.NoError(t, err)
+		assert.Equal(t, remoteUserID, saved.UserId)
+		assert.Equal(t, rc.RemoteId, saved.RemoteId)
+	})
+
+	rejectedUsers := map[string]string{
+		"a local user":                   th.BasicUser.Id,
+		"a user of a different remote":   otherRemoteUser.Id,
+		"a user that does not exist yet": model.NewId(),
+	}
+	for name, userID := range rejectedUsers {
+		t.Run("upload session for "+name+" is rejected", func(t *testing.T) {
+			sessionID, err := receiveUploadCreate(t, userID)
+			require.Error(t, err)
+
+			_, err = ss.UploadSession().Get(th.Context, sessionID)
+			var nfErr *store.ErrNotFound
+			require.ErrorAs(t, err, &nfErr)
+		})
+	}
+
+	t.Run("a remote post keeps ids of files that have not arrived yet", func(t *testing.T) {
+		info := upload(t, remoteUserID, rc.RemoteId, channel.Id)
+		pendingID := model.NewId()
+
+		post := createRemotePost(t, info.Id, pendingID)
 
 		saved, appErr := th.App.GetSinglePost(th.Context, post.Id, false)
 		require.Nil(t, appErr)
-		assert.Equal(t, "edited with a file", saved.Message)
+		assert.ElementsMatch(t, model.StringArray{info.Id, pendingID}, saved.FileIds)
+	})
+
+	t.Run("file uploaded by the remote is attached when the post is created", func(t *testing.T) {
+		info := upload(t, remoteUserID, rc.RemoteId, channel.Id)
+
+		post := createRemotePost(t, info.Id)
+
+		saved, appErr := th.App.GetSinglePost(th.Context, post.Id, false)
+		require.Nil(t, appErr)
 		assert.Equal(t, model.StringArray{info.Id}, saved.FileIds)
 
 		savedInfo, appErr := th.App.GetFileInfo(th.Context, info.Id)
@@ -712,9 +800,98 @@ func TestSharedChannelSyncPostEditAttachesFiles(t *testing.T) {
 		assert.Equal(t, post.Id, savedInfo.PostId)
 	})
 
+	foreignFiles := map[string]func(t *testing.T) *model.FileInfo{
+		"a file uploaded with no user": func(t *testing.T) *model.FileInfo {
+			info, appErr := th.App.UploadFile(th.Context, []byte("plugin file"), channel.Id, "nouser.txt")
+			require.Nil(t, appErr)
+			require.Equal(t, "nouser", info.CreatorId)
+			return info
+		},
+		"a file uploaded by a different remote": func(t *testing.T) *model.FileInfo {
+			return upload(t, remoteUserID, model.NewId(), channel.Id)
+		},
+		"a file uploaded to a different channel": func(t *testing.T) *model.FileInfo {
+			return upload(t, remoteUserID, rc.RemoteId, otherChannel.Id)
+		},
+		"a file uploaded for a different user of the remote": func(t *testing.T) *model.FileInfo {
+			return upload(t, otherUserOfRemote.Id, rc.RemoteId, channel.Id)
+		},
+		"a file attached to another post": func(t *testing.T) *model.FileInfo {
+			info := upload(t, remoteUserID, rc.RemoteId, channel.Id)
+			createRemotePost(t, info.Id)
+			attached, appErr := th.App.GetFileInfo(th.Context, info.Id)
+			require.Nil(t, appErr)
+			require.NotEmpty(t, attached.PostId)
+			return attached
+		},
+	}
+	// Each post also lists a file the remote may attach, which must be kept.
+	assertOnlyOwnFileAttached := func(t *testing.T, postID string, own, foreign *model.FileInfo) {
+		t.Helper()
+		assertNotAttached(t, postID, foreign)
+
+		saved, appErr := th.App.GetSinglePost(th.Context, postID, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.StringArray{own.Id}, saved.FileIds)
+
+		ownInfo, appErr := th.App.GetFileInfo(th.Context, own.Id)
+		require.Nil(t, appErr)
+		assert.Equal(t, postID, ownInfo.PostId)
+	}
+
+	for name, newFile := range foreignFiles {
+		t.Run("a remote post cannot be created with "+name, func(t *testing.T) {
+			own := upload(t, remoteUserID, rc.RemoteId, channel.Id)
+			foreign := newFile(t)
+
+			post := createRemotePost(t, own.Id, foreign.Id)
+
+			assertOnlyOwnFileAttached(t, post.Id, own, foreign)
+		})
+
+		t.Run("a remote edit cannot attach "+name, func(t *testing.T) {
+			own := upload(t, remoteUserID, rc.RemoteId, channel.Id)
+			post := createRemotePost(t, own.Id)
+			foreign := newFile(t)
+
+			editRemotePost(t, post, remoteUserID, own.Id, foreign.Id)
+
+			assertOnlyOwnFileAttached(t, post.Id, own, foreign)
+		})
+	}
+
+	t.Run("file added by a remote edit is attached to the post", func(t *testing.T) {
+		post := createRemotePost(t)
+		info := upload(t, remoteUserID, rc.RemoteId, channel.Id)
+
+		editRemotePost(t, post, remoteUserID, info.Id)
+
+		saved, appErr := th.App.GetSinglePost(th.Context, post.Id, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, "original edited", saved.Message)
+		assert.Equal(t, model.StringArray{info.Id}, saved.FileIds)
+
+		savedInfo, appErr := th.App.GetFileInfo(th.Context, info.Id)
+		require.Nil(t, appErr)
+		assert.Equal(t, post.Id, savedInfo.PostId)
+
+		post.Message = saved.Message
+		editRemotePost(t, post, remoteUserID, info.Id)
+
+		saved, appErr = th.App.GetSinglePost(th.Context, post.Id, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, "original edited edited", saved.Message)
+		assert.Equal(t, model.StringArray{info.Id}, saved.FileIds)
+
+		savedInfo, appErr = th.App.GetFileInfo(th.Context, info.Id)
+		require.Nil(t, appErr)
+		assert.Equal(t, post.Id, savedInfo.PostId)
+		assert.Zero(t, savedInfo.DeleteAt)
+	})
+
 	t.Run("a remote edit cannot attach a local user's file by claiming that user", func(t *testing.T) {
 		post := createRemotePost(t)
-		localInfo := upload(t, th.BasicUser.Id, "")
+		localInfo := upload(t, th.BasicUser.Id, "", channel.Id)
 
 		editRemotePost(t, post, th.BasicUser.Id, localInfo.Id)
 

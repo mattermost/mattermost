@@ -200,6 +200,15 @@ func (scs *Service) onReceiveUploadCreate(msg model.RemoteClusterMsg, rc *model.
 	us.RemoteId = rc.RemoteId // don't let remotes try to impersonate each other
 
 	rctx := request.EmptyContext(scs.server.Log())
+
+	user, err := scs.server.GetStore().User().Get(rctx, us.UserId)
+	if err != nil {
+		return fmt.Errorf("could not fetch user for upload session: %w", err)
+	}
+	if user.GetRemoteID() != rc.RemoteId {
+		return fmt.Errorf("upload session rejected: %w", ErrRemoteIDMismatch)
+	}
+
 	usSaved, appErr := scs.app.CreateUploadSession(rctx, &us)
 	if appErr != nil {
 		// The transport can resend this request after the first copy already saved the session.
@@ -212,6 +221,36 @@ func (scs *Service) onReceiveUploadCreate(msg model.RemoteClusterMsg, rc *model.
 
 	response.SetPayload(usSaved)
 	return nil
+}
+
+// attachableFileIDs drops the ids of files a remote may not attach to a post: files it did not
+// upload for the post's author to the post's channel, and files attached to another post.
+// Ids with no file yet are kept, since a remote's file can arrive after its post.
+func (scs *Service) attachableFileIDs(fileIDs model.StringArray, postID, channelID, authorID, remoteID string) (model.StringArray, error) {
+	if len(fileIDs) == 0 {
+		return fileIDs, nil
+	}
+
+	infos, err := scs.server.GetStore().FileInfo().GetByIds(fileIDs, true, false, true)
+	if err != nil {
+		return nil, fmt.Errorf("could not fetch files for sync post: %w", err)
+	}
+
+	rejected := make(map[string]bool, len(infos))
+	for _, fi := range infos {
+		fromRemote := fi.RemoteId != nil && *fi.RemoteId == remoteID
+		if !fromRemote || fi.ChannelId != channelID || fi.CreatorId != authorID || (fi.PostId != "" && fi.PostId != postID) {
+			rejected[fi.Id] = true
+		}
+	}
+
+	attachable := make(model.StringArray, 0, len(fileIDs))
+	for _, id := range fileIDs {
+		if !rejected[id] {
+			attachable = append(attachable, id)
+		}
+	}
+	return attachable, nil
 }
 
 func isSameUploadRequest(saved, req *model.UploadSession) bool {

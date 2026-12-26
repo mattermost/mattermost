@@ -577,6 +577,11 @@ func (scs *Service) OnReceiveSyncMessageForTesting(msg model.RemoteClusterMsg, r
 	return scs.onReceiveSyncMessage(msg, rc, response)
 }
 
+// OnReceiveUploadCreateForTesting exposes onReceiveUploadCreate for testing
+func (scs *Service) OnReceiveUploadCreateForTesting(msg model.RemoteClusterMsg, rc *model.RemoteCluster, response *remotecluster.Response) error {
+	return scs.onReceiveUploadCreate(msg, rc, response)
+}
+
 // HandleChannelNotSharedErrorForTesting is a wrapper to expose handleChannelNotSharedError for testing purposes
 func (scs *Service) HandleChannelNotSharedErrorForTesting(msg *model.SyncMsg, rc *model.RemoteCluster) {
 	scs.handleChannelNotSharedError(msg, rc)

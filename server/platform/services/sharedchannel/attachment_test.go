@@ -48,9 +48,12 @@ func TestOnReceiveUploadCreate(t *testing.T) {
 		mockSharedChannelStore := &mocks.SharedChannelStore{}
 		mockSharedChannelStore.On("HasRemote", us.ChannelId, remoteId).Return(true, nil)
 		mockUploadSessionStore := &mocks.UploadSessionStore{}
+		mockUserStore := &mocks.UserStore{}
+		mockUserStore.On("Get", mock.Anything, us.UserId).Return(&model.User{Id: us.UserId, RemoteId: new(remoteId)}, nil)
 		mockStore := &mocks.Store{}
 		mockStore.On("SharedChannel").Return(mockSharedChannelStore)
 		mockStore.On("UploadSession").Return(mockUploadSessionStore)
+		mockStore.On("User").Return(mockUserStore)
 		mockServer.On("GetStore").Return(mockStore)
 
 		mockApp := &MockAppIface{}
