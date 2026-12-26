@@ -169,6 +169,9 @@ const (
 
 	SqlSettingsDefaultDataSource = "postgres://mmuser:mostest_password@localhost/mattermost_test?sslmode=disable&connect_timeout=10&binary_parameters=yes"
 
+	LogSettingsDefaultFileMaxSizeMB  = 100
+	LogSettingsDefaultFileMaxAgeDays = 90
+
 	FileSettingsDefaultDirectory                   = "./data/"
 	FileSettingsDefaultS3UploadPartSizeBytes       = 5 * 1024 * 1024   // 5MB
 	FileSettingsDefaultS3ExportUploadPartSizeBytes = 100 * 1024 * 1024 // 100MB
@@ -1797,6 +1800,8 @@ type LogSettings struct {
 	FileLevel              *string         `access:"environment_logging,write_restrictable,cloud_restrictable"`
 	FileJson               *bool           `access:"environment_logging,write_restrictable,cloud_restrictable"`
 	FileLocation           *string         `access:"environment_logging,write_restrictable,cloud_restrictable"`
+	FileMaxSizeMB          *int            `access:"environment_logging,write_restrictable,cloud_restrictable"`
+	FileMaxAgeDays         *int            `access:"environment_logging,write_restrictable,cloud_restrictable"`
 	EnableWebhookDebugging *bool           `access:"environment_logging,write_restrictable,cloud_restrictable"`
 	EnableDiagnostics      *bool           `access:"environment_logging,write_restrictable,cloud_restrictable"` // telemetry: none
 	EnableSentry           *bool           `access:"environment_logging,write_restrictable,cloud_restrictable"` // telemetry: none
@@ -1806,7 +1811,7 @@ type LogSettings struct {
 
 func NewLogSettings() *LogSettings {
 	settings := &LogSettings{}
-	settings.SetDefaults()
+	settings.SetDefaults(false)
 	return settings
 }
 
@@ -1821,6 +1826,15 @@ func (s *LogSettings) isValid() *AppError {
 
 	if *s.MaxFieldSize < 0 {
 		return NewAppError("LogSettings.isValid", "model.config.is_valid.non_negative_number.app_error", map[string]any{"Setting": "LogSettings.MaxFieldSize"}, "", http.StatusBadRequest)
+	}
+
+	// The file target treats a max size of 0 as its own 100 MB default, so 0 can't mean "no limit".
+	if *s.FileMaxSizeMB < 1 {
+		return NewAppError("LogSettings.isValid", "model.config.is_valid.positive_number.app_error", map[string]any{"Setting": "LogSettings.FileMaxSizeMB"}, "", http.StatusBadRequest)
+	}
+
+	if *s.FileMaxAgeDays < 0 {
+		return NewAppError("LogSettings.isValid", "model.config.is_valid.non_negative_number.app_error", map[string]any{"Setting": "LogSettings.FileMaxAgeDays"}, "", http.StatusBadRequest)
 	}
 
 	cfg := make(mlog.LoggerConfiguration)
@@ -1847,7 +1861,7 @@ func isValidLogLevelName(level string) bool {
 	return false
 }
 
-func (s *LogSettings) SetDefaults() {
+func (s *LogSettings) SetDefaults(isUpdate bool) {
 	if s.EnableConsole == nil {
 		s.EnableConsole = new(true)
 	}
@@ -1870,6 +1884,20 @@ func (s *LogSettings) SetDefaults() {
 
 	if s.FileLocation == nil {
 		s.FileLocation = new("")
+	}
+
+	if s.FileMaxSizeMB == nil {
+		s.FileMaxSizeMB = new(LogSettingsDefaultFileMaxSizeMB)
+	}
+
+	// Existing installs keep every rotated file: a nonzero age would delete their old
+	// backups at the first log write after the upgrade.
+	if s.FileMaxAgeDays == nil {
+		if isUpdate {
+			s.FileMaxAgeDays = new(0)
+		} else {
+			s.FileMaxAgeDays = new(LogSettingsDefaultFileMaxAgeDays)
+		}
 	}
 
 	if s.EnableWebhookDebugging == nil {
@@ -4653,7 +4681,7 @@ func (o *Config) SetDefaults() {
 	o.ThemeSettings.SetDefaults()
 	o.CacheSettings.SetDefaults()
 	o.ClusterSettings.SetDefaults()
-	o.LogSettings.SetDefaults()
+	o.LogSettings.SetDefaults(isUpdate)
 	o.PluginSettings.SetDefaults(o.LogSettings, o.MetricsSettings)
 	o.AnalyticsSettings.SetDefaults()
 	o.ComplianceSettings.SetDefaults()

@@ -2850,7 +2850,7 @@ By default, all Mattermost editions write logs to both the console and to the `m
 
 ### Log settings
 
-Configure general logging by going to **System Console \> Environment \> Logging**, or by editing the `config.json` file as described in the following tables. Changes to configuration settings in this section require a server restart before taking effect.
+Configure general logging by going to **System Console \> Environment \> Logging**, or by editing the `config.json` file as described in the following tables. Changes to [maximum field size](#maximum-field-size), [enable diagnostics and error reporting](#enable-diagnostics-and-error-reporting), and [enable Sentry reporting](#enable-sentry-reporting) require a server restart before taking effect.
 
 #### Output logs to console
 
@@ -2964,6 +2964,53 @@ Typically set to **true** in a production environment.
   - If `MM_LOG_PATH` isn't set, the default `logs` directory is used. Paths outside the root directory generate error logs and are excluded from [support packet](/administration-guide/manage/admin/generating-support-packet) downloads. See the [log path restrictions](/administration-guide/manage/logging#log-path-restrictions) documentation for details.
   - By default, a path outside the root directory is only logged as an error and the configuration is still accepted. Set the `EnforceLogPathRoot` feature flag (`MM_FEATUREFLAGS_ENFORCELOGPATHROOT=true`) to reject it instead: the server refuses to start, and configuration changes that introduce such a path are rejected with an error. Enforcement is opt-in today and will become the default in a future release, so we recommend enabling it once you've confirmed every log path resolves inside `MM_LOG_PATH`.
   - A log path that resolves to, or inside, a directory the server manages follows the same rule as a path outside the logging root, even when it's inside the logging root: it's logged as an error, and rejected only when `EnforceLogPathRoot` is enabled. The managed directories are the plugin directory (`PluginSettings.Directory`), the client plugin directory (`PluginSettings.ClientDirectory`), the data directory (`FileSettings.Directory`), the export directory (`FileSettings.ExportDirectory`), the compliance directory (`ComplianceSettings.Directory`), the directory of the loaded configuration file, the directory that holds the server executable, and the `client`, `prepackaged_plugins`, `templates`, `fonts`, and `i18n` directories. The check uses the values from the new configuration and from every configuration applied since the server started. A managed directory that is, or contains, the logging root is not checked.
+- If you change the file log directory, rotated log files in the previous directory are no longer deleted by the [maximum log file age](#maximum-log-file-age). Move or delete them yourself.
+
+</Note>
+
+#### Maximum log file size
+
+<table>
+<colgroup>
+<col style={{width: '38%'}} />
+<col style={{width: '61%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>The size, in megabytes, at which <code>mattermost.log</code> is rotated. The rotated file is compressed and kept in the same directory, with the time of rotation in its name, for example <code>mattermost-2017-03-31T15-04-05.000.log.gz</code>.</p><p>Numerical value. Must be 1 or greater. Default is <strong>100</strong>.</p></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Logging</strong></li><li><code>config.json</code> setting: <code>LogSettings</code> &gt; <code>FileMaxSizeMB</code> &gt; <code>100</code></li><li>Environment variable: <code>MM_LOGSETTINGS_FILEMAXSIZEMB</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+<Note>
+
+This setting applies only to `mattermost.log`. The audit log file and files written by [Advanced Logging](#output-logs-to-multiple-targets) targets keep their own rotation.
+
+</Note>
+
+#### Maximum log file age
+
+<table>
+<colgroup>
+<col style={{width: '38%'}} />
+<col style={{width: '61%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>The number of days rotated log files are kept. Older rotated files are deleted.</p><p>Numerical value. Must be 0 or greater. <strong>0</strong> keeps rotated files forever. Default is <strong>90</strong> on new installations, and <strong>0</strong> on installations upgraded from a release without this setting.</p></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Logging</strong></li><li><code>config.json</code> setting: <code>LogSettings</code> &gt; <code>FileMaxAgeDays</code> &gt; <code>90</code></li><li>Environment variable: <code>MM_LOGSETTINGS_FILEMAXAGEDAYS</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+<Note>
+
+- Rotated files older than the new value are deleted the next time a log entry is written, so lowering this value deletes older logs right away.
+- The current `mattermost.log` file is never deleted. A rotated file's age comes from the time in its name, which is when it was rotated, so it can contain older entries.
+- Logs contain user IDs, IP addresses and some email addresses. We recommend that upgraded installations set a maximum age that matches their retention policy.
+- Disk use depends on the log level. Over 90 days, compressed rotated logs typically take well under 1 GB at the `INFO` level, but can reach tens of GB on a busy server left at the `DEBUG` level.
+- This setting applies only to `mattermost.log`. The audit log file keeps its rotated files, and files written by [Advanced Logging](#output-logs-to-multiple-targets) targets use their own `max_age` option.
 
 </Note>
 

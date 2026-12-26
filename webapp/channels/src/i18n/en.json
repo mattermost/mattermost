@@ -10023,10 +10023,6 @@
     "defaultMessage": "When true, failed incoming webhook requests are logged with their payload at the \"DEBUG\" {boldedLogLevel}. Payloads can contain message text, so only enable this while troubleshooting.",
     "description": "Help text for the Enable Webhook Debugging setting, warning that it logs webhook payloads; {boldedLogLevel} is the bolded name of the log level setting, and \"DEBUG\" is a literal log level value."
   },
-  "admin.log.fileDescription": {
-    "defaultMessage": "Typically set to true in production. When true, logged events are written to the mattermost.log file in the directory specified in the File Log Directory field. The logs are rotated at 100 MB and archived to a file in the same directory, and given a name with a datestamp and serial number. For example, mattermost.2017-03-31.001. Changing this setting requires a server restart before taking effect.",
-    "description": "Admin console help text under the Output logs to file toggle; mattermost.log and the datestamped filename are literal examples."
-  },
   "admin.log.fileJsonTitle": {
     "defaultMessage": "Output file logs as JSON:",
     "description": "Setting label (toggle) on the Logging admin page; controls whether file log output is JSON-formatted. Ends with a colon."
@@ -10038,6 +10034,34 @@
   "admin.log.fileLevelTitle": {
     "defaultMessage": "File Log Level:",
     "description": "Setting label for a dropdown on the Logging admin page choosing the verbosity of file logs; ends with a colon."
+  },
+  "admin.log.fileMaxAgeDescription": {
+    "defaultMessage": "Rotated log files older than this many days are deleted. Set to 0 to keep them forever. Lowering this value deletes the older rotated files the next time a log entry is written. The current mattermost.log file is never deleted.",
+    "description": "Admin console help text under the Maximum Log File Age setting on the Environment > Logging page; mattermost.log is a literal file name."
+  },
+  "admin.log.fileMaxAgeExample": {
+    "defaultMessage": "E.g.: \"90\"",
+    "description": "Placeholder in the Maximum Log File Age number field, showing an example number of days; keep the quotes around the number."
+  },
+  "admin.log.fileMaxAgeTitle": {
+    "defaultMessage": "Maximum Log File Age (days):",
+    "description": "Setting label for a number field on the Environment > Logging admin page: the number of days rotated log files are kept. Ends with a colon."
+  },
+  "admin.log.fileMaxSizeDescription": {
+    "defaultMessage": "The size in megabytes at which mattermost.log is rotated. Must be 1 or more.",
+    "description": "Admin console help text under the Maximum Log File Size setting on the Environment > Logging page; mattermost.log is a literal file name."
+  },
+  "admin.log.fileMaxSizeExample": {
+    "defaultMessage": "E.g.: \"100\"",
+    "description": "Placeholder in the Maximum Log File Size number field, showing an example size in megabytes; keep the quotes around the number."
+  },
+  "admin.log.fileMaxSizeTitle": {
+    "defaultMessage": "Maximum Log File Size (MB):",
+    "description": "Setting label for a number field on the Environment > Logging admin page: the size in megabytes at which the log file is rotated. Ends with a colon."
+  },
+  "admin.log.fileRotationDescription": {
+    "defaultMessage": "Typically set to true in production. When true, logged events are written to the mattermost.log file in the directory specified in the File Log Directory field. When the file reaches the Maximum Log File Size, it is compressed and archived in the same directory, with the time of rotation in its name. For example, mattermost-2017-03-31T15-04-05.000.log.gz.",
+    "description": "Admin console help text under the Output logs to file toggle; mattermost.log and the timestamped .log.gz filename are literal examples. Maximum Log File Size is the label of another setting on the same page."
   },
   "admin.log.fileTitle": {
     "defaultMessage": "Output logs to file: ",
