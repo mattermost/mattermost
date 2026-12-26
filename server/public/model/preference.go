@@ -179,14 +179,41 @@ func (o *Preference) isTheme() bool {
 }
 
 func (o *Preference) decodeTheme() (map[string]string, error) {
-	var props map[string]string
-	if err := json.Unmarshal([]byte(o.Value), &props); err != nil {
-		return nil, err
-	}
 	// Older servers stored JSON null for unset global and team-specific themes.
 	// Existing bulk exports can contain these values in the original theme category.
-	if props == nil && o.Category != PreferenceCategoryTheme {
+	return decodeThemeJSON(o.Value, o.Category == PreferenceCategoryTheme)
+}
+
+func decodeThemeJSON(value string, allowNull bool) (map[string]string, error) {
+	var props map[string]string
+	if err := json.Unmarshal([]byte(value), &props); err != nil {
+		return nil, err
+	}
+	if props == nil && !allowNull {
 		return nil, errors.New("expected a theme object")
+	}
+	return props, nil
+}
+
+func isThemeColorProperty(name string) bool {
+	return name != "image" && name != "type" && name != "codeTheme"
+}
+
+// DecodeCustomTheme decodes a custom theme in the format of a theme preference value. Unlike a
+// preference, which PreUpdate repairs, every color must already be valid. Missing properties are
+// allowed, because clients fill them in.
+func DecodeCustomTheme(value string) (map[string]string, error) {
+	if utf8.RuneCountInString(value) > MaxPreferenceValueLength {
+		return nil, errors.New("theme value is too long")
+	}
+	props, err := decodeThemeJSON(value, false)
+	if err != nil {
+		return nil, err
+	}
+	for name, color := range props {
+		if isThemeColorProperty(name) && !preUpdateColorPattern.MatchString(color) {
+			return nil, errors.New("invalid color for theme property " + name)
+		}
 	}
 	return props, nil
 }
@@ -216,11 +243,7 @@ func (o *Preference) PreUpdate() {
 
 		// blank out any invalid theme values
 		for name, value := range props {
-			if name == "image" || name == "type" || name == "codeTheme" {
-				continue
-			}
-
-			if !preUpdateColorPattern.MatchString(value) {
+			if isThemeColorProperty(name) && !preUpdateColorPattern.MatchString(value) {
 				props[name] = "#ffffff"
 			}
 		}

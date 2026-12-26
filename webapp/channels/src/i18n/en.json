@@ -3844,12 +3844,12 @@
     "description": "Label of a true/false toggle in System Console > Site Configuration > Customization. Keep the trailing colon, matching the other labels on the page."
   },
   "admin.customization.allowedThemes.noDark": {
-    "defaultMessage": "Add a dark theme. Users who sync with their OS need one, so they get Onyx until you do.",
-    "description": "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no dark theme is allowed. Onyx is a theme brand name, which stays in English."
+    "defaultMessage": "Add a dark theme or a custom Dark default. Users who sync with their OS get {theme} in dark mode until you do.",
+    "description": "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no dark theme is allowed. Dark names the Dark picker under 'Default themes when syncing'. {theme} is the name of the light theme users get instead, a brand name that stays in English."
   },
   "admin.customization.allowedThemes.noLight": {
-    "defaultMessage": "Add a light theme. Users who sync with their OS need one, so they get Denim until you do.",
-    "description": "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no light theme is allowed. Denim is a theme brand name, which stays in English."
+    "defaultMessage": "Add a light theme or a custom Light default. Users who sync with their OS get {theme} in light mode until you do.",
+    "description": "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no light theme is allowed. Light names the Light picker under 'Default themes when syncing'. {theme} is the name of the dark theme users get instead, a brand name that stays in English."
   },
   "admin.customization.allowedThemes.placeholder": {
     "defaultMessage": "All themes are allowed",
@@ -4165,7 +4165,19 @@
   },
   "admin.customization.themePair.automatic": {
     "defaultMessage": "Automatic ({theme})",
-    "description": "Option in the Light and Dark default theme pickers in System Console > Site Configuration > Customization. Choosing it leaves the setting unset, so it follows the Default Theme. {theme} is the theme it currently resolves to, a brand name such as Quartz that stays in English."
+    "description": "Option in the Light and Dark default theme pickers in System Console > Site Configuration > Customization. Choosing it leaves the setting unset, so it follows the Default Theme. {theme} is the theme it currently resolves to: a brand name such as Quartz that stays in English, or, when the Default Theme is a custom theme, the translated label Custom."
+  },
+  "admin.customization.themePair.custom": {
+    "defaultMessage": "Custom",
+    "description": "Option in the default theme pickers in System Console > Site Configuration > Customization that opens a custom theme editor. Also stands in for a theme name in \"Automatic ({theme})\" when the Default Theme is custom."
+  },
+  "admin.customization.themePair.customDark": {
+    "defaultMessage": "Custom dark theme",
+    "description": "Heading above the colour editor for a custom Dark default theme in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.themePair.customLight": {
+    "defaultMessage": "Custom light theme",
+    "description": "Heading above the colour editor for a custom Light default theme in System Console > Site Configuration > Customization."
   },
   "admin.customization.themePair.dark": {
     "defaultMessage": "Dark",
@@ -4178,6 +4190,10 @@
   "admin.customization.themePair.switched": {
     "defaultMessage": "{previous} isn't allowed any more, so this is now {theme}.",
     "description": "Note under a default theme picker in System Console > Site Configuration > Customization after the admin removed its theme from Allowed themes. {previous} and {theme} are theme brand names such as Onyx, which stay in English."
+  },
+  "admin.customization.themePair.wrongScheme": {
+    "defaultMessage": "{scheme, select, dark {This theme is light. Choose a darker Center Channel BG.} other {This theme is dark. Choose a lighter Center Channel BG.}}",
+    "description": "Error under the Light or Dark default theme picker in the System Console when the custom theme has the other scheme. Scheme is dark for the Dark picker. Center Channel BG names the colour setting in the custom theme editor."
   },
   "admin.customization.uniqueEmojiReactionLimitPerPost": {
     "defaultMessage": "Unique Emoji Reaction Limit:",

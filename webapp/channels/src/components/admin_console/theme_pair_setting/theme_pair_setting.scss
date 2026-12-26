@@ -1,3 +1,9 @@
+.DefaultThemeSetting {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-l);
+}
+
 .ThemePairSetting {
     display: flex;
     max-width: 560px;
@@ -20,6 +26,99 @@
         color: rgba(var(--center-channel-color-rgb), 0.72);
         font-size: 12px;
         line-height: 16px;
+
+        &--error {
+            color: var(--error-text);
+        }
+    }
+}
+
+// The custom theme editor of Settings > Display > Theme. Its styles there are scoped to the Settings modal.
+.CustomThemeEditor {
+    max-width: 560px;
+
+    &__heading {
+        margin: 0 0 var(--spacing-s);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    .theme-elements__header {
+        margin: var(--spacing-xs) 0 0;
+        font-size: 14px;
+        font-weight: var(--font-weight-semibold);
+
+        button {
+            display: flex;
+            width: 100%;
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--spacing-s) 0;
+            border: none;
+            border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+            background: none;
+            color: inherit;
+        }
+
+        .header__icon {
+            opacity: 0.56;
+        }
+
+        .fa-minus,
+        .open .fa-plus {
+            display: none;
+        }
+
+        .open .fa-minus {
+            display: inline-block;
+        }
+    }
+
+    .theme-elements__body {
+        max-height: 0;
+        margin: 0;
+        overflow-y: hidden;
+        transition: max-height 0.4s ease-out;
+        visibility: hidden;
+
+        &.open {
+            max-height: 1200px;
+            padding-top: var(--spacing-l);
+            visibility: visible;
+        }
+    }
+
+    .theme-elements {
+        margin: 0;
+    }
+
+    .custom-label {
+        overflow: hidden;
+        width: 100%;
+        font-size: 12px;
+        font-weight: normal;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .theme-group {
+        .input-group-addon {
+            width: 40px;
+            padding: 4px 5px;
+            background: transparent;
+        }
+
+        img {
+            width: 29px;
+        }
+    }
+
+    textarea {
+        min-height: 80px;
+    }
+
+    .copy-theme-success {
+        padding: 5px 12px;
+        margin-left: 10px;
     }
 }
 

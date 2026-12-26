@@ -299,7 +299,7 @@
     },
     "ThemeSettings": {
         "EnableThemeSelection": true,
-        "DefaultTheme": "default",
+        "DefaultTheme": "denim",
         "DefaultFollowOSAppearance": true,
         "DefaultLightTheme": "",
         "DefaultDarkTheme": "",
