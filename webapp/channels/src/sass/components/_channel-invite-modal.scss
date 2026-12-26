@@ -139,6 +139,12 @@
 
         .more-modal__name {
             font-weight: 400;
+
+            // The name and tags sit in an inner span here, so the row's flex gap does not reach them.
+            .BotTag,
+            .GuestTag {
+                margin-left: 4px;
+            }
         }
     }
 

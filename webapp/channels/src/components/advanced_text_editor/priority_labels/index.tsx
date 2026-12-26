@@ -38,7 +38,7 @@ function PriorityLabels({
         <div className='priorityLabelsContainer'>
             {priority && (
                 <PriorityLabel
-                    size='xs'
+                    size='small'
                     priority={priority}
                 />
             )}

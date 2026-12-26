@@ -11,6 +11,7 @@ import {UploadOutlineIcon} from '@mattermost/compass-icons/components';
 import AlertOutlineIcon from '@mattermost/compass-icons/components/alert-outline';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
+import {Tag} from '@mattermost/compass-ui/components/tag';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {ClientLicense} from '@mattermost/types/config';
 
@@ -22,7 +23,6 @@ import useGetFeatureFlagValue from 'components/common/hooks/useGetFeatureFlagVal
 import useOpenPricingModal from 'components/common/hooks/useOpenPricingModal';
 import useOpenSalesLink from 'components/common/hooks/useOpenSalesLink';
 import ExternalLink from 'components/external_link';
-import Tag from 'components/widgets/tag/tag';
 
 import {FileTypes, LicenseLinks, LicenseSkus} from 'utils/constants';
 import {getMonthLong} from 'utils/i18n';
@@ -103,10 +103,10 @@ const EnterpriseEditionLeftPanel = ({
             size='small'
             className='PlanDetails__viewPlansButton'
         >
-            {formatMessage({
-                id: 'workspace_limits.menu_limit.view_plans',
-                defaultMessage: 'View plans',
-            })}
+            <FormattedMessage
+                id={('workspace_limits.menu_limit.view_plans')}
+                defaultMessage={('View plans')}
+            />
         </Button>
     );
 
@@ -207,13 +207,14 @@ const EnterpriseEditionLeftPanel = ({
                         {`Mattermost ${skuName}`}
                         {isTrialLicense && (
                             <Tag
-                                text={formatMessage({
+                                className='Tag'
+                                label={formatMessage({
                                     id: 'admin.license.Trial',
                                     defaultMessage: 'Trial',
                                 })}
-                                variant={'success'}
-                                uppercase={true}
-                                size={'sm'}
+                                type='success'
+                                casing='all-caps'
+                                size='medium'
                             />
                         )}
                     </div>

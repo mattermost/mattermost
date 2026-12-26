@@ -261,7 +261,7 @@ describe('Integrations', () => {
         cy.uiPostMessageQuickly(`/${commandTrigger} `);
         cy.getLastPost().within(() => {
             // * Should come from the webhook bot
-            cy.get('.BotTag').should('exist');
+            cy.get('[data-testid="bot-tag"]').should('exist');
 
             // * Should contain the "Hello World" text
             cy.findByText('Hello World').should('exist');

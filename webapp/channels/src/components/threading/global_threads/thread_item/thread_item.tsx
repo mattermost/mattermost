@@ -7,6 +7,7 @@ import type {MouseEvent, KeyboardEvent} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
+import {Tag} from '@mattermost/compass-ui/components/tag';
 import type {Channel} from '@mattermost/types/channels';
 import type {Post} from '@mattermost/types/posts';
 import {PostPriority} from '@mattermost/types/posts';
@@ -26,7 +27,6 @@ import PostHeaderTranslateIcon from 'components/post/post_header_translate_icon'
 import {makeGetMentionKeysForPost} from 'components/post_markdown';
 import PriorityBadge from 'components/post_priority/post_priority_badge';
 import Timestamp from 'components/timestamp';
-import Tag from 'components/widgets/tag/tag';
 import Avatars from 'components/widgets/users/avatars';
 
 import {getPostTranslatedMessage, getPostTranslation} from 'utils/post_utils';
@@ -238,10 +238,16 @@ function ThreadItem({
                     <div className='ThreadItem__author'>{postAuthor}</div>
                     <div className='ThreadItem__tags'>
                         {channel && postAuthor !== channel?.display_name && (
-                            <Tag
+                            <button
+                                type='button'
+                                className='ThreadItem__channelTag'
                                 onClick={goToInChannelHandler}
-                                text={channel?.display_name}
-                            />
+                            >
+                                <Tag
+                                    className='Tag'
+                                    label={channel?.display_name}
+                                />
+                            </button>
                         )}
                         {isPostPriorityEnabled && (
                             thread.is_urgent && (

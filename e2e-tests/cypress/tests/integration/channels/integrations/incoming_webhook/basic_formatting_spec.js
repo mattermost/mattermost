@@ -62,7 +62,7 @@ describe('Incoming webhook', () => {
             cy.get('.profile-icon > img').should('have.attr', 'src', `${baseUrl}/api/v4/image?url=${encodedIconUrl}`);
 
             // * Verify that the BOT label appears
-            cy.get('.Tag').should('be.visible').and('have.text', 'BOT');
+            cy.get('[data-testid="bot-tag"]').should('be.visible').and('have.text', 'BOT');
 
             // * Verify that there's no status indicator
             cy.get('.user-status-badge').should('not.exist');

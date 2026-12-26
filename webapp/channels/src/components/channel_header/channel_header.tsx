@@ -10,9 +10,10 @@ import {
     BellOffOutlineIcon,
     FileTextOutlineIcon,
     PinOutlineIcon,
-} from '@mattermost/compass-icons/components';
+    TranslateIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
+import {Tag} from '@mattermost/compass-ui/components/tag';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import ChannelAttributeLabels from 'components/channel_attributes/channel_attribute_labels';
@@ -21,7 +22,6 @@ import CustomStatusEmoji from 'components/custom_status/custom_status_emoji';
 import CustomStatusText from 'components/custom_status/custom_status_text';
 import PopoutButton from 'components/popout_button';
 import Timestamp from 'components/timestamp';
-import Tag from 'components/widgets/tag/tag';
 
 import ChannelHeaderPlug from 'plugins/channel_header_plug';
 import Pluggable from 'plugins/pluggable';
@@ -221,10 +221,11 @@ class ChannelHeader extends React.PureComponent<Props> {
                         data-testid='autotranslation-badge'
                     >
                         <Tag
-                            text={this.props.intl.formatMessage({id: 'channel_header.autotranslationMessage', defaultMessage: 'Auto-translated'})}
-                            icon={'translate'}
-                            size='xs'
-                            variant='default'
+                            className='Tag'
+                            label={this.props.intl.formatMessage({id: 'channel_header.autotranslationMessage', defaultMessage: 'Auto-translated'})}
+                            leadingIcon={<Icon glyph={<TranslateIcon/>}/>}
+                            size='small'
+                            type='default'
                         />
                     </div>
                 </WithTooltip>

@@ -4,21 +4,22 @@
 import classNames from 'classnames';
 import React, {type JSX} from 'react';
 
+import {Tag} from '@mattermost/compass-ui/components/tag';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {MarketplaceLabel} from '@mattermost/types/marketplace';
 
 import ExternalLink from 'components/external_link';
 import PluginIcon from 'components/widgets/icons/plugin_icon';
-import Tag from 'components/widgets/tag/tag';
 
 // Label renders a tag showing a name and a description in a tooltip.
 // If a URL is provided, clicking on the tag will open the URL in a new tab.
 export const Label = ({name, description, url}: MarketplaceLabel): JSX.Element => {
     const tag = (
         <Tag
-            text={name}
-            uppercase={true}
-            size={'sm'}
+            className='Tag marketplace__label'
+            label={name}
+            casing='all-caps'
+            size='small'
         />
     );
 
@@ -39,7 +40,7 @@ export const Label = ({name, description, url}: MarketplaceLabel): JSX.Element =
         return (
             <ExternalLink
                 aria-label={name.toLowerCase()}
-                className='style--none more-modal__row--link marketplace__tag'
+                className='style--none more-modal__row--link'
                 href={url}
                 location='marketplace_item'
             >

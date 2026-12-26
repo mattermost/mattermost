@@ -4,10 +4,12 @@
 import classNames from 'classnames';
 import React, {useMemo} from 'react';
 
-import {LicenseSkus} from 'utils/constants';
+import {MattermostIcon} from '@mattermost/compass-icons/components';
+import {Icon} from '@mattermost/compass-ui/components/icon';
+import {Tag} from '@mattermost/compass-ui/components/tag';
+import type {TagSize} from '@mattermost/compass-ui/components/tag';
 
-import Tag from './tag';
-import type {TagSize} from './tag';
+import {LicenseSkus} from 'utils/constants';
 
 type Props = {
     className?: string;
@@ -36,15 +38,16 @@ export function licenseSkuToLabel(sku: LicenseSkus): string {
     }
 }
 
-const SkuTag = ({className = '', size = 'xs', sku}: Props) => {
+const SkuTag = ({className = '', size = 'small', sku}: Props) => {
     const namedSku = useMemo(() => licenseSkuToLabel(sku), [sku]);
 
     return (
         <Tag
-            className={classNames('SkuTag', className)}
-            icon='mattermost'
+            className={classNames('Tag', 'SkuTag', className)}
+            data-testid='sku-tag'
+            leadingIcon={<Icon glyph={<MattermostIcon/>}/>}
             size={size}
-            text={namedSku}
+            label={namedSku}
         />
     );
 };

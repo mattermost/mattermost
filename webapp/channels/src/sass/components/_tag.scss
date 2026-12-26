@@ -1,0 +1,5 @@
+// Migrated tags use the compass-ui Tag, which has no align-self of its own.
+// The previous Tag centered itself in flex rows; without this it stretches to the row height.
+.Tag {
+    align-self: center;
+}
