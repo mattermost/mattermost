@@ -167,6 +167,7 @@ func (worker *BatchWorker) setJobSuccess(logger mlog.LoggerIFace, job *model.Job
 	if err := worker.jobServer.SetJobProgress(job, 100); err != nil {
 		logger.Error("Worker: Failed to update progress for job", mlog.Err(err))
 		worker.setJobError(logger, job, err)
+		return
 	}
 
 	if err := worker.jobServer.SetJobSuccess(job); err != nil {
