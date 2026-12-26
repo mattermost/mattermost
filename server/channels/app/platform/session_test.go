@@ -4,6 +4,8 @@
 package platform
 
 import (
+	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -11,6 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
+	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 )
 
 const (
@@ -334,4 +338,215 @@ func TestRevokeAllSessionsReturnsRevokedSessions(t *testing.T) {
 	remaining, err := th.Service.Store.Session().GetSessions(th.Context, userId)
 	require.NoError(t, err)
 	require.Empty(t, remaining)
+}
+
+type sessionUpdateHookStore struct {
+	store.SessionStore
+	onAfterUpdateExpiresAt      func(sessionID string)
+	onAfterUpdateLastActivityAt func(sessionID string)
+	updateLastActivityAtErr     error
+}
+
+func (s *sessionUpdateHookStore) UpdateExpiresAt(sessionID string, expiry int64) error {
+	err := s.SessionStore.UpdateExpiresAt(sessionID, expiry)
+	if err == nil && s.onAfterUpdateExpiresAt != nil {
+		s.onAfterUpdateExpiresAt(sessionID)
+	}
+	return err
+}
+
+func (s *sessionUpdateHookStore) UpdateLastActivityAt(sessionID string, timestamp int64) error {
+	if s.updateLastActivityAtErr != nil {
+		return s.updateLastActivityAtErr
+	}
+	err := s.SessionStore.UpdateLastActivityAt(sessionID, timestamp)
+	if err == nil && s.onAfterUpdateLastActivityAt != nil {
+		s.onAfterUpdateLastActivityAt(sessionID)
+	}
+	return err
+}
+
+type sessionStoreOverride struct {
+	store.Store
+	sessions store.SessionStore
+}
+
+func (s *sessionStoreOverride) Session() store.SessionStore {
+	return s.sessions
+}
+
+// useSessionStoreHook routes th's session store through hook for the rest of the test.
+func useSessionStoreHook(t *testing.T, th *TestHelper, hook *sessionUpdateHookStore) {
+	originalStore := th.Service.Store
+	hook.SessionStore = originalStore.Session()
+	th.Service.Store = &sessionStoreOverride{Store: originalStore, sessions: hook}
+	t.Cleanup(func() { th.Service.Store = originalStore })
+}
+
+// testRevokedSessionNotCached checks that update leaves a revoked session out of the cache and
+// unusable, both when the session is revoked before update runs and when it is revoked right after
+// update's store write. setAfterWrite installs a callback on the hook that runs after that write.
+func testRevokedSessionNotCached(t *testing.T, th *TestHelper, update func(session *model.Session), setAfterWrite func(hook *sessionUpdateHookStore, fn func(sessionID string))) {
+	for _, revokeDuringWrite := range []bool{false, true} {
+		name := "revoked before update"
+		if revokeDuringWrite {
+			name = "revoked during store write"
+		}
+		t.Run("does not cache revoked session/"+name, func(t *testing.T) {
+			session, err := th.Service.CreateSession(th.Context, &model.Session{
+				UserId:    model.NewId(),
+				ExpiresAt: model.GetMillis() + dayInMillis,
+			})
+			require.NoError(t, err)
+
+			revoke := func() { require.NoError(t, th.Service.RevokeSession(th.Context, session)) }
+			if revokeDuringWrite {
+				var once sync.Once
+				hook := &sessionUpdateHookStore{}
+				setAfterWrite(hook, func(sessionID string) {
+					if sessionID == session.Id {
+						once.Do(revoke)
+					}
+				})
+				useSessionStoreHook(t, th, hook)
+			} else {
+				revoke()
+			}
+
+			update(session)
+
+			var cached model.Session
+			cacheErr := th.Service.sessionCache.Get(session.Token, &cached)
+			require.ErrorIs(t, cacheErr, cache.ErrKeyNotFound, "revoked session must not be present in session cache")
+
+			got, getErr := th.Service.GetSession(th.Context, session.Token)
+			require.Error(t, getErr)
+			require.Nil(t, got)
+		})
+	}
+}
+
+func TestExtendSessionExpiry(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	t.Run("extends active session expiry", func(t *testing.T) {
+		session, err := th.Service.CreateSession(th.Context, &model.Session{
+			UserId:    model.NewId(),
+			ExpiresAt: model.GetMillis() + dayInMillis,
+		})
+		require.NoError(t, err)
+
+		newExpiry := model.GetMillis() + 2*dayInMillis
+		require.NoError(t, th.Service.ExtendSessionExpiry(session, newExpiry))
+		require.Equal(t, newExpiry, session.ExpiresAt)
+
+		// Prior cached entry is evicted so subsequent lookups reload from the store.
+		var cached model.Session
+		require.ErrorIs(t, th.Service.sessionCache.Get(session.Token, &cached), cache.ErrKeyNotFound)
+
+		got, err := th.Service.GetSession(th.Context, session.Token)
+		require.NoError(t, err)
+		require.Equal(t, newExpiry, got.ExpiresAt)
+
+		stored, err := th.Service.Store.Session().Get(th.Context, session.Id)
+		require.NoError(t, err)
+		require.Equal(t, newExpiry, stored.ExpiresAt)
+
+		// Extending again when the entry is absent from cache still succeeds.
+		th.Service.ClearUserSessionCache(session.UserId)
+		thirdExpiry := model.GetMillis() + 3*dayInMillis
+		require.NoError(t, th.Service.ExtendSessionExpiry(session, thirdExpiry))
+		require.Equal(t, thirdExpiry, session.ExpiresAt)
+	})
+
+	testRevokedSessionNotCached(t, th,
+		func(session *model.Session) {
+			_ = th.Service.ExtendSessionExpiry(session, model.GetMillis()+2*dayInMillis)
+		},
+		func(hook *sessionUpdateHookStore, fn func(string)) { hook.onAfterUpdateExpiresAt = fn },
+	)
+}
+
+func TestUpdateLastActivityAtIfNeeded(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	staleActivityAt := func() int64 {
+		return model.GetMillis() - model.SessionActivityTimeout - 60*1000
+	}
+
+	t.Run("updates active session last activity", func(t *testing.T) {
+		session, err := th.Service.CreateSession(th.Context, &model.Session{
+			UserId:    model.NewId(),
+			ExpiresAt: model.GetMillis() + dayInMillis,
+		})
+		require.NoError(t, err)
+
+		oldActivity := staleActivityAt()
+		require.NoError(t, th.Service.Store.Session().UpdateLastActivityAt(session.Id, oldActivity))
+		before, err := th.Service.Store.Session().Get(th.Context, session.Id)
+		require.NoError(t, err)
+		require.Equal(t, oldActivity, before.LastActivityAt)
+		session.LastActivityAt = oldActivity
+
+		th.Service.UpdateLastActivityAtIfNeeded(*session)
+
+		// Prior cached entry is evicted so subsequent lookups reload from the store.
+		var cached model.Session
+		require.ErrorIs(t, th.Service.sessionCache.Get(session.Token, &cached), cache.ErrKeyNotFound)
+
+		stored, err := th.Service.Store.Session().Get(th.Context, session.Id)
+		require.NoError(t, err)
+		require.Greater(t, stored.LastActivityAt, oldActivity)
+
+		got, err := th.Service.GetSession(th.Context, session.Token)
+		require.NoError(t, err)
+		require.Equal(t, stored.LastActivityAt, got.LastActivityAt)
+	})
+
+	t.Run("below activity threshold does not update store or evict cache", func(t *testing.T) {
+		session, err := th.Service.CreateSession(th.Context, &model.Session{
+			UserId:    model.NewId(),
+			ExpiresAt: model.GetMillis() + dayInMillis,
+		})
+		require.NoError(t, err)
+
+		initialActivity := session.LastActivityAt
+		th.Service.UpdateLastActivityAtIfNeeded(*session)
+
+		var cached model.Session
+		require.NoError(t, th.Service.sessionCache.Get(session.Token, &cached))
+		require.Equal(t, session.Id, cached.Id)
+		require.Equal(t, initialActivity, cached.LastActivityAt)
+
+		stored, err := th.Service.Store.Session().Get(th.Context, session.Id)
+		require.NoError(t, err)
+		require.Equal(t, initialActivity, stored.LastActivityAt)
+	})
+
+	t.Run("store error returns early without evicting cache", func(t *testing.T) {
+		session, err := th.Service.CreateSession(th.Context, &model.Session{
+			UserId:    model.NewId(),
+			ExpiresAt: model.GetMillis() + dayInMillis,
+		})
+		require.NoError(t, err)
+		session.LastActivityAt = staleActivityAt()
+
+		useSessionStoreHook(t, th, &sessionUpdateHookStore{updateLastActivityAtErr: errors.New("update failed")})
+
+		th.Service.UpdateLastActivityAtIfNeeded(*session)
+
+		var cached model.Session
+		require.NoError(t, th.Service.sessionCache.Get(session.Token, &cached))
+		require.Equal(t, session.Id, cached.Id)
+	})
+
+	testRevokedSessionNotCached(t, th,
+		func(session *model.Session) {
+			session.LastActivityAt = staleActivityAt()
+			th.Service.UpdateLastActivityAtIfNeeded(*session)
+		},
+		func(hook *sessionUpdateHookStore, fn func(string)) { hook.onAfterUpdateLastActivityAt = fn },
+	)
 }

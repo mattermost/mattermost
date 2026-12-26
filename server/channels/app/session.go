@@ -122,19 +122,11 @@ func (a *App) GetSession(token string) (*model.Session, *model.AppError) {
 	// Once more of the codebase is migrated to use a context, GetSession should accept one.
 	rctx := request.EmptyContext(a.Log())
 
-	var session *model.Session
 	// We intentionally skip the error check here, we only want to check if the token is valid.
 	// If we don't have the session we are going to create one with the token eventually.
-	if session, _ = a.ch.srv.platform.GetSession(rctx, token); session != nil {
-		if session.Token != token {
-			return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "session token is different from the one in DB, session_id="+session.Id, http.StatusUnauthorized)
-		}
-
-		if !session.IsExpired() {
-			if err := a.ch.srv.platform.AddSessionToCache(session); err != nil {
-				rctx.Logger().Error("Failed to add session to cache", mlog.Err(err))
-			}
-		}
+	session, _ := a.ch.srv.platform.GetSession(rctx, token)
+	if session != nil && session.Token != token {
+		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "session token is different from the one in DB, session_id="+session.Id, http.StatusUnauthorized)
 	}
 
 	var appErr *model.AppError
