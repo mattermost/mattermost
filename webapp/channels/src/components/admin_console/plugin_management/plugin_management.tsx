@@ -11,6 +11,7 @@ import {ProgressBar} from '@mattermost/compass-ui/components/progress-bar';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {TextInput} from '@mattermost/compass-ui/components/text-input';
 import type {AdminConfig, ClientLicense} from '@mattermost/types/config';
+import type {PluginNotice} from '@mattermost/types/plugins';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import PluginState from 'mattermost-redux/constants/plugins';
@@ -215,6 +216,7 @@ type PluginItemProps = {
         homepage_url?: string;
         release_notes_url?: string;
         required_add_on?: string;
+        notice?: PluginNotice;
     };
     license?: ClientLicense;
     removing: boolean;
@@ -451,6 +453,19 @@ const PluginItem = ({
         );
     }
 
+    const notice = plugin?.notice;
+    if (notice?.message) {
+        notices.push(
+            <SectionNotice
+                key='plugin-notice'
+                className='mb-2'
+                type='warning'
+                data-testid='plugin-notice'
+                title={notice.message}
+            />,
+        );
+    }
+
     notices.push(
         <PluginItemStateDescription
             key='state-description'
@@ -540,6 +555,33 @@ const PluginItem = ({
         );
     }
 
+    let deprecatedBadge: React.ReactNode = null;
+    if (notice?.deprecated) {
+        deprecatedBadge = (
+            <span
+                className='PluginManagement__deprecatedBadge label label-warning'
+                data-testid='plugin-deprecated-badge'
+            >
+                <FormattedMessage
+                    id='admin.plugin.deprecated'
+                    defaultMessage='Deprecated'
+                />
+            </span>
+        );
+    }
+
+    let statusLabel: React.ReactNode = null;
+    if (notice?.status) {
+        statusLabel = notice.status;
+    } else if (notice?.deprecated) {
+        statusLabel = (
+            <FormattedMessage
+                id='admin.plugin.deprecated'
+                defaultMessage='Deprecated'
+            />
+        );
+    }
+
     return (
         <div
             data-testid={pluginStatus.id}
@@ -554,6 +596,22 @@ const PluginItem = ({
                         homepageUrl={plugin?.homepage_url}
                         releaseNotesUrl={plugin?.release_notes_url}
                     />
+                    {deprecatedBadge}
+                    {statusLabel && (
+                        <div
+                            className='pt-1'
+                            data-testid='plugin-status-label'
+                        >
+                            <strong>
+                                <FormattedMessage
+                                    id='admin.plugin.state'
+                                    defaultMessage='State'
+                                />
+                                {': '}
+                            </strong>
+                            {statusLabel}
+                        </div>
+                    )}
                 </div>
                 <div className='col-sm-8 PluginManagement__pluginDetails'>
                     {description}
