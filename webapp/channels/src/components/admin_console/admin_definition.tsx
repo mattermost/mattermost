@@ -2276,6 +2276,15 @@ const AdminDefinition: AdminDefinitionType = {
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.LOGGING)),
                         },
                         {
+                            type: 'number',
+                            key: 'LogSettings.SlowRequestThresholdMilliseconds',
+                            label: defineMessage({id: 'admin.log.slowRequestThresholdTitle', defaultMessage: 'Slow Request Threshold (Milliseconds):'}),
+                            help_text: defineMessage({id: 'admin.log.slowRequestThresholdDescription', defaultMessage: 'Every HTTP request is logged with its duration. Successful requests faster than this threshold are logged at TRACE level; slower and failed requests are logged at DEBUG level. Set to 0 to log every request at DEBUG level.'}),
+                            placeholder: defineMessage({id: 'admin.log.slowRequestThresholdExample', defaultMessage: 'E.g.: "1000"'}),
+                            validate: validators.minValue(0, defineMessage({id: 'admin.log.slowRequestThreshold.minValue', defaultMessage: 'Threshold must be 0 or greater.'})),
+                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.LOGGING)),
+                        },
+                        {
                             type: 'bool',
                             key: 'LogSettings.EnableDiagnostics',
                             label: defineMessage({id: 'admin.log.enableDiagnostics', defaultMessage: 'Enable Diagnostics and Error Reporting:'}),

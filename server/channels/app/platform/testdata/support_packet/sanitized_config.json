@@ -199,7 +199,8 @@
         "EnableDiagnostics": null,
         "EnableSentry": null,
         "AdvancedLoggingJSON": null,
-        "MaxFieldSize": null
+        "MaxFieldSize": null,
+        "SlowRequestThresholdMilliseconds": null
     },
     "ExperimentalAuditSettings": {
         "FileEnabled": null,

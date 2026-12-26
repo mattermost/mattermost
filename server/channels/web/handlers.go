@@ -193,16 +193,20 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			responseLogFields = append(responseLogFields, scopedSessionLogFields(c.AppContext.Session())...)
 		}
 
-		statusCode := strconv.Itoa(w.(*responseWriterWrapper).StatusCode())
+		elapsed := time.Since(now)
+		status := w.(*responseWriterWrapper).StatusCode()
+		statusCode := strconv.Itoa(status)
 
 		// Websockets are returning status code 0 to requests after closing the socket
-		if statusCode != "0" {
+		if status != 0 {
 			responseLogFields = append(responseLogFields, mlog.String("status_code", statusCode))
 		}
-		mlog.Debug("Received HTTP request", responseLogFields...)
+		responseLogFields = append(responseLogFields, mlog.Int("duration_ms", elapsed.Milliseconds()))
+		slowThreshold := time.Duration(*c.App.Config().LogSettings.SlowRequestThresholdMilliseconds) * time.Millisecond
+		mlog.Log(requestLogLevel(status, elapsed, slowThreshold), "Received HTTP request", responseLogFields...)
 
 		if !rateLimitExceeded {
-			h.recordMetrics(c, r, now, statusCode)
+			h.recordMetrics(c, r, elapsed, statusCode)
 		}
 	}()
 
@@ -411,19 +415,29 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) recordMetrics(c *Context, r *http.Request, now time.Time, statusCode string) {
+// requestLogLevel keeps fast successful requests and hijacked connections (status 0, whose duration
+// is the websocket's lifetime) at trace, and failed or slow requests at debug.
+func requestLogLevel(status int, elapsed, slowThreshold time.Duration) mlog.Level {
+	if status == 0 {
+		return mlog.LvlTrace
+	}
+	if status >= http.StatusBadRequest || elapsed >= slowThreshold {
+		return mlog.LvlDebug
+	}
+	return mlog.LvlTrace
+}
+
+func (h Handler) recordMetrics(c *Context, r *http.Request, elapsed time.Duration, statusCode string) {
 	if c.App.Metrics() != nil {
 		c.App.Metrics().IncrementHTTPRequest()
 
 		if r.URL.Path != model.APIURLSuffix+"/websocket" {
-			elapsed := float64(time.Since(now)) / float64(time.Second)
-
 			pageLoadContext := r.Header.Get("X-Page-Load-Context")
 			if pageLoadContext != "page_load" && pageLoadContext != "reconnect" {
 				pageLoadContext = ""
 			}
 
-			c.App.Metrics().ObserveAPIEndpointDuration(h.HandlerName, r.Method, statusCode, string(GetOriginClient(r)), pageLoadContext, elapsed)
+			c.App.Metrics().ObserveAPIEndpointDuration(h.HandlerName, r.Method, statusCode, string(GetOriginClient(r)), pageLoadContext, elapsed.Seconds())
 		}
 	}
 }

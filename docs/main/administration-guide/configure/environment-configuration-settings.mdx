@@ -3059,6 +3059,27 @@ Entries are logged at the `DEBUG` level. Payloads can contain message text, so o
 </tbody>
 </table>
 
+#### Slow request threshold
+
+<table>
+<colgroup>
+<col style={{width: '38%'}} />
+<col style={{width: '61%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>The duration, in milliseconds, at which a successful HTTP request counts as slow. Mattermost writes a <code>Received HTTP request</code> line with a <code>duration_ms</code> field for every request. Successful (2xx and 3xx) requests faster than this threshold are logged at the <code>TRACE</code> level. Slow requests and failed (4xx and 5xx) requests are logged at the <code>DEBUG</code> level.</p><p>Numerical value. Must be 0 or greater. Default is <strong>1000</strong>. Set to <strong>0</strong> to log every request line at the <code>DEBUG</code> level.</p></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Logging</strong></li><li><code>config.json</code> setting: <code>LogSettings</code> &gt; <code>SlowRequestThresholdMilliseconds</code> &gt; <code>1000</code></li><li>Environment variable: <code>MM_LOGSETTINGS_SLOWREQUESTTHRESHOLDMILLISECONDS</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+<Note>
+
+The request line for a WebSocket connection is written when the connection closes, so its `duration_ms` is how long the connection was open. It is always logged at the `TRACE` level.
+
+</Note>
+
 #### Enable diagnostics and error reporting
 
 <table>
