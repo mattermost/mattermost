@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -20,6 +21,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
+	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
 type testHandler struct {
@@ -633,6 +635,105 @@ func TestOpenDialogPublishesChannel(t *testing.T) {
 		request.ChannelId = "not-a-channel-id"
 
 		assert.Equal(t, th.BasicChannel.Id, openDialogAndCaptureChannel(t, request))
+	})
+}
+
+func dialogTextElements(prefix string, n int) []model.DialogElement {
+	elements := make([]model.DialogElement, n)
+	for i := range elements {
+		elements[i] = model.DialogElement{
+			DisplayName: fmt.Sprintf("Field %d", i),
+			Name:        fmt.Sprintf("%s_%d", prefix, i),
+			Type:        "text",
+		}
+	}
+	return elements
+}
+
+func dialogCollapsibleElement(name string, children []model.DialogElement) model.DialogElement {
+	return model.DialogElement{
+		DisplayName: "Section",
+		Name:        name,
+		Type:        "collapsible",
+		CollapsibleConfig: &model.DialogElementCollapsibleConfig{
+			Elements: children,
+		},
+	}
+}
+
+func TestOpenDialogElementLimits(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	client := th.Client
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.AllowedUntrustedInternalConnections = "localhost,127.0.0.1"
+	})
+
+	newRequest := func(t *testing.T, elements []model.DialogElement) model.OpenDialogRequest {
+		t.Helper()
+		_, triggerId, appErr := model.GenerateTriggerId(th.BasicUser.Id, th.BasicChannel.Id, th.App.AsymmetricSigningKey())
+		require.Nil(t, appErr)
+
+		return model.OpenDialogRequest{
+			TriggerId: triggerId,
+			URL:       "http://localhost:8065",
+			Dialog: model.Dialog{
+				CallbackId: "callbackid",
+				Title:      "Some Title",
+				Elements:   elements,
+			},
+		}
+	}
+
+	half := model.MaxDialogElements / 2
+	tests := []struct {
+		name     string
+		elements []model.DialogElement
+		wantErr  bool
+	}{
+		{"rejects more than the maximum top-level elements", dialogTextElements("field", model.MaxDialogElements+1), true},
+		{"counts collapsible children toward the maximum", append(dialogTextElements("top", half), dialogCollapsibleElement("section", dialogTextElements("child", half+1))), true},
+		{"counts deeply nested children toward the maximum", []model.DialogElement{dialogCollapsibleElement("outer", []model.DialogElement{dialogCollapsibleElement("inner", dialogTextElements("leaf", model.MaxDialogElements))})}, true},
+		{"accepts exactly the maximum top-level elements", dialogTextElements("field", model.MaxDialogElements), false},
+		{"accepts exactly the maximum including collapsible children", append(dialogTextElements("top", half-1), dialogCollapsibleElement("section", dialogTextElements("child", model.MaxDialogElements-half))), false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			resp, err := client.OpenInteractiveDialog(context.Background(), newRequest(t, tc.elements))
+			if tc.wantErr {
+				require.Error(t, err)
+				CheckBadRequestStatus(t, resp)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+
+	// A numeric url passes the partial decode but fails the full decode, so the
+	// error returned shows which check ran first.
+	postWithNumericURL := func(t *testing.T, request model.OpenDialogRequest) error {
+		t.Helper()
+		body, err := json.Marshal(request)
+		require.NoError(t, err)
+		raw := strings.Replace(string(body), `"url":"http://localhost:8065"`, `"url":123`, 1)
+		require.NotEqual(t, string(body), raw)
+
+		_, err = client.DoAPIPost(context.Background(), "/actions/dialogs/open", raw)
+		return err
+	}
+
+	t.Run("verifies the trigger id before decoding the full request", func(t *testing.T) {
+		request := newRequest(t, dialogTextElements("field", model.MaxDialogElements+1))
+		request.TriggerId = "junk"
+
+		CheckErrorID(t, postWithNumericURL(t, request), "interactive_message.decode_trigger_id.missing_data")
+	})
+
+	t.Run("checks the element count before decoding the full request", func(t *testing.T) {
+		request := newRequest(t, dialogTextElements("field", model.MaxDialogElements+1))
+
+		CheckErrorMessage(t, postWithNumericURL(t, request), "Invalid or missing dialog.elements in request body.")
 	})
 }
 
@@ -1558,4 +1659,82 @@ func TestExecuteDialogAction(t *testing.T) {
 		// the handler propagates it unchanged.
 		assert.Equal(t, http.StatusBadGateway, resp.StatusCode)
 	})
+}
+
+func TestOpenDialogBodyComplexity(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.AllowedUntrustedInternalConnections = "localhost,127.0.0.1"
+	})
+
+	t.Run("rejects a body with too many JSON values before verifying the trigger id", func(t *testing.T) {
+		body := `{"trigger_id":"junk","url":"http://localhost:8065","dialog":{"elements":` + jsonValues(utils.MaxJSONValues) + `}}`
+		checkBodyTooComplex(t, th.Client, "/actions/dialogs/open", body)
+	})
+
+	t.Run("accepts a dialog with large option lists", func(t *testing.T) {
+		_, triggerId, appErr := model.GenerateTriggerId(th.BasicUser.Id, th.BasicChannel.Id, th.App.AsymmetricSigningKey())
+		require.Nil(t, appErr)
+
+		_, err := th.Client.OpenInteractiveDialog(context.Background(), selectDialog(triggerId, 100, 40))
+		require.NoError(t, err)
+	})
+}
+
+func selectDialog(triggerId string, elements, options int) model.OpenDialogRequest {
+	dialog := model.Dialog{CallbackId: "callbackid", Title: "Large"}
+	for i := range elements {
+		element := model.DialogElement{DisplayName: "S", Name: strconv.Itoa(i), Type: "select"}
+		for o := range options {
+			element.Options = append(element.Options, &model.PostActionOptions{Text: "o", Value: strconv.Itoa(o)})
+		}
+		dialog.Elements = append(dialog.Elements, element)
+	}
+	return model.OpenDialogRequest{TriggerId: triggerId, URL: "http://localhost:8065", Dialog: dialog}
+}
+
+func TestSubmitDialogBodyComplexity(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.AllowedUntrustedInternalConnections = "localhost,127.0.0.1"
+	})
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	defer ts.Close()
+
+	t.Run("rejects a body with too many JSON values", func(t *testing.T) {
+		body := `{"url":"` + ts.URL + `","channel_id":"` + th.BasicChannel.Id + `","submission":{"a":` + jsonValues(utils.MaxJSONValues) + `}}`
+		checkBodyTooComplex(t, th.Client, "/actions/dialogs/submit", body)
+	})
+
+	t.Run("accepts a submission for a dialog at the element limit", func(t *testing.T) {
+		submission := map[string]any{}
+		for i := range model.MaxDialogElements {
+			submission[strconv.Itoa(i)] = []string{"0:0,1,2", "1:3,4", "2:5"}
+		}
+		_, _, err := th.Client.SubmitInteractiveDialog(context.Background(), model.SubmitDialogRequest{
+			URL:        ts.URL,
+			CallbackId: "callbackid",
+			ChannelId:  th.BasicChannel.Id,
+			TeamId:     th.BasicTeam.Id,
+			Submission: submission,
+		})
+		require.NoError(t, err)
+	})
+}
+
+// jsonValues returns a JSON array of n numbers, which the body check counts as n values.
+func jsonValues(n int) string {
+	return "[" + strings.TrimSuffix(strings.Repeat("1,", n), ",") + "]"
+}
+
+func checkBodyTooComplex(t *testing.T, client *model.Client4, url, body string) {
+	t.Helper()
+	r, err := client.DoAPIPost(context.Background(), url, body)
+	CheckErrorID(t, err, "api.context.request_body_too_complex.app_error")
+	CheckRequestEntityTooLargeStatus(t, model.BuildResponse(r))
 }

@@ -16,6 +16,8 @@ import Input from 'components/widgets/inputs/input/input';
 
 import Constants from 'utils/constants';
 
+import {duplicateNameMessage} from './draft_forms';
+
 export type NodeMenuProps = {
     optionName: string;
     nameDraft: string;
@@ -96,7 +98,7 @@ export function NodeMenu({
                         maxLength={Constants.MAX_CUSTOM_ATTRIBUTE_LENGTH}
                         hasError={renameIsDuplicate}
                         customMessage={renameIsDuplicate ?
-                            {type: 'error', value: formatMessage(messages.duplicateName, {name: trimmedName})} :
+                            {type: 'error', value: formatMessage(duplicateNameMessage, {name: trimmedName})} :
                             null}
                         data-testid='attributeGraphParentsPane__nameInput'
                         autoFocus={true}
@@ -199,10 +201,6 @@ const messages = defineMessages({
     valueName: {
         id: 'admin.global_attributes.attribute_details.options.graph.parents_pane.value_name',
         defaultMessage: 'Value name',
-    },
-    duplicateName: {
-        id: 'admin.global_attributes.attribute_details.options.graph.duplicate_name',
-        defaultMessage: '"{name}" already exists in this field.',
     },
     deleteThisValue: {
         id: 'admin.global_attributes.attribute_details.options.graph.delete_this_value',

@@ -61,12 +61,10 @@ func TestGetPendingScheduledPostsReadsFromMaster(t *testing.T) {
 	require.NotSame(t, store.GetMaster(), store.GetReplica(), "replica must be a distinct connection for this test to be meaningful")
 
 	scheduledPost := &model.ScheduledPost{
-		Draft: model.Draft{
-			CreateAt:  model.GetMillis(),
-			UserId:    model.NewId(),
-			ChannelId: model.NewId(),
-			Message:   "pending scheduled post",
-		},
+		CreateAt:    model.GetMillis(),
+		UserId:      model.NewId(),
+		ChannelId:   model.NewId(),
+		Message:     "pending scheduled post",
 		ScheduledAt: model.GetMillis(),
 	}
 	createdScheduledPost, err := store.ScheduledPost().CreateScheduledPost(rctx, scheduledPost)

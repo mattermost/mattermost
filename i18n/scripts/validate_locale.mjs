@@ -18,6 +18,8 @@
 // item has an answer.
 // finalize.mjs runs the same check and applies nothing if one fails, so this is
 // for iterating on an answer, not a step to remember.
+import './lib/select_project.mjs';
+
 import fs from 'fs';
 import path from 'path';
 

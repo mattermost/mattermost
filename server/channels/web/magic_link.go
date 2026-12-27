@@ -58,7 +58,7 @@ func loginWithMagicLinkToken(c *Context, w http.ResponseWriter, r *http.Request)
 	// Check user authentication criteria
 	if authErr := c.App.CheckUserAllAuthenticationCriteria(c.AppContext, user, ""); authErr != nil {
 		c.LogAuditWithUserId(user.Id, "failure - guest_magic_link")
-		utils.RenderWebAppError(c.App.Config(), w, r, authErr, c.App.AsymmetricSigningKey())
+		utils.RenderWebAppError(c.App.Config(), w, r, model.AsAppError(authErr), c.App.AsymmetricSigningKey())
 		return
 	}
 

@@ -11,19 +11,17 @@ import {getLicense, isChannelAttributesEnabled, isPostAttributesEnabled} from 'm
 import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import {ALL_RESOURCE_TYPES} from './attribute_details/attribute_applies_to_constants';
-import type {ResourceObjectType} from './attribute_details/attribute_applies_to_constants';
+import type {LinkedResourceType} from './attribute_details/attribute_applies_to_constants';
 
 // The Applies-to resources this server offers, in the fixed Users -> Channels ->
 // Posts order. Shared by the listing table and the details page so both pages
 // offer, fetch, and display exactly the same set.
 //
-// Global Attributes is Enterprise, but a channel attribute is refused below
-// Enterprise Advanced (the server 501s a channel-scoped access_control
-// request), so Channels needs the licence as well as its flag. Posts is gated
-// by isPostAttributesEnabled: the PostAttributes flag plus the minimum
-// Enterprise licence, because the server refuses post requests in the
-// access_control group below that.
-export default function useAllowedResourceTypes(): ResourceObjectType[] {
+// Global Attributes is Enterprise, but channel and post attributes are refused
+// below Enterprise Advanced (the server 501s a channel- or post-scoped
+// access_control request), so Channels needs the licence as well as its flag,
+// and Posts is gated by isPostAttributesEnabled, which checks both.
+export default function useAllowedResourceTypes(): LinkedResourceType[] {
     const channelAttributesEnabled = useSelector((state: GlobalState) =>
         isChannelAttributesEnabled(state) && isMinimumEnterpriseAdvancedLicense(getLicense(state)));
     const postAttributesEnabled = useSelector(isPostAttributesEnabled);

@@ -13,7 +13,7 @@ import EmojiPickerHeader from 'components/emoji_picker/components/emoji_picker_h
 import EmojiIcon from 'components/widgets/icons/emoji_icon';
 import GifIcon from 'components/widgets/icons/giphy_icon';
 
-const GifPicker = makeAsyncComponent('GifPicker', React.lazy(() => import('components/gif_picker/gif_picker')));
+const GifPicker = makeAsyncComponent('GifPicker', () => import('components/gif_picker/gif_picker'));
 
 export interface Props {
     onEmojiClose: () => void;

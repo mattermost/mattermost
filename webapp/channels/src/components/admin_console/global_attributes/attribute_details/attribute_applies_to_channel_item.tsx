@@ -4,14 +4,18 @@
 import classNames from 'classnames';
 import React, {useMemo, useState, type JSX} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import {useSelector} from 'react-redux';
 
 import {ChevronDownIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
+import {isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
+
 import {resourceTypeLabels, type AttributeAppliesToChannelItemProps} from './attribute_applies_to_constants';
 import ResourceTypeIcon from './resource_type_icon';
 
+import {useOpenOnNotice} from '../applies_to/channels/channels_above_level';
 import ChannelsResourceSettings from '../applies_to/channels/channels_resource_settings';
 import {summarizeChannelResource} from '../applies_to/channels/summary';
 
@@ -25,16 +29,19 @@ const BODY_ID = 'attribute-applies-to-channel-panel';
 // own it, and its open-row tracking is by array index, which misattributes
 // state when a row is removed from the middle of the list). Remove is only
 // reachable once expanded -- there is no collapsed-row remove affordance.
-function AttributeAppliesToChannelItem({config, onConfigChange, ordered, disabled = false, lockedTooltip, removeLockedTooltip, onRemove, channelFieldId, attributeDisplayName}: AttributeAppliesToChannelItemProps): JSX.Element {
+function AttributeAppliesToChannelItem({config, onConfigChange, ordered, disabled = false, lockedTooltip, removeLockedTooltip, onRemove, channelFieldId, attributeDisplayName, serverField, serverLevelName, warnWithoutLimit, limitBreaches}: AttributeAppliesToChannelItemProps): JSX.Element {
     const intl = useIntl();
     const {formatMessage} = intl;
     const [isOpen, setIsOpen] = useState(false);
+
+    useOpenOnNotice(limitBreaches, () => setIsOpen(true));
 
     const label = formatMessage(resourceTypeLabels.channel);
 
     // Collapsed, the row is the only place the configuration is visible, so it
     // states it rather than leaving the admin to expand every row to find out.
-    const summary = useMemo(() => summarizeChannelResource(config, intl), [config, intl]);
+    const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
+    const summary = useMemo(() => summarizeChannelResource(config, intl, rulesEnabled), [config, intl, rulesEnabled]);
     const toggleLabel = formatMessage(isOpen ? messages.collapseLabel : messages.expandLabel, {label});
 
     const toggleButton = (
@@ -126,6 +133,10 @@ function AttributeAppliesToChannelItem({config, onConfigChange, ordered, disable
                         disabled={disabled}
                         channelFieldId={channelFieldId}
                         attributeDisplayName={attributeDisplayName}
+                        serverField={serverField}
+                        serverLevelName={serverLevelName}
+                        warnWithoutLimit={warnWithoutLimit}
+                        limitBreaches={limitBreaches}
                     />
                 </div>
             )}

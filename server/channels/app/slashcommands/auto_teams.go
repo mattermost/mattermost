@@ -44,7 +44,7 @@ func (cfg *AutoTeamCreator) createRandomTeam() (*model.Team, error) {
 	var teamDisplayName string
 	var teamName string
 
-	teamEmail = "success+" + model.NewId() + "simulator.amazonses.com"
+	teamEmail = "success+" + model.NewId() + "@simulator.amazonses.com"
 	if cfg.Fuzzy {
 		teamDisplayName = utils.FuzzName()
 		teamName = model.NewRandomTeamName()

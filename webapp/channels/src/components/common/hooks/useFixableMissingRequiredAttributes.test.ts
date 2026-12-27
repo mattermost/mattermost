@@ -105,6 +105,19 @@ describe('useFixableMissingRequiredAttributes', () => {
         expect(result.current.firstFieldId).toBe('program');
     });
 
+    // Only creating a channel can give it a set_on_create value; without Enterprise
+    // Advanced the lock isn't enforced, so the field stays fixable.
+    test('a set_on_create field is fixable only while the lock is enforced', () => {
+        useFields([field('program'), field('classification', {mutability: 'set_on_create'})]);
+        const licensed = mergeObjects(makeState(), {entities: {general: {license: {IsLicensed: 'true', SkuShortName: 'advanced'}}}});
+        const {result} = renderHookWithContext(() => useFixableMissingRequiredAttributes(CHANNEL_ID), licensed);
+
+        expect(result.current.fields.map((f) => f.id)).toEqual(['program']);
+
+        const {result: unlicensed} = renderHookWithContext(() => useFixableMissingRequiredAttributes(CHANNEL_ID), makeState());
+        expect(unlicensed.current.fields.map((f) => f.id)).toEqual(['program', 'classification']);
+    });
+
     test('a system admin gets a sysadmin-level field', () => {
         mockChannelPermissions = {};
         useFields([field('program', {permission_values: 'sysadmin'})]);

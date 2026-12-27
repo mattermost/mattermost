@@ -154,6 +154,27 @@ describe('admin_console/manage_roles_modal', () => {
         expect(screen.getByText('Personal Access Tokens')).toBeInTheDocument();
     });
 
+    test('grants the personal access token and post:all roles chosen with their checkboxes', async () => {
+        const props = {...getBaseProps({roles: 'system_user'}), userAccessTokensEnabled: true};
+        renderWithContext(<ManageRolesModal {...props}/>);
+
+        expect(screen.queryByRole('checkbox', {name: /post:all/})).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('checkbox', {name: /personal access tokens/}));
+        await userEvent.click(screen.getByRole('checkbox', {name: /post:all/}));
+
+        // post:all includes post:channels, so that box is checked and locked.
+        const postChannels = screen.getByRole('checkbox', {name: /post:channels/});
+        expect(postChannels).toBeChecked();
+        expect(postChannels).toBeDisabled();
+
+        await clickSave();
+
+        await waitFor(() => {
+            expect(props.actions.updateUserRoles).toHaveBeenCalledWith('user_id', 'system_user system_user_access_token system_post_all');
+        });
+    });
+
     test('appends multiple selected delegated roles in a stable order', async () => {
         const props = getBaseProps({roles: 'system_user'});
         renderWithContext(<ManageRolesModal {...props}/>);

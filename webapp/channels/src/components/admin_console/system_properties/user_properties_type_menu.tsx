@@ -254,7 +254,7 @@ const TYPE_DESCRIPTOR: IDMappedObjects<TypeDescriptor> = {
         icon: SitemapIcon,
         label: defineMessage({
             id: 'admin.system_properties.user_properties.table.select_type.graph',
-            defaultMessage: 'Graph',
+            defaultMessage: 'Hierarchical',
         }),
     },
 } as const;

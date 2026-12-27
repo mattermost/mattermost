@@ -1,26 +1,44 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React from 'react';
+import React, {useState} from 'react';
+import type {ComponentProps} from 'react';
+
+import type {UserAccessToken} from '@mattermost/types/users';
 
 import {fireEvent, renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
 import {TestHelper as UtilsTestHelper} from 'utils/test_helper';
-import * as Utils from 'utils/utils';
 
 import Bot from './bot';
+
+type TokenOwnerProps = 'createdToken' | 'onTokenCreated' | 'onTokenDismissed';
+
+// Bots owns the created token of each row; this stands in for it.
+function BotWithTokenOwner(props: Omit<ComponentProps<typeof Bot>, TokenOwnerProps>) {
+    const [createdToken, setCreatedToken] = useState<UserAccessToken>();
+    return (
+        <Bot
+            {...props}
+            createdToken={createdToken}
+            onTokenCreated={(_, token) => setCreatedToken(token)}
+            onTokenDismissed={(_, tokenId) => setCreatedToken((token) => (token?.id === tokenId ? undefined : token))}
+        />
+    );
+}
 
 describe('components/integrations/bots/Bot', () => {
     const team = UtilsTestHelper.getTeamMock();
     const FROZEN_NOW = new Date(2026, 5, 15, 12, 0, 0).getTime();
     const DAY_MS = 24 * 60 * 60 * 1000;
     const actions = {
-        disableBot: jest.fn(),
-        enableBot: jest.fn(),
+        disableBot: jest.fn().mockResolvedValue({data: true}),
+        enableBot: jest.fn().mockResolvedValue({data: true}),
         createUserAccessToken: jest.fn(),
-        revokeUserAccessToken: jest.fn(),
+        revokeUserAccessToken: jest.fn().mockResolvedValue({data: true}),
         enableUserAccessToken: jest.fn(),
         disableUserAccessToken: jest.fn(),
         rotateUserAccessToken: jest.fn(),
+        openModal: jest.fn(),
     };
 
     beforeAll(() => {
@@ -35,11 +53,15 @@ describe('components/integrations/bots/Bot', () => {
         jest.clearAllMocks();
     });
 
+    afterEach(() => {
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: undefined});
+    });
+
     it('plugin-managed bot shows the managing plugin id', () => {
         const bot = UtilsTestHelper.getBotMock({user_id: '1', owner_id: 'com.mattermost.calls'});
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 user={user}
                 owner={undefined}
@@ -65,7 +87,7 @@ describe('components/integrations/bots/Bot', () => {
         const bot = UtilsTestHelper.getBotMock({user_id: '1', owner_id: 'com.mattermost.calls'});
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 user={user}
                 owner={undefined}
@@ -86,7 +108,7 @@ describe('components/integrations/bots/Bot', () => {
         const bot = UtilsTestHelper.getBotMock({user_id: '1', owner_id: ''});
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 user={user}
                 owner={undefined}
@@ -109,7 +131,7 @@ describe('components/integrations/bots/Bot', () => {
         const bot = UtilsTestHelper.getBotMock({user_id: '1'});
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 user={user}
                 owner={undefined}
@@ -135,7 +157,7 @@ describe('components/integrations/bots/Bot', () => {
         const bot = UtilsTestHelper.getBotMock({user_id: '1', owner_id: 'com.mattermost.calls'});
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 user={user}
                 owner={undefined}
@@ -156,7 +178,7 @@ describe('components/integrations/bots/Bot', () => {
         bot.delete_at = 100; // disabled
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 user={user}
                 owner={undefined}
@@ -180,7 +202,7 @@ describe('components/integrations/bots/Bot', () => {
         const owner = UtilsTestHelper.getUserMock({id: bot.owner_id});
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 owner={owner}
                 user={user}
@@ -205,7 +227,7 @@ describe('components/integrations/bots/Bot', () => {
         const owner = UtilsTestHelper.getUserMock({id: bot.owner_id});
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 owner={owner}
                 user={user}
@@ -238,7 +260,7 @@ describe('components/integrations/bots/Bot', () => {
         const owner = UtilsTestHelper.getUserMock({id: bot.owner_id});
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 owner={owner}
                 user={user}
@@ -262,7 +284,7 @@ describe('components/integrations/bots/Bot', () => {
         const owner = UtilsTestHelper.getUserMock({id: bot.owner_id});
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 owner={owner}
                 user={user}
@@ -292,7 +314,7 @@ describe('components/integrations/bots/Bot', () => {
         const createUserAccessToken = jest.fn().mockResolvedValue({data: UtilsTestHelper.getUserAccessTokenMock({id: 't1', token: 'secret'})});
 
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 owner={owner}
                 user={user}
@@ -319,7 +341,7 @@ describe('components/integrations/bots/Bot', () => {
         const createUserAccessToken = jest.fn().mockResolvedValue({data: UtilsTestHelper.getUserAccessTokenMock({id: 't1', token: 'secret'})});
 
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 owner={owner}
                 user={user}
@@ -346,7 +368,7 @@ describe('components/integrations/bots/Bot', () => {
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
 
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 owner={owner}
                 user={user}
@@ -371,7 +393,7 @@ describe('components/integrations/bots/Bot', () => {
         const createUserAccessToken = jest.fn().mockResolvedValue({data: UtilsTestHelper.getUserAccessTokenMock({id: 't1', token: 'secret'})});
 
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 user={user}
                 owner={undefined}
@@ -404,7 +426,7 @@ describe('components/integrations/bots/Bot', () => {
         };
 
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 owner={owner}
                 user={user}
@@ -433,7 +455,7 @@ describe('components/integrations/bots/Bot', () => {
         };
 
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 owner={owner}
                 user={user}
@@ -458,10 +480,11 @@ describe('components/integrations/bots/Bot', () => {
         const owner = UtilsTestHelper.getUserMock({id: bot.owner_id, username: 'owner1'});
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
         const createUserAccessToken = jest.fn().mockResolvedValue({data: UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: bot.user_id, token: 'new-secret'})});
-        const copyToClipboard = jest.spyOn(Utils, 'copyToClipboard').mockImplementation(jest.fn());
+        const writeText = jest.fn().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText}});
 
         renderWithContext(
-            <Bot
+            <BotWithTokenOwner
                 bot={bot}
                 owner={owner}
                 user={user}
@@ -478,8 +501,211 @@ describe('components/integrations/bots/Bot', () => {
         fireEvent.click(screen.getByText('Save'));
 
         await screen.findByText(/new-secret/);
-        fireEvent.click(screen.getByLabelText('Copy Token'));
+        expect(screen.getByRole('alert')).toHaveTextContent('new-secret');
+        fireEvent.click(screen.getByRole('button', {name: 'Copy Token'}));
 
-        expect(copyToClipboard).toHaveBeenCalledWith('new-secret');
+        expect(writeText).toHaveBeenCalledWith('new-secret');
+        expect(await screen.findByRole('button', {name: 'Copied'})).toBeInTheDocument();
+    });
+
+    describe('created token kept by the parent', () => {
+        const bot = UtilsTestHelper.getBotMock({user_id: 'kept1', owner_id: 'owner1'});
+        const owner = UtilsTestHelper.getUserMock({id: bot.owner_id, username: 'owner1'});
+        const user = UtilsTestHelper.getUserMock({id: bot.user_id});
+        const secretToken = (token: string) => UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: bot.user_id, description: 'deploy token', token});
+
+        const element = (overrides: Partial<ComponentProps<typeof Bot>> = {}) => (
+            <Bot
+                bot={bot}
+                owner={owner}
+                user={user}
+                accessTokens={{t1: secretToken('kept-secret')}}
+                team={team}
+                actions={actions}
+                fromApp={false}
+                maxLifetimeDays={0}
+                onTokenCreated={jest.fn()}
+                onTokenDismissed={jest.fn()}
+                {...overrides}
+            />
+        );
+
+        const deleteToken = async (tokenId: string) => {
+            fireEvent.click(document.getElementById(`${tokenId}_delete`)!);
+            fireEvent.click(await screen.findByRole('button', {name: 'Delete'}));
+            await waitFor(() => expect(actions.revokeUserAccessToken).toHaveBeenCalledWith(tokenId));
+        };
+
+        it('hands a created token to the parent instead of keeping it', async () => {
+            const onTokenCreated = jest.fn();
+            const createUserAccessToken = jest.fn().mockResolvedValue({data: secretToken('new-secret')});
+            renderWithContext(element({actions: {...actions, createUserAccessToken}, onTokenCreated}));
+
+            fireEvent.click(screen.getByText('Create New Token'));
+            fireEvent.change(screen.getByLabelText('Token Description:'), {target: {value: 'deploy token'}});
+            fireEvent.click(screen.getByText('Save'));
+
+            await waitFor(() => expect(onTokenCreated).toHaveBeenCalledWith(bot.user_id, secretToken('new-secret')));
+            expect(screen.queryByText(/new-secret/)).not.toBeInTheDocument();
+            expect(screen.queryByLabelText('Token Description:')).not.toBeInTheDocument();
+        });
+
+        it('shows the token the parent holds', () => {
+            renderWithContext(element({createdToken: secretToken('kept-secret')}));
+
+            expect(screen.getByText(/kept-secret/)).toBeVisible();
+        });
+
+        it('follows the parent when it holds a newer token or none', () => {
+            const {rerender} = renderWithContext(element({createdToken: secretToken('old-secret')}));
+            expect(screen.getByText(/old-secret/)).toBeVisible();
+
+            rerender(element({createdToken: secretToken('rotated-secret')}));
+            expect(screen.getByText(/rotated-secret/)).toBeVisible();
+            expect(screen.queryByText(/old-secret/)).not.toBeInTheDocument();
+
+            rerender(element({createdToken: undefined}));
+            expect(screen.queryByText(/rotated-secret/)).not.toBeInTheDocument();
+        });
+
+        it('reports Close with the shown token ID', () => {
+            const onTokenDismissed = jest.fn();
+            renderWithContext(element({createdToken: secretToken('kept-secret'), onTokenDismissed}));
+
+            fireEvent.click(screen.getByText('Close'));
+
+            expect(onTokenDismissed).toHaveBeenCalledWith(bot.user_id, 't1');
+        });
+
+        it('reports a deleted token only once the delete succeeds', async () => {
+            const onTokenDismissed = jest.fn();
+            actions.revokeUserAccessToken.mockResolvedValueOnce({error: new Error('failed')});
+            renderWithContext(element({createdToken: secretToken('kept-secret'), onTokenDismissed}));
+
+            await deleteToken('t1');
+            expect(onTokenDismissed).not.toHaveBeenCalled();
+
+            await deleteToken('t1');
+            await waitFor(() => expect(onTokenDismissed).toHaveBeenCalledWith(bot.user_id, 't1'));
+        });
+
+        it('reports the shown token when a new token is started', () => {
+            const onTokenDismissed = jest.fn();
+            renderWithContext(element({createdToken: secretToken('kept-secret'), onTokenDismissed}));
+
+            fireEvent.click(screen.getByText('Create New Token'));
+
+            expect(onTokenDismissed).toHaveBeenCalledWith(bot.user_id, 't1');
+        });
+    });
+
+    describe('enable and disable', () => {
+        const owner = UtilsTestHelper.getUserMock({id: 'owner1', username: 'owner1'});
+        const renderBot = (deleteAt: number) => {
+            const bot = UtilsTestHelper.getBotMock({user_id: 'bot1', owner_id: owner.id, username: 'deploybot', delete_at: deleteAt});
+            renderWithContext(
+                <BotWithTokenOwner
+                    bot={bot}
+                    owner={owner}
+                    user={UtilsTestHelper.getUserMock({id: bot.user_id})}
+                    accessTokens={{}}
+                    team={team}
+                    actions={actions}
+                    fromApp={false}
+                    maxLifetimeDays={0}
+                />,
+            );
+        };
+        const toastContent = () => actions.openModal.mock.calls[0][0].dialogProps.content;
+
+        it('confirms a disabled bot in a toast whose Undo enables it again', async () => {
+            renderBot(0);
+
+            fireEvent.click(screen.getByText('Disable'));
+
+            await waitFor(() => expect(actions.openModal).toHaveBeenCalledTimes(1));
+            expect(actions.disableBot).toHaveBeenCalledWith('bot1');
+            expect(toastContent().message).toBe('Disabled deploybot');
+
+            toastContent().undo();
+            expect(actions.enableBot).toHaveBeenCalledWith('bot1');
+        });
+
+        it('confirms an enabled bot in a toast whose Undo disables it again', async () => {
+            renderBot(1000);
+
+            fireEvent.click(screen.getByText('Enable'));
+
+            await waitFor(() => expect(actions.openModal).toHaveBeenCalledTimes(1));
+            expect(actions.enableBot).toHaveBeenCalledWith('bot1');
+            expect(toastContent().message).toBe('Enabled deploybot');
+
+            toastContent().undo();
+            expect(actions.disableBot).toHaveBeenCalledWith('bot1');
+        });
+
+        it('shows no toast when disabling fails', async () => {
+            actions.disableBot.mockResolvedValueOnce({error: new Error('failed')});
+            renderBot(0);
+
+            fireEvent.click(screen.getByText('Disable'));
+
+            await waitFor(() => expect(actions.disableBot).toHaveBeenCalled());
+            expect(actions.openModal).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('section notices', () => {
+        const renderBot = (overrides: Partial<Omit<ComponentProps<typeof Bot>, TokenOwnerProps>> = {}) => {
+            const bot = UtilsTestHelper.getBotMock({user_id: '1', owner_id: 'owner1'});
+            const owner = UtilsTestHelper.getUserMock({id: bot.owner_id, username: 'owner1'});
+            const user = UtilsTestHelper.getUserMock({id: bot.user_id});
+
+            renderWithContext(
+                <BotWithTokenOwner
+                    bot={bot}
+                    owner={owner}
+                    user={user}
+                    accessTokens={{}}
+                    team={team}
+                    actions={actions}
+                    fromApp={false}
+                    maxLifetimeDays={0}
+                    {...overrides}
+                />,
+            );
+            return {bot};
+        };
+
+        it('shows the one-time token warning with the token details until it is closed', async () => {
+            const createUserAccessToken = jest.fn().mockResolvedValue({data: UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: '1', description: 'deploy token', token: 'new-secret'})});
+            renderBot({actions: {...actions, createUserAccessToken}});
+
+            fireEvent.click(screen.getByText('Create New Token'));
+            fireEvent.change(screen.getByLabelText('Token Description:'), {target: {value: 'deploy token'}});
+            fireEvent.click(screen.getByText('Save'));
+
+            expect(await screen.findByText("Please copy the access token below. You won't be able to see it again!")).toBeVisible();
+            expect(screen.getByText(/Token Description:\s*deploy token/)).toBeVisible();
+            expect(screen.getByText(/Token ID:\s*t1/)).toBeVisible();
+            expect(screen.getByText(/new-secret/)).toBeVisible();
+
+            fireEvent.click(screen.getByText('Close'));
+
+            expect(screen.queryByText("Please copy the access token below. You won't be able to see it again!")).not.toBeInTheDocument();
+        });
+
+        it('warns that regenerating a bot token invalidates the current secret', () => {
+            const accessTokens = {
+                t1: UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: '1', is_active: true, description: 'old token'}),
+            };
+            renderBot({accessTokens});
+
+            fireEvent.click(screen.getByText('Regenerate'));
+
+            expect(screen.getByText('Regenerate Token?')).toBeVisible();
+            expect(screen.getByText(/The current secret for this token will stop working immediately/)).toBeVisible();
+            expect(screen.getByText(/Are you sure you want to regenerate the/)).toBeVisible();
+        });
     });
 });

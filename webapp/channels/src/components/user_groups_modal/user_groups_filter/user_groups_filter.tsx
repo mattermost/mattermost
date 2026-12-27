@@ -4,6 +4,8 @@
 import React, {useCallback} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
+import {CheckIcon} from '@mattermost/compass-icons/components';
+
 import * as Menu from 'components/menu';
 
 type Props = {
@@ -64,6 +66,9 @@ const UserGroupsFilter = (props: Props) => {
             >
                 <Menu.Item
                     id='groupsDropdownAll'
+                    role='menuitemradio'
+                    forceCloseOnSelect={true}
+                    aria-checked={selectedFilter === 'all'}
                     onClick={allGroupsOnClick}
                     labels={
                         <FormattedMessage
@@ -71,10 +76,18 @@ const UserGroupsFilter = (props: Props) => {
                             defaultMessage='All Groups'
                         />
                     }
-                    trailingElements={selectedFilter === 'all' && <i className='icon icon-check'/>}
+                    trailingElements={selectedFilter === 'all' && (
+                        <CheckIcon
+                            size={18}
+                            aria-hidden='true'
+                        />
+                    )}
                 />
                 <Menu.Item
                     id='groupsDropdownMy'
+                    role='menuitemradio'
+                    forceCloseOnSelect={true}
+                    aria-checked={selectedFilter === 'my'}
                     onClick={myGroupsOnClick}
                     labels={
                         <FormattedMessage
@@ -82,11 +95,19 @@ const UserGroupsFilter = (props: Props) => {
                             defaultMessage='My Groups'
                         />
                     }
-                    trailingElements={selectedFilter === 'my' && <i className='icon icon-check'/>}
+                    trailingElements={selectedFilter === 'my' && (
+                        <CheckIcon
+                            size={18}
+                            aria-hidden='true'
+                        />
+                    )}
                 />
                 <Menu.Separator/>
                 <Menu.Item
                     id='groupsDropdownArchived'
+                    role='menuitemradio'
+                    forceCloseOnSelect={true}
+                    aria-checked={selectedFilter === 'archived'}
                     onClick={archivedGroupsOnClick}
                     labels={
                         <FormattedMessage
@@ -94,7 +115,12 @@ const UserGroupsFilter = (props: Props) => {
                             defaultMessage='Archived Groups'
                         />
                     }
-                    trailingElements={selectedFilter === 'archived' && <i className='icon icon-check'/>}
+                    trailingElements={selectedFilter === 'archived' && (
+                        <CheckIcon
+                            size={18}
+                            aria-hidden='true'
+                        />
+                    )}
                 />
             </Menu.Container>
         </div>

@@ -6,10 +6,6 @@ import {expect, setWysiwygUserPreference, test, WysiwygEditor} from '@mattermost
 const TAGS = {tag: ['@channels', '@wysiwyg_editor']};
 
 test.describe('WYSIWYG editor - drafts', TAGS, () => {
-    test.beforeEach(async ({pw}) => {
-        await pw.ensureFeatureFlag('WysiwygEditor', true);
-    });
-
     /**
      * @objective Verify drafts typed right before switching channels are kept for each channel,
      * even when the next channel's draft changes before the first one is saved.

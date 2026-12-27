@@ -204,6 +204,42 @@ describe('components/post_view/post_list', () => {
         expect(ref.current!.state.loadingNewerPosts).toBe(false);
     });
 
+    it('Should reload the permalink posts when the channel posts are dropped from under them', async () => {
+        const focusedPostId = 'focused';
+        const postIds = createFakePosIds(5);
+        const props = {...baseProps, focusedPostId, isFirstLoad: false, postListIds: postIds};
+        const {rerender} = renderWithContext(<PostList {...props}/>);
+        await act(async () => {
+            await actionsProp.loadPostsAround();
+        });
+        actionsProp.loadPostsAround.mockClear();
+
+        // A policy change resets the channel's posts, and with them the chunk holding the focused post.
+        rerender(
+            <PostList {...{...props, isFirstLoad: true, postListIds: undefined}}/>,
+        );
+        await runPostRenderAct();
+
+        expect(actionsProp.loadPostsAround).toHaveBeenCalledTimes(1);
+        expect(actionsProp.loadPostsAround).toHaveBeenCalledWith(baseProps.channelId, focusedPostId);
+    });
+
+    it('Should leave reloading to the caller when the channel posts are dropped with no post in focus', async () => {
+        const postIds = createFakePosIds(5);
+        const props = {...baseProps, isFirstLoad: false, postListIds: postIds, latestPostTimeStamp: 1234};
+        const {rerender} = renderWithContext(<PostList {...props}/>);
+        await runPostRenderAct();
+        jest.clearAllMocks();
+
+        rerender(
+            <PostList {...{...props, isFirstLoad: true, postListIds: undefined}}/>,
+        );
+        await runPostRenderAct();
+
+        expect(actionsProp.loadUnreads).not.toHaveBeenCalled();
+        expect(actionsProp.loadPostsAround).not.toHaveBeenCalled();
+    });
+
     it('Should call for loadLatestPosts', async () => {
         const ref = React.createRef<PostList>();
         renderWithContext(

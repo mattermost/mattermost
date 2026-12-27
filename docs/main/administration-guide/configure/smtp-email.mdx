@@ -8,6 +8,8 @@ import TabItem from '@theme/TabItem';
 
 In a production environment, Mattermost requires SMTP email enabled for email notifications and password resets when using [email-based authentication](/administration-guide/configure/authentication-configuration-settings#enable-sign-in-with-email).
 
+Mattermost doesn't come with an SMTP server configured. Until you set one, password resets, invitations and email notifications report that email isn't configured.
+
 ## Set up an SMTP email service
 
 Any SMTP email service can be used. You need a copy of the following information: `Server Name`, `Port`, `SMTP Username`, and `SMTP Password`.
@@ -50,8 +52,8 @@ If deploying Mattermost using [Docker](/deployment-guide/server/deploy-container
 
 </Note>
 
-3.  Select **Save**.
-4.  Under **Connection Security**, select **Test Connection**. Mattermost will confirm whether a connection to the SMTP service is successful by sending you an email. If the test fails, Mattermost will provide details about why it failed in the System Console. See the [check Mattermost logs](#troubleshooting-using-logs) section below for details.
+3.  Under **Connection Security**, select **Test Connection**. Mattermost will confirm whether a connection to the SMTP service is successful by sending you an email. If the test fails, Mattermost will provide details about why it failed in the System Console. See the [check Mattermost logs](#troubleshooting-using-logs) section below for details. From Mattermost v12.3, the test uses the settings on screen, so you can test them before saving. In earlier versions, select **Save** before testing.
+4.  Select **Save**.
 
 ## Sample SMTP settings
 

@@ -9,6 +9,11 @@ import {
     getValueOfNotificationSoundsSelect,
     getValueOfIncomingCallSoundsSelect,
     DesktopNotificationSounds,
+    ring,
+    stopRing,
+    tryNotificationRing,
+    stopTryNotificationRing,
+    tryNotificationSound,
 } from './notification_sounds';
 
 describe('notification sounds accessibility', () => {
@@ -152,5 +157,42 @@ describe('notification sounds accessibility', () => {
             const result = getValueOfIncomingCallSoundsSelect(undefined);
             expect(result).toBeUndefined();
         });
+    });
+});
+
+describe('playing a sound the browser blocks', () => {
+    const originalAudio = window.Audio;
+    let unhandled: jest.Mock;
+
+    beforeEach(() => {
+        unhandled = jest.fn();
+        process.on('unhandledRejection', unhandled);
+
+        // Browsers reject play() until the user has interacted with the page.
+        window.Audio = jest.fn(() => ({
+            play: jest.fn().mockRejectedValue(new DOMException('play() failed', 'NotAllowedError')),
+            pause: jest.fn(),
+            remove: jest.fn(),
+            addEventListener: jest.fn(),
+        })) as unknown as typeof Audio;
+    });
+
+    afterEach(() => {
+        stopRing();
+        stopTryNotificationRing();
+        process.off('unhandledRejection', unhandled);
+        window.Audio = originalAudio;
+    });
+
+    test.each([
+        ['a message sound', () => tryNotificationSound('Bing')],
+        ['the incoming call ring', () => ring('Calm')],
+        ['a ring preview', () => tryNotificationRing('Calm')],
+    ])('does not leave an unhandled rejection for %s', async (_, play) => {
+        play();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(window.Audio).toHaveBeenCalled();
+        expect(unhandled).not.toHaveBeenCalled();
     });
 });

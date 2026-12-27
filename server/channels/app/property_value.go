@@ -5,11 +5,13 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 func (a *App) resolveValueBroadcastParams(rctx request.CTX, objectType, targetID string) (teamID, channelID string, err *model.AppError) {
@@ -487,6 +489,19 @@ func (a *App) DeletePropertyValuesForTarget(rctx request.CTX, groupID, targetTyp
 }
 
 // DeletePropertyValuesForField deletes all property values for a field and broadcasts a property_values_updated event.
+// CountPropertyValuesForField counts live, non-empty values of one field across
+// every target. It does not load value contents and does not evaluate access policies.
+func (a *App) CountPropertyValuesForField(groupID, fieldID string) (int64, error) {
+	count, err := a.Srv().Store().PropertyValue().CountForField(groupID, fieldID)
+	if err != nil {
+		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
+			return 0, model.NewAppError("CountPropertyValuesForField", "app.property_value.invalid_input.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+		}
+		return 0, model.NewAppError("CountPropertyValuesForField", "app.property_value.count_for_field.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return count, nil
+}
+
 func (a *App) DeletePropertyValuesForField(rctx request.CTX, groupID, fieldID string) *model.AppError {
 	if err := a.Srv().propertyService.DeletePropertyValuesForField(rctx, groupID, fieldID); err != nil {
 		if appErr := mapPropertyServiceError("DeletePropertyValuesForField", err); appErr != nil {

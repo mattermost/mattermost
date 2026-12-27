@@ -109,6 +109,19 @@ describe('ProductSwitcherProductsMenuItems', () => {
         expect(screen.getByLabelText('Open in new tab')).toBeInTheDocument();
     });
 
+    test('should mark only the active product as the current page', () => {
+        const boards = TestHelper.makeProduct(TopLevelProducts.BOARDS);
+        const playbooks = TestHelper.makeProduct(TopLevelProducts.PLAYBOOKS);
+
+        renderWithContext(
+            <ProductSwitcherProductsMenuItems currentProductID={boards.id}/>,
+            getState([boards, playbooks]),
+        );
+
+        expect(screen.getByRole('menuitem', {name: TopLevelProducts.BOARDS})).toHaveAttribute('aria-current', 'page');
+        expect(screen.getByRole('menuitem', {name: new RegExp(TopLevelProducts.PLAYBOOKS)})).not.toHaveAttribute('aria-current');
+    });
+
     test('should open the product in a new tab when the open in new tab button is clicked', async () => {
         const windowOpenSpy = jest.spyOn(window, 'open').mockImplementation();
 

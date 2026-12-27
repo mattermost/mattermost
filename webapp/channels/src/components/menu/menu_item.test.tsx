@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import MuiMenuList from '@mui/material/MenuList';
 import React from 'react';
 
 import {
@@ -10,6 +11,7 @@ import {
     userEvent,
 } from 'tests/react_testing_utils';
 
+import {InsideMenuListContext} from './menu_context';
 import {WithTestMenuContext} from './menu_context_test';
 import {MenuItem} from './menu_item';
 
@@ -127,5 +129,37 @@ describe('MenuItem — onClick deduplication and invocation', () => {
         });
 
         expect(onClick).not.toHaveBeenCalled();
+    });
+});
+
+describe('MenuItem — MenuList ancestry', () => {
+    it('supplies its own MenuList when rendered outside one', async () => {
+        const onClick = jest.fn();
+        renderMenuItem({
+            labels: <span>{'Item'}</span>,
+            onClick,
+            disableCloseOnSelect: true,
+        });
+
+        const item = screen.getByRole('menuitem');
+        expect(item.parentElement).toHaveAttribute('role', 'none');
+
+        await userEvent.click(item);
+
+        expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('renders no MenuList of its own inside one', () => {
+        renderWithContext(
+            <WithTestMenuContext>
+                <InsideMenuListContext.Provider value={true}>
+                    <MuiMenuList>
+                        <MenuItem labels={<span>{'Item'}</span>}/>
+                    </MuiMenuList>
+                </InsideMenuListContext.Provider>
+            </WithTestMenuContext>,
+        );
+
+        expect(screen.getByRole('menuitem').parentElement).toHaveAttribute('role', 'menu');
     });
 });

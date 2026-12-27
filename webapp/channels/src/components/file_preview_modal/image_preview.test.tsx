@@ -130,6 +130,51 @@ describe('components/view_image/ImagePreview', () => {
         });
     });
 
+    test.each([
+        ['downloads are allowed', true],
+        ['downloads are disabled', false],
+    ])('should show an image without a generated preview from the plain file URL the modal preloads when %s', (_, canDownloadFiles) => {
+        const props = {
+            ...baseProps,
+            canDownloadFiles,
+            fileInfo: TestHelper.getFileInfoMock({id: 'gif_file_id', extension: 'gif', has_preview_image: false, width: 200, height: 150}),
+        };
+
+        const {container} = render(<ImagePreview {...props}/>);
+
+        // A different URL, such as one with ?download=1, can't reuse the preloaded response and fetches the file again
+        expect(container.querySelector('img')!.getAttribute('src')).toMatch(/\/api\/v4\/files\/gif_file_id$/);
+    });
+
+    test.each([
+        ['downloads are allowed', true],
+        ['downloads are disabled', false],
+    ])('should report an image that fails to load when %s', (_, canDownloadFiles) => {
+        const onError = jest.fn();
+        const {container} = render(
+            <ImagePreview
+                {...baseProps}
+                canDownloadFiles={canDownloadFiles}
+                onError={onError}
+            />,
+        );
+
+        fireEvent.error(container.querySelector('img')!);
+
+        expect(onError).toHaveBeenCalledTimes(1);
+    });
+
+    test('should show the generated preview of an image that has one', () => {
+        const props = {
+            ...baseProps,
+            fileInfo: TestHelper.getFileInfoMock({id: 'png_file_id', extension: 'png', has_preview_image: true}),
+        };
+
+        render(<ImagePreview {...props}/>);
+
+        expect(screen.getByTestId('imagePreview').getAttribute('src')).toMatch(/\/api\/v4\/files\/png_file_id\/preview$/);
+    });
+
     test('should not download link for external file', () => {
         fileInfo1.link = 'https://example.com/image.png';
         const props = {

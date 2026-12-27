@@ -71,6 +71,11 @@ func SetCommand(cmd *cobra.Command) {
 	printer.cmd = cmd
 }
 
+// SetErrorWriter sets where errors and warnings are written. It is stderr by default.
+func SetErrorWriter(w io.Writer) {
+	printer.eWriter = w
+}
+
 func SetServerAddres(addr string) {
 	printer.serverAddr = addr
 }
@@ -145,6 +150,15 @@ func PrintPreparedT(tpl *template.Template, v any) {
 // verb %+v
 func Print(v any) {
 	PrintT("{{printf \"%+v\" .}}", v)
+}
+
+// statLine pluralizes the parent command's name, which is already plural for
+// commands like "channel attributes list".
+func statLine(count int, entity, container string) string {
+	if !strings.HasSuffix(entity, "s") {
+		entity += "s"
+	}
+	return fmt.Sprintf("There are %d %s%s", count, entity, container)
 }
 
 // Flush writes the elements accumulated in the printer
@@ -228,7 +242,7 @@ func Flush() error {
 		if container != "" {
 			container = fmt.Sprintf(" on %s", container)
 		}
-		fmt.Fprintf(printer.eWriter, "There are %d %ss%s\n", len(printer.Lines), entity, container)
+		fmt.Fprintln(printer.eWriter, statLine(len(printer.Lines), entity, container))
 	}
 
 	return nil

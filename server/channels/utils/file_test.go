@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"io"
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -72,5 +73,11 @@ func TestLimitedReaderWithError(t *testing.T) {
 		_, err = io.ReadFull(lr, buf)
 		require.Error(t, err)
 		require.Equal(t, ErrSizeLimitExceeded, err)
+	})
+
+	t.Run("max size is the largest int64", func(t *testing.T) {
+		data, err := io.ReadAll(NewLimitedReaderWithError(bytes.NewReader([]byte("data")), math.MaxInt64))
+		require.NoError(t, err)
+		require.Equal(t, "data", string(data))
 	})
 }

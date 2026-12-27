@@ -4,12 +4,24 @@
 import type {RemoteClusterInfo} from '@mattermost/types/shared_channels';
 import type {GlobalState} from '@mattermost/types/store';
 
+const emptyRemoteNames: string[] = [];
+
+// Cached per remotes array because many sidebar channels call this with different channel IDs,
+// which would thrash createSelector's single-entry cache.
+const remoteNamesCache = new WeakMap<RemoteClusterInfo[], string[]>();
+
 export function getRemoteNamesForChannel(state: GlobalState, channelId: string): string[] {
     const remotes = state.entities?.sharedChannels?.remotes?.[channelId];
-    if (remotes && remotes.length > 0) {
-        return remotes.map((remote: RemoteClusterInfo) => remote.display_name);
+    if (!remotes || remotes.length === 0) {
+        return emptyRemoteNames;
     }
-    return [];
+
+    let remoteNames = remoteNamesCache.get(remotes);
+    if (!remoteNames) {
+        remoteNames = remotes.map((remote: RemoteClusterInfo) => remote.display_name);
+        remoteNamesCache.set(remotes, remoteNames);
+    }
+    return remoteNames;
 }
 
 export function getRemotesForChannel(state: GlobalState, channelId: string): RemoteClusterInfo[] | undefined {

@@ -183,14 +183,14 @@
 
             &.same--root {
                 &.same--user {
+                    padding-top: 0;
+                    padding-left: 77px;
+
                     .post-message {
                         &.post-message--overflow {
                             margin-top: 0;
                         }
                     }
-
-                    padding-top: 0;
-                    padding-left: 77px;
 
                     .card-icon__container {
                         position: absolute;
@@ -297,13 +297,12 @@
                 .post__header {
                     padding-top: 2px;
                     padding-right: 0;
+                    margin-right: 6px;
                     float: left;
 
                     .col__name {
                         position: relative;
                         z-index: 1;
-                        padding-right: 5px;
-                        margin-right: 2px;
                         font-weight: 630;
                     }
 
@@ -315,7 +314,9 @@
                         top: -34px;
                     }
 
-                    .badges-wrapper {
+                    // The wrapper has no box of its own, so its children are the
+                    // header's flex items and carry the stacking order themselves.
+                    .badges-wrapper > * {
                         z-index: 1;
                     }
                 }
@@ -380,6 +381,16 @@
 
                         .sidebar--right & {
                             top: 1px;
+                        }
+                    }
+
+                    // Consecutive replies move their 2px top spacing into .post__body (_post.scss), so keep the
+                    // hover timestamp aligned with the message text
+                    &.post--comment .post__permalink {
+                        top: 4px;
+
+                        .sidebar--right & {
+                            top: 3px;
                         }
                     }
 

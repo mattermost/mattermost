@@ -65,6 +65,7 @@ From Mattermost v11.7, admins can configure permission policies for file upload 
 - [Assign membership policies to teams](/administration-guide/manage/admin/abac-team-membership#assign-a-membership-policy-to-a-team) via the per-team System Console page, with advisory enforcement on public teams and strict enforcement on private teams.
 - Define [permission policies](/administration-guide/manage/admin/abac-system-wide-policies#permission-policies) that restrict actions such as file upload, file download, and burn-on-read message creation based on user attributes.
 - [Simulate permission policies](/administration-guide/manage/admin/abac-system-wide-policies#simulate-access) to preview whether selected users could upload or download files before saving policy changes.
+- From Mattermost v12.3, control who can read, write in, and manage channels with [channel permission actions](/administration-guide/manage/admin/abac-channel-permission-actions).
 
 **Team Admins can:**
 
@@ -74,3 +75,4 @@ From Mattermost v11.7, admins can configure permission policies for file upload 
 **Channel Admins can:**
 
 - Configure [channel-specific access rules](/administration-guide/manage/admin/abac-channel-access-rules) directly in Channel Settings without requiring a system admin.
+- Restrict [channel read access, write access, and channel management](/administration-guide/manage/admin/abac-channel-permission-actions#channel-settings-rules-for-one-channel) for a single channel, per channel role, from the **Permissions Policy** tab in Channel Settings.

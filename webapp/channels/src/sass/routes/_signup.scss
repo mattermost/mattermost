@@ -358,8 +358,6 @@ body {
     margin: 0 0 20px;
 
     .signup-team-dir {
-        @include mixins.pie-clearfix;
-
         position: relative;
         display: flex;
         max-width: 100%;
@@ -368,6 +366,8 @@ body {
         padding-top: 3px;
         border-top: 1px solid #ddd;
         background: #fafafa;
+
+        @include mixins.pie-clearfix;
 
         &:hover {
             background: variables.$white;
@@ -489,10 +489,6 @@ body {
 
 .authorize-inner {
     padding: 20px;
-}
-
-.authorize-btn {
-    margin-right: 6px;
 }
 
 .verify_panel {

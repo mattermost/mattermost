@@ -37,13 +37,13 @@ export async function closeRootModal(page: Page): Promise<void> {
 }
 
 /**
- * Upload a file via the UI attachment menu when the demo plugin is active.
- * The demo plugin intercepts the attachment button and shows a submenu — this
- * helper clicks "Your computer" from that submenu to reach the native file chooser.
+ * Upload a file from this device through the composer. `openAttach` opens the
+ * + menu and chooses Attach files. Plugin upload sources are separate rows in
+ * that menu, so there is no upload-type submenu to pass through.
  */
-export async function uploadFileViaYourComputer(
+export async function uploadFileFromDevice(
     page: Page,
-    attachmentButton: {click: () => Promise<void>},
+    openAttach: () => Promise<void>,
     filename: string,
 ): Promise<void> {
     const filePath = path.join(assetPath, filename);
@@ -56,8 +56,7 @@ export async function uploadFileViaYourComputer(
         {timeout: 60_000},
     );
     const fileChooserPromise = page.waitForEvent('filechooser');
-    await attachmentButton.click();
-    await page.getByText('Your computer').click();
+    await openAttach();
     const fileChooser = await fileChooserPromise;
     await fileChooser.setFiles(filePath);
     await uploadResponsePromise;

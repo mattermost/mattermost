@@ -102,10 +102,6 @@ test('quotes a reply in the RHS into the thread reply box', TAGS, async ({pw}) =
 });
 
 test.describe('WYSIWYG editor', {tag: ['@channels', '@wysiwyg_editor']}, () => {
-    test.beforeEach(async ({pw}) => {
-        await pw.ensureFeatureFlag('WysiwygEditor', true);
-    });
-
     /**
      * @objective Verify that quoting a post from the post menu into an empty WYSIWYG editor adds a
      * blockquote and that the reply typed right after it goes below the quote rather than into it.

@@ -8,7 +8,13 @@ import {defineMessages, FormattedMessage} from 'react-intl';
 import {SitemapIcon} from '@mattermost/compass-icons/components';
 import type {PropertyFieldOption} from '@mattermost/types/properties';
 
-import {canvasOccurrenceKey, expandOccurrences, indexOptions} from 'components/property_fields/graph';
+import {
+    canvasOccurrenceKey,
+    expandOccurrences,
+    GRAPH_MAX_DEPTH,
+    GRAPH_MAX_PARENTS_PER_VALUE,
+    indexOptions,
+} from 'components/property_fields/graph';
 import type {GraphIndex, GraphOccurrence} from 'components/property_fields/graph';
 
 import {useGraphNodeDelete} from './delete_modal';
@@ -415,7 +421,10 @@ const AttributeOptionsGraphValues = ({options, onOptionsChange, disabled = false
                 </>
             )}
             <p className='attribute-options-graph-values__footer'>
-                <FormattedMessage {...messages.footer}/>
+                <FormattedMessage
+                    {...messages.footer}
+                    values={{maxParents: GRAPH_MAX_PARENTS_PER_VALUE, maxDepth: GRAPH_MAX_DEPTH}}
+                />
             </p>
         </div>
     );
@@ -437,7 +446,7 @@ const messages = defineMessages({
         defaultMessage: 'Start with a top-level value. You can add parents and children from its row.',
     },
     footer: {
-        id: 'admin.global_attributes.attribute_details.options.graph.footer',
-        defaultMessage: 'Up to 100 parents per value, 100 levels deep.',
+        id: 'admin.global_attributes.attribute_details.options.graph.limits_footer',
+        defaultMessage: 'Up to {maxParents, plural, one {# parent} other {# parents}} per value, {maxDepth, plural, one {# level} other {# levels}} deep.',
     },
 });

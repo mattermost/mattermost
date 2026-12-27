@@ -211,7 +211,7 @@ const SidebarChannelMenu = ({
     let copyLinkMenuItem: JSX.Element | null = null;
     if (channel.type === Constants.OPEN_CHANNEL || channel.type === Constants.PRIVATE_CHANNEL) {
         function handleCopyLink() {
-            copyToClipboard(channelLink);
+            copyToClipboard(channelLink).catch(() => {});
         }
 
         copyLinkMenuItem = (

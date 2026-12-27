@@ -91,9 +91,6 @@
     "target": "投稿",
     "note": "Verb: 投稿する."
   },
-  "message": {
-    "target": "メッセージ"
-  },
   "thread": {
     "target": "スレッド"
   },
@@ -168,12 +165,6 @@
   "guest": {
     "target": "ゲスト"
   },
-  "member": {
-    "target": "メンバー"
-  },
-  "user": {
-    "target": "ユーザー"
-  },
   "system admin": {
     "target": "システム管理者"
   },
@@ -192,13 +183,6 @@
   },
   "sign out": {
     "target": "ログアウトする"
-  },
-  "join": {
-    "target": "参加する"
-  },
-  "leave": {
-    "target": "脱退する",
-    "note": "Existing: チームを脱退する, チャンネルから脱退する. One string uses 離脱する for groups; prefer 脱退する."
   },
   "archive": {
     "target": "アーカイブする",
@@ -222,10 +206,6 @@
   "favorite": {
     "target": "お気に入り",
     "note": "Verb: お気に入りに追加する; remove: お気に入りから削除する."
-  },
-  "search": {
-    "target": "検索",
-    "note": "Verb: 検索する."
   },
   "integration": {
     "target": "統合機能"
@@ -257,7 +237,8 @@
     "target": "ロール"
   },
   "permission": {
-    "target": "権限"
+    "target": "権限",
+    "note": "An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "スキーム"
@@ -274,29 +255,15 @@
   "workspace": {
     "target": "ワークスペース"
   },
-  "subscription": {
-    "target": "サブスクリプション"
-  },
   "deactivate": {
     "target": "無効化する",
     "note": "Deactivated: 無効化済み. Existing also uses 無効にする; prefer 無効化する for accounts."
-  },
-  "invite": {
-    "target": "招待する",
-    "note": "Noun: 招待."
-  },
-  "invitation": {
-    "target": "招待"
   },
   "sidebar": {
     "target": "サイドバー"
   },
   "unread": {
     "target": "未読"
-  },
-  "attachment": {
-    "target": "添付ファイル",
-    "note": "Short label sometimes just 添付."
   },
   "public channel": {
     "target": "公開チャンネル"
@@ -352,9 +319,6 @@
   "channel banner": {
     "target": "チャンネルバナー"
   },
-  "keyword": {
-    "target": "キーワード"
-  },
   "user group": {
     "target": "ユーザーグループ"
   },
@@ -406,12 +370,6 @@
     "target": "オフトピック",
     "note": "One webapp string contains the typo オフトピッック; correct form is オフトピック."
   },
-  "read-only": {
-    "target": "読み取り専用"
-  },
-  "server": {
-    "target": "サーバー"
-  },
   "health dashboard": {
     "target": "サイトヘルス",
     "note": "Page title and sidebar entry; used as is in running text ('サイトヘルスが有効になっていません')."
@@ -432,5 +390,107 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "ボード",
+    "note": "The ordinary noun for a channel shown as a board (ボードチャンネル, ボード属性). Some older strings ship \"Board\" in English (Board属性, Boardでタスク管理する); do not propagate it. The product name Boards stays in English."
+  },
+  "post attribute": {
+    "target": "投稿属性",
+    "note": "No precedent; built from post (投稿) and attribute (属性), like ボード属性. Distinct from the user-profile attribute (属性)."
+  },
+  "holdings": {
+    "target": "保有値",
+    "note": "No precedent. A user's own values in the field a masked field reads; where a sentence reads better, \"自身の値\" (their own values) is acceptable."
+  },
+  "Manage Channel": {
+    "target": "チャンネルの管理",
+    "note": "Permission policy action name, following the catalog's permission names (チャンネルロールの管理, チャンネル設定の管理). Use the same rendering for the sentence-case \"Manage channel\". Not \"チャンネル管理\", which renders the System Console section \"Channel Management\"."
+  },
+  "Channel Read Access": {
+    "target": "チャンネル読み取りアクセス",
+    "note": "Permission policy action name; use the same rendering for sentence case. 読み取り follows the catalog (読み取り専用, 読み取りアクセス)."
+  },
+  "Channel Write Access": {
+    "target": "チャンネル書き込みアクセス",
+    "note": "Permission policy action name; use the same rendering for sentence case. Pairs with チャンネル読み取りアクセス; 書き込み follows the catalog (書き込み権限)."
+  },
+  "Extended Support Release": {
+    "target": "延長サポートリリース",
+    "note": "No precedent. The abbreviation ESR stays in Latin letters, e.g. \"延長サポートリリース (ESR)\"."
+  },
+  "release line": {
+    "target": "リリース系列",
+    "note": "No precedent. A major.minor series such as 10.5 with its patch releases."
+  },
+  "bounds": {
+    "target": "値の制約",
+    "note": "No precedent. 制約 follows the catalog's グループ制約 (group constraints); not 制限, which the catalog uses for size and count limits. A bounds rule is 制約ルール."
+  },
+  "mutability": {
+    "target": "変更可否",
+    "note": "No precedent for the noun. Where the System Console setting itself is meant, use its label 値の変更 (admin.global_attributes.applies_to.channels.change_policy.label)."
+  },
+  "parent rule": {
+    "target": "親ルール",
+    "note": "From the catalog's 親ポリシー (parent policy) and ルール (rule)."
+  },
+  "app node": {
+    "target": "アプリケーションノード",
+    "note": "The server/i18n health checks already render app node as アプリケーションノード; ノード is the catalog's word for a cluster node (admin.logs.node). Not アプリノード: 'app' is the application server, not an app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition",
+    "note": "doNotTranslate. Team Edition and Enterprise Edition are kept in English in the ja catalog; this one stays in English regardless."
+  },
+  "message options": {
+    "target": "メッセージオプション",
+    "note": "Follows チャンネルオプション (Channel options) and メッセージ. Keep distinct from メッセージアクション, the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "サポートパケット"
+  },
+  "revoke": {
+    "target": "破棄",
+    "note": "Button 破棄; tokens also use 失効させる. Not キャンセル (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "スコープ付きセッション",
+    "note": "The scoped-session strings have no translations yet. スコープ付き follows app.import.bulk_import.imported_users_choice_required, which renders 'scoped export' as スコープ付きのエクスポート; セッション follows api.context.session_expired.app_error, app.session.save.app_error and admin.access_control.simulate_access.subtitle. Keep it distinct from a plain login セッション."
+  },
+  "session scope": {
+    "target": "セッションスコープ",
+    "note": "The session-scope strings have no translations yet. スコープ follows model.authorize.is_valid.scope.app_error, model.access_policy.is_valid.scope.app_error and admin.access_control.simulate_access.subtitle; the noun compound follows チャンネルスコープ in app.pap.simulate.missing_channel_id and チームスコープ in app.team.access_policies.reconcile_scope.app_error. セッション follows api.context.session_expired.app_error."
+  },
+  "server classification level": {
+    "target": "サーバー機密区分レベル",
+    "note": "機密区分レベル follows admin.classification_markings.levels.title, admin.classification_markings.levels.table.text.input and admin.classification_markings.error.duplicate_name; サーバー is this glossary's server. Departs from the five keys whose English now says server classification level (admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title, admin.classification_markings.global_banner.section_description): their translations (グローバル機密区分レベル, システム全体の機密区分, グローバル機密区分バナー) predate the rename from 'Global classification level', and this run retranslates them. Their 機密区分レベル is kept."
+  },
+  "server level": {
+    "target": "サーバーレベル",
+    "note": "The System Console > Attributes strings that use it have no translations yet. Short for the server classification level, so レベル follows 機密区分レベル in admin.classification_markings.levels.title and admin.classification_markings.global_banner.level.missing_error (レベル alone); サーバー is this glossary's server."
+  },
+  "exposure report": {
+    "target": "閲覧範囲レポート",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "認証プロバイダー",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 25 more. Departs from '認証プロバイダ', without the long-vowel mark, in `api.admin.saml.invalid_xml_missing_idpssodescriptors.app_error`, `api.admin.saml.invalid_xml_missing_keydescriptor.app_error` and 1 more. Departs from 'IDプロバイダ(ー)' in `ent.saml.configure.certificate_parse_error.app_error` and `health.rule.saml_signature_sha1.message`. Departs from the English left in `model.config.is_valid.saml_idp_descriptor_url.app_error`."
   }
 }

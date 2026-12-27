@@ -22,7 +22,6 @@ const mockCanUserDirectMessage = canUserDirectMessage as jest.MockedFunction<typ
 describe('components/ProfilePopoverOtherUserRow', () => {
     const baseProps = {
         user: TestHelper.getUserMock({id: 'user1'}),
-        fullname: 'User One',
         currentUserId: 'currentUser',
         haveOverrideProp: false,
         handleShowDirectChannel: jest.fn(),

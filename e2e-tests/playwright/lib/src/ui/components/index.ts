@@ -36,6 +36,7 @@ import ChannelMenu from './channels/channel_menu';
 import DraftPost from './channels/draft_post';
 import EditChannelHeaderModal from './channels/edit_channel_header_modal';
 import EmojiGifPicker from './channels/emoji_gif_picker';
+import ForwardMessageModal from './channels/forward_message_modal';
 import FindChannelsModal from './channels/find_channels_modal';
 import NewChannelModal from './channels/new_channel_modal';
 import FlagPostConfirmationDialog from './channels/flag_post_confirmation_dialog';
@@ -65,6 +66,8 @@ import TeamMenu from './channels/team_menu';
 import TeamSettingsModal from './channels/team_settings/team_settings_modal';
 import ThreadFooter from './channels/thread_footer';
 import UnarchiveChannelModal from './channels/unarchive_channel_modal';
+import ConvertGmModal from './channels/convert_gm_modal';
+import ConvertPrivateConfirmModal from './channels/convert_private_confirm_modal';
 import UserProfilePopover from './channels/user_profile_popover';
 import WysiwygEditor from './channels/wysiwyg_editor';
 // Burn-on-Read Components
@@ -130,6 +133,7 @@ const components = {
     DraftPost,
     EditChannelHeaderModal,
     EmojiGifPicker,
+    ForwardMessageModal,
     FindChannelsModal,
     FlagPostConfirmationDialog,
     NewChannelModal,
@@ -160,6 +164,8 @@ const components = {
     TeamSettingsModal,
     ThreadFooter,
     UnarchiveChannelModal,
+    ConvertGmModal,
+    ConvertPrivateConfirmModal,
     UserProfilePopover,
     WysiwygEditor,
 
@@ -227,6 +233,7 @@ export {
     ChannelMenu,
     EditChannelHeaderModal,
     EmojiGifPicker,
+    ForwardMessageModal,
     FindChannelsModal,
     FlagPostConfirmationDialog,
     NewChannelModal,
@@ -258,6 +265,8 @@ export {
     TeamSettingsModal,
     ThreadFooter,
     UnarchiveChannelModal,
+    ConvertGmModal,
+    ConvertPrivateConfirmModal,
     UserProfilePopover,
     WysiwygEditor,
 

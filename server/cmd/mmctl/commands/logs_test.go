@@ -68,7 +68,7 @@ func (s *MmctlUnitTestSuite) TestLogsCmd() {
 	expectPlugins := func(ids ...string) {
 		plugins := &model.PluginsResponse{}
 		for _, id := range ids {
-			plugins.Active = append(plugins.Active, &model.PluginInfo{Manifest: model.Manifest{Id: id}})
+			plugins.Active = append(plugins.Active, &model.PluginInfo{Id: id})
 		}
 		s.client.EXPECT().GetPlugins(gomock.Any()).Return(plugins, &model.Response{}, nil).Times(1)
 	}
@@ -1025,8 +1025,8 @@ func (s *MmctlUnitTestSuite) TestWarnUnknownPlugins() {
 			EXPECT().
 			GetPlugins(gomock.Any()).
 			Return(&model.PluginsResponse{
-				Active:   []*model.PluginInfo{{Manifest: model.Manifest{Id: "github"}}},
-				Inactive: []*model.PluginInfo{{Manifest: model.Manifest{Id: "jira"}}},
+				Active:   []*model.PluginInfo{{Id: "github"}},
+				Inactive: []*model.PluginInfo{{Id: "jira"}},
 			}, &model.Response{}, nil).
 			Times(1)
 

@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -19,7 +20,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 )
@@ -1261,4 +1264,364 @@ func TestGetAccessToken(t *testing.T) {
 		assert.Equal(t, model.AccessTokenType, tokenResponse.TokenType)
 		assert.Empty(t, tokenResponse.RefreshToken)
 	})
+}
+
+// registerTestGitLabProvider registers the test OAuth provider for GitLab and
+// restores whatever was registered before when the test ends.
+func registerTestGitLabProvider(t *testing.T) {
+	t.Helper()
+	previous := einterfaces.GetOAuthProvider(model.ServiceGitlab)
+	einterfaces.RegisterOAuthProvider(model.ServiceGitlab, &MattermostTestProvider{})
+	t.Cleanup(func() { einterfaces.RegisterOAuthProvider(model.ServiceGitlab, previous) })
+}
+
+func callOAuthLogin(t *testing.T, th *TestHelper, service, query string) (*Context, *httptest.ResponseRecorder) {
+	t.Helper()
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.SiteURL = testSiteURL
+		*cfg.GitLabSettings.Enable = true
+		*cfg.GitLabSettings.Id = "hc-client-id"
+		*cfg.GitLabSettings.Scope = "hcscope"
+		*cfg.GitLabSettings.AuthEndpoint = "http://idp.example.com/oauth/authorize"
+	})
+	registerTestGitLabProvider(t)
+	c := &Context{App: th.App, Params: &Params{Service: service}, AppContext: request.EmptyContext(th.TestLogger)}
+	rec := httptest.NewRecorder()
+	req, err := http.NewRequest(http.MethodGet, testSiteURL+"/oauth/"+service+"/login?"+query, nil)
+	require.NoError(t, err)
+	loginWithOAuth(c, rec, req)
+	return c, rec
+}
+
+func decodeOAuthState(t *testing.T, loc string) map[string]string {
+	t.Helper()
+	u, err := url.Parse(loc)
+	require.NoError(t, err)
+	raw, err := base64.StdEncoding.DecodeString(u.Query().Get("state"))
+	require.NoError(t, err)
+	return model.MapFromJSON(strings.NewReader(string(raw)))
+}
+
+func TestOAuthLoginMissingService(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callOAuthLogin(t, th, "", "")
+
+	require.NotNil(t, c.Err)
+	assert.Equal(t, http.StatusBadRequest, c.Err.StatusCode)
+	assert.Empty(t, rec.Header().Get("Location"))
+	assert.Empty(t, rec.Result().Cookies())
+}
+
+func TestOAuthLoginInvalidRedirectRejected(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callOAuthLogin(t, th, "gitlab", "redirect_to="+url.QueryEscape("https://evil.example.com/x"))
+
+	require.NotNil(t, c.Err)
+	assert.Equal(t, "api.invalid_redirect_url", c.Err.Id)
+	assert.Equal(t, http.StatusBadRequest, c.Err.StatusCode)
+	assert.Empty(t, rec.Header().Get("Location"))
+	assert.Empty(t, rec.Result().Cookies())
+}
+
+func TestOAuthLoginUnknownServiceFails(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callOAuthLogin(t, th, "nosuchservice", "")
+
+	require.NotNil(t, c.Err)
+	assert.Equal(t, "api.user.authorize_oauth_user.unsupported.app_error", c.Err.Id)
+	assert.Equal(t, http.StatusNotImplemented, c.Err.StatusCode)
+	assert.Empty(t, rec.Header().Get("Location"))
+	assert.Empty(t, rec.Result().Cookies())
+}
+
+func TestOAuthLoginRedirectsToProvider(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callOAuthLogin(t, th, "gitlab", "")
+
+	require.Nil(t, c.Err)
+	require.Equal(t, http.StatusFound, rec.Code)
+	loc := rec.Header().Get("Location")
+	assert.True(t, strings.HasPrefix(loc, "http://idp.example.com/oauth/authorize?response_type=code&client_id=hc-client-id"), loc)
+	assert.Contains(t, loc, "redirect_uri="+url.QueryEscape(testSiteURL+"/signup/gitlab/complete"))
+	assert.Contains(t, loc, "&scope=hcscope")
+	assert.NotContains(t, loc, "login_hint")
+
+	state := decodeOAuthState(t, loc)
+	assert.Equal(t, model.OAuthActionLogin, state["action"])
+	assert.Equal(t, "false", state[model.UserAuthServiceIsMobile])
+	assert.NotEmpty(t, state["token"])
+	assert.NotContains(t, state, "redirect_to")
+	assert.NotContains(t, state, "desktop_token")
+	assert.NotContains(t, state, "invite_token")
+	assert.NotContains(t, state, "invite_id")
+
+	var found bool
+	for _, ck := range rec.Result().Cookies() {
+		if ck.Name == app.CookieOAuth {
+			found = true
+			assert.NotEmpty(t, ck.Value)
+		}
+	}
+	assert.True(t, found, "oauth cookie must be set")
+}
+
+func TestOAuthLoginForwardsParameters(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	q := url.Values{}
+	q.Set("login_hint", "bob@example.com")
+	q.Set("redirect_to", "/team/channels/town-square")
+	q.Set("desktop_token", "dtok123")
+	q.Set("t", "invtok")
+	q.Set("id", "invid")
+	c, rec := callOAuthLogin(t, th, "gitlab", q.Encode())
+
+	require.Nil(t, c.Err)
+	require.Equal(t, http.StatusFound, rec.Code)
+	loc := rec.Header().Get("Location")
+	assert.Contains(t, loc, "&login_hint="+url.QueryEscape("bob@example.com"))
+
+	state := decodeOAuthState(t, loc)
+	assert.Equal(t, "/team/channels/town-square", state["redirect_to"])
+	assert.Equal(t, "dtok123", state["desktop_token"])
+	assert.Equal(t, "invtok", state["invite_token"])
+	assert.NotContains(t, state, "invite_id", "invite token takes precedence over invite id")
+}
+
+func TestOAuthLoginInviteIdUsedWithoutToken(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callOAuthLogin(t, th, "gitlab", "id=invid&redirect_to="+url.QueryEscape(testSiteURL+"/x"))
+
+	require.Nil(t, c.Err)
+	require.Equal(t, http.StatusFound, rec.Code)
+	state := decodeOAuthState(t, rec.Header().Get("Location"))
+	assert.Equal(t, "invid", state["invite_id"])
+	assert.NotContains(t, state, "invite_token")
+	assert.Equal(t, testSiteURL+"/x", state["redirect_to"])
+}
+
+func callOAuthSignup(t *testing.T, th *TestHelper, service, query string, userCreation bool) (*Context, *httptest.ResponseRecorder) {
+	t.Helper()
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.SiteURL = testSiteURL
+		*cfg.TeamSettings.EnableUserCreation = userCreation
+		*cfg.GitLabSettings.Enable = true
+		*cfg.GitLabSettings.Id = "hc-client-id"
+		*cfg.GitLabSettings.Scope = "hcscope"
+		*cfg.GitLabSettings.AuthEndpoint = "http://idp.example.com/oauth/authorize"
+	})
+	registerTestGitLabProvider(t)
+	c := &Context{App: th.App, Params: &Params{Service: service}, AppContext: request.EmptyContext(th.TestLogger)}
+	rec := httptest.NewRecorder()
+	req, err := http.NewRequest(http.MethodGet, testSiteURL+"/oauth/"+service+"/signup?"+query, nil)
+	require.NoError(t, err)
+	signupWithOAuth(c, rec, req)
+	return c, rec
+}
+
+func TestOAuthSignupMissingService(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callOAuthSignup(t, th, "", "", true)
+
+	require.NotNil(t, c.Err)
+	assert.Equal(t, http.StatusBadRequest, c.Err.StatusCode)
+	assert.Empty(t, rec.Header().Get("Location"))
+	assert.Empty(t, rec.Result().Cookies())
+}
+
+func TestOAuthSignupUserCreationDisabled(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callOAuthSignup(t, th, "gitlab", "", false)
+
+	assert.Nil(t, c.Err)
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+	assert.Empty(t, rec.Header().Get("Location"))
+	assert.Empty(t, rec.Result().Cookies())
+}
+
+func TestOAuthSignupUnknownServiceFails(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callOAuthSignup(t, th, "nosuchservice", "", true)
+
+	require.NotNil(t, c.Err)
+	assert.Equal(t, "api.user.authorize_oauth_user.unsupported.app_error", c.Err.Id)
+	assert.Equal(t, http.StatusNotImplemented, c.Err.StatusCode)
+	assert.Empty(t, rec.Header().Get("Location"))
+	assert.Empty(t, rec.Result().Cookies())
+}
+
+func TestOAuthSignupRedirectsToProvider(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callOAuthSignup(t, th, "gitlab", "", true)
+
+	require.Nil(t, c.Err)
+	require.Equal(t, http.StatusFound, rec.Code)
+	loc := rec.Header().Get("Location")
+	assert.True(t, strings.HasPrefix(loc, "http://idp.example.com/oauth/authorize?response_type=code&client_id=hc-client-id"), loc)
+	assert.Contains(t, loc, "redirect_uri="+url.QueryEscape(testSiteURL+"/signup/gitlab/complete"))
+
+	state := decodeOAuthState(t, loc)
+	assert.Equal(t, model.OAuthActionSignup, state["action"])
+	assert.NotEmpty(t, state["token"])
+	assert.NotContains(t, state, "desktop_token")
+	assert.NotContains(t, state, "invite_token")
+	assert.NotContains(t, state, "invite_id")
+
+	var found bool
+	for _, ck := range rec.Result().Cookies() {
+		if ck.Name == app.CookieOAuth {
+			found = true
+			assert.NotEmpty(t, ck.Value)
+		}
+	}
+	assert.True(t, found, "oauth cookie must be set")
+}
+
+func TestOAuthSignupForwardsInviteTokenAndDesktopToken(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callOAuthSignup(t, th, "gitlab", "t=invtok&id=invid&desktop_token=dtok123", true)
+
+	require.Nil(t, c.Err)
+	require.Equal(t, http.StatusFound, rec.Code)
+	state := decodeOAuthState(t, rec.Header().Get("Location"))
+	assert.Equal(t, model.OAuthActionSignup, state["action"])
+	assert.Equal(t, "invtok", state["invite_token"])
+	assert.Equal(t, "dtok123", state["desktop_token"])
+	assert.NotContains(t, state, "invite_id", "invite token takes precedence over invite id")
+}
+
+func TestOAuthSignupForwardsInviteId(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callOAuthSignup(t, th, "gitlab", "id=invid", true)
+
+	require.Nil(t, c.Err)
+	require.Equal(t, http.StatusFound, rec.Code)
+	state := decodeOAuthState(t, rec.Header().Get("Location"))
+	assert.Equal(t, "invid", state["invite_id"])
+	assert.NotContains(t, state, "invite_token")
+	assert.NotContains(t, state, "desktop_token")
+}
+
+type failingResponseWriter struct {
+	header http.Header
+	writes int
+}
+
+func (w *failingResponseWriter) Header() http.Header { return w.header }
+func (w *failingResponseWriter) WriteHeader(int)     {}
+func (w *failingResponseWriter) Write([]byte) (int, error) {
+	w.writes++
+	return 0, errors.New("write failed")
+}
+
+func callAuthorizationServerMetadata(t *testing.T, th *TestHelper, enabled, dcr bool, siteURL string) (*Context, *httptest.ResponseRecorder) {
+	t.Helper()
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnableOAuthServiceProvider = enabled
+		*cfg.ServiceSettings.EnableDynamicClientRegistration = dcr
+		*cfg.ServiceSettings.SiteURL = siteURL
+	})
+	c := &Context{App: th.App, Params: &Params{}, AppContext: request.EmptyContext(th.TestLogger), Logger: th.TestLogger}
+	rec := httptest.NewRecorder()
+	req, err := http.NewRequest(http.MethodGet, testSiteURL+model.OAuthMetadataEndpoint, nil)
+	require.NoError(t, err)
+	getAuthorizationServerMetadata(c, rec, req)
+	return c, rec
+}
+
+func TestAuthorizationServerMetadataDisabled(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callAuthorizationServerMetadata(t, th, false, true, testSiteURL)
+
+	require.NotNil(t, c.Err)
+	assert.Equal(t, "api.oauth.authorization_server_metadata.disabled.app_error", c.Err.Id)
+	assert.Equal(t, http.StatusNotImplemented, c.Err.StatusCode)
+	assert.Equal(t, 0, rec.Body.Len())
+}
+
+func TestAuthorizationServerMetadataSiteURLRequired(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callAuthorizationServerMetadata(t, th, true, false, "")
+
+	require.NotNil(t, c.Err)
+	assert.Equal(t, "api.oauth.authorization_server_metadata.site_url_required.app_error", c.Err.Id)
+	assert.Equal(t, http.StatusInternalServerError, c.Err.StatusCode)
+	assert.Equal(t, 0, rec.Body.Len())
+}
+
+func TestAuthorizationServerMetadataSuccessWithoutRegistration(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callAuthorizationServerMetadata(t, th, true, false, testSiteURL)
+
+	require.Nil(t, c.Err)
+	var md model.AuthorizationServerMetadata
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &md))
+	assert.Equal(t, testSiteURL, md.Issuer)
+	assert.Equal(t, testSiteURL+"/oauth/authorize", md.AuthorizationEndpoint)
+	assert.Equal(t, testSiteURL+"/oauth/access_token", md.TokenEndpoint)
+	assert.Equal(t, []string{"code"}, md.ResponseTypesSupported)
+	assert.Equal(t, []string{"authorization_code", "refresh_token"}, md.GrantTypesSupported)
+	assert.Equal(t, []string{"user"}, md.ScopesSupported)
+	assert.Empty(t, md.RegistrationEndpoint)
+	assert.NotContains(t, rec.Body.String(), "registration_endpoint")
+}
+
+func TestAuthorizationServerMetadataIncludesRegistrationEndpoint(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := callAuthorizationServerMetadata(t, th, true, true, testSiteURL)
+
+	require.Nil(t, c.Err)
+	var md model.AuthorizationServerMetadata
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &md))
+	assert.Equal(t, testSiteURL+"/api/v4/oauth/apps/register", md.RegistrationEndpoint)
+	assert.Equal(t, testSiteURL, md.Issuer)
+}
+
+func TestAuthorizationServerMetadataWriteFailureDoesNotSetError(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnableOAuthServiceProvider = true
+		*cfg.ServiceSettings.SiteURL = testSiteURL
+	})
+	logger, buf := newCapturingLogger(t)
+	c := &Context{App: th.App, Params: &Params{}, AppContext: request.EmptyContext(th.TestLogger), Logger: logger}
+	w := &failingResponseWriter{header: http.Header{}}
+	req, err := http.NewRequest(http.MethodGet, testSiteURL+model.OAuthMetadataEndpoint, nil)
+	require.NoError(t, err)
+
+	getAuthorizationServerMetadata(c, w, req)
+	require.NoError(t, logger.Flush())
+
+	assert.Nil(t, c.Err)
+	assert.Equal(t, 1, w.writes)
+	assert.Contains(t, buf.String(), "Error writing authorization server metadata response")
+}
+
+func TestAuthorizationServerMetadataSuccessLogsNothing(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnableOAuthServiceProvider = true
+		*cfg.ServiceSettings.SiteURL = testSiteURL
+	})
+	logger, buf := newCapturingLogger(t)
+	c := &Context{App: th.App, Params: &Params{}, AppContext: request.EmptyContext(th.TestLogger), Logger: logger}
+	rec := httptest.NewRecorder()
+	req, err := http.NewRequest(http.MethodGet, testSiteURL+model.OAuthMetadataEndpoint, nil)
+	require.NoError(t, err)
+
+	getAuthorizationServerMetadata(c, rec, req)
+	require.NoError(t, logger.Flush())
+
+	assert.Nil(t, c.Err)
+	assert.NotEmpty(t, rec.Body.String())
+	assert.Empty(t, buf.String())
+}
+
+func newCapturingLogger(t *testing.T) (*mlog.Logger, *mlog.Buffer) {
+	t.Helper()
+	logger, err := mlog.NewLogger()
+	require.NoError(t, err)
+	buf := &mlog.Buffer{}
+	require.NoError(t, mlog.AddWriterTarget(logger, buf, false, mlog.LvlWarn))
+	t.Cleanup(func() { _ = logger.Shutdown() })
+	return logger, buf
 }

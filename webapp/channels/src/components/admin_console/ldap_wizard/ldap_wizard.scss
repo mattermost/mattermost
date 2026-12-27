@@ -56,6 +56,7 @@
             padding: 8px 12px;
             border: none;
             border-radius: 4px;
+            background-color: transparent; // Drop the browser's default #efefef button background
             color: rgba(var(--center-channel-color-rgb), 0.75);
 
             font-weight: 600;

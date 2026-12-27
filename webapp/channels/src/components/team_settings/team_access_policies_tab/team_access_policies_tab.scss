@@ -72,8 +72,7 @@
     }
 
     // Override DataGrid customTable styles for use within the channels product
-    // (team settings modal), which uses --center-channel-* variables instead of
-    // the system console's --sys-* variables.
+    // (team settings modal).
     .DataGrid.customTable {
         background: var(--center-channel-bg);
 

@@ -230,7 +230,7 @@ func TestSeatsLimitReached(t *testing.T) {
 			name: "enforcement not recorded",
 			snapshot: func() *healthcheck.Snapshot {
 				s := enforced(600, nil)
-				licenseOf(s).ExpiresAt = 0
+				licenseOf(s).ExpiresAt = model.SupportPacketTime{}
 				return s
 			},
 			want: map[string]want{"SEATS_LIMIT_REACHED": unknown(healthcheck.ReasonLicenseUnavailable), "SEATS_OVER_DEPLOYED": firing(120)},

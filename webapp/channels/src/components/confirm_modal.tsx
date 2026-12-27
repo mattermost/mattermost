@@ -25,6 +25,12 @@ type Props = {
     title?: React.ReactNode;
 
     /*
+     * Id for the title, which also names the dialog. Needed when this opens over
+     * another modal, whose title would otherwise share the default id.
+     */
+    modalHeaderTextId?: string;
+
+    /*
      * Message to display in the body of the modal
      */
     message?: React.ReactNode;
@@ -119,6 +125,7 @@ type Props = {
 
 const ConfirmModal = ({
     title = '',
+    modalHeaderTextId,
     message = '',
     destructive,
     confirmButtonText = '',
@@ -216,6 +223,8 @@ const ConfirmModal = ({
             onExited={handleExited}
             compassDesign={true}
             modalHeaderText={title}
+            modalHeaderTextId={modalHeaderTextId}
+            ariaLabelledby={modalHeaderTextId}
             isStacked={isStacked}
         >
             <div

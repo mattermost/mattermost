@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useState, useEffect, lazy} from 'react';
+import React, {useState, useEffect} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 
@@ -30,7 +30,7 @@ const CLOUD_PREVIEW_MODAL_SHOWN_PREF = 'cloud_preview_modal_shown';
 // Lazy load the controller component and content data together
 const PreviewModalController = makeAsyncComponent(
     'PreviewModalController',
-    lazy(() => import('./preview_modal_content_controller')),
+    () => import('./preview_modal_content_controller'),
 );
 
 const CloudPreviewModal: React.FC = () => {

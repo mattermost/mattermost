@@ -134,6 +134,28 @@ describe('at mention suggestion', () => {
         }
     });
 
+    test('should show a status badge for a user with a status', () => {
+        renderWithContext(
+            <AtMentionSuggestion
+                {...baseProps}
+                item={{...TestHelper.getUserMock({username: 'test-user'}), status: 'online'} as Item}
+            />,
+        );
+
+        expect(screen.getByRole('img', {name: 'Online'})).toBeInTheDocument();
+    });
+
+    test('should not show a status badge for a bot, even with a status', () => {
+        renderWithContext(
+            <AtMentionSuggestion
+                {...baseProps}
+                item={{...TestHelper.getUserMock({username: 'test-bot', is_bot: true}), status: 'online'} as Item}
+            />,
+        );
+
+        expect(screen.queryByRole('img', {name: 'Online'})).not.toBeInTheDocument();
+    });
+
     test('should render ImportedInactiveTag for imported inactive user', () => {
         const item = {
             ...TestHelper.getUserMock({username: 'inactive-user'}),

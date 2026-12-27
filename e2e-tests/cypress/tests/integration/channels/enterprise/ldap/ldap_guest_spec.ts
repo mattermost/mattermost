@@ -16,7 +16,7 @@ import * as TIMEOUTS from '@/fixtures/timeouts';
 import {getAdminAccount} from '@/support/env';
 import {getRandomId} from '@/utils';
 
-// assumes that E20 license is uploaded
+// assumes that an Enterprise license is uploaded
 // for setup with AWS: Follow the instructions mentioned in the mattermost/platform-private/config/ldap-test-setup.txt file
 describe('LDAP guest', () => {
     let testSettings: {siteName: string; siteUrl: string; teamName: string; user: null | Record<string, unknown>};

@@ -21,12 +21,16 @@ Session attributes can only be used in permission policies, not membership polic
 
 Session attributes come from two sources:
 
-- **Server-derived attributes** are measured by the Mattermost server from the request itself: the connection's IP address and the `User-Agent` header.
+- **Server-derived attributes** are measured by the Mattermost server from the request itself: the connection's IP address and the `User-Agent` header. When [Trust proxy device identity header](#trust-proxy-device-identity-header) is enabled, the server also reads `tls_device_id` from the trusted proxy header on each request.
 - **Client-reported attributes** are collected by the Desktop App or mobile app using native operating system APIs and sent to the server in an `X-MM-Session-Attributes` request header.
 
 Clients only collect what you've enabled. When a client connects, the server tells it which attributes apply to its platform and how often to refresh each one. The server ignores any value it doesn't expect, such as one for a disabled attribute or for an attribute that platform can't support.
 
-Reported values are held in the session's in-memory cache. They aren't written to the database, aren't included in compliance exports, and are discarded when the user logs out or the session is revoked or expires.
+Client-reported values are held in the session's in-memory cache. They aren't written to the database, aren't included in compliance exports, and are discarded when the user logs out or the session is revoked or expires.
+
+From Mattermost v12.3, server-derived attributes (`ip_address` and the `user_agent_*` attributes) and `tls_device_id` are request-scoped: Mattermost evaluates them from the current request instead of from the session cache. A request that arrives without the proxy header or from a different network is evaluated against its own values, even if an earlier request on the same session matched the rule. `tls_device_id` is still cached only for [Enforce device ID consistency](#enforce-device-id-consistency), not for policy evaluation.
+
+For WebSocket connections, Mattermost retains the upgrade request's request-scoped attributes for the lifetime of the connection. Real-time broadcast checks (file attachments, bookmarks, permalink previews, and channel read access) evaluate against those attributes. Mattermost validates them against the current attribute schema and `TrustProxyDeviceIdentityHeader` setting on each check, so disabling an attribute or proxy header trust takes effect without reconnecting. Mobile WebSocket upgrades without a `User-Agent` header fall back to the session's login metadata.
 
 ### Platform availability
 
@@ -43,7 +47,7 @@ Each attribute has two timers that control how fresh its value must be:
 - **TTL (time-to-live)**: How long a client waits before reporting the attribute again. A short TTL keeps the value current at the cost of slightly larger requests; a long TTL reduces overhead but lets the value go stale.
 - **Grace period**: How long after the TTL elapses Mattermost still uses the last reported value. Once TTL plus grace period passes without a fresh report, the attribute is treated as absent and rules referencing it deny access.
 
-Defaults vary by attribute; see the [Session attribute reference](#session-attribute-reference). Both timers offer presets of 15 seconds, 30 seconds, 1 minute, 5 minutes, 1 hour, and 24 hours. Server-derived attributes aren't affected by these timers, because Mattermost measures them on every request.
+Defaults vary by attribute; see the [Session attribute reference](#session-attribute-reference). Both timers offer presets of 1 minute, 5 minutes, 1 hour, and 24 hours, with a minimum value of 1 minute for both. From Mattermost v12.3, request-scoped attributes (`ip_address`, the `user_agent_*` attributes, and `tls_device_id`) don't use these timers because Mattermost evaluates them from each request. Their TTL and grace period can't be configured in the System Console or through the API.
 
 <Tip>
 
@@ -90,6 +94,8 @@ Desktop App users can stop reporting attributes by clearing **Settings \> Advanc
 [Simulate access](/administration-guide/manage/admin/abac-system-wide-policies#simulate-access) evaluates draft policies against selected users before you save. When the rules reference `user.session.*` and the selected user has no cached session attributes, Mattermost shows a neutral **No recent session** result instead of allow or deny.
 
 **No recent session** means there was no session data to evaluate, not that the user would be denied. It usually means the user hasn't connected recently from a client that reports the attributes your rules use. Have the user connect from the client you're targeting, then re-run the simulation.
+
+From Mattermost v12.3, request-scoped attributes (`ip_address`, `user_agent_*`, and `tls_device_id`) aren't read from the session cache during simulation. To test rules that reference them, select **Edit session attribute values** in the simulation dialog to enter test values.
 
 ## Write session attribute rules
 
@@ -165,7 +171,7 @@ Never trust `X-Forwarded-For` for this setting. Mattermost Server uses the first
 
 ## Session attribute reference
 
-The **Session Attributes** list in the System Console shows each attribute's name, type, supported platforms, TTL, grace period, and status. Attributes marked **Server** are measured by the Mattermost server rather than reported by the client.
+The **Session Attributes** list in the System Console shows each attribute's name, type, supported platforms, TTL, grace period, and status. Attributes marked **Server** (`ip_address`, the `user_agent_*` attributes, and, from Mattermost v12.3, `tls_device_id`) are supplied by the Mattermost server or a trusted proxy rather than the client. They don't have configurable TTL or grace period settings.
 
 | Attribute | Description | Platforms | How it's collected | Default TTL / grace |
 |----|----|----|----|----|
@@ -174,10 +180,10 @@ The **Session Attributes** list in the System Console shows each attribute's nam
 | `user_agent_os` | Operating system. One of `Windows`, `Windows 10`, `Windows 8.1`, `Windows 8`, `Windows 7`, `Windows Vista`, `Windows XP x64 Edition`, `Windows XP`, `Windows 2000`, `Windows Phone`, `Mac OS`, `iOS`, `Android`, `Chrome OS`, `Linux`, `BlackBerry`, `Kindle`, `webOS`, or `Unknown`. | Desktop, mobile, browser | Parsed from the `User-Agent` header. | n/a |
 | `user_agent_browser_name` | Client name. One of `Chrome`, `Firefox`, `Safari`, `Edge`, `Internet Explorer`, `Opera`, `Android`, `BlackBerry`, `Desktop App`, `Mobile App`, `mmctl`, or `Unknown`. | Desktop, mobile, browser | Parsed from the `User-Agent` header. | n/a |
 | `user_agent_browser_version` | Version of the browser or Mattermost client, such as `130.0.6723`. | Desktop, mobile, browser | Parsed from the `User-Agent` header. | n/a |
-| `client_ip_address` | The IP address of the device's own primary network interface, as the device sees it, such as `10.0.12.34`. Differs from `ip_address` when the user is behind NAT or a proxy. | Desktop, mobile | Read from the primary network interface using native OS APIs. IPv4 is used when available; the client falls back to IPv6 when no IPv4 address is present. | 15s / 15s |
-| `network_interface_type` | Type of the device's primary network interface. One of `wifi`, `ethernet`, `cellular`, `vpn`, or `other`. | Desktop, mobile | macOS: `SCNetworkInterface` interface type. Windows: IP Helper adapter type. iOS: `NWPathMonitor`. Android: `NetworkCapabilities` transport type. | 15s / 15s |
-| `vpn_active` | Whether a VPN or tunnel interface is active on the device. `true` or `false`. | Desktop, mobile | Detected by inspecting the device's network interfaces for known VPN and tunnel adapter types. See [VPN detection](#vpn-detection) for accuracy limitations. | 15s / 15s |
-| `ssid` | Name of the Wi-Fi network the device is connected to. Empty when the device isn't on Wi-Fi. | Desktop, mobile | Windows: WLAN API. iOS and Android: platform Wi-Fi APIs, which require the user to grant location access. Not collected on macOS desktop. | 15s / 15s |
+| `client_ip_address` | The IP address of the device's own primary network interface, as the device sees it, such as `10.0.12.34`. Differs from `ip_address` when the user is behind NAT or a proxy. | Desktop, mobile | Read from the primary network interface using native OS APIs. IPv4 is used when available; the client falls back to IPv6 when no IPv4 address is present. | 1m / 1m |
+| `network_interface_type` | Type of the device's primary network interface. One of `wifi`, `ethernet`, `cellular`, `vpn`, or `other`. | Desktop, mobile | macOS: `SCNetworkInterface` interface type. Windows: IP Helper adapter type. iOS: `NWPathMonitor`. Android: `NetworkCapabilities` transport type. | 1m / 1m |
+| `vpn_active` | Whether a VPN or tunnel interface is active on the device. `true` or `false`. | Desktop, mobile | Detected by inspecting the device's network interfaces for known VPN and tunnel adapter types. See [VPN detection](#vpn-detection) for accuracy limitations. | 1m / 1m |
+| `ssid` | Name of the Wi-Fi network the device is connected to. Empty when the device isn't on Wi-Fi. | Desktop, mobile | Windows: WLAN API. iOS and Android: platform Wi-Fi APIs, which require the user to grant location access. Not collected on macOS desktop. | 1m / 1m |
 | `mdm_enrolled` | Whether the device is enrolled in mobile device management. `true` or `false`. | Desktop, mobile | Windows: presence of MDM enrollment registry entries. iOS: managed app configuration. Android: managed profile or managed app restrictions. Always reports `false` on macOS desktop. | 60s / 60s |
 | `jailbreak_detected` | Whether the mobile device appears to be jailbroken or rooted. `true` or `false`. | Mobile | Root and jailbreak heuristics provided by the mobile OS integration. | 60s / 60s |
 | `biometric_authenticated` | Whether the user has passed biometric authentication (with PIN or passcode fallback) for the server within the re-prompt window. `true` or `false`. Requires Mattermost mobile app v2.47 or later. | Mobile | Reported by the Mattermost mobile app per server using platform biometric APIs. | 300s / 300s |
@@ -186,7 +192,7 @@ The **Session Attributes** list in the System Console shows each attribute's nam
 | `client_version` | The version of the Mattermost Desktop App or mobile app, such as `6.3.0`. | Desktop, mobile | Reported directly by the client using Electron or React Native APIs. | 60s / 60s |
 | `hardware_id` | A stable hardware identifier for the device. | Desktop | macOS: `IOPlatformUUID`. Windows: SMBIOS system UUID. | 300s / 300s |
 | `client_device_id` | A per-vendor, per-install device identifier for mobile devices. | Mobile | iOS: `identifierForVendor`. Android: `ANDROID_ID`. | 300s / 300s |
-| `tls_device_id` | A device identity asserted by your reverse proxy, typically derived from a client TLS certificate. | Desktop, browser | Read from the `X-Mattermost-Session-Attribute-Device-Id` header, and only when `TrustProxyDeviceIdentityHeader` is enabled. Any caller that can set that header can set this value, so it's only trustworthy when clients can't bypass your proxy - see [Trust proxy device identity header](#trust-proxy-device-identity-header). | 300s / 300s |
+| `tls_device_id` | A device identity asserted by your reverse proxy, typically derived from a client TLS certificate. | Desktop, browser | Read from the `X-Mattermost-Session-Attribute-Device-Id` header on each request (or WebSocket upgrade request), and only when `TrustProxyDeviceIdentityHeader` is enabled. Any caller that can set that header can set this value, so it's only trustworthy when clients can't bypass your proxy - see [Trust proxy device identity header](#trust-proxy-device-identity-header). | n/a |
 | `server_fqdn` | The hostname of the Mattermost server the client is connected to. Useful when a client connects to multiple servers. | Desktop, mobile | Derived by the client from the configured server URL. | 300s / 300s |
 | `client_fqdn` | The device's own fully qualified domain name. | Desktop | macOS: local hostname combined with the primary DNS search domain. Windows: `GetComputerNameExW`. | 300s / 300s |
 
@@ -216,7 +222,7 @@ Revokes a session when the device identity reported on it changes mid-session. M
 - `config.json` setting: `"AccessControlSettings.EnforceDeviceIDConsistency": false` with options `true` and `false`.
 - Environment variable: `MM_ACCESSCONTROLSETTINGS_ENFORCEDEVICEIDCONSISTENCY`
 
-This setting mitigates session token theft: a stolen token replayed from a device that reports a different identifier has its session revoked. A replay that reports no device identifier, or one on a session that never cached one, isn't revoked. `tls_device_id` is only present when [Trust proxy device identity header](#trust-proxy-device-identity-header) is enabled, and the other two identifiers depend on [platform availability](#platform-availability). Enable this setting once you've confirmed the identifiers you rely on report stable values across your fleet, since an identifier that legitimately changes will log users out.
+This setting mitigates session token theft: a stolen token replayed from a device that reports a different identifier has its session revoked. A replay that reports no device identifier, or one on a session that never cached one, isn't revoked. `tls_device_id` is only present when [Trust proxy device identity header](#trust-proxy-device-identity-header) is enabled, and the other two identifiers depend on [platform availability](#platform-availability). From Mattermost v12.3, `tls_device_id` remains cached solely for this consistency check, not for policy evaluation. If a mismatch revokes the session during a WebSocket upgrade or authentication challenge, the connection is rejected or closed. Enable this setting once you've confirmed the identifiers you rely on report stable values across your fleet, since an identifier that legitimately changes will log users out.
 
 ## Troubleshooting and FAQs
 
@@ -247,4 +253,4 @@ Yes. Attribute updates are broadcast to all nodes in a [high availability cluste
 
 ### Can I add my own session attributes?
 
-No. The set of session attributes is fixed. You can enable, disable, and tune the TTL and grace period of the built-in attributes, but you can't add, rename, or remove them, or change their types or supported platforms. For organization-specific values, use [user attributes](/administration-guide/manage/admin/attribute-management) instead.
+No. The set of session attributes is fixed. You can enable or disable any built-in attribute, and tune the TTL and grace period of client-reported attributes, but you can't add, rename, or remove them, or change their types or supported platforms. For organization-specific values, use [user attributes](/administration-guide/manage/admin/attribute-management) instead.

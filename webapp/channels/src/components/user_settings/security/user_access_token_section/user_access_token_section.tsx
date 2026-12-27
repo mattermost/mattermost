@@ -2,10 +2,10 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {defineMessage, FormattedDate, FormattedMessage, FormattedTime, injectIntl} from 'react-intl';
-import type {WrappedComponentProps} from 'react-intl';
+import {defineMessage, FormattedDate, FormattedMessage, FormattedTime} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {isMobile} from '@mattermost/shared/utils/user_agent';
 import type {ServerError} from '@mattermost/types/errors';
 import type {UserAccessToken, UserProfile} from '@mattermost/types/users';
@@ -27,7 +27,7 @@ import {
 } from 'components/common/token_expiry_picker/token_expiry';
 import TokenExpiryPicker from 'components/common/token_expiry_picker/token_expiry_picker';
 import ConfirmModal from 'components/confirm_modal';
-import CopyText from 'components/copy_text';
+import CopyButton from 'components/copy_button';
 import ExternalLink from 'components/external_link';
 import SaveButton from 'components/save_button';
 import SettingItemMax from 'components/setting_item_max';
@@ -36,6 +36,8 @@ import type SettingItemMinComponent from 'components/setting_item_min';
 import WarningIcon from 'components/widgets/icons/fa_warning_icon';
 
 import {Constants, DeveloperLinks} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import * as Keyboard from 'utils/keyboard';
 
 const SECTION_TOKENS = 'tokens';
@@ -170,9 +172,9 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
         const {maxLifetimeDays} = this.props;
 
         return (
-            <div className='row pt-3'>
+            <div className='row pt-3 token-expiry-row'>
                 <label
-                    className='col-sm-auto control-label pr-3'
+                    className='col-sm-auto control-label pr-3 token-expiry-row__label'
                     htmlFor={`${idPrefix}Expiry`}
                 >
                     <FormattedMessage
@@ -318,9 +320,12 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                                 />
                                 {state.newToken!.token}
                             </strong>
-                            <CopyText
+                            <CopyButton
                                 label={copyTokenMessage}
-                                value={state.newToken!.token!}
+                                content={state.newToken!.token!}
+                                className='ml-2'
+                                iconButtonProps={{size: 'x-small'}}
+                                testId='copyText'
                             />
                         </>
                     )}
@@ -367,12 +372,15 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                 />
             ),
             confirmMessage: () => (
-                <div className='alert alert-danger'>
-                    <FormattedMessage
-                        id='user.settings.tokens.confirmCreateMessage'
-                        defaultMessage='You are generating a personal access token with System Admin permissions. Are you sure want to create this token?'
-                    />
-                </div>
+                <SectionNotice
+                    type='danger'
+                    title={
+                        <FormattedMessage
+                            id='user.settings.tokens.confirmCreateMessage'
+                            defaultMessage='You are generating a personal access token with System Admin permissions. Are you sure want to create this token?'
+                        />
+                    }
+                />
             ),
             confirmButton: (
                 <FormattedMessage
@@ -404,14 +412,15 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                 />
             ),
             confirmMessage: () => (
-                <div className='alert alert-danger'>
-                    <p>
+                <SectionNotice
+                    type='danger'
+                    title={
                         <FormattedMessage
                             id='user.settings.tokens.confirmDelete.description'
                             defaultMessage={'Any integrations using this token will no longer be able to access the Mattermost API. You cannot undo this action.'}
                         />
-                    </p>
-                    <p>
+                    }
+                    description={
                         <FormattedMessage
                             id='user.settings.tokens.confirmDelete.confirmation'
                             defaultMessage={'Are you sure you want to delete the <b>{description}</b> token?'}
@@ -420,8 +429,8 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                                 b: (chunks) => <b>{chunks}</b>,
                             }}
                         />
-                    </p>
-                </div>
+                    }
+                />
             ),
             confirmButton: (
                 <FormattedMessage
@@ -496,12 +505,21 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
 
                 return (
                     <div>
-                        <div className='alert alert-danger'>
-                            <FormattedMessage
-                                id='user.settings.tokens.confirmRegenerate.description'
-                                defaultMessage={'The current secret for this token will stop working immediately. Any integrations using it will need to be updated with the new secret. You cannot undo this action.'}
-                            />
-                        </div>
+                        <SectionNotice
+                            type='danger'
+                            title={
+                                <FormattedMessage
+                                    id='user.settings.tokens.confirmRegenerate.title'
+                                    defaultMessage='The current secret for this token will stop working immediately.'
+                                />
+                            }
+                            description={
+                                <FormattedMessage
+                                    id='user.settings.tokens.confirmRegenerate.details'
+                                    defaultMessage='Any integrations using this token will need to be updated with the new secret. You cannot undo this action.'
+                                />
+                            }
+                        />
                         {this.renderExpiryPicker('regenerateToken', preset, customDate, this.handleRegenerateExpiryPresetChange, this.handleRegenerateCustomExpiryChange)}
                         {expiryError && (
                             <div className='has-error mt-2'>
@@ -886,26 +904,28 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                                 {this.state.tokenError || expiryError}
                             </label>
                         </div>
-                        <SaveButton
-                            savingMessage={
-                                <FormattedMessage
-                                    id='user.settings.tokens.save'
-                                    defaultMessage='Save'
-                                />
-                            }
-                            saving={this.state.saving}
-                            disabled={descriptionEmpty || Boolean(expiryError)}
-                            onClick={this.confirmCreateToken}
-                        />
-                        <Button
-                            emphasis='tertiary'
-                            onClick={this.stopCreatingToken}
-                        >
-                            <FormattedMessage
-                                id='user.settings.tokens.cancel'
-                                defaultMessage='Cancel'
+                        <div className='setting-list-item__buttons'>
+                            <SaveButton
+                                savingMessage={
+                                    <FormattedMessage
+                                        id='user.settings.tokens.save'
+                                        defaultMessage='Save'
+                                    />
+                                }
+                                saving={this.state.saving}
+                                disabled={descriptionEmpty || Boolean(expiryError)}
+                                onClick={this.confirmCreateToken}
                             />
-                        </Button>
+                            <Button
+                                emphasis='tertiary'
+                                onClick={this.stopCreatingToken}
+                            >
+                                <FormattedMessage
+                                    id='user.settings.tokens.cancel'
+                                    defaultMessage='Cancel'
+                                />
+                            </Button>
+                        </div>
                     </div>
                 </div>
             );
@@ -915,40 +935,47 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
             }
 
             newTokenSection = (
-                <div
-                    className='alert alert-warning'
-                >
-                    <WarningIcon additionalClassName='mr-2'/>
-                    <FormattedMessage
-                        id='user.settings.tokens.copy'
-                        defaultMessage="Please copy the access token below. You won't be able to see it again!"
-                    />
-                    <br/>
-                    <br/>
-                    <div className='whitespace--nowrap overflow--ellipsis'>
-                        <FormattedMessage
-                            id='user.settings.tokens.name'
-                            defaultMessage='Token Description: '
-                        />
-                        {this.state.newToken!.description}
-                    </div>
-                    <div className='whitespace--nowrap overflow--ellipsis'>
-                        <FormattedMessage
-                            id='user.settings.tokens.id'
-                            defaultMessage='Token ID: '
-                        />
-                        {this.state.newToken!.id}
-                    </div>
-                    <strong className='word-break--all'>
-                        <FormattedMessage
-                            id='user.settings.tokens.token'
-                            defaultMessage='Access Token: '
-                        />
-                        {this.state.newToken!.token}
-                    </strong>
-                    <CopyText
-                        label={copyTokenMessage}
-                        value={this.state.newToken!.token!}
+                <div role='alert'>
+                    <SectionNotice
+                        type='warning'
+                        title={
+                            <FormattedMessage
+                                id='user.settings.tokens.copy'
+                                defaultMessage="Please copy the access token below. You won't be able to see it again!"
+                            />
+                        }
+                        description={
+                            <>
+                                <div className='whitespace--nowrap overflow--ellipsis'>
+                                    <FormattedMessage
+                                        id='user.settings.tokens.name'
+                                        defaultMessage='Token Description: '
+                                    />
+                                    {this.state.newToken!.description}
+                                </div>
+                                <div className='whitespace--nowrap overflow--ellipsis'>
+                                    <FormattedMessage
+                                        id='user.settings.tokens.id'
+                                        defaultMessage='Token ID: '
+                                    />
+                                    {this.state.newToken!.id}
+                                </div>
+                                <strong className='word-break--all'>
+                                    <FormattedMessage
+                                        id='user.settings.tokens.token'
+                                        defaultMessage='Access Token: '
+                                    />
+                                    {this.state.newToken!.token}
+                                </strong>
+                                <CopyButton
+                                    label={copyTokenMessage}
+                                    content={this.state.newToken!.token!}
+                                    className='ml-2'
+                                    iconButtonProps={{size: 'x-small'}}
+                                    testId='copyText'
+                                />
+                            </>
+                        }
                     />
                 </div>
             );

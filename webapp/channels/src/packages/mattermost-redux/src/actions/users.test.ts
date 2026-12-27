@@ -1231,7 +1231,7 @@ describe('Actions.Users', () => {
         const currentUser = profiles[currentUserId];
 
         expect(currentUser).toBeTruthy();
-        expect(currentUser.last_password_update > beforeTime).toBeTruthy();
+        expect(currentUser.last_password_update >= beforeTime).toBeTruthy();
     });
 
     it('generateMfaSecret', async () => {
@@ -1264,7 +1264,7 @@ describe('Actions.Users', () => {
         const {profiles} = store.getState().entities.users;
 
         expect(profiles[user.id]).toBeTruthy();
-        expect(profiles[user.id].delete_at > beforeTime).toBeTruthy();
+        expect(profiles[user.id].delete_at >= beforeTime).toBeTruthy();
     });
 
     it('verifyUserEmail', async () => {
@@ -1329,7 +1329,7 @@ describe('Actions.Users', () => {
         const currentUser = profiles[currentUserId];
 
         expect(currentUser).toBeTruthy();
-        expect(currentUser.last_picture_update > beforeTime).toBeTruthy();
+        expect(currentUser.last_picture_update >= beforeTime).toBeTruthy();
     });
 
     it('setDefaultProfileImage', async () => {

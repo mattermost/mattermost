@@ -45,7 +45,7 @@ describe('components/datetime_input/DateTimeInput', () => {
         );
 
         expect(screen.getByText('Date')).toBeInTheDocument();
-        expect(screen.getByLabelText('Time')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /^Time/})).toBeInTheDocument();
     });
 
     test('should not infinitely loop on DST', () => {
@@ -83,7 +83,7 @@ describe('components/datetime_input/DateTimeInput', () => {
 
             renderWithContext(<DateTimeInput {...props}/>);
 
-            const timeButton = screen.getByLabelText('Time');
+            const timeButton = screen.getByRole('button', {name: /^Time/});
 
             await userEvent.click(timeButton);
 
@@ -379,10 +379,77 @@ describe('components/datetime_input/DateTimeInput', () => {
                 />,
             );
 
-            await userEvent.click(screen.getByLabelText('Time'));
+            await userEvent.click(screen.getByRole('button', {name: /^Time/}));
 
             const options = screen.queryAllByTestId(/^time_option_/).map((option) => option.textContent);
             expect(options).toEqual(expected);
+        });
+    });
+
+    describe('time select accessibility', () => {
+        const time = moment.tz('2025-06-08T12:30:00Z', 'UTC');
+
+        test('should name the time button with the selected time', () => {
+            renderWithContext(
+                <DateTimeInput
+                    {...baseProps}
+                    time={time}
+                />,
+            );
+
+            expect(screen.getByRole('button', {name: 'Time 12:30 PM'})).toBeInTheDocument();
+        });
+
+        test('should name the time button without a placeholder when no time is selected', () => {
+            renderWithContext(
+                <DateTimeInput
+                    {...baseProps}
+                    time={null}
+                />,
+            );
+
+            expect(screen.getByRole('button', {name: 'Time'})).toBeInTheDocument();
+        });
+
+        test('should check and focus the selected time when the menu opens', async () => {
+            renderWithContext(
+                <DateTimeInput
+                    {...baseProps}
+                    time={time}
+                />,
+            );
+
+            await userEvent.click(screen.getByRole('button', {name: 'Time 12:30 PM'}));
+
+            const selected = await screen.findByRole('menuitemradio', {name: '12:30 PM'});
+            expect(selected).toBeChecked();
+            expect(selected).toHaveFocus();
+            expect(screen.getByRole('menuitemradio', {name: '1:00 PM'})).not.toBeChecked();
+        });
+
+        test('should keep Enter on the time button and its options from reaching the host', async () => {
+            const handleChange = jest.fn();
+            const onHostKeyDown = jest.fn();
+            renderWithContext(
+                <div onKeyDown={(event) => onHostKeyDown(event.key)}>
+                    <DateTimeInput
+                        {...baseProps}
+                        time={time}
+                        handleChange={handleChange}
+                    />
+                </div>,
+            );
+
+            screen.getByRole('button', {name: 'Time 12:30 PM'}).focus();
+            await userEvent.keyboard('x');
+            expect(onHostKeyDown).toHaveBeenCalledWith('x');
+
+            await userEvent.keyboard('{Enter}');
+            await screen.findByRole('menu', {name: 'Choose a time'});
+            await userEvent.keyboard('{ArrowDown}{Enter}');
+
+            expect(handleChange.mock.lastCall[0].toISOString()).toBe('2025-06-08T13:00:00.000Z');
+            expect(onHostKeyDown).not.toHaveBeenCalledWith('Enter');
         });
     });
 
@@ -409,7 +476,7 @@ describe('components/datetime_input/DateTimeInput', () => {
             renderWithContext(<DateTimeInput {...props}/>);
 
             // Component should render without errors with custom interval
-            expect(screen.getByLabelText('Time')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: /^Time/})).toBeInTheDocument();
         });
 
         test('should handle relative date formatting', () => {

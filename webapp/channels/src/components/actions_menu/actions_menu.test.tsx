@@ -7,7 +7,7 @@ import type {PostType} from '@mattermost/types/posts';
 
 import {isMobile} from 'components/widgets/menu/is_mobile_view_hack';
 
-import {fireEvent, renderWithContext} from 'tests/react_testing_utils';
+import {fireEvent, renderWithContext, screen, userEvent, within} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import type {PostDropdownMenuAction, PostDropdownMenuItemComponent} from 'types/store/plugins';
@@ -183,6 +183,42 @@ describe('components/actions_menu/ActionsMenu', () => {
         expect(document.body.querySelector('.post-actions-menu-mobile')).toBeNull();
         expect(container.querySelector('.Menu')).not.toBeNull();
         expect(container).toHaveTextContent('App Marketplace');
+    });
+
+    test('desktop view - plugin submenu items are menu items that run their own action from the keyboard', async () => {
+        const rootAction = jest.fn();
+        const childAction = jest.fn();
+        const pluginMenuItems: PostDropdownMenuAction[] = [{
+            id: 'submenu_root',
+            pluginId: 'demo',
+            text: 'Submenu Example',
+            action: rootAction,
+            filter: jest.fn(() => true),
+            subMenu: [
+                {id: 'submenu_first', parentMenuId: 'submenu_root', pluginId: 'demo', text: 'First Item', action: childAction, filter: jest.fn(() => true), subMenu: []},
+            ],
+        }];
+
+        renderWithContext(
+            <ActionsMenu
+                {...baseProps}
+                pluginMenuItems={pluginMenuItems}
+            />,
+        );
+
+        const subMenu = document.getElementById('submenu_root_submenu')!;
+        expect(subMenu).toHaveAttribute('role', 'menu');
+        const [item] = within(subMenu).getAllByRole('menuitem', {hidden: true});
+        expect(item.parentElement).toBe(subMenu);
+
+        screen.getByRole('button', {name: /Submenu Example/}).focus();
+        await userEvent.keyboard('{ArrowLeft}');
+        const itemButton = within(item).getByRole('button', {name: 'First Item not selected'});
+        expect(itemButton).toHaveFocus();
+
+        await userEvent.keyboard('{Enter}');
+        expect(childAction).toHaveBeenCalledWith('post_id_1');
+        expect(rootAction).not.toHaveBeenCalled();
     });
 
     test('end user - should not have divider when pluggable menu item exists', () => {

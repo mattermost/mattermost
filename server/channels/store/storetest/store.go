@@ -77,9 +77,9 @@ type Store struct {
 	DeliveryTrackingStore           mocks.DeliveryTrackingStore
 	RecapStore                      mocks.RecapStore
 	ScheduledRecapStore             mocks.ScheduledRecapStore
+	PasskeyStore                    mocks.PasskeyStore
 	ReadReceiptStore                mocks.ReadReceiptStore
 	TemporaryPostStore              mocks.TemporaryPostStore
-	ViewStore                       mocks.ViewStore
 	ChannelJoinRequestStore         mocks.ChannelJoinRequestStore
 	HealthFindingStore              mocks.HealthFindingStore
 }
@@ -188,6 +188,10 @@ func (s *Store) DeliveryTracking() store.DeliveryTrackingStore {
 func (s *Store) Recap() store.RecapStore {
 	return &s.RecapStore
 }
+func (s *Store) Passkey() store.PasskeyStore {
+	return &s.PasskeyStore
+}
+
 func (s *Store) ScheduledRecap() store.ScheduledRecapStore {
 	return &s.ScheduledRecapStore
 }
@@ -202,9 +206,6 @@ func (s *Store) ChannelJoinRequest() store.ChannelJoinRequestStore {
 }
 func (s *Store) HealthFinding() store.HealthFindingStore {
 	return &s.HealthFindingStore
-}
-func (s *Store) View() store.ViewStore {
-	return &s.ViewStore
 }
 func (s *Store) GetSchemaDefinition() (*model.SupportPacketDatabaseSchema, error) {
 	return &model.SupportPacketDatabaseSchema{
@@ -267,9 +268,9 @@ func (s *Store) AssertExpectations(t mock.TestingT) bool {
 		&s.DeliveryTrackingStore,
 		&s.RecapStore,
 		&s.ScheduledRecapStore,
+		&s.PasskeyStore,
 		&s.ReadReceiptStore,
 		&s.TemporaryPostStore,
-		&s.ViewStore,
 		&s.ChannelJoinRequestStore,
 		&s.HealthFindingStore,
 	)

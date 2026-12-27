@@ -16,22 +16,22 @@ Options
 
 ::
 
-  -h, --help   help for user
+  -h, --help[=true|false]   help for user
 
 Options inherited from parent commands
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ::
 
-      --config string                path to the configuration file (default "$XDG_CONFIG_HOME/mmctl/config")
-      --disable-pager                disables paged output
-      --insecure-sha1-intermediate   allows to use insecure TLS protocols, such as SHA-1
-      --insecure-tls-version         allows to use TLS versions 1.0 and 1.1
-      --json                         the output format will be in json format
-      --local                        allows communicating with the server through a unix socket
-      --quiet                        prevent mmctl to generate output for the commands
-      --strict                       will only run commands if the mmctl version matches the server one
-      --suppress-warnings            disables printing warning messages
+      --config string                             path to the configuration file (default "$XDG_CONFIG_HOME/mmctl/config")
+      --disable-pager[=true|false]                disables paged output
+      --insecure-sha1-intermediate[=true|false]   allows to use insecure TLS protocols, such as SHA-1
+      --insecure-tls-version[=true|false]         allows to use TLS versions 1.0 and 1.1
+      --json[=true|false]                         the output format will be in json format
+      --local[=true|false]                        allows communicating with the server through a unix socket
+      --quiet[=true|false]                        prevent mmctl to generate output for the commands
+      --strict[=true|false]                       will only run commands if the mmctl version matches the server one
+      --suppress-warnings[=true|false]            disables printing warning messages
 
 SEE ALSO
 ~~~~~~~~
@@ -53,6 +53,7 @@ SEE ALSO
 * `mmctl user promote <mmctl_user_promote.rst>`_ 	 - Promote guests to users
 * `mmctl user reset-password <mmctl_user_reset-password.rst>`_ 	 - Send users an email to reset their password
 * `mmctl user resetmfa <mmctl_user_resetmfa.rst>`_ 	 - Turn off MFA
+* `mmctl user revoke-passkey-sessions <mmctl_user_revoke-passkey-sessions.rst>`_ 	 - Revoke all passkey sessions
 * `mmctl user search <mmctl_user_search.rst>`_ 	 - Search for users
 * `mmctl user status <mmctl_user_status.rst>`_ 	 - Get a user's status
 * `mmctl user verify <mmctl_user_verify.rst>`_ 	 - Mark user's email as verified

@@ -43,11 +43,11 @@ function field(permissionValues: PropertyField['permission_values'], changePolic
     };
 }
 
-function makeState(isSystemAdmin = false): DeepPartial<GlobalState> {
+function makeState(isSystemAdmin = false, creatorId = ''): DeepPartial<GlobalState> {
     return {
         entities: {
             channels: {
-                channels: {[CHANNEL_ID]: {id: CHANNEL_ID, team_id: TEAM_ID, type: 'P'}},
+                channels: {[CHANNEL_ID]: {id: CHANNEL_ID, team_id: TEAM_ID, type: 'P', creator_id: creatorId}},
             },
             users: {
                 currentUserId: 'user1',
@@ -81,6 +81,34 @@ describe('useCanSetChannelAttributes', () => {
         const {result} = renderHookWithContext(() => useCanSetChannelAttributes(CHANNEL_ID), makeState());
 
         expect(result.current(field('member'))).toBe(true);
+    });
+
+    test('creator tier is settable by the channel creator without any role', () => {
+        mockChannelPermissions = {read_channel: true, manage_channel_roles: false};
+        const {result} = renderHookWithContext(() => useCanSetChannelAttributes(CHANNEL_ID), makeState(false, 'user1'));
+
+        expect(result.current(field('creator'))).toBe(true);
+    });
+
+    test('creator tier is refused to a member who is neither creator nor admin', () => {
+        mockChannelPermissions = {read_channel: true, manage_channel_roles: false};
+        const {result} = renderHookWithContext(() => useCanSetChannelAttributes(CHANNEL_ID), makeState(false, 'someone-else'));
+
+        expect(result.current(field('creator'))).toBe(false);
+    });
+
+    test('creator tier is settable by a channel admin who is not the creator', () => {
+        mockChannelPermissions = {read_channel: true, manage_channel_roles: true};
+        const {result} = renderHookWithContext(() => useCanSetChannelAttributes(CHANNEL_ID), makeState(false, 'someone-else'));
+
+        expect(result.current(field('creator'))).toBe(true);
+    });
+
+    test('everyone tier is settable by anyone', () => {
+        mockChannelPermissions = {read_channel: false, manage_channel_roles: false};
+        const {result} = renderHookWithContext(() => useCanSetChannelAttributes(CHANNEL_ID), makeState());
+
+        expect(result.current(field('everyone'))).toBe(true);
     });
 
     test('admin tier requires manage_channel_roles', () => {
@@ -127,12 +155,12 @@ describe('useCanSetChannelAttributes', () => {
         expect(result.current(field('none'))).toBe(false);
     });
 
-    test('a never change_policy locks an already-set value even when the tier would allow it', () => {
+    // Locks depend on the stored value and the write, so allowedOptions decides them.
+    test('a never change_policy does not refuse here', () => {
         mockChannelPermissions = {read_channel: true, manage_channel_roles: true};
         const {result} = renderHookWithContext(() => useCanSetChannelAttributes(CHANNEL_ID), makeState());
 
-        expect(result.current(field(undefined, 'never'), true)).toBe(false);
-        expect(result.current(field(undefined, 'never'), false)).toBe(true);
+        expect(result.current(field(undefined, 'never'))).toBe(true);
     });
 
     // The server refuses a session write to these before permission_values is
@@ -146,16 +174,13 @@ describe('useCanSetChannelAttributes', () => {
             ['a saml-synced attribute', {saml: 'Department'}],
         ];
 
-        // Unlike a change policy, ownership does not wait for a value to exist,
-        // so both directions of hasValue have to be refused.
         test.each(ownership)(
-            '%s is not settable by a system admin on the member tier, set or unset',
+            '%s is not settable by a system admin on the member tier',
             (_name, attrs) => {
                 mockChannelPermissions = {read_channel: true, manage_channel_roles: true};
                 const {result} = renderHookWithContext(() => useCanSetChannelAttributes(CHANNEL_ID), makeState(true));
 
-                expect(result.current(field('member', undefined, attrs), true)).toBe(false);
-                expect(result.current(field('member', undefined, attrs), false)).toBe(false);
+                expect(result.current(field('member', undefined, attrs))).toBe(false);
             },
         );
 

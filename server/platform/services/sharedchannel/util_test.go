@@ -4,11 +4,16 @@
 package sharedchannel
 
 import (
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
-	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 func Test_mungUsername(t *testing.T) {
@@ -246,5 +251,39 @@ func TestHandleUserMentions(t *testing.T) {
 		// The part we're testing is that mentions are simplified when sent to the user's home cluster
 		require.Equal(t, expected, postCopy.Message,
 			"Should remove remote cluster suffix when message is viewed on user's home server")
+	})
+}
+
+func TestIsNotFoundError(t *testing.T) {
+	notFound := store.NewErrNotFound("SharedChannelRemote", "id")
+
+	assert.False(t, isNotFoundError(nil))
+	assert.True(t, isNotFoundError(notFound))
+	assert.True(t, isNotFoundError(fmt.Errorf("wrapped: %w", notFound)))
+	assert.False(t, isNotFoundError(errors.New("other")))
+}
+
+func TestSanitizeUserForSyncRoles(t *testing.T) {
+	tests := []struct {
+		roles string
+		want  string
+	}{
+		{roles: "", want: model.SystemUserRoleId},
+		{roles: model.SystemUserRoleId, want: model.SystemUserRoleId},
+		{roles: model.SystemGuestRoleId, want: model.SystemGuestRoleId},
+		{roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId, want: model.SystemUserRoleId},
+		{roles: model.SystemUserRoleId + " " + model.SharedChannelManagerRoleId, want: model.SystemUserRoleId},
+		{roles: model.SystemAdminRoleId + " " + model.SystemGuestRoleId, want: model.SystemGuestRoleId},
+	}
+	for _, tt := range tests {
+		t.Run(tt.roles, func(t *testing.T) {
+			user := sanitizeUserForSync(&model.User{Roles: tt.roles})
+			require.Equal(t, tt.want, user.Roles)
+		})
+	}
+
+	t.Run("bot is never a guest", func(t *testing.T) {
+		user := sanitizeUserForSync(&model.User{Roles: model.SystemGuestRoleId, IsBot: true})
+		require.Equal(t, model.SystemUserRoleId, user.Roles)
 	})
 }

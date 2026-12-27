@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useEffect, useState} from 'react';
+import React, {useCallback, useMemo} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
@@ -16,7 +16,10 @@ import {haveITeamPermission} from 'mattermost-redux/selectors/entities/roles';
 
 import {loadOutgoingOAuthConnectionsAndProfiles} from 'actions/integration_actions';
 
-import BackstageList from 'components/backstage/components/backstage_list';
+import BackstageList, {BackstageListFooter} from 'components/backstage/components/backstage_list';
+import BackstageLoadErrorBanner from 'components/backstage/components/backstage_load_error_banner';
+import useBackstageListPaging from 'components/backstage/useBackstageListPaging';
+import OutgoingOauthConnectionsSvg from 'components/common/svg_images_components/outgoing_oauth_connections_svg';
 import ExternalLink from 'components/external_link';
 
 import {DeveloperLinks} from 'utils/constants';
@@ -25,12 +28,14 @@ import type {GlobalState} from 'types/store';
 
 import InstalledOutgoingOAuthConnection, {matchesFilter} from './installed_outgoing_oauth_connection';
 
+// The server rejects a larger limit for this endpoint.
+const OUTGOING_OAUTH_CONNECTIONS_PAGE_SIZE = 100;
+
 type Props = {
     team: Team;
 };
 
 const InstalledOutgoingOAuthConnections = (props: Props) => {
-    const [loading, setLoading] = useState(true);
     const canManageOutgoingOAuthConnections = useSelector((state: GlobalState) => haveITeamPermission(state, props.team.id, Permissions.MANAGE_OUTGOING_OAUTH_CONNECTIONS));
     const enableOutgoingOAuthConnections = (useSelector(getConfig).EnableOutgoingOAuthConnections === 'true');
     const connections = useSelector(getOutgoingOAuthConnections);
@@ -38,52 +43,43 @@ const InstalledOutgoingOAuthConnections = (props: Props) => {
     const dispatch = useDispatch();
     const intl = useIntl();
 
-    useEffect(() => {
-        if (canManageOutgoingOAuthConnections) {
-            (dispatch(loadOutgoingOAuthConnectionsAndProfiles(props.team.id)) as unknown as Promise<void>).then(
-                () => setLoading(false),
-            );
-        }
-    }, [canManageOutgoingOAuthConnections, props.team, dispatch]);
+    const teamId = props.team.id;
+    const fetchPage = useCallback(
+        (_page: number, perPage: number, previousPage: OutgoingOAuthConnection[]) => dispatch(loadOutgoingOAuthConnectionsAndProfiles(teamId, previousPage[previousPage.length - 1]?.id ?? '', perPage)),
+        [dispatch, teamId],
+    );
 
-    const deleteOutgoingOAuthConnectionLocal = (connection: OutgoingOAuthConnection): void => {
+    const sortedConnections = useMemo(() => {
+        const unnamed = intl.formatMessage({id: 'installed_integrations.unnamed_outgoing_oauth_connection', defaultMessage: 'Unnamed Outgoing OAuth Connection'});
+        return Object.values(connections).
+            map((connection) => ({connection, name: connection.name || unnamed})).
+            sort((a, b) => a.name.localeCompare(b.name)).
+            map(({connection}) => connection);
+    }, [connections, intl]);
+
+    const {loading, loadError, onSearchChange, pageItems, footerProps} = useBackstageListPaging({
+        fetchPage,
+        serverPageSize: OUTGOING_OAUTH_CONNECTIONS_PAGE_SIZE,
+        items: sortedConnections,
+        matches: matchesFilter,
+        enabled: canManageOutgoingOAuthConnections,
+    });
+
+    const deleteOutgoingOAuthConnectionLocal = useCallback((connection: OutgoingOAuthConnection): void => {
         if (connection && connection.id) {
             dispatch(deleteOutgoingOAuthConnection(connection.id));
         }
-    };
+    }, [dispatch]);
 
-    const outgoingOauthConnectionCompare = (a: OutgoingOAuthConnection, b: OutgoingOAuthConnection): number => {
-        let nameA = a.name.toString();
-        if (!nameA) {
-            nameA = intl.formatMessage({id: 'installed_integrations.unnamed_outgoing_oauth_connection', defaultMessage: 'Unnamed Outgoing OAuth Connection'});
-        }
-
-        let nameB = b.name.toString();
-        if (!nameB) {
-            nameB = intl.formatMessage({id: 'installed_integrations.unnamed_outgoing_oauth_connection', defaultMessage: 'Unnamed Outgoing OAuth Connection'});
-        }
-
-        return nameA.localeCompare(nameB);
-    };
-
-    const outgoingOauthConnections = (filter?: string) => {
-        const values = Object.values(connections);
-        const filtered = values.filter((connection) => matchesFilter(connection, filter));
-        const sorted = filtered.sort(outgoingOauthConnectionCompare);
-        const mapped = sorted.map((connection) => {
-            return (
-                <InstalledOutgoingOAuthConnection
-                    key={connection.id}
-                    outgoingOAuthConnection={connection}
-                    onDelete={deleteOutgoingOAuthConnectionLocal}
-                    team={props.team}
-                    creatorName=''
-                />
-            );
-        });
-
-        return mapped;
-    };
+    const rows = pageItems.map((connection) => (
+        <InstalledOutgoingOAuthConnection
+            key={connection.id}
+            outgoingOAuthConnection={connection}
+            onDelete={deleteOutgoingOAuthConnectionLocal}
+            team={props.team}
+            creatorName=''
+        />
+    ));
 
     const integrationsEnabled = enableOutgoingOAuthConnections && canManageOutgoingOAuthConnections;
     let childProps;
@@ -122,6 +118,7 @@ const InstalledOutgoingOAuthConnections = (props: Props) => {
                     }}
                 />
             }
+            emptyIllustration={<OutgoingOauthConnectionsSvg/>}
             emptyText={
                 <FormattedMessage
                     id='installed_outgoing_oauth_connections.empty'
@@ -137,12 +134,31 @@ const InstalledOutgoingOAuthConnections = (props: Props) => {
             }
             searchPlaceholder={intl.formatMessage({id: 'installed_outgoing_oauth_connections.search', defaultMessage: 'Search Outgoing OAuth Connections'})}
             loading={loading}
+            loadFailed={loadError === 'full'}
+            error={
+                <BackstageLoadErrorBanner
+                    loadError={loadError}
+                    partialMessage={
+                        <FormattedMessage
+                            id='installed_outgoing_oauth_connections.load_error.partial'
+                            defaultMessage='Some outgoing OAuth connections could not be loaded, so this list may be incomplete. Refresh the page to try again.'
+                            description='Warning banner on the Outgoing OAuth Connections list page when some, but not all, connections failed to load.'
+                        />
+                    }
+                    fullMessage={
+                        <FormattedMessage
+                            id='installed_outgoing_oauth_connections.load_error.full'
+                            defaultMessage='Outgoing OAuth connections could not be loaded. Refresh the page to try again.'
+                            description='Error banner on the Outgoing OAuth Connections list page when no connections could be loaded.'
+                        />
+                    }
+                />
+            }
+            footer={footerProps ? <BackstageListFooter {...footerProps}/> : null}
+            onSearchChange={onSearchChange}
             {...childProps}
         >
-            {(filter: string) => {
-                const children = outgoingOauthConnections(filter);
-                return [children, children.length > 0];
-            }}
+            {rows}
         </BackstageList>
     );
 };

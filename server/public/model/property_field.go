@@ -210,25 +210,27 @@ func (pf *PropertyField) SupportsCreatorPermissionLevel() bool {
 }
 
 type PropertyField struct {
-	ID                string            `json:"id"`
-	GroupID           string            `json:"group_id"`
-	Name              string            `json:"name"`
-	Type              PropertyFieldType `json:"type"`
-	Attrs             StringInterface   `json:"attrs"`
-	TargetID          string            `json:"target_id"`
-	TargetType        string            `json:"target_type"`
-	ObjectType        string            `json:"object_type"`
-	Protected         bool              `json:"protected"`
-	PermissionField   *PermissionLevel  `json:"permission_field,omitempty"`
-	PermissionValues  *PermissionLevel  `json:"permission_values,omitempty"`
-	PermissionOptions *PermissionLevel  `json:"permission_options,omitempty"`
-	Permissions       *Permissions      `json:"permissions,omitempty"`
-	LinkedFieldID     *string           `json:"linked_field_id,omitempty"`
-	CreateAt          int64             `json:"create_at"`
-	UpdateAt          int64             `json:"update_at"`
-	DeleteAt          int64             `json:"delete_at"`
-	CreatedBy         string            `json:"created_by"`
-	UpdatedBy         string            `json:"updated_by"`
+	ID                string                  `json:"id"`
+	GroupID           string                  `json:"group_id"`
+	Name              string                  `json:"name"`
+	Type              PropertyFieldType       `json:"type"`
+	Attrs             StringInterface         `json:"attrs"`
+	TargetID          string                  `json:"target_id"`
+	TargetType        string                  `json:"target_type"`
+	ObjectType        string                  `json:"object_type"`
+	Protected         bool                    `json:"protected"`
+	PermissionField   *PermissionLevel        `json:"permission_field,omitempty"`
+	PermissionValues  *PermissionLevel        `json:"permission_values,omitempty"`
+	PermissionOptions *PermissionLevel        `json:"permission_options,omitempty"`
+	Permissions       *Permissions            `json:"permissions,omitempty"`
+	Bounds            PropertyBounds          `json:"bounds,omitempty"`
+	Mutability        PropertyFieldMutability `json:"mutability,omitempty"`
+	LinkedFieldID     *string                 `json:"linked_field_id,omitempty"`
+	CreateAt          int64                   `json:"create_at"`
+	UpdateAt          int64                   `json:"update_at"`
+	DeleteAt          int64                   `json:"delete_at"`
+	CreatedBy         string                  `json:"created_by"`
+	UpdatedBy         string                  `json:"updated_by"`
 }
 
 func (pf *PropertyField) Auditable() map[string]any {
@@ -246,6 +248,8 @@ func (pf *PropertyField) Auditable() map[string]any {
 		"permission_values":  pf.PermissionValues,
 		"permission_options": pf.PermissionOptions,
 		"permissions":        pf.Permissions,
+		"bounds":             pf.Bounds,
+		"mutability":         pf.Mutability,
 		"linked_field_id":    pf.LinkedFieldID,
 		"create_at":          pf.CreateAt,
 		"update_at":          pf.UpdateAt,
@@ -659,6 +663,10 @@ func (pf *PropertyField) IsValid() error {
 		}
 	}
 
+	if err := pf.validateBounds(); err != nil {
+		return err
+	}
+
 	return nil
 }
 
@@ -672,6 +680,11 @@ type PropertyFieldPatch struct {
 
 	PermissionValues *PermissionLevel  `json:"permission_values,omitempty"`
 	Permissions      *PermissionsPatch `json:"permissions,omitempty"`
+
+	// Bounds and Mutability are applied by the v3 field endpoint, not by
+	// PropertyField.Patch, so the v2-shaped CPA patch endpoint never sets them.
+	Bounds     *PropertyBounds          `json:"bounds,omitempty"`
+	Mutability *PropertyFieldMutability `json:"mutability,omitempty"`
 }
 
 func (pfp *PropertyFieldPatch) Auditable() map[string]any {
@@ -684,6 +697,8 @@ func (pfp *PropertyFieldPatch) Auditable() map[string]any {
 		"linked_field_id":   pfp.LinkedFieldID,
 		"permission_values": pfp.PermissionValues,
 		"permissions":       pfp.Permissions,
+		"bounds":            pfp.Bounds,
+		"mutability":        pfp.Mutability,
 	}
 }
 
@@ -984,6 +999,81 @@ func PropertyFieldSuppliesOptions(attrs StringInterface) bool {
 	return propertyFieldOptionCount(attrs) > 0
 }
 
+// PropertyFieldInlineOptions extracts the options from an attrs map as
+// []map[string]any. The canonical shape is []any of map[string]any (from JSON
+// deserialization, EnsureOptionIDs, or the attribute validation hook's option
+// sanitizing). A plugin can still pass a typed slice, and the access hook and
+// the app layer compare options before the validation hook canonicalizes it, so
+// any other shape is canonicalized here through JSON. One that does not
+// round-trip yields nil.
+func PropertyFieldInlineOptions(attrs StringInterface) []map[string]any {
+	if attrs == nil {
+		return nil
+	}
+	raw, ok := attrs[PropertyFieldAttributeOptions]
+	if !ok || raw == nil {
+		return nil
+	}
+	slice, ok := raw.([]any)
+	if !ok {
+		b, err := json.Marshal(raw)
+		if err != nil || json.Unmarshal(b, &slice) != nil {
+			return nil
+		}
+	}
+	result := make([]map[string]any, 0, len(slice))
+	for _, item := range slice {
+		if m, ok := item.(map[string]any); ok {
+			result = append(result, m)
+		}
+	}
+	return result
+}
+
+// PropertyFieldOptionsChanged compares the options in two attrs maps and returns
+// true if they differ. Options are matched by ID, so order does not matter, and
+// compared with reflect.DeepEqual so nested values count.
+//
+// A withheld list (no options key, options_omitted set) compares as empty. A
+// caller that must tell a withheld list from an empty one checks
+// PropertyFieldOptionsOmitted first.
+func PropertyFieldOptionsChanged(oldAttrs, newAttrs StringInterface) bool {
+	oldOpts := PropertyFieldInlineOptions(oldAttrs)
+	newOpts := PropertyFieldInlineOptions(newAttrs)
+
+	if len(oldOpts) != len(newOpts) {
+		return true
+	}
+	if len(oldOpts) == 0 {
+		return false
+	}
+
+	newByID := make(map[string]map[string]any, len(newOpts))
+	for _, opt := range newOpts {
+		if id, _ := opt["id"].(string); id != "" {
+			newByID[id] = opt
+		}
+	}
+
+	for _, oldOpt := range oldOpts {
+		id, _ := oldOpt["id"].(string)
+		newOpt, exists := newByID[id]
+		if !exists || !reflect.DeepEqual(oldOpt, newOpt) {
+			return true
+		}
+	}
+	return false
+}
+
+// PropertyFieldOptionsEqualInOrder reports whether two attrs maps carry the same
+// option list in the same order. Unlike PropertyFieldOptionsChanged it counts a
+// reorder as a difference, which a masked caller is refused. An absent list and
+// an empty one are equal.
+func PropertyFieldOptionsEqualInOrder(a, b StringInterface) bool {
+	aOpts, bOpts := PropertyFieldInlineOptions(a), PropertyFieldInlineOptions(b)
+	return len(aOpts) == len(bOpts) && (len(aOpts) == 0 || reflect.DeepEqual(aOpts, bOpts))
+}
+
 // PropertyFieldChangeIsOptionsOnly reports whether updated differs from existing
 // in nothing but its option list. An option change is gated on option.write and
 // every other change on field.write, so the enforcement hook needs the same
@@ -1013,6 +1103,14 @@ func PropertyFieldChangeIsOptionsOnly(existing, updated *PropertyField) bool {
 	// itself, so it is never an option-only change however the rest compares.
 	// Compared as the patch handler compares them, so the two agree on an echo.
 	if !PermissionsEqual(existing.Permissions, updated.Permissions) {
+		return false
+	}
+	// Nil bounds and empty mutability mean "not stated" (an older plugin or a
+	// v2-shaped write that doesn't know these settings), so they count as unchanged.
+	if updated.Bounds != nil && !PropertyBoundsEqual(existing.Bounds, updated.Bounds) {
+		return false
+	}
+	if updated.Mutability != "" && updated.Mutability != existing.Mutability.OrMutable() {
 		return false
 	}
 	if !equalPermissionLevelPointers(existing.PermissionField, updated.PermissionField) ||

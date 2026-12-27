@@ -65,7 +65,7 @@ describe('Incoming webhook', () => {
             cy.get('.Tag').should('be.visible').and('have.text', 'BOT');
 
             // * Verify that there's no status indicator
-            cy.get('.status').should('not.exist');
+            cy.get('.user-status-badge').should('not.exist');
 
             // # Verify that the elements on posted message matched as expected
             cy.get('.post-message__text').within(() => {

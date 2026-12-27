@@ -3,7 +3,6 @@
 
 import React from 'react';
 import {defineMessage, FormattedMessage} from 'react-intl';
-import type {WrappedComponentProps} from 'react-intl';
 import type {RouteComponentProps} from 'react-router-dom';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -29,6 +28,7 @@ import AdminPanelTogglable from 'components/widgets/admin_console/admin_panel_to
 import AdminPanelWithButton from 'components/widgets/admin_console/admin_panel_with_button';
 
 import {PermissionsScope, ModalIdentifiers, DocLinks, ModeratedPermissions} from 'utils/constants';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 
 import TeamInList from './team_in_list';
 

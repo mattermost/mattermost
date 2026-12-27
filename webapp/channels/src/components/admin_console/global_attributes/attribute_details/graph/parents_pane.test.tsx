@@ -441,7 +441,7 @@ describe('AttributeGraphParentsPane', () => {
 
         await waitFor(() => {
             expect(screen.getByTestId('attributeGraphParentsPane__alert')).toHaveTextContent(
-                `Adding this parent pushes "Overflow" to depth ${GRAPH_MAX_DEPTH + 1}; the limit is 100.`,
+                `Adding this parent pushes "Overflow" to depth ${GRAPH_MAX_DEPTH + 1}; the limit is ${GRAPH_MAX_DEPTH}.`,
             );
         });
         expect(onOptionsChange).not.toHaveBeenCalled();
@@ -508,8 +508,7 @@ describe('GraphParentEdgeAlert', () => {
                 testId='attributeGraphParentsPane__alert'
             />,
         );
-        expect(screen.getByRole('alert')).toHaveTextContent('An option can have at most 100 parents.');
-        expect(screen.getByRole('alert')).not.toHaveTextContent('A value can have');
+        expect(screen.getByRole('alert')).toHaveTextContent('A value can have at most 100 parents.');
         unmount();
 
         renderWithContext(

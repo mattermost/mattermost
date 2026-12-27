@@ -10,6 +10,7 @@ Benefits to using this option:
 - Conveniently manages configuration changes directly from the System Console, even in High Availability deployments and read-only containerized environments.
 - Ensures all servers in a High Availability deployment have the same configuration, even when new servers are added to the cluster.
 - Automatically deploys SAML certificates and keys to all servers in the cluster.
+- Keeps a history of saved configurations. From Mattermost v12.3, you can list them, with the settings each one changed, using [mmctl config history](/administration-guide/manage/mmctl-command-line-tool#mmctl-config-history), and return to one of them using [mmctl config rollback](/administration-guide/manage/mmctl-command-line-tool#mmctl-config-rollback).
 
 <Tip>
 
@@ -165,6 +166,8 @@ The Mattermost server keeps active configuration in memory and writes new ones t
 </Important>
 
 ## Rolling back
+
+This section explains how to go back to a `config.json` file. To return to an earlier configuration while keeping it in the database, use [mmctl config rollback](/administration-guide/manage/mmctl-command-line-tool#mmctl-config-rollback).
 
 If you run into issues with your configuration in the database you can roll back to the `config.json` file by commenting out the `MM_CONFIG` line in `/opt/mattermost/config/mattermost.environment` and restarting Mattermost with `systemctl restart mattermost`.
 

@@ -39,6 +39,7 @@ export default function ProductChannelsMenuItem({isChannelsProductActive, ...fir
                     aria-hidden='true'
                 />
             )}
+            aria-current={isChannelsProductActive ? 'page' : undefined}
             onClick={handleClick}
             {...firstMenuItemProps}
         />

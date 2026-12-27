@@ -6,6 +6,7 @@ import {Modal} from 'react-bootstrap';
 import {FormattedMessage, useIntl} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
+import {Radio} from '@mattermost/compass-ui/components/radio';
 import type {AdminConfig} from '@mattermost/types/config';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
@@ -95,36 +96,34 @@ export default function EditPostTimeLimitModal(props: Props) {
                 />
                 <div className='pt-3'>
                     <div className='pt-3'>
-                        <input
+                        <Radio
                             id='anytime'
-                            type='radio'
+                            className='edit-post-time-limit-modal__radio'
                             name='limit'
                             value={Constants.ALLOW_EDIT_POST_ALWAYS}
                             checked={alwaysAllowPostEditing}
                             onChange={handleOptionChange}
-                        />
-                        <label htmlFor='anytime'>
+                        >
                             <FormattedMessage
                                 id='edit_post.time_limit_modal.option_label_anytime'
                                 defaultMessage='Anytime'
                             />
-                        </label>
+                        </Radio>
                     </div>
-                    <div className='pt-2'>
-                        <input
+                    <div className='pt-2 edit-post-time-limit-modal__time-limit'>
+                        <Radio
                             id='timelimit'
-                            type='radio'
+                            className='edit-post-time-limit-modal__radio'
                             name='limit'
                             value={Constants.ALLOW_EDIT_POST_TIME_LIMIT}
                             checked={!alwaysAllowPostEditing}
                             onChange={handleOptionChange}
-                        />
-                        <label htmlFor='timelimit'>
+                        >
                             <FormattedMessage
                                 id='edit_post.time_limit_modal.option_label_time_limit.preinput'
                                 defaultMessage='Can edit for'
                             />
-                        </label>
+                        </Radio>
                         <input
                             type='number'
                             className='form-control inline'

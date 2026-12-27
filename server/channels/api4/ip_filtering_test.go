@@ -190,7 +190,7 @@ func Test_applyIPFilters(t *testing.T) {
 
 		cloud := &mocks.CloudInterface{}
 		cloud.Mock.On("GetCloudCustomer", mock.Anything).Return(&model.CloudCustomer{
-			CloudCustomerInfo: model.CloudCustomerInfo{Email: "test@localhost"},
+			Email: "test@localhost",
 		}, nil)
 
 		th.App.Srv().Cloud = cloud

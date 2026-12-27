@@ -57,10 +57,8 @@ const (
 	ChannelMembersCountsCacheSize = model.ChannelCacheSize
 	ChannelMembersCountsCacheSec  = 30 * 60
 
-	LastPostsCacheSize  = 20000
-	LastPostsCacheSec   = 30 * 60
-	PostsUsageCacheSize = 1
-	PostsUsageCacheSec  = 30 * 60
+	LastPostsCacheSize = 20000
+	LastPostsCacheSec  = 30 * 60
 
 	TermsOfServiceCacheSize = 20000
 	TermsOfServiceCacheSec  = 30 * 60
@@ -152,7 +150,6 @@ type LocalCacheStore struct {
 	post               LocalCachePostStore
 	postLastPostsCache cache.Cache
 	lastPostTimeCache  cache.Cache
-	postsUsageCache    cache.Cache
 
 	user                   *LocalCacheUserStore
 	allUserCache           cache.Cache
@@ -379,14 +376,6 @@ func NewLocalCacheLayer(baseStore store.Store, metrics einterfaces.MetricsInterf
 	}); err != nil {
 		return
 	}
-	if localCacheStore.postsUsageCache, err = cacheProvider.NewCache(&cache.CacheOptions{
-		Size:                   PostsUsageCacheSize,
-		Name:                   "PostsUsage",
-		DefaultExpiry:          PostsUsageCacheSec * time.Second,
-		InvalidateClusterEvent: model.ClusterEventInvalidateCacheForPostsUsage,
-	}); err != nil {
-		return
-	}
 	localCacheStore.post = LocalCachePostStore{PostStore: baseStore.Post(), rootStore: &localCacheStore}
 
 	// TOS
@@ -588,7 +577,6 @@ func NewLocalCacheLayer(baseStore store.Store, metrics einterfaces.MetricsInterf
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForSchemes, localCacheStore.scheme.handleClusterInvalidateScheme)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForFileInfos, localCacheStore.fileInfo.handleClusterInvalidateFileInfo)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForLastPostTime, localCacheStore.post.handleClusterInvalidateLastPostTime)
-		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForPostsUsage, localCacheStore.post.handleClusterInvalidatePostsUsage)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForWebhooks, localCacheStore.webhook.handleClusterInvalidateWebhook)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForEmojisById, localCacheStore.emoji.handleClusterInvalidateEmojiById)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForEmojisIdByName, localCacheStore.emoji.handleClusterInvalidateEmojiIdByName)
@@ -778,12 +766,20 @@ func (s *LocalCacheStore) doStandardReadCache(c cache.Cache, key string, value a
 func (s *LocalCacheStore) doMultiReadCache(cache cache.Cache, keys []string, values []any) []error {
 	errs := cache.GetMulti(keys, values)
 	if s.metrics != nil {
+		hits := 0
 		for _, err := range errs {
 			if err == nil {
-				s.metrics.IncrementMemCacheHitCounter(cache.Name())
-				continue
+				hits++
 			}
-			s.metrics.IncrementMemCacheMissCounter(cache.Name())
+		}
+		misses := len(errs) - hits
+		// Record each total once instead of once per key. Skip zero totals so
+		// a label is only exported once that cache has seen a hit or a miss.
+		if hits > 0 {
+			s.metrics.AddMemCacheHitCounter(cache.Name(), float64(hits))
+		}
+		if misses > 0 {
+			s.metrics.AddMemCacheMissCounter(cache.Name(), float64(misses))
 		}
 	}
 	return errs

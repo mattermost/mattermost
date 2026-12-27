@@ -13,11 +13,9 @@ type emptySetting struct {
 // NewEmptySetting creates a new panel value with no setting attached
 func NewEmptySetting(id, title, description string) Setting {
 	return &emptySetting{
-		baseSetting: baseSetting{
-			id:          id,
-			title:       title,
-			description: description,
-		},
+		id:          id,
+		title:       title,
+		description: description,
 	}
 }
 

@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
-import type {WrappedComponentProps} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import * as UserAgent from '@mattermost/shared/utils/user_agent';
 
@@ -11,6 +10,8 @@ import QuickSwitchModal from 'components/quick_switch_modal';
 
 import {channelKindMessages} from 'utils/channel_kind_messages';
 import Constants, {ModalIdentifiers} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import * as Keyboard from 'utils/keyboard';
 import * as Utils from 'utils/utils';
 

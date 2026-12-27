@@ -32,3 +32,9 @@
     }
 }
 
+// The composer runs edge to edge on a phone and has no room for the link.
+@media screen and (max-width: 768px) {
+    .HelpButton {
+        display: none;
+    }
+}

@@ -12,7 +12,7 @@ import type {Team} from '@mattermost/types/teams';
 import type {IDMappedObjects} from '@mattermost/types/utilities';
 
 import BackstageHeader from 'components/backstage/components/backstage_header';
-import CopyText from 'components/copy_text';
+import CopyButton from 'components/copy_button';
 import ExternalLink from 'components/external_link';
 import type {BotCreateWarnings} from 'components/integrations/bots/bot_create_warnings';
 import {parseBotCreateWarnings, stripBotCreateWarningsParam} from 'components/integrations/bots/bot_create_warnings';
@@ -121,9 +121,12 @@ const ConfirmIntegration = ({team, location, commands, oauthApps, incomingHooks,
                         b: (chunks) => <b>{chunks}</b>,
                     }}
                 />
-                <CopyText
+                <CopyButton
                     label={messages.copyToken}
-                    value={commandToken}
+                    content={commandToken}
+                    className='ml-2'
+                    iconButtonProps={{size: 'x-small'}}
+                    testId='copyText'
                 />
             </p>
         );
@@ -164,9 +167,12 @@ const ConfirmIntegration = ({team, location, commands, oauthApps, incomingHooks,
                         b: (chunks) => <b>{chunks}</b>,
                     }}
                 />
-                <CopyText
+                <CopyButton
                     label={messages.copyToken}
-                    value={incomingHookToken}
+                    content={incomingHookToken}
+                    className='ml-2'
+                    iconButtonProps={{size: 'x-small'}}
+                    testId='copyText'
                 />
             </p>
         );
@@ -207,9 +213,12 @@ const ConfirmIntegration = ({team, location, commands, oauthApps, incomingHooks,
                         b: (chunks) => <b>{chunks}</b>,
                     }}
                 />
-                <CopyText
+                <CopyButton
                     label={messages.copyToken}
-                    value={outgoingHookToken}
+                    content={outgoingHookToken}
+                    className='ml-2'
+                    iconButtonProps={{size: 'x-small'}}
+                    testId='copyText'
                 />
             </p>
         );
@@ -278,9 +287,12 @@ const ConfirmIntegration = ({team, location, commands, oauthApps, incomingHooks,
                         b: (chunks) => <b>{chunks}</b>,
                     }}
                 />
-                <CopyText
+                <CopyButton
                     label={messages.copyClientId}
-                    value={oauthAppToken}
+                    content={oauthAppToken}
+                    className='ml-2'
+                    iconButtonProps={{size: 'x-small'}}
+                    testId='copyText'
                 />
                 {!isPublicClient && (
                     <>
@@ -293,9 +305,12 @@ const ConfirmIntegration = ({team, location, commands, oauthApps, incomingHooks,
                                 b: (chunks) => <b>{chunks}</b>,
                             }}
                         />
-                        <CopyText
+                        <CopyButton
                             label={messages.copyClientSecret}
-                            value={oauthAppSecret}
+                            content={oauthAppSecret}
+                            className='ml-2'
+                            iconButtonProps={{size: 'x-small'}}
+                            testId='copyText'
                         />
                     </>
                 )}
@@ -386,9 +401,12 @@ const ConfirmIntegration = ({team, location, commands, oauthApps, incomingHooks,
                             b: (chunks) => <b>{chunks}</b>,
                         }}
                     />
-                    <CopyText
+                    <CopyButton
                         label={messages.copyUsername}
-                        value={username || ''}
+                        content={username || ''}
+                        className='ml-2'
+                        iconButtonProps={{size: 'x-small'}}
+                        testId='copyText'
                     />
                     <br/>
                     <FormattedMessage
@@ -472,9 +490,12 @@ const ConfirmIntegration = ({team, location, commands, oauthApps, incomingHooks,
                         b: (chunks) => <b>{chunks}</b>,
                     }}
                 />
-                <CopyText
+                <CopyButton
                     label={messages.copyToken}
-                    value={botToken.token}
+                    content={botToken.token}
+                    className='ml-2'
+                    iconButtonProps={{size: 'x-small'}}
+                    testId='copyText'
                 />
                 <br/>
                 <br/>

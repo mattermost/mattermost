@@ -20,6 +20,10 @@ func submitPerformanceReport(c *Context, w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	if license := c.App.License(); license == nil || !model.SafeDereference(license.Features.Metrics) {
+		return
+	}
+
 	var report model.PerformanceReport
 	if jsonErr := json.NewDecoder(r.Body).Decode(&report); jsonErr != nil {
 		c.SetInvalidParamWithErr("submitPerformanceReport", jsonErr)

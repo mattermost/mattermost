@@ -53,6 +53,10 @@
         }
     }
 
+    &__lock {
+        display: inline-flex;
+    }
+
     &__value {
         display: flex;
         width: 100%;

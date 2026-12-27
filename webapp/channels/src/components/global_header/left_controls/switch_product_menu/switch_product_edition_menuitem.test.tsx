@@ -46,8 +46,8 @@ describe('ProductSwitcherEditionFooter', () => {
 
         renderWithContext(<ProductSwitcherEditionFooter/>, state);
 
-        expect(screen.queryByText('TEAM EDITION')).not.toBeInTheDocument();
-        expect(screen.queryByText('ENTRY EDITION')).not.toBeInTheDocument();
+        expect(screen.queryByText('Team Edition')).not.toBeInTheDocument();
+        expect(screen.queryByText('Entry Edition')).not.toBeInTheDocument();
     });
 
     test("should show when it's unlicensed", () => {
@@ -60,7 +60,7 @@ describe('ProductSwitcherEditionFooter', () => {
 
         renderWithContext(<ProductSwitcherEditionFooter/>, state);
 
-        expect(screen.getByText('TEAM EDITION')).toBeInTheDocument();
+        expect(screen.getByText('Team Edition')).toBeInTheDocument();
         expect(screen.getByText(/unsupported/)).toBeInTheDocument();
     });
 
@@ -79,6 +79,6 @@ describe('ProductSwitcherEditionFooter', () => {
 
         renderWithContext(<ProductSwitcherEditionFooter/>, state);
 
-        expect(screen.getByText('ENTRY EDITION')).toBeInTheDocument();
+        expect(screen.getByText('Entry Edition')).toBeInTheDocument();
     });
 });

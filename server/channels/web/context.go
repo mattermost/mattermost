@@ -38,6 +38,9 @@ func (c *Context) LogAuditRec(rec *model.AuditRecord) {
 	if _, exists := rec.Meta[model.SessionPropUserAccessTokenId]; !exists && c.AppContext.Session().IsUserAccessToken() {
 		rec.Meta[model.SessionPropUserAccessTokenId] = c.AppContext.Session().Props[model.SessionPropUserAccessTokenId]
 	}
+	if _, exists := rec.Meta[model.AuditKeyCreatedByPluginID]; !exists {
+		addScopedSessionAuditMeta(rec, c.AppContext.Session())
+	}
 
 	c.LogAuditRecWithLevel(rec, app.LevelAPI)
 }
@@ -91,6 +94,7 @@ func (c *Context) MakeAuditRecord(event string, initialStatus string) *model.Aud
 			ObjectType:  "",
 		},
 	}
+	addScopedSessionAuditMeta(rec, c.AppContext.Session())
 
 	return rec
 }
@@ -620,14 +624,14 @@ func (c *Context) RequirePreferenceName() *Context {
 	return c
 }
 
+var validEmojiNameRegex = regexp.MustCompile(`^[a-zA-Z0-9\-\+_]+$`)
+
 func (c *Context) RequireEmojiName() *Context {
 	if c.Err != nil {
 		return c
 	}
 
-	validName := regexp.MustCompile(`^[a-zA-Z0-9\-\+_]+$`)
-
-	if c.Params.EmojiName == "" || len(c.Params.EmojiName) > model.EmojiNameMaxLength || !validName.MatchString(c.Params.EmojiName) {
+	if c.Params.EmojiName == "" || len(c.Params.EmojiName) > model.EmojiNameMaxLength || !validEmojiNameRegex.MatchString(c.Params.EmojiName) {
 		c.SetInvalidURLParam("emoji_name")
 	}
 

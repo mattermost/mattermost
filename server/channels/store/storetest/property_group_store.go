@@ -118,7 +118,8 @@ func testRegisterAndGetPropertyGroup(t *testing.T, _ request.CTX, ss store.Store
 
 	t.Run("should return error for non-existent ID", func(t *testing.T) {
 		_, err := ss.PropertyGroup().GetByID(model.NewId())
-		require.Error(t, err)
+		var notFoundErr *store.ErrNotFound
+		require.ErrorAs(t, err, &notFoundErr)
 	})
 }
 

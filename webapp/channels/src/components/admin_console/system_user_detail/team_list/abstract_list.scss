@@ -1,6 +1,3 @@
-@use 'utils/variables';
-@use 'utils/functions';
-
 .AbstractList {
     padding: 1rem 2rem 2rem 2rem;
     transition: all 0.4s ease-in-out 0s;
@@ -9,7 +6,7 @@
         display: flex;
         flex-direction: row;
         padding: 0.5em 0;
-        border-bottom: solid 1px rgba(0, 0, 0, 0.1);
+        border-bottom: solid 1px rgba(var(--center-channel-color-rgb), 0.12);
         font-size: 1.1em;
         font-weight: 600;
 
@@ -19,7 +16,7 @@
     }
 
     .AbstractList__body {
-        background: variables.$bg--gray;
+        background: var(--admin-console-bg);
 
         .AbstractList__loading {
             padding: 40px;
@@ -28,8 +25,8 @@
 
         .AbstractList__empty {
             margin-top: 1rem;
-            background: functions.alpha-color(variables.$white, 0.5);
-            color: variables.$gray;
+            background: rgba(var(--center-channel-bg-rgb), 0.5);
+            color: rgba(var(--center-channel-color-rgb), 0.56);
             font-size: 1.6rem;
             text-align: center;
 
@@ -49,11 +46,11 @@
         align-items: center;
         justify-content: flex-end;
         padding: 5px;
-        border-top: solid 1px rgba(0, 0, 0, 0.1);
-        background: variables.$white;
+        border-top: solid 1px rgba(var(--center-channel-color-rgb), 0.12);
+        background: var(--center-channel-bg);
 
         .btn-tertiary {
-            color: variables.$dark-gray;
+            color: rgba(var(--center-channel-color-rgb), 0.72);
 
             &.disabled {
                 opacity: 0.5;
@@ -62,7 +59,7 @@
 
         .counter {
             margin-bottom: 2px;
-            color: variables.$dark-gray;
+            color: rgba(var(--center-channel-color-rgb), 0.72);
             font-size: 1.1em;
         }
     }

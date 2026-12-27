@@ -25,6 +25,9 @@ export type HealthFinding = {
 
     // An absolute in-app route such as /admin_console/environment/web_server.
     console_path?: string;
+
+    // Why a resolved finding was resolved when its check did not pass, such as 'node_left'.
+    resolved_reason?: string;
     message_id: string;
     details?: Record<string, string>;
     first_seen_at: number;

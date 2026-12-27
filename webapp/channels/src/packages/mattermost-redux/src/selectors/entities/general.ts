@@ -16,6 +16,11 @@ export function getConfig(state: GlobalState): Partial<ClientConfig> {
     return state.entities.general.config;
 }
 
+// This window's color scheme, independent of whether the account syncs its theme.
+export function getSystemDarkMode(state: GlobalState): boolean {
+    return state.entities.general.systemDarkMode === true;
+}
+
 /**
  * Safely get value of a specific or known FeatureFlag
  */
@@ -23,16 +28,16 @@ export function getFeatureFlagValue(state: GlobalState, key: keyof FeatureFlags)
     return getConfig(state)?.[`FeatureFlag${key}` as keyof Partial<ClientConfig>];
 }
 
-// Mirrors the server's model.MinimumEnterpriseLicense and utils/license_utils
-// isMinimumEnterpriseLicense: the SKU must be Enterprise, Enterprise Advanced
-// or Entry. Professional and a licence without a SKU are refused.
-function hasMinimumEnterpriseLicense(state: GlobalState): boolean {
+// Mirrors the server's model.MinimumEnterpriseAdvancedLicense and
+// utils/license_utils isMinimumEnterpriseAdvancedLicense: the SKU must be
+// Enterprise Advanced or Entry, which shares its tier.
+function hasMinimumEnterpriseAdvancedLicense(state: GlobalState): boolean {
     const sku = getLicense(state)?.SkuShortName;
-    return sku === General.SKUEnterprise || sku === General.SKUEnterpriseAdvanced || sku === General.SKUEntry;
+    return sku === General.SKUEnterpriseAdvanced || sku === General.SKUEntry;
 }
 
 export function isPostAttributesEnabled(state: GlobalState): boolean {
-    return getConfig(state).FeatureFlagPostAttributes === 'true' && hasMinimumEnterpriseLicense(state);
+    return getConfig(state).FeatureFlagPostAttributes === 'true' && hasMinimumEnterpriseAdvancedLicense(state);
 }
 
 export function isProductRailEnabled(state: GlobalState): boolean {
@@ -71,6 +76,14 @@ export function isChannelAttributesEnabled(state: GlobalState): boolean {
 export function isChannelAttributesRequiredEnabled(state: GlobalState): boolean {
     return isChannelAttributesEnabled(state) &&
         getConfig(state).FeatureFlagChannelAttributesRequired === 'true';
+}
+
+// Whether fields can be given bounds and mutability. The server needs both
+// flags to add a rule, and with PropertyFieldPermissionsV3 off it serves fields
+// without bounds or mutability to read.
+export function isPropertyValueRulesEnabled(state: GlobalState): boolean {
+    const config = getConfig(state);
+    return config.FeatureFlagPropertyFieldBounds === 'true' && config.FeatureFlagPropertyFieldPermissionsV3 === 'true';
 }
 
 export function isPermissionPoliciesEnabled(state: GlobalState): boolean {

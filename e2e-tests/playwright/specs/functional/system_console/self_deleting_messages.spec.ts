@@ -387,9 +387,19 @@ test.describe('System Console > Self-Deleting Messages', () => {
         await page.goto(`/${team.name}/channels/off-topic`);
         await page.waitForLoadState('networkidle');
 
-        // * Verify BoR toggle is visible in post create area
-        const borButton = page.getByRole('button', {name: /Burn-on-read/i});
-        await expect(borButton).toBeVisible({timeout: 10000});
+        // * Verify burn-on-read is available: the formatting-bar button, or the + menu row when that bar is hidden
+        const composer = page.locator('#create_post');
+        const plusButton = composer.getByTestId('agent-composer-menu-button');
+
+        // The composer renders the + button and the formatting bar together, so once the
+        // + button is up the bar is either present or it is not.
+        await expect(plusButton).toBeVisible();
+        if (await composer.getByTestId('formattingBarContainer').count()) {
+            await expect(composer.locator('#burnOnReadButton')).toBeVisible();
+        } else {
+            await plusButton.click();
+            await expect(page.getByRole('menuitem', {name: 'Burn-on-read'})).toBeVisible({timeout: 10000});
+        }
     });
 
     test('BoR toggle is hidden when feature is disabled in System Console', async ({pw}) => {
@@ -444,9 +454,17 @@ test.describe('System Console > Self-Deleting Messages', () => {
         await page.goto(`/${team.name}/channels/off-topic`);
         await page.waitForLoadState('networkidle');
 
-        // * Verify BoR toggle is NOT visible in post create area
-        const borButton = page.getByRole('button', {name: /Burn-on-read/i});
-        await expect(borButton).not.toBeVisible({timeout: 5000});
+        // * Verify neither the formatting bar nor the + menu offers burn-on-read
+        const composer = page.locator('#create_post');
+        const plusButton = composer.getByTestId('agent-composer-menu-button');
+
+        // Wait for the composer first, so the absence checks below are not true only because
+        // nothing has rendered yet.
+        await expect(plusButton).toBeVisible();
+        await expect(composer.locator('#burnOnReadButton')).toHaveCount(0);
+        await plusButton.click();
+        await expect(page.getByRole('menu', {name: 'Message options'})).toBeVisible();
+        await expect(page.getByRole('menuitem', {name: 'Burn-on-read'})).toHaveCount(0);
     });
 
     test('configured duration affects timer countdown in channels', async ({pw}) => {

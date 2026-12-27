@@ -195,10 +195,13 @@ func (c *NoticeSKU) Matches(s string) bool {
 
 const (
 	NoticeSKUE0   NoticeSKU = "e0"
-	NoticeSKUE10  NoticeSKU = "e10"
-	NoticeSKUE20  NoticeSKU = "e20"
 	NoticeSKUAll  NoticeSKU = "all"
 	NoticeSKUTeam NoticeSKU = "team"
+
+	// Deprecated: Enterprise E10 is a retired SKU, replaced by Professional.
+	NoticeSKUE10 NoticeSKU = "e10"
+	// Deprecated: Enterprise E20 is a retired SKU, replaced by Enterprise.
+	NoticeSKUE20 NoticeSKU = "e20"
 )
 
 // Optional action to perform on action button click. (defaults to closing the notice)
@@ -217,6 +220,9 @@ type ProductNoticeViewState struct {
 	Viewed    int32
 	Timestamp int64
 }
+
+// MaxProductNoticeViewIDs is the maximum number of notice IDs that can be marked as viewed in a single request.
+const MaxProductNoticeViewIDs = 1000
 
 type ExternalDependency struct {
 	Name           string `json:"name"`

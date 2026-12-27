@@ -60,6 +60,7 @@ jobs:
         run: |
           mkdir -p merged
           cp merged-report.xml merged/report.xml
+          cat shards/*/gotestsum.json > merged/gotestsum.json 2>/dev/null || true
           for dir in shards/*/; do
             if [[ -f "${dir}test-name" ]]; then
               cp "${dir}test-name" merged/test-name

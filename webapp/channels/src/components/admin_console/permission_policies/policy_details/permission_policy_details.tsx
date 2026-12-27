@@ -47,7 +47,8 @@ import {getUserPropertyFieldLabel} from 'utils/properties';
 import RuleEditorCard, {type EditorMode, type PolicyScope, type SimulateBlockedReason} from './rule_editor_card';
 
 import {SYSTEM_BOT_ROLE, getHiddenNativeReferences, getSyncedAttributeReferences} from '../../access_control/bot_scope';
-import {hasUsableAttributes, isNativeField, isSimpleExpression, mergeSessionAttributes} from '../../access_control/editors/shared';
+import {everyPathRequires, referencedNativeUserAttributeNames, referencedSessionAttributeNames, referencedUserAttributeNames} from '../../access_control/cel_lexer';
+import {hasControlledAttributeValues, hasUsableAttributes, isNativeField, isSimpleExpression, mergeSessionAttributes} from '../../access_control/editors/shared';
 import {AVAILABLE_ROLES, roleMessages} from '../roles';
 
 import './permission_policy_details.scss';
@@ -112,6 +113,28 @@ const hiddenNativeBotMessages = defineMessages({
     error: {
         id: 'admin.permission_policies.edit.error.hidden_native_bot',
         defaultMessage: 'Remove {attributes} from the rules. Bot accounts policies can\'t use {count, plural, one {this attribute} other {these attributes}}.',
+    },
+});
+
+// Measured by the server from the connection itself rather than reported by the client.
+const SERVER_VERIFIED_SESSION_ATTRIBUTES = ['ip_address'];
+
+const unverifiedAttributeMessages = defineMessages({
+    title: {
+        id: 'admin.permission_policies.edit.notice.unverified.title',
+        defaultMessage: 'Some attributes in these rules aren\'t verified',
+    },
+    session: {
+        id: 'admin.permission_policies.edit.notice.unverified.session',
+        defaultMessage: 'Session attributes reported by the device: {attributes}',
+    },
+    userManaged: {
+        id: 'admin.permission_policies.edit.notice.unverified.user_managed',
+        defaultMessage: 'User-managed attributes that users can change themselves: {attributes}',
+    },
+    advice: {
+        id: 'admin.permission_policies.edit.notice.unverified.advice',
+        defaultMessage: 'Consider including other limiting attributes to ensure that only intended users are granted the permission listed below.',
     },
 });
 
@@ -286,6 +309,46 @@ function PermissionPolicyDetails({
             return field ? getUserPropertyFieldLabel(field) : name;
         });
     }, [isBotScope, expression, userFields]);
+
+    // Warn when the rules can pass without any condition on a value the user or
+    // their device can't control. Unknown custom attributes count as trusted to avoid false alarms.
+    const unverifiedNotice = useMemo(() => {
+        const findCustomField = (name: string) => userFields.find((f) => f.name === name && !isNativeField(f));
+        const isTrustedCondition = (condition: string) => referencedNativeUserAttributeNames(condition).length > 0 ||
+            referencedSessionAttributeNames(condition).some((name) => SERVER_VERIFIED_SESSION_ATTRIBUTES.includes(name)) ||
+            referencedUserAttributeNames(condition).some((name) => {
+                const field = findCustomField(name);
+                return !field || hasControlledAttributeValues(field);
+            });
+        if (everyPathRequires(expression, isTrustedCondition)) {
+            return undefined;
+        }
+
+        const sessionLabels = isBotScope ? [] : referencedSessionAttributeNames(expression).flatMap((name) => {
+            if (SERVER_VERIFIED_SESSION_ATTRIBUTES.includes(name)) {
+                return [];
+            }
+            const field = sessionFields.find((f) => f.name === name);
+            return [field ? getUserPropertyFieldLabel(field) : name];
+        });
+        const userManagedLabels = referencedUserAttributeNames(expression).flatMap((name) => {
+            const field = findCustomField(name);
+            return field && !hasControlledAttributeValues(field) ? [getUserPropertyFieldLabel(field)] : [];
+        });
+
+        const formatCodeList = (labels: string[]) => labels.map((label) => `\`${label.replace(/`/g, '')}\``).join(', ');
+        const bullets: string[] = [];
+        if (sessionLabels.length > 0) {
+            bullets.push(`- ${formatMessage(unverifiedAttributeMessages.session, {attributes: formatCodeList(sessionLabels)})}`);
+        }
+        if (userManagedLabels.length > 0) {
+            bullets.push(`- ${formatMessage(unverifiedAttributeMessages.userManaged, {attributes: formatCodeList(userManagedLabels)})}`);
+        }
+        if (bullets.length === 0) {
+            return undefined;
+        }
+        return `${bullets.join('\n')}\n\n${formatMessage(unverifiedAttributeMessages.advice)}`;
+    }, [expression, isBotScope, userFields, sessionFields, formatMessage]);
 
     useEffect(() => {
         loadPage().finally(() => setPageLoaded(true));
@@ -701,7 +764,17 @@ function PermissionPolicyDetails({
                                 abacActions={abacActions}
                                 onTestClick={handleTestClick}
                                 simulateBlockedBy={simulateBlockedBy}
-                            />
+                            >
+                                {unverifiedNotice && (
+                                    <div className='pp-unverified-notice'>
+                                        <SectionNotice
+                                            type='warning'
+                                            title={formatMessage(unverifiedAttributeMessages.title)}
+                                            description={<Markdown message={unverifiedNotice}/>}
+                                        />
+                                    </div>
+                                )}
+                            </RuleEditorCard>
 
                             {/* "What permissions are modified" */}
                             <AdminPanel

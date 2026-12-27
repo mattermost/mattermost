@@ -122,7 +122,7 @@ func (as SqlOAuthStore) GetApp(id string) (*model.OAuthApp, error) {
 func (as SqlOAuthStore) GetAppByUser(userId string, offset, limit int) ([]*model.OAuthApp, error) {
 	apps := []*model.OAuthApp{}
 
-	query := as.oAuthAppsSelectQuery.Where(sq.Eq{"o.CreatorId": userId}).Limit(uint64(limit)).Offset(uint64(offset))
+	query := as.oAuthAppsSelectQuery.Where(sq.Eq{"o.CreatorId": userId}).OrderBy("o.Id").Limit(uint64(limit)).Offset(uint64(offset))
 
 	if err := as.GetReplica().SelectBuilder(&apps, query); err != nil {
 		return nil, errors.Wrapf(err, "failed to find OAuthApps with userId=%s", userId)
@@ -134,7 +134,7 @@ func (as SqlOAuthStore) GetAppByUser(userId string, offset, limit int) ([]*model
 func (as SqlOAuthStore) GetApps(offset, limit int) ([]*model.OAuthApp, error) {
 	apps := []*model.OAuthApp{}
 
-	query := as.oAuthAppsSelectQuery.Limit(uint64(limit)).Offset(uint64(offset))
+	query := as.oAuthAppsSelectQuery.OrderBy("o.Id").Limit(uint64(limit)).Offset(uint64(offset))
 
 	if err := as.GetReplica().SelectBuilder(&apps, query); err != nil {
 		return nil, errors.Wrap(err, "failed to find OAuthApps")
@@ -240,13 +240,24 @@ func (as SqlOAuthStore) GetPreviousAccessData(userID, clientID string) (*model.A
 	return &accessData, nil
 }
 
+// UpdateAccessData replaces the token, expiry, refresh token and audience of the user's grant for
+// the client. Returns store.ErrNotFound if the user has no grant for the client, for example
+// because it was revoked after the caller read it.
 func (as SqlOAuthStore) UpdateAccessData(accessData *model.AccessData) (*model.AccessData, error) {
 	if err := accessData.IsValid(); err != nil {
 		return nil, err
 	}
 
-	if _, err := as.GetMaster().NamedExec("UPDATE OAuthAccessData SET Token = :Token, ExpiresAt = :ExpiresAt, RefreshToken = :RefreshToken, Audience = :Audience WHERE ClientId = :ClientId AND UserID = :UserId", accessData); err != nil {
+	result, err := as.GetMaster().NamedExec("UPDATE OAuthAccessData SET Token = :Token, ExpiresAt = :ExpiresAt, RefreshToken = :RefreshToken, Audience = :Audience WHERE ClientId = :ClientId AND UserID = :UserId", accessData)
+	if err != nil {
 		return nil, errors.Wrapf(err, "failed to update OAuthAccessData with userId=%s and clientId=%s", accessData.UserId, accessData.ClientId)
+	}
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to get rows affected updating OAuthAccessData with userId=%s and clientId=%s", accessData.UserId, accessData.ClientId)
+	}
+	if rowsAffected == 0 {
+		return nil, store.NewErrNotFound("OAuthAccessData", "userId="+accessData.UserId+", clientId="+accessData.ClientId)
 	}
 	return accessData, nil
 }

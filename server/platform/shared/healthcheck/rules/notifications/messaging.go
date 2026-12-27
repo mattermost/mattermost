@@ -23,14 +23,12 @@ const (
 )
 
 var pushIDOnly = healthcheck.Rule{
-	Code:     "PUSH_ID_ONLY",
-	Area:     model.AreaNotifications,
-	Severity: healthcheck.SeverityInfo,
-	RuleText: model.RuleText{
-		TitleID:       healthcheck.TranslationId("health.rule.push_id_only.title"),
-		RemediationID: healthcheck.TranslationId("health.rule.push_id_only.remediation"),
-		ConsolePath:   notificationsConsolePath,
-	},
+	Code:           "PUSH_ID_ONLY",
+	Area:           model.AreaNotifications,
+	Severity:       healthcheck.SeverityInfo,
+	TitleID:        healthcheck.TranslationId("health.rule.push_id_only.title"),
+	RemediationID:  healthcheck.TranslationId("health.rule.push_id_only.remediation"),
+	ConsolePath:    notificationsConsolePath,
 	Surface:        healthcheck.SurfaceProduct,
 	Volatility:     healthcheck.VolatilityStable,
 	AppliesToCloud: true,
@@ -39,48 +37,42 @@ var pushIDOnly = healthcheck.Rule{
 }
 
 var maxNotificationsPerChannel = healthcheck.Rule{
-	Code:     "MAX_NOTIFICATIONS_PER_CHANNEL",
-	Area:     model.AreaNotifications,
-	Severity: healthcheck.SeverityInfo,
-	RuleText: model.RuleText{
-		TitleID:       healthcheck.TranslationId("health.rule.max_notifications_per_channel.title"),
-		RemediationID: healthcheck.TranslationId("health.rule.max_notifications_per_channel.remediation"),
-		ConsolePath:   pushConsolePath,
-	},
-	Surface:    healthcheck.SurfaceProduct,
-	Volatility: healthcheck.VolatilityStable,
-	Subject:    "TeamSettings.MaxNotificationsPerChannel",
-	Eval:       healthcheck.Single(evalMaxNotificationsPerChannel),
+	Code:          "MAX_NOTIFICATIONS_PER_CHANNEL",
+	Area:          model.AreaNotifications,
+	Severity:      healthcheck.SeverityInfo,
+	TitleID:       healthcheck.TranslationId("health.rule.max_notifications_per_channel.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.max_notifications_per_channel.remediation"),
+	ConsolePath:   pushConsolePath,
+	Surface:       healthcheck.SurfaceProduct,
+	Volatility:    healthcheck.VolatilityStable,
+	Subject:       "TeamSettings.MaxNotificationsPerChannel",
+	Eval:          healthcheck.Single(evalMaxNotificationsPerChannel),
 }
 
 var smtpNotConfigured = healthcheck.Rule{
-	Code:     "SMTP_NOT_CONFIGURED",
-	Area:     model.AreaNotifications,
-	Severity: healthcheck.SeverityWarning,
-	RuleText: model.RuleText{
-		TitleID:       healthcheck.TranslationId("health.rule.smtp_not_configured.title"),
-		RemediationID: healthcheck.TranslationId("health.rule.smtp_not_configured.remediation"),
-		ConsolePath:   smtpConsolePath,
-	},
-	Surface:    healthcheck.SurfaceProduct,
-	Volatility: healthcheck.VolatilityProbe,
-	Subject:    "EmailSettings.SMTPServer",
-	Eval:       healthcheck.Gate(smtpInUse, healthcheck.ReasonConfigUnavailable, evalSMTPNotConfigured),
+	Code:          "SMTP_NOT_CONFIGURED",
+	Area:          model.AreaNotifications,
+	Severity:      healthcheck.SeverityWarning,
+	TitleID:       healthcheck.TranslationId("health.rule.smtp_not_configured.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.smtp_not_configured.remediation"),
+	ConsolePath:   smtpConsolePath,
+	Surface:       healthcheck.SurfaceProduct,
+	Volatility:    healthcheck.VolatilityProbe,
+	Subject:       "EmailSettings.SMTPServer",
+	Eval:          healthcheck.Gate(smtpInUse, healthcheck.ReasonConfigUnavailable, evalSMTPNotConfigured),
 }
 
 var smtpUnreachable = healthcheck.Rule{
-	Code:     "SMTP_UNREACHABLE",
-	Area:     model.AreaNotifications,
-	Severity: healthcheck.SeverityWarning,
-	RuleText: model.RuleText{
-		TitleID:       healthcheck.TranslationId("health.rule.smtp_unreachable.title"),
-		RemediationID: healthcheck.TranslationId("health.rule.smtp_unreachable.remediation"),
-		ConsolePath:   smtpConsolePath,
-	},
-	Surface:    healthcheck.SurfaceProduct,
-	Volatility: healthcheck.VolatilityProbe,
-	Subject:    "EmailSettings.SMTPServer",
-	Eval:       healthcheck.Gate(smtpInUseAndConfigured, healthcheck.ReasonConfigUnavailable, evalSMTPUnreachable),
+	Code:          "SMTP_UNREACHABLE",
+	Area:          model.AreaNotifications,
+	Severity:      healthcheck.SeverityWarning,
+	TitleID:       healthcheck.TranslationId("health.rule.smtp_unreachable.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.smtp_unreachable.remediation"),
+	ConsolePath:   smtpConsolePath,
+	Surface:       healthcheck.SurfaceProduct,
+	Volatility:    healthcheck.VolatilityProbe,
+	Subject:       "EmailSettings.SMTPServer",
+	Eval:          healthcheck.Gate(smtpInUseAndConfigured, healthcheck.ReasonConfigUnavailable, evalSMTPUnreachable),
 }
 
 func evalPushIDOnly(s *healthcheck.Snapshot) healthcheck.Result {
@@ -116,7 +108,8 @@ func evalMaxNotificationsPerChannel(s *healthcheck.Snapshot) healthcheck.Result 
 	}
 }
 
-// smtpInUse mirrors the gate the Support Packet uses before probing SMTP.
+// smtpInUse mirrors the email features the Support Packet checks before probing SMTP. The Support Packet
+// also skips the probe when no SMTP server is set.
 func smtpInUse(s *healthcheck.Snapshot) (inUse, ok bool) {
 	for _, get := range []func(*model.Config) *bool{
 		func(cfg *model.Config) *bool { return cfg.EmailSettings.SendEmailNotifications },
@@ -154,7 +147,7 @@ func smtpInUseAndConfigured(s *healthcheck.Snapshot) (enabled, ok bool) {
 	return smtpConfigured(s)
 }
 
-// evalSMTPNotConfigured fires for an empty SMTP server. For the default localhost:10025 it fires only when the
+// evalSMTPNotConfigured fires for an empty SMTP server or port. For the old default localhost:10025 it fires only when the
 // probe failed, since a development mail server such as Inbucket listens there and works. This relies on the
 // Support Packet probing the default server (see networkProbes and TestNetworkProbesSMTP): a skipped probe
 // reports disabled, which reads as passing, so neither SMTP finding would fire.
@@ -168,7 +161,7 @@ func evalSMTPNotConfigured(s *healthcheck.Snapshot) healthcheck.Result {
 	}
 
 	messageID := healthcheck.TranslationId("health.rule.smtp_not_configured.message")
-	if cfg, _ := s.ConfigRoot(); *cfg.EmailSettings.SMTPServer == "" {
+	if cfg, _ := s.ConfigRoot(); *cfg.EmailSettings.SMTPServer == "" || model.SafeDereference(cfg.EmailSettings.SMTPPort) == "" {
 		return healthcheck.Firing(messageID)
 	}
 	return probes.Eval(s, smtpProbe, messageID,

@@ -25,6 +25,7 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 import {Posts} from 'mattermost-redux/constants';
 
 import {compassIconForName} from 'components/channel_type_icon';
+import PostTime from 'components/post_view/post_time/post_time';
 
 import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
 import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
@@ -79,6 +80,44 @@ describe('PostComponent', () => {
         },
         isChannelAutotranslated: false,
     };
+
+    describe('timestamp', () => {
+        let renderPostTime: jest.SpyInstance;
+
+        beforeEach(() => {
+            renderPostTime = jest.spyOn(PostTime.prototype, 'render');
+        });
+
+        afterEach(() => {
+            renderPostTime.mockRestore();
+        });
+
+        test('should not re-render the timestamp when the post re-renders without changes to it', async () => {
+            const {container} = renderWithContext(<PostComponent {...baseProps}/>);
+            expect(renderPostTime).toHaveBeenCalled();
+            renderPostTime.mockClear();
+
+            await userEvent.hover(container.querySelector(`#post_${baseProps.post.id}`)!);
+
+            expect(container.querySelector('.post--hovered')).toBeInTheDocument();
+            expect(renderPostTime).not.toHaveBeenCalled();
+        });
+
+        test('should re-render the timestamp in the narrow style when the post becomes consecutive', () => {
+            const props = {...baseProps, location: Locations.RHS_COMMENT};
+            const {rerender} = renderWithContext(<PostComponent {...props}/>);
+            expect(renderPostTime.mock.contexts.at(-1).props.timestampProps.style).toBeUndefined();
+
+            rerender(
+                <PostComponent
+                    {...props}
+                    isConsecutivePost={true}
+                />,
+            );
+
+            expect(renderPostTime.mock.contexts.at(-1).props.timestampProps.style).toBe('narrow');
+        });
+    });
 
     describe('reactions', () => {
         const baseState: DeepPartial<GlobalState> = {
@@ -218,6 +257,35 @@ describe('PostComponent', () => {
 
             expect(screen.getByTestId('post-attributes-chips')).toBeInTheDocument();
             expect(screen.getByText('SECRET')).toBeInTheDocument();
+        });
+
+        // Whether the values sit after the time or under the name is decided by CSS
+        // on the header, so they are drawn once, in the header row, after the badges
+        // and before the post's message.
+        test('should draw the chips once, in the post header after the badges', () => {
+            const {container} = renderWithContext(
+                <PostComponent
+                    {...props}
+                    shouldDisplayBurnOnReadConcealed={false}
+                />,
+                state,
+            );
+
+            const chips = container.querySelectorAll('[data-testid="post-attributes-chips"]');
+            expect(chips).toHaveLength(1);
+
+            const header = container.querySelector('.post__header');
+            expect(header).toContainElement(chips[0] as HTMLElement);
+
+            const frame = chips[0].closest('.PostAttributesChipsFrame');
+            expect(frame?.parentElement).toBe(header);
+
+            const badges = header?.querySelector('.badges-wrapper');
+            expect(badges).toBeInTheDocument();
+            expect(frame?.previousElementSibling).toBe(badges);
+
+            const body = container.querySelector('[data-testid="post-body"]');
+            expect(body).not.toContainElement(chips[0] as HTMLElement);
         });
 
         // A board's card shows its attributes inside the plugin's own preview.
@@ -694,6 +762,25 @@ describe('PostComponent', () => {
     });
 
     describe('priority labels', () => {
+        test('the priority label in the post header is 18px tall', () => {
+            const post = TestHelper.getPostMock({
+                metadata: {
+                    priority: {
+                        priority: PostPriority.IMPORTANT,
+                    },
+                },
+            });
+            renderWithContext(
+                <PostComponent
+                    {...baseProps}
+                    post={post}
+                    isPostPriorityEnabled={true}
+                />,
+            );
+
+            expect(screen.getByTestId('post-priority-label')).toHaveClass('Tag--xs-plus');
+        });
+
         test('should show priority label for non-deleted post with priority metadata', () => {
             const post = TestHelper.getPostMock({
                 metadata: {

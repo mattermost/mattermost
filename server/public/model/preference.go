@@ -5,10 +5,10 @@ package model
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"regexp"
 	"strconv"
-	"strings"
 	"unicode/utf8"
 )
 
@@ -31,7 +31,6 @@ const (
 	// - "unread_scroll_position"
 	// - "sync_drafts"
 	// - "attach_app_logs"
-	// - "feature_enabled_markdown_preview" <- deprecated in favor of "formatting"
 	PreferenceCategoryAdvancedSettings = "advanced_settings"
 	// PreferenceCategoryFlaggedPost is used to store the user's saved posts.
 	// The Name field is the post ID.
@@ -51,6 +50,8 @@ const (
 	// - PreferenceNameColorizeUsernames
 	// - PreferenceNameChannelDisplayMode
 	// - PreferenceNameNameFormat
+	// - PreferenceNameWysiwygEditor
+	// - PreferenceNameSyncThemeWithOS
 	PreferenceCategoryDisplaySettings = "display_settings"
 	// PreferenceCategorySystemNotice is used store system admin notices.
 	// Possible Name values are not defined here. It can be anything with the notice name.
@@ -75,8 +76,15 @@ const (
 	PreferenceRecommendedNextSteps         = PreferenceCategoryRecommendedNextSteps
 	PreferenceCategoryRecommendedNextSteps = "recommended_next_steps"
 
-	// PreferenceCategoryTheme has the name for the team id where theme is set.
+	// PreferenceCategoryTheme stores the global (empty name) or team-specific theme used when
+	// the theme does not sync with the OS appearance.
 	PreferenceCategoryTheme = "theme"
+	// PreferenceCategoryLightTheme stores the global light theme (empty name) used when the
+	// theme syncs with the OS appearance.
+	PreferenceCategoryLightTheme = "light_theme"
+	// PreferenceCategoryDarkTheme stores the global dark theme (empty name) used when the
+	// theme syncs with the OS appearance.
+	PreferenceCategoryDarkTheme = "dark_theme"
 
 	PreferenceNameAttachAppLogs           = "attach_app_logs"
 	PreferenceNameCollapsedThreadsEnabled = "collapsed_reply_threads"
@@ -87,6 +95,8 @@ const (
 	PreferenceNameColorizeUsernames       = "colorize_usernames"
 	PreferenceNameNameFormat              = "name_format"
 	PreferenceNameUseMilitaryTime         = "use_military_time"
+	PreferenceNameWysiwygEditor           = "wysiwyg_editor"
+	PreferenceNameSyncThemeWithOS         = "sync_theme_with_os"
 
 	PreferenceNameShowUnreadSection = "show_unread_section"
 	PreferenceLimitVisibleDmsGms    = "limit_visible_dms_gms"
@@ -146,9 +156,8 @@ func (o *Preference) IsValid() *AppError {
 		return NewAppError("Preference.IsValid", "model.preference.is_valid.value.app_error", nil, "value="+o.Value, http.StatusBadRequest)
 	}
 
-	if o.Category == PreferenceCategoryTheme {
-		var unused map[string]string
-		if err := json.NewDecoder(strings.NewReader(o.Value)).Decode(&unused); err != nil {
+	if o.isTheme() {
+		if _, err := o.decodeTheme(); err != nil {
 			return NewAppError("Preference.IsValid", "model.preference.is_valid.theme.app_error", nil, "value="+o.Value, http.StatusBadRequest).Wrap(err)
 		}
 	}
@@ -165,12 +174,45 @@ func (o *Preference) IsValid() *AppError {
 
 var preUpdateColorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$`)
 
+func (o *Preference) isTheme() bool {
+	return o.Category == PreferenceCategoryTheme || o.Category == PreferenceCategoryLightTheme || o.Category == PreferenceCategoryDarkTheme
+}
+
+func (o *Preference) decodeTheme() (map[string]string, error) {
+	var props map[string]string
+	if err := json.Unmarshal([]byte(o.Value), &props); err != nil {
+		return nil, err
+	}
+	// Older servers stored JSON null for unset global and team-specific themes.
+	// Existing bulk exports can contain these values in the original theme category.
+	if props == nil && o.Category != PreferenceCategoryTheme {
+		return nil, errors.New("expected a theme object")
+	}
+	return props, nil
+}
+
+// ValidateThemePreferenceValue applies the checks IsValid makes on a theme
+// preference's value in the given category. Bulk import uses it to reject a bad
+// theme before it creates the user.
+func ValidateThemePreferenceValue(category, value string) error {
+	p := Preference{Category: category, Value: value}
+	if !p.isTheme() {
+		return errors.New("not a theme category: " + category)
+	}
+	if utf8.RuneCountInString(value) > MaxPreferenceValueLength {
+		return errors.New("theme value is too long")
+	}
+	_, err := p.decodeTheme()
+	return err
+}
+
 func (o *Preference) PreUpdate() {
-	if o.Category == PreferenceCategoryTheme {
-		// decode the value of theme (a map of strings to string) and eliminate any invalid values
-		var props map[string]string
-		// just continue, the invalid preference value should get caught by IsValid before saving
-		json.NewDecoder(strings.NewReader(o.Value)).Decode(&props)
+	if o.isTheme() {
+		props, err := o.decodeTheme()
+		if err != nil {
+			// Leave malformed values intact for IsValid to reject before saving.
+			return
+		}
 
 		// blank out any invalid theme values
 		for name, value := range props {

@@ -1,13 +1,20 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {lazy} from 'react';
+import React from 'react';
 
 import type {PluggableComponentType, PluggableProps} from 'plugins/pluggable/pluggable';
+import {lazyWithRetry} from 'utils/chunk_load';
 
 import type {PluginsState, ProductSubComponentNames} from 'types/store/plugins';
 
-export function makeAsyncComponent<ComponentProps>(displayName: string, LazyComponent: React.ComponentType<ComponentProps>, fallback: React.ReactNode = null) {
+export function makeAsyncComponent<ComponentProps>(
+    displayName: string,
+    loadComponent: () => Promise<{default: React.ComponentType<ComponentProps>}>,
+    fallback: React.ReactNode = null,
+) {
+    const LazyComponent = lazyWithRetry(loadComponent);
+
     const Component = (props: ComponentProps & React.JSX.IntrinsicAttributes) => (
         <React.Suspense fallback={fallback}>
             <LazyComponent {...props}/>
@@ -18,7 +25,7 @@ export function makeAsyncComponent<ComponentProps>(displayName: string, LazyComp
 }
 
 export function makeAsyncPluggableComponent() {
-    const LazyComponent = lazy(() => import('plugins/pluggable')) as PluggableComponentType;
+    const LazyComponent = lazyWithRetry(() => import('plugins/pluggable')) as PluggableComponentType;
 
     const Component = <T extends keyof PluginsState['components'], U extends ProductSubComponentNames>(props: PluggableProps<T, U>) => (
         <React.Suspense fallback={null}>

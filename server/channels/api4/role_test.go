@@ -392,7 +392,7 @@ func TestPatchRole(t *testing.T) {
 		assert.ElementsMatch(t, expectedPermissions, received.Permissions)
 		assert.Equal(t, received.SchemeManaged, role.SchemeManaged)
 
-		t.Run("Check guest permissions editing without E20 license", func(t *testing.T) {
+		t.Run("Check guest permissions editing without guest accounts permissions feature", func(t *testing.T) {
 			license := model.NewTestLicense()
 			license.Features.GuestAccountsPermissions = new(false)
 			th.App.Srv().SetLicense(license)
@@ -404,7 +404,7 @@ func TestPatchRole(t *testing.T) {
 			CheckNotImplementedStatus(t, resp)
 		})
 
-		t.Run("Check guest permissions editing with E20 license", func(t *testing.T) {
+		t.Run("Check guest permissions editing with guest accounts permissions feature", func(t *testing.T) {
 			license := model.NewTestLicense()
 			license.Features.GuestAccountsPermissions = new(true)
 			th.App.Srv().SetLicense(license)

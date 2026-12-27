@@ -6,6 +6,7 @@ package mocks
 
 import (
 	model "github.com/mattermost/mattermost/server/public/model"
+	request "github.com/mattermost/mattermost/server/public/shared/request"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -162,9 +163,9 @@ func (_m *GroupStore) CountChannelMembersMinusGroupMembers(channelID string, gro
 	return r0, r1
 }
 
-// CountGroupsByChannel provides a mock function with given fields: channelID, opts
-func (_m *GroupStore) CountGroupsByChannel(channelID string, opts model.GroupSearchOpts) (int64, error) {
-	ret := _m.Called(channelID, opts)
+// CountGroupsByChannel provides a mock function with given fields: rctx, channelID, opts
+func (_m *GroupStore) CountGroupsByChannel(rctx request.CTX, channelID string, opts model.GroupSearchOpts) (int64, error) {
+	ret := _m.Called(rctx, channelID, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountGroupsByChannel")
@@ -172,17 +173,17 @@ func (_m *GroupStore) CountGroupsByChannel(channelID string, opts model.GroupSea
 
 	var r0 int64
 	var r1 error
-	if rf, ok := ret.Get(0).(func(string, model.GroupSearchOpts) (int64, error)); ok {
-		return rf(channelID, opts)
+	if rf, ok := ret.Get(0).(func(request.CTX, string, model.GroupSearchOpts) (int64, error)); ok {
+		return rf(rctx, channelID, opts)
 	}
-	if rf, ok := ret.Get(0).(func(string, model.GroupSearchOpts) int64); ok {
-		r0 = rf(channelID, opts)
+	if rf, ok := ret.Get(0).(func(request.CTX, string, model.GroupSearchOpts) int64); ok {
+		r0 = rf(rctx, channelID, opts)
 	} else {
 		r0 = ret.Get(0).(int64)
 	}
 
-	if rf, ok := ret.Get(1).(func(string, model.GroupSearchOpts) error); ok {
-		r1 = rf(channelID, opts)
+	if rf, ok := ret.Get(1).(func(request.CTX, string, model.GroupSearchOpts) error); ok {
+		r1 = rf(rctx, channelID, opts)
 	} else {
 		r1 = ret.Error(1)
 	}

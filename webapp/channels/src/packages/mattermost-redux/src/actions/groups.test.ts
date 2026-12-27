@@ -220,11 +220,11 @@ describe('Actions.Groups', () => {
 
         nock(Client4.getBaseRoute()).
             delete(`/groups/${groupID}/teams/${teamID}/link`).
-            reply(204, {ok: true});
+            reply(204);
 
         nock(Client4.getBaseRoute()).
             delete(`/groups/${groupID}/channels/${channelID}/link`).
-            reply(204, {ok: true});
+            reply(204);
 
         await store.dispatch(Actions.unlinkGroupSyncable(groupID, teamID, SyncableType.Team));
         await store.dispatch(Actions.unlinkGroupSyncable(groupID, channelID, SyncableType.Channel));
@@ -531,53 +531,53 @@ describe('Actions.Groups', () => {
         const response1 = {
             groups: {
                 '5rgoajywb3nfbdtyafbod47ryb':
-                [
-                    {
-                        id: 'xh585kyz3tn55q6ipfo57btwnc',
-                        name: 'abc',
-                        display_name: 'abc',
-                        description: '',
-                        source: 'ldap',
-                        remote_id: 'abc',
-                        create_at: 1553808969975,
-                        update_at: 1553808969975,
-                        delete_at: 0,
-                        has_syncables: false,
-                        member_count: 2,
-                        allow_reference: true,
-                    },
-                    {
-                        id: 'tnd8zod9f3fdtqosxjmhwucbth',
-                        name: 'abc',
-                        display_name: 'software engineering',
-                        description: '',
-                        source: 'ldap',
-                        remote_id: 'engineering',
-                        create_at: 1553808971099,
-                        update_at: 1553808971099,
-                        delete_at: 0,
-                        has_syncables: false,
-                        member_count: 8,
-                        allow_reference: false,
-                    },
-                ],
+                    [
+                        {
+                            id: 'xh585kyz3tn55q6ipfo57btwnc',
+                            name: 'abc',
+                            display_name: 'abc',
+                            description: '',
+                            source: 'ldap',
+                            remote_id: 'abc',
+                            create_at: 1553808969975,
+                            update_at: 1553808969975,
+                            delete_at: 0,
+                            has_syncables: false,
+                            member_count: 2,
+                            allow_reference: true,
+                        },
+                        {
+                            id: 'tnd8zod9f3fdtqosxjmhwucbth',
+                            name: 'abc',
+                            display_name: 'software engineering',
+                            description: '',
+                            source: 'ldap',
+                            remote_id: 'engineering',
+                            create_at: 1553808971099,
+                            update_at: 1553808971099,
+                            delete_at: 0,
+                            has_syncables: false,
+                            member_count: 8,
+                            allow_reference: false,
+                        },
+                    ],
                 o3tdawqxot8kikzq8bk54zggbc:
-                [
-                    {
-                        id: 'qhdp6g7aubbpiyja7c4sgpe7tc',
-                        name: 'qa',
-                        display_name: 'qa',
-                        description: '',
-                        source: 'ldap',
-                        remote_id: 'qa',
-                        create_at: 1553808971548,
-                        update_at: 1553808971548,
-                        delete_at: 0,
-                        has_syncables: false,
-                        member_count: 2,
-                        allow_reference: false,
-                    },
-                ],
+                    [
+                        {
+                            id: 'qhdp6g7aubbpiyja7c4sgpe7tc',
+                            name: 'qa',
+                            display_name: 'qa',
+                            description: '',
+                            source: 'ldap',
+                            remote_id: 'qa',
+                            create_at: 1553808971548,
+                            update_at: 1553808971548,
+                            delete_at: 0,
+                            has_syncables: false,
+                            member_count: 2,
+                            allow_reference: false,
+                        },
+                    ],
             },
             total_group_count: 3,
         };
@@ -585,22 +585,22 @@ describe('Actions.Groups', () => {
         const response2 = {
             groups: {
                 '5rgoajywb3nfbdtyafbod47ryb':
-                [
-                    {
-                        id: 'xh585kyz3tn55q6ipfo57btwnc',
-                        name: 'abc',
-                        display_name: 'abc',
-                        description: '',
-                        source: 'ldap',
-                        remote_id: 'abc',
-                        create_at: 1553808969975,
-                        update_at: 1553808969975,
-                        delete_at: 0,
-                        has_syncables: false,
-                        member_count: 2,
-                        allow_reference: true,
-                    },
-                ],
+                    [
+                        {
+                            id: 'xh585kyz3tn55q6ipfo57btwnc',
+                            name: 'abc',
+                            display_name: 'abc',
+                            description: '',
+                            source: 'ldap',
+                            remote_id: 'abc',
+                            create_at: 1553808969975,
+                            update_at: 1553808969975,
+                            delete_at: 0,
+                            has_syncables: false,
+                            member_count: 2,
+                            allow_reference: true,
+                        },
+                    ],
             },
             total_group_count: 1,
         };

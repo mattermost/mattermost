@@ -136,6 +136,7 @@
 }
 
 .AttributeDetails__uniqueNamePrefix {
+    flex-shrink: 0;
     color: rgba(var(--center-channel-color-rgb), 0.56);
     font-size: 12px;
     font-weight: 600;
@@ -143,6 +144,7 @@
 
 .AttributeDetails__uniqueNameInput {
     width: 300px;
+    min-width: 0;
     max-width: 100%;
     padding: 4px 8px;
     border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
@@ -164,6 +166,12 @@
     &.AttributeDetails__uniqueNameInput--error {
         border-color: var(--error-text);
     }
+}
+
+// Unique names are identifiers with no spaces, so they need to break mid-word.
+.AttributeDetails__uniqueNameValue {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .AttributeDetails__uniqueNameValue--error {

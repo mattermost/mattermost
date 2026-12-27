@@ -81,6 +81,7 @@ export type PluginsState = {
         EntityCardPart: EntityCardPartComponent[];
         ChannelIntro: ChannelIntroRegistration[];
         ChannelView: ChannelViewRegistration[];
+        SidebarChannelChildren: SidebarChannelChildrenRegistration[];
         PostHeader: PostHeaderComponent[];
         ComposerPlaceholder: ComposerPlaceholderRegistration[];
         ProductSwitcherMenuItem: ProductSwitcherMenuItemRegistration[];
@@ -126,6 +127,12 @@ export type PluginsState = {
     };
 
     channelSettingsTabs: ChannelSettingsTabComponent[];
+
+    loadStatus: {
+        inFlight: number;
+        syncedUserId?: string;
+        syncFailed?: boolean;
+    };
 };
 
 export type Menu = {
@@ -267,16 +274,22 @@ export type PhoneCallRequest = {
     fieldId: string;
 };
 
+// Whether this client is starting a new call or joining one already going, while it connects.
+export type CallConnectingPhase = 'starting' | 'joining';
+
 export type CallButtonAction = PluginComponent & {
-    button: React.ReactNode;
-    dropdownButton: React.ReactNode;
-    action: (channel?: Channel | null, member?: ChannelMembership) => void;
-    phoneAction?: (call: PhoneCallRequest) => void;
+
+    // The elements a plugin's row is drawn from: its icon from icon, else labels, and its labels from labels, else
+    // icon.
+    icon: React.ReactNode;
+    labels: React.ReactNode;
+    startCallAction?: (channel?: Channel | null, member?: ChannelMembership) => void;
+    startPhoneCallAction?: (call: PhoneCallRequest) => void;
+    getCallLink?: (channel: Channel) => string;
+    callSettingsAction?: () => void;
 };
 
 export type MobileChannelHeaderButtonAction = PluginComponent & {
-    button?: CallButtonAction['button'];
-    dropdownButton?: CallButtonAction['dropdownButton'];
     icon: ChannelHeaderButtonAction['icon'];
     action: ChannelHeaderButtonAction['action'];
     dropdownText?: ChannelHeaderButtonAction['dropdownText'];
@@ -510,6 +523,9 @@ export type ChannelKind = 'channel' | RegisteredChannelKind;
 export type ChannelKindRegistration = PluginComponent & {
     matcher: (state: GlobalState, channel: Channel) => boolean;
     kind: RegisteredChannelKind;
+
+    /** Loads the kind's joinable channels for the team into the store; called when the webapp opens its browse list for the kind. */
+    fetchBrowsable?: (teamId: string) => Promise<unknown>;
 };
 
 export type ChannelComposerBannerComponent = PluginComponent & {
@@ -538,11 +554,35 @@ export type ChannelViewPluginComponentProps = {
      * removed from the URL, until the user switches channels. The component shows that post.
      */
     focusedPostId?: string;
+
+    /**
+     * URL remainder after the channel, without a leading slash (e.g. `pages/abc123` for
+     * `/:team/channels/:channel/pages/abc123`), or `''` at the channel root. Always a string for
+     * registrations with `handlesSubpaths: true` and always undefined otherwise, so plugins can
+     * feature-detect sub-path support.
+     */
+    subpath?: string;
 };
 
 export type ChannelViewRegistration = PluginComponent & {
     matcher: (state: GlobalState, channel: Channel) => boolean;
     component: React.ComponentType<ChannelViewPluginComponentProps>;
+
+    /** When true, channel URLs with a trailing sub-path render the component with `subpath`. */
+    handlesSubpaths?: boolean;
+};
+
+export type SidebarChannelChildrenComponentProps = {
+    channel: Channel;
+
+    /** The name of the current team, as used in the team's URL. */
+    currentTeamName: string;
+    isCurrentChannel: boolean;
+};
+
+export type SidebarChannelChildrenRegistration = PluginComponent & {
+    matcher: (state: GlobalState, channel: Channel) => boolean;
+    component: React.ComponentType<SidebarChannelChildrenComponentProps>;
 };
 
 export type PostHeaderComponent = PluginComponent & {

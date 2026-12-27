@@ -42,35 +42,13 @@
         padding: 16px;
     }
 
-    .channel-access-rules__auto-sync-label {
-        display: flex;
-        align-items: flex-start;
-        margin-bottom: 8px;
-        cursor: pointer;
-        gap: 8px;
-
-        &:hover {
-            .channel-access-rules__auto-sync-text {
-                color: var(--link-color);
-            }
-        }
-    }
-
-    .channel-access-rules__auto-sync-checkbox {
-        flex-shrink: 0;
-        margin-top: 2px;
-    }
-
     .channel-access-rules__auto-sync-text {
-        color: var(--center-channel-color);
-        font-size: 14px;
         font-weight: 600;
-        line-height: 20px;
-        transition: color 0.15s ease-in-out;
     }
 
     .channel-access-rules__auto-sync-help {
-        margin-left: 24px;
+        margin-top: 8px;
+        margin-left: calc(var(--icon-size-16) + var(--spacing-s));
         color: rgba(var(--center-channel-color-rgb), 0.72);
         font-size: 12px;
         line-height: 16px;
