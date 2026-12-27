@@ -279,6 +279,13 @@ func (p *AccessControlPolicy) HasChannelPermissionAction() bool {
 	return false
 }
 
+// ParentPermissionPoliciesResponse tells a channel admin whether team or
+// system permission policies apply to a channel. It deliberately carries
+// nothing about the policies themselves.
+type ParentPermissionPoliciesResponse struct {
+	Applies bool `json:"applies"`
+}
+
 // AccessControlAttribute represents a user attribute with its name and possible values
 type AccessControlAttribute struct {
 	Attribute PropertyField `json:"attribute"`

@@ -740,6 +740,11 @@
     "description": "API error when a client tries to move a direct message or group message channel to another team, which is not allowed."
   },
   {
+    "id": "api.channel.parent_permission_policies.app_error",
+    "translation": "Unable to check whether team or system permission policies apply to this channel.",
+    "description": "API error when the server cannot check whether team or system permission policies apply to a channel, shown to channel admins opening Channel Settings."
+  },
+  {
     "id": "api.channel.patch_channel_moderations.cache_invalidation.error",
     "translation": "Error invalidating cache",
     "description": "Internal error when clearing cached data fails while updating channel moderation (per-channel permission) settings; technical, admin-facing."

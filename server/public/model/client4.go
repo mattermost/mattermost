@@ -8733,6 +8733,17 @@ func (c *Client4) SetAccessControlPolicyActive(ctx context.Context, update Acces
 	return policies, BuildResponse(r), nil
 }
 
+// GetChannelParentPermissionPolicies reports whether team or system permission
+// policies apply to the channel.
+func (c *Client4) GetChannelParentPermissionPolicies(ctx context.Context, channelID string) (*ParentPermissionPoliciesResponse, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.channelRoute(channelID).Join("access_control", "parent_permission_policies"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*ParentPermissionPoliciesResponse](r)
+}
+
 func (c *Client4) RevealPost(ctx context.Context, postID string) (*Post, *Response, error) {
 	r, err := c.doAPIGet(ctx, c.postRoute(postID).Join("reveal"), "")
 	if err != nil {

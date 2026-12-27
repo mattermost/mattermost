@@ -318,6 +318,12 @@ export type AccessControlVisualASTNode = {
  */
 export type AccessControlAttributes = Record<string, string[]>;
 
+// Whether team or system permission policies apply to a channel. Carries
+// nothing about the policies themselves.
+export type ParentPermissionPoliciesResponse = {
+    applies: boolean;
+};
+
 /**
  * Interface for entities that can have access control
  */

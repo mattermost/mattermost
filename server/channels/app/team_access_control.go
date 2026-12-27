@@ -5,6 +5,7 @@ package app
 
 import (
 	"cmp"
+	"errors"
 	"net/http"
 	"slices"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 const (
@@ -487,4 +489,45 @@ func policyAppliesToPrivateChannel(rctx request.CTX, policy *model.AccessControl
 		}
 	}
 	return false
+}
+
+// ChannelHasParentPermissionPolicies reports whether any permission policy
+// above the channel can affect it: a system permission policy, or (with team
+// permission policies enabled) a permission rule on the channel's team policy.
+// Stored policies count whether or not they are active, because the engine
+// enforces them either way. DMs and group messages belong to no team and
+// always report false.
+func (a *App) ChannelHasParentPermissionPolicies(rctx request.CTX, channelID string) (bool, error) {
+	channel, appErr := a.GetChannel(rctx, channelID)
+	if appErr != nil {
+		return false, appErr
+	}
+	if channel.IsGroupOrDirect() || channel.TeamId == "" {
+		return false, nil
+	}
+
+	systemPolicies, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
+		Type:  model.AccessControlPolicyTypePermission,
+		Limit: 1,
+	})
+	if err != nil {
+		return false, err
+	}
+	if len(systemPolicies) > 0 {
+		return true, nil
+	}
+
+	if !a.Config().FeatureFlags.IsTeamPermissionPoliciesEnabled() {
+		return false, nil
+	}
+
+	teamPolicy, err := a.Srv().Store().AccessControlPolicy().Get(rctx, channel.TeamId)
+	if err != nil {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
+			return false, nil
+		}
+		return false, err
+	}
+
+	return teamPolicy.Type == model.AccessControlPolicyTypeTeam && teamPolicy.HasPermissionRuleAction(), nil
 }
