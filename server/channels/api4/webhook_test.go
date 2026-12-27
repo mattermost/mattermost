@@ -1535,26 +1535,26 @@ func TestUpdateOutgoingHook(t *testing.T) {
 			CallbackURLs: []string{"http://nowhere.com"}, TriggerWords: []string{"mice"},
 		}
 
-		createdHook, _, err := th.SystemAdminClient.CreateOutgoingWebhook(context.Background(), hook)
+		savedHook, _, err := th.SystemAdminClient.CreateOutgoingWebhook(context.Background(), hook)
 		require.NoError(t, err)
-		require.NotEmpty(t, createdHook.Token)
+		require.NotEmpty(t, savedHook.Token)
 		defer func() {
-			_, err = client.DeleteOutgoingWebhook(context.Background(), createdHook.Id)
+			_, err = client.DeleteOutgoingWebhook(context.Background(), savedHook.Id)
 			require.NoError(t, err)
 		}()
 
 		for _, token := range []string{"", model.NewId()} {
-			payload := *createdHook
+			payload := *savedHook
 			payload.Token = token
 			payload.DisplayName = "Token " + token
 
 			updatedHook, _, err := client.UpdateOutgoingWebhook(context.Background(), &payload)
 			require.NoError(t, err)
-			require.Equal(t, createdHook.Token, updatedHook.Token)
+			require.Equal(t, savedHook.Token, updatedHook.Token)
 
-			storedHook, _, err := th.SystemAdminClient.GetOutgoingWebhook(context.Background(), createdHook.Id)
+			storedHook, _, err := th.SystemAdminClient.GetOutgoingWebhook(context.Background(), savedHook.Id)
 			require.NoError(t, err)
-			require.Equal(t, createdHook.Token, storedHook.Token)
+			require.Equal(t, savedHook.Token, storedHook.Token)
 		}
 	}, "RetainToken")
 
