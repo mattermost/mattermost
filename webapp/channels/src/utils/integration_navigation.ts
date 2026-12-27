@@ -12,14 +12,17 @@ export function applyIntegrationGotoLocation(goToLocation: string | undefined): 
     if (!goToLocation || !isUrlSafe(goToLocation)) {
         return;
     }
-    if (goToLocation.startsWith('/')) {
+    if (goToLocation.startsWith('/') && !goToLocation.startsWith('//')) {
         getHistory().push(goToLocation);
         return;
     }
-    const siteURL = getSiteURL();
-    if (goToLocation.startsWith(siteURL)) {
-        getHistory().push(goToLocation.substring(siteURL.length));
-        return;
+    const siteURL = getSiteURL().replace(/\/$/, '');
+    if (siteURL && goToLocation.startsWith(siteURL)) {
+        const rest = goToLocation.substring(siteURL.length);
+        if (rest === '' || rest.startsWith('/') || rest.startsWith('?') || rest.startsWith('#')) {
+            getHistory().push(rest || '/');
+            return;
+        }
     }
     window.open(goToLocation, '_blank', 'noopener,noreferrer');
 }
