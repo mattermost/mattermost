@@ -42,7 +42,7 @@ Other install guides:
 - [Deploy Mattermost on Docker](https://docs.mattermost.com/install/install-docker.html)
 - [Mattermost Omnibus](https://docs.mattermost.com/install/installing-mattermost-omnibus.html)
 - [Install Mattermost from Tar](https://docs.mattermost.com/install/install-tar.html)
-- [Ubuntu 20.04 LTS](https://docs.mattermost.com/install/installing-ubuntu-20.04-LTS.html)
+- Ubuntu 20.04 LTS
 - [Kubernetes](https://docs.mattermost.com/install/install-kubernetes.html)
 - [Helm](https://docs.mattermost.com/install/install-kubernetes.html#installing-the-operators-via-helm)
 - [More server install guides](https://docs.mattermost.com/guides/deployment.html)
