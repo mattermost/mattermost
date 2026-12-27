@@ -5,11 +5,17 @@ import React from 'react';
 
 import type {ChannelType} from '@mattermost/types/channels';
 
+import {useParentPermissionPolicies} from 'hooks/useParentPermissionPolicies';
 import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {boardChannelsState} from 'utils/channel_kind_test_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import ChannelSettingsInfoTab from './channel_settings_info_tab';
+
+jest.mock('hooks/useParentPermissionPolicies', () => ({
+    useParentPermissionPolicies: jest.fn(() => false),
+}));
+const mockUseParentPermissionPolicies = useParentPermissionPolicies as jest.MockedFunction<typeof useParentPermissionPolicies>;
 
 // Mock the redux actions and selectors
 jest.mock('mattermost-redux/actions/channels', () => ({
@@ -1184,6 +1190,95 @@ describe('ChannelSettingsInfoTab', () => {
             );
             expect(setAreThereUnsavedChanges).toHaveBeenLastCalledWith(false);
             expect(screen.queryByText('You have unsaved changes')).not.toBeInTheDocument();
+        });
+    });
+
+    describe('team and system permission policies line', () => {
+        const CHANNEL_LINE = 'System and team permission policies may also influence access decisions for this channel.';
+        const BOARD_LINE = 'System and team permission policies may also influence access decisions for this board.';
+
+        beforeEach(() => {
+            mockUseParentPermissionPolicies.mockReset();
+            mockUseParentPermissionPolicies.mockImplementation((channelId: string) => Boolean(channelId));
+        });
+
+        it('shows the line when the Permissions Policy tab is hidden, policies apply and the viewer can manage access rules', () => {
+            renderWithContext(
+                <ChannelSettingsInfoTab
+                    {...baseProps}
+                    shouldShowPermissionsPolicyTab={false}
+                    canManageChannelAccessRules={true}
+                />,
+            );
+
+            expect(screen.getByText(CHANNEL_LINE)).toBeInTheDocument();
+            expect(mockUseParentPermissionPolicies).toHaveBeenCalledWith(mockChannel.id);
+        });
+
+        it('says board for a board', () => {
+            renderWithContext(
+                <ChannelSettingsInfoTab
+                    {...baseProps}
+                    shouldShowPermissionsPolicyTab={false}
+                    canManageChannelAccessRules={true}
+                />,
+                boardChannelsState(mockChannel.id),
+            );
+
+            expect(screen.getByText(BOARD_LINE)).toBeInTheDocument();
+            expect(screen.queryByText(CHANNEL_LINE)).not.toBeInTheDocument();
+        });
+
+        it('leaves the line to the Permissions Policy tab when that tab is shown', () => {
+            renderWithContext(
+                <ChannelSettingsInfoTab
+                    {...baseProps}
+                    shouldShowPermissionsPolicyTab={true}
+                    canManageChannelAccessRules={true}
+                />,
+            );
+
+            expect(screen.queryByTestId('parent-permission-policies-notice')).not.toBeInTheDocument();
+            expect(mockUseParentPermissionPolicies).not.toHaveBeenCalledWith(mockChannel.id);
+        });
+
+        it('shows no line to a viewer without manage_channel_access_rules', () => {
+            renderWithContext(
+                <ChannelSettingsInfoTab
+                    {...baseProps}
+                    shouldShowPermissionsPolicyTab={false}
+                    canManageChannelAccessRules={false}
+                />,
+            );
+
+            expect(screen.queryByTestId('parent-permission-policies-notice')).not.toBeInTheDocument();
+            expect(mockUseParentPermissionPolicies).not.toHaveBeenCalledWith(mockChannel.id);
+        });
+
+        it('shows no line when no parent permission policy applies', () => {
+            mockUseParentPermissionPolicies.mockReturnValue(false);
+            renderWithContext(
+                <ChannelSettingsInfoTab
+                    {...baseProps}
+                    shouldShowPermissionsPolicyTab={false}
+                    canManageChannelAccessRules={true}
+                />,
+            );
+
+            expect(screen.queryByTestId('parent-permission-policies-notice')).not.toBeInTheDocument();
+        });
+
+        it('shows no line for a direct message', () => {
+            renderWithContext(
+                <ChannelSettingsInfoTab
+                    {...baseProps}
+                    channel={mockDirectMessageChannel}
+                    shouldShowPermissionsPolicyTab={false}
+                    canManageChannelAccessRules={true}
+                />,
+            );
+
+            expect(screen.queryByTestId('parent-permission-policies-notice')).not.toBeInTheDocument();
         });
     });
 });

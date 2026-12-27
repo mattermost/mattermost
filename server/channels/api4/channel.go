@@ -127,6 +127,7 @@ func (api *API) InitChannel() {
 	api.BaseRoutes.Channel.Handle("/common_teams", api.APISessionRequired(getDirectOrGroupMessageMembersCommonTeams)).Methods(http.MethodGet)
 	api.BaseRoutes.Channel.Handle("/convert_to_channel", api.APISessionRequired(convertGroupMessageToChannel)).Methods(http.MethodPost)
 	api.BaseRoutes.Channel.Handle("/access_control/attributes", api.APISessionRequired(getChannelAccessControlAttributes)).Methods(http.MethodGet)
+	api.BaseRoutes.Channel.Handle("/access_control/parent_permission_policies", api.APISessionRequired(getChannelParentPermissionPolicies)).Methods(http.MethodGet)
 
 	api.BaseRoutes.ChannelForUser.Handle("/unread", api.APISessionRequired(getChannelUnread)).Methods(http.MethodGet)
 
@@ -3715,6 +3716,34 @@ func getChannelAccessControlAttributes(c *Context, w http.ResponseWriter, r *htt
 	}
 
 	if err := json.NewEncoder(w).Encode(attributes); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
+}
+
+func getChannelParentPermissionPolicies(c *Context, w http.ResponseWriter, r *http.Request) {
+	c.RequireChannelId()
+	if c.Err != nil {
+		return
+	}
+
+	// Roles only, on purpose: a channel admin denied Manage Channel by a
+	// policy must still be able to learn that policies above the channel apply.
+	if hasPermission, _ := c.App.SessionHasPermissionToChannelRBACOnly(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManageChannelAccessRules); !hasPermission {
+		c.SetPermissionError(model.PermissionManageChannelAccessRules)
+		return
+	}
+
+	applies, err := c.App.ChannelHasParentPermissionPolicies(c.AppContext, c.Params.ChannelId)
+	if err != nil {
+		if appErr, ok := errors.AsType[*model.AppError](err); ok {
+			c.Err = appErr
+		} else {
+			c.Err = model.NewAppError("getChannelParentPermissionPolicies", "api.channel.parent_permission_policies.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		return
+	}
+
+	if err := json.NewEncoder(w).Encode(model.ParentPermissionPoliciesResponse{Applies: applies}); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
 }

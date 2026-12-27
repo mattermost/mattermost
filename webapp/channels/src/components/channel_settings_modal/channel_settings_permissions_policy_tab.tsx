@@ -46,12 +46,13 @@ import SaveChangesPanel, {type SaveChangesPanelState} from 'components/widgets/m
 
 import {useChannelAccessControlActions} from 'hooks/useChannelAccessControlActions';
 import {useChannelKind} from 'hooks/useChannelKind';
-import {useChannelSystemPolicies} from 'hooks/useChannelSystemPolicies';
 import {useEnabledSessionAttributeFields} from 'hooks/useEnabledSessionAttributeFields';
+import {useParentPermissionPolicies} from 'hooks/useParentPermissionPolicies';
 import type {KindMessages} from 'utils/channel_kind';
 
 import type {GlobalState} from 'types/store';
 
+import ChannelSettingsParentPermissionPoliciesNotice from './channel_settings_parent_permission_policies_notice';
 import ChannelSettingsReadOnlyNotice from './channel_settings_read_only_notice';
 
 import './channel_settings_access_rules_tab.scss';
@@ -238,16 +239,6 @@ const messages = {
             defaultMessage: 'Rule name "{name}" is used more than once. Names must be unique within this board.',
         }),
     },
-    systemBanner: {
-        channel: defineMessage({
-            id: 'channel_settings.permissions_policy.system_banner',
-            defaultMessage: 'System-wide permission policies may also influence access decisions for this channel.',
-        }),
-        board: defineMessage({
-            id: 'channel_settings.permissions_policy.system_banner.board',
-            defaultMessage: 'System-wide permission policies may also influence access decisions for this board.',
-        }),
-    },
     sectionTitle: {
         channel: defineMessage({
             id: 'channel_settings.permissions_policy.section_title',
@@ -375,7 +366,7 @@ function ChannelSettingsPermissionsPolicyTab({
     const saveInProgress = useRef(false);
 
     const actions = useChannelAccessControlActions(channel.id);
-    const {policies: systemPolicies} = useChannelSystemPolicies(channel);
+    const parentPoliciesApply = useParentPermissionPolicies(channel.id);
 
     // The full set of rules from the loaded policy, used to preserve the
     // membership rule (and any future non-permission rules) on save.
@@ -895,6 +886,7 @@ function ChannelSettingsPermissionsPolicyTab({
                     data-testid='permissions-policy-read-only'
                 >
                     <ChannelSettingsReadOnlyNotice/>
+                    {parentPoliciesApply && <ChannelSettingsParentPermissionPoliciesNotice channel={channel}/>}
                 </div>
             );
         }
@@ -979,19 +971,7 @@ function ChannelSettingsPermissionsPolicyTab({
         <div className='ChannelSettingsModal__permissionsPolicyTab'>
             {isReadOnly && <ChannelSettingsReadOnlyNotice/>}
 
-            {/* One-line system-policy banner: signal that policies defined
-              * higher up may also influence file action decisions. */}
-            {systemPolicies.length > 0 && (
-                <div
-                    className='ChannelSettingsModal__permissionsPolicyBanner'
-                    data-testid='permissions-policy-system-banner'
-                >
-                    <i className='icon icon-information-outline'/>
-                    <span>
-                        <FormattedMessage {...messages.systemBanner[channelKind]}/>
-                    </span>
-                </div>
-            )}
+            {parentPoliciesApply && <ChannelSettingsParentPermissionPoliciesNotice channel={channel}/>}
 
             <div className='ChannelSettingsModal__permissionsPolicyHeader'>
                 <h3 className='ChannelSettingsModal__permissionsPolicyTitle'>

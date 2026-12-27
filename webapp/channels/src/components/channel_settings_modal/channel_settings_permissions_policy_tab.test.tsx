@@ -18,8 +18,8 @@ import type {UserPropertyField} from '@mattermost/types/properties_user';
 import TableEditor from 'components/admin_console/access_control/editors/table_editor/table_editor';
 
 import {useChannelAccessControlActions} from 'hooks/useChannelAccessControlActions';
-import {useChannelSystemPolicies} from 'hooks/useChannelSystemPolicies';
 import {useEnabledSessionAttributeFields} from 'hooks/useEnabledSessionAttributeFields';
+import {useParentPermissionPolicies} from 'hooks/useParentPermissionPolicies';
 import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
 import {act, renderWithContext, screen, waitFor, within, userEvent} from 'tests/react_testing_utils';
 import {boardChannelsState} from 'utils/channel_kind_test_utils';
@@ -28,7 +28,7 @@ import {TestHelper} from 'utils/test_helper';
 import ChannelSettingsPermissionsPolicyTab from './channel_settings_permissions_policy_tab';
 
 jest.mock('hooks/useChannelAccessControlActions');
-jest.mock('hooks/useChannelSystemPolicies');
+jest.mock('hooks/useParentPermissionPolicies');
 jest.mock('hooks/useEnabledSessionAttributeFields', () => ({
     useEnabledSessionAttributeFields: jest.fn(() => []),
 }));
@@ -64,7 +64,7 @@ jest.mock('components/menu', () => {
 });
 
 const mockUseChannelAccessControlActions = useChannelAccessControlActions as jest.MockedFunction<typeof useChannelAccessControlActions>;
-const mockUseChannelSystemPolicies = useChannelSystemPolicies as jest.MockedFunction<typeof useChannelSystemPolicies>;
+const mockUseParentPermissionPolicies = useParentPermissionPolicies as jest.MockedFunction<typeof useParentPermissionPolicies>;
 const mockUseEnabledSessionAttributeFields = useEnabledSessionAttributeFields as jest.MockedFunction<typeof useEnabledSessionAttributeFields>;
 const MockedTableEditor = TableEditor as jest.MockedFunction<typeof TableEditor>;
 
@@ -158,7 +158,7 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
     beforeEach(() => {
         jest.clearAllMocks();
         mockUseChannelAccessControlActions.mockReturnValue(mockActions);
-        mockUseChannelSystemPolicies.mockReturnValue({policies: [], loading: false, error: null});
+        mockUseParentPermissionPolicies.mockReturnValue(false);
         mockUseEnabledSessionAttributeFields.mockReturnValue([]);
         mockActions.getAccessControlFields.mockResolvedValue({data: mockUserAttributes});
 
@@ -247,6 +247,74 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
         expect(screen.queryByText('Applies only to guest accounts in this channel')).not.toBeInTheDocument();
         expect(screen.queryByText('Allow users to attach files to messages in this channel')).not.toBeInTheDocument();
         expect(screen.queryByText('Allow users to download attached files from this channel')).not.toBeInTheDocument();
+    });
+
+    describe('team and system permission policies line', () => {
+        const CHANNEL_LINE = 'System and team permission policies may also influence access decisions for this channel.';
+        const BOARD_LINE = 'System and team permission policies may also influence access decisions for this board.';
+
+        test('shows the channel line when parent permission policies apply', async () => {
+            mockUseParentPermissionPolicies.mockReturnValue(true);
+            renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps}/>, initialState);
+
+            expect(await screen.findByText(CHANNEL_LINE)).toBeInTheDocument();
+            expect(screen.queryByText(BOARD_LINE)).not.toBeInTheDocument();
+            expect(mockUseParentPermissionPolicies).toHaveBeenCalledWith(baseProps.channel.id);
+        });
+
+        test('shows the board line for a board', async () => {
+            mockUseParentPermissionPolicies.mockReturnValue(true);
+            renderWithContext(
+                <ChannelSettingsPermissionsPolicyTab {...baseProps}/>,
+                mergeObjects(initialState, boardChannelsState(baseProps.channel.id)),
+            );
+
+            expect(await screen.findByText(BOARD_LINE)).toBeInTheDocument();
+            expect(screen.queryByText(CHANNEL_LINE)).not.toBeInTheDocument();
+        });
+
+        test('shows no line when no parent permission policy applies (also while loading or on error)', async () => {
+            renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps}/>, initialState);
+
+            expect(await screen.findByText('Channel permission rules')).toBeInTheDocument();
+            expect(screen.queryByTestId('parent-permission-policies-notice')).not.toBeInTheDocument();
+            expect(screen.queryByText(/System-wide permission policies/)).not.toBeInTheDocument();
+        });
+
+        test('is not driven by membership policy imports', async () => {
+            const channel = {...baseProps.channel, policy_enforced: true};
+            mockActions.getChannelPolicy.mockResolvedValue({
+                data: {
+                    id: channel.id,
+                    type: 'channel',
+                    imports: ['parent_membership_policy'],
+                    rules: [{actions: ['membership'], expression: 'true'}],
+                },
+            });
+
+            renderWithContext(
+                <ChannelSettingsPermissionsPolicyTab
+                    {...baseProps}
+                    channel={channel}
+                />,
+                initialState,
+            );
+
+            expect(await screen.findByText('Channel permission rules')).toBeInTheDocument();
+            await waitFor(() => expect(mockActions.getChannelPolicy).toHaveBeenCalled());
+            expect(screen.queryByTestId('parent-permission-policies-notice')).not.toBeInTheDocument();
+            expect(screen.queryByText(/System-wide permission policies/)).not.toBeInTheDocument();
+        });
+
+        test('leaves the rest of the tab unchanged when the line shows', async () => {
+            mockUseParentPermissionPolicies.mockReturnValue(true);
+            renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps}/>, initialState);
+
+            expect(await screen.findByText(CHANNEL_LINE)).toBeInTheDocument();
+            expect(screen.getByText('Channel permission rules')).toBeInTheDocument();
+            expect(screen.getByTestId('permissions-policy-add-rule')).toBeInTheDocument();
+            expect(await screen.findByText('No permission rules yet. Click "Add rule" to create one.')).toBeInTheDocument();
+        });
     });
 
     test('merges the fetched enabled session attributes into the rule editor picker', async () => {
@@ -689,6 +757,22 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
             expect(screen.queryByText(managementDenied.message)).not.toBeInTheDocument();
         });
 
+        it('still shows the team and system permission policies line when they apply', async () => {
+            mockActions.getChannelPolicy.mockResolvedValue({error: managementDenied});
+            mockUseParentPermissionPolicies.mockReturnValue(true);
+
+            renderWithContext(
+                <ChannelSettingsPermissionsPolicyTab
+                    {...baseProps}
+                    isReadOnly={true}
+                />,
+                initialState,
+            );
+
+            const readOnly = await screen.findByTestId('permissions-policy-read-only');
+            expect(within(readOnly).getByTestId('parent-permission-policies-notice')).toBeInTheDocument();
+        });
+
         it('still reports a genuine load failure when not read-only', async () => {
             mockActions.getChannelPolicy.mockResolvedValue({error: {status_code: 500, message: 'boom'}});
 
@@ -870,7 +954,7 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab 
     beforeEach(() => {
         jest.clearAllMocks();
         (useChannelAccessControlActions as jest.Mock).mockReturnValue(mockActions);
-        (useChannelSystemPolicies as jest.Mock).mockReturnValue({policies: [], loading: false, error: null});
+        (useParentPermissionPolicies as jest.Mock).mockReturnValue(false);
         (useEnabledSessionAttributeFields as jest.Mock).mockReturnValue([]);
         mockActions.getAccessControlFields.mockResolvedValue({
             data: [{id: 'u1', name: 'department', group_id: 'custom_profile_attributes', object_type: 'user', attrs: {managed: 'admin'}}],

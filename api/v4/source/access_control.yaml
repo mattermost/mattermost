@@ -901,6 +901,56 @@
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalServerError"
+  "/api/v4/channels/{channel_id}/access_control/parent_permission_policies":
+    get:
+      tags:
+        - access control
+        - channels
+      summary: Check whether team or system permission policies apply to a channel
+      description: |
+        Reports whether any permission policy above the channel can affect
+        it: a system permission policy, or a permission rule on the policy of
+        the channel's team. Policies count whether or not they are active.
+        Direct and group messages always return `false`. With the
+        `TeamPermissionPolicies` feature flag off, only system permission
+        policies count.
+
+        The response says nothing about which policies apply.
+
+        __Minimum server version__: 12.4
+
+        ##### Permissions
+        Must have `manage_channel_access_rules` permission for the channel,
+        checked on roles only.
+      operationId: GetChannelParentPermissionPolicies
+      parameters:
+        - name: channel_id
+          in: path
+          description: The ID of the channel.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Whether team or system permission policies apply to the channel.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  applies:
+                    type: boolean
+                    description: True when a team or system permission policy applies to the channel.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /api/v4/access_control_policies/cel/visual_ast:
     post:
       tags:
