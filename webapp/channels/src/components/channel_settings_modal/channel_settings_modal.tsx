@@ -418,6 +418,8 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
                 setAreThereUnsavedChanges={setAreThereUnsavedChanges}
                 showTabSwitchError={showTabSwitchError}
                 isReadOnly={isReadOnly}
+                shouldShowPermissionsPolicyTab={shouldShowPermissionsPolicyTab}
+                canManageChannelAccessRules={canManageChannelAccessRules}
             />
         );
     };

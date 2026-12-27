@@ -4,7 +4,7 @@
 import type {AnyAction} from 'redux';
 import {batchActions} from 'redux-batched-actions';
 
-import type {AccessControlAttributes} from '@mattermost/types/access_control';
+import type {AccessControlAttributes, ParentPermissionPoliciesResponse} from '@mattermost/types/access_control';
 import type {
     Channel,
     ChannelJoinRequest,
@@ -1537,6 +1537,21 @@ export function getChannelAccessControlAttributes(channelId: string): ActionFunc
         let data;
         try {
             data = await Client4.getChannelAccessControlAttributes(channelId);
+        } catch (error) {
+            forceLogoutIfNecessary(error, dispatch, getState);
+            dispatch(logError(error));
+            return {error};
+        }
+
+        return {data};
+    };
+}
+
+export function getChannelParentPermissionPolicies(channelId: string): ActionFuncAsync<ParentPermissionPoliciesResponse> {
+    return async (dispatch, getState) => {
+        let data;
+        try {
+            data = await Client4.getChannelParentPermissionPolicies(channelId);
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
             dispatch(logError(error));

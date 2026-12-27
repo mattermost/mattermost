@@ -27,6 +27,7 @@ import SaveChangesPanel, {type SaveChangesPanelState} from 'components/widgets/m
 import PublicPrivateSelector from 'components/widgets/public-private-selector/public-private-selector';
 
 import {useChannelKind} from 'hooks/useChannelKind';
+import {useParentPermissionPolicies} from 'hooks/useParentPermissionPolicies';
 import type {KindMessages} from 'utils/channel_kind';
 import {channelKindMessages} from 'utils/channel_kind_messages';
 import {isMembershipPolicyEnforced} from 'utils/channel_utils';
@@ -34,6 +35,7 @@ import Constants from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
 
+import ChannelSettingsParentPermissionPoliciesNotice from './channel_settings_parent_permission_policies_notice';
 import ChannelSettingsReadOnlyNotice from './channel_settings_read_only_notice';
 
 type ChannelSettingsInfoTabProps = {
@@ -45,6 +47,11 @@ type ChannelSettingsInfoTabProps = {
     // Only drives the explanatory banner. Every field below already reads the
     // channel-management-aware permission selectors, so a denial disables them on its own.
     isReadOnly?: boolean;
+
+    // Where the Permissions Policy tab is hidden, the line saying team or
+    // system permission policies apply is shown here instead.
+    shouldShowPermissionsPolicyTab?: boolean;
+    canManageChannelAccessRules?: boolean;
 };
 
 // The form seeds each field from the raw channel record and trims only when
@@ -62,6 +69,8 @@ function ChannelSettingsInfoTab({
     setAreThereUnsavedChanges,
     showTabSwitchError,
     isReadOnly = false,
+    shouldShowPermissionsPolicyTab = false,
+    canManageChannelAccessRules = false,
 }: ChannelSettingsInfoTabProps) {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
@@ -76,6 +85,9 @@ function ChannelSettingsInfoTab({
     const isDirect = channel.type === Constants.DM_CHANNEL;
     const isGroup = channel.type === Constants.GM_CHANNEL;
     const isDMorGroupChannel = isDirect || isGroup;
+
+    const mayShowParentPoliciesNotice = !shouldShowPermissionsPolicyTab && canManageChannelAccessRules && !isDMorGroupChannel;
+    const parentPoliciesApply = useParentPermissionPolicies(mayShowParentPoliciesNotice ? channel.id : '');
 
     // Permissions for transforming channel type
     const canConvertToPrivate = useSelector((state: GlobalState) => {
@@ -675,6 +687,10 @@ function ChannelSettingsInfoTab({
                         onPendingChange={setHasAttributeChanges}
                     />
                 </div>
+            )}
+
+            {mayShowParentPoliciesNotice && parentPoliciesApply && (
+                <ChannelSettingsParentPermissionPoliciesNotice channel={channel}/>
             )}
 
             {/* SaveChangesPanel for unsaved changes */}

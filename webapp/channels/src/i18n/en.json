@@ -22147,6 +22147,14 @@
     "defaultMessage": "{start} - {end} of {total}",
     "description": "Pagination range indicator of the permission rules table; {start} and {end} are the visible row numbers, {total} the total rule count."
   },
+  "channel_settings.permissions_policy.parent_policies_notice": {
+    "defaultMessage": "System and team permission policies may also influence access decisions for this channel.",
+    "description": "Informational line in Channel Settings (Permissions Policy tab, or Info tab when that tab is hidden), telling channel admins that team or system permission policies they cannot see also apply to this channel."
+  },
+  "channel_settings.permissions_policy.parent_policies_notice.board": {
+    "defaultMessage": "System and team permission policies may also influence access decisions for this board.",
+    "description": "Informational line in Channel Settings (Permissions Policy tab, or Info tab when that tab is hidden), telling channel admins that team or system permission policies they cannot see also apply. This is the wording used when the channel is a board."
+  },
   "channel_settings.permissions_policy.role.channel_admin": {
     "defaultMessage": "Channel admin",
     "description": "Role option in the permission rule editor's role selector; channel administrators."
@@ -22218,14 +22226,6 @@
   "channel_settings.permissions_policy.section_title.board": {
     "defaultMessage": "Board permission rules",
     "description": "Section heading in the Channel Settings modal's permissions tab, above the list of access-control rules for the channel. This is the wording used when the channel is a board."
-  },
-  "channel_settings.permissions_policy.system_banner": {
-    "defaultMessage": "System-wide permission policies may also influence access decisions for this channel.",
-    "description": "Informational banner in the Channel Settings modal's permissions tab, reminding channel admins that global policies also apply."
-  },
-  "channel_settings.permissions_policy.system_banner.board": {
-    "defaultMessage": "System-wide permission policies may also influence access decisions for this board.",
-    "description": "Informational banner in the Channel Settings modal's permissions tab, reminding channel admins that global policies also apply. This is the wording used when the channel is a board."
   },
   "channel_settings.plugin_schema_tab.loading": {
     "defaultMessage": "Loading…",

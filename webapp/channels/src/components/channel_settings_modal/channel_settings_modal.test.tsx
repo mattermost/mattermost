@@ -99,13 +99,24 @@ jest.mock('./channel_settings_info_tab', () => {
         setAreThereUnsavedChanges,
         showTabSwitchError,
         isReadOnly,
+        shouldShowPermissionsPolicyTab,
+        canManageChannelAccessRules,
     }: {
         setAreThereUnsavedChanges?: (value: boolean) => void;
         showTabSwitchError?: boolean;
         isReadOnly?: boolean;
+        shouldShowPermissionsPolicyTab?: boolean;
+        canManageChannelAccessRules?: boolean;
     }) {
         return React.createElement('div', {'data-testid': 'info-tab'}, [
             'Info Tab Content',
+
+            // Exposes the props that decide whether the tab shows the parent
+            // permission policies line.
+            React.createElement('span', {
+                key: 'parent-policies-props',
+                'data-testid': 'info-tab-parent-policies-props',
+            }, `${String(shouldShowPermissionsPolicyTab)}:${String(canManageChannelAccessRules)}`),
 
             // Stands in for the disabled controls and the explanatory banner the real tab
             // renders, so the modal test can assert the flag is threaded through.
@@ -1231,6 +1242,43 @@ describe('ChannelSettingsModal', () => {
 
             expect(screen.queryByTestId('channel-settings-pluggable')).not.toBeInTheDocument();
             expect(screen.getByTestId('info-tab')).toBeInTheDocument();
+        });
+    });
+
+    describe('parent permission policies line wiring', () => {
+        it('tells the info tab that the Permissions Policy tab is hidden on Town Square', async () => {
+            mockManageChannelAccessRulesPermission = true;
+
+            const testState = makeTestState();
+            testState.entities.channels.channels[channelId].name = 'town-square';
+            testState.entities.general.config.FeatureFlagPermissionPolicies = 'true';
+            testState.entities.general.config.FeatureFlagChannelPermissionPolicies = 'true';
+
+            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+
+            expect(await screen.findByTestId('info-tab-parent-policies-props')).toHaveTextContent('false:true');
+        });
+
+        it('tells the info tab that the Permissions Policy tab is shown on an eligible channel', async () => {
+            mockManageChannelAccessRulesPermission = true;
+
+            const testState = makeTestState();
+            testState.entities.channels.channels[channelId].type = General.PRIVATE_CHANNEL;
+            testState.entities.general.config.FeatureFlagPermissionPolicies = 'true';
+            testState.entities.general.config.FeatureFlagChannelPermissionPolicies = 'true';
+
+            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+
+            expect(await screen.findByRole('tab', {name: /permissions policy/i})).toBeInTheDocument();
+            expect(screen.getByTestId('info-tab-parent-policies-props')).toHaveTextContent('true:true');
+        });
+
+        it('tells the info tab when the viewer cannot manage access rules', async () => {
+            mockManageChannelAccessRulesPermission = false;
+
+            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState());
+
+            expect(await screen.findByTestId('info-tab-parent-policies-props')).toHaveTextContent('false:false');
         });
     });
 
