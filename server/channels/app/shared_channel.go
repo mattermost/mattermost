@@ -407,28 +407,33 @@ func (a *App) ReceiveSharedChannelAttachmentSyncMsg(rctx request.CTX, pluginID, 
 		}
 	}
 
-	// Bind the FileInfo to its post. AttachToPost is atomic against the
-	// post-receive path's parallel call for the same id, so whichever
-	// arrives second sees PostId already set and is a no-op. The
-	// post-receive path does not strip unmatched FileIds for remote-origin
-	// posts, so Post.FileIds does not need to be touched here.
+	// Bind the FileInfo to its post, only if the post is this remote's, in this channel,
+	// by the file's creator. When the post has not arrived yet, the post-receive path
+	// checks the file and binds it. AttachToPost is atomic against that path's call for
+	// the same id, so whichever runs second is a no-op. The post-receive path does not
+	// strip unmatched FileIds for remote-origin posts, so Post.FileIds is not touched here.
 	//
 	// On a successful bind, publish a post_edited event so connected clients
 	// re-render the post with the now-resolvable attachment without needing
-	// a channel reload. The event is skipped when the post is not yet
-	// present (file-then-post ordering): the post-receive path will publish
-	// its own posted event with correct metadata once it arrives.
+	// a channel reload.
 	if fi.PostId != "" {
-		if attachErr := a.Srv().Store().FileInfo().AttachToPost(rctx, saved.Id, fi.PostId, channelID, saved.CreatorId); attachErr == nil {
-			if post, perr := a.Srv().Store().Post().GetSingle(rctx, fi.PostId, false); perr == nil {
-				preparedPost := a.PreparePostForClient(rctx, post, &model.PreparePostForClientOpts{})
-				message := model.NewWebSocketEvent(model.WebsocketEventPostEdited, "", channelID, "", nil, "")
-				if pubErr := a.publishWebsocketEventForPost(rctx, preparedPost, message); pubErr != nil {
-					rctx.Logger().Warn("ReceiveSharedChannelAttachmentSyncMsg: failed to publish post_edited event",
-						mlog.String("post_id", fi.PostId),
-						mlog.String("file_id", saved.Id),
-						mlog.Err(pubErr))
-				}
+		post, postErr := a.Srv().Store().Post().GetSingle(RequestContextWithMaster(rctx), fi.PostId, false)
+		if postErr != nil && !isNotFoundError(postErr) {
+			return nil, fmt.Errorf("error looking up post %s: %w", fi.PostId, postErr)
+		}
+
+		if post == nil || post.ChannelId != channelID || post.UserId != saved.CreatorId || post.GetRemoteID() != rc.RemoteId {
+			rctx.Logger().Debug("ReceiveSharedChannelAttachmentSyncMsg: file not bound to a missing or mismatched post",
+				mlog.String("post_id", fi.PostId),
+				mlog.String("file_id", saved.Id))
+		} else if attachErr := a.Srv().Store().FileInfo().AttachToPost(rctx, saved.Id, fi.PostId, channelID, saved.CreatorId); attachErr == nil {
+			preparedPost := a.PreparePostForClient(rctx, post, &model.PreparePostForClientOpts{})
+			message := model.NewWebSocketEvent(model.WebsocketEventPostEdited, "", channelID, "", nil, "")
+			if pubErr := a.publishWebsocketEventForPost(rctx, preparedPost, message); pubErr != nil {
+				rctx.Logger().Warn("ReceiveSharedChannelAttachmentSyncMsg: failed to publish post_edited event",
+					mlog.String("post_id", fi.PostId),
+					mlog.String("file_id", saved.Id),
+					mlog.Err(pubErr))
 			}
 		} else {
 			rctx.Logger().Debug("ReceiveSharedChannelAttachmentSyncMsg: AttachToPost did not bind",

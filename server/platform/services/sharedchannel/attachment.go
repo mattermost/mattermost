@@ -228,12 +228,20 @@ func (scs *Service) onReceiveUploadCreate(msg model.RemoteClusterMsg, rc *model.
 // attachableFileIDs drops the ids of files a remote may not attach to a post: files it did not
 // upload for the post's author to the post's channel, and files attached to another post.
 // Ids with no file yet are kept, since a remote's file can arrive after its post.
-func (scs *Service) attachableFileIDs(fileIDs model.StringArray, postID, channelID, authorID, remoteID string) (model.StringArray, error) {
-	if len(fileIDs) == 0 {
+// Ids in currentIDs, the ones the stored post already lists, are kept unchecked: dropping
+// one would make UpdatePost delete that file.
+func (scs *Service) attachableFileIDs(fileIDs, currentIDs model.StringArray, postID, channelID, authorID, remoteID string) (model.StringArray, error) {
+	newIDs := make([]string, 0, len(fileIDs))
+	for _, id := range fileIDs {
+		if !currentIDs.Contains(id) {
+			newIDs = append(newIDs, id)
+		}
+	}
+	if len(newIDs) == 0 {
 		return fileIDs, nil
 	}
 
-	infos, err := scs.server.GetStore().FileInfo().GetByIds(fileIDs, true, false, true)
+	infos, err := scs.server.GetStore().FileInfo().GetByIds(newIDs, true, false, true)
 	if err != nil {
 		return nil, fmt.Errorf("could not fetch files for sync post: %w", err)
 	}

@@ -889,6 +889,30 @@ func TestSharedChannelReceiveFiles(t *testing.T) {
 		assert.Zero(t, savedInfo.DeleteAt)
 	})
 
+	t.Run("a remote edit keeps a file already on the post", func(t *testing.T) {
+		post := createRemotePost(t)
+		info := upload(t, otherUserOfRemote.Id, rc.RemoteId, channel.Id)
+		require.NoError(t, ss.FileInfo().AttachToPost(th.Context, info.Id, post.Id, channel.Id, otherUserOfRemote.Id))
+		stored, err := ss.Post().GetSingle(th.Context, post.Id, false)
+		require.NoError(t, err)
+		stored.FileIds = model.StringArray{info.Id}
+		_, err = ss.Post().Overwrite(th.Context, stored)
+		require.NoError(t, err)
+
+		editRemotePost(t, post, remoteUserID, info.Id)
+
+		saved, appErr := th.App.GetSinglePost(th.Context, post.Id, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, "original edited", saved.Message)
+		assert.Equal(t, model.StringArray{info.Id}, saved.FileIds)
+
+		infos, err := ss.FileInfo().GetByIds([]string{info.Id}, true, false, true)
+		require.NoError(t, err)
+		require.Len(t, infos, 1)
+		assert.Equal(t, post.Id, infos[0].PostId)
+		assert.Zero(t, infos[0].DeleteAt)
+	})
+
 	t.Run("a remote edit cannot attach a local user's file by claiming that user", func(t *testing.T) {
 		post := createRemotePost(t)
 		localInfo := upload(t, th.BasicUser.Id, "", channel.Id)
@@ -2366,15 +2390,58 @@ func TestPluginAPIReceiveSharedChannelAttachmentSyncMsgOrderTolerance(t *testing
 		assert.Equal(t, channel.Id, storedFI.ChannelId)
 	})
 
+	t.Run("post-then-file ordering does not bind a file sent to a different channel", func(t *testing.T) {
+		user := createRemoteUser(t)
+		postID := model.NewId()
+		fileID := model.NewId()
+		syncPostWithFileIds(t, postID, user.Id, []string{fileID})
+
+		otherChannel := th.CreateChannel(t, th.BasicTeam)
+		_, shareErr := th.App.ShareChannel(th.Context, &model.SharedChannel{
+			ChannelId:        otherChannel.Id,
+			TeamId:           otherChannel.TeamId,
+			Home:             true,
+			ShareName:        otherChannel.Name,
+			ShareDisplayName: otherChannel.DisplayName,
+			CreatorId:        th.BasicUser.Id,
+		})
+		require.NoError(t, shareErr)
+		require.NoError(t, th.App.InviteRemoteToChannel(otherChannel.Id, rc.RemoteId, th.BasicUser.Id, false))
+
+		fi := &model.FileInfo{Id: fileID, CreatorId: user.Id, PostId: postID, Name: "attach.txt", Size: 4}
+		_, err := api.ReceiveSharedChannelAttachmentSyncMsg(rc.RemoteId, otherChannel.Id, fi, bytes.NewReader([]byte("data")))
+		require.NoError(t, err)
+
+		storedFI, appErr := th.App.GetFileInfo(th.Context, fileID)
+		require.Nil(t, appErr)
+		assert.Empty(t, storedFI.PostId)
+		assert.Equal(t, otherChannel.Id, storedFI.ChannelId)
+	})
+
+	t.Run("post-then-file ordering does not bind a file created by a different user", func(t *testing.T) {
+		author := createRemoteUser(t)
+		otherUser := createRemoteUser(t)
+		postID := model.NewId()
+		fileID := model.NewId()
+		syncPostWithFileIds(t, postID, author.Id, []string{fileID})
+
+		fi := &model.FileInfo{Id: fileID, CreatorId: otherUser.Id, PostId: postID, Name: "attach.txt", Size: 4}
+		_, err := api.ReceiveSharedChannelAttachmentSyncMsg(rc.RemoteId, channel.Id, fi, bytes.NewReader([]byte("data")))
+		require.NoError(t, err)
+
+		storedFI, appErr := th.App.GetFileInfo(th.Context, fileID)
+		require.Nil(t, appErr)
+		assert.Empty(t, storedFI.PostId)
+		assert.Equal(t, otherUser.Id, storedFI.CreatorId)
+	})
+
 	t.Run("file-then-post ordering binds correctly", func(t *testing.T) {
 		user := createRemoteUser(t)
 		postID := model.NewId()
 		fileID := model.NewId()
 
-		// File arrives first. The lazy-bind eagerly sets FileInfo.PostId
-		// even though the post is not yet present; the post-receive path
-		// preserves FileIds for remote-origin posts, so the post's later
-		// arrival converges without overwriting either side.
+		// File arrives first. The post is not present yet, so the file is
+		// left unbound; the post-receive path checks it and binds it.
 		fi := &model.FileInfo{
 			Id:        fileID,
 			CreatorId: user.Id,

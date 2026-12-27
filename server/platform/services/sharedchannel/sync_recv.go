@@ -567,7 +567,7 @@ func (scs *Service) upsertSyncPost(post *model.Post, targetChannel *model.Channe
 			post.Metadata.PropertyValues = nil
 		}
 
-		fileIDs, fileErr := scs.attachableFileIDs(post.FileIds, post.Id, post.ChannelId, post.UserId, rc.RemoteId)
+		fileIDs, fileErr := scs.attachableFileIDs(post.FileIds, nil, post.Id, post.ChannelId, post.UserId, rc.RemoteId)
 		if fileErr != nil {
 			return nil, fileErr
 		}
@@ -633,7 +633,7 @@ func (scs *Service) upsertSyncPost(post *model.Post, targetChannel *model.Channe
 			if post.Metadata != nil {
 				post.Metadata.PropertyValues = nil
 			}
-			fileIDs, fileErr := scs.attachableFileIDs(post.FileIds, rpost.Id, rpost.ChannelId, rpost.UserId, rc.RemoteId)
+			fileIDs, fileErr := scs.attachableFileIDs(post.FileIds, rpost.FileIds, rpost.Id, rpost.ChannelId, rpost.UserId, rc.RemoteId)
 			if fileErr != nil {
 				return nil, fileErr
 			}
