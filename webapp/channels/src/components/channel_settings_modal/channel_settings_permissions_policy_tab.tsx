@@ -886,6 +886,7 @@ function ChannelSettingsPermissionsPolicyTab({
                     data-testid='permissions-policy-read-only'
                 >
                     <ChannelSettingsReadOnlyNotice/>
+                    {parentPoliciesApply && <ChannelSettingsParentPermissionPoliciesNotice channel={channel}/>}
                 </div>
             );
         }

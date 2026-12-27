@@ -757,6 +757,22 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
             expect(screen.queryByText(managementDenied.message)).not.toBeInTheDocument();
         });
 
+        it('still shows the team and system permission policies line when they apply', async () => {
+            mockActions.getChannelPolicy.mockResolvedValue({error: managementDenied});
+            mockUseParentPermissionPolicies.mockReturnValue(true);
+
+            renderWithContext(
+                <ChannelSettingsPermissionsPolicyTab
+                    {...baseProps}
+                    isReadOnly={true}
+                />,
+                initialState,
+            );
+
+            const readOnly = await screen.findByTestId('permissions-policy-read-only');
+            expect(within(readOnly).getByTestId('parent-permission-policies-notice')).toBeInTheDocument();
+        });
+
         it('still reports a genuine load failure when not read-only', async () => {
             mockActions.getChannelPolicy.mockResolvedValue({error: {status_code: 500, message: 'boom'}});
 

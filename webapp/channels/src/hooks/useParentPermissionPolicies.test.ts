@@ -82,6 +82,26 @@ describe('hooks/useParentPermissionPolicies', () => {
         expect(result.current).toBe(false);
     });
 
+    test('never renders the previous channel\'s result for a new or empty channel id', async () => {
+        getParentPermissionPolicies.mockResolvedValueOnce({applies: true});
+        getParentPermissionPolicies.mockReturnValueOnce(new Promise(() => {}));
+
+        const rendered: Array<[string, boolean]> = [];
+        const {result, rerender} = renderHookWithContext((props?: {channelId: string}) => {
+            const channelId = props?.channelId ?? '';
+            const applies = useParentPermissionPolicies(channelId);
+            rendered.push([channelId, applies]);
+            return applies;
+        }, {});
+        rerender({channelId: 'channel1'});
+        await waitFor(() => expect(result.current).toBe(true));
+
+        rerender({channelId: 'channel2'});
+        rerender({channelId: ''});
+
+        expect(rendered.filter(([channelId, applies]) => channelId !== 'channel1' && applies)).toEqual([]);
+    });
+
     test('skips the request when there is no channel id', () => {
         const {result} = renderHookWithContext(() => useParentPermissionPolicies(''));
 

@@ -15,9 +15,9 @@
  * server-wide, so the one test that creates one removes it in a finally block.
  */
 
+import type {Page} from '@playwright/test';
 import type {Client4} from '@mattermost/client';
 import type {UserProfile} from '@mattermost/types/users';
-
 import {ChannelsPage, expect, test} from '@mattermost/playwright-lib';
 
 const CHANNEL_LINE = 'System and team permission policies may also influence access decisions for this channel.';
@@ -79,11 +79,27 @@ async function setupChannelAdmin(pw: any) {
     const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
     await adminClient.updateChannelMemberSchemeRoles(townSquare.id, user.id, true, true);
 
-    return {adminClient, team, user, channel};
+    return {adminClient, team, user, channel, townSquare};
+}
+
+// Resolves with the endpoint's answer, so a check that the line is absent cannot
+// pass while the request is still pending.
+function waitForParentPolicies(page: Page, channelId: string) {
+    return page
+        .waitForResponse(
+            (response) =>
+                response.request().method() === 'GET' &&
+                response.url().endsWith(`/channels/${channelId}/access_control/parent_permission_policies`),
+        )
+        .then((response) => response.json());
 }
 
 async function openChannelSettings(pw: any, user: UserProfile, teamName: string, channelName: string) {
     const {page} = await pw.testBrowser.login(user);
+    return openChannelSettingsOnPage(page, teamName, channelName);
+}
+
+async function openChannelSettingsOnPage(page: Page, teamName: string, channelName: string) {
     const channelsPage = new ChannelsPage(page);
     await channelsPage.goto(teamName, channelName);
     await channelsPage.toBeVisible();
@@ -173,19 +189,24 @@ test.describe('Channel Settings - team and system permission policies line', () 
             await pw.skipIfNoLicense();
             await pw.ensureFeatureFlag(FLAGS);
 
-            const {team, user, channel} = await setupChannelAdmin(pw);
+            const {team, user, channel, townSquare} = await setupChannelAdmin(pw);
 
             // # As the channel admin, open the Permissions Policy tab
-            let channelSettings = await openChannelSettings(pw, user, team.name, channel.name);
+            const {page} = await pw.testBrowser.login(user);
+            let channelSettings = await openChannelSettingsOnPage(page, team.name, channel.name);
+            const channelAnswer = waitForParentPolicies(page, channel.id);
             const tab = await openPermissionsPolicyTab(channelSettings);
 
-            // * No line, and the old "System-wide" line is gone
+            // * The endpoint answered no, and there is no line nor the old "System-wide" line
+            expect(await channelAnswer).toEqual({applies: false});
             await expect(tab.getByTestId('parent-permission-policies-notice')).toHaveCount(0);
             await expect(tab.getByText(/System-wide permission policies/)).toHaveCount(0);
             await channelSettings.close();
 
-            // * No line on Town Square either
-            channelSettings = await openChannelSettings(pw, user, team.name, 'town-square');
+            // * No line on Town Square either, once its answer is in
+            const townSquareAnswer = waitForParentPolicies(page, townSquare.id);
+            channelSettings = await openChannelSettingsOnPage(page, team.name, 'town-square');
+            expect(await townSquareAnswer).toEqual({applies: false});
             await expect(channelSettings.container.getByRole('textbox', {name: 'Channel name'})).toBeVisible();
             await expect(channelSettings.container.getByTestId('parent-permission-policies-notice')).toHaveCount(0);
             await channelSettings.close();

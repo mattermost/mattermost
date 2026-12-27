@@ -12,19 +12,21 @@ import {getChannelParentPermissionPolicies} from 'mattermost-redux/actions/chann
  */
 export function useParentPermissionPolicies(channelId: string): boolean {
     const dispatch = useDispatch();
-    const [applies, setApplies] = useState(false);
+
+    // Keyed by channel so a result never outlives the channel it was fetched for,
+    // not even for the render right after channelId changes.
+    const [result, setResult] = useState<{channelId: string; applies: boolean}>();
 
     useEffect(() => {
-        setApplies(false);
         if (!channelId) {
             return undefined;
         }
 
         // Drop a response that arrives after the channel changed.
         let current = true;
-        dispatch(getChannelParentPermissionPolicies(channelId)).then((result) => {
+        dispatch(getChannelParentPermissionPolicies(channelId)).then(({data}) => {
             if (current) {
-                setApplies(Boolean(result.data?.applies));
+                setResult({channelId, applies: Boolean(data?.applies)});
             }
         });
 
@@ -33,5 +35,5 @@ export function useParentPermissionPolicies(channelId: string): boolean {
         };
     }, [channelId, dispatch]);
 
-    return applies;
+    return Boolean(channelId) && result?.channelId === channelId && result.applies;
 }
