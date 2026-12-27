@@ -18,10 +18,10 @@ const Span = styled.span`
     line-height: 16px;
 `;
 
-const Button = styled.button<{notified: boolean}>`
+const Button = styled.button<{$notified: boolean}>`
     border: none;
     background: none;
-    color: ${(props: any) => (props.notified ? 'var(--online-indicator)' : 'var(--button-bg)')};
+    color: ${(props) => (props.$notified ? 'var(--online-indicator)' : 'var(--button-bg)')};
     text-decoration: none;
     display: inline;
 `;
@@ -82,7 +82,7 @@ function NotifyAdminCTA(props: Props) {
                         id='notify_admin_cta'
                         onClick={(e) => notify(e)}
                         disabled={status === NotifyStatus.AlreadyComplete}
-                        notified={status === NotifyStatus.Success}
+                        $notified={status === NotifyStatus.Success}
                     >
                         {btnText}
                     </Button>
@@ -94,7 +94,7 @@ function NotifyAdminCTA(props: Props) {
                         id='notify_admin_cta'
                         onClick={(e) => notify(e)}
                         disabled={status === NotifyStatus.AlreadyComplete}
-                        notified={status === NotifyStatus.Success}
+                        $notified={status === NotifyStatus.Success}
                     >
                         {btnText}
                     </Button>

@@ -6,6 +6,7 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -2968,17 +2969,36 @@ func (a *App) BuildAccessControlSubject(rctx request.CTX, userID string, roles s
 	return subject, nil
 }
 
+// BuildAccessControlSubjectForSession builds the subject for the request rctx
+// serves. Server-derived attributes and tls_device_id come only from that
+// request; their cached copies prove only what an earlier request had.
 func (a *App) BuildAccessControlSubjectForSession(rctx request.CTX, channelID string) (*model.Subject, *model.AppError) {
 	subject, appErr := a.BuildAccessControlSubject(rctx, rctx.Session().UserId, rctx.Session().Roles, channelID)
 	if appErr != nil {
 		return nil, appErr
 	}
 
+	if !a.sessionAttributesEnabled() {
+		return subject, nil
+	}
+
 	attrs, appErr := a.GetSessionAttributes(rctx, rctx.Session().Id)
 	if appErr != nil {
 		return nil, appErr
 	}
-	if attrs != nil {
+
+	requestAttrs, err := a.requestScopedSessionAttributes(rctx)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	if len(requestAttrs) > 0 {
+		if attrs == nil {
+			attrs = make(map[string]any, len(requestAttrs))
+		}
+		maps.Copy(attrs, requestAttrs)
+	}
+
+	if len(attrs) > 0 {
 		subject.Session = attrs
 	}
 	return subject, nil
@@ -3128,6 +3148,26 @@ func (a *App) invalidateAttributeViewCache() {
 		// The in-flight refresh may have read the DB before this write landed, and it will
 		// overwrite the timer on completion, so flag a follow-up for the next caller.
 		ch.attributeViewNeedsRefresh.Store(true)
+	}
+}
+
+// refreshAttributeViewsAfterOptionRemoval refreshes the attribute views before returning, for a
+// write that soft-deleted options of a field the views read, or the field itself.
+//
+// Until they are refreshed the views still project a removed option by name, so it keeps granting
+// under positive rules for as long as the read-side throttles leave them alone. Refreshing here
+// bounds that window by the write instead. The views are shared by every node, so one refresh is
+// seen cluster-wide, which the node-local marker invalidateAttributeViewCache sets is not.
+//
+// Callers run this before dropping the attribute caches, so that a cache refilled in between
+// cannot capture the projection from before the refresh.
+//
+// A failed refresh does not fail the write, which has already committed. The views are marked
+// stale instead, and the next read on this node refreshes them.
+func (a *App) refreshAttributeViewsAfterOptionRemoval(rctx request.CTX) {
+	if err := a.Srv().Store().Attributes().RefreshAttributes(); err != nil {
+		rctx.Logger().Error("Failed to refresh the attribute views after options were removed; holders of a removed option keep what it granted until the next refresh", mlog.Err(err))
+		a.invalidateAttributeViewCache()
 	}
 }
 

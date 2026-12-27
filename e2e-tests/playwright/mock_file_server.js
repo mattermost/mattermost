@@ -34,6 +34,26 @@ const CONTENT_TYPES = {
     '.zip': 'application/zip',
 };
 
+function contentTypeFor(filePath) {
+    const ext = path.extname(filePath).toLowerCase();
+    if (CONTENT_TYPES[ext]) {
+        return CONTENT_TYPES[ext];
+    }
+
+    // A markdown image URL may have no extension. Sniff a PNG so the browser still renders it.
+    const header = Buffer.alloc(8);
+    const fd = fs.openSync(filePath, 'r');
+    try {
+        fs.readSync(fd, header, 0, 8, 0);
+    } finally {
+        fs.closeSync(fd);
+    }
+    if (header[0] === 0x89 && header.toString('ascii', 1, 4) === 'PNG') {
+        return 'image/png';
+    }
+    return 'application/octet-stream';
+}
+
 function setCorsHeaders(res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
@@ -86,8 +106,7 @@ const server = createServer((req, res) => {
         }
 
         setCorsHeaders(res);
-        const ext = path.extname(filePath).toLowerCase();
-        res.setHeader('Content-Type', CONTENT_TYPES[ext] || 'application/octet-stream');
+        res.setHeader('Content-Type', contentTypeFor(filePath));
         res.setHeader('Content-Length', stats.size);
 
         if (method === 'HEAD') {

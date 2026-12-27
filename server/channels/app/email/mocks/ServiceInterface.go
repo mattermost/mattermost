@@ -409,6 +409,42 @@ func (_m *ServiceInterface) SendNotificationMail(to string, subject string, html
 	return r0
 }
 
+// SendPasskeyAddedEmail provides a mock function with given fields: _a0, locale, siteURL, passkeyName
+func (_m *ServiceInterface) SendPasskeyAddedEmail(_a0 string, locale string, siteURL string, passkeyName string) error {
+	ret := _m.Called(_a0, locale, siteURL, passkeyName)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SendPasskeyAddedEmail")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(string, string, string, string) error); ok {
+		r0 = rf(_a0, locale, siteURL, passkeyName)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// SendPasskeyRemovedEmail provides a mock function with given fields: _a0, locale, siteURL, passkeyName, byOwner
+func (_m *ServiceInterface) SendPasskeyRemovedEmail(_a0 string, locale string, siteURL string, passkeyName string, byOwner bool) error {
+	ret := _m.Called(_a0, locale, siteURL, passkeyName, byOwner)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SendPasskeyRemovedEmail")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(string, string, string, string, bool) error); ok {
+		r0 = rf(_a0, locale, siteURL, passkeyName, byOwner)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
 // SendPasswordChangeEmail provides a mock function with given fields: _a0, method, locale, siteURL
 func (_m *ServiceInterface) SendPasswordChangeEmail(_a0 string, method string, locale string, siteURL string) error {
 	ret := _m.Called(_a0, method, locale, siteURL)
@@ -571,6 +607,24 @@ func (_m *ServiceInterface) SetStore(st store.Store) {
 // Stop provides a mock function with no fields
 func (_m *ServiceInterface) Stop() {
 	_m.Called()
+}
+
+// UpdateInviteRateLimit provides a mock function with no fields
+func (_m *ServiceInterface) UpdateInviteRateLimit() error {
+	ret := _m.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateInviteRateLimit")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func() error); ok {
+		r0 = rf()
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
 }
 
 // NewServiceInterface creates a new instance of ServiceInterface. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.

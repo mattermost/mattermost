@@ -157,3 +157,24 @@ func TestNodeSectionErrUncoveredNodeReportsAbsent(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, node.Has(model.SectionLDAPProbe))
 }
+
+func TestNodeUnavailable(t *testing.T) {
+	t.Parallel()
+
+	node := &NodeSnapshot{
+		Diagnostics: &model.NodeDiagnostics{
+			Diagnostics: &model.SupportPacketDiagnostics{},
+			Errors: model.SectionErrors{
+				model.SectionServerCPU:    nil,
+				model.SectionServerMemory: errors.New("failed to get vm.page_purgeable_count: cannot allocate memory"),
+			},
+		},
+	}
+
+	assert.Equal(t, Unknown(ReasonDiagnosticsFailed).WithDetail("error", "failed to get vm.page_purgeable_count: cannot allocate memory"),
+		node.Unavailable(model.SectionServerMemory), "a failed section carries its error")
+	assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), node.Unavailable(model.SectionServerCPU), "a clean section has no error detail")
+	assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), node.Unavailable(model.SectionServerFDs), "an absent section has no error detail")
+	assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), (&NodeSnapshot{CollectErr: ErrNodeNoReply}).Unavailable(model.SectionServerMemory))
+	assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), (*NodeSnapshot)(nil).Unavailable(model.SectionServerMemory))
+}

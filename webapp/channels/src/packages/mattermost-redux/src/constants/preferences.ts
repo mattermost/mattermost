@@ -33,6 +33,7 @@ const Preferences = {
     INTERVAL_NOT_SET: -1,
     CATEGORY_DISPLAY_SETTINGS: 'display_settings',
     NAME_NAME_FORMAT: 'name_format',
+    SYNC_THEME_WITH_OS: 'sync_theme_with_os',
     DISPLAY_PREFER_NICKNAME: 'nickname_full_name',
     DISPLAY_PREFER_FULL_NAME: 'full_name',
     DISPLAY_PREFER_USERNAME: 'username',
@@ -91,6 +92,8 @@ const Preferences = {
     BURN_ON_READ_SKIP_CONFIRMATION: 'skip_delete_confirmation',
 
     CATEGORY_THEME: 'theme',
+    CATEGORY_LIGHT_THEME: 'light_theme',
+    CATEGORY_DARK_THEME: 'dark_theme',
     THEMES: {
         denim: {
             type: 'Denim',

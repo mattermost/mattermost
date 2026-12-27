@@ -37,18 +37,32 @@ func (api *API) InitChannelLocal() {
 }
 
 func localCreateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
-	var channel *model.Channel
-	err := json.NewDecoder(r.Body).Decode(&channel)
-	if err != nil || channel == nil {
+	var req *model.ChannelCreateRequest
+	err := json.NewDecoder(r.Body).Decode(&req)
+	if err != nil || req == nil {
 		c.SetInvalidParamWithErr("channel", err)
+		return
+	}
+	channel := &req.Channel
+
+	if channel.IsSpace() {
+		c.SetInvalidParamWithDetails("type", "cannot create space channels via /channels endpoint")
 		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventLocalCreateChannel, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "channel", channel)
+	// Count only: the values themselves can be markings.
+	model.AddEventParameterToAuditRec(auditRec, "property_value_count", len(req.PropertyValues))
 
-	sc, appErr := c.App.CreateChannel(c.AppContext, channel, false)
+	propertyValues, appErr := channelAttributeValuesForCreate(c, channel, c.App.Channels().License(), req.PropertyValues)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+
+	sc, appErr := c.App.CreateChannel(c.AppContext, channel, false, propertyValues...)
 	if appErr != nil {
 		c.Err = appErr
 		return
@@ -71,9 +85,13 @@ func localUpdateChannelPrivacy(c *Context, w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	props := model.StringInterfaceFromJSON(r.Body)
-	privacy, ok := props["privacy"].(string)
-	if !ok || (model.ChannelType(privacy) != model.ChannelTypeOpen && model.ChannelType(privacy) != model.ChannelTypePrivate) {
+	var req model.ChannelPrivacyUpdateRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		c.SetInvalidParamWithErr("privacy", err)
+		return
+	}
+	privacy := req.Privacy
+	if model.ChannelType(privacy) != model.ChannelTypeOpen && model.ChannelType(privacy) != model.ChannelTypePrivate {
 		c.SetInvalidParam("privacy")
 		return
 	}
@@ -92,9 +110,14 @@ func localUpdateChannelPrivacy(c *Context, w http.ResponseWriter, r *http.Reques
 		c.Err = model.NewAppError("updateChannelPrivacy", "api.channel.update_channel_privacy.default_channel_error", nil, "", http.StatusBadRequest)
 		return
 	}
+	wasPrivate := channel.Type == model.ChannelTypePrivate
 	channel.Type = model.ChannelType(privacy)
 
-	updatedChannel, err := c.App.UpdateChannelPrivacy(c.AppContext, channel, nil)
+	updatedChannel, err := c.App.UpdateChannelPrivacy(c.AppContext, channel, nil, app.UpdateChannelPrivacyOptions{
+		PropertyValues: req.PropertyValues,
+		ByPerson:       true,
+		WasPrivate:     wasPrivate,
+	})
 	if err != nil {
 		c.Err = err
 		return
@@ -126,7 +149,16 @@ func localRestoreChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	defer c.LogAuditRec(auditRec)
 	model.AddEventParameterToAuditRec(auditRec, "channel_id", c.Params.ChannelId)
 
-	channel, err = c.App.RestoreChannel(c.AppContext, channel, "")
+	req, decodeErr := decodeChannelRestoreRequest(r)
+	if decodeErr != nil {
+		c.SetInvalidParamWithErr("property_values", decodeErr)
+		return
+	}
+
+	channel, err = c.App.RestoreChannel(c.AppContext, channel, "", app.RestoreChannelOptions{
+		PropertyValues: req.PropertyValues,
+		ByPerson:       true,
+	})
 	if err != nil {
 		c.Err = err
 		return

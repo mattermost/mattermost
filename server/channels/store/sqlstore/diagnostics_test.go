@@ -85,7 +85,7 @@ func TestGetDiagnosticsPostsVacuumInProgress(t *testing.T) {
 	// older than the probe row lets VACUUM (FREEZE) skip the pinned page instead of waiting for it,
 	// so the vacuum finishes before it can be observed. Use a fresh database with nothing else
 	// connected, and a minimal posts table, which is all the collector needs.
-	db := makeVacuumProbeDB(t)
+	db := makeEmptyPostgresDB(t)
 	ctx := context.Background()
 
 	postsVacuumInProgress := func() bool {
@@ -115,9 +115,16 @@ func TestGetDiagnosticsPostsVacuumInProgress(t *testing.T) {
 	})
 }
 
-// makeVacuumProbeDB returns a connection to a new, empty PostgreSQL database that is dropped when
+// makeEmptyPostgresDB returns a connection to a new, empty PostgreSQL database that is dropped when
 // the test ends.
-func makeVacuumProbeDB(t *testing.T) *sqlx.DB {
+func makeEmptyPostgresDB(t *testing.T) *sqlx.DB {
+	t.Helper()
+	return makeEmptyPostgresStore(t).GetMaster().DB()
+}
+
+// makeEmptyPostgresStore returns a store on a new, empty PostgreSQL database that is dropped when
+// the test ends. It runs no migrations, so the test creates the tables it needs.
+func makeEmptyPostgresStore(t *testing.T) *SqlStore {
 	t.Helper()
 
 	settings, err := makeSqlSettings(model.DatabaseDriverPostgres)
@@ -135,7 +142,7 @@ func makeVacuumProbeDB(t *testing.T) *sqlx.DB {
 	require.NoError(t, sqlStore.initConnection())
 	t.Cleanup(sqlStore.Close)
 
-	return sqlStore.GetMaster().DB()
+	return sqlStore
 }
 
 // holdVacuumInProgress inserts a row into table, starts VACUUM (FREEZE) on it and keeps the vacuum

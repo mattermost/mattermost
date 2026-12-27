@@ -318,7 +318,19 @@
 .form-control[disabled],
 .form-control[readonly],
 fieldset[disabled] .form-control {
-    background-color: #f9f9f9;
+    background-color: rgba(var(--center-channel-color-rgb), 0.04);
+}
+
+// Pages outside .app__body, such as the System Console and the modals it opens, don't get the rules above. Give their
+// form controls the theme's colours too.
+body:not(.app__body) .form-control {
+    background-color: var(--center-channel-bg);
+    color: var(--center-channel-color);
+
+    &[disabled],
+    &[readonly] {
+        background-color: rgba(var(--center-channel-color-rgb), 0.04);
+    }
 }
 
 .backstage-form .form-control[disabled] {

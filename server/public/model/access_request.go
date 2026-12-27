@@ -3,6 +3,11 @@
 
 package model
 
+import (
+	"maps"
+	"slices"
+)
+
 // AccessControlSubjectScope* enumerates the supported scopes for ScopedRole.
 const (
 	AccessControlSubjectScopeSystem  = "system"
@@ -163,6 +168,17 @@ func (s *Subject) SetScopedRole(scope, role string) {
 	s.ScopedRoles = out
 }
 
+func (s *Subject) Clone() *Subject {
+	if s == nil {
+		return nil
+	}
+	cp := *s
+	cp.ScopedRoles = slices.Clone(s.ScopedRoles)
+	cp.Attributes = maps.Clone(s.Attributes)
+	cp.Session = maps.Clone(s.Session)
+	return &cp
+}
+
 type SubjectSearchOptions struct {
 	Term   string `json:"term"`
 	TeamID string `json:"team_id"`
@@ -226,6 +242,10 @@ type AccessRequest struct {
 // which the PDP reports an AccessDecisionReason.
 const AccessDecisionContextKeyReason = "reason"
 
+// AccessDecisionContextKeyError records the underlying failure message on an
+// error AccessDecision, when available.
+const AccessDecisionContextKeyError = "error"
+
 // AccessDecisionReason enumerates the well-known reasons the PDP reports in
 // the decision context.
 type AccessDecisionReason string
@@ -234,6 +254,10 @@ type AccessDecisionReason string
 // the request, so callers may apply their own defaults instead of treating the
 // allow as an explicit grant.
 const AccessDecisionReasonNoPolicy AccessDecisionReason = "no_policy"
+
+// AccessDecisionReasonError marks a deny caused by an evaluation error rather
+// than a policy rule denying access.
+const AccessDecisionReasonError AccessDecisionReason = "error"
 
 // AccessDecision is the PDP's answer to an AccessRequest. It follows the
 // OpenID AuthZEN evaluation response: a boolean Decision plus an optional
@@ -252,6 +276,21 @@ func NewNoPolicyAccessDecision() AccessDecision {
 	}
 }
 
+// NewErrorAccessDecision returns a fail-closed deny tagged with the error
+// reason so callers can distinguish an evaluation failure from a policy deny.
+func NewErrorAccessDecision(err error) AccessDecision {
+	ctx := map[string]any{
+		AccessDecisionContextKeyReason: string(AccessDecisionReasonError),
+	}
+	if err != nil {
+		ctx[AccessDecisionContextKeyError] = err.Error()
+	}
+	return AccessDecision{
+		Decision: false,
+		Context:  ctx,
+	}
+}
+
 // Reason returns the well-known reason recorded in the decision context, or
 // the empty reason when the context carries none.
 func (d AccessDecision) Reason() AccessDecisionReason {
@@ -265,6 +304,55 @@ func (d AccessDecision) Reason() AccessDecisionReason {
 // (decision false carrying the no_policy reason) stays a deny.
 func (d AccessDecision) IsNoPolicy() bool {
 	return d.Decision && d.Reason() == AccessDecisionReasonNoPolicy
+}
+
+// IsError reports whether the decision failed closed due to an evaluation
+// error. An allow is never treated as an error decision.
+func (d AccessDecision) IsError() bool {
+	return !d.Decision && d.Reason() == AccessDecisionReasonError
+}
+
+// AccessSubjectTypeUser is the subject type for a Mattermost user.
+const AccessSubjectTypeUser = "user"
+
+// AccessSubject is an AuthZEN subject. The server resolves the subject's
+// attributes itself.
+type AccessSubject struct {
+	Type string `json:"type"`
+	ID   string `json:"id"`
+}
+
+// AccessResource is an AuthZEN resource.
+type AccessResource struct {
+	Type string `json:"type"`
+	ID   string `json:"id"`
+}
+
+// AccessAction is an AuthZEN action.
+type AccessAction struct {
+	Name string `json:"name"`
+}
+
+// AccessEvaluationItem is one evaluation in an AccessEvaluationsRequest. A
+// field left nil takes the request's top-level value.
+type AccessEvaluationItem struct {
+	Resource *AccessResource `json:"resource,omitempty"`
+	Action   *AccessAction   `json:"action,omitempty"`
+}
+
+// AccessEvaluationsRequest follows the OpenID AuthZEN Access Evaluations API:
+// Subject, Resource and Action are defaults for every item in Evaluations.
+type AccessEvaluationsRequest struct {
+	Subject     AccessSubject          `json:"subject"`
+	Resource    *AccessResource        `json:"resource,omitempty"`
+	Action      *AccessAction          `json:"action,omitempty"`
+	Evaluations []AccessEvaluationItem `json:"evaluations"`
+}
+
+// AccessEvaluationsResponse holds one decision per item of the request, in
+// request order.
+type AccessEvaluationsResponse struct {
+	Evaluations []AccessDecision `json:"evaluations"`
 }
 
 type QueryExpressionParams struct {

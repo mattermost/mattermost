@@ -17,8 +17,8 @@ import * as Menu from 'components/menu';
 
 const messages = defineMessages({
     nSelected: {
-        id: 'property_fields.hierarchical_value_menu.n_selected',
-        defaultMessage: '{count} selected',
+        id: 'property_fields.hierarchical_value_menu.selected_count',
+        defaultMessage: '{count, plural, one {# selected} other {# selected}}',
     },
 });
 

@@ -258,6 +258,22 @@ func (h *AccessControlHook) resolveFieldMasking(rctx request.CTX, field *model.P
 	return fm, nil
 }
 
+// MasksValues reports whether masking narrows what the caller on rctx is shown of field's values:
+// the masking that applies to field (its template's, for a linked field) exists and doesn't exempt
+// the caller. It answers as applyValueReadAccessControl filters: a field with no Permissions, or in a
+// group the hook doesn't enforce, is shown whole. An error means it couldn't be established.
+func (h *AccessControlHook) MasksValues(rctx request.CTX, field *model.PropertyField) (bool, error) {
+	enforced, err := h.isGroupEnforced(field.GroupID)
+	if err != nil || !enforced || field.Permissions == nil {
+		return false, err
+	}
+	fm, err := h.resolveFieldMasking(rctx, field)
+	if err != nil {
+		return false, err
+	}
+	return fm.masking != nil && !h.exempt(rctx, fm.masking.Except, h.extractCallerID(rctx)), nil
+}
+
 // ReadsOptionList reports whether holdings is live and reads the option list
 // owned by listOwnerID: it is that field, or linked to it (a linked field reads
 // its template's list, any other field its own). A deleted holdings field, or one

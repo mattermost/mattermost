@@ -27,4 +27,14 @@ describe('ProductChannelsMenuItem', () => {
 
         expect(screen.getByRole('menuitem').querySelectorAll('svg')).toHaveLength(1);
     });
+
+    test('should mark Channels as the current page only when it is the active product', () => {
+        const {rerender} = renderWithContext(<ProductChannelsMenuItem isChannelsProductActive={true}/>);
+
+        expect(screen.getByRole('menuitem', {name: 'Channels'})).toHaveAttribute('aria-current', 'page');
+
+        rerender(<ProductChannelsMenuItem isChannelsProductActive={false}/>);
+
+        expect(screen.getByRole('menuitem', {name: 'Channels'})).not.toHaveAttribute('aria-current');
+    });
 });

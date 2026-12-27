@@ -3,7 +3,7 @@
 
 import moment from 'moment';
 import React from 'react';
-import {FormattedMessage, injectIntl, type WrappedComponentProps} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {GenericModal} from '@mattermost/components';
 import type {UserStatus} from '@mattermost/types/users';
@@ -12,6 +12,8 @@ import DateTimeInput from 'components/datetime_input/datetime_input';
 
 import Constants, {UserStatuses} from 'utils/constants';
 import {toUTCUnixInSeconds, relativeFormatDate} from 'utils/datetime';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import {isKeyPressed} from 'utils/keyboard';
 import {localizeMessage} from 'utils/utils';
 

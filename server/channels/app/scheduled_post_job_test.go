@@ -23,24 +23,20 @@ func TestProcessScheduledPosts(t *testing.T) {
 
 		scheduledAt := model.GetMillis() + 1000
 		scheduledPost1 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "this is a scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      th.BasicUser.Id,
+			ChannelId:   th.BasicChannel.Id,
+			Message:     "this is a scheduled post",
 			ScheduledAt: scheduledAt,
 		}
 		_, err := th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost1)
 		assert.NoError(t, err)
 
 		scheduledPost2 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "this is second scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      th.BasicUser.Id,
+			ChannelId:   th.BasicChannel.Id,
+			Message:     "this is second scheduled post",
 			ScheduledAt: scheduledAt,
 		}
 		_, err = th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost2)
@@ -55,6 +51,34 @@ func TestProcessScheduledPosts(t *testing.T) {
 		assert.Len(t, scheduledPosts, 0)
 	})
 
+	t.Run("published post has no object replacement characters", func(t *testing.T) {
+		th := Setup(t).InitBasic(t)
+
+		th.App.Srv().SetLicense(getLicWithSkuShortName(model.LicenseShortSkuProfessional))
+
+		scheduledPost := &model.ScheduledPost{
+			CreateAt:    model.GetMillis(),
+			UserId:      th.BasicUser.Id,
+			ChannelId:   th.BasicChannel.Id,
+			Message:     "\uFFFCscheduled\uFFFC from iOS\uFFFC",
+			ScheduledAt: model.GetMillis() - 1000,
+		}
+		created, err := th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost)
+		require.NoError(t, err)
+
+		// Bypass ScheduledPost.PreSave to simulate a row stored before the message was stripped on save.
+		_, err = th.Server.Store().GetInternalMasterDB().Exec(
+			"UPDATE ScheduledPosts SET Message = $1 WHERE Id = $2", "\uFFFCscheduled\uFFFC from iOS\uFFFC", created.Id)
+		require.NoError(t, err)
+
+		th.App.ProcessScheduledPosts(th.Context)
+
+		posts, appErr := th.App.GetPosts(th.Context, th.BasicChannel.Id, 0, 1)
+		require.Nil(t, appErr)
+		require.Len(t, posts.Order, 1)
+		assert.Equal(t, "scheduled from iOS", posts.Posts[posts.Order[0]].Message)
+	})
+
 	t.Run("advances weekly recurring scheduled post instead of deleting", func(t *testing.T) {
 		th := Setup(t).InitBasic(t)
 
@@ -62,12 +86,10 @@ func TestProcessScheduledPosts(t *testing.T) {
 
 		scheduledAt := model.GetMillis() - 1000
 		scheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "weekly recurring scheduled post",
-			},
+			CreateAt:       model.GetMillis(),
+			UserId:         th.BasicUser.Id,
+			ChannelId:      th.BasicChannel.Id,
+			Message:        "weekly recurring scheduled post",
 			ScheduledAt:    scheduledAt,
 			RepeatType:     model.ScheduledPostRepeatTypeWeekly,
 			RepeatTimezone: "UTC",
@@ -97,12 +119,10 @@ func TestProcessScheduledPosts(t *testing.T) {
 
 		scheduledAt := model.GetMillis() - 1000
 		firstScheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "first weekly recurring scheduled post",
-			},
+			CreateAt:       model.GetMillis(),
+			UserId:         th.BasicUser.Id,
+			ChannelId:      th.BasicChannel.Id,
+			Message:        "first weekly recurring scheduled post",
 			ScheduledAt:    scheduledAt,
 			RepeatType:     model.ScheduledPostRepeatTypeWeekly,
 			RepeatTimezone: "UTC",
@@ -112,12 +132,10 @@ func TestProcessScheduledPosts(t *testing.T) {
 		require.NotNil(t, firstCreated)
 
 		secondScheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "second weekly recurring scheduled post",
-			},
+			CreateAt:       model.GetMillis(),
+			UserId:         th.BasicUser.Id,
+			ChannelId:      th.BasicChannel.Id,
+			Message:        "second weekly recurring scheduled post",
 			ScheduledAt:    scheduledAt,
 			RepeatType:     model.ScheduledPostRepeatTypeWeekly,
 			RepeatTimezone: "UTC",
@@ -152,12 +170,10 @@ func TestProcessScheduledPosts(t *testing.T) {
 
 		scheduledAt := model.GetMillis() - (48 * 60 * 60 * 1000)
 		scheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "overdue weekly recurring scheduled post",
-			},
+			CreateAt:       model.GetMillis(),
+			UserId:         th.BasicUser.Id,
+			ChannelId:      th.BasicChannel.Id,
+			Message:        "overdue weekly recurring scheduled post",
 			ScheduledAt:    scheduledAt,
 			RepeatType:     model.ScheduledPostRepeatTypeWeekly,
 			RepeatTimezone: "UTC",
@@ -187,12 +203,10 @@ func TestProcessScheduledPosts(t *testing.T) {
 		deletedChannelId := model.NewId()
 
 		recurringScheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: deletedChannelId,
-				Message:   "recurring scheduled post for a channel that no longer exists",
-			},
+			CreateAt:       model.GetMillis(),
+			UserId:         th.BasicUser.Id,
+			ChannelId:      deletedChannelId,
+			Message:        "recurring scheduled post for a channel that no longer exists",
 			ScheduledAt:    scheduledAt,
 			RepeatType:     model.ScheduledPostRepeatTypeWeekly,
 			RepeatTimezone: "UTC",
@@ -201,12 +215,10 @@ func TestProcessScheduledPosts(t *testing.T) {
 		require.NoError(t, err)
 
 		oneShotScheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: deletedChannelId,
-				Message:   "one-shot scheduled post for a channel that no longer exists",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      th.BasicUser.Id,
+			ChannelId:   deletedChannelId,
+			Message:     "one-shot scheduled post for a channel that no longer exists",
 			ScheduledAt: scheduledAt,
 		}
 		oneShotCreated, err := th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, oneShotScheduledPost)
@@ -232,12 +244,10 @@ func TestProcessScheduledPosts(t *testing.T) {
 		oneShotScheduledAt := now - (36 * 60 * 60 * 1000)
 
 		weeklyScheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  now,
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "overdue weekly recurring scheduled post",
-			},
+			CreateAt:       now,
+			UserId:         th.BasicUser.Id,
+			ChannelId:      th.BasicChannel.Id,
+			Message:        "overdue weekly recurring scheduled post",
 			ScheduledAt:    weeklyScheduledAt,
 			RepeatType:     model.ScheduledPostRepeatTypeWeekly,
 			RepeatTimezone: "UTC",
@@ -247,12 +257,10 @@ func TestProcessScheduledPosts(t *testing.T) {
 		require.NotNil(t, weeklyCreated)
 
 		oneShotScheduledPost := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  now,
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "overdue one-shot scheduled post",
-			},
+			CreateAt:    now,
+			UserId:      th.BasicUser.Id,
+			ChannelId:   th.BasicChannel.Id,
+			Message:     "overdue one-shot scheduled post",
 			ScheduledAt: oneShotScheduledAt,
 		}
 		oneShotCreated, err := th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, oneShotScheduledPost)
@@ -287,24 +295,20 @@ func TestProcessScheduledPosts(t *testing.T) {
 
 		scheduledAt := model.GetMillis() - (5 * 60 * 60 * 1000)
 		scheduledPost1 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "this is a scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      th.BasicUser.Id,
+			ChannelId:   th.BasicChannel.Id,
+			Message:     "this is a scheduled post",
 			ScheduledAt: scheduledAt,
 		}
 		_, err := th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost1)
 		assert.NoError(t, err)
 
 		scheduledPost2 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "this is second scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      th.BasicUser.Id,
+			ChannelId:   th.BasicChannel.Id,
+			Message:     "this is second scheduled post",
 			ScheduledAt: scheduledAt,
 		}
 		_, err = th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost2)
@@ -334,24 +338,20 @@ func TestProcessScheduledPosts(t *testing.T) {
 
 		scheduledAt := model.GetMillis() + 1000
 		scheduledPost1 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "this is a scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      th.BasicUser.Id,
+			ChannelId:   th.BasicChannel.Id,
+			Message:     "this is a scheduled post",
 			ScheduledAt: scheduledAt,
 		}
 		_, err := th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost1)
 		assert.NoError(t, err)
 
 		scheduledPost2 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "this is second scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      th.BasicUser.Id,
+			ChannelId:   th.BasicChannel.Id,
+			Message:     "this is second scheduled post",
 			ScheduledAt: scheduledAt,
 		}
 		_, err = th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost2)
@@ -386,24 +386,20 @@ func TestProcessScheduledPosts(t *testing.T) {
 
 		scheduledAt := model.GetMillis() + 1000
 		scheduledPost1 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "this is a scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      th.BasicUser.Id,
+			ChannelId:   th.BasicChannel.Id,
+			Message:     "this is a scheduled post",
 			ScheduledAt: scheduledAt,
 		}
 		_, err := th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost1)
 		assert.NoError(t, err)
 
 		scheduledPost2 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "this is second scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      th.BasicUser.Id,
+			ChannelId:   th.BasicChannel.Id,
+			Message:     "this is second scheduled post",
 			ScheduledAt: scheduledAt,
 		}
 		_, err = th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost2)
@@ -438,24 +434,20 @@ func TestProcessScheduledPosts(t *testing.T) {
 
 		scheduledAt := model.GetMillis() + 1000
 		scheduledPost1 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "this is a scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      th.BasicUser.Id,
+			ChannelId:   th.BasicChannel.Id,
+			Message:     "this is a scheduled post",
 			ScheduledAt: scheduledAt,
 		}
 		_, err := th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost1)
 		assert.NoError(t, err)
 
 		scheduledPost2 := &model.ScheduledPost{
-			Draft: model.Draft{
-				CreateAt:  model.GetMillis(),
-				UserId:    th.BasicUser.Id,
-				ChannelId: th.BasicChannel.Id,
-				Message:   "this is second scheduled post",
-			},
+			CreateAt:    model.GetMillis(),
+			UserId:      th.BasicUser.Id,
+			ChannelId:   th.BasicChannel.Id,
+			Message:     "this is second scheduled post",
 			ScheduledAt: scheduledAt,
 		}
 		_, err = th.Server.Store().ScheduledPost().CreateScheduledPost(th.Context, scheduledPost2)
@@ -569,13 +561,11 @@ func TestProcessScheduledPostsWithSystemPostType(t *testing.T) {
 			message := "scheduled post: " + testCase.name
 			scheduledAt := model.GetMillis() - 1000
 			scheduledPost := &model.ScheduledPost{
-				Draft: model.Draft{
-					CreateAt:  model.GetMillis(),
-					UserId:    th.BasicUser.Id,
-					ChannelId: th.BasicChannel.Id,
-					Message:   message,
-					Type:      testCase.postType,
-				},
+				CreateAt:       model.GetMillis(),
+				UserId:         th.BasicUser.Id,
+				ChannelId:      th.BasicChannel.Id,
+				Message:        message,
+				Type:           testCase.postType,
 				ScheduledAt:    scheduledAt,
 				RepeatType:     testCase.repeatType,
 				RepeatTimezone: testCase.repeatTimezone,
@@ -653,33 +643,27 @@ func TestHandleFailedScheduledPosts(t *testing.T) {
 		// Create failed scheduled posts: 1 for user1 and 2 for user2
 		failedScheduledPosts := []*model.ScheduledPost{
 			{
-				Id: model.NewId(),
-				Draft: model.Draft{
-					CreateAt:  model.GetMillis(),
-					UserId:    user1.Id,
-					ChannelId: channel1.Id,
-					Message:   "Failed scheduled post for user 1",
-				},
+				Id:        model.NewId(),
+				CreateAt:  model.GetMillis(),
+				UserId:    user1.Id,
+				ChannelId: channel1.Id,
+				Message:   "Failed scheduled post for user 1",
 				ErrorCode: model.ScheduledPostErrorUnknownError,
 			},
 			{
-				Id: model.NewId(),
-				Draft: model.Draft{
-					CreateAt:  model.GetMillis(),
-					UserId:    user2.Id,
-					ChannelId: channel1.Id,
-					Message:   "Failed scheduled post 1 for user 2",
-				},
+				Id:        model.NewId(),
+				CreateAt:  model.GetMillis(),
+				UserId:    user2.Id,
+				ChannelId: channel1.Id,
+				Message:   "Failed scheduled post 1 for user 2",
 				ErrorCode: model.ScheduledPostErrorCodeNoChannelPermission,
 			},
 			{
-				Id: model.NewId(),
-				Draft: model.Draft{
-					CreateAt:  model.GetMillis(),
-					UserId:    user2.Id,
-					ChannelId: channel2.Id,
-					Message:   "Failed scheduled post 2 for user 2",
-				},
+				Id:        model.NewId(),
+				CreateAt:  model.GetMillis(),
+				UserId:    user2.Id,
+				ChannelId: channel2.Id,
+				Message:   "Failed scheduled post 2 for user 2",
 				ErrorCode: model.ScheduledPostErrorNoChannelMember,
 			},
 		}

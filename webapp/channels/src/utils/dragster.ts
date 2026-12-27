@@ -8,7 +8,7 @@ type Options = {
     drop?: (event: CustomEvent) => void;
 };
 
-export default function dragster(query: string, options: Options) {
+export default function dragster(target: string | Element, options: Options) {
     const preventDefault = (e: Event) => {
         e.preventDefault();
     };
@@ -21,7 +21,7 @@ export default function dragster(query: string, options: Options) {
     };
 
     const settings = Object.assign(defaults, options);
-    const node = document.querySelector(query);
+    const node = typeof target === 'string' ? document.querySelector(target) : target;
 
     if (!node) {
         return () => {};
@@ -59,15 +59,10 @@ export default function dragster(query: string, options: Options) {
     };
 
     const drop = (event: Event) => {
-        if (second) {
-            second = false;
-        } else if (first) {
-            first = false;
-        }
-        if (!first && !second) {
-            const dropEvent = new CustomEvent('dragster:drop', {detail: event});
-            node.dispatchEvent(dropEvent);
-        }
+        first = false;
+        second = false;
+        const dropEvent = new CustomEvent('dragster:drop', {detail: event});
+        node.dispatchEvent(dropEvent);
     };
 
     node.addEventListener('dragenter', dragenter);

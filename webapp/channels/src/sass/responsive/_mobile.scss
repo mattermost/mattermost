@@ -766,6 +766,11 @@
             }
 
             .status-wrapper {
+                // The inline badge sits lower at mobile widths, so lift it 2px more than on desktop (_post.scss)
+                .user-status-badge {
+                    top: 2px;
+                }
+
                 &::after {
                     bottom: 3px;
 
@@ -886,6 +891,19 @@
             .post__body {
                 padding-bottom: 0; // default is 0.2em, defined in _components/_post.scss
                 margin-top: 5px;
+            }
+        }
+
+        // On mobile each consecutive reply shows its header row above the bordered .post__body, so the bar is
+        // segmented anyway; keep the pre-fix spacing (2px moved from .post padding to the header/body).
+        &.same--root.post--comment.same--user:not(.post--compact) {
+            .post__header {
+                padding-top: 2px;
+            }
+
+            .post__body {
+                padding-top: 0;
+                padding-bottom: 2px;
             }
         }
 
@@ -1296,6 +1314,10 @@
 
                 .SidebarChannel {
                     height: 45px;
+
+                    &.hasChildren {
+                        height: auto;
+                    }
 
                     .SidebarLink {
                         width: 290px;

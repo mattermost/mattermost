@@ -1350,8 +1350,8 @@ func TestDeletePropertyField_OrphanedFieldDeletion(t *testing.T) {
 		if sourcePluginID != "" {
 			attrs[model.PropertyAttrsSourcePluginID] = sourcePluginID
 			grants = []model.Grant{{
-				Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: sourcePluginID},
-				Allow:    []string{model.PropertyActionFieldWrite, model.PropertyActionOptionRead, model.PropertyActionOptionWrite, model.PropertyActionValueRead, model.PropertyActionValueWrite},
+				Type: model.PropertyOwnerTypePlugin, ID: sourcePluginID,
+				Allow: []string{model.PropertyActionFieldWrite, model.PropertyActionOptionRead, model.PropertyActionOptionWrite, model.PropertyActionValueRead, model.PropertyActionValueWrite},
 			}}
 		}
 		return th.CreatePropertyFieldDirect(t, &model.PropertyField{

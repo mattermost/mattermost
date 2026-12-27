@@ -185,22 +185,7 @@ func setupTestHelper(dbStore store.Store, sqlStore *sqlstore.SqlStore, sqlSettin
 
 	th.observeUntaggedPropertyCalls()
 
-	tb.Cleanup(func() {
-		if th.IncludeCacheLayer {
-			// Clean all the caches
-			appErr := th.App.Srv().InvalidateAllCaches()
-			require.Nil(tb, appErr)
-		}
-
-		th.ShutdownApp()
-
-		th.checkNoUntaggedPropertyCaller(tb)
-
-		if th.tempWorkspace != "" {
-			err := os.RemoveAll(th.tempWorkspace)
-			require.NoError(tb, err)
-		}
-	})
+	tb.Cleanup(func() { th.tearDown(tb) })
 
 	return th
 }
@@ -375,16 +360,12 @@ func (th *TestHelper) DeleteBots(tb testing.TB) *TestHelper {
 	return th
 }
 
-func (*TestHelper) MakeEmail() string {
-	return "success_" + model.NewId() + "@simulator.amazonses.com"
-}
-
 func (th *TestHelper) CreateTeam(tb testing.TB) *model.Team {
 	id := model.NewId()
 	team := &model.Team{
 		DisplayName: "dn_" + id,
 		Name:        "name" + id,
-		Email:       "success+" + id + "@simulator.amazonses.com",
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	}
 
@@ -405,7 +386,7 @@ func (th *TestHelper) CreateUserOrGuest(tb testing.TB, guest bool) *model.User {
 	id := model.NewId()
 
 	user := &model.User{
-		Email:         "success+" + id + "@simulator.amazonses.com",
+		Email:         model.NewTestEmail(),
 		Username:      "un_" + id,
 		Nickname:      "nn_" + id,
 		Password:      model.NewTestPassword(),
@@ -643,6 +624,28 @@ func (th *TestHelper) AddReactionToPost(tb testing.TB, post *model.Post, user *m
 	})
 	require.Nil(tb, err)
 	return reaction
+}
+
+func (th *TestHelper) tearDown(tb testing.TB) {
+	if th.IncludeCacheLayer {
+		// Clean all the caches
+		appErr := th.App.Srv().InvalidateAllCaches()
+		require.Nil(tb, appErr)
+	}
+
+	th.ShutdownApp()
+
+	th.checkNoUntaggedPropertyCaller(tb)
+
+	if th.tempWorkspace != "" {
+		err := os.RemoveAll(th.tempWorkspace)
+		require.NoError(tb, err)
+	}
+
+	// The testing package keeps a parallel test's cleanups, and whatever they
+	// capture, reachable until every test in the package finishes. Drop the
+	// shut-down server so it doesn't stay in memory for the rest of the run.
+	*th = TestHelper{}
 }
 
 func (th *TestHelper) ShutdownApp() {

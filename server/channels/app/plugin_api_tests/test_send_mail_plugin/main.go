@@ -6,6 +6,7 @@ package main
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
@@ -35,18 +36,11 @@ func (p *MyPlugin) MessageWillBePosted(_ *plugin.Context, _ *model.Post) (*model
 	}
 
 	// Check if we received the email
-	var resultsMailbox mail.JSONMessageHeaderInbucket
-	if errMail := mail.RetryInbucket(5, func() error {
-		var err error
-		resultsMailbox, err = mail.GetMailBox(to)
-		return err
-	}); errMail != nil {
+	resultsMailbox, errMail := mail.WaitForMailbox(to, 20*time.Second)
+	if errMail != nil {
 		return nil, errMail.Error()
 	}
-	if len(resultsMailbox) == 0 {
-		return nil, fmt.Sprintf("No mailbox results. Should be %v", len(resultsMailbox))
-	}
-	if !strings.ContainsAny(resultsMailbox[len(resultsMailbox)-1].To[0], to) {
+	if !strings.Contains(resultsMailbox[len(resultsMailbox)-1].To[0], to) {
 		return nil, "Result doesn't contain recipient"
 	}
 

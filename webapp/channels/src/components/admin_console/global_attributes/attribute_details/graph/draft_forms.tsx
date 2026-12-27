@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import {defineMessage, defineMessages, FormattedMessage, useIntl} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -81,7 +81,7 @@ export const AddTopLevelForm = ({
                 maxLength={Constants.MAX_CUSTOM_ATTRIBUTE_LENGTH}
                 hasError={isDuplicate}
                 customMessage={isDuplicate ?
-                    {type: 'error', value: formatMessage(messages.duplicateName, {name: trimmed})} :
+                    {type: 'error', value: formatMessage(duplicateNameMessage, {name: trimmed})} :
                     null}
                 data-testid={`${testIdPrefix}__nameInput`}
             />
@@ -155,7 +155,7 @@ export function ChildDraftRow({
                 maxLength={Constants.MAX_CUSTOM_ATTRIBUTE_LENGTH}
                 hasError={isDuplicate}
                 customMessage={isDuplicate ?
-                    {type: 'error', value: formatMessage(messages.duplicateName, {name: trimmed})} :
+                    {type: 'error', value: formatMessage(duplicateNameMessage, {name: trimmed})} :
                     null}
                 data-testid='attributeOptionsGraphRow__childNameInput'
                 autoFocus={true}
@@ -212,8 +212,9 @@ const messages = defineMessages({
         id: 'admin.global_attributes.attribute_details.options.graph.add_top_level',
         defaultMessage: 'Add a top-level value',
     },
-    duplicateName: {
-        id: 'admin.global_attributes.attribute_details.options.graph.duplicate_name',
-        defaultMessage: '"{name}" already exists in this field.',
-    },
+});
+
+export const duplicateNameMessage = defineMessage({
+    id: 'admin.global_attributes.attribute_details.options.graph.duplicate_name',
+    defaultMessage: '"{name}" already exists in this field.',
 });

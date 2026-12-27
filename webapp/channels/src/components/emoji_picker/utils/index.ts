@@ -52,52 +52,49 @@ function convertEmojisToUserSkinTone(emojiIds: string[], allEmojis: Record<strin
     });
 }
 
-function isEmojiIdEqual(firstEmoji: Emoji, secondEmoji: Emoji): boolean {
-    const firstEmojiId = isSystemEmoji(firstEmoji) ? firstEmoji.unified : firstEmoji.id;
-    const secondEmojId = isSystemEmoji(secondEmoji) ? secondEmoji.unified : secondEmoji.id;
-    return firstEmojiId === secondEmojId;
+function getEmojiId(emoji: Emoji): string {
+    return isSystemEmoji(emoji) ? emoji.unified : emoji.id;
 }
 
 export function getFilteredEmojis(allEmojis: Record<string, Emoji>, filter: string, recentEmojisString: string[], userSkinTone: string): Emoji[] {
-    const filteredEmojisWithRecent = Object.values(allEmojis).filter((emoji) => {
+    const lowercaseFilter = filter.toLowerCase();
+
+    const recentEmojiIds = new Set(
+        convertEmojisToUserSkinTone(recentEmojisString, allEmojis, userSkinTone).
+            map((emoji) => getEmojiId(emoji)),
+    );
+
+    const matchedRecentEmojis: Emoji[] = [];
+    const matchedOtherEmojis: Emoji[] = [];
+
+    for (const emoji of Object.values(allEmojis)) {
         const aliases = isSystemEmoji(emoji) ? emoji.short_names : [emoji.name];
 
+        let matched = false;
         for (let i = 0; i < aliases.length; i++) {
-            if (aliases[i].toLowerCase().includes(filter.toLowerCase())) {
-                return true;
+            if (aliases[i].toLowerCase().includes(lowercaseFilter)) {
+                matched = true;
+                break;
             }
         }
 
-        return false;
-    });
+        if (!matched || !emojiMatchesSkin(emoji, userSkinTone)) {
+            continue;
+        }
 
-    // Form a separate array of recent emojis
-    const recentEmojis = convertEmojisToUserSkinTone(recentEmojisString, allEmojis, userSkinTone);
+        if (recentEmojiIds.has(getEmojiId(emoji))) {
+            matchedRecentEmojis.push(emoji);
+        } else {
+            matchedOtherEmojis.push(emoji);
+        }
+    }
 
-    const filteredRecentEmojis = filteredEmojisWithRecent.filter((emoji) => {
-        return recentEmojis.some((recentEmojis) => isEmojiIdEqual(recentEmojis, emoji));
-    });
+    const byRelevance = (firstEmoji: Emoji, secondEmoji: Emoji) => compareEmojis(firstEmoji, secondEmoji, filter);
 
-    const sortedRecentEmojis = filteredRecentEmojis.sort((firstEmoji, secondEmoji) =>
-        compareEmojis(firstEmoji, secondEmoji, filter),
-    );
+    matchedRecentEmojis.sort(byRelevance);
+    matchedOtherEmojis.sort(byRelevance);
 
-    // Seprate out recent emojis from the rest of the emoji result
-    const filtertedEmojisMinusRecent = filteredEmojisWithRecent.filter((emoji) => {
-        return !recentEmojis.some((recentEmojis) => isEmojiIdEqual(recentEmojis, emoji));
-    });
-
-    const sortedFiltertedEmojisMinusRecent = filtertedEmojisMinusRecent.sort((firstEmoji, secondEmoji) =>
-        compareEmojis(firstEmoji, secondEmoji, filter),
-    );
-
-    const filteredEmojis = [...sortedRecentEmojis, ...sortedFiltertedEmojisMinusRecent];
-
-    const filteredEmojisUserSkinTone = filteredEmojis.filter((emoji) => {
-        return emojiMatchesSkin(emoji, userSkinTone);
-    });
-
-    return filteredEmojisUserSkinTone;
+    return [...matchedRecentEmojis, ...matchedOtherEmojis];
 }
 
 function getEmojisByCategory(
@@ -150,11 +147,10 @@ export function getUpdatedCategoriesAndAllEmojis(
 
         // populate allEmojis with emoji objects
         categoryEmojis.forEach((currentEmoji: Emoji) => {
-            const currentEmojiId = isSystemEmoji(currentEmoji) ? currentEmoji.unified.toLowerCase() : currentEmoji.id;
-            allEmojis[currentEmojiId] = {...allEmojis[currentEmojiId], ...currentEmoji};
-
-            if (!isSystemEmoji(currentEmoji)) {
-                allEmojis[currentEmojiId] = {...allEmojis[currentEmojiId], category: 'custom'};
+            if (isSystemEmoji(currentEmoji)) {
+                allEmojis[currentEmoji.unified.toLowerCase()] = {...currentEmoji};
+            } else {
+                allEmojis[currentEmoji.id] = {...currentEmoji, category: 'custom'};
             }
         });
     });

@@ -10,6 +10,8 @@
         "@stylistic/indentation": 4,
         "@stylistic/no-missing-end-of-source-newline": true,
         "no-descending-specificity": null,
+        "property-no-deprecated": null,
+        "declaration-property-value-keyword-no-deprecated": null,
         "font-family-no-missing-generic-family-keyword": null,
         "property-no-unknown": [
             true,

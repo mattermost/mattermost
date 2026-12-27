@@ -31,7 +31,7 @@
 
         .is-editor-empty:first-child::before {
             height: 0;
-            color: rgba(var(--center-channel-color-rgb), 0.56);
+            color: rgba(var(--center-channel-color-rgb), 0.64);
             content: attr(data-placeholder);
             float: left;
             pointer-events: none;
@@ -43,14 +43,16 @@
             margin: 0;
         }
 
+        // The glyph is larger than the 20px text line. line-height: 0 keeps
+        // it from growing that line. A matching line-height does not: Chrome
+        // still sizes the line from the emoji font.
         .WysiwygEditor__emoji {
             font-size: 21px;
-            line-height: 1;
+            line-height: 0;
             vertical-align: middle;
 
             .os--windows & {
                 font-size: 16px;
-                line-height: 1.3;
             }
         }
 
@@ -63,9 +65,21 @@
             }
         }
 
+        // A lone jumbo emoji sits in the one-line capsule. Clamp it there so
+        // the capsule stays the empty-line height. Once emoji wrap, the
+        // taller line-height above keeps the glyphs from overlapping.
+        .AdvancedTextEditor--plus-overlay & {
+            .WysiwygEditor__emoji--jumbo {
+                line-height: 0;
+            }
+        }
+
+        // :only-child ignores text nodes, so a plain `br` would also match a
+        // hard break between lines of text. ProseMirror renders its trailing
+        // break alone only in an empty paragraph.
         > p:last-child:not(:only-child) {
             &:empty,
-            &:has(> br:only-child) {
+            &:has(> br.ProseMirror-trailingBreak:only-child) {
                 display: none;
             }
         }
@@ -74,7 +88,7 @@
             color: var(--center-channel-color);
 
             + p:last-child:empty,
-            + p:last-child:has(> br:only-child),
+            + p:last-child:has(> br.ProseMirror-trailingBreak:only-child),
             + p.is-editor-empty:last-child {
                 margin: 0;
                 font-size: 0;

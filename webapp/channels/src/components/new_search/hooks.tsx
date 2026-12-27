@@ -32,6 +32,11 @@ export const useSearchSuggestions = (searchType: string, searchTerms: string, se
     ]);
 
     useEffect(() => {
+        // Otherwise a search scheduled for earlier text could still show its results
+        for (const provider of suggestionProviders.current) {
+            provider.cancelServerRequest();
+        }
+
         setResults(emptyResults());
         if (searchType !== '' && searchType !== 'messages' && searchType !== 'files') {
             return;
@@ -62,6 +67,15 @@ export const useSearchSuggestions = (searchType: string, searchTerms: string, se
             }, searchTeam);
         });
     }, [searchTerms, searchTeam, searchType, caretPosition]);
+
+    useEffect(() => {
+        const providers = suggestionProviders.current;
+        return () => {
+            for (const provider of providers) {
+                provider.cancelServerRequest();
+            }
+        };
+    }, []);
 
     return results;
 };

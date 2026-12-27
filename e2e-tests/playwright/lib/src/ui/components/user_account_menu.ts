@@ -19,10 +19,10 @@ export default class UserAccountMenu {
         this.container = container;
 
         this.setCustomStatus = container.getByRole('button', {name: 'Set custom status'});
-        this.online = container.getByRole('menuitem', {name: 'Online'});
-        this.away = container.getByRole('menuitem', {name: 'Away'});
+        this.online = container.getByRole('menuitemradio', {name: 'Online'});
+        this.away = container.getByRole('menuitemradio', {name: 'Away'});
         this.dnd = container.locator('[id="userAccountMenu\\.dndMenuItem"]');
-        this.offline = container.getByRole('menuitem', {name: 'Offline'});
+        this.offline = container.getByRole('menuitemradio', {name: 'Offline'});
         this.profile = container.getByRole('menuitem', {name: 'Profile'});
         this.logout = container.getByRole('menuitem', {name: 'Log out'});
     }

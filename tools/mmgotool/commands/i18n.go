@@ -14,12 +14,14 @@ import (
 	"io/fs"
 	"log"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/mattermost/go-i18n/i18n/bundle"
 	"github.com/mattermost/go-i18n/i18n/language"
@@ -98,6 +100,7 @@ func init() {
 	ExtractCmd.Flags().String("model-dir", "../model", "Path to folder with the Mattermost model package source code")
 	ExtractCmd.Flags().String("plugin-dir", "../plugin", "Path to folder with the Mattermost plugin package source code")
 	ExtractCmd.Flags().Bool("contributor", false, "Allows contributors safely extract translations from source code without removing enterprise messages keys")
+	ExtractCmd.Flags().String("upstream", "origin/master", "Branch whose merge base with HEAD holds the English each description was written for; a description is emptied when its English has been reworded since. Empty to skip")
 
 	CheckCmd.Flags().Bool("skip-dynamic", false, "Whether to skip dynamically added translations")
 	CheckCmd.Flags().String("portal-dir", "../customer-web-server", "Path to folder with the Mattermost Customer Portal source code")
@@ -111,6 +114,7 @@ func init() {
 	CheckEmptySrcCmd.Flags().String("server-dir", "./", "Path to folder with the Mattermost server source code")
 
 	VerifyCmd.Flags().Bool("warn-missing-ids", false, "Report ids missing from a locale as warnings instead of errors")
+	VerifyCmd.Flags().Bool("source-only", false, "Check only en.json, not the locale catalogs beside it, as outside a translation run")
 	VerifyCmd.Flags().String("server-dir", "./", "Path to folder with the Mattermost server source code")
 
 	CleanEmptyCmd.Flags().Bool("dry-run", false, "Run without applying changes")
@@ -210,6 +214,10 @@ func extractCmdF(command *cobra.Command, args []string) (err error) {
 	if err != nil {
 		return errors.New("invalid plugin-dir parameter")
 	}
+	upstream, err := command.Flags().GetString("upstream")
+	if err != nil {
+		return errors.New("invalid upstream parameter")
+	}
 	translationDir := mattermostDir
 	if portalDir != "" {
 		if enterpriseDir != "" || mattermostDir != "" {
@@ -263,6 +271,12 @@ func extractCmdF(command *cobra.Command, args []string) (err error) {
 		}
 	}
 
+	if upstream != "" {
+		if err := emptyRewordedDescriptions(translationDir, upstream, resultMap); err != nil {
+			command.PrintErrf("warning: descriptions of reworded strings were left as they are: %v\n", err)
+		}
+	}
+
 	var result []Translation
 	for _, t := range resultMap {
 		result = append(result, t)
@@ -284,6 +298,76 @@ func extractCmdF(command *cobra.Command, args []string) (err error) {
 	encoder.SetEscapeHTML(false)
 
 	return encoder.Encode(result)
+}
+
+// emptyRewordedDescriptions empties the description of each entry whose English
+// differs, by more than case, punctuation or whitespace, from the English at the
+// merge base of HEAD and upstream, while its description is still the one
+// written for that English. check_changes.mjs then fails until it is rewritten.
+func emptyRewordedDescriptions(dir, upstream string, translations map[string]Translation) error {
+	out, err := gitOutput(dir, "merge-base", "HEAD", upstream)
+	if err != nil {
+		return fmt.Errorf("cannot find where HEAD leaves %s: %w", upstream, err)
+	}
+	base := strings.TrimSpace(out)
+	raw, err := gitOutput(dir, "show", base+":./i18n/en.json")
+	if err != nil {
+		return fmt.Errorf("cannot read i18n/en.json at %s: %w", base, err)
+	}
+	var before []Translation
+	if err := json.Unmarshal([]byte(raw), &before); err != nil {
+		return fmt.Errorf("cannot parse i18n/en.json at %s: %w", base, err)
+	}
+
+	for _, was := range before {
+		t, ok := translations[was.Id]
+		if !ok || t.Description == "" || t.Description != was.Description {
+			continue
+		}
+		if wordingOf(t.Translation) != wordingOf(was.Translation) {
+			t.Description = ""
+			translations[was.Id] = t
+		}
+	}
+	return nil
+}
+
+func gitOutput(dir string, args ...string) (string, error) {
+	var stderr bytes.Buffer
+	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("git %s: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
+	}
+	return string(out), nil
+}
+
+// wordingOf reduces a translation, a string or a map of plural forms, to its
+// words: lowercased, with punctuation and whitespace removed.
+func wordingOf(translation any) string {
+	words := func(s string) string {
+		return strings.Map(func(r rune) rune {
+			if unicode.IsPunct(r) || unicode.IsSpace(r) {
+				return -1
+			}
+			return unicode.ToLower(r)
+		}, s)
+	}
+	switch v := translation.(type) {
+	case string:
+		return words(v)
+	case map[string]any:
+		forms := make([]string, 0, len(v))
+		for form, text := range v {
+			forms = append(forms, form+"="+words(fmt.Sprint(text)))
+		}
+		sort.Strings(forms)
+		return strings.Join(forms, "\x00")
+	default:
+		raw, _ := json.Marshal(v)
+		return string(raw)
+	}
 }
 
 func checkCmdF(command *cobra.Command, args []string) error {
@@ -1129,6 +1213,10 @@ func verifyCmdF(command *cobra.Command, args []string) error {
 	if err != nil {
 		return errors.New("invalid warn-missing-ids parameter")
 	}
+	sourceOnly, err := command.Flags().GetBool("source-only")
+	if err != nil {
+		return errors.New("invalid source-only parameter")
+	}
 	mattermostDir, err := command.Flags().GetString("server-dir")
 	if err != nil {
 		return errors.New("invalid server-dir parameter")
@@ -1160,6 +1248,11 @@ func verifyCmdF(command *cobra.Command, args []string) error {
 	en, err := loadItems(enRaw)
 	if err != nil {
 		return fmt.Errorf("failed to parse the source catalog in %q: %w", translationDir, err)
+	}
+
+	if sourceOnly {
+		fmt.Printf("OK: %s checked; locale catalogs skipped outside a translation run\n", path.Join(translationDir, "en.json"))
+		return nil
 	}
 
 	dirEntries, err := fs.ReadDir(root.FS(), ".")

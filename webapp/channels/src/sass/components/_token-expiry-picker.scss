@@ -1,0 +1,11 @@
+// Label + select row used by the personal access token and bot token forms.
+// The grid is Bootstrap 3, so the row is made a flex container here. Aligning on the
+// baseline keeps the label level with the select's text whatever the select's height is.
+.token-expiry-row {
+    display: flex;
+    align-items: baseline;
+
+    .token-expiry-row__label {
+        margin: 0;
+    }
+}

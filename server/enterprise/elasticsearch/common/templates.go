@@ -4,6 +4,7 @@
 package common
 
 import (
+	"maps"
 	"strconv"
 
 	"github.com/elastic/go-elasticsearch/v8/typedapi/indices/putindextemplate"
@@ -141,8 +142,7 @@ func GetPostTemplate(cfg *model.Config, opts ...func(*types.IndexTemplateMapping
 					},
 					"mm_url": map[string]any{
 						"tokenizer": "pattern",
-						"pattern":   "\\W",
-						"lowercase": true,
+						"filter":    []string{"lowercase"},
 					},
 				},
 				Filter: map[string]types.TokenFilter{
@@ -189,6 +189,7 @@ func GetPostTemplate(cfg *model.Config, opts ...func(*types.IndexTemplateMapping
 			},
 		},
 	}
+	maps.Copy(template.Mappings.Properties, PostMentionsProperties())
 
 	for _, opt := range opts {
 		opt(template)
@@ -286,6 +287,9 @@ func GetChannelTemplate(cfg *model.Config) *putindextemplate.Request {
 			},
 			"delete_at": types.LongNumberProperty{
 				Type: "long",
+			},
+			"hidden_from_channel_list": types.BooleanProperty{
+				Type: "boolean",
 			},
 		},
 	}

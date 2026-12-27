@@ -87,6 +87,16 @@ describe('AdminConsoleIndex.generateIndex', () => {
         expect(idx.search('Sync History')).toContain('authentication/ldap');
     });
 
+    it('should index the user attributes sync section on every page that renders it', () => {
+        const intl = createIntl({locale: 'en', messages: {}, defaultLocale: 'en'});
+
+        const idx = generateIndex(AdminDefinition, intl, {});
+        const pages = ['authentication/ldap', 'authentication/openid', 'authentication/saml'];
+
+        expect(idx.search('User attributes sync')).toEqual(expect.arrayContaining(pages));
+        expect(idx.search('Custom profile attri').sort()).toEqual(pages);
+    });
+
     xit('should generate a index where I can search in other language', () => {
         const intl = createIntl({locale: 'es', messages: esMessages, defaultLocale: 'es'});
 
@@ -113,6 +123,18 @@ describe('AdminConsoleIndex.generateIndex', () => {
         ].sort());
         expect(idx.search('characters')).toEqual([]);
         expect(idx.search('notexistingword')).toEqual([]);
+    });
+
+    it('should find the Search page by either search server and by the database search settings', () => {
+        const intl = createIntl({locale: 'en', messages: {}, defaultLocale: 'en'});
+
+        const idx = generateIndex(AdminDefinition, intl, {});
+
+        expect(idx.search('Elasticsearch')).toContain('environment/elasticsearch');
+        expect(idx.search('OpenSearch')).toContain('environment/elasticsearch');
+        expect(idx.search('Disable database search')).toContain('environment/elasticsearch');
+        expect(idx.search('Disable database search')).not.toContain('environment/database');
+        expect(idx.search('Active search backend')).toContain('environment/elasticsearch');
     });
 
     it('should generate a index including the plugin settings', () => {

@@ -5,7 +5,7 @@ import React from 'react';
 
 import {Permissions} from 'mattermost-redux/constants';
 
-import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import AddReactionButton from './add_reaction_button';
@@ -51,6 +51,8 @@ describe('AddReactionButton', () => {
         await userEvent.type(screen.getByPlaceholderText('Search emojis'), 'banana{enter}');
 
         expect(props.onEmojiClick).toHaveBeenCalledWith(expect.objectContaining({short_name: 'banana'}));
-        expect(screen.queryByText('Emoji Picker')).not.toBeInTheDocument();
+
+        // The picker stays mounted until its exit transition finishes
+        await waitFor(() => expect(screen.queryByText('Emoji Picker')).not.toBeInTheDocument());
     });
 });

@@ -6,8 +6,8 @@
 import classNames from 'classnames';
 import React, {PureComponent} from 'react';
 import type {ChangeEvent, KeyboardEvent, MouseEvent} from 'react';
-import type {IntlShape, WrappedComponentProps} from 'react-intl';
-import {FormattedMessage, defineMessage, injectIntl, useIntl} from 'react-intl';
+import type {IntlShape} from 'react-intl';
+import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
 import type {RouteComponentProps} from 'react-router-dom';
 
 import {KeyVariantIcon} from '@mattermost/compass-icons/components';
@@ -27,6 +27,7 @@ import AdminUserCard from 'components/admin_console/admin_user_card/admin_user_c
 import BlockableLink from 'components/admin_console/blockable_link';
 import ResetPasswordModal from 'components/admin_console/reset_password_modal';
 import TeamList from 'components/admin_console/system_user_detail/team_list';
+import UserPasskeysPanel from 'components/admin_console/system_user_detail/user_passkeys_panel';
 import ConfirmManageUserSettingsModal from 'components/admin_console/system_users/system_users_list_actions/confirm_manage_user_settings_modal';
 import ConfirmModal from 'components/confirm_modal';
 import FormError from 'components/form_error';
@@ -45,6 +46,8 @@ import ShieldOutlineIcon from 'components/widgets/icons/shield_outline_icon';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 
 import {AcceptedProfileImageTypes, Constants, ModalIdentifiers} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import {fileSizeToString, toTitleCase} from 'utils/utils';
 
 import type {PropsFromRedux} from './index';
@@ -1601,6 +1604,14 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                                 />
                             )}
                         </AdminPanel>
+
+                        {this.props.showPasskeys && this.state.user?.id && (
+                            <UserPasskeysPanel
+                                key={this.state.user.id}
+                                userId={this.state.user.id}
+                                username={this.state.user.username}
+                            />
+                        )}
                     </div>
                 </div>
 

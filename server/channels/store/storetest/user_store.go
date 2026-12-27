@@ -2933,6 +2933,28 @@ func testUserStoreGetRecentlyActiveUsersForTeam(t *testing.T, rctx request.CTX, 
 	u3.IsBot = true
 	defer func() { require.NoError(t, ss.Bot().PermanentDelete(u3.Id)) }()
 
+	deactivatedUser, err := ss.User().Save(rctx, &model.User{
+		Email:    MakeEmail(),
+		Username: "deactivated" + model.NewId(),
+		DeleteAt: model.GetMillis(),
+	})
+	require.NoError(t, err)
+	defer func() { require.NoError(t, ss.User().PermanentDelete(rctx, deactivatedUser.Id)) }()
+	_, nErr = ss.Team().SaveMember(rctx, &model.TeamMember{TeamId: teamID, UserId: deactivatedUser.Id}, -1)
+	require.NoError(t, nErr)
+
+	formerMember, err := ss.User().Save(rctx, &model.User{
+		Email:    MakeEmail(),
+		Username: "formermember" + model.NewId(),
+	})
+	require.NoError(t, err)
+	defer func() { require.NoError(t, ss.User().PermanentDelete(rctx, formerMember.Id)) }()
+	formerMembership, nErr := ss.Team().SaveMember(rctx, &model.TeamMember{TeamId: teamID, UserId: formerMember.Id}, -1)
+	require.NoError(t, nErr)
+	formerMembership.DeleteAt = model.GetMillis()
+	_, nErr = ss.Team().UpdateMember(rctx, formerMembership)
+	require.NoError(t, nErr)
+
 	millis := model.GetMillis()
 	u3.LastActivityAt = millis
 	u2.LastActivityAt = millis - 1
@@ -2941,6 +2963,9 @@ func testUserStoreGetRecentlyActiveUsersForTeam(t *testing.T, rctx request.CTX, 
 	require.NoError(t, ss.Status().SaveOrUpdate(&model.Status{UserId: u1.Id, Status: model.StatusOnline, Manual: false, LastActivityAt: u1.LastActivityAt, ActiveChannel: ""}))
 	require.NoError(t, ss.Status().SaveOrUpdate(&model.Status{UserId: u2.Id, Status: model.StatusOnline, Manual: false, LastActivityAt: u2.LastActivityAt, ActiveChannel: ""}))
 	require.NoError(t, ss.Status().SaveOrUpdate(&model.Status{UserId: u3.Id, Status: model.StatusOnline, Manual: false, LastActivityAt: u3.LastActivityAt, ActiveChannel: ""}))
+	// Most recent activity, so either would sort first if it were not excluded.
+	require.NoError(t, ss.Status().SaveOrUpdate(&model.Status{UserId: deactivatedUser.Id, Status: model.StatusOffline, Manual: false, LastActivityAt: millis + 1, ActiveChannel: ""}))
+	require.NoError(t, ss.Status().SaveOrUpdate(&model.Status{UserId: formerMember.Id, Status: model.StatusOnline, Manual: false, LastActivityAt: millis + 1, ActiveChannel: ""}))
 
 	t.Run("get team 1, offset 0, limit 100", func(t *testing.T) {
 		users, err := ss.User().GetRecentlyActiveUsersForTeam(teamID, 0, 100, nil)

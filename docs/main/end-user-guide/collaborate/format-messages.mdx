@@ -70,6 +70,20 @@ Review how your message formatting will look when the message is sent by selecti
 
 </Tip>
 
+## Use the rich text editor
+
+From Mattermost v12.3, you can compose messages in a rich text editor that shows formatting as you type, so you don't need to learn Markdown syntax or click the preview button to see how your message formatting will look. Bold text appears bold, lists appear as lists, and headings appear as headings while you write.
+
+- Use the message formatting toolbar or keyboard shortcuts, such as <kbd>Ctrl</kbd> <kbd>B</kbd> on Windows or Linux and <kbd>⌘</kbd> <kbd>B</kbd> on macOS, to format text.
+- Markdown still works: type Markdown syntax, such as `**bold**` or `- ` at the start of a line, and it's converted to formatted text as you type. Pasted Markdown is converted too.
+- @mentions, ~channel links, emojis, and slash commands work the same way as in the Markdown editor.
+
+Messages are sent as Markdown, so they look the same to everyone, regardless of which editor they use.
+
+Your system admin chooses which editor new users start with. End users can switch editors by going to **Settings > Display > Rich text editing**. See the [display options](/end-user-guide/preferences/manage-your-display-options#rich-text-editing) documentation for details.
+
+The rich text editor is not yet available on the mobile app.
+
 ## Use Markdown
 
 You can also format your messages in Mattermost using Markdown to control [text styling](#text-style), [links](#links), [headings](#headings), [lists](#lists), [code blocks](#code-blocks), [in-line code](#in-line-code), [in-line images](#in-line-images), [horizontal lines](#horizontal-lines), [block quotes](#block-quotes), [tables](#tables), and [math formulas](#math-formulas). Markdown makes it easy to format messages: type a message as you normally would, then use formatting syntax to render the message a specific way. For a guide to using Markdown in Mattermost, [see this blog post](https://mattermost.com/blog/laymans-guide-to-markdown-on-mattermost/).
@@ -110,6 +124,18 @@ Create labeled links by putting the desired text in square brackets `[ ]` and th
 `[Check out Mattermost!](https://.mattermost.com/)`
 
 Renders as: [Check out Mattermost!](https://mattermost.com/)
+
+#### Reference-style links
+
+Put a label in square brackets `[ ]` in your text, then define it on its own line with a colon `:` followed by the URL. The definition line isn't displayed.
+
+``` text
+Read the release notes [1] before upgrading.
+
+[1]: https://docs.mattermost.com/product-overview/mattermost-server-releases
+```
+
+Renders as: Read the release notes [1](https://docs.mattermost.com/product-overview/mattermost-server-releases) before upgrading.
 
 #### Phone links
 

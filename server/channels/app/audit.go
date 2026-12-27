@@ -138,7 +138,7 @@ func (s *Server) configureAudit(adt *audit.Audit, bAllowAdvancedLogging bool) er
 		}
 	}
 
-	// ExperimentalAuditSettings provides basic file audit (E0, E10); logConfigSrc provides advanced config (E20).
+	// ExperimentalAuditSettings provides basic file audit; logConfigSrc provides advanced config, which requires a license with advanced logging.
 	cfg, err := config.EffectiveAuditConfig(s.platform.Config().ExperimentalAuditSettings, logConfigSrc)
 	if err != nil {
 		return err

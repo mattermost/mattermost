@@ -16,6 +16,9 @@ export type MenuIconButtonTriggerOptions = {
     padding?: IconButtonPadding;
     rounded?: boolean;
     destructive?: boolean;
+
+    /** Shows Compass's trailing chevron, which marks the button as one that opens a menu. */
+    menu?: boolean;
     className?: string;
 };
 
@@ -42,6 +45,7 @@ export function createMenuIconButtonTrigger(options: MenuIconButtonTriggerOption
                 padding={options.padding}
                 rounded={options.rounded}
                 destructive={options.destructive}
+                menu={options.menu}
                 active={expanded}
                 count={count}
                 icon={children}

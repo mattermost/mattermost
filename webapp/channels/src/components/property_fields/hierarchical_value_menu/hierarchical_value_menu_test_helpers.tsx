@@ -11,7 +11,7 @@ import HierarchicalValueMenu from './hierarchical_value_menu';
 import type {HierarchicalValueMenuProps} from './hierarchical_value_menu';
 
 export const COPY = {
-    placeholder: 'Select values...',
+    placeholder: 'Select values…',
     searchLabel: 'Search values',
     empty: 'This attribute has no values yet.',
     withheld: 'The values for this attribute are not available to you here.',

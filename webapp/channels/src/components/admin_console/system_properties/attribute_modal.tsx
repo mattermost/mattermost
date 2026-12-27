@@ -4,6 +4,7 @@
 import React, {useState, type JSX} from 'react';
 import {FormattedMessage} from 'react-intl';
 
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {GenericModal} from '@mattermost/components';
 import type {FieldType} from '@mattermost/types/properties';
 import {supportsExternalSync} from '@mattermost/types/properties';
@@ -76,13 +77,15 @@ const AttributeModal = ({
                 {helpText}
             </span>
             {showTypeWarning && (
-                <div
-                    className='alert alert-warning'
-                    style={{marginTop: '12px'}}
-                >
-                    <FormattedMessage
-                        id='admin.customProfileAttribWarning'
-                        defaultMessage='(Warning) This attribute will be converted to a TEXT attribute, if the field is set to synchronize.'
+                <div style={{marginTop: '12px'}}>
+                    <SectionNotice
+                        type='warning'
+                        title={
+                            <FormattedMessage
+                                id='admin.customProfileAttribWarning'
+                                defaultMessage='(Warning) This attribute will be converted to a TEXT attribute, if the field is set to synchronize.'
+                            />
+                        }
                     />
                 </div>
             )}

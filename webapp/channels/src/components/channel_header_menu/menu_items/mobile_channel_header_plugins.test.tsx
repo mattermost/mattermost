@@ -11,6 +11,16 @@ import * as appsActions from 'actions/apps';
 import * as channelActions from 'actions/views/channel';
 import * as modalActions from 'actions/views/modals';
 
+import {
+    channelMember,
+    dmChannel,
+    inCall,
+    makeCallButton,
+    makeStartMenuCallButton,
+    makeState,
+    renderOptions as callsRenderOptions,
+    userId,
+} from 'components/call_menu/call_menu_test_helpers';
 import {WithTestMenuContext} from 'components/menu/menu_context_test';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
@@ -365,5 +375,99 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
         );
         const button = screen.queryByRole('button');
         expect(button).toBeNull();
+    });
+
+    describe('calling plugins', () => {
+        const calls = makeStartMenuCallButton(false, {
+            icon: <button><i className='icon icon-phone'/>{'Plugin start call'}</button>,
+            labels: <button><i className='icon icon-phone'/>{'Plugin dropdown'}</button>,
+        });
+        const meet = makeCallButton(false, {
+            id: 'meet',
+            pluginId: 'com.mattermost.google-meet',
+            icon: <button aria-label='Start Google Meet'><svg/></button>,
+            labels: <button><svg/><div><span>{'Start Google Meet'}</span><span>{'In this channel'}</span></div></button>,
+        });
+        const withHeaderButtons = (state: ReturnType<typeof makeState>, headerButtons: object[] = []) => ({
+            ...state,
+            plugins: {...state.plugins, components: {...state.plugins.components, MobileChannelHeaderButton: headerButtons}},
+        });
+        const renderMenu = (state: object, isDropdown = true) => renderWithContext(
+            <WithTestMenuContext>
+                <MobileChannelHeaderPlugins
+                    channel={dmChannel}
+                    isDropdown={isDropdown}
+                />
+            </WithTestMenuContext>,
+            state,
+            callsRenderOptions,
+        );
+        const rowNames = () => screen.getAllByRole('menuitem').map((item) => item.textContent);
+
+        test('offers Mattermost Calls\' own Start call first, then the other calling plugins drawn from their markup', () => {
+            renderMenu(withHeaderButtons(makeState({callButtons: [meet, calls]}), pluginState.plugins.components.MobileChannelHeaderButton));
+
+            expect(rowNames()).toEqual(['Start call', 'Start Google MeetIn this channel', 'some dropdown text']);
+            expect(screen.queryByText('Plugin dropdown')).not.toBeInTheDocument();
+        });
+
+        test('starts Mattermost Calls\' call in the channel when its row is chosen', async () => {
+            renderMenu(withHeaderButtons(makeState({callButtons: [calls, meet]})));
+
+            await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
+            await waitFor(() => expect(calls.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
+        });
+
+        test('starts another plugin\'s call in the channel when its row is chosen', async () => {
+            renderMenu(withHeaderButtons(makeState({callButtons: [calls, meet]})));
+
+            await userEvent.click(screen.getByRole('menuitem', {name: /Start Google Meet/}));
+            await waitFor(() => expect(meet.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
+        });
+
+        test('offers Join call when a call is going in the channel', () => {
+            renderMenu(withHeaderButtons(makeState({callButtons: [calls], sessions: {[dmChannel.id]: {session1: {user_id: userId}}}})));
+
+            expect(rowNames()).toEqual(['Join call']);
+        });
+
+        test('shows In call, which can\'t be chosen, while in the call', () => {
+            renderMenu(withHeaderButtons(makeState({callButtons: [calls], ...inCall})));
+
+            expect(screen.getByRole('menuitem', {name: 'In call'})).toHaveAttribute('aria-disabled', 'true');
+        });
+
+        test('leaves out Mattermost Calls where it can\'t run, keeping the other plugins', () => {
+            renderMenu(withHeaderButtons(makeState({callButtons: [calls, meet], callsInstalled: false})));
+
+            expect(rowNames()).toEqual(['Start Google MeetIn this channel']);
+        });
+
+        test('adds no separator for Mattermost Calls where it can\'t run and is the only calling plugin', () => {
+            renderMenu(withHeaderButtons(makeState({callButtons: [calls], callsInstalled: false}), pluginState.plugins.components.MobileChannelHeaderButton));
+
+            expect(rowNames()).toEqual(['some dropdown text']);
+            expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+        });
+
+        test('adds no separator for a calling plugin whose markup has no label', () => {
+            const iconOnly = {...meet, icon: <svg/>, labels: undefined};
+            renderMenu(withHeaderButtons(makeState({callButtons: [calls, iconOnly], callsInstalled: false}), pluginState.plugins.components.MobileChannelHeaderButton));
+
+            expect(rowNames()).toEqual(['some dropdown text']);
+            expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+        });
+
+        test('leaves out a calling plugin with no start action', () => {
+            renderMenu(withHeaderButtons(makeState({callButtons: [calls, {...meet, startCallAction: undefined}]})));
+
+            expect(rowNames()).toEqual(['Start call']);
+        });
+
+        test('adds nothing to the channel header itself', () => {
+            const {container} = renderMenu(withHeaderButtons(makeState({callButtons: [calls, meet]})), false);
+
+            expect(container).toBeEmptyDOMElement();
+        });
     });
 });

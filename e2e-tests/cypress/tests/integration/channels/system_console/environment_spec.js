@@ -306,8 +306,6 @@ describe('Environment', () => {
     });
 
     function waitForAlert(message) {
-        cy.waitUntil(() => cy.get('.alert').scrollIntoView().should('be.visible').then((alert) => {
-            return alert[0].innerText === message;
-        }));
+        cy.contains(message).scrollIntoView().should('be.visible');
     }
 });

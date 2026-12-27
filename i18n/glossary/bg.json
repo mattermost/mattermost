@@ -94,10 +94,6 @@
     "target": "публикация",
     "note": "Established. Distinct from 'message' = съобщение."
   },
-  "message": {
-    "target": "съобщение",
-    "note": "Plural: съобщения."
-  },
   "thread": {
     "target": "разговор",
     "note": "Established majority ('Разговор', 'непрочетени разговори'). A few strings use 'тема'; avoid the calque 'нишка'."
@@ -185,14 +181,6 @@
     "target": "гост",
     "note": "Plural: гости. Guest access = 'достъп за гости'."
   },
-  "member": {
-    "target": "член",
-    "note": "Plural: членове."
-  },
-  "user": {
-    "target": "потребител",
-    "note": "Plural: потребители."
-  },
   "system admin": {
     "target": "системен администратор"
   },
@@ -215,14 +203,6 @@
     "target": "излизане",
     "note": "Button: 'Излез' (established). Translate 'log out' identically."
   },
-  "join": {
-    "target": "присъединяване",
-    "note": "Button: 'Присъедини се' / 'Присъедини' (established)."
-  },
-  "leave": {
-    "target": "напускане",
-    "note": "Button: 'Напусни' (established)."
-  },
   "archive": {
     "target": "архивиране",
     "note": "Button: 'Архивирай'; state: 'Архивиран' (established)."
@@ -233,7 +213,7 @@
   },
   "mute": {
     "target": "заглушаване",
-    "note": "Channel-notification sense; button 'Заглуши' (established). Unmute a channel: 'Включи звука'."
+    "note": "Channel-notification sense; button 'Заглуши' (established). Unmute a channel: 'Включи звука'. For a Site health finding the dashboard says 'Заглуши'; muted = 'заглушена'; unmute = 'Отмени заглушаването'."
   },
   "follow": {
     "target": "следване",
@@ -246,10 +226,6 @@
   "favorite": {
     "target": "любим",
     "note": "Sidebar category: 'Любими' (established). Verb: 'Добави в любими'; unfavorite: 'Премахни от любими'."
-  },
-  "search": {
-    "target": "търсене",
-    "note": "Established. Verb/command: 'търси'."
   },
   "integration": {
     "target": "интеграция",
@@ -286,7 +262,7 @@
   },
   "permission": {
     "target": "право",
-    "note": "Established: 'Права' (plural) for the Permissions section."
+    "note": "Established: 'Права' (plural) for the Permissions section. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "схема",
@@ -307,20 +283,9 @@
   "workspace": {
     "target": "работно пространство"
   },
-  "subscription": {
-    "target": "абонамент"
-  },
   "deactivate": {
     "target": "деактивиране",
     "note": "Button: 'Деактивирай' (established)."
-  },
-  "invite": {
-    "target": "покана",
-    "note": "Noun; verb/button: 'покани' (established slash command name)."
-  },
-  "invitation": {
-    "target": "покана",
-    "note": "Same word as 'invite' noun; plural 'покани'."
   },
   "sidebar": {
     "target": "странична лента",
@@ -329,10 +294,6 @@
   "unread": {
     "target": "непрочетен",
     "note": "Inflects: 'непрочетено' (neuter), 'непрочетени' (plural, used for the Unreads filter)."
-  },
-  "attachment": {
-    "target": "прикачен файл",
-    "note": "Established. Plural: прикачени файлове."
   },
   "public channel": {
     "target": "публичен канал",
@@ -393,10 +354,6 @@
   "channel banner": {
     "target": "банер на канала"
   },
-  "keyword": {
-    "target": "ключова дума",
-    "note": "Established: 'Ключови думи'."
-  },
   "user group": {
     "target": "потребителска група",
     "note": "Group = 'група' established; plural 'потребителски групи'."
@@ -452,13 +409,6 @@
     "target": "Извън темата",
     "note": "Established default channel name in server bg.json."
   },
-  "read-only": {
-    "target": "само за четене"
-  },
-  "server": {
-    "target": "сървър",
-    "note": "Established. Plural: сървъри."
-  },
   "health dashboard": {
     "target": "Състояние на сайта",
     "note": "Name of the System Console page; matches its title and sidebar item. Refer to it as „Състояние на сайта“ (e.g. 'страницата „Състояние на сайта“'), not a literal 'табло за състоянието'."
@@ -481,5 +431,107 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "дъска",
+    "note": "Plural: дъски; definite: дъската. The catalog is inconsistent: the board UI (create-board tooltip, tutorial tip, Board Attributes page) says дъска, but some server errors and the sidebar item say табло/табла. Use дъска; табло is ambiguous with dashboard. Boards, the product name, stays in English."
+  },
+  "post attribute": {
+    "target": "атрибут на публикация",
+    "note": "Plural: атрибути на публикации; definite: атрибутът на публикацията. Built from post = публикация and attribute = атрибут; keep it distinct from the user-profile attribute (потребителски атрибут)."
+  },
+  "holdings": {
+    "target": "притежавани стойности",
+    "note": "No precedent in the catalog. Plural only, like the English; refer to the user's own values (e.g. „стойностите, които притежавате“), echoing the server phrasing „не притежава необходимите атрибути“. Do not translate literally as активи or авоари."
+  },
+  "Manage Channel": {
+    "target": "Управление на канала",
+    "note": "Name of a permission action: a noun phrase, as in „Управление на роли в канал“ and „Управление на политиката за контрол на достъпа до канала“, never an imperative such as „Управлявай канала“. Same rendering for the Title Case and sentence-case English."
+  },
+  "Channel Read Access": {
+    "target": "Достъп за четене до канала",
+    "note": "Name of a permission action. Follows the catalog's „достъп за четене и/или писане до …“. Same rendering for the Title Case and sentence-case English; capitalize only the first word."
+  },
+  "Channel Write Access": {
+    "target": "Достъп за писане до канала",
+    "note": "Name of a permission action. The catalog renders write access both „достъп за … писане“ and „достъп за … запис“; use писане, the more common in that phrase, to pair with „Достъп за четене до канала“."
+  },
+  "Extended Support Release": {
+    "target": "издание с разширена поддръжка",
+    "note": "No precedent. Release = издание, as in „бележките за изданието“; support = поддръжка. The abbreviation ESR stays in English (e.g. „издание с разширена поддръжка (ESR)“). Capitalize the first word when it stands as a title."
+  },
+  "release line": {
+    "target": "серия издания",
+    "note": "No precedent. A major.minor series such as 10.5 and its patch releases; release = издание as elsewhere in the catalog. Plural: серии издания; definite: серията издания. Avoid the calque линия."
+  },
+  "bounds": {
+    "target": "ограничения на стойностите",
+    "note": "No precedent. Built on the catalog's ограничения; „на стойностите“ keeps it apart from mutability (изменяемост), which also restricts changes. Plural, like the English. A bounds rule: правило за ограничение на стойностите."
+  },
+  "mutability": {
+    "target": "изменяемост",
+    "note": "No precedent as a noun. The System Console shows this setting as „Промяна на стойността“; use that label when referring to the UI, and изменяемост in API and server errors. Feminine: изменяемостта."
+  },
+  "parent rule": {
+    "target": "родителско правило",
+    "note": "Follows the catalog's „родителска политика“ (parent policy) and правило for rule. Neuter: родителското правило, plural родителски правила."
+  },
+  "app node": {
+    "target": "възел на приложението",
+    "note": "Follows the server catalog's „възли на приложението“ in the health dashboard strings and възел for a cluster node. Plural възли на приложението."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition",
+    "note": "Keep in English, like Team Edition and Enterprise Edition. The catalog already keeps „Entry“ in English in the product switcher."
+  },
+  "message options": {
+    "target": "опции за съобщението",
+    "note": "Follows the catalog's „Опции за …“ for menus named „… options“ („Опции за продукта“, „Опции за дъската“). Not „Действия със съобщението“, which is Message actions."
+  },
+  "Support Packet": {
+    "target": "пакет за поддръжка"
+  },
+  "revoke": {
+    "target": "анулиране",
+    "note": "Button 'Анулиране'; token strings also use 'отмяна'. Never 'Откажи', the Cancel button."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "сесия с ограничен обхват",
+    "note": "No catalog translates the strings that use the term yet (`app.session.create_scoped.*`, `app.session.revoke_scoped.app_error`). Built from the parts: сесия, as in `api.context.session_expired.app_error`, `app.session.save.app_error`, `app.session.get.app_error` and `app.session.extend_session_expiry.app_error`; and обхват for scope, which the catalogs use consistently, as in `model.access_policy.is_valid.scope.app_error`, `app.import.import_scheme.scope_change.error`, `app.role.send_updated_role_event.unknown_scope` and `app.team.access_policies.reconcile_scope.app_error`. Plural: сесии с ограничен обхват; definite: сесията с ограничен обхват."
+  },
+  "session scope": {
+    "target": "обхват на сесията",
+    "note": "No catalog translates the strings that use the term yet (`model.session_scope.is_valid.*`). Обхват for scope as in `model.access_policy.is_valid.scope.app_error` and „обхвата на екипа“ in `app.team.access_policies.reconcile_scope.app_error`; „на сесията“ as in „Продължителността на сесията“ in `app.session.extend_session_expiry.app_error`. Definite: обхватът на сесията. Pairs with „сесия с ограничен обхват“."
+  },
+  "server classification level": {
+    "target": "класификационно ниво на сървъра",
+    "note": "„Класификационно ниво“ as on the Classification Markings page, where this level is set: `admin.classification_markings.levels.title`, `admin.classification_markings.levels.table.text.input`, `admin.classification_markings.global_banner.level.description` and `admin.classification_markings.error.empty_name`; „на сървъра“ as in `about.serverVersion`. Departs from „ниво на класификация“ in `channel_modal.classification.level_label` and `channel_settings.classification.level_label`: those are channel dialogs, and „ниво на класификация на сървъра“ would stack two на-phrases. The five keys whose English now says \"server classification level\" (`admin.classification_markings.error.global_banner_level_missing`, `admin.classification_markings.error.global_banner_no_level`, `admin.classification_markings.global_banner.enable.description`, `admin.classification_markings.global_banner.level.title`, `admin.classification_markings.global_banner.section_description`) still say „глобално класификационно ниво“ or „глобален банер“: their translations predate the rename from \"Global classification level\". Keep their „класификационно ниво“, drop „глобално“. Definite: класификационното ниво на сървъра."
+  },
+  "server level": {
+    "target": "ниво на сървъра",
+    "note": "No catalog translates the strings that use the term yet (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title` and the other value_rules strings). The short form of „класификационно ниво на сървъра“: ниво as in `admin.classification_markings.global_banner.level.description` and `channel_settings.classification.level_label`, „на сървъра“ as in `about.serverVersion`. Definite: нивото на сървъра (e.g. „над нивото на сървъра“)."
+  },
+  "exposure report": {
+    "target": "отчет за разкриване",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "доставчик на идентичност",
+    "note": "As in `admin.saml.idpDescriptorUrlDesc`, `admin.saml.idpMetadataUrlTitle` and 21 more. Departs from 'доставчик на самоличност' in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 5 more, the minority rendering. Other renderings, in `api.admin.saml.invalid_xml_missing_keydescriptor.app_error` and `api.admin.saml.invalid_xml_missing_ssoservices.app_error`, are one-offs."
   }
 }

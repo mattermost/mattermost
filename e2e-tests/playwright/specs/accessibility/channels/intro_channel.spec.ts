@@ -27,7 +27,6 @@ test('Post actions tab support', async ({pw, axe}) => {
     // # Create and sign in a new user
     const {user, adminClient} = await pw.initSetup();
     const config = await adminClient.getConfig();
-    const license = await adminClient.getClientLicenseOld();
 
     // # Log in a user in new browser context
     const {page, channelsPage} = await pw.testBrowser.login(user);
@@ -85,19 +84,9 @@ test('Post actions tab support', async ({pw, axe}) => {
     await channelsPage.postDotMenu.remindMenuItem.press('ArrowDown');
     await expect(channelsPage.postDotMenu.pinToChannelMenuItem).toBeFocused();
 
-    if (config.FeatureFlags.MoveThreadsEnabled && license.IsLicensed === 'true') {
-        // * Should move focus to Move Thread after arrow down
-        await channelsPage.postDotMenu.pinToChannelMenuItem.press('ArrowDown');
-        await expect(channelsPage.postDotMenu.moveThreadMenuItem).toBeFocused();
-
-        // * Should move focus to Copy Text after arrow down
-        await channelsPage.postDotMenu.moveThreadMenuItem.press('ArrowDown');
-        await expect(channelsPage.postDotMenu.copyTextMenuItem).toBeFocused();
-    } else {
-        // * Should move focus to Copy Text after arrow down
-        await channelsPage.postDotMenu.pinToChannelMenuItem.press('ArrowDown');
-        await expect(channelsPage.postDotMenu.copyTextMenuItem).toBeFocused();
-    }
+    // * Should move focus to Copy Text after arrow down
+    await channelsPage.postDotMenu.pinToChannelMenuItem.press('ArrowDown');
+    await expect(channelsPage.postDotMenu.copyTextMenuItem).toBeFocused();
 
     // * Should move focus to Copy Link after arrow down
     await channelsPage.postDotMenu.copyTextMenuItem.press('ArrowDown');

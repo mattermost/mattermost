@@ -161,7 +161,6 @@ export default class Authorize extends React.PureComponent<Props, State> {
                         <Button
                             type='submit'
                             emphasis='tertiary'
-                            className='authorize-btn'
                             onClick={this.handleDeny}
                         >
                             <FormattedMessage
@@ -172,7 +171,6 @@ export default class Authorize extends React.PureComponent<Props, State> {
                         <Button
                             type='submit'
                             emphasis='primary'
-                            className='authorize-btn'
                             onClick={this.handleAllow}
                         >
                             <FormattedMessage

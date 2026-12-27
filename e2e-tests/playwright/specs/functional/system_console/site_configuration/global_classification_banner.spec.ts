@@ -99,7 +99,7 @@ test.describe('Global Classification Banner', () => {
             await page.getByRole('button', {name: 'Save', exact: true}).click();
 
             // Validation error is shown
-            await expect(page.getByText(/A global classification level must be selected/i)).toBeVisible();
+            await expect(page.getByText(/A server classification level must be selected/i)).toBeVisible();
         },
     );
 
@@ -308,6 +308,7 @@ test.describe('Global Classification Banner', () => {
             await page.locator('input[name="classificationEnabled"][value="false"]').click();
             const saveBtn3 = page.getByRole('button', {name: 'Save', exact: true});
             await saveBtn3.click();
+            await page.getByRole('button', {name: 'Turn off and delete values'}).click();
             await expect(saveBtn3).toBeDisabled({timeout: 30000});
 
             // Banners should be gone

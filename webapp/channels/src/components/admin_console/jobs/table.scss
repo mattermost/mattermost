@@ -1,7 +1,7 @@
 .job-table__data-retention {
     .job-table__table {
         // Match AdminPanel table scroll chrome (e.g. compliance-panel__table).
-        border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.08);
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
         border-radius: var(--radius-m);
     }
 
@@ -15,7 +15,7 @@
     }
 
     .table > thead > tr > th {
-        border-bottom: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.16);
+        border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
     }
 
     // Nested under Compass AdminPanel body (`spacing-xxl`). Drop legacy Card-era
@@ -24,7 +24,7 @@
     .help-text {
         padding: 0;
         background: transparent;
-        color: var(--sys-center-channel-color);
+        color: var(--center-channel-color);
     }
 
     .cancel-button-field {
@@ -46,7 +46,7 @@
     .clickable {
         cursor: pointer;
         &:hover {
-            background-color: rgba(0, 0, 0, 0.05);
+            background-color: rgba(var(--center-channel-color-rgb), 0.05);
 
             .view-details-link {
                 --button-fg: var(--button-bg);
@@ -68,7 +68,7 @@
     // blue and the hover a no-op. Colours go through --button-fg because the
     // Compass label does not read `color`.
     .view-details-link {
-        --button-fg: rgba(var(--sys-center-channel-color-rgb), 0.56);
+        --button-fg: rgba(var(--center-channel-color-rgb), 0.56);
 
         padding: 0;
         background: transparent;
@@ -84,7 +84,7 @@
 
     .DataGrid_footer {
         padding: 8px;
-        border-top: solid 1px rgba(0, 0, 0, 0.1);
+        border-top: solid 1px rgba(var(--center-channel-color-rgb), 0.12);
         text-align: right;
     }
 }

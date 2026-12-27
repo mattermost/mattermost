@@ -302,7 +302,7 @@ func (s *MmctlUnitTestSuite) TestChannelGroupListCmd() {
 
 		mockTeam := model.Team{Id: teamID}
 		mockChannel := model.Channel{Id: channelID}
-		mockGroup := &model.GroupWithSchemeAdmin{Group: model.Group{Name: new(groupName)}}
+		mockGroup := &model.GroupWithSchemeAdmin{Name: new(groupName)}
 		mockGroups := []*model.GroupWithSchemeAdmin{mockGroup}
 
 		groupOpts := &model.GroupSearchOpts{
@@ -348,8 +348,8 @@ func (s *MmctlUnitTestSuite) TestChannelGroupListCmd() {
 		mockTeam := model.Team{Id: teamID}
 		mockChannel := model.Channel{Id: channelID}
 		mockGroups := []*model.GroupWithSchemeAdmin{
-			{Group: model.Group{Name: new("group1")}},
-			{Group: model.Group{Name: new("group2")}},
+			{Name: new("group1")},
+			{Name: new("group2")},
 		}
 
 		groupOpts := &model.GroupSearchOpts{
@@ -628,8 +628,8 @@ func (s *MmctlUnitTestSuite) TestTeamGroupListCmd() {
 		groupID2 := "group2"
 		mockError := errors.New("get groups by team error")
 
-		group1 := model.GroupWithSchemeAdmin{Group: model.Group{Id: groupID, DisplayName: "DisplayName1"}}
-		group2 := model.GroupWithSchemeAdmin{Group: model.Group{Id: groupID2, DisplayName: "DisplayName2"}}
+		group1 := model.GroupWithSchemeAdmin{Id: groupID, DisplayName: "DisplayName1"}
+		group2 := model.GroupWithSchemeAdmin{Id: groupID2, DisplayName: "DisplayName2"}
 
 		groups := []*model.GroupWithSchemeAdmin{
 			&group1,
@@ -667,8 +667,8 @@ func (s *MmctlUnitTestSuite) TestTeamGroupListCmd() {
 		printer.Clean()
 		groupID := "group1"
 		groupID2 := "group2"
-		group1 := model.GroupWithSchemeAdmin{Group: model.Group{Id: groupID, DisplayName: "DisplayName1"}}
-		group2 := model.GroupWithSchemeAdmin{Group: model.Group{Id: groupID2, DisplayName: "DisplayName2"}}
+		group1 := model.GroupWithSchemeAdmin{Id: groupID, DisplayName: "DisplayName1"}
+		group2 := model.GroupWithSchemeAdmin{Id: groupID2, DisplayName: "DisplayName2"}
 
 		groups := []*model.GroupWithSchemeAdmin{
 			&group1,
@@ -968,7 +968,7 @@ func (s *MmctlUnitTestSuite) TestChannelGroupEnableCmdF() {
 		channelPart := "channel-id"
 		mockChannel := model.Channel{Id: channelPart}
 		channelArg := teamArg + ":" + channelPart
-		group := &model.GroupWithSchemeAdmin{Group: model.Group{Name: new("group-name")}}
+		group := &model.GroupWithSchemeAdmin{Name: new("group-name")}
 		mockGroups := []*model.GroupWithSchemeAdmin{group}
 		groupOpts := &model.GroupSearchOpts{
 			PageOpts: &model.PageOpts{
@@ -1117,7 +1117,7 @@ func (s *MmctlUnitTestSuite) TestChannelGroupEnableCmdF() {
 		channelPart := "channel-id"
 		mockChannel := model.Channel{Id: channelPart}
 		channelArg := teamArg + ":" + channelPart
-		group := &model.GroupWithSchemeAdmin{Group: model.Group{Name: new("group-name")}}
+		group := &model.GroupWithSchemeAdmin{Name: new("group-name")}
 		mockGroups := []*model.GroupWithSchemeAdmin{group}
 		mockError := errors.New("mock error")
 		groupOpts := &model.GroupSearchOpts{
@@ -1266,7 +1266,7 @@ func (s *MmctlUnitTestSuite) TestChannelGroupEnableCmdF() {
 		channelPart := "channel-id"
 		mockChannel := model.Channel{Id: channelPart}
 		channelArg := teamArg + ":" + channelPart
-		group := &model.GroupWithSchemeAdmin{Group: model.Group{Name: new("group-name")}}
+		group := &model.GroupWithSchemeAdmin{Name: new("group-name")}
 		mockGroups := []*model.GroupWithSchemeAdmin{group}
 		mockError := errors.New("mock error")
 		groupOpts := &model.GroupSearchOpts{

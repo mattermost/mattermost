@@ -59,3 +59,43 @@ test(
         }
     },
 );
+
+/**
+ * @objective Verify that typing a word in Find channel sends one server search instead of one per keystroke
+ */
+test('MM-60565 Find channel searches the server once the user pauses typing', async ({pw}) => {
+    const {adminClient, user, team} = await pw.initSetup();
+
+    // # Create a channel the user hasn't joined, so only the server can find it
+    const channel = await adminClient.createChannel(
+        pw.random.channel({teamId: team.id, name: 'townhall', displayName: 'Townhall'}),
+    );
+
+    // # Log in a user in new browser context and open Find channel
+    const {channelsPage, page} = await pw.testBrowser.login(user);
+    await channelsPage.goto();
+    await channelsPage.toBeVisible();
+    await channelsPage.sidebarLeft.findChannelButton.click();
+    await channelsPage.findChannelsModal.toBeVisible();
+
+    const userSearches: string[] = [];
+    const channelSearches: string[] = [];
+    page.on('request', (request) => {
+        const {pathname, searchParams} = new URL(request.url());
+        if (pathname.endsWith('/api/v4/users/autocomplete')) {
+            userSearches.push(searchParams.get('name') ?? '');
+        } else if (pathname.endsWith('/api/v4/channels/search')) {
+            channelSearches.push(request.postDataJSON().term);
+        }
+    });
+
+    // # Type a word one key at a time with no pause between keys, so even a slow runner stays within the wait before searching
+    await channelsPage.findChannelsModal.input.pressSequentially('town');
+
+    // * Verify the channel only the server knows about is found
+    await expect(channelsPage.findChannelsModal.getResult(channel.name)).toBeVisible();
+
+    // * Verify the users and channels were each searched once, for the whole word
+    expect(userSearches).toEqual(['town']);
+    expect(channelSearches).toEqual(['town']);
+});

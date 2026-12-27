@@ -42,7 +42,7 @@ The Mattermost server is expected at `http://localhost:8065`. The webapp dev ser
 
   ```bash
   cd server
-  export MM_SERVICESETTINGS_ENABLELOCALMODE=true MM_PLUGINSETTINGS_ENABLEUPLOADS=true MM_FILESETTINGS_MAXFILESIZE=524288000 MM_SERVICESETTINGS_SITEURL=http://localhost:8065
+  export MM_SERVICESETTINGS_ENABLELOCALMODE=true MM_PLUGINSETTINGS_ENABLEUPLOADS=true MM_SERVICESETTINGS_SITEURL=http://localhost:8065
   ENABLED_DOCKER_SERVICES='postgres redis' RUN_SERVER_IN_BACKGROUND=true make run
   ```
 
@@ -50,11 +50,11 @@ The Mattermost server is expected at `http://localhost:8065`. The webapp dev ser
 
   ```bash
   cd server
-  export MM_SERVICESETTINGS_ENABLELOCALMODE=true MM_PLUGINSETTINGS_ENABLEUPLOADS=true MM_FILESETTINGS_MAXFILESIZE=524288000 MM_SERVICESETTINGS_SITEURL=http://localhost:8065
+  export MM_SERVICESETTINGS_ENABLELOCALMODE=true MM_PLUGINSETTINGS_ENABLEUPLOADS=true MM_SERVICESETTINGS_SITEURL=http://localhost:8065
   ENABLED_DOCKER_SERVICES='postgres redis' make run-server
   ```
 
-- `MM_SERVICESETTINGS_ENABLELOCALMODE=true` opens the local mode socket (`/var/tmp/mattermost_local.socket`) that `mmctl --local` and plugin deploys use; it is off by default. `MM_PLUGINSETTINGS_ENABLEUPLOADS=true` lets `make deploy` upload plugin bundles. `MM_FILESETTINGS_MAXFILESIZE=524288000` raises the 100 MB upload cap, which multi-platform bundles can exceed. Plugins such as Agents refuse to start without `MM_SERVICESETTINGS_SITEURL`.
+- `MM_SERVICESETTINGS_ENABLELOCALMODE=true` opens the local mode socket (`/var/tmp/mattermost_local.socket`) that `mmctl --local` and plugin deploys use; it is off by default. `MM_PLUGINSETTINGS_ENABLEUPLOADS=true` lets `make deploy` upload plugin bundles. Plugins such as Agents refuse to start without `MM_SERVICESETTINGS_SITEURL`.
 
   and then:
 
@@ -125,6 +125,10 @@ Cross-repo changes:
 
 - Use the same branch name in every repo you change, and open one PR per repo. Each repo has its own PR template and `AGENTS.md`; follow them. Mention the related PRs in each description.
 - Merge order matters when a plugin depends on a new `server/public` API: the server PR lands first, then the plugin bumps its `github.com/mattermost/mattermost/server/public` requirement.
+
+## Translations
+
+- Change only `en.json` (`server/i18n/en.json`, `webapp/channels/src/i18n/en.json`). Never edit another locale's catalog unless you are doing a translation run on a `translations/*` branch, even to remove keys `en.json` dropped or to fix a translation your English change broke. CI fails any other branch that changes one, and the next translation run does both.
 
 ## Tests And Setup
 

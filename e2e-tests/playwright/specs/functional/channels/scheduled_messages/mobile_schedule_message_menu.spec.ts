@@ -5,7 +5,7 @@ import {expect, test} from '@mattermost/playwright-lib';
 import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 test.describe('Mobile view schedule message menu', () => {
-    // Shrink the window's width to trigger mobile view, where the menu renders as a modal
+    // Shrink the window's width to trigger mobile view, where the menu is still a popover
     test.use({viewport: {width: 400, height: 900}});
 
     test.beforeEach(async ({pw}) => {
@@ -31,8 +31,8 @@ test.describe('Mobile view schedule message menu', () => {
         // # Open the schedule message menu
         await channelsPage.centerView.postCreate.scheduleMessageButton.click();
 
-        // * Verify the menu opened as a mobile dialog rather than a popover
-        await channelsPage.scheduleMessageMenu.toBeVisibleAsMobileDialog();
+        // * Verify the menu opened
+        await channelsPage.scheduleMessageMenu.toBeVisible();
 
         return {channelsPage, draftMessage};
     }
@@ -67,21 +67,20 @@ test.describe('Mobile view schedule message menu', () => {
     );
 
     /**
-     * @objective Tapping the dimmed area of the schedule message menu's dialog dismisses it without
-     * scheduling anything.
+     * @objective Tapping outside the schedule message menu dismisses it without scheduling anything.
      *
      * @precondition
      * A test server with a valid license to support scheduled message features
      */
     test(
-        'closes the schedule message menu when tapping the dimmed area around it',
+        'closes the schedule message menu when tapping outside it',
         {tag: ['@scheduled_messages', '@mobile']},
         async ({pw}) => {
             const {channelsPage, draftMessage} = await openScheduleMessageMenu(pw);
             const {scheduleMessageMenu, centerView} = channelsPage;
 
-            // # Tap the dimmed area of the dialog, above the panel holding the menu items
-            await scheduleMessageMenu.clickOutsideMobileDialog();
+            // # Tap the page outside the menu
+            await scheduleMessageMenu.clickOutside();
 
             // * Verify the menu dismissed itself
             await scheduleMessageMenu.toBeHidden();

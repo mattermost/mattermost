@@ -1,0 +1,27 @@
+.EventBusSettings {
+    &__rows {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__label {
+        margin: 0;
+        color: var(--center-channel-color);
+        font-size: var(--font-size-100);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--line-height-100);
+    }
+
+    &__field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-xs);
+    }
+
+    &__help {
+        margin: 0;
+        color: var(--center-channel-color-muted, rgba(var(--center-channel-color-rgb), 0.75));
+        font-size: var(--font-size-75);
+        line-height: var(--line-height-75);
+    }
+}

@@ -6,7 +6,7 @@ import type {ComponentProps} from 'react';
 
 import {DATE_LINE} from 'mattermost-redux/utils/post_list';
 
-import type {DynamicVirtualizedList} from 'components/dynamic_virtualized_list';
+import type {DynamicVirtualizedChildProps, DynamicVirtualizedList} from 'components/dynamic_virtualized_list';
 
 import {renderWithContext, act} from 'tests/react_testing_utils';
 import {PostListRowListIds, PostRequestTypes} from 'utils/constants';
@@ -20,15 +20,22 @@ jest.mock('react-virtualized-auto-sizer', () => ({
     ),
 }));
 
+let mockListChildren: unknown;
+
 jest.mock('components/dynamic_virtualized_list', () => {
     const {forwardRef, createElement} = require('react');
     return {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- mock shell; forwardRef arity
-        DynamicVirtualizedList: forwardRef((_props: unknown, _ref: unknown) =>
-            createElement('div', {'data-testid': 'dynamic-virtualized-list'}),
-        ),
+        DynamicVirtualizedList: forwardRef((props: {children: unknown}, _ref: unknown) => {
+            mockListChildren = props.children;
+            return createElement('div', {'data-testid': 'dynamic-virtualized-list'});
+        }),
     };
 });
+
+function renderRow(instance: PostList, childProps: Partial<DynamicVirtualizedChildProps> & {itemId: string}) {
+    return instance.getRowRenderer()({previousItemId: '', nextItemId: '', previousPostId: '', ...childProps});
+}
 
 jest.mock('components/post_view/floating_timestamp', () => ({
     __esModule: true,
@@ -122,9 +129,7 @@ describe('PostList', () => {
     });
 
     describe('renderRow', () => {
-        const postListIds = ['a', 'b', 'c', 'd'];
-
-        test('should get previous item ID correctly for oldest row', () => {
+        test('should pass the previous post ID to the row', () => {
             const ref = React.createRef<PostList>();
             renderWithContext(
                 <PostList
@@ -132,26 +137,7 @@ describe('PostList', () => {
                     {...baseProps}
                 />,
             );
-            const row = ref.current!.renderRow({
-                data: postListIds,
-                itemId: 'd',
-            });
-
-            expect(row.props.children.props.previousListId).toEqual('');
-        });
-
-        test('should get previous item ID correctly for other rows', () => {
-            const ref = React.createRef<PostList>();
-            renderWithContext(
-                <PostList
-                    ref={ref}
-                    {...baseProps}
-                />,
-            );
-            const row = ref.current!.renderRow({
-                data: postListIds,
-                itemId: 'b',
-            });
+            const row = renderRow(ref.current!, {itemId: 'b', previousItemId: DATE_LINE + 1551711600000, previousPostId: 'c'});
 
             expect(row.props.children.props.previousListId).toEqual('c');
         });
@@ -170,17 +156,49 @@ describe('PostList', () => {
                 />,
             );
 
-            let row = ref.current!.renderRow({
-                data: postListIds,
-                itemId: 'c',
-            });
+            let row = renderRow(ref.current!, {itemId: 'c'});
             expect(row.props.children.props.shouldHighlight).toEqual(false);
 
-            row = ref.current!.renderRow({
-                data: postListIds,
-                itemId: 'b',
-            });
+            row = renderRow(ref.current!, {itemId: 'b'});
             expect(row.props.children.props.shouldHighlight).toEqual(true);
+        });
+
+        test('should only mark the newest row as the last post', () => {
+            const ref = React.createRef<PostList>();
+            renderWithContext(
+                <PostList
+                    ref={ref}
+                    {...baseProps}
+                />,
+            );
+
+            expect(renderRow(ref.current!, {itemId: 'a', previousItemId: 'b'}).props.children.props.isLastPost).toBe(true);
+            expect(renderRow(ref.current!, {itemId: 'b', previousItemId: 'c', nextItemId: 'a'}).props.children.props.isLastPost).toBe(false);
+        });
+
+        test('should give the list the same row renderer until a prop that rows use changes', () => {
+            const {rerender} = renderWithContext(<PostList {...baseProps}/>);
+            const initialRenderer = mockListChildren;
+
+            rerender(
+                <PostList
+                    {...baseProps}
+                    latestPostTimeStamp={12345}
+                />,
+            );
+            expect(mockListChildren).toBe(initialRenderer);
+
+            rerender(
+                <PostList
+                    {...baseProps}
+                    latestPostTimeStamp={12345}
+                    focusedPostId='b'
+                />,
+            );
+            expect(mockListChildren).not.toBe(initialRenderer);
+
+            const renderer = mockListChildren as (childProps: DynamicVirtualizedChildProps) => React.JSX.Element;
+            expect(renderer({itemId: 'b', previousItemId: '', nextItemId: '', previousPostId: ''}).props.children.props.shouldHighlight).toBe(true);
         });
     });
 
@@ -678,6 +696,69 @@ describe('PostList', () => {
             });
             expect((instance.componentDidUpdate as jest.Mock).mock.calls[1][2]).toEqual(null);
         });
+
+        describe('when older posts are added while considered to be at the bottom', () => {
+            const olderPostListIds = [...baseProps.postListIds!, 'post4', 'post5'];
+
+            const addOlderPosts = (offsetFromBottom: number, props: Partial<ComponentProps<typeof PostList>> = {atLatestPost: true}) => {
+                const ref = React.createRef<PostList>();
+                const {rerender} = renderWithContext(
+                    <PostList
+                        ref={ref}
+                        {...baseProps}
+                        {...props}
+                    />,
+                );
+                const instance = ref.current!;
+                const scrollTo = jest.fn();
+                const scrollToItem = jest.fn();
+                instance.listRef = {current: {scrollTo, scrollToItem}} as unknown as React.RefObject<DynamicVirtualizedList>;
+
+                // The older posts are rendered above the viewport in the same commit, adding 500px
+                const scrollHeight = jest.fn().mockReturnValueOnce(1000).mockReturnValue(1500);
+                instance.postListRef = {current: {
+                    get scrollHeight() {
+                        return scrollHeight();
+                    },
+                    parentElement: {scrollTop: 500 - offsetFromBottom, clientHeight: 500},
+                }} as unknown as React.RefObject<HTMLDivElement>;
+
+                act(() => {
+                    instance.updateAtBottom(instance.isAtBottom(500 - offsetFromBottom, 1000, 500));
+                });
+                expect(instance.state.atBottom).toBe(true);
+
+                rerender(
+                    <PostList
+                        ref={ref}
+                        {...baseProps}
+                        {...props}
+                        postListIds={olderPostListIds}
+                    />,
+                );
+
+                return {scrollTo, scrollToItem};
+            };
+
+            test('should keep the visible posts in place when the list is not kept at the bottom', () => {
+                const {scrollTo} = addOlderPosts(100);
+
+                expect(scrollTo).toHaveBeenCalledWith(900, 500, true);
+            });
+
+            test('should not move away from the focused post when it is loaded with the older posts', () => {
+                const {scrollTo, scrollToItem} = addOlderPosts(5, {atLatestPost: false, focusedPostId: 'post5'});
+
+                expect(scrollToItem).toHaveBeenCalledWith(expect.any(Number), 'center');
+                expect(scrollTo).not.toHaveBeenCalled();
+            });
+
+            test('should leave keeping the list at the bottom to the list when it is at the bottom', () => {
+                const {scrollTo} = addOlderPosts(5);
+
+                expect(scrollTo).not.toHaveBeenCalled();
+            });
+        });
     });
 
     describe('initRangeToRender', () => {
@@ -740,15 +821,8 @@ describe('PostList', () => {
                 />,
             );
             const instance = ref.current!;
-            const post3Row = instance.renderRow({
-                data: postListIdsForClassNames,
-                itemId: 'post3',
-            });
-
-            const post5Row = instance.renderRow({
-                data: postListIdsForClassNames,
-                itemId: 'post5',
-            });
+            const post3Row = renderRow(instance, {itemId: 'post3', previousItemId: DATE_LINE + 1551711600000, nextItemId: 'post2'});
+            const post5Row = renderRow(instance, {itemId: 'post5', nextItemId: PostListRowListIds.START_OF_NEW_MESSAGES + 1551711601000});
 
             expect(post3Row.props.className).toEqual('post-row__padding top');
             expect(post5Row.props.className).toEqual('post-row__padding bottom');
@@ -776,9 +850,10 @@ describe('PostList', () => {
                 />,
             );
 
-            const row = ref.current!.renderRow({
-                data: props.postListIds,
+            const row = renderRow(ref.current!, {
                 itemId: 'post4',
+                previousItemId: PostListRowListIds.START_OF_NEW_MESSAGES + 1551711601000,
+                nextItemId: DATE_LINE + 1551711600000,
             });
 
             expect(row.props.className).toEqual('post-row__padding bottom top');
@@ -806,10 +881,7 @@ describe('PostList', () => {
                 />,
             );
 
-            const row = ref.current!.renderRow({
-                data: props.postListIds,
-                itemId: 'post2',
-            });
+            const row = renderRow(ref.current!, {itemId: 'post2', previousItemId: 'post3', nextItemId: 'post1'});
 
             expect(row.props.className).toEqual('');
         });

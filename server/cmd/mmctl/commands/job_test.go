@@ -241,7 +241,7 @@ func (s *MmctlUnitTestSuite) TestCreateJobCmdF() {
 
 		s.client.
 			EXPECT().
-			CreateJob(context.TODO(), &model.Job{Type: "custom_plugin_job", Data: map[string]string{}}).
+			CreateJob(context.TODO(), &model.Job{Type: "custom_plugin_job"}).
 			Return(mockJob, &model.Response{}, nil).
 			Times(1)
 
@@ -259,7 +259,7 @@ func (s *MmctlUnitTestSuite) TestCreateJobCmdF() {
 
 		s.client.
 			EXPECT().
-			CreateJob(context.TODO(), &model.Job{Type: model.JobTypeLdapSync, Data: map[string]string{}}).
+			CreateJob(context.TODO(), &model.Job{Type: model.JobTypeLdapSync}).
 			Return(nil, &model.Response{}, errors.New("some-error")).
 			Times(1)
 

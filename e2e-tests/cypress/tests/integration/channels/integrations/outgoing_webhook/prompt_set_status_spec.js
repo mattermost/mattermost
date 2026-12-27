@@ -35,7 +35,7 @@ describe('Prompting set status', () => {
         cy.uiOpenUserMenu('Offline');
 
         // * Your status stays offline in your view
-        cy.uiGetSetStatusButton().find('.icon-circle-outline');
+        cy.uiGetSetStatusButton().find('.userAccountMenu_statusBadge--offline').should('be.visible');
 
         // # Log out
         cy.apiLogout();
@@ -46,8 +46,7 @@ describe('Prompting set status', () => {
 
         // * Your status stays offline in other users' views.
         cy.get('#channelHeaderInfo').within(() => {
-            cy.get('.offline--icon').should('be.visible');
-            cy.get('.online--icon').should('not.exist');
+            cy.get('.user-status-badge').should('be.visible').and('have.attr', 'aria-label', 'Offline');
             cy.findByText('Offline').should('be.visible');
         });
         cy.apiGetUserStatus(user1.id).then((result) => {
@@ -65,7 +64,7 @@ describe('Prompting set status', () => {
         });
 
         // * Your status stays offline in your view
-        cy.uiGetSetStatusButton().find('.icon-circle-outline');
+        cy.uiGetSetStatusButton().find('.userAccountMenu_statusBadge--offline').should('be.visible');
 
         // * Your status stays offline in other user's view.
         cy.apiLogin(user2);
@@ -74,8 +73,7 @@ describe('Prompting set status', () => {
 
         // * Your status stays offline in other user's view.
         cy.get('#channelHeaderInfo').within(() => {
-            cy.get('.offline--icon').should('be.visible');
-            cy.get('.online--icon').should('not.exist');
+            cy.get('.user-status-badge').should('be.visible').and('have.attr', 'aria-label', 'Offline');
             cy.findByText('Offline').should('be.visible');
         });
         cy.apiGetUserStatus(user1.id).then((result) => {

@@ -52,6 +52,9 @@ export default class ChannelBookmarksCreateModal {
         await this.emojiButton.click();
         await expect(this.emojiSearchInput).toBeVisible();
         await this.emojiSearchInput.fill(searchTerm);
-        await this.emojiSearchInput.press('Enter');
+        const result = this.container.page().getByTestId('emojiItem').first();
+        await expect(result).toBeVisible();
+        await result.click();
+        await expect(this.emojiSearchInput).not.toBeVisible();
     }
 }

@@ -443,7 +443,7 @@ func TestGetTeamsForScheme_SanitizesPrivilegedFieldsForUserManager(t *testing.T)
 	require.NoError(t, err)
 
 	knownInviteID := model.NewId()
-	knownEmail := th.GenerateTestEmail()
+	knownEmail := model.NewTestEmail()
 
 	privateTeam := &model.Team{
 		Name:        GenerateTestTeamName(),

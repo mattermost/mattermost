@@ -48,7 +48,10 @@ func serverCmdF(command *cobra.Command, args []string) error {
 		mlog.Warn("Error loading custom configuration defaults: " + err.Error())
 	}
 
-	configStore, err := config.NewStoreFromDSN(getConfigDSN(command, config.GetEnvironment()), false, customDefaults, true)
+	configDSN := getConfigDSN(command, config.GetEnvironment())
+	mlog.Info("Loading configuration", mlog.String("source", describeConfigDSN(configDSN)))
+
+	configStore, err := config.NewStoreFromDSN(configDSN, false, customDefaults, true)
 	if err != nil {
 		return errors.Wrap(err, "failed to load configuration")
 	}
@@ -117,6 +120,13 @@ func runServer(configStore *config.Store, interruptChan chan os.Signal) error {
 	// the running service
 	signal.Notify(interruptChan, syscall.SIGINT, syscall.SIGTERM)
 	<-interruptChan
+
+	// A second SIGINT/SIGTERM skips the shutdown delay and WebSocket drain.
+	go func() {
+		<-interruptChan
+		mlog.Info("Received second shutdown signal; skipping shutdown delay and WebSocket drain")
+		server.CancelShutdownDrain()
+	}()
 
 	return nil
 }

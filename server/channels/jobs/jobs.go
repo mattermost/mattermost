@@ -149,38 +149,8 @@ func (srv *JobServer) publishJobStatus(job *model.Job, status string) {
 	message.Add("job", string(jobJSON))
 
 	var permission *model.Permission
-	switch job.Type {
-	case model.JobTypeDataRetention:
-		permission = model.PermissionReadDataRetentionJob
-	case model.JobTypeMessageExport:
-		permission = model.PermissionReadComplianceExportJob
-	case model.JobTypeElasticsearchPostIndexing:
-		permission = model.PermissionReadElasticsearchPostIndexingJob
-	case model.JobTypeElasticsearchPostAggregation:
-		permission = model.PermissionReadElasticsearchPostAggregationJob
-	case model.JobTypeLdapSync:
-		permission = model.PermissionReadLdapSyncJob
-	case
-		model.JobTypeMigrations,
-		model.JobTypePlugins,
-		model.JobTypeProductNotices,
-		model.JobTypeExpiryNotify,
-		model.JobTypeActiveUsers,
-		model.JobTypeImportProcess,
-		model.JobTypeImportDelete,
-		model.JobTypeExportProcess,
-		model.JobTypeExportDelete,
-		model.JobTypeCloud,
-		model.JobTypeMobileSessionMetadata,
-		model.JobTypeExtractContent:
-		permission = model.PermissionReadJobs
-	case model.JobTypeAccessControlSync:
-		permission = model.PermissionManageSystem
-	case model.JobTypeHealthCheck:
-		// The same permission that reads health_check jobs. The default system_admin role holds it.
-		permission = model.PermissionSysconsoleReadReportingSiteStatistics
-	case model.JobTypeAccessControlTeamSync:
-		permission = model.PermissionManageTeamAccessRules
+	if srv.readPermission != nil {
+		permission = srv.readPermission(job.Type)
 	}
 	// TODO: ContainsSensitiveData is set unconditionally as a temporary workaround for mixed-version
 	// cluster rollouts. Older nodes don't know about RequiredPermissions and silently drop it when

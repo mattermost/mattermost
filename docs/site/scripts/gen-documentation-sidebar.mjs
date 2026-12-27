@@ -539,8 +539,9 @@ const ADMIN_MANAGE_GROUPS = {
   //
   // Attribute-based access control reads in task order: define the user,
   // channel and session attributes first, then write policies against them
-  // (system-wide, then team, then channel), then the expression reference that
-  // all the policy editors share. The page for the User Attributes screen of
+  // (system-wide, then team, then channel) and the channel permission actions
+  // those policies can carry, then the expression reference that all the
+  // policy editors share. The page for the User Attributes screen of
   // releases before v12.0 comes last; its title already marks it as legacy.
   //
   // Advanced permissions is a two-page topic, so the main page is the group's
@@ -562,6 +563,7 @@ const ADMIN_MANAGE_GROUPS = {
         'admin/abac-team-membership',
         'admin/abac-team-channel-policies',
         'admin/abac-channel-access-rules',
+        'admin/abac-channel-permission-actions',
         'admin/abac-policy-expressions',
         'admin/user-attributes',
       ]},
@@ -632,7 +634,7 @@ const ADMIN_MANAGE_HIDDEN = new Set([
   'admin/user-management', 'admin/attribute-management', 'admin/user-attributes', 'admin/channel-attributes', 'team-channel-members',
   'admin/attribute-based-access-control', 'admin/abac-system-wide-policies',
   'admin/abac-team-channel-policies', 'admin/abac-team-membership', 'admin/abac-channel-access-rules',
-  'admin/session-attributes',
+  'admin/session-attributes', 'admin/abac-channel-permission-actions',
   'command-line-tools', 'mmctl-command-line-tool', 'offline-documentation', 'logging',
   'admin/self-hosted-billing', 'admin/installing-license-key',
   'cloud-workspace-management', 'cloud-data-export', 'cloud-data-residency', 'cloud-ip-filtering',

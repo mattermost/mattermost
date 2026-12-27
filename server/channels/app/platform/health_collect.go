@@ -4,7 +4,6 @@
 package platform
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -15,14 +14,14 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
 )
 
-// CollectHealthNodes collects every connected node's diagnostics for a health check run and
-// returns the snapshot's nodes. Without a cluster it returns the local node only.
+// CollectHealthSnapshot collects every connected node's diagnostics for a health check run and
+// returns a snapshot over the nodes. Without a cluster it holds the local node only.
 //
 // The other nodes are asked through ClusterInterface.CollectHealthDiagnostics, which waits for
 // every connected node until the context is done, so the caller must set a deadline. Nodes that
 // have not replied by then are marked with healthcheck.ErrNodeNoReply. Cancelling the context
 // aborts the run with an error.
-func (ps *PlatformService) CollectHealthNodes(rctx request.CTX) ([]*healthcheck.NodeSnapshot, error) {
+func (ps *PlatformService) CollectHealthSnapshot(rctx request.CTX) (*healthcheck.Snapshot, error) {
 	var (
 		localID string
 		infos   []*model.ClusterInfo
@@ -40,7 +39,7 @@ func (ps *PlatformService) CollectHealthNodes(rctx request.CTX) ([]*healthcheck.
 		return nil, err
 	}
 
-	return healthNodes(infos, localID, collected), nil
+	return healthSnapshot(infos, localID, collected), nil
 }
 
 // collectNodeDiagnostics collects the other nodes' diagnostics through the cluster and this
@@ -74,9 +73,10 @@ func (ps *PlatformService) collectNodeDiagnostics(rctx request.CTX, localID stri
 	return collected, nil
 }
 
-// healthNodes builds the snapshot's nodes from the cluster infos and the diagnostics collected
-// in this run, keyed by cluster ID. If the leader did not reply, the local node stands in.
-func healthNodes(infos []*model.ClusterInfo, localID string, collected map[string]*model.NodeDiagnostics) []*healthcheck.NodeSnapshot {
+// healthSnapshot builds the snapshot from the cluster infos and the diagnostics collected in
+// this run, keyed by cluster ID. The local node collected, so it stands in for a leader that
+// did not reply.
+func healthSnapshot(infos []*model.ClusterInfo, localID string, collected map[string]*model.NodeDiagnostics) *healthcheck.Snapshot {
 	if len(infos) == 0 {
 		infos = []*model.ClusterInfo{nil}
 	}
@@ -96,11 +96,6 @@ func healthNodes(infos []*model.ClusterInfo, localID string, collected map[strin
 		} else {
 			node.CollectErr = healthcheck.ErrNodeNoReply
 		}
-
-		// A standalone node has no cluster hostname; the packet reader takes it from diagnostics too.
-		if diag, ok := node.Diag(); ok && node.Hostname == "" {
-			node.Hostname = model.SafeDereference(diag.Server.Hostname)
-		}
 		if id == localID {
 			local = node
 		}
@@ -108,6 +103,5 @@ func healthNodes(infos []*model.ClusterInfo, localID string, collected map[strin
 		nodes = append(nodes, node)
 	}
 
-	healthcheck.SelectLeader(nodes, cmp.Or(local, nodes[0]))
-	return nodes
+	return healthcheck.NewCollectedSnapshot(nodes, local)
 }

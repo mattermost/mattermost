@@ -30,6 +30,14 @@ func (a *App) canSendPushNotifications() bool {
 	}
 
 	pushServer := *a.Config().EmailSettings.PushNotificationServer
+	if pushServer == "" {
+		a.Log().LogM(mlog.MlvlNotificationDebug, "Push notifications are disabled - no push notification server configured",
+			mlog.String("status", model.NotificationStatusNotSent),
+			mlog.String("reason", "push_server_not_configured"),
+		)
+		return false
+	}
+
 	if model.IsMHPNSEndpoint(pushServer) && !a.Srv().License().HasMHPNS() {
 		a.Log().LogM(mlog.MlvlNotificationWarn, "Push notifications are disabled - license missing",
 			mlog.String("status", model.NotificationStatusNotSent),
@@ -418,6 +426,14 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 			emailRecipients := append(mentionedUsersList, notificationsForCRT.Email...)
 			emailRecipients = model.RemoveDuplicateStrings(emailRecipients)
 
+			getSenderProfileImage := sync.OnceValue(func() []byte {
+				img, _, err := a.GetProfileImage(sender)
+				if err != nil {
+					rctx.Logger().Warn("Unable to get the sender user profile image.", mlog.String("user_id", sender.Id), mlog.Err(err))
+				}
+				return img
+			})
+
 			for _, id := range emailRecipients {
 				if profileMap[id] == nil {
 					a.CountNotificationReason(model.NotificationStatusError, model.NotificationTypeEmail, model.NotificationReasonMissingProfile, model.NotificationNoPlatform)
@@ -448,10 +464,7 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 				}
 
 				if a.userAllowsEmail(rctx, profileMap[id], channelMemberNotifyPropsMap[id], post) {
-					senderProfileImage, _, err := a.GetProfileImage(sender)
-					if err != nil {
-						rctx.Logger().Warn("Unable to get the sender user profile image.", mlog.String("user_id", sender.Id), mlog.Err(err))
-					}
+					senderProfileImage := getSenderProfileImage()
 					a.Srv().Go(func() {
 						if _, err := a.sendNotificationEmail(rctx, notification, profileMap[id], team, senderProfileImage); err != nil {
 							a.CountNotificationReason(model.NotificationStatusError, model.NotificationTypeEmail, model.NotificationReasonEmailSendError, model.NotificationNoPlatform)

@@ -2,6 +2,7 @@ name: Bug report
 description: Create a report about an issue you found
 title: "[Bug]: "
 labels: "Bug Report/Open"
+type: Bug
 body:
 - type: checkboxes
   attributes:
@@ -15,6 +16,8 @@ body:
       - label: "This issue is not a feature request. You can request features and make product suggestions here: https://mattermost.uservoice.com/forums/306457-general/."
         required: true
       - label: This issue reproduces on one of the [currently supported server versions](https://docs.mattermost.com/about/mattermost-server-releases.html#latest-releases).
+        required: true
+      - label: This issue was observed on a running Mattermost instance, by me or by my users. It was not found only by reading the source code.
         required: true
       - label: I have read the [contribution guidelines](https://github.com/mattermost/mattermost/blob/master/CONTRIBUTING.md) and the [Mattermost Handbook Contribution Guidelines](https://handbook.mattermost.com/contributors/contributors/guidelines/contribution-guidelines).
         required: true
@@ -31,6 +34,14 @@ body:
     description: |
       What operating system does this issue occur on?
       Example: Windows 10
+  validations:
+    required: true
+- type: textarea
+  attributes:
+    label: How did you encounter this issue?
+    description: |
+      Describe what you or your users were doing when you ran into this, and how it affected them.
+      Describe the problem from a user's point of view. Do not include suggested code changes.
   validations:
     required: true
 - type: textarea

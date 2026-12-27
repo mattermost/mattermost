@@ -138,11 +138,13 @@ describe('components/BrowseChannels', () => {
         currentUserId: 'user-1',
         teamId: 'team_1',
         teamName: 'team_name',
+        canCreatePublicChannel: true,
         channelsRequestStarted: false,
         shouldHideJoinedChannels: false,
         shouldHideArchivedChannels: true,
         accessControlEnabled: false,
         boardChannelIds: new Set<string>(),
+        boardBrowseFetchers: [],
         myChannelMemberships: {
             'channel-id-3': TestHelper.getChannelMembershipMock({
                 channel_id: 'channel-id-3',
@@ -388,6 +390,31 @@ describe('components/BrowseChannels', () => {
         await waitFor(() => {
             expect(screen.getByText(/Try searching different keywords/)).toBeInTheDocument();
         });
+    });
+
+    test.each([
+        [true, 1],
+        [false, 0],
+    ])('canCreatePublicChannel=%s: renders %i Create New Channel action(s) in the no-results state', async (canCreatePublicChannel, expectedButtons) => {
+        const props = {...baseProps, canCreatePublicChannel};
+        renderWithContext(<BrowseChannels {...props}/>);
+
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        await user.type(screen.getByPlaceholderText('Search channels'), 'fail');
+
+        await act(async () => {
+            jest.runOnlyPendingTimers();
+            await Promise.resolve();
+        });
+
+        await waitFor(() => {
+            expect(screen.getByText(/Try searching different keywords/)).toBeInTheDocument();
+        });
+
+        expect(screen.queryAllByRole('button', {name: 'Create New Channel'})).toHaveLength(expectedButtons);
     });
 
     test('should perform search and set the correct state', async () => {
@@ -868,7 +895,7 @@ describe('components/BrowseChannels', () => {
         });
         expect(screen.getByText('Archived Public')).toBeInTheDocument();
 
-        await user.click(screen.getByLabelText('Channel type filter'));
+        await user.click(screen.getByRole('button', {name: 'Channel type filter'}));
         await user.click(await screen.findByText('Private channels'));
 
         await waitFor(() => {
@@ -1201,6 +1228,99 @@ describe('components/BrowseChannels', () => {
             await waitFor(() => expect(searchAllChannels).toHaveBeenCalled());
             expect(screen.getByText('Roadmap')).toBeInTheDocument();
             expect(screen.queryByText('Default Channel')).not.toBeInTheDocument();
+        });
+
+        describe('fetchBrowsable hooks', () => {
+            const flush = () => act(async () => {
+                await Promise.resolve();
+            });
+
+            test('calls each hook with the team id and keeps loading until they resolve', async () => {
+                let resolveFirst: () => void = () => {};
+                const first = jest.fn(() => new Promise<void>((resolve) => {
+                    resolveFirst = resolve;
+                }));
+                const second = jest.fn().mockResolvedValue(undefined);
+                renderWithContext(
+                    <BrowseChannels
+                        {...boardProps()}
+                        boardChannelIds={new Set<string>()}
+                        boardBrowseFetchers={[first, second]}
+                    />,
+                    permissionState,
+                );
+                await flush();
+
+                expect(first).toHaveBeenCalledWith('team_1');
+                expect(second).toHaveBeenCalledWith('team_1');
+                expect(screen.getByTestId('loading-screen')).toBeInTheDocument();
+
+                resolveFirst();
+                await flush();
+
+                expect(screen.queryByTestId('loading-screen')).not.toBeInTheDocument();
+            });
+
+            test('stops loading when a hook rejects or throws', async () => {
+                const rejecting = jest.fn().mockRejectedValue(new Error('boom'));
+                const throwing = jest.fn(() => {
+                    throw new Error('boom');
+                });
+                renderWithContext(
+                    <BrowseChannels
+                        {...boardProps()}
+                        boardChannelIds={new Set<string>()}
+                        boardBrowseFetchers={[rejecting, throwing]}
+                    />,
+                    permissionState,
+                );
+                await flush();
+
+                expect(rejecting).toHaveBeenCalledWith('team_1');
+                expect(throwing).toHaveBeenCalledWith('team_1');
+                expect(screen.queryByTestId('loading-screen')).not.toBeInTheDocument();
+
+                const loggedErrors = (console.error as jest.Mock).mock.calls.filter(([message]) => String(message).startsWith('Browse boards:'));
+                expect(loggedErrors).toHaveLength(2);
+                (console.error as jest.Mock).mockClear();
+            });
+
+            test('stops loading when a hook never settles', async () => {
+                const neverSettles = jest.fn(() => new Promise<void>(() => {}));
+                renderWithContext(
+                    <BrowseChannels
+                        {...boardProps()}
+                        boardChannelIds={new Set<string>()}
+                        boardBrowseFetchers={[neverSettles]}
+                    />,
+                    permissionState,
+                );
+                await flush();
+
+                expect(screen.getByTestId('loading-screen')).toBeInTheDocument();
+
+                await act(async () => {
+                    jest.advanceTimersByTime(10000);
+                    await Promise.resolve();
+                });
+                await flush();
+
+                expect(screen.queryByTestId('loading-screen')).not.toBeInTheDocument();
+            });
+
+            test('does not call the hooks for the default kind', async () => {
+                const fetcher = jest.fn().mockResolvedValue(undefined);
+                renderWithContext(
+                    <BrowseChannels
+                        {...baseProps}
+                        boardBrowseFetchers={[fetcher]}
+                    />,
+                    permissionState,
+                );
+                await flush();
+
+                expect(fetcher).not.toHaveBeenCalled();
+            });
         });
 
         test('has no create button without a board plugin item to create with', async () => {

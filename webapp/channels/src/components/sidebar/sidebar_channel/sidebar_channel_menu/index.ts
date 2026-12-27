@@ -17,8 +17,7 @@ import {isChannelMuted} from 'mattermost-redux/utils/channel_utils';
 import {unmuteChannel, muteChannel} from 'actions/channel_actions';
 import {markMostRecentPostInChannelAsUnread} from 'actions/post_actions';
 import {openModal} from 'actions/views/modals';
-
-import {getSiteURL} from 'utils/url';
+import {makeGetAbsoluteChannelURL} from 'selectors/urls';
 
 import type {GlobalState} from 'types/store';
 
@@ -32,25 +31,29 @@ export type OwnProps = {
     onMenuToggle: (open: boolean) => void;
 };
 
-function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
-    const member = getMyChannelMemberships(state)[ownProps.channel.id];
-    const currentTeam = getCurrentTeam(state);
+export function makeMapStateToProps() {
+    const getChannelLink = makeGetAbsoluteChannelURL();
 
-    let managePublicChannelMembers = false;
-    let managePrivateChannelMembers = false;
+    return function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
+        const member = getMyChannelMemberships(state)[ownProps.channel.id];
+        const currentTeam = getCurrentTeam(state);
 
-    if (currentTeam) {
-        managePublicChannelMembers = haveIChannelPermission(state, currentTeam.id, ownProps.channel.id, Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS);
-        managePrivateChannelMembers = haveIChannelPermission(state, currentTeam.id, ownProps.channel.id, Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS);
-    }
+        let managePublicChannelMembers = false;
+        let managePrivateChannelMembers = false;
 
-    return {
-        currentUserId: getCurrentUserId(state),
-        isFavorite: isFavoriteChannel(state, ownProps.channel.id),
-        isMuted: isChannelMuted(member),
-        channelLink: `${getSiteURL()}${ownProps.channelLink}`,
-        managePublicChannelMembers,
-        managePrivateChannelMembers,
+        if (currentTeam) {
+            managePublicChannelMembers = haveIChannelPermission(state, currentTeam.id, ownProps.channel.id, Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS);
+            managePrivateChannelMembers = haveIChannelPermission(state, currentTeam.id, ownProps.channel.id, Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS);
+        }
+
+        return {
+            currentUserId: getCurrentUserId(state),
+            isFavorite: isFavoriteChannel(state, ownProps.channel.id),
+            isMuted: isChannelMuted(member),
+            channelLink: getChannelLink(state, ownProps.channelLink),
+            managePublicChannelMembers,
+            managePrivateChannelMembers,
+        };
     };
 }
 
@@ -64,7 +67,7 @@ const mapDispatchToProps = {
     openModal,
 };
 
-const connector = connect(mapStateToProps, mapDispatchToProps);
+const connector = connect(makeMapStateToProps, mapDispatchToProps);
 
 export type PropsFromRedux = ConnectedProps<typeof connector>;
 

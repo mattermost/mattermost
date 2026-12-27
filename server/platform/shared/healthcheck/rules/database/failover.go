@@ -51,7 +51,7 @@ func isPoolerHost(host string) bool {
 func evalDBHAFailoverStormRisk(s *healthcheck.Snapshot) healthcheck.Result {
 	diag, ok := s.LeaderDiag(model.SectionCluster)
 	if !ok || diag.Cluster.NumberOfNodes == nil {
-		return unknownDiagnostics()
+		return s.LeaderUnavailable(model.SectionCluster)
 	}
 	nodes := *diag.Cluster.NumberOfNodes
 	if nodes < 2 {

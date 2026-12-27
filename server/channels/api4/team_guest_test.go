@@ -25,7 +25,7 @@ func TestGetTeamAsGuest(t *testing.T) {
 	publicTeamNotAMember := &model.Team{
 		DisplayName:     "Public Team (guest is not a member)",
 		Name:            GenerateTestTeamName(),
-		Email:           th.GenerateTestEmail(),
+		Email:           model.NewTestEmail(),
 		Type:            model.TeamOpen,
 		AllowOpenInvite: true,
 	}
@@ -35,7 +35,7 @@ func TestGetTeamAsGuest(t *testing.T) {
 	publicTeamIsAMember := &model.Team{
 		DisplayName:     "Public Team (guest is a member)",
 		Name:            GenerateTestTeamName(),
-		Email:           th.GenerateTestEmail(),
+		Email:           model.NewTestEmail(),
 		Type:            model.TeamOpen,
 		AllowOpenInvite: true,
 	}
@@ -48,7 +48,7 @@ func TestGetTeamAsGuest(t *testing.T) {
 	privateTeamNotAMember := &model.Team{
 		DisplayName:     "Private Team (guest is not a member)",
 		Name:            GenerateTestTeamName(),
-		Email:           th.GenerateTestEmail(),
+		Email:           model.NewTestEmail(),
 		Type:            model.TeamInvite,
 		AllowOpenInvite: false,
 	}
@@ -58,7 +58,7 @@ func TestGetTeamAsGuest(t *testing.T) {
 	privateTeamIsAMember := &model.Team{
 		DisplayName:     "Private Team (guest is not a member)",
 		Name:            GenerateTestTeamName(),
-		Email:           th.GenerateTestEmail(),
+		Email:           model.NewTestEmail(),
 		Type:            model.TeamInvite,
 		AllowOpenInvite: false,
 	}

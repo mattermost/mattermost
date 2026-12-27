@@ -39,7 +39,7 @@ func propertyFieldForOptions(c *Context, callerName string) (*model.PropertyFiel
 		return nil, nil
 	}
 
-	if !requireChannelAttributeLicense(c, group, callerName, c.Params.ObjectType) {
+	if !requireResourceAttributeLicense(c, group, callerName, c.Params.ObjectType) {
 		return nil, nil
 	}
 
@@ -64,7 +64,7 @@ func propertyFieldForOptions(c *Context, callerName string) (*model.PropertyFiel
 		return nil, nil
 	}
 
-	if !requireChannelAttributeLicenseForTemplate(c, rctx, group, field, callerName) {
+	if !requireResourceAttributeLicenseForTemplate(c, rctx, group, field, callerName) {
 		return nil, nil
 	}
 
@@ -134,8 +134,8 @@ func getPropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Request)
 
 	auditRec := c.MakeAuditRecord(model.AuditEventGetPropertyFieldOptions, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "group_name", c.Params.GroupName)
-	model.AddEventParameterToAuditRec(auditRec, "field_id", field.ID)
+	auditRec.AddEventParameter("group_name", c.Params.GroupName)
+	auditRec.AddEventParameter("field_id", field.ID)
 
 	// A field's options are part of its definition, so seeing them is seeing the
 	// field: the same scope check the field listing runs, against this field's own
@@ -184,6 +184,62 @@ func getPropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Request)
 	}
 }
 
+// getPropertyFieldOptionsInUse reports which of the options named in the body
+// are held by a channel value. The IDs ride in a body, as up to the option cap
+// of them would not fit the default URL length limit. Only the verdict is returned: how many channels
+// hold an option, and which, would expose channels the caller may not see.
+func getPropertyFieldOptionsInUse(c *Context, w http.ResponseWriter, r *http.Request) {
+	field, rctx := propertyFieldForOptions(c, "getPropertyFieldOptionsInUse")
+	if c.Err != nil {
+		return
+	}
+
+	auditRec := c.MakeAuditRecord(model.AuditEventGetPropertyFieldOptionsInUse, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+	auditRec.AddEventParameter("group_name", c.Params.GroupName)
+	auditRec.AddEventParameter("field_id", field.ID)
+
+	opts := model.PropertyFieldSearchOpts{TargetType: field.TargetType}
+	if field.TargetID != "" {
+		opts.TargetIDs = []string{field.TargetID}
+	}
+	if !resolveScopeAndCheckPermissions(c, &opts, "getPropertyFieldOptionsInUse") {
+		return
+	}
+	// Whether any channel holds an option says something about channels the
+	// caller may not see, so only someone who can delete the options may ask.
+	if !requireOptionsPermission(c, rctx, field, "getPropertyFieldOptionsInUse") {
+		return
+	}
+
+	var optionIDs []string
+	if err := json.NewDecoder(r.Body).Decode(&optionIDs); err != nil {
+		c.SetInvalidParamWithErr("option_ids", err)
+		return
+	}
+	if !checkPropertyFieldOptionCount(c, len(optionIDs), "getPropertyFieldOptionsInUse") {
+		return
+	}
+	for _, optionID := range optionIDs {
+		if !model.IsValidId(optionID) {
+			c.SetInvalidParam("option_ids")
+			return
+		}
+	}
+
+	inUse, err := c.App.PropertyFieldOptionsInUse(rctx, field.GroupID, field.ID, optionIDs)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
+	auditRec.Success()
+
+	if err := json.NewEncoder(w).Encode(model.PropertyFieldOptionsInUse{OptionIDs: inUse}); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
+}
+
 func createPropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Request) {
 	field, rctx := propertyFieldForOptions(c, "createPropertyFieldOptions")
 	if c.Err != nil {
@@ -198,7 +254,7 @@ func createPropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Reque
 	auditRec := c.MakeAuditRecord(model.AuditEventCreatePropertyFieldOptions, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "property_field", field)
-	model.AddEventParameterAuditableArrayToAuditRec(auditRec, "options", options)
+	auditRec.AddEventParameterAuditableArray("options", options)
 
 	if !requireFieldTargetChannelManagementAccess(c, field) {
 		return
@@ -215,7 +271,7 @@ func createPropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Reque
 	}
 
 	auditRec.Success()
-	model.AddEventParameterAuditableArrayToAuditRec(auditRec, "created_options", created)
+	auditRec.AddEventParameterAuditableArray("created_options", created)
 	auditRec.AddEventObjectType("property_field_option")
 
 	w.WriteHeader(http.StatusCreated)
@@ -238,7 +294,7 @@ func patchPropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Reques
 	auditRec := c.MakeAuditRecord(model.AuditEventPatchPropertyFieldOptions, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "property_field", field)
-	model.AddEventParameterAuditableArrayToAuditRec(auditRec, "options", options)
+	auditRec.AddEventParameterAuditableArray("options", options)
 
 	if !requireFieldTargetChannelManagementAccess(c, field) {
 		return
@@ -257,8 +313,8 @@ func patchPropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Reques
 	auditRec.Success()
 	// Both sides, because a parent link is deleted outright rather than marked:
 	// without the prior state there is nothing left to say a link ever existed.
-	model.AddEventParameterAuditableArrayToAuditRec(auditRec, "prior_options", prior)
-	model.AddEventParameterAuditableArrayToAuditRec(auditRec, "updated_options", updated)
+	auditRec.AddEventParameterAuditableArray("prior_options", prior)
+	auditRec.AddEventParameterAuditableArray("updated_options", updated)
 	auditRec.AddEventObjectType("property_field_option")
 
 	if err := json.NewEncoder(w).Encode(updated); err != nil {
@@ -287,7 +343,7 @@ func deletePropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Reque
 	auditRec := c.MakeAuditRecord(model.AuditEventDeletePropertyFieldOptions, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "property_field", field)
-	model.AddEventParameterToAuditRec(auditRec, "option_ids", optionIDs)
+	auditRec.AddEventParameter("option_ids", optionIDs)
 
 	if !requireFieldTargetChannelManagementAccess(c, field) {
 		return
@@ -306,7 +362,7 @@ func deletePropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Reque
 	auditRec.Success()
 	// The options as they stood, names and parents included. They are the only
 	// record of the links the deletion took with them.
-	model.AddEventParameterAuditableArrayToAuditRec(auditRec, "deleted_options", deleted)
+	auditRec.AddEventParameterAuditableArray("deleted_options", deleted)
 	auditRec.AddEventObjectType("property_field_option")
 
 	ReturnStatusOK(w)

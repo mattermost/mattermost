@@ -25,6 +25,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/hashicorp/go-multierror"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -39,6 +40,7 @@ import (
 	emocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	semocks "github.com/mattermost/mattermost/server/v8/platform/services/searchengine/mocks"
 	fmocks "github.com/mattermost/mattermost/server/v8/platform/shared/filestore/mocks"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
 )
 
 type fixedDBStatsStore struct {
@@ -464,7 +466,7 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 			cluster.On("GetClusterInfos").Return([]*model.ClusterInfo{{Id: "a"}, {Id: "b"}, {Id: "c"}}, nil)
 			th.Service.clusterIFace = cluster
 
-			fileData, err := supportPacketDiagnosticsFile(getDiagnostics(t), nil)
+			fileData, err := supportPacketDiagnosticsFile(getDiagnostics(t), nil, time.Local)
 			require.NoError(t, err)
 			if strings.Contains(string(fileData.Body), "is_leader: true") {
 				leaders++
@@ -483,7 +485,7 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 		d := getDiagnostics(t)
 		assert.True(t, d.License.IsCloud)
 
-		fileData, err := supportPacketDiagnosticsFile(d, nil)
+		fileData, err := supportPacketDiagnosticsFile(d, nil, time.Local)
 		require.NoError(t, err)
 		assert.Contains(t, string(fileData.Body), "is_cloud: true")
 	})
@@ -512,16 +514,16 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 		})
 
 		d := getDiagnostics(t)
-		assert.Equal(t, enforcedLicense.ExpiresAt, d.License.ExpiresAt)
+		assert.Equal(t, enforcedLicense.ExpiresAt, d.License.ExpiresAt.UnixMilli())
 		assert.True(t, d.License.IsSeatCountEnforced)
 		assert.Equal(t, new(5), d.License.ExtraUsers)
 		require.NotNil(t, d.License.Features)
 		assert.Equal(t, new(true), d.License.Features.LDAP)
 
-		fileData, err := supportPacketDiagnosticsFile(d, nil)
+		fileData, err := supportPacketDiagnosticsFile(d, nil, time.Local)
 		require.NoError(t, err)
 		body := string(fileData.Body)
-		assert.Contains(t, body, "expires_at: "+strconv.FormatInt(enforcedLicense.ExpiresAt, 10)+"\n")
+		assert.Contains(t, body, "expires_at: "+time.UnixMilli(enforcedLicense.ExpiresAt).Format(time.RFC3339Nano)+"\n")
 		assert.Contains(t, body, "is_seat_count_enforced: true\n")
 		assert.Contains(t, body, "extra_users: 5\n")
 		assert.Contains(t, body, "    ldap: true\n")
@@ -549,7 +551,7 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 			d := getDiagnostics(t)
 			assert.Equal(t, new(true), d.Config.AuditLoggingConfigured)
 
-			fileData, err := supportPacketDiagnosticsFile(d, nil)
+			fileData, err := supportPacketDiagnosticsFile(d, nil, time.Local)
 			require.NoError(t, err)
 			assert.Contains(t, string(fileData.Body), "  audit_logging_configured: true #")
 		})
@@ -634,9 +636,9 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 			mock.AnythingOfType("*request.Context"),
 		).Return("", "", nil)
 		ldapMock.On(
-			"RunTest",
+			"RunSupportPacketTest",
 			mock.AnythingOfType("*request.Context"),
-		).Return(nil)
+		).Return(nil, nil)
 		originalLDAP := th.Service.ldapDiagnostic
 		t.Cleanup(func() {
 			th.Service.ldapDiagnostic = originalLDAP
@@ -658,9 +660,9 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 			mock.AnythingOfType("*request.Context"),
 		).Return("some vendor", "v1.0.0", nil)
 		ldapMock.On(
-			"RunTest",
+			"RunSupportPacketTest",
 			mock.AnythingOfType("*request.Context"),
-		).Return(nil)
+		).Return(nil, nil)
 		originalLDAP := th.Service.ldapDiagnostic
 		t.Cleanup(func() {
 			th.Service.ldapDiagnostic = originalLDAP
@@ -682,9 +684,9 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 			mock.AnythingOfType("*request.Context"),
 		).Return("some vendor", "v1.0.0", nil)
 		ldapMock.On(
-			"RunTest",
+			"RunSupportPacketTest",
 			mock.AnythingOfType("*request.Context"),
-		).Return(model.NewAppError("", "some error", nil, "", 0))
+		).Return(nil, model.NewAppError("", "some error", nil, "", 0))
 		originalLDAP := th.Service.ldapDiagnostic
 		t.Cleanup(func() {
 			th.Service.ldapDiagnostic = originalLDAP
@@ -717,7 +719,7 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 			"RunSupportPacketTest",
 			mock.AnythingOfType("*request.Context"),
 			mock.AnythingOfType("model.SamlSettings"),
-		).Return(nil)
+		).Return(nil, nil, nil)
 		originalSAMLDiag := th.Service.samlDiagnostic
 		t.Cleanup(func() { th.Service.samlDiagnostic = originalSAMLDiag })
 		th.Service.samlDiagnostic = diagMock
@@ -747,7 +749,7 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 			"RunSupportPacketTest",
 			mock.AnythingOfType("*request.Context"),
 			mock.AnythingOfType("model.SamlSettings"),
-		).Return(errors.New("enterprise check failed"))
+		).Return(nil, nil, errors.New("enterprise check failed"))
 		originalSAMLDiag := th.Service.samlDiagnostic
 		t.Cleanup(func() {
 			th.Service.samlDiagnostic = originalSAMLDiag
@@ -1038,8 +1040,8 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 		t.Cleanup(func() {
 			th.Service.UpdateConfig(func(cfg *model.Config) {
 				cfg.EmailSettings.SendEmailNotifications = new(true)
-				cfg.EmailSettings.SMTPServer = model.NewPointer(model.EmailSMTPDefaultServer)
-				cfg.EmailSettings.SMTPPort = model.NewPointer(model.EmailSMTPDefaultPort)
+				cfg.EmailSettings.SMTPServer = model.NewPointer("localhost")
+				cfg.EmailSettings.SMTPPort = model.NewPointer("10025")
 			})
 		})
 
@@ -1059,8 +1061,8 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 		t.Cleanup(func() {
 			th.Service.UpdateConfig(func(cfg *model.Config) {
 				cfg.EmailSettings.SendEmailNotifications = new(true)
-				cfg.EmailSettings.SMTPServer = model.NewPointer(model.EmailSMTPDefaultServer)
-				cfg.EmailSettings.SMTPPort = model.NewPointer(model.EmailSMTPDefaultPort)
+				cfg.EmailSettings.SMTPServer = model.NewPointer("localhost")
+				cfg.EmailSettings.SMTPPort = model.NewPointer("10025")
 				cfg.EmailSettings.SMTPServerTimeout = new(10)
 			})
 		})
@@ -1084,8 +1086,8 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 			th.Service.UpdateConfig(func(cfg *model.Config) {
 				cfg.EmailSettings.SendEmailNotifications = new(true)
 				cfg.ServiceSettings.EnableEmailInvitations = new(emailInvitations)
-				cfg.EmailSettings.SMTPServer = model.NewPointer(model.EmailSMTPDefaultServer)
-				cfg.EmailSettings.SMTPPort = model.NewPointer(model.EmailSMTPDefaultPort)
+				cfg.EmailSettings.SMTPServer = model.NewPointer("localhost")
+				cfg.EmailSettings.SMTPPort = model.NewPointer("10025")
 				cfg.EmailSettings.SMTPServerTimeout = new(10)
 			})
 		})
@@ -1306,6 +1308,38 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 	})
 }
 
+func TestSupportPacketDiagnosticsConfig(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	settings := func(t *testing.T) map[string]string {
+		t.Helper()
+
+		d, _ := th.Service.GetSupportPacketDiagnostics(th.Context)
+		require.NotNil(t, d)
+		require.NotNil(t, d.Config)
+		packetConfig, err := th.Service.GetSupportPacketConfig(th.Context)
+		require.NoError(t, err)
+		require.Equal(t, healthcheck.FlattenConfig(packetConfig), healthcheck.FlattenConfig(d.Config), "the same config the packet holds")
+		return healthcheck.FlattenConfig(d.Config)
+	}
+
+	// Sanitizing keeps an empty secret empty, so whether one is set still counts; its value does not.
+	th.Service.UpdateConfig(func(cfg *model.Config) { *cfg.EmailSettings.SMTPPassword = "secret" })
+	before := settings(t)
+
+	th.Service.UpdateConfig(func(cfg *model.Config) {
+		*cfg.JobSettings.RunJobs = !*cfg.JobSettings.RunJobs
+		*cfg.EmailSettings.SMTPPassword = "a different secret"
+	})
+	assert.Equal(t, before, settings(t), "node-local settings and secret values do not differ")
+
+	th.Service.UpdateConfig(func(cfg *model.Config) { *cfg.TeamSettings.SiteName += " renamed" })
+	paths := map[string]bool{}
+	healthcheck.DifferingSettings(paths, before, settings(t))
+	assert.Equal(t, []string{"TeamSettings.SiteName"}, healthcheck.SortedSettings(paths))
+}
+
 func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 	th := Setup(t)
 
@@ -1374,7 +1408,13 @@ func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 	}
 
 	t.Run("all sections present and clean", func(t *testing.T) {
-		requireSectionErrors(t, nil)
+		d := requireSectionErrors(t, nil)
+
+		if runtime.GOOS == "windows" {
+			assert.Nil(t, d.Server.RunningAsRoot)
+		} else {
+			assert.Equal(t, new(os.Geteuid() == 0), d.Server.RunningAsRoot)
+		}
 	})
 
 	t.Run("DB schema version fails", func(t *testing.T) {
@@ -1405,6 +1445,19 @@ func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 		requireSectionErrors(t, map[model.NodeSection][]string{
 			model.SectionDatabaseIdentity: {"schema down", "version down"},
 		})
+
+		nodeDiagnostics, _ := th.Service.GetSupportPacketDiagnostics(th.Context)
+		assert.EqualError(t, nodeDiagnostics.Errors[model.SectionDatabaseIdentity],
+			"error while getting DB type and schema version: schema down; error while getting DB version: version down",
+			"a section's errors are on one line")
+	})
+
+	t.Run("a wrapped multierror stays on one line", func(t *testing.T) {
+		setStore(t, &failingDiagnosticsStore{diagnosticsErr: multierror.Append(errors.New("pg_stat_database failed"), errors.New("pg_stat_activity failed"))})
+
+		nodeDiagnostics, _ := th.Service.GetSupportPacketDiagnostics(th.Context)
+		assert.EqualError(t, nodeDiagnostics.Errors[model.SectionDatabaseStats],
+			"error while collecting support packet database diagnostics: 2 errors occurred: * pg_stat_database failed * pg_stat_activity failed")
 	})
 
 	t.Run("store diagnostics fail", func(t *testing.T) {
@@ -1499,7 +1552,7 @@ func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 
 	t.Run("LDAP vendor info fails", func(t *testing.T) {
 		ldapMock := &emocks.LdapDiagnosticInterface{}
-		ldapMock.On("RunTest", mock.AnythingOfType("*request.Context")).Return(nil)
+		ldapMock.On("RunSupportPacketTest", mock.AnythingOfType("*request.Context")).Return(nil, nil)
 		ldapMock.On("GetVendorNameAndVendorVersion", mock.AnythingOfType("*request.Context")).Return("", "", errors.New("vendor down"))
 		originalLDAP := th.Service.ldapDiagnostic
 		t.Cleanup(func() {
@@ -1518,9 +1571,12 @@ func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 		})
 	})
 
+	expiredCert := &model.SupportPacketCertificate{CommonName: "dc01.corp.example.com", Issuer: "Example Corp Issuing CA 2", NotAfter: time.Date(2026, 11, 10, 23, 59, 59, 0, time.UTC)}
+	unreadableCert := &model.SupportPacketCertificate{Error: `failed to parse certificate "public.crt": x509: malformed certificate`}
+
 	t.Run("failed probe stays present and clean", func(t *testing.T) {
 		ldapMock := &emocks.LdapDiagnosticInterface{}
-		ldapMock.On("RunTest", mock.AnythingOfType("*request.Context")).Return(model.NewAppError("", "bind failed", nil, "", 0))
+		ldapMock.On("RunSupportPacketTest", mock.AnythingOfType("*request.Context")).Return(unreadableCert, model.NewAppError("", "bind failed", nil, "", 0))
 		originalLDAP := th.Service.ldapDiagnostic
 		t.Cleanup(func() {
 			th.Service.ldapDiagnostic = originalLDAP
@@ -1533,7 +1589,37 @@ func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 			cfg.LdapSettings.EnableSync = model.NewPointer(true)
 		})
 
-		requireSectionErrors(t, nil)
+		d := requireSectionErrors(t, nil)
+		// The client certificate is reported even when the test fails.
+		assert.Equal(t, unreadableCert, d.LDAP.ClientCertificate)
+	})
+
+	t.Run("failed SAML test still reports its certificates", func(t *testing.T) {
+		samlMock := emocks.NewSamlDiagnosticInterface(t)
+		samlMock.On("RunSupportPacketTest", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("model.SamlSettings")).
+			Return(expiredCert, unreadableCert, errors.New("SAML IdP certificate expired"))
+		originalSAML := th.Service.samlDiagnostic
+		t.Cleanup(func() {
+			th.Service.samlDiagnostic = originalSAML
+			th.Service.UpdateConfig(func(cfg *model.Config) { cfg.SamlSettings.Enable = model.NewPointer(false) })
+		})
+		th.Service.samlDiagnostic = samlMock
+		th.Service.UpdateConfig(func(cfg *model.Config) {
+			cfg.SamlSettings.Enable = model.NewPointer(true)
+			cfg.SamlSettings.Verify = model.NewPointer(false)
+			cfg.SamlSettings.Encrypt = model.NewPointer(false)
+			cfg.SamlSettings.IdpURL = model.NewPointer("https://idp.example.com/saml")
+			cfg.SamlSettings.IdpDescriptorURL = model.NewPointer("https://idp.example.com")
+			cfg.SamlSettings.ServiceProviderIdentifier = model.NewPointer("mattermost")
+			cfg.SamlSettings.IdpCertificateFile = model.NewPointer("saml-idp.crt")
+			cfg.SamlSettings.EmailAttribute = model.NewPointer("email")
+			cfg.SamlSettings.UsernameAttribute = model.NewPointer("username")
+		})
+
+		d := requireSectionErrors(t, nil)
+		assert.Equal(t, model.StatusFail, d.SAML.Status)
+		assert.Equal(t, expiredCert, d.SAML.IdpCertificate)
+		assert.Equal(t, unreadableCert, d.SAML.SPCertificate)
 	})
 
 	t.Run("probe still running at the deadline", func(t *testing.T) {
@@ -1549,9 +1635,9 @@ func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 			})
 		})
 		ldapMock := &emocks.LdapDiagnosticInterface{}
-		ldapMock.On("RunTest", mock.AnythingOfType("*request.Context")).
+		ldapMock.On("RunSupportPacketTest", mock.AnythingOfType("*request.Context")).
 			Run(func(mock.Arguments) { <-release }).
-			Return(model.NewAppError("", "released", nil, "", 0))
+			Return(nil, model.NewAppError("", "released", nil, "", 0))
 		setLDAP(t, ldapMock)
 
 		// Long enough for the local collection, which also uses the context for its database queries.
@@ -1596,12 +1682,12 @@ func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 		require.NoError(t, err)
 
 		ldapMock := &emocks.LdapDiagnosticInterface{}
-		ldapMock.On("RunTest", mock.AnythingOfType("*request.Context")).Return(func(request.CTX) *model.AppError {
+		ldapMock.On("RunSupportPacketTest", mock.AnythingOfType("*request.Context")).Return(func(request.CTX) (*model.SupportPacketCertificate, *model.AppError) {
 			close(ldapStarted)
 			if err := waitFor(fileStoreStarted); err != nil {
-				return model.NewAppError("", "timeout", nil, "", 0).Wrap(err)
+				return nil, model.NewAppError("", "timeout", nil, "", 0).Wrap(err)
 			}
-			return nil
+			return nil, nil
 		})
 		ldapMock.On("GetVendorNameAndVendorVersion", mock.AnythingOfType("*request.Context")).Return("OpenLDAP", "2.6", nil)
 		setLDAP(t, ldapMock)
@@ -1744,7 +1830,7 @@ func TestNetworkProbesSMTP(t *testing.T) {
 	// from one running a development mail server there, such as Inbucket, only from this probe's result.
 	// Skipping the probe for the default server would make both SMTP findings resolve.
 	t.Run("probes the default server", func(t *testing.T) {
-		status, errMsg, probed := smtpProbe(t, model.EmailSMTPDefaultServer, model.EmailSMTPDefaultPort, true)
+		status, errMsg, probed := smtpProbe(t, "localhost", "10025", true)
 
 		assert.True(t, probed)
 		assert.Empty(t, status)
@@ -1752,11 +1838,26 @@ func TestNetworkProbesSMTP(t *testing.T) {
 	})
 
 	t.Run("skips when no email feature is on", func(t *testing.T) {
-		status, errMsg, probed := smtpProbe(t, model.EmailSMTPDefaultServer, model.EmailSMTPDefaultPort, false)
+		status, errMsg, probed := smtpProbe(t, "localhost", "10025", false)
 
 		assert.False(t, probed)
 		assert.Equal(t, model.StatusDisabled, status)
 		assert.Empty(t, errMsg)
+	})
+
+	t.Run("skips without an SMTP server", func(t *testing.T) {
+		status, errMsg, probed := smtpProbe(t, "", "", true)
+
+		assert.False(t, probed)
+		assert.Equal(t, model.StatusDisabled, status)
+		assert.Empty(t, errMsg)
+	})
+
+	// SMTP_UNREACHABLE reports a server without a port from the failed probe.
+	t.Run("probes a server without a port", func(t *testing.T) {
+		_, _, probed := smtpProbe(t, "smtp.example.com", "", true)
+
+		assert.True(t, probed)
 	})
 }
 
@@ -2034,10 +2135,18 @@ func TestSupportPacketMarshalGolden(t *testing.T) {
 	diagnostics.License.SkuShortName = "enterprise"
 	diagnostics.License.IsTrial = true
 	diagnostics.License.IsNonProduction = true
-	diagnostics.License.ExpiresAt = time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC).UnixMilli()
+	diagnostics.License.ExpiresAt = model.SupportPacketTime{Time: time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC)}
 	diagnostics.License.Features = &model.Features{IDLoadedPushNotifications: new(true), LDAP: new(false)}
 	diagnostics.Server.OS = "linux"
 	diagnostics.Server.Architecture = "amd64"
+	diagnostics.Server.OSRelease = &model.SupportPacketOSRelease{
+		ID:         "rhel",
+		VersionID:  "8.10",
+		PlatformID: "platform:el8",
+		PrettyName: "Red Hat Enterprise Linux 8.10 (Ootpa)",
+	}
+	diagnostics.Server.KernelRelease = new("4.18.0-553.el8_10.x86_64")
+	diagnostics.Server.RunningInContainer = new(true)
 	diagnostics.Server.Hostname = new("mm-host")
 	diagnostics.Server.InstallationType = "docker"
 	diagnostics.Server.CPUCores = 8
@@ -2064,6 +2173,7 @@ func TestSupportPacketMarshalGolden(t *testing.T) {
 	diagnostics.Server.GoMemoryLimitMB = new(uint64(13107))
 	diagnostics.Server.OpenFileDescriptors = new(int64(512))
 	diagnostics.Server.MaxFileDescriptors = new(int64(8192))
+	diagnostics.Server.RunningAsRoot = new(false)
 	diagnostics.Server.Version = "11.0.0"
 	diagnostics.Server.BuildHash = "abc123"
 	diagnostics.Server.GoVersion = "go1.26"
@@ -2136,7 +2246,7 @@ func TestSupportPacketMarshalGolden(t *testing.T) {
 			name:     "diagnostics",
 			filename: "diagnostics.yaml",
 			marshal: func() (*model.FileData, error) {
-				return supportPacketDiagnosticsFile(diagnostics, nil)
+				return supportPacketDiagnosticsFile(diagnostics, nil, time.UTC)
 			},
 		},
 		{
@@ -2168,6 +2278,34 @@ func TestSupportPacketMarshalGolden(t *testing.T) {
 			require.Equal(t, string(expected), string(fileData.Body))
 		})
 	}
+}
+
+// Every time in diagnostics.yaml is written in the given zone, so a new time field can't be
+// left in UTC by accident.
+func TestSupportPacketDiagnosticsFileWritesTimesInZone(t *testing.T) {
+	t.Parallel()
+
+	zone := time.FixedZone("UTC+5", 5*60*60)
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	vacuumedAt := at.Add(time.Hour)
+
+	d := &model.SupportPacketDiagnostics{}
+	d.License.ExpiresAt = model.SupportPacketTime{Time: at}
+	d.Server.StartedAt = at
+	d.Database.PostsLastVacuum = &vacuumedAt
+	d.TLS.Certificate = &model.SupportPacketCertificate{CommonName: "chat.example.com", NotAfter: at}
+
+	fileData, err := supportPacketDiagnosticsFile(d, nil, zone)
+	require.NoError(t, err)
+
+	body := string(fileData.Body)
+	assert.Contains(t, body, "  expires_at: 2026-01-02T08:04:05+05:00\n")
+	assert.Contains(t, body, "  started_at: 2026-01-02T08:04:05+05:00")
+	assert.Contains(t, body, "  posts_last_vacuum: 2026-01-02T09:04:05+05:00")
+	assert.Contains(t, body, "    not_after: 2026-01-02T08:04:05+05:00\n")
+	assert.NotContains(t, body, "host_started_at")
+	assert.NotContains(t, body, "Z\n")
+	assert.NotContains(t, body, "Z #")
 }
 
 func TestSupportPacketYAMLFileAndJSONFile(t *testing.T) {
@@ -2235,4 +2373,12 @@ func TestSupportPacketYAMLFileAndJSONFile(t *testing.T) {
 		require.ErrorContains(t, err, "collector failed")
 		require.ErrorContains(t, err, "failed to marshal bad.yaml into yaml")
 	})
+}
+
+func TestRunningAsRoot(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, new(true), runningAsRoot(0))
+	assert.Equal(t, new(false), runningAsRoot(2000))
+	assert.Nil(t, runningAsRoot(-1), "Windows reports -1, which is not collected")
 }

@@ -292,7 +292,7 @@ func (sm *ServerManager) nodeEnv(side *serverSide, n *serverNode) []string {
 		"MM_SERVICESETTINGS_SITEURL=" + side.siteURL,
 		fmt.Sprintf("MM_SERVICESETTINGS_LISTENADDRESS=:%d", n.listenPort),
 		"MM_SQLSETTINGS_DATASOURCE=postgres://mmuser:mostest_password@localhost/" + side.dbName + "?sslmode=disable&connect_timeout=10&binary_parameters=yes",
-		"MM_LOGSETTINGS_FILELOCATION=" + filepath.Join(sm.logsDir(), n.logBase+".log"),
+		"MM_LOGSETTINGS_FILELOCATION=" + filepath.Join(sm.logsDir(), n.logBase),
 	}
 	env = append(env, sm.pluginEnv(n)...)
 	if !sm.ha() {

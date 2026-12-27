@@ -10,9 +10,12 @@ import type {Channel} from '@mattermost/types/channels';
 import type {UserProfile as UserProfileType} from '@mattermost/types/users';
 
 import {fetchRemoteClusterInfo} from 'mattermost-redux/actions/shared_channels';
+import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
 import {getRemoteDisplayName} from 'mattermost-redux/selectors/entities/shared_channels';
 import {getUser, makeGetDisplayName} from 'mattermost-redux/selectors/entities/users';
+
+import type {TagSize} from 'components/widgets/tag/tag';
 
 import type {GlobalState} from 'types/store';
 
@@ -29,22 +32,23 @@ export type OwnProps = {
     hideGuestTag?: boolean;
     fromWebhook?: boolean;
     channelId?: Channel['id'];
+    tagSize?: TagSize;
 };
 
-function makeMapStateToProps() {
+const emptyRemoteNames: string[] = [];
+
+export function makeMapStateToProps() {
     const getDisplayName = makeGetDisplayName();
+    const getRemoteNames = createSelector(
+        'getRemoteNames',
+        (state: GlobalState, remoteId: string) => getRemoteDisplayName(state, remoteId),
+        (remoteDisplayName) => (remoteDisplayName ? [remoteDisplayName] : emptyRemoteNames),
+    );
 
     return (state: GlobalState, ownProps: OwnProps) => {
         const user = getUser(state, ownProps.userId);
         const theme = getTheme(state);
-        let remoteNames: string[] = [];
-
-        if (user?.remote_id) {
-            const remoteDisplayName = getRemoteDisplayName(state, user.remote_id);
-            if (remoteDisplayName) {
-                remoteNames = [remoteDisplayName];
-            }
-        }
+        const remoteNames = user?.remote_id ? getRemoteNames(state, user.remote_id) : emptyRemoteNames;
 
         return {
             displayName: getDisplayName(state, ownProps.userId, true),

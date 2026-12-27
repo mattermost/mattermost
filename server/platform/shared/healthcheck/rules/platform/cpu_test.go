@@ -61,7 +61,7 @@ func TestNodeCPUThrottled(t *testing.T) {
 			d.Server.ContainerCPUThrottledPeriods = new(uint64(1))
 		}), diagUnknown},
 		{"server_cpu absent", withoutSection(cpuNode(nil), model.SectionServerCPU), diagUnknown},
-		{"server_cpu failed", failed, diagUnknown},
+		{"server_cpu failed", failed, diagError("failed to read cpu.stat")},
 		{"nil diagnostics", &healthcheck.NodeSnapshot{Hostname: "app-1"}, diagUnknown},
 	}
 
@@ -108,7 +108,7 @@ func TestNodeGOMAXPROCSAboveCPULimit(t *testing.T) {
 			d.Server.GoMaxProcs = nil
 		}), diagUnknown},
 		{"server_cpu absent", withoutSection(cpuNode(nil), model.SectionServerCPU), diagUnknown},
-		{"server_cpu failed", failed, diagUnknown},
+		{"server_cpu failed", failed, diagError("failed to read CPU statistics")},
 		{"nil diagnostics", &healthcheck.NodeSnapshot{Hostname: "app-1"}, diagUnknown},
 	}
 
@@ -152,7 +152,7 @@ func TestNodeHostLoadHigh(t *testing.T) {
 			d.Server.CPUCores = 0
 		}), diagUnknown},
 		{"server_cpu absent", withoutSection(cpuNode(nil), model.SectionServerCPU), diagUnknown},
-		{"server_cpu failed", failed, diagUnknown},
+		{"server_cpu failed", failed, diagError("failed to read load average")},
 		{"nil diagnostics", &healthcheck.NodeSnapshot{Hostname: "app-1"}, diagUnknown},
 	}
 

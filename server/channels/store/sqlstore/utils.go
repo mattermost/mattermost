@@ -115,6 +115,26 @@ func removeNonAlphaNumericUnquotedTerms(line, separator string) string {
 	return strings.Join(filteredResult, separator)
 }
 
+// trimMentionPrefixes removes the leading @ that model.ParseSearchParams keeps on
+// unquoted search terms, so that the database keeps matching them as plain words.
+func trimMentionPrefixes(terms string) string {
+	if !strings.Contains(terms, "@") {
+		return terms
+	}
+
+	words := strings.Split(terms, " ")
+	inQuote := false
+	for i, w := range words {
+		if !inQuote {
+			words[i] = strings.TrimPrefix(w, "@")
+		}
+		if strings.Count(w, `"`)%2 == 1 {
+			inQuote = !inQuote
+		}
+	}
+	return strings.Join(words, " ")
+}
+
 // containsAlphaNumericChar returns true in case any letter or digit is present, false otherwise
 func containsAlphaNumericChar(s string) bool {
 	for _, r := range s {

@@ -160,7 +160,7 @@ func TestNoCompletion(t *testing.T) {
 
 func TestPluginIDCompletion(t *testing.T) {
 	plugin := func(id, name string) *model.PluginInfo {
-		return &model.PluginInfo{Manifest: model.Manifest{Id: id, Name: name}}
+		return &model.PluginInfo{Id: id, Name: name}
 	}
 	plugins := &model.PluginsResponse{
 		Active: []*model.PluginInfo{

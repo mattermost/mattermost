@@ -57,65 +57,65 @@ describe('Incoming webhook', () => {
         // * Verify that it redirects to incoming webhook confirmation URL
         cy.url().should('include', `${testTeam.name}/integrations/confirm?type=incoming_webhooks&id=`).
             invoke('toString').then((hookConfirmationUrl) => {
-                const hookId = hookConfirmationUrl.split('id=')[1];
-                const hookUrl = `${Cypress.config('baseUrl')}/hooks/${hookId}`;
+            const hookId = hookConfirmationUrl.split('id=')[1];
+            const hookUrl = `${Cypress.config('baseUrl')}/hooks/${hookId}`;
 
-                // * Verify that the hook ID in the URL matches with the one shown in a page
-                // * Verify that the copy link is shown.
-                cy.findByText(hookUrl).should('be.visible').
-                    parent().siblings('.fa-copy').should('be.visible');
+            // * Verify that the hook ID in the URL matches with the one shown in a page
+            // * Verify that the copy link is shown.
+            cy.findByText(hookUrl).should('be.visible').
+                parent().siblings('.fa-copy').should('be.visible');
 
-                // # Click "Done" and verify that it redirects to incoming webhooks URL
-                cy.findByText('Done').click();
-                cy.url().should('include', `${testTeam.name}/integrations/incoming_webhooks`);
+            // # Click "Done" and verify that it redirects to incoming webhooks URL
+            cy.findByText('Done').click();
+            cy.url().should('include', `${testTeam.name}/integrations/incoming_webhooks`);
 
-                // # Click back to site name and verify that it redirects to test team/channel
-                cy.findByText(`Back to ${siteName}`).click();
-                cy.url().should('include', `${testTeam.name}/channels/${testChannel.name}`);
+            // # Click back to site name and verify that it redirects to test team/channel
+            cy.findByText(`Back to ${siteName}`).click();
+            cy.url().should('include', `${testTeam.name}/channels/${testChannel.name}`);
 
-                // # Post an incoming webhook and verify that it is posted in the channel
-                const payload = {
-                    channel: testChannel.name,
-                    username: 'new-username',
-                    text: 'Setup for incoming webhook.',
-                };
-                cy.postIncomingWebhook({url: hookUrl, data: payload, waitFor: 'text'});
+            // # Post an incoming webhook and verify that it is posted in the channel
+            const payload = {
+                channel: testChannel.name,
+                username: 'new-username',
+                text: 'Setup for incoming webhook.',
+            };
+            cy.postIncomingWebhook({url: hookUrl, data: payload, waitFor: 'text'});
 
-                // * Verify the message is successfully posted as last post
-                cy.getLastPostId().then((postId) => {
-                    cy.get(`#${postId}_message`).should('exist').within(() => {
-                        // * Check if message text
-                        cy.findByText('Setup for incoming webhook.').should('exist');
-                    });
-                });
-
-                // # Click 'Integrations' at product menu
-                cy.uiOpenSwitchProductMenu('Integrations');
-
-                // * Verify that it redirects to integrations URL. Then, click "Incoming Webhooks"
-                cy.url().should('include', `${testTeam.name}/integrations`);
-                cy.get('.backstage-sidebar').should('be.visible').findByText('Incoming Webhooks').click();
-
-                // * Verify that it redirects to incoming webhooks URL. Then, click "Delete" and then confirm "Delete"
-                cy.url().should('include', `${testTeam.name}/integrations/incoming_webhooks`);
-                cy.findByText('Delete').click();
-                cy.get('#confirmModalButton > span').click();
-
-                // # Click back to site name and verify that it redirects to test team/channel
-                cy.findByText(`Back to ${siteName}`).click();
-                cy.url().should('include', `${testTeam.name}/channels/${testChannel.name}`);
-
-                // # Post an incoming webhook and verify that it is posted in the channel
-                const payload1 = {
-                    channel: testChannel.name,
-                    username: 'new-username',
-                    text: 'after deleting incoming webhook.',
-                };
-                cy.task('postIncomingWebhook', {url: hookUrl, data: payload1}).then((res) => {
-                    // * Verify that it failed to post
-                    expect(res.status).equal(400);
-                    expect(res.data.message).equal('Invalid webhook.');
+            // * Verify the message is successfully posted as last post
+            cy.getLastPostId().then((postId) => {
+                cy.get(`#${postId}_message`).should('exist').within(() => {
+                    // * Check if message text
+                    cy.findByText('Setup for incoming webhook.').should('exist');
                 });
             });
+
+            // # Click 'Integrations' at product menu
+            cy.uiOpenSwitchProductMenu('Integrations');
+
+            // * Verify that it redirects to integrations URL. Then, click "Incoming Webhooks"
+            cy.url().should('include', `${testTeam.name}/integrations`);
+            cy.get('.backstage-sidebar').should('be.visible').findByText('Incoming Webhooks').click();
+
+            // * Verify that it redirects to incoming webhooks URL. Then, click "Delete" and then confirm "Delete"
+            cy.url().should('include', `${testTeam.name}/integrations/incoming_webhooks`);
+            cy.findByText('Delete').click();
+            cy.get('#confirmModalButton > span').click();
+
+            // # Click back to site name and verify that it redirects to test team/channel
+            cy.findByText(`Back to ${siteName}`).click();
+            cy.url().should('include', `${testTeam.name}/channels/${testChannel.name}`);
+
+            // # Post an incoming webhook and verify that it is posted in the channel
+            const payload1 = {
+                channel: testChannel.name,
+                username: 'new-username',
+                text: 'after deleting incoming webhook.',
+            };
+            cy.task('postIncomingWebhook', {url: hookUrl, data: payload1}).then((res) => {
+                // * Verify that it failed to post
+                expect(res.status).equal(400);
+                expect(res.data.message).equal('Invalid webhook.');
+            });
+        });
     });
 });

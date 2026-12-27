@@ -17,8 +17,8 @@ describe('Multi-Team + DMs', () => {
     let userB;
     let testChannelUrl;
 
-    const away = {name: 'away', ariaLabel: 'Away', message: 'You are now away', className: 'icon-clock'};
-    const online = {name: 'online', ariaLabel: 'Online', message: 'You are now online', className: 'icon-check', profileClassName: 'icon-check-circle'};
+    const away = {name: 'away', ariaLabel: 'Away', message: 'You are now away', badgeClassName: 'userAccountMenu_statusBadge--away'};
+    const online = {name: 'online', ariaLabel: 'Online', message: 'You are now online', badgeClassName: 'userAccountMenu_statusBadge--online'};
 
     before(() => {
         cy.apiInitSetup().then(({team, user}) => {
@@ -46,7 +46,7 @@ describe('Multi-Team + DMs', () => {
         cy.postMessage(MESSAGES.SMALL);
 
         // # Set online status and verify it's changed as the initial status
-        setStatus(online.name, online.profileClassName);
+        setStatus(online.name, online.badgeClassName);
         verifyUserStatus(away);
 
         // # Login with UserA and verify Status of UserB
@@ -56,25 +56,24 @@ describe('Multi-Team + DMs', () => {
 
         // * Verify status shown at username in the DM list on LHS
         cy.get(`[aria-label^="${userB.username}"]`).
-            children().
-            find('i').should('have.class', 'status-away');
+            find('.DirectChannel__status-icon').
+            should('have.attr', 'aria-label', 'Away');
 
         // * Verify user's status show in the members list on RHS
         cy.get('#member_rhs').click();
         cy.get('#rhsContainer').should('be.visible');
         cy.get(`[data-testid="memberline-${userB.id}"]`).
             should('be.visible').
-            children('div.Avatar-IGMzc').
-            children().
-            find('svg').should('have.attr', 'aria-label', 'Away');
+            find('.user-status-badge').
+            should('have.attr', 'aria-label', 'Away');
     });
 });
 
-function setStatus(status, icon) {
+function setStatus(status, badgeClassName) {
     cy.apiUpdateUserStatus(status);
     cy.uiGetProfileHeader().
-        find('i').
-        and('have.class', icon);
+        find(`.${badgeClassName}`).
+        should('be.visible');
 }
 
 function verifyUserStatus(testCase) {
@@ -95,8 +94,8 @@ function verifyUserStatus(testCase) {
 
     // * Verify status shown at user profile in LHS
     cy.uiGetProfileHeader().
-        find('i').
-        and('have.class', testCase.profileClassName || testCase.className);
+        find(`.${testCase.badgeClassName}`).
+        should('be.visible');
 
     // # Post a message
     cy.postMessage(testCase.name);

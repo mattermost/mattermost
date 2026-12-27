@@ -109,6 +109,7 @@ const sectionsList: SystemSection[] = [
             {name: 'authentication_email'},
             {name: 'authentication_password'},
             {name: 'authentication_mfa'},
+            {name: 'authentication_passkeys'},
             {name: 'authentication_ldap'},
             {name: 'authentication_saml'},
             {name: 'authentication_openid'},

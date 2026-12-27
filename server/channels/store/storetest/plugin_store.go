@@ -5,6 +5,7 @@ package storetest
 
 import (
 	"fmt"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -18,6 +19,7 @@ import (
 func TestPluginStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
 	t.Run("SaveOrUpdate", func(t *testing.T) { testPluginSaveOrUpdate(t, rctx, ss) })
 	t.Run("CompareAndSet", func(t *testing.T) { testPluginCompareAndSet(t, rctx, ss) })
+	t.Run("CompareAndSetConcurrent", func(t *testing.T) { testPluginCompareAndSetConcurrent(t, rctx, ss) })
 	t.Run("CompareAndDelete", func(t *testing.T) { testPluginCompareAndDelete(t, rctx, ss) })
 	t.Run("SetWithOptions", func(t *testing.T) { testPluginSetWithOptions(t, rctx, ss) })
 	t.Run("Get", func(t *testing.T) { testPluginGet(t, rctx, ss) })
@@ -530,6 +532,59 @@ func testPluginCompareAndSet(t *testing.T, rctx request.CTX, ss store.Store) {
 	doTestPluginCompareAndSet(t, rctx, ss, func(kv *model.PluginKeyValue, oldValue []byte) (bool, error) {
 		return ss.Plugin().CompareAndSet(kv, oldValue)
 	})
+}
+
+func testPluginCompareAndSetConcurrent(t *testing.T, rctx request.CTX, ss store.Store) {
+	for description, seedExpired := range map[string]bool{
+		"non-existent key": false,
+		"expired key":      true,
+	} {
+		t.Run(description, func(t *testing.T) {
+			pluginID, tearDown := setupKVs(t, rctx, ss)
+			defer tearDown()
+
+			key := model.NewId()
+			if seedExpired {
+				_, err := ss.Plugin().SaveOrUpdate(&model.PluginKeyValue{PluginId: pluginID, Key: key, Value: []byte("stale"), ExpireAt: 1})
+				require.NoError(t, err)
+			}
+
+			const workers = 20
+			var wg sync.WaitGroup
+			start := make(chan struct{})
+			results := make([]bool, workers)
+			errs := make([]error, workers)
+			values := make([][]byte, workers)
+			for i := range workers {
+				values[i] = []byte(model.NewId())
+				wg.Go(func() {
+					<-start
+					results[i], errs[i] = ss.Plugin().CompareAndSet(&model.PluginKeyValue{
+						PluginId: pluginID,
+						Key:      key,
+						Value:    values[i],
+						ExpireAt: model.GetMillis() + 60*1000,
+					}, nil)
+				})
+			}
+			close(start)
+			wg.Wait()
+
+			winner := -1
+			for i := range workers {
+				require.NoError(t, errs[i])
+				if results[i] {
+					assert.Equal(t, -1, winner, "more than one worker acquired the key")
+					winner = i
+				}
+			}
+			require.NotEqual(t, -1, winner, "no worker acquired the key")
+
+			kv, err := ss.Plugin().Get(pluginID, key)
+			require.NoError(t, err)
+			assert.Equal(t, values[winner], kv.Value)
+		})
+	}
 }
 
 func testPluginCompareAndDelete(t *testing.T, rctx request.CTX, ss store.Store) {

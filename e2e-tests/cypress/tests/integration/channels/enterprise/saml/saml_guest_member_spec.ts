@@ -12,7 +12,7 @@
 import * as TIMEOUTS from '@/fixtures/timeouts';
 import {getRandomId} from '@/utils';
 
-// assumes that E20 license is uploaded
+// assumes that an Enterprise license is uploaded
 // Update config.mk to make sure docker images for openldap and keycloak
 //  - assumes openldap docker available on config default http://localhost:389
 //  - assumes keycloak docker - uses api to update

@@ -1342,7 +1342,7 @@ func (s *MmctlUnitTestSuite) TestUserCreateCmd() {
 
 		err := userCreateCmdF(s.client, &command, []string{})
 
-		s.Require().Equal("Email is required: flag accessed but not defined: email", err.Error())
+		s.Require().Equal("Email is required: flag \"email\" does not exist", err.Error())
 	})
 
 	s.Run("Create user with username missing", func() {
@@ -1354,7 +1354,7 @@ func (s *MmctlUnitTestSuite) TestUserCreateCmd() {
 
 		err := userCreateCmdF(s.client, &command, []string{})
 
-		s.Require().Equal("Username is required: flag accessed but not defined: username", err.Error())
+		s.Require().Equal("Username is required: flag \"username\" does not exist", err.Error())
 	})
 
 	s.Run("Create user with password missing", func() {
@@ -1366,7 +1366,7 @@ func (s *MmctlUnitTestSuite) TestUserCreateCmd() {
 
 		err := userCreateCmdF(s.client, &command, []string{})
 
-		s.Require().Equal("Password is required: flag accessed but not defined: password", err.Error())
+		s.Require().Equal("Password is required: flag \"password\" does not exist", err.Error())
 	})
 
 	s.Run("Create a regular user", func() {
@@ -1519,6 +1519,43 @@ func (s *MmctlUnitTestSuite) TestUserCreateCmd() {
 		err := userCreateCmdF(s.client, &command, []string{})
 
 		s.Require().Equal("Unable to update user roles. Error: remote error", err.Error())
+	})
+}
+
+func (s *MmctlUnitTestSuite) TestRevokePasskeySessionsCmd() {
+	s.Run("revokes with --confirm", func() {
+		printer.Clean()
+		cmd := newTestCmd(s.T(), RevokePasskeySessionsCmd)
+		s.Require().NoError(cmd.Flags().Set("confirm", "true"))
+
+		s.client.
+			EXPECT().
+			RevokePasskeySessions(context.TODO()).
+			Return(&model.Response{StatusCode: http.StatusOK}, nil).
+			Times(1)
+
+		err := revokePasskeySessionsCmdF(s.client, cmd, nil)
+		s.Require().NoError(err)
+		s.Require().Equal([]any{"All passkey sessions have been revoked."}, printer.GetLines())
+		s.Require().Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("returns the wrapped API error", func() {
+		printer.Clean()
+		cmd := newTestCmd(s.T(), RevokePasskeySessionsCmd)
+		s.Require().NoError(cmd.Flags().Set("confirm", "true"))
+		mockErr := errors.New("mock error")
+
+		s.client.
+			EXPECT().
+			RevokePasskeySessions(context.TODO()).
+			Return(&model.Response{StatusCode: http.StatusForbidden}, mockErr).
+			Times(1)
+
+		err := revokePasskeySessionsCmdF(s.client, cmd, nil)
+		s.Require().ErrorIs(err, mockErr)
+		s.Require().EqualError(err, "unable to revoke passkey sessions: mock error")
+		s.Require().Len(printer.GetLines(), 0)
 	})
 }
 

@@ -2,7 +2,7 @@
 
 .TeamRow {
     &:nth-child(odd) {
-        background: alpha-color(variables.$white, 0.5);
+        background: rgba(var(--center-channel-bg-rgb), 0.5);
     }
 }
 
@@ -52,16 +52,16 @@
 
     > a {
         padding: 3px 5px;
-        color: variables.$black;
+        color: var(--center-channel-color);
         text-decoration: none;
 
         &:hover {
             border-radius: 3px;
-            background-color: variables.$light-gray;
+            background-color: rgba(var(--center-channel-color-rgb), 0.12);
         }
 
         &.warning {
-            color: variables.$red;
+            color: var(--error-text);
         }
     }
 }

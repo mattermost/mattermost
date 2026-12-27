@@ -70,7 +70,7 @@ The **Auto-add members based on access rules** checkbox controls automatic membe
 </Important>
 <Note>
 
-If a policy rule references attribute values from a `shared_only` or `source_only` attribute that you don't personally hold, those values appear as `--------` and the row is read-only. Test and Delete actions are also disabled for those rows. See [Attribute value masking](/administration-guide/manage/admin/abac-system-wide-policies#attribute-value-masking) for details.
+If a policy rule references attribute values from a shared only or source only attribute that you can't see, those values appear as `--------` and the row is read-only. Test and Delete actions are also disabled for those rows. See [Attribute value masking](/administration-guide/manage/admin/abac-system-wide-policies#attribute-value-masking) for details.
 
 </Note>
 
@@ -109,6 +109,8 @@ Public channels with membership policies may appear in **Browse Channels** under
 ## Channel-level permission policies
 
 From Mattermost v11.8, channel admins can define channel-level permission rules that restrict actions, such as uploading or downloading files, based on user attributes and channel role. Each rule applies to one role: **Channel admin**, **Channel member**, or **Channel guest**.
+
+From Mattermost v12.3, these rules can also restrict **Channel read access**, **Channel write access**, and **Manage channel** for the channel. See [Channel permission actions](/administration-guide/manage/admin/abac-channel-permission-actions) for what each action covers, how rules for different channel roles combine, and how denials appear to users.
 
 For system-wide permission policies that restrict these actions, see [Permission policies](/administration-guide/manage/admin/abac-system-wide-policies#permission-policies).
 

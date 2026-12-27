@@ -101,12 +101,6 @@
         }
     }
 
-    .SubMenuItemContainer:not(.hasDivider) {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-
     .styleSelectableItem {
         .MenuItem {
             width: 100%;

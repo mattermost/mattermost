@@ -24,7 +24,7 @@ export type GlobalAttributeNameConflict = {
 
 export type GlobalAttributeListingRow = {
     field: PropertyField;
-    applies_to: GlobalAttributeResourceType[];
+    applies_to: Array<GlobalAttributeResourceType | 'system'>;
     owners: PropertyFieldOwner[];
     source_kind: GlobalAttributeSourceKind;
     sync_sources: Array<'ldap' | 'saml' | 'openid'>;

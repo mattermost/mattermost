@@ -18,9 +18,9 @@ import (
 // CreateScheduledRecap creates a new scheduled recap with validated inputs.
 // It sets the user ID from the session, validates the recap configuration,
 // computes the initial NextRunAt, and saves to the store.
-func (a *App) CreateScheduledRecap(rctx request.CTX, recap *model.ScheduledRecap) (*model.ScheduledRecap, *model.AppError) {
+func (a *App) CreateScheduledRecap(rctx request.CTX, recap *model.ScheduledRecap) (*model.ScheduledRecap, error) {
 	if err := a.requireAIRecapsEnabled("CreateScheduledRecap"); err != nil {
-		return nil, model.AsAppError(err)
+		return nil, err
 	}
 
 	// Set user ID from session
@@ -93,7 +93,7 @@ func (a *App) CreateScheduledRecap(rctx request.CTX, recap *model.ScheduledRecap
 }
 
 // GetScheduledRecap retrieves a scheduled recap by ID.
-func (a *App) GetScheduledRecap(rctx request.CTX, id string) (*model.ScheduledRecap, *model.AppError) {
+func (a *App) GetScheduledRecap(rctx request.CTX, id string) (*model.ScheduledRecap, error) {
 	recap, err := a.Srv().Store().ScheduledRecap().Get(id)
 	if err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
@@ -106,7 +106,7 @@ func (a *App) GetScheduledRecap(rctx request.CTX, id string) (*model.ScheduledRe
 }
 
 // GetScheduledRecapsForUser retrieves all scheduled recaps for the current user.
-func (a *App) GetScheduledRecapsForUser(rctx request.CTX, page, perPage int) ([]*model.ScheduledRecap, *model.AppError) {
+func (a *App) GetScheduledRecapsForUser(rctx request.CTX, page, perPage int) ([]*model.ScheduledRecap, error) {
 	userId := rctx.Session().UserId
 
 	recaps, err := a.Srv().Store().ScheduledRecap().GetForUser(userId, page, perPage)
@@ -119,7 +119,7 @@ func (a *App) GetScheduledRecapsForUser(rctx request.CTX, page, perPage int) ([]
 
 // UpdateScheduledRecap updates an existing scheduled recap.
 // If the recap is enabled, it recomputes NextRunAt.
-func (a *App) UpdateScheduledRecap(rctx request.CTX, recap *model.ScheduledRecap) (*model.ScheduledRecap, *model.AppError) {
+func (a *App) UpdateScheduledRecap(rctx request.CTX, recap *model.ScheduledRecap) (*model.ScheduledRecap, error) {
 	existingRecap, getErr := a.Srv().Store().ScheduledRecap().Get(recap.Id)
 	if getErr != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](getErr); ok {
@@ -219,7 +219,7 @@ func (a *App) CreateRecapFromSchedule(rctx request.CTX, sr *model.ScheduledRecap
 
 	limits, limitsErr := a.GetEffectiveLimits()
 	if limitsErr != nil {
-		return nil, limitsErr
+		return nil, model.AsAppError(limitsErr)
 	}
 	if model.IsLimitEnabled(limits.MaxChannelsPerRecap) && len(channelIDs) > limits.MaxChannelsPerRecap {
 		return nil, recapMaxChannelsExceededError("CreateRecapFromSchedule", limits.MaxChannelsPerRecap, len(channelIDs))
@@ -299,7 +299,7 @@ func (a *App) resolveScheduledRecapChannelIDs(sr *model.ScheduledRecap) ([]strin
 }
 
 // DeleteScheduledRecap performs a soft delete of a scheduled recap.
-func (a *App) DeleteScheduledRecap(rctx request.CTX, id string) *model.AppError {
+func (a *App) DeleteScheduledRecap(rctx request.CTX, id string) error {
 	if err := a.Srv().Store().ScheduledRecap().Delete(id); err != nil {
 		return model.NewAppError("DeleteScheduledRecap", "app.scheduled_recap.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -308,7 +308,7 @@ func (a *App) DeleteScheduledRecap(rctx request.CTX, id string) *model.AppError 
 }
 
 // PauseScheduledRecap disables a scheduled recap without deleting it.
-func (a *App) PauseScheduledRecap(rctx request.CTX, id string) (*model.ScheduledRecap, *model.AppError) {
+func (a *App) PauseScheduledRecap(rctx request.CTX, id string) (*model.ScheduledRecap, error) {
 	// Disable the recap
 	if err := a.Srv().Store().ScheduledRecap().SetEnabled(id, false); err != nil {
 		return nil, model.NewAppError("PauseScheduledRecap", "app.scheduled_recap.pause.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -328,7 +328,7 @@ func (a *App) PauseScheduledRecap(rctx request.CTX, id string) (*model.Scheduled
 
 // ResumeScheduledRecap enables a paused scheduled recap.
 // It recomputes NextRunAt before enabling to ensure the next run is in the future.
-func (a *App) ResumeScheduledRecap(rctx request.CTX, id string) (*model.ScheduledRecap, *model.AppError) {
+func (a *App) ResumeScheduledRecap(rctx request.CTX, id string) (*model.ScheduledRecap, error) {
 	// Get existing recap to compute next run
 	recap, err := a.Srv().Store().ScheduledRecap().Get(id)
 	if err != nil {

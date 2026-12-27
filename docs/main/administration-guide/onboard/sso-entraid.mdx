@@ -105,3 +105,23 @@ Instead of using the System Console, you can add the Entra ID settings directly 
 ### How can I use LDAP attributes or Groups with OpenID?
 
 At this time, LDAP data isn't compatible with OpenID. If you currently rely on LDAP to manage your users' teams, channels, groups, or attributes, you won't be able to do this automatically with users who have logged in with OpenID. If you need LDAP synced to each user, we suggest using SAML or LDAP as the login provider. Some OpenID providers can use SAML instead, like Keycloak.
+
+### Why can't a returning user log in with Entra ID?
+
+When someone leaves your organization and their Entra ID account is deleted, Entra ID assigns a new object ID to the account created when they return, even if it has the same email address. Mattermost identifies Entra ID users by their object ID, so it doesn't recognize the new account as the owner of the existing Mattermost account, and the login fails with:
+
+> There is already an account associated with that email address using a sign in method other than office365. Please sign in using office365.
+
+Each failed login also logs a warning on the Mattermost server: `SSO login rejected: the email belongs to an existing user with different auth data`. The warning includes the existing Mattermost `user_id` and the new object ID as `auth_data`.
+
+To let the user log in to their existing Mattermost account:
+
+1. Get the user's new object ID from the `auth_data` field of the server log warning, or from the **Object ID** on the user's overview page in the Microsoft Entra admin center.
+2. Link the Mattermost account to the new object ID with [mmctl user edit authdata](/administration-guide/manage/mmctl-command-line-tool#mmctl-user-edit-authdata), for example `mmctl user edit authdata john.doe 6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b`.
+3. If the Mattermost account was deactivated when the user left, reactivate it with [mmctl user activate](/administration-guide/manage/mmctl-command-line-tool#mmctl-user-activate).
+
+<Warning>
+
+The returning user regains access to everything their old account could access, including team and channel memberships, direct messages, and message history. Review the account's memberships before relinking it.
+
+</Warning>

@@ -266,7 +266,7 @@ describe('channel view actions', () => {
             const result = await store.dispatch(Actions.loadUnreads('channel'));
 
             expect(result).toEqual({atLatestMessage: true, atOldestmessage: true});
-            expect(PostActions.getPostsUnread).toHaveBeenCalledWith('channel');
+            expect(PostActions.getPostsUnread).toHaveBeenCalledWith('channel', true, false, false);
         });
 
         test('when there are posts before and after the response', async () => {
@@ -285,7 +285,7 @@ describe('channel view actions', () => {
 
             const result = await store.dispatch(Actions.loadUnreads('channel'));
             expect(result).toEqual({atLatestMessage: false, atOldestmessage: false});
-            expect(PostActions.getPostsUnread).toHaveBeenCalledWith('channel');
+            expect(PostActions.getPostsUnread).toHaveBeenCalledWith('channel', true, false, false);
         });
 
         test('when there are no posts after RECEIVED_POSTS_FOR_CHANNEL_AT_TIME should be dispatched', async () => {
@@ -579,7 +579,7 @@ describe('channel view actions', () => {
             });
 
             await store.dispatch(Actions.syncPostsInChannel(channelId, 12350));
-            expect(PostActions.getPostsSince).toHaveBeenCalledWith(channelId, 12350);
+            expect(PostActions.getPostsSince).toHaveBeenCalledWith(channelId, 12350, true, false, false);
         });
 
         test('should call getPostsSince with lastDisconnect time as last discconet was later than lastGetPosts', async () => {
@@ -603,7 +603,7 @@ describe('channel view actions', () => {
             });
 
             await store.dispatch(Actions.syncPostsInChannel(channelId, 12355));
-            expect(PostActions.getPostsSince).toHaveBeenCalledWith(channelId, 12343);
+            expect(PostActions.getPostsSince).toHaveBeenCalledWith(channelId, 12343, true, false, false);
         });
     });
 
@@ -757,7 +757,7 @@ describe('channel view actions', () => {
     describe('prefetchChannelPosts', () => {
         test('should call for loadUnreads if there are no posts in channel', async () => {
             await store.dispatch(Actions.prefetchChannelPosts('channelid1'));
-            expect(PostActions.getPostsUnread).toHaveBeenCalledWith('channelid1');
+            expect(PostActions.getPostsUnread).toHaveBeenCalledWith('channelid1', true, false, true);
         });
 
         test('should call for syncPostsInChannel if there are posts in channel', async () => {
@@ -790,7 +790,7 @@ describe('channel view actions', () => {
             });
 
             await store.dispatch(Actions.prefetchChannelPosts('channelid1'));
-            expect(PostActions.getPostsSince).toHaveBeenCalledWith('channelid1', 1234);
+            expect(PostActions.getPostsSince).toHaveBeenCalledWith('channelid1', 1234, true, false, true);
         });
 
         test('should not call for getPostsUnread and not syncPostsInChannel if there are posts but not recent chunk', async () => {
@@ -823,7 +823,7 @@ describe('channel view actions', () => {
             });
 
             await store.dispatch(Actions.prefetchChannelPosts('channelid1'));
-            expect(PostActions.getPostsUnread).toHaveBeenCalledWith('channelid1');
+            expect(PostActions.getPostsUnread).toHaveBeenCalledWith('channelid1', true, false, true);
             expect(PostActions.getPostsSince).not.toHaveBeenCalled();
         });
 
@@ -835,7 +835,7 @@ describe('channel view actions', () => {
             expect(PostActions.getPostsUnread).not.toHaveBeenCalled();
             jest.runOnlyPendingTimers();
             await Promise.resolve();
-            expect(PostActions.getPostsUnread).toHaveBeenCalledWith('channelid1');
+            expect(PostActions.getPostsUnread).toHaveBeenCalledWith('channelid1', true, false, true);
         });
     });
 

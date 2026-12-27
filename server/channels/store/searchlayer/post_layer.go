@@ -4,8 +4,6 @@
 package searchlayer
 
 import (
-	"github.com/pkg/errors"
-
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
@@ -23,10 +21,6 @@ func (s SearchPostStore) indexPost(rctx request.CTX, post *model.Post) {
 		if engine.IsIndexingEnabled() {
 			runIndexFn(rctx, engine, func(engineCopy searchengine.SearchEngineInterface) {
 				if post.Type == model.PostTypeBurnOnRead {
-					return
-				}
-				// FIXME(IntegratedBoardMVP): Temporarily excluded
-				if post.Type == model.PostTypeCard {
 					return
 				}
 				channel, chanErr := s.rootStore.Channel().Get(post.ChannelId, true)
@@ -158,14 +152,9 @@ func (s SearchPostStore) searchPostsForUserByEngine(engine searchengine.SearchEn
 		return nil, err
 	}
 
-	// We only allow the user to search in channels they are a member of.
-	userChannels, err2 := s.rootStore.Channel().GetChannels(teamId, userId,
-		&model.ChannelSearchOpts{
-			IncludeDeleted: paramsList[0].IncludeDeletedChannels,
-			LastDeleteAt:   0,
-		})
+	userChannels, err2 := s.rootStore.searchChannelsForUser(paramsList, userId, teamId)
 	if err2 != nil {
-		return nil, errors.Wrap(err2, "error getting channel for user")
+		return nil, err2
 	}
 
 	postIds, matches, err := engine.SearchPosts(userChannels, paramsList, page, perPage)

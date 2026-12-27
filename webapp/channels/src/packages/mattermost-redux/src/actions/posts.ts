@@ -655,7 +655,6 @@ export function getPostThread(rootId: string, fetchThreads = true, lastUpdateAt 
     return async (dispatch, getState) => {
         const state = getState();
         const collapsedThreadsEnabled = isCollapsedThreadsEnabled(state);
-        const enabledUserStatuses = getIsUserStatusesConfigEnabled(state);
 
         let posts;
         const options: FetchPaginatedThreadOptions = {
@@ -680,9 +679,7 @@ export function getPostThread(rootId: string, fetchThreads = true, lastUpdateAt 
             receivedPostsInThread(posts, rootId),
         ]));
 
-        if (enabledUserStatuses) {
-            dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
-        }
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
 
         return {data: posts};
     };
@@ -721,7 +718,7 @@ export function getNewestPostThread(rootId: string): ActionFuncAsync {
             receivedPosts(posts),
             receivedPostsInThread(posts, rootId),
         ]));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
 
         return {data: posts};
     };
@@ -743,13 +740,19 @@ export function getPosts(channelId: string, page = 0, perPage = Posts.POST_CHUNK
             receivedPosts(posts),
             receivedPostsInChannel(posts, channelId, page === 0, posts.prev_post_id === ''),
         ]));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
 
         return {data: posts};
     };
 }
 
-export function getPostsUnread(channelId: string, fetchThreads = true, collapsedThreadsExtended = false): ActionFuncAsync<PostList> {
+// Prefetched posts are only on screen when they're for the current channel, so other channels leave their authors to
+// the profile poll instead of sending a request per channel
+function shouldFetchAuthorsImmediately(state: GlobalState, channelId: string, prefetch: boolean) {
+    return !prefetch || getCurrentChannelId(state) === channelId;
+}
+
+export function getPostsUnread(channelId: string, fetchThreads = true, collapsedThreadsExtended = false, prefetch = false): ActionFuncAsync<PostList> {
     return async (dispatch, getState) => {
         const state = getState();
         const shouldLoadRecent = getUnreadScrollPositionPreference(state) === Preferences.UNREAD_SCROLL_POSITION_START_FROM_NEWEST;
@@ -785,13 +788,13 @@ export function getPostsUnread(channelId: string, fetchThreads = true, collapsed
         }
 
         dispatch(batchActions(actions));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: shouldFetchAuthorsImmediately(getState(), channelId, prefetch)}));
 
         return {data: posts};
     };
 }
 
-export function getPostsSince(channelId: string, since: number, fetchThreads = true, collapsedThreadsExtended = false): ActionFuncAsync<PostList> {
+export function getPostsSince(channelId: string, since: number, fetchThreads = true, collapsedThreadsExtended = false, prefetch = false): ActionFuncAsync<PostList> {
     return async (dispatch, getState) => {
         let posts;
         try {
@@ -807,7 +810,7 @@ export function getPostsSince(channelId: string, since: number, fetchThreads = t
             receivedPosts(posts),
             receivedPostsSince(posts, channelId),
         ]));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: shouldFetchAuthorsImmediately(getState(), channelId, prefetch)}));
 
         return {data: posts};
     };
@@ -829,7 +832,7 @@ export function getPostsBefore(channelId: string, postId: string, page = 0, perP
             receivedPosts(posts),
             receivedPostsBefore(posts, channelId, postId, posts.prev_post_id === ''),
         ]));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
 
         return {data: posts};
     };
@@ -851,7 +854,7 @@ export function getPostsAfter(channelId: string, postId: string, page = 0, perPa
             receivedPosts(posts),
             receivedPostsAfter(posts, channelId, postId, posts.next_post_id === ''),
         ]));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
 
         return {data: posts};
     };
@@ -898,7 +901,7 @@ export function getPostsAround(channelId: string, postId: string, perPage = Post
             receivedPosts(posts),
             receivedPostsInChannel(posts, channelId, after.next_post_id === '', before.prev_post_id === ''),
         ]));
-        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts));
+        dispatch(batchFetchStatusesProfilesGroupsFromPosts(posts.posts, {immediate: true}));
 
         return {data: posts};
     };
@@ -1182,23 +1185,6 @@ export function removePost(post: ExtendedPost): ActionFunc<boolean> {
                 dispatch(decrementPinnedPostCount(post.channel_id));
             }
         }
-        return {data: true};
-    };
-}
-
-export function moveThread(postId: string, channelId: string): ActionFuncAsync {
-    return async (dispatch, getState) => {
-        try {
-            await Client4.moveThread(postId, channelId);
-        } catch (error) {
-            forceLogoutIfNecessary(error, dispatch, getState);
-            dispatch({type: PostTypes.MOVE_POST_FAILURE, error});
-            dispatch(logError(error));
-            return {error};
-        }
-
-        dispatch({type: PostTypes.MOVE_POST_SUCCESS});
-
         return {data: true};
     };
 }

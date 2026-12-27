@@ -222,8 +222,8 @@ func TestOptionsOmitted_ReadMasking(t *testing.T) {
 				// both a grant to read the options at all and an exemption to be
 				// shown them.
 				Grants: []model.Grant{{
-					Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "test-plugin"},
-					Allow:    []string{model.PropertyActionOptionRead},
+					Type: model.PropertyOwnerTypePlugin, ID: "test-plugin",
+					Allow: []string{model.PropertyActionOptionRead},
 				}},
 				Masking: &model.Masking{
 					Except: []model.Identity{{Type: model.PropertyOwnerTypePlugin, ID: "test-plugin"}},

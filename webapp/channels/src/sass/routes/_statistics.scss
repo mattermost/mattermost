@@ -1,5 +1,4 @@
 @use "utils/mixins";
-@use "utils/variables";
 
 .grid-statistics {
     display: grid;
@@ -53,10 +52,10 @@
 
     .total-count {
         width: 100%;
-        border: 1px solid variables.$light-gray;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
         border-radius: 3px;
         margin: 1em 0;
-        background: variables.$white;
+        background: var(--center-channel-bg);
         text-align: center;
 
         &--has-message {
@@ -65,7 +64,7 @@
 
         .title {
             padding: 7px 10px;
-            border-bottom: 1px solid variables.$light-gray;
+            border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
             font-size: 13px;
             font-weight: 400;
             text-align: left;
@@ -85,7 +84,7 @@
 
             .fa {
                 margin: 0;
-                color: #555;
+                color: rgba(var(--center-channel-color-rgb), 0.72);
                 float: right;
                 font-size: 16px;
             }
@@ -94,7 +93,7 @@
         .content {
             overflow: auto;
             padding: 0.3em 0 0.35em;
-            color: #555;
+            color: rgba(var(--center-channel-color-rgb), 0.72);
             font-size: 30px;
             font-weight: 600;
         }
@@ -104,9 +103,9 @@
         width: 760px;
         height: 275px;
         padding: 5px 10px 10px;
-        border: 1px solid variables.$light-gray;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
         margin: 10px;
-        background: variables.$white;
+        background: var(--center-channel-bg);
         clear: both;
 
         > div {
@@ -138,8 +137,8 @@
                 @include mixins.clearfix;
 
                 padding: 5px 5px 6px;
-                border-top: 1px solid variables.$light-gray;
-                border-left: 1px solid variables.$light-gray;
+                border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+                border-left: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
                 font-size: 13px;
                 font-weight: 400;
                 text-overflow: ellipsis;

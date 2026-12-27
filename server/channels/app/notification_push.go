@@ -414,6 +414,10 @@ func (a *App) clearPushNotificationSync(rctx request.CTX, currentSessionId, user
 }
 
 func (a *App) clearPushNotification(currentSessionId, userID, channelID, rootID string) {
+	if !a.canSendPushNotifications() {
+		return
+	}
+
 	select {
 	case a.Srv().PushNotificationsHub.notificationsChan <- PushNotification{
 		notificationType: notificationTypeClear,
@@ -444,6 +448,10 @@ func (a *App) updateMobileAppBadgeSync(rctx request.CTX, userID string) *model.A
 }
 
 func (a *App) UpdateMobileAppBadge(userID string) {
+	if !a.canSendPushNotifications() {
+		return
+	}
+
 	select {
 	case a.Srv().PushNotificationsHub.notificationsChan <- PushNotification{
 		notificationType: notificationTypeUpdateBadge,
@@ -607,11 +615,11 @@ func (a *App) sendToPushProxy(rctx request.CTX, msg *model.PushNotification, ses
 			removedProp = model.SessionPropLastRemovedVoIPDeviceId
 			removedValue = session.VoIPDeviceId
 		}
-		appErr := a.SetExtraSessionProps(session, map[string]string{
+		err = a.SetExtraSessionProps(session, map[string]string{
 			removedProp: removedValue,
 		})
-		if appErr != nil {
-			return fmt.Errorf("Failed to set extra session properties: %w", appErr)
+		if err != nil {
+			return fmt.Errorf("Failed to set extra session properties: %w", err)
 		}
 		a.ClearSessionCacheForUser(session.UserId)
 		return errors.New(notificationErrorRemoveDevice)

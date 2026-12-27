@@ -48,6 +48,16 @@ const baseStyles = {
         cursor: 'pointer',
         minHeight: '40px',
         borderRadius: '0',
+        backgroundColor: 'var(--center-channel-bg)',
+    }),
+    singleValue: (provided) => ({
+        ...provided,
+        color: 'var(--center-channel-color)',
+    }),
+    menu: (provided) => ({
+        ...provided,
+        backgroundColor: 'var(--center-channel-bg)',
+        color: 'var(--center-channel-color)',
     }),
     indicatorSeparator: (provided) => ({
         ...provided,
@@ -134,7 +144,7 @@ const DropdownInputHybrid = <T extends OptionType = OptionType>(props: Props<T>)
     const getMenuStyles = () =>
         (showInput ? {
             menu: (provided) => ({
-                ...provided,
+                ...baseStyles.menu(provided),
                 width: containerRef.current ? `${containerRef.current.offsetWidth}px` : '0px',
                 left: inputRef.current ? `-${inputRef.current.offsetWidth}px` : '0px',
             }),

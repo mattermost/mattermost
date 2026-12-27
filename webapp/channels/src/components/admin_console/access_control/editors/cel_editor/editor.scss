@@ -36,7 +36,7 @@
             z-index: 10;
             top: 13px;
             left: 30px;
-            color: rgba(0,0,0, 0.40);
+            color: rgba(var(--center-channel-color-rgb), 0.56);
             font-family: monospace;
             font-size: 12px;
             pointer-events: none;

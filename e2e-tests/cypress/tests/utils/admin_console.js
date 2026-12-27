@@ -91,10 +91,10 @@ export const adminConsoleNavigation = [
         url: 'admin_console/environment/database',
     },
     {
-        type: ['e20'],
+        type: ['team', 'e20'],
         section: 'Environment',
-        header: 'Elasticsearch',
-        sidebar: 'Elasticsearch',
+        header: 'Search',
+        sidebar: 'Search',
         url: 'admin_console/environment/elasticsearch',
     },
     {

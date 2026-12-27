@@ -20,7 +20,7 @@ import {LayoutModes, useFormattingBarControls} from './hooks';
 import LinkPopover from './link_popover';
 import TextStyleDropdown from './text_style_dropdown';
 
-export const Separator = styled.div.attrs({'data-testid': 'formatting-bar-separator'})`
+export const Separator = styled.div.attrs<{'data-testid': string}>({'data-testid': 'formatting-bar-separator'})`
     display: block;
     position: relative;
     width: 1px;
@@ -28,12 +28,12 @@ export const Separator = styled.div.attrs({'data-testid': 'formatting-bar-separa
     background: rgba(var(--center-channel-color-rgb), 0.16);
 `;
 
-export const FormattingBarSpacer = styled.div`
+export const FormattingBarSpacer = styled.div<{$compact?: boolean}>`
     display: flex;
-    height: 48px;
+    height: ${({$compact}) => ($compact ? '40px' : '48px')};
     transition: height 0.25s ease;
     align-items: end;
-    background: var(--center-channel-bg);
+    background: transparent;
 `;
 
 const FormattingBarContainer = styled.div`

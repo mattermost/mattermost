@@ -4,8 +4,7 @@
 import moment from 'moment-timezone';
 import React from 'react';
 import {Modal, Fade} from 'react-bootstrap';
-import {defineMessage, FormattedMessage, injectIntl} from 'react-intl';
-import type {WrappedComponentProps} from 'react-intl';
+import {defineMessage, FormattedMessage} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import type {AppCallResponse, AppField, AppForm, AppFormValues, AppSelectOption, FormResponseData, AppLookupResponse, AppFormValue} from '@mattermost/types/apps';
@@ -26,6 +25,8 @@ import {encodeMatrixValue, parseMatrixValue} from 'components/widgets/settings/c
 import {filterEmptyOptions} from 'utils/apps';
 import {momentToString, stringToMoment, resolveRelativeDate} from 'utils/date_utils';
 import {flattenCollapsible} from 'utils/dialog_conversion';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 
 import type {DoAppCallResult} from 'types/apps';
 
@@ -67,7 +68,7 @@ export type AppsFormProps = {
     };
 };
 
-export type Props = AppsFormProps & WrappedComponentProps<'intl'>;
+export type Props = AppsFormProps & WrappedComponentProps;
 
 export type State = {
     show: boolean;
@@ -241,7 +242,7 @@ const initFormValues = (form: AppForm, timezone?: string): AppFormValues => {
 
         // Work with sanitized copies for safe usage
         leafFields.forEach((originalField) => {
-            if (originalField.type === AppFieldTypes.ACTION_BUTTON) {
+            if (originalField.type === AppFieldTypes.ACTION_BUTTON || originalField.type === AppFieldTypes.PREVIEW) {
                 return;
             }
             const field = createSanitizedField(originalField);

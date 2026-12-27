@@ -47,7 +47,7 @@ Options
       --direct-channels int            The number of sample direct message channels. (default 30)
       --group-channels int             The number of sample group message channels. (default 15)
   -g, --guests int                     The number of sample guests. (default 1)
-  -h, --help                           help for sampledata
+  -h, --help[=true|false]              help for sampledata
       --posts-per-channel int          The number of sample post per channel. (default 100)
       --posts-per-direct-channel int   The number of sample posts per direct message channel. (default 15)
       --posts-per-group-channel int    The number of sample posts per group message channel. (default 30)
@@ -62,15 +62,15 @@ Options inherited from parent commands
 
 ::
 
-      --config string                path to the configuration file (default "$XDG_CONFIG_HOME/mmctl/config")
-      --disable-pager                disables paged output
-      --insecure-sha1-intermediate   allows to use insecure TLS protocols, such as SHA-1
-      --insecure-tls-version         allows to use TLS versions 1.0 and 1.1
-      --json                         the output format will be in json format
-      --local                        allows communicating with the server through a unix socket
-      --quiet                        prevent mmctl to generate output for the commands
-      --strict                       will only run commands if the mmctl version matches the server one
-      --suppress-warnings            disables printing warning messages
+      --config string                             path to the configuration file (default "$XDG_CONFIG_HOME/mmctl/config")
+      --disable-pager[=true|false]                disables paged output
+      --insecure-sha1-intermediate[=true|false]   allows to use insecure TLS protocols, such as SHA-1
+      --insecure-tls-version[=true|false]         allows to use TLS versions 1.0 and 1.1
+      --json[=true|false]                         the output format will be in json format
+      --local[=true|false]                        allows communicating with the server through a unix socket
+      --quiet[=true|false]                        prevent mmctl to generate output for the commands
+      --strict[=true|false]                       will only run commands if the mmctl version matches the server one
+      --suppress-warnings[=true|false]            disables printing warning messages
 
 SEE ALSO
 ~~~~~~~~

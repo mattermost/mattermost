@@ -8,8 +8,7 @@ import {FormattedMessage} from 'react-intl';
 import {RefreshIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
-
-import WarningIcon from 'components/widgets/icons/fa_warning_icon';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 
 import statusGreen from 'images/status_green.png';
 import statusYellow from 'images/status_yellow.png';
@@ -70,14 +69,15 @@ export default class ClusterTable extends PureComponent<Props> {
                     />
                 );
                 versionMismatchWarning = (
-                    <div
-                        style={style.warning}
-                        className='alert alert-warning'
-                    >
-                        <WarningIcon/>
-                        <FormattedMessage
-                            id='admin.cluster.version_mismatch_warning'
-                            defaultMessage='WARNING: Multiple Mattermost versions have been detected in your HA cluster, or the running versions cannot be properly identified. Unless upgrading, ensure all nodes are on the same version and can communicate via Gossip to prevent platform issues.'
+                    <div style={style.warning}>
+                        <SectionNotice
+                            type='warning'
+                            title={
+                                <FormattedMessage
+                                    id='admin.cluster.version_mismatch_warning'
+                                    defaultMessage='WARNING: Multiple Mattermost versions have been detected in your HA cluster, or the running versions cannot be properly identified. Unless upgrading, ensure all nodes are on the same version and can communicate via Gossip to prevent platform issues.'
+                                />
+                            }
                         />
                     </div>
                 );

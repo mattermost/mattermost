@@ -17,10 +17,20 @@ export async function hideDynamicChannelsContent(page: Page) {
     });
 }
 
-export async function waitForAnimationEnd(locator: Locator) {
-    return locator.evaluate((element) =>
-        Promise.all(element.getAnimations({subtree: true}).map((animation) => animation.finished)),
-    );
+/**
+ * Waits for the animations running on the element and its descendants. With `includeAncestors`, also
+ * waits for those on its ancestors, such as a popup that scales in around the element.
+ */
+export async function waitForAnimationEnd(locator: Locator, {includeAncestors = false} = {}) {
+    return locator.evaluate((element, withAncestors) => {
+        const animations = withAncestors
+            ? document.getAnimations().filter(({effect}) => {
+                  const target = effect instanceof KeyframeEffect ? effect.target : null;
+                  return target !== null && (target.contains(element) || element.contains(target));
+              })
+            : element.getAnimations({subtree: true});
+        return Promise.all(animations.map((animation) => animation.finished));
+    }, includeAncestors);
 }
 
 export async function toBeFocusedWithFocusVisible(locator: Locator) {

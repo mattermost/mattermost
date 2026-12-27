@@ -1,10 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {type JSX} from 'react';
-import {FormattedMessage} from 'react-intl';
+import React, {useCallback, useEffect, useMemo, useRef, useState, type JSX} from 'react';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {Link} from 'react-router-dom';
 
+import BotAccountsSvg from '@mattermost/compass-ui/illustrations/bot-accounts';
 import type {Bot as BotType} from '@mattermost/types/bots';
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile, UserAccessToken} from '@mattermost/types/users';
@@ -12,22 +13,22 @@ import type {RelationOneToOne} from '@mattermost/types/utilities';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
-import AlertBanner from 'components/alert_banner';
-import BackstageList from 'components/backstage/components/backstage_list';
+import BackstageList, {BackstageListFooter} from 'components/backstage/components/backstage_list';
+import BackstageLoadErrorBanner from 'components/backstage/components/backstage_load_error_banner';
+import useBackstageListPaging from 'components/backstage/useBackstageListPaging';
 import ExternalLink from 'components/external_link';
 
 import {getHistory} from 'utils/browser_history';
-import Constants from 'utils/constants';
-import * as Utils from 'utils/utils';
+
+import type {ModalData} from 'types/actions';
 
 import Bot, {matchesFilter} from './bot';
 import type {BotCreateWarnings} from './bot_create_warnings';
 import {parseBotCreateWarnings, stripBotCreateWarningsParam} from './bot_create_warnings';
 import BotCreateWarningsBanner from './bot_create_warnings_banner';
 
-// The server clamps per_page to PerPageMaximum (200), so bots must be fetched
-// in pages of that size and accumulated rather than in a single large request.
-const BOTS_PER_PAGE = 200;
+// Matches the batch size mattermost-redux uses for /users/ids requests.
+const PROFILES_PER_REQUEST = 100;
 
 type Props = {
 
@@ -74,7 +75,7 @@ type Props = {
         /**
         * Load access tokens for bot accounts
         */
-        getUserAccessTokensForUser: (userId: string, page?: number, perPage?: number) => void;
+        getUserAccessTokensForUser: (userId: string, page?: number, perPage?: number) => Promise<ActionResult>;
 
         /**
         * Access token managment
@@ -85,11 +86,12 @@ type Props = {
         enableUserAccessToken: (tokenId: string) => Promise<ActionResult>;
         disableUserAccessToken: (tokenId: string) => Promise<ActionResult>;
         rotateUserAccessToken: (tokenId: string, expiresAt?: number) => Promise<ActionResult<UserAccessToken>>;
+        openModal: <P>(modalData: ModalData<P>) => void;
 
         /**
-        * Load owner of bot account
+        * Load the owners and users of bot accounts
         */
-        getUser: (userId: string) => void;
+        getProfilesByIds: (userIds: string[]) => Promise<ActionResult>;
 
         /**
         * Disable a bot
@@ -118,271 +120,308 @@ type Props = {
     location?: {pathname: string; search: string};
 };
 
-// Distinguishes a clean load from a total failure (no bots fetched) and a
-// partial failure (a later page failed, so the list is incomplete).
-type LoadError = 'none' | 'full' | 'partial';
+const isEnabled = (bot: BotType) => bot.delete_at === 0;
+const isDisabled = (bot: BotType) => !isEnabled(bot);
+const getBotId = (bot: BotType) => bot.user_id;
 
-type State = {
-    loading: boolean;
-    loadError: LoadError;
-    createWarnings?: BotCreateWarnings;
-};
+function DisabledSection({rows, count}: {rows: JSX.Element[]; count: number}) {
+    if (rows.length === 0) {
+        return null;
+    }
+    return (
+        <>
+            <div className='bot-list__heading'>
+                <FormattedMessage
+                    id='bots.manage.disabled_count'
+                    defaultMessage='Disabled ({count, number})'
+                    description='Section heading above the disabled bots in the Bot Accounts list; {count} is the number of disabled bots that match any search, across all pages.'
+                    values={{count}}
+                />
+            </div>
+            <div className='bot-list__disabled'>
+                {rows}
+            </div>
+        </>
+    );
+}
 
-export default class Bots extends React.PureComponent<Props, State> {
-    public constructor(props: Props) {
-        super(props);
+function EnabledSection({rows, count}: {rows: JSX.Element[]; count: number}) {
+    return (
+        <div>
+            {rows.length > 0 && (
+                <div className='bot-list__heading'>
+                    <FormattedMessage
+                        id='bots.manage.enabled_count'
+                        defaultMessage='Enabled ({count, number})'
+                        description='Section heading above the enabled bots in the Bot Accounts list; {count} is the number of enabled bots that match any search, across all pages.'
+                        values={{count}}
+                    />
+                </div>
+            )}
+            {rows}
+        </div>
+    );
+}
 
-        this.state = {
-            loading: true,
-            loadError: 'none',
-            createWarnings: props.location ? parseBotCreateWarnings(props.location.search) : undefined,
-        };
+function Summary({total, matching, filter}: {total: number; matching: number; filter: string}) {
+    if (filter) {
+        return (
+            <FormattedMessage
+                id='bots.manage.count_filtered'
+                defaultMessage='{matching, number} of {total, plural, one {# bot account} other {# bot accounts}}'
+                description='Summary line above the Bot Accounts list while a search is applied; {matching} is the number of bots that match the search and {total} is the number of all bot accounts.'
+                values={{matching, total}}
+            />
+        );
     }
 
-    public componentDidMount(): void {
-        this.loadAllBots();
+    return (
+        <FormattedMessage
+            id='bots.manage.count'
+            defaultMessage='{total, plural, one {# bot account} other {# bot accounts}}'
+            description='Summary line above the Bot Accounts list with no search applied; {total} is the number of all bot accounts.'
+            values={{total}}
+        />
+    );
+}
 
-        if (this.props.appsEnabled) {
-            this.props.actions.fetchAppsBotIDs();
+export default function Bots({
+    bots,
+    appsBotIDs,
+    appsEnabled,
+    accessTokens,
+    owners,
+    users,
+    pluginDisplayNames,
+    createBots,
+    maxLifetimeDays,
+    actions,
+    team,
+    location,
+}: Props) {
+    const {formatMessage} = useIntl();
+    const {loadBots, getProfilesByIds, getUserAccessTokensForUser, fetchAppsBotIDs} = actions;
+
+    const [createWarnings, setCreateWarnings] = useState<BotCreateWarnings | undefined>(() => (location ? parseBotCreateWarnings(location.search) : undefined));
+    const [createdTokens, setCreatedTokens] = useState<Record<string, UserAccessToken>>({});
+
+    useEffect(() => {
+        if (appsEnabled) {
+            fetchAppsBotIDs();
         }
+    }, [appsEnabled, fetchAppsBotIDs]);
 
-        const {location} = this.props;
+    useEffect(() => {
         const search = location ? stripBotCreateWarningsParam(location.search) : undefined;
         if (location && search !== undefined) {
             getHistory().replace(location.pathname + search);
         }
-    }
+    }, [location]);
 
-    private async loadAllBots(): Promise<void> {
-        const allBots: BotType[] = [];
-        let page = Constants.Integrations.START_PAGE_NUM;
-        let loadError: LoadError = 'none';
+    const fetchedBots = useRef<BotType[]>([]);
+    const fetchPage = useCallback(async (page: number, perPage: number) => {
+        if (page === 0) {
+            fetchedBots.current = [];
+        }
+        const result = await loadBots(page, perPage);
+        fetchedBots.current.push(...(result.data ?? []));
 
-        // Fetch successive pages until one comes back short, since the server
-        // caps each request at BOTS_PER_PAGE and never returns every bot at once.
-        for (;;) {
-            // eslint-disable-next-line no-await-in-loop
-            const result = await this.props.actions.loadBots(page, BOTS_PER_PAGE);
-
-            // A failed fetch returns an error rather than data. Surface it so the
-            // user knows the list failed to load (first page) or is incomplete
-            // (a later page), instead of silently showing an empty/truncated list.
-            if (result.error) {
-                loadError = allBots.length > 0 ? 'partial' : 'full';
-                break;
+        // The hook stops after an error or a short page, so load the profiles of every fetched bot
+        // before it leaves loading: without its owner a user-owned row renders as plugin-owned.
+        // getMissingProfilesByIds is avoided because it also loads statuses: the page shows none,
+        // and a plugin owner ID would fail the status request.
+        if (result.error || !result.data || result.data.length < perPage) {
+            const userIds = [...new Set(fetchedBots.current.flatMap((bot) => [bot.owner_id, bot.user_id]))];
+            const requests = [];
+            for (let i = 0; i < userIds.length; i += PROFILES_PER_REQUEST) {
+                requests.push(getProfilesByIds(userIds.slice(i, i + PROFILES_PER_REQUEST)));
             }
-
-            if (!result.data) {
-                break;
-            }
-
-            allBots.push(...result.data);
-
-            if (result.data.length < BOTS_PER_PAGE) {
-                break;
-            }
-            page++;
+            await Promise.all(requests);
         }
 
-        const promises = [];
-        for (const bot of allBots) {
-            // A resolved owner is what marks a bot user-owned, so the row would render as
-            // plugin-owned (no expiry control) while this is still in flight.
-            promises.push(this.props.actions.getUser(bot.owner_id));
+        return result;
+    }, [loadBots, getProfilesByIds]);
 
-            promises.push(this.props.actions.getUser(bot.user_id));
-            promises.push(this.props.actions.getUserAccessTokensForUser(bot.user_id));
+    // Enabled bots come first, so paging runs through the Enabled section and then the Disabled one.
+    const sortedBots = useMemo(() => {
+        const sorted = Object.values(bots).sort((a, b) => a.username.localeCompare(b.username));
+        return [...sorted.filter(isEnabled), ...sorted.filter(isDisabled)];
+    }, [bots]);
+
+    const matches = useCallback(
+        (bot: BotType, filter: string) => matchesFilter(bot, filter, owners[bot.user_id]),
+        [owners],
+    );
+
+    const requestedTokenUserIds = useRef(new Set<string>());
+    const loadTokens = useCallback(async (userId: string) => {
+        if (requestedTokenUserIds.current.has(userId)) {
+            return;
         }
 
-        await Promise.all(promises);
-        this.setState({loading: false, loadError});
-    }
-
-    private renderLoadError(): JSX.Element | null {
-        if (this.state.loadError === 'none') {
-            return null;
+        requestedTokenUserIds.current.add(userId);
+        const {error} = await getUserAccessTokensForUser(userId);
+        if (error) {
+            // Let the next visit to this page try again.
+            requestedTokenUserIds.current.delete(userId);
         }
+    }, [getUserAccessTokensForUser]);
 
-        if (this.state.loadError === 'partial') {
-            return (
-                <AlertBanner
-                    mode='warning'
-                    message={
-                        <FormattedMessage
-                            id='bots.manage.load_error.partial'
-                            defaultMessage='Some bot accounts could not be loaded, so this list may be incomplete. Refresh the page to try again.'
-                        />
-                    }
-                />
-            );
-        }
+    const handlePageShown = useCallback((userIds: string[]) => {
+        userIds.forEach(loadTokens);
+    }, [loadTokens]);
 
-        return (
-            <AlertBanner
-                mode='danger'
-                message={
-                    <FormattedMessage
-                        id='bots.manage.load_error.full'
-                        defaultMessage='Bot accounts could not be loaded. Refresh the page to try again.'
-                    />
-                }
-            />
-        );
-    }
+    const {loading, loadError, onSearchChange, filter, matchingItems, pageItems, footerProps} = useBackstageListPaging({
+        fetchPage,
+        items: sortedBots,
+        matches,
+        onPageShown: handlePageShown,
+        getId: getBotId,
+    });
 
-    private dismissCreateWarnings = (): void => {
-        this.setState({createWarnings: undefined});
-    };
+    const handleTokenCreated = useCallback((botUserId: string, token: UserAccessToken) => {
+        setCreatedTokens((tokens) => ({...tokens, [botUserId]: token}));
+    }, []);
 
-    private renderBanners(): JSX.Element {
-        return (
-            <>
-                <BotCreateWarningsBanner
-                    warnings={this.state.createWarnings}
-                    onDismiss={this.dismissCreateWarnings}
-                />
-                {this.renderLoadError()}
-            </>
-        );
-    }
-
-    DisabledSection(props: {hasDisabled: boolean; disabledBots: JSX.Element[]; filter?: string}): JSX.Element | null {
-        if (!props.hasDisabled) {
-            return null;
-        }
-        const botsToDisplay = React.Children.map(props.disabledBots, (child) => {
-            return React.cloneElement(child, {filter: props.filter});
+    const handleTokenDismissed = useCallback((botUserId: string, tokenId: string) => {
+        setCreatedTokens((tokens) => {
+            const {[botUserId]: dismissed, ...rest} = tokens;
+            return dismissed?.id === tokenId ? rest : tokens;
         });
-        return (
-            <>
-                <div className='bot-disabled'>
-                    <FormattedMessage
-                        id='bots.disabled'
-                        defaultMessage='Disabled'
-                    />
-                </div>
-                <div className='bot-list__disabled'>
-                    {botsToDisplay}
-                </div>
-            </>
-        );
-    }
+    }, []);
 
-    EnabledSection(props: {enabledBots: JSX.Element[]; filter?: string}): JSX.Element {
-        const botsToDisplay = React.Children.map(props.enabledBots, (child) => {
-            return React.cloneElement(child, {filter: props.filter});
-        });
-        return (
-            <div>
-                {botsToDisplay}
-            </div>
-        );
-    }
+    const dismissCreateWarnings = useCallback(() => setCreateWarnings(undefined), []);
 
-    botToJSX = (bot: BotType): JSX.Element => {
-        return (
-            <Bot
-                key={bot.user_id}
-                bot={bot}
-                owner={this.props.owners[bot.user_id]}
-                user={this.props.users[bot.user_id]}
-                pluginDisplayName={this.props.pluginDisplayNames?.[bot.user_id]}
-                accessTokens={(this.props.accessTokens && this.props.accessTokens[bot.user_id]) || {}}
-                actions={this.props.actions}
-                team={this.props.team}
-                fromApp={this.props.appsBotIDs.includes(bot.user_id)}
-                maxLifetimeDays={this.props.maxLifetimeDays}
-            />
-        );
-    };
+    const botToJSX = (bot: BotType) => (
+        <Bot
+            key={bot.user_id}
+            bot={bot}
+            owner={owners[bot.user_id]}
+            user={users[bot.user_id]}
+            pluginDisplayName={pluginDisplayNames?.[bot.user_id]}
+            accessTokens={accessTokens?.[bot.user_id] || {}}
+            actions={actions}
+            team={team}
+            fromApp={appsBotIDs.includes(bot.user_id)}
+            maxLifetimeDays={maxLifetimeDays}
+            createdToken={createdTokens[bot.user_id]}
+            onTokenCreated={handleTokenCreated}
+            onTokenDismissed={handleTokenDismissed}
+        />
+    );
 
-    bots = (filter?: string): [JSX.Element[], boolean] => {
-        const bots = Object.values(this.props.bots).sort((a, b) => a.username.localeCompare(b.username));
-        const match = (bot: BotType) => matchesFilter(bot, filter, this.props.owners[bot.user_id]);
-        const enabledBots = bots.filter((bot) => bot.delete_at === 0).filter(match).map(this.botToJSX);
-        const disabledBots = bots.filter((bot) => bot.delete_at > 0).filter(match).map(this.botToJSX);
-        const sections = [(
-            <div key='sections'>
-                <this.EnabledSection
-                    enabledBots={enabledBots}
-                />
-                <this.DisabledSection
-                    hasDisabled={disabledBots.length > 0}
-                    disabledBots={disabledBots}
+    // One wrapper holds both sections, so it is left out when nothing matches to let BackstageList show its empty state.
+    const sections = matchingItems.length === 0 ? [] : [(
+        <div key='sections'>
+            <div className='bot-list__summary'>
+                <Summary
+                    total={sortedBots.length}
+                    matching={matchingItems.length}
+                    filter={filter}
                 />
             </div>
-        )];
+            <EnabledSection
+                rows={pageItems.filter(isEnabled).map(botToJSX)}
+                count={matchingItems.filter(isEnabled).length}
+            />
+            <DisabledSection
+                rows={pageItems.filter(isDisabled).map(botToJSX)}
+                count={matchingItems.filter(isDisabled).length}
+            />
+        </div>
+    )];
 
-        return [sections, enabledBots.length > 0 || disabledBots.length > 0];
-    };
-
-    public render(): JSX.Element {
-        return (
-            <BackstageList
-                header={
+    return (
+        <BackstageList
+            header={
+                <FormattedMessage
+                    id='bots.manage.header'
+                    defaultMessage='Bot Accounts'
+                />
+            }
+            addText={createBots &&
+                <FormattedMessage
+                    id='bots.manage.add'
+                    defaultMessage='Add Bot Account'
+                />
+            }
+            addLink={'/' + team.name + '/integrations/bots/add'}
+            addButtonId='addBotAccount'
+            emptyIllustration={<BotAccountsSvg/>}
+            emptyText={
+                <FormattedMessage
+                    id='bots.manage.empty'
+                    defaultMessage='No bot accounts found'
+                />
+            }
+            emptyTextSearch={
+                <FormattedMessage
+                    id='bots.emptySearch'
+                    // eslint-disable-next-line formatjs/enforce-placeholders -- searchTerm provided by BackstageList
+                    defaultMessage='No bot accounts match <b>{searchTerm}</b>'
+                    values={{
+                        b: (chunks) => <b>{chunks}</b>,
+                    }}
+                />
+            }
+            helpText={
+                <>
                     <FormattedMessage
-                        id='bots.manage.header'
-                        defaultMessage='Bot Accounts'
-                    />
-                }
-                addText={this.props.createBots &&
-                    <FormattedMessage
-                        id='bots.manage.add'
-                        defaultMessage='Add Bot Account'
-                    />
-                }
-                addLink={'/' + this.props.team.name + '/integrations/bots/add'}
-                addButtonId='addBotAccount'
-                emptyText={
-                    <FormattedMessage
-                        id='bots.manage.empty'
-                        defaultMessage='No bot accounts found'
-                    />
-                }
-                emptyTextSearch={
-                    <FormattedMessage
-                        id='bots.emptySearch'
-                        // eslint-disable-next-line formatjs/enforce-placeholders -- searchTerm provided by BackstageList
-                        defaultMessage='No bot accounts match <b>{searchTerm}</b>'
+                        id='bots.manage.help1'
+                        defaultMessage='Use {botAccounts} to integrate with Mattermost through plugins or the API. Bot accounts are available to everyone on your server. '
                         values={{
-                            b: (chunks) => <b>{chunks}</b>,
+                            botAccounts: (
+                                <ExternalLink
+                                    href='https://mattermost.com/pl/default-bot-accounts'
+                                    location='bots'
+                                >
+                                    <FormattedMessage
+                                        id='bots.manage.bot_accounts'
+                                        defaultMessage='Bot Accounts'
+                                    />
+                                </ExternalLink>
+                            ),
                         }}
                     />
-                }
-                helpText={
-                    <>
-                        <FormattedMessage
-                            id='bots.manage.help1'
-                            defaultMessage='Use {botAccounts} to integrate with Mattermost through plugins or the API. Bot accounts are available to everyone on your server. '
-                            values={{
-                                botAccounts: (
-                                    <ExternalLink
-                                        href='https://mattermost.com/pl/default-bot-accounts'
-                                        location='bots'
-                                    >
-                                        <FormattedMessage
-                                            id='bots.manage.bot_accounts'
-                                            defaultMessage='Bot Accounts'
-                                        />
-                                    </ExternalLink>
-                                ),
-                            }}
-                        />
-                        <FormattedMessage
-                            id='bots.help2'
-                            defaultMessage={'Enable bot account creation in the <a>System Console</a>.'}
-                            values={{
-                                a: (chunks) => <Link to='/admin_console/integrations/bot_accounts'>{chunks}</Link>,
-                            }}
-                        />
-                    </>
-                }
-                searchPlaceholder={Utils.localizeMessage({id: 'bots.manage.search', defaultMessage: 'Search Bot Accounts'})}
-                loading={this.state.loading}
-                error={this.renderBanners()}
-            >
-                {this.bots}
-            </BackstageList>
-        );
-    }
+                    <FormattedMessage
+                        id='bots.help2'
+                        defaultMessage={'Enable bot account creation in the <a>System Console</a>.'}
+                        values={{
+                            a: (chunks) => <Link to='/admin_console/integrations/bot_accounts'>{chunks}</Link>,
+                        }}
+                    />
+                </>
+            }
+            searchPlaceholder={formatMessage({id: 'bots.manage.search', defaultMessage: 'Search Bot Accounts'})}
+            loading={loading}
+            loadFailed={loadError === 'full'}
+            error={
+                <>
+                    <BotCreateWarningsBanner
+                        warnings={createWarnings}
+                        onDismiss={dismissCreateWarnings}
+                    />
+                    <BackstageLoadErrorBanner
+                        loadError={loadError}
+                        partialMessage={
+                            <FormattedMessage
+                                id='bots.manage.load_error.partial'
+                                defaultMessage='Some bot accounts could not be loaded, so this list may be incomplete. Refresh the page to try again.'
+                            />
+                        }
+                        fullMessage={
+                            <FormattedMessage
+                                id='bots.manage.load_error.full'
+                                defaultMessage='Bot accounts could not be loaded. Refresh the page to try again.'
+                            />
+                        }
+                    />
+                </>
+            }
+            footer={footerProps ? <BackstageListFooter {...footerProps}/> : null}
+            onSearchChange={onSearchChange}
+        >
+            {sections}
+        </BackstageList>
+    );
 }

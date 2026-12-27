@@ -913,7 +913,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         renderWithContext(<TableEditor {...propsFor(programsHydrated)}/>, graphEnabledState);
         await addRow();
 
-        expect(screen.getByTestId('valueSelectorMenuButton')).toHaveTextContent('Select values...');
+        expect(screen.getByTestId('valueSelectorMenuButton')).toHaveTextContent('Select values…');
         expect(screen.queryByLabelText('Hidden values that you do not have permission to view')).not.toBeInTheDocument();
     });
 });

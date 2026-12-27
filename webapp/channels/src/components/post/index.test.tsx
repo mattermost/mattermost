@@ -2,13 +2,15 @@
 // See LICENSE.txt for license information.
 
 import nock from 'nock';
-import React from 'react';
+import React, {Profiler} from 'react';
 
 import {CollapsedThreads} from '@mattermost/types/config';
 
+import {ChannelTypes} from 'mattermost-redux/action_types';
+import {receivedNewPost} from 'mattermost-redux/actions/posts';
 import {Client4} from 'mattermost-redux/client';
 
-import {renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
 import {Locations} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 
@@ -174,5 +176,64 @@ describe('PostComponent', () => {
 
         expect(usersMock.isDone()).toBe(true);
         expect(postsMock.isDone()).toBe(true);
+    });
+
+    describe('re-rendering', () => {
+        const team = TestHelper.getTeamMock({id: 'team1'});
+        const channel = TestHelper.getChannelMock({id: 'channel1', team_id: team.id, last_post_at: 1000, last_root_post_at: 1000});
+        const author = TestHelper.getUserMock({id: 'author', username: 'author'});
+        const post = TestHelper.getPostMock({id: 'post1', user_id: author.id, channel_id: channel.id, create_at: 1000, message: 'An existing post'});
+
+        async function renderPost() {
+            const onRender = jest.fn();
+            const result = renderWithContext(
+                <Profiler
+                    id='post'
+                    onRender={onRender}
+                >
+                    <ConnectedPostComponent
+                        location={Locations.CENTER}
+                        post={post}
+                        isChannelAutotranslated={false}
+                    />
+                </Profiler>,
+                {
+                    entities: {
+                        channels: {channels: {[channel.id]: channel}},
+                        posts: {posts: {[post.id]: post}},
+                        teams: {currentTeamId: team.id, teams: {[team.id]: team}},
+                        users: {currentUserId: 'currentUser', profiles: {[author.id]: author}},
+                    },
+                },
+            );
+
+            expect(screen.getByText('An existing post')).toBeInTheDocument();
+            await act(async () => {});
+            onRender.mockClear();
+
+            return {...result, onRender};
+        }
+
+        test('should not re-render when another post is made in its channel', async () => {
+            const {store, onRender} = await renderPost();
+
+            const newPost = TestHelper.getPostMock({id: 'post2', user_id: author.id, channel_id: channel.id, create_at: 2000, message: 'A new post'});
+            act(() => {
+                store.dispatch(receivedNewPost(newPost, false));
+            });
+
+            expect(store.getState().entities.channels.channels[channel.id].last_post_at).toBe(2000);
+            expect(onRender).not.toHaveBeenCalled();
+        });
+
+        test('should re-render when its channel is archived', async () => {
+            const {store, onRender} = await renderPost();
+
+            act(() => {
+                store.dispatch({type: ChannelTypes.RECEIVED_CHANNEL_DELETED, data: {id: channel.id, team_id: team.id, deleteAt: 2000}});
+            });
+
+            expect(onRender).toHaveBeenCalled();
+        });
     });
 });

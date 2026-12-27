@@ -96,6 +96,20 @@ export function exportUpgradePathProjectSelection(): void {
     }
 }
 
+/**
+ * PluginSettings.RestrictUnauthenticatedWebappPlugins as the server was installed, before any spec
+ * changed it: on for a fresh install. A server upgraded in place by the upgrade-from/upgrade-to
+ * projects keeps the from-image's value, and the upgrade migration turns it off when the from-image
+ * predates the setting.
+ */
+export function installedRestrictUnauthenticatedWebappPlugins(): boolean {
+    if (!process.env[UPGRADE_FROM_SERVER_IMAGE_ENV]?.trim() || !fs.existsSync(BASELINE_PATH)) {
+        return true;
+    }
+    const fromValue = JSON.parse(fs.readFileSync(BASELINE_PATH, 'utf-8')).restrictUnauthenticatedWebappPlugins;
+    return typeof fromValue === 'boolean' ? fromValue : false;
+}
+
 /** Reads `PW_UPGRADE_FROM_SERVER_IMAGE`, failing fast when unset or blank. */
 export function getUpgradeFromServerImage(): string {
     const fromImage = process.env[UPGRADE_FROM_SERVER_IMAGE_ENV]?.trim();

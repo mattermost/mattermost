@@ -14,6 +14,6 @@ describe('OutOfOfficeWarning', () => {
         );
 
         expect(screen.getByTestId('outOfOfficeWarning')).toBeInTheDocument();
-        expect(screen.getByText('Norma Fletcher is Out of Office.')).toBeInTheDocument();
+        expect(screen.getByText('Norma Fletcher is out of office.')).toBeInTheDocument();
     });
 });

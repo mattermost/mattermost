@@ -5,7 +5,7 @@ import React from 'react';
 import type {JSX, RefObject} from 'react';
 import {Modal} from 'react-bootstrap';
 import type {IntlShape} from 'react-intl';
-import {injectIntl, FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage, defineMessage} from 'react-intl';
 
 import type {Group, SyncablePatch, GroupSource} from '@mattermost/types/groups';
 import {SyncableType} from '@mattermost/types/groups';
@@ -19,6 +19,7 @@ import type {Value} from 'components/multiselect/multiselect';
 import groupsAvatar from 'images/groups-avatar.png';
 import {focusElement} from 'utils/a11y_utils';
 import Constants from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 
 const GROUPS_PER_PAGE = 50;
 const MAX_SELECTABLE_VALUES = 10;

@@ -70,7 +70,6 @@ describe('components/FileUpload', () => {
         maxFileSize: MaxFileSize,
         canUploadFiles: true,
         rootId: 'root_id',
-        pluginFileUploadMethods: [],
         pluginFilesWillUploadHooks: [],
         centerChannelPostBeingEdited: false,
         rhsPostBeingEdited: false,
@@ -156,17 +155,12 @@ describe('components/FileUpload', () => {
 
         // allow file upload
         act(() => {
-            instance.setState({menuOpen: true});
             instance.handleLocalFileUploaded(evt);
         });
         expect(baseProps.onClick).toHaveBeenCalledTimes(1);
         expect(instance.handleMaxUploadReached).not.toHaveBeenCalled();
-        expect(instance.state.menuOpen).toEqual(false);
 
         // not allow file upload, max limit has been reached
-        act(() => {
-            instance.setState({menuOpen: true});
-        });
         rerender(
             <FileUpload
                 {...baseProps}
@@ -180,7 +174,6 @@ describe('components/FileUpload', () => {
         expect(baseProps.onClick).toHaveBeenCalledTimes(1);
         expect(instance.handleMaxUploadReached).toHaveBeenCalledTimes(1);
         expect(instance.handleMaxUploadReached).toHaveBeenCalledWith(evt);
-        expect(instance.state.menuOpen).toEqual(false);
     });
 
     test('should props.onFileUpload when fileUploadSuccess is called', () => {
@@ -427,56 +420,6 @@ describe('components/FileUpload', () => {
     });
 
     describe('disabledByPolicy', () => {
-        // IconButton asChild + disabled uses aria-disabled (and the disabled class) so the
-        // tooltip still opens. jest-dom's toBeDisabled() only recognises the native attribute.
-        test('renders the button visible but disabled, and keeps its id', () => {
-            const {container} = renderWithContext(
-                <FileUpload
-                    {...baseProps}
-                    disabledByPolicy={true}
-                />,
-            );
-
-            const button = container.querySelector('#fileUploadButton');
-            expect(button).toBeVisible();
-            expect(button).toHaveAttribute('aria-disabled', 'true');
-            expect(button).not.toBeDisabled();
-            expect(button?.className).toMatch(/icon-button--disabled/);
-            expect(container.querySelector('.btn-file__disabled')).toBeNull();
-        });
-
-        test('uses IconButton disabled styles when the attachment limit is reached', () => {
-            const {container} = renderWithContext(
-                <FileUpload
-                    {...baseProps}
-                    fileCount={10}
-                />,
-            );
-
-            const button = container.querySelector('#fileUploadButton');
-            expect(button).toHaveAttribute('aria-disabled', 'true');
-            expect(button?.className).toMatch(/icon-button--disabled/);
-            expect(container.querySelector('.btn-file__disabled')).toBeNull();
-        });
-
-        test('does not open the file picker when the disabled button is clicked', () => {
-            const ref = React.createRef<FileUploadClass>();
-            const {container} = renderWithContext(
-                <FileUpload
-                    {...baseProps}
-                    disabledByPolicy={true}
-                    ref={ref}
-                />,
-            );
-
-            const click = jest.fn();
-            (ref.current!.fileInput as any).current = {click};
-
-            (container.querySelector('#fileUploadButton') as HTMLButtonElement).click();
-
-            expect(click).not.toHaveBeenCalled();
-        });
-
         test('renders nothing when RBAC also denies uploads', () => {
             const {container} = renderWithContext(
                 <FileUpload
@@ -486,29 +429,7 @@ describe('components/FileUpload', () => {
                 />,
             );
 
-            expect(container.querySelector('#fileUploadButton')).toBeNull();
-        });
-
-        test('keeps the attachment control rendered and disabled when plugins register upload methods', () => {
-            const pluginMethod = {
-                id: 'pluginmethodid',
-                pluginId: 'pluginid',
-                text: 'Upload from somewhere',
-                action: jest.fn(),
-                icon: <i/>,
-            };
-
-            const {container} = renderWithContext(
-                <FileUpload
-                    {...baseProps}
-                    pluginFileUploadMethods={[pluginMethod]}
-                    disabledByPolicy={true}
-                />,
-            );
-
-            const button = container.querySelector('#fileUploadButton');
-            expect(button).toBeVisible();
-            expect(button).toHaveAttribute('aria-disabled', 'true');
+            expect(container.querySelector('#fileUploadInput')).toBeNull();
         });
 
         test('blocks the drop path, not only the button', () => {
@@ -527,6 +448,29 @@ describe('components/FileUpload', () => {
             instance.handleDrop(e);
 
             expect(instance.uploadFiles).not.toHaveBeenCalled();
+            expect(baseProps.onUploadError).toHaveBeenCalledWith('File uploads are restricted in this channel');
+        });
+
+        test('blocks handleChange when disabledByPolicy is true', () => {
+            const ref = React.createRef<FileUploadClass>();
+            renderWithContext(
+                <FileUpload
+                    {...baseProps}
+                    disabledByPolicy={true}
+                    ref={ref}
+                />,
+            );
+
+            const instance = ref.current!;
+            const spy = jest.spyOn(instance, 'checkPluginHooksAndUploadFiles');
+            instance.handleChange({
+                target: {
+                    files: [new File(['test'], 'blocked.txt')],
+                    value: 'blocked.txt',
+                },
+            } as unknown as ChangeEvent<HTMLInputElement>);
+
+            expect(spy).not.toHaveBeenCalled();
             expect(baseProps.onUploadError).toHaveBeenCalledWith('File uploads are restricted in this channel');
         });
 

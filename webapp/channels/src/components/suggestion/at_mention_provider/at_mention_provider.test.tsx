@@ -3,6 +3,7 @@
 
 import AtMentionProvider, {groupsGroup, membersGroup, nonMembersGroup, otherMembersGroup, specialMentionsGroup, defaultAgentGroup, type Props} from 'components/suggestion/at_mention_provider/at_mention_provider';
 
+import Constants from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 
 jest.useFakeTimers();
@@ -41,6 +42,142 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         expect(provider.handlePretextChanged('this is a sentence', resultCallback)).toEqual(false);
         expect(baseParams.autocompleteUsersInChannel).not.toHaveBeenCalled();
         expect(baseParams.searchAssociatedGroupsForReference).not.toHaveBeenCalled();
+    });
+
+    it('should show local matches on every keystroke but only query the server once typing pauses', async () => {
+        const params = {
+            ...baseParams,
+            autocompleteUsersInChannel: jest.fn().mockResolvedValue({data: {users: [userid4], out_of_channel: []}}),
+            searchAssociatedGroupsForReference: jest.fn().mockResolvedValue({data: []}),
+        };
+        const provider = new AtMentionProvider(params);
+        jest.spyOn(provider, 'getProfilesWithLastViewAtInChannel').mockReturnValue([userid1, userid2]);
+        const resultCallback = jest.fn();
+
+        provider.handlePretextChanged('@u', resultCallback);
+        provider.handlePretextChanged('@us', resultCallback);
+        provider.handlePretextChanged('@use', resultCallback);
+
+        expect(resultCallback).toHaveBeenCalledTimes(3);
+        expect(resultCallback).toHaveBeenLastCalledWith({
+            matchedPretext: '@use',
+            groups: [membersGroup([userid1, userid2])],
+        });
+        expect(params.autocompleteUsersInChannel).not.toHaveBeenCalled();
+
+        jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(params.autocompleteUsersInChannel).toHaveBeenCalledTimes(1);
+        expect(params.autocompleteUsersInChannel).toHaveBeenCalledWith('use');
+        expect(resultCallback).toHaveBeenLastCalledWith({
+            matchedPretext: '@use',
+            groups: [membersGroup([userid1, userid2, userid4])],
+        });
+    });
+
+    it('should keep matching while only the local results are empty', async () => {
+        const params = {
+            ...baseParams,
+            useChannelMentions: false,
+            autocompleteGroups: null,
+            autocompleteUsersInChannel: jest.fn().mockResolvedValue({data: {users: [userid4], out_of_channel: []}}),
+            searchAssociatedGroupsForReference: jest.fn().mockResolvedValue({data: []}),
+        };
+        const provider = new AtMentionProvider(params);
+        jest.spyOn(provider, 'getProfilesWithLastViewAtInChannel').mockReturnValue([]);
+        const resultCallback = jest.fn();
+
+        expect(provider.handlePretextChanged('@u', resultCallback)).toBe(true);
+        expect(provider.handlePretextChanged('@us', resultCallback)).toBe(true);
+
+        jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(params.autocompleteUsersInChannel).toHaveBeenCalledWith('us');
+        expect(resultCallback).toHaveBeenLastCalledWith({
+            matchedPretext: '@us',
+            groups: [membersGroup([userid4])],
+        });
+    });
+
+    it('should stop matching once the server finds nothing for a prefix', async () => {
+        const params = {
+            ...baseParams,
+            useChannelMentions: false,
+            autocompleteGroups: null,
+            autocompleteUsersInChannel: jest.fn().mockResolvedValue({data: {users: [], out_of_channel: []}}),
+            searchAssociatedGroupsForReference: jest.fn().mockResolvedValue({data: []}),
+        };
+        const provider = new AtMentionProvider(params);
+        jest.spyOn(provider, 'getProfilesWithLastViewAtInChannel').mockReturnValue([]);
+
+        provider.handlePretextChanged('@zz', jest.fn());
+        jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(provider.handlePretextChanged('@zzz', jest.fn())).toBe(false);
+        jest.runAllTimers();
+        expect(params.autocompleteUsersInChannel).toHaveBeenCalledTimes(1);
+    });
+
+    it('should keep matching a prefix whose server request failed', async () => {
+        const params = {
+            ...baseParams,
+            useChannelMentions: false,
+            autocompleteGroups: null,
+            autocompleteUsersInChannel: jest.fn().mockResolvedValue({error: new Error('network error')}),
+            searchAssociatedGroupsForReference: jest.fn().mockResolvedValue({data: []}),
+        };
+        const provider = new AtMentionProvider(params);
+        jest.spyOn(provider, 'getProfilesWithLastViewAtInChannel').mockReturnValue([]);
+
+        provider.handlePretextChanged('@zz', jest.fn());
+        jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(provider.handlePretextChanged('@zzz', jest.fn())).toBe(true);
+    });
+
+    it('should only show the loading indicator for the latest prefix', () => {
+        const params = {
+            ...baseParams,
+            autocompleteUsersInChannel: jest.fn().mockReturnValue(new Promise(() => {})),
+        };
+        const provider = new AtMentionProvider(params);
+        jest.spyOn(provider, 'getProfilesWithLastViewAtInChannel').mockReturnValue([userid1]);
+        const resultCallback = jest.fn();
+
+        provider.handlePretextChanged('@u', resultCallback);
+        provider.handlePretextChanged('@us', resultCallback);
+        jest.runAllTimers();
+
+        const loadingResults = resultCallback.mock.calls.
+            map(([results]) => results).
+            filter((results) => results.groups.some((group: {key: string}) => group.key === 'otherMembers'));
+        expect(loadingResults).toHaveLength(1);
+        expect(loadingResults[0].matchedPretext).toBe('@us');
+    });
+
+    it('should neither query the server nor show the loading indicator once the request is cancelled', () => {
+        const params = {
+            ...baseParams,
+            autocompleteUsersInChannel: jest.fn().mockResolvedValue({data: {users: [], out_of_channel: []}}),
+        };
+        const provider = new AtMentionProvider(params);
+        jest.spyOn(provider, 'getProfilesWithLastViewAtInChannel').mockReturnValue([userid1]);
+        const resultCallback = jest.fn();
+
+        provider.handlePretextChanged('@us', resultCallback);
+        provider.cancelServerRequest();
+        jest.runAllTimers();
+
+        expect(params.autocompleteUsersInChannel).not.toHaveBeenCalled();
+        expect(resultCallback).toHaveBeenCalledTimes(1);
     });
 
     it('should suggest for "@"', async () => {
@@ -207,6 +344,7 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         const resultCallback = jest.fn();
         expect(provider.handlePretextChanged(pretext, resultCallback)).toEqual(true);
+        jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
         await Promise.resolve().then(() => {
             expect(resultCallback).toHaveBeenLastCalledWith({
@@ -249,6 +387,7 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         const resultCallback = jest.fn();
         expect(provider.handlePretextChanged(pretext, resultCallback)).toEqual(true);
+        jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
         await Promise.resolve();
         await Promise.resolve();
@@ -289,6 +428,7 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         const resultCallback = jest.fn();
         expect(provider.handlePretextChanged(pretext, resultCallback)).toEqual(true);
+        jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
         await Promise.resolve();
         await Promise.resolve();
@@ -717,6 +857,8 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
                 ]),
             ],
         });
+
+        jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
         await Promise.resolve().then(() => {
             jest.runOnlyPendingTimers();
@@ -1647,6 +1789,7 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
                 const callback = jest.fn();
                 mentionProvider.handlePretextChanged(inputText, callback);
+                jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
                 expect(testParams.autocompleteUsersInChannel).toHaveBeenCalledWith('us');
             });

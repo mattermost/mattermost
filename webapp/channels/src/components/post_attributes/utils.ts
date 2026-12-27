@@ -27,20 +27,6 @@ export type PostAttribute = {
     value?: PropertyValue<unknown>;
 };
 
-/**
- * One entry of the chip row, with the number of values it is allowed to render.
- * `maxItems` is undefined for single-valued fields, which render exactly one.
- */
-export type ChipAllocation = PostAttribute & {
-    maxItems?: number;
-};
-
-// Field types that render one chip per stored entry rather than one per field.
-// `multiselect` and `multiuser` both qualify; the set is what decides which
-// allocations carry a `maxItems` cap. Without the cap a field granted one
-// remaining slot would render every entry it holds inside that one slot.
-const MULTI_VALUED_TYPES = new Set(['multiselect', 'multiuser']);
-
 const EDITABLE_TYPES = new Set(['select', 'rank', 'multiselect', 'text', 'user', 'multiuser']);
 
 // Whether a field has a control that can write it.
@@ -78,52 +64,50 @@ export function storedEntries(value?: PropertyValue<unknown>): string[] {
  * can do nothing about.
  */
 export function isChipVisible(field: PropertyField, value?: PropertyValue<unknown>): boolean {
-    return field.attrs?.visibility !== 'hidden' && chipCount(field, value) > 0;
+    return field.attrs?.visibility !== 'hidden' && hasChipContent(field, value);
 }
 
 /**
- * How many chips a field earns on a post, before the row's budget is applied.
+ * Whether a field has anything to draw on a post, before the row's budget is
+ * applied.
  *
- * The single answer to "is there anything to show?" — `isChipVisible` and
- * `allocateChipBudget` both go through it, so the filter, the budget and the
- * renderer cannot disagree about how many slots a field spends. A type the
- * dispatcher cannot render earns nothing.
+ * The single answer to "is there anything to show?": `isChipVisible` and the
+ * composer's filter both go through it, so they cannot disagree with the
+ * renderer about whether an attribute earns its chip. A type the dispatcher
+ * cannot render earns nothing.
  *
- * For an option-bearing field the count is the number of *resolvable* options, not
- * the number of stored entries. A value naming an option that no longer exists has
- * nothing to render — the chip's text and its colour both come from the option
- * definition — so it counts as unset. Counting it would spend a slot on an empty
- * chip and inflate `+N` with an attribute the user can never see.
+ * For an option-bearing field this asks whether any *resolvable* option is
+ * stored, not whether anything is stored at all. A value naming an option that
+ * no longer exists has nothing to render, because the chip's text comes from
+ * the option definition, so it counts as unset. Counting it would draw an empty
+ * chip and add to `+N` an attribute the user can never see.
  */
-export function chipCount(field: PropertyField, value?: PropertyValue<unknown>): number {
+export function hasChipContent(field: PropertyField, value?: PropertyValue<unknown>): boolean {
     if (!value || !isPropertyValueSet(value.value) || !canRenderPropertyValue(field)) {
-        return 0;
+        return false;
     }
 
     if (supportsOptions(field)) {
-        return resolveFieldOptionChips(field, value.value).length;
+        return resolveFieldOptionChips(field, value.value).length > 0;
     }
 
     /*
-     * `multiuser` counts *stored* entries, where the option branch above counts
-     * *resolvable* ones. The difference is not an oversight. An option is
-     * resolved synchronously against the field definition, so a value naming a
-     * deleted option is known to be unrenderable at count time and is dropped,
-     * rather than spending a slot on a chip that draws nothing. A user id has
-     * no synchronous equivalent: `useUser`
-     * resolves asynchronously, so "this user was deleted" and "this profile has
-     * not arrived yet" are the same state when the count is taken. Counting
-     * resolvable users would make the chip count — and the row's width — change
-     * as profiles land. So every stored id keeps its slot, and one that never
-     * resolves renders `UserProfileComponent`'s `Someone` fallback. An empty
-     * entry is not an id at all: `toValueList` drops it, so it earns no slot
-     * here and no chip in the renderer.
+     * `multiuser` asks about *stored* entries, where the option branch above
+     * asks about *resolvable* ones. An option is resolved synchronously against
+     * the field definition, so a value naming a deleted option is known to be
+     * unrenderable and is dropped. A user id has no synchronous equivalent:
+     * `useUser` resolves asynchronously, so "this user was deleted" and "this
+     * profile has not arrived yet" are the same state when this is asked.
+     * Deciding on resolvable users would make the chip appear and disappear as
+     * profiles land. So every stored id counts, and one that never resolves
+     * renders `UserProfileComponent`'s `Someone` fallback. An empty entry is not
+     * an id at all: `toValueList` drops it.
      */
     if (field.type === 'multiuser') {
-        return toValueList(value.value).length;
+        return toValueList(value.value).length > 0;
     }
 
-    return 1;
+    return true;
 }
 
 /**
@@ -140,11 +124,11 @@ export function chipCount(field: PropertyField, value?: PropertyValue<unknown>):
  * attribute off the message list and out of the hover card, and the edit modal
  * shows it anyway.
  *
- * Note this reaches `chipCount` directly rather than going through
+ * Note this reaches `hasChipContent` directly rather than going through
  * `isChipVisible`, which carries a `hidden` guard of its own.
  */
 export function isFieldValueVisible(field: PropertyField, value?: PropertyValue<unknown>): boolean {
-    return field.attrs?.visibility === 'always' || chipCount(field, value) > 0;
+    return field.attrs?.visibility === 'always' || hasChipContent(field, value);
 }
 
 /**
@@ -263,7 +247,7 @@ export function splitComposerAttributes(
     values: Array<PropertyValue<unknown>>,
     added: ReadonlySet<string>,
 ): {chips: PostAttribute[]; addable: PropertyField[]} {
-    const inFieldOrder = zipAttributes(settable, values, (field, value) => added.has(field.id) || chipCount(field, value) > 0);
+    const inFieldOrder = zipAttributes(settable, values, (field, value) => added.has(field.id) || hasChipContent(field, value));
     const pickOrder = new Map([...added].map((fieldId, index) => [fieldId, index]));
     const chips = [
         ...inFieldOrder.filter(({field}) => !pickOrder.has(field.id)),
@@ -294,40 +278,75 @@ export function hasPostAttributeContent(
         (hasValueControl(field) && canEdit(field)));
 }
 
+// The most attribute chips one line ever shows, however much room there is.
+export const MAX_VISIBLE_CHIPS = 3;
+
+// The narrowest a chip is still worth drawing next to the "+N" badge: padding on
+// both sides and an ellipsis. Below it the badge stands alone.
+export const MIN_CHIP_WIDTH = 40;
+
 /**
- * Spends a budget of `max` *rendered chips* across the visible attributes in order.
- *
- * The cap is on chips rather than on fields because a multi-valued field renders one
- * chip per entry: slicing the field list would let a single field with twelve
- * entries render twelve chips inside the first slot. `overflow` is therefore a count
- * of remaining *values*, which is what the `+N` badge shows.
- *
- * Attributes keep their order, so an attribute that no longer fits is not skipped in
- * favour of a later one that would — the row has to read in the same order on every
- * post in the channel.
+ * The widths of one line's chips as the browser laid them out, in px: each
+ * candidate chip's own width (the first `MAX_VISIBLE_CHIPS` attributes, in
+ * order), the "+N" badge's, and the gap between neighbours.
  */
-export function allocateChipBudget(visible: PostAttribute[], max: number): {
-    shown: ChipAllocation[];
+export type ChipMeasurements = {
+    chips: number[];
     overflow: number;
-} {
-    const shown: ChipAllocation[] = [];
-    let remaining = Math.max(0, max);
-    let overflow = 0;
+    gap: number;
+};
 
-    for (const attribute of visible) {
-        const count = chipCount(attribute.field, attribute.value);
-        const take = Math.min(count, remaining);
+/**
+ * How many of `total` attribute chips fit on one line of `availableWidth`, and
+ * how many attributes that leaves for the "+N" badge.
+ *
+ * Takes as many leading chips as fit, up to `max`: chips keep their order, so
+ * one that no longer fits is never skipped in favour of a later one that would.
+ * Room for the badge, and the gap before it, is reserved only when something is
+ * hidden. Each attribute is one chip, whatever it holds, so `overflow` counts
+ * attributes and not values.
+ *
+ * A single chip wider than the whole line still shows: the chip's own maximum
+ * width and ellipsis cut it down. It shows alone next to the badge only when
+ * the line leaves it `MIN_CHIP_WIDTH`; below that the badge stands alone.
+ *
+ * A width of zero or less means there is nothing to measure against (no layout,
+ * or an element that is not displayed), so the line shows as many as `max`
+ * allows rather than hiding everything.
+ */
+export function fitChips(
+    total: number,
+    {chips, overflow: overflowWidth, gap}: ChipMeasurements,
+    availableWidth: number,
+    max = MAX_VISIBLE_CHIPS,
+): {count: number; overflow: number} {
+    const candidates = Math.max(0, Math.min(total, max, chips.length));
+    const result = (count: number) => ({count, overflow: total - count});
 
-        if (take > 0) {
-            shown.push({
-                ...attribute,
-                maxItems: MULTI_VALUED_TYPES.has(attribute.field.type) ? take : undefined,
-            });
-            remaining -= take;
-        }
-
-        overflow += count - take;
+    if (candidates === 0) {
+        return result(0);
     }
 
-    return {shown, overflow};
+    if (availableWidth <= 0) {
+        return result(candidates);
+    }
+
+    for (let count = candidates; count >= 1; count--) {
+        let used = chips.slice(0, count).reduce((sum, width) => sum + width, 0) + (gap * (count - 1));
+        if (total > count) {
+            used += gap + overflowWidth;
+        }
+
+        if (used <= availableWidth) {
+            return result(count);
+        }
+    }
+
+    // Not even the first chip fits whole.
+    if (total === 1) {
+        return result(1);
+    }
+
+    const room = availableWidth - overflowWidth - gap;
+    return result(room >= MIN_CHIP_WIDTH ? 1 : 0);
 }

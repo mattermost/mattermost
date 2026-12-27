@@ -15,8 +15,10 @@ name: Config Change Checker
 
 on:
   pull_request:
-    # `edited` is included so retargeting the base branch re-runs the check;
-    # the job-level `if` skips edits that don't change the base.
+    # `edited` re-runs the check when the base branch is retargeted or the
+    # description changes. Description edits are not skipped: a skipped run
+    # replaces the PR's latest result for this check and counts as passing,
+    # so it would hide an earlier failure.
     types: [opened, synchronize, reopened, edited]
 
 permissions: {}
@@ -28,13 +30,10 @@ jobs:
     # Skip bot-authored PRs (Dependabot, mattermost-bot, etc.) — they will
     # not touch these paths intentionally and cannot receive description updates
     # via GITHUB_TOKEN anyway (fork-like restrictions apply to most bots).
-    if: >-
-      github.event.pull_request.user.type != 'Bot' &&
-      (github.event.action != 'edited' || github.event.changes.base != null)
+    if: github.event.pull_request.user.type != 'Bot'
 
-    # Cancel any in-progress run for the same PR when a new commit is pushed.
-    # Defined at job level (not workflow level) so description-only `edited`
-    # events, which the `if` above skips, never cancel a real run.
+    # Cancel any in-progress run for the same PR when a new commit is pushed
+    # or the PR is edited; the newer run checks the same head again.
     concurrency:
       group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true

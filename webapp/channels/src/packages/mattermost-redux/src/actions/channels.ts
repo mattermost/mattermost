@@ -14,6 +14,7 @@ import type {
     ChannelNotifyProps,
     ChannelMembership,
     ChannelModerationPatch,
+    ChannelPropertyValuePatchItems,
     ChannelsWithTotalCount,
     ChannelSearchOpts,
     ServerChannel,
@@ -29,6 +30,7 @@ import {ChannelTypes, PreferenceTypes, UserTypes} from 'mattermost-redux/action_
 import {Client4} from 'mattermost-redux/client';
 import {CategoryTypes} from 'mattermost-redux/constants/channel_categories';
 import {MarkUnread} from 'mattermost-redux/constants/channels';
+import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
 import {getCategoryInTeamByType} from 'mattermost-redux/selectors/entities/channel_categories';
 import {
     getChannel as getChannelSelector,
@@ -45,6 +47,7 @@ import {logError} from './errors';
 import {bindClientFunc, forceLogoutIfNecessary} from './helpers';
 import {resetReloadPostsInChannel} from './posts';
 import {savePreferences} from './preferences';
+import {fetchPropertyValues} from './properties';
 import {loadRolesIfNeeded} from './roles';
 import {getMissingProfilesByIds} from './users';
 
@@ -307,19 +310,19 @@ export function setMyChannelAutotranslation(channelId: string, enabled: boolean)
     };
 }
 
-export function updateChannelPrivacy(channelId: string, privacy: string): ActionFuncAsync<Channel> {
+export function updateChannelPrivacy(channelId: string, privacy: string, propertyValues?: ChannelPropertyValuePatchItems): ActionFuncAsync<Channel> {
     return bindClientFunc({
         clientFunc: Client4.updateChannelPrivacy,
         onSuccess: [ChannelTypes.RECEIVED_CHANNEL],
-        params: [channelId, privacy],
+        params: [channelId, privacy, propertyValues],
     });
 }
 
-export function convertGroupMessageToPrivateChannel(channelID: string, teamID: string, displayName: string, name: string): ActionFuncAsync<Channel> {
+export function convertGroupMessageToPrivateChannel(channelID: string, teamID: string, displayName: string, name: string, propertyValues?: ChannelPropertyValuePatchItems): ActionFuncAsync<Channel> {
     return async (dispatch, getState) => {
         let response;
         try {
-            response = await Client4.convertGroupMessageToPrivateChannel(channelID, teamID, displayName, name);
+            response = await Client4.convertGroupMessageToPrivateChannel(channelID, teamID, displayName, name, propertyValues);
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
             dispatch(logError(error));
@@ -705,14 +708,25 @@ export function deleteChannel(channelId: string): ActionFuncAsync {
     };
 }
 
-export function unarchiveChannel(channelId: string): ActionFuncAsync {
+export function unarchiveChannel(channelId: string, propertyValues?: ChannelPropertyValuePatchItems): ActionFuncAsync {
     return async (dispatch, getState) => {
         try {
-            await Client4.unarchiveChannel(channelId);
+            await Client4.unarchiveChannel(channelId, propertyValues);
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
             dispatch(logError(error));
             return {error};
+        }
+
+        // The values are written while the channel is still archived, and the
+        // websocket doesn't deliver channel events for archived channels, so the
+        // store would keep the old values until a reload.
+        if (propertyValues?.length) {
+            try {
+                await dispatch(fetchPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, channelId));
+            } catch {
+                // The channel is unarchived either way; the values show up on the next load.
+            }
         }
 
         dispatch({type: ChannelTypes.UNARCHIVED_CHANNEL_SUCCESS, data: {id: channelId}});

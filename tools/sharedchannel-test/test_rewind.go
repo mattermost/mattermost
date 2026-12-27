@@ -38,7 +38,7 @@ func (tr *TestRunner) runCursorRewindTests(ctx context.Context) error {
 		return nil
 	}
 
-	channelA, err := tr.createChannelOnA(ctx, "rewind-test")
+	channelA, err := tr.createChannelOnA(ctx, "rewind-test", model.ChannelTypeOpen)
 	if err != nil {
 		tr.fail("rewind/setup", err.Error())
 		return err
