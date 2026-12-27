@@ -54,7 +54,12 @@ describe('applyIntegrationGotoLocation', () => {
             'https://mattermost.example.com.evil.com/login',
             'https://mattermost.example.com:8443/app',
             'https://mattermost.example.com@evil.com/phish',
+            'https://mattermost.example.com//evil.com/phish',
+            'https://mattermost.example.com/\\evil.com/phish',
             '//evil.com/phish',
+            '/\\evil.com/phish',
+            '/\t/evil.com/phish',
+            '/\n/evil.com/phish',
         ];
 
         for (const url of externalUrls) {
