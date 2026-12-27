@@ -18,6 +18,7 @@
 import type {Page} from '@playwright/test';
 import type {Client4} from '@mattermost/client';
 import type {UserProfile} from '@mattermost/types/users';
+
 import {ChannelsPage, expect, test} from '@mattermost/playwright-lib';
 
 const CHANNEL_LINE = 'System and team permission policies may also influence access decisions for this channel.';
