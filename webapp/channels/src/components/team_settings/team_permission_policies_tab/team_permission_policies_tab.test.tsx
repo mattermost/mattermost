@@ -297,6 +297,44 @@ describe('components/team_settings/TeamPermissionPoliciesTab', () => {
             await waitFor(() => expect(screen.queryByText('Channel posting')).not.toBeInTheDocument());
         });
 
+        // Each save rewrites the whole row, so a second delete confirmed while the first is still
+        // saving must start from the row the first one wrote, or it puts that rule back.
+        test('a second delete waits for the first, so both rules stay deleted', async () => {
+            let stored: AccessControlPolicy | null = teamPolicy([permissionRule('First'), permissionRule('Second'), permissionRule('Third')]);
+            mockGetTeamPolicy.mockImplementation(() => (() => Promise.resolve({data: {policy: stored, enforced: false}})) as never);
+            let releaseFirst: () => void = () => undefined;
+            actions.saveChannelPolicy.mockImplementation((policy: AccessControlPolicy) => {
+                const write = () => {
+                    stored = policy;
+                    return {data: policy};
+                };
+                if (actions.saveChannelPolicy.mock.calls.length === 1) {
+                    return new Promise((resolve) => {
+                        releaseFirst = () => resolve(write());
+                    });
+                }
+                return Promise.resolve(write());
+            });
+
+            renderTab();
+            await openRowMenu('First');
+            await userEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+            await userEvent.click(await screen.findByRole('button', {name: 'Delete Policy'}));
+            await waitFor(() => expect(actions.saveChannelPolicy).toHaveBeenCalledTimes(1));
+
+            await openRowMenu('Second');
+            await userEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+            await userEvent.click(await screen.findByRole('button', {name: 'Delete Policy'}));
+            expect(actions.saveChannelPolicy).toHaveBeenCalledTimes(1);
+
+            await act(async () => releaseFirst());
+
+            await waitFor(() => expect(actions.saveChannelPolicy).toHaveBeenCalledTimes(2));
+            expect(stored?.rules).toEqual([permissionRule('Third')]);
+            await waitFor(() => expect(screen.queryByText('First')).not.toBeInTheDocument());
+            expect(screen.queryByText('Second')).not.toBeInTheDocument();
+        });
+
         test('cancelling the delete confirmation keeps the rule', async () => {
             mockStoredPolicy(teamPolicy([permissionRule('Channel posting')]));
 
@@ -533,6 +571,23 @@ describe('components/team_settings/TeamPermissionPoliciesTab', () => {
             expect(await screen.findByText('No permission policies found')).toBeInTheDocument();
         });
 
+        test('deleting the last rule of a page from the editor returns to the first page', async () => {
+            const rules = Array.from({length: 11}, (_, i) => permissionRule(`Rule ${String(i + 1).padStart(2, '0')}`));
+            mockStoredPolicy(teamPolicy(rules), teamPolicy(rules), teamPolicy(rules.slice(0, 10)));
+
+            renderTab();
+            await screen.findByText('Rule 01');
+            await userEvent.click(screen.getByRole('button', {name: /next page/i}));
+            await openRowMenu('Rule 11');
+            await userEvent.click(screen.getByRole('menuitem', {name: 'Edit'}));
+            await screen.findByTestId('table-editor');
+            await userEvent.click(screen.getByRole('button', {name: 'Delete'}));
+            await userEvent.click(await screen.findByRole('button', {name: 'Delete Policy'}));
+
+            expect(await screen.findByText('Rule 01')).toBeInTheDocument();
+            expect(screen.getByText('1 - 10 of 10')).toBeInTheDocument();
+        });
+
         test('shows the self-exclusion error from the server and stays in the editor', async () => {
             mockStoredPolicy(null);
             actions.saveChannelPolicy.mockResolvedValue({error: {server_error_id: 'app.pap.save_policy.self_exclusion', message: 'You do not satisfy one or more conditions in this policy.'}});
@@ -658,6 +713,21 @@ describe('components/team_settings/TeamPermissionPoliciesTab', () => {
                 ],
                 imports: ['parent1'],
             });
+        });
+
+        // The rule is saved under its trimmed name, and "This rule only" matches it by name.
+        test('sends the trimmed rule name', async () => {
+            mockStoredPolicy(teamPolicy([permissionRule('Channel posting')]));
+
+            renderTab();
+            await openRowMenu('Channel posting');
+            await userEvent.click(screen.getByRole('menuitem', {name: 'Edit'}));
+            await screen.findByTestId('table-editor');
+            await fillRule({name: ' Channel posting '});
+            await act(() => lastTableProps().onTestClick!());
+
+            await screen.findByTestId('simulate-modal');
+            expect(lastSimulateProps().ruleName).toBe('Channel posting');
         });
 
         test('adds a channel of this team when the draft reads channel attributes', async () => {

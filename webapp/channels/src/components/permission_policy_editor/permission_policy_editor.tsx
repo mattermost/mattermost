@@ -939,7 +939,7 @@ function PermissionPolicyEditor({
                     channelId={simulation?.channelId}
                     teamId={ownerScope.type === 'team' ? ownerScope.teamId : undefined}
                     actions={selectedPermissions}
-                    ruleName={policyName}
+                    ruleName={policyName.trim()}
                     actionLabels={{
                         [ACCESS_CONTROL_ACTION_UPLOAD_FILE]: formatMessage(permissionMessages.uploadLabel),
                         [ACCESS_CONTROL_ACTION_DOWNLOAD_FILE]: formatMessage(permissionMessages.downloadLabel),

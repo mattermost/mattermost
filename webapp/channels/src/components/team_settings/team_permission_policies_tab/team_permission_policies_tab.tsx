@@ -178,10 +178,14 @@ export default function TeamPermissionPoliciesTab({team, setAreThereUnsavedChang
 
     useEffect(() => () => setAreThereUnsavedChanges(false), [setAreThereUnsavedChanges]);
 
+    // Each save rewrites the whole row, so saves run one at a time: two
+    // overlapping deletes would otherwise each write back the other's rule.
+    const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+
     // Rebuilds the team row from a fresh copy, so a change saved meanwhile in
     // the Team Membership tab (or by another admin) isn't overwritten, and
     // replaces only its permission rules.
-    const savePermissionRules = useCallback(async (edit: (stored: AccessControlPolicyRule[]) => AccessControlPolicyRule[] | ActionResult): Promise<ActionResult> => {
+    const writePermissionRules = useCallback(async (edit: (stored: AccessControlPolicyRule[]) => AccessControlPolicyRule[] | ActionResult): Promise<ActionResult> => {
         latestLoad.current++;
         const fresh = await fetchPolicy();
         if (fresh.error) {
@@ -224,6 +228,12 @@ export default function TeamPermissionPoliciesTab({team, setAreThereUnsavedChang
         setPolicy(result.data ?? next);
         return {data: true};
     }, [actions, fetchPolicy, team.id, team.display_name]);
+
+    const savePermissionRules = useCallback((edit: (stored: AccessControlPolicyRule[]) => AccessControlPolicyRule[] | ActionResult): Promise<ActionResult> => {
+        const run = saveQueue.current.then(() => writePermissionRules(edit));
+        saveQueue.current = run.catch(() => undefined);
+        return run;
+    }, [writePermissionRules]);
 
     const saveRule = useCallback((originalName: string | undefined, rule: PermissionPolicyRule) => savePermissionRules((stored) => {
         const saved = toRule(rule);
@@ -340,7 +350,10 @@ export default function TeamPermissionPoliciesTab({team, setAreThereUnsavedChang
                     sessionAttributesEnabled={sessionAttributesEnabled}
                     onSave={(rule) => saveRule(ruleName, rule)}
                     onDelete={() => deleteRule(ruleName || '')}
-                    onDeleted={backToList}
+                    onDeleted={() => {
+                        setPage(0);
+                        backToList();
+                    }}
                     onBack={backToList}
                     onDirtyChange={handleDirtyChange}
                     buildSimulation={(rule) => buildSimulation(ruleName, rule)}

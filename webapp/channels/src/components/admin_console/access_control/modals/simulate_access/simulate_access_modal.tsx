@@ -203,6 +203,10 @@ function SimulateAccessModal({
     // search the paginator is hidden anyway. We then bulk-fetch
     // channel memberships only when needed (channel scope + a target
     // role) to apply role-chain applicability client-side.
+    // A delegated team simulation that carries a channel is checked against that channel's
+    // members, so it lists the channel roster too.
+    const channelRoster = Boolean(channelId) && targetScope !== 'system';
+
     useEffect(() => {
         let cancelled = false;
         setIsLoadingUsers(true);
@@ -219,7 +223,7 @@ function SimulateAccessModal({
                     if (teamId) {
                         opts.team_id = teamId;
                     }
-                    if (targetScope === 'channel' && channelId) {
+                    if (channelRoster) {
                         opts.in_channel_id = channelId;
                     }
                     const action = await dispatch(searchProfiles(searchTerm, opts));
@@ -227,7 +231,7 @@ function SimulateAccessModal({
                         return;
                     }
                     raw = (action as ActionResult<UserProfile[]>).data ?? [];
-                } else if (targetScope === 'channel' && channelId) {
+                } else if (channelRoster && channelId) {
                     const action = await dispatch(
                         getProfilesInChannel(channelId, page, fetchSize),
                     );
@@ -263,8 +267,7 @@ function SimulateAccessModal({
                 // computed from the un-augmented `raw` length so
                 // pagination matches the server cursor exactly.
                 if (
-                    targetScope === 'channel' &&
-                    channelId &&
+                    channelRoster &&
                     page === 0 &&
                     currentUser &&
                     userIsSystemAdmin(currentUser) &&
@@ -312,7 +315,7 @@ function SimulateAccessModal({
         // modal lifetime.
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [searchTerm, page, channelId, teamId, targetRole, targetScope, dispatch]);
+    }, [searchTerm, page, channelId, channelRoster, teamId, targetRole, targetScope, dispatch]);
 
     // Derived view of the visible rows. Each row pairs the fetched user
     // with any session-attribute overrides the author staged for that

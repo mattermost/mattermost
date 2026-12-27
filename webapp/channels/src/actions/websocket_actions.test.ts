@@ -1932,27 +1932,32 @@ describe('handlePermissionPolicyUpdatedEvent', () => {
             expect(reconcileChannelReadAccessWithJitter).not.toHaveBeenCalled();
         });
 
-        test('resets the team\'s channels and refetches the channel in view when it is in that team', () => {
-            const testStore = configureStore(stateWithTeams('a1'));
+        // Leaving a channel removes it from the store and from channelsInTeam, but not from the
+        // decision cache, so a stale denial would return when the user rejoins.
+        test('also invalidates cached decisions of channels the user has left', () => {
+            const testStore = configureStore(mergeObjects(stateWithTeams('b1'), {
+                entities: {
+                    channels: {channels: {a1: {id: 'a1', team_id: 'teamA'}, b1: {id: 'b1', team_id: 'teamB'}}},
+                    renderPermissions: {byResource: {channel: {a1: {}, b1: {}, left: {}}}},
+                },
+            }));
 
-            testStore.dispatch(handlePermissionPolicyUpdatedEvent(teamPolicyUpdated([ACCESS_CONTROL_ACTION_DOWNLOAD_FILE])));
+            testStore.dispatch(handlePermissionPolicyUpdatedEvent(teamPolicyUpdated([ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS])));
+
+            expect(invalidated(testStore.getActions())).toEqual(['a1', 'a2', 'left']);
+        });
+
+        // Any loaded channel, in any team, can hold a permalink preview of a team channel's post.
+        test.each(['a1', 'b1'])('resets every loaded channel and refetches the channel in view (%s)', (currentChannelId) => {
+            const testStore = configureStore(stateWithTeams(currentChannelId));
+
+            testStore.dispatch(handlePermissionPolicyUpdatedEvent(teamPolicyUpdated([ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS])));
 
             const actions = testStore.getActions();
             expect(actions.filter((a) => a.type === PostTypes.RESET_POSTS_IN_CHANNEL)).toEqual([
-                {type: PostTypes.RESET_POSTS_IN_CHANNEL, channelId: 'a1'},
-                {type: PostTypes.RESET_POSTS_IN_CHANNEL, channelId: 'a2'},
+                {type: PostTypes.RESET_POSTS_IN_CHANNEL, channelId: undefined},
             ]);
-            expect(actions).toContainEqual({type: 'MOCK_LOAD_UNREADS', channelId: 'a1'});
-        });
-
-        test('does not refetch posts when the channel in view is in another team', () => {
-            const testStore = configureStore(stateWithTeams('b1'));
-
-            testStore.dispatch(handlePermissionPolicyUpdatedEvent(teamPolicyUpdated([ACCESS_CONTROL_ACTION_DOWNLOAD_FILE])));
-
-            const actions = testStore.getActions();
-            expect(actions.map((a) => a.type)).not.toContain('MOCK_LOAD_UNREADS');
-            expect(actions).not.toContainEqual({type: PostTypes.RESET_POSTS_IN_CHANNEL, channelId: 'b1'});
+            expect(actions).toContainEqual({type: 'MOCK_LOAD_UNREADS', channelId: currentChannelId});
         });
 
         test('reconciles read access when channel_read_access changed, whatever team is in view', () => {
@@ -1964,14 +1969,14 @@ describe('handlePermissionPolicyUpdatedEvent', () => {
             expect(invalidated(testStore.getActions())).toEqual(['a1', 'a2']);
         });
 
-        test('a team the client holds no channels of changes nothing but read access', () => {
+        test('a team the client holds no channels of invalidates no decision', () => {
             const testStore = configureStore(mergeObjects(stateWith('b1', ['b1']), {
                 entities: {channels: {channelsInTeam: {teamB: new Set(['b1'])}}},
             }));
 
-            testStore.dispatch(handlePermissionPolicyUpdatedEvent(teamPolicyUpdated([ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS])));
+            testStore.dispatch(handlePermissionPolicyUpdatedEvent(teamPolicyUpdated([ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS])));
 
-            expect(testStore.getActions()).toEqual([{type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER'}]);
+            expect(testStore.getActions()).toEqual([]);
         });
     });
 });

@@ -968,8 +968,23 @@ function refreshPostsAfterPolicyChange(channelId?: string): ThunkActionFunc<void
     };
 }
 
+// The team's channels, plus any channel with cached decisions whose channel is no longer in the
+// store: leaving a channel drops it from the store but not from the decision cache, and a stale
+// denial would otherwise come back when the user rejoins.
+function channelsWithTeamDecisions(state: GlobalState, teamId: string): string[] {
+    const channelIds = new Set(getChannelsInTeam(state)[teamId] ?? []);
+    for (const channelId of Object.keys(state.entities.renderPermissions?.byResource?.channel ?? {})) {
+        const channel = getChannel(state, channelId);
+        if (!channel || channel.team_id === teamId) {
+            channelIds.add(channelId);
+        }
+    }
+    return [...channelIds];
+}
+
 // A system permission policy names no resource, so every decision is reset. A team's permission
-// rules (team_id set) only decide in that team's channels, so only those are reset.
+// rules (team_id set) only decide in that team's channels, so only their decisions are reset.
+// Loaded posts are always reset: any channel can hold a permalink preview of a team channel's post.
 export function handlePermissionPolicyUpdatedEvent(msg: WebSocketMessages.PermissionPolicyUpdated): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {
         if (!isPermissionPoliciesEnabled(doGetState())) {
@@ -981,7 +996,7 @@ export function handlePermissionPolicyUpdatedEvent(msg: WebSocketMessages.Permis
         // action may have.
         const {actions, team_id: teamId} = msg.data;
         const changed = (...dependsOn: string[]) => !actions || dependsOn.some((action) => actions.includes(action));
-        const teamChannelIds = teamId ? [...(getChannelsInTeam(doGetState())[teamId] ?? [])] : [];
+        const teamChannelIds = teamId ? channelsWithTeamDecisions(doGetState(), teamId) : [];
 
         // Every permission policy action is answered as a render decision, the channel write
         // and management gates included.
@@ -996,11 +1011,7 @@ export function handlePermissionPolicyUpdatedEvent(msg: WebSocketMessages.Permis
         // Loaded posts carry file metadata sanitized under download_file_attachment, and
         // lists that drop posts of channels channel_read_access denies.
         if (changed(ACCESS_CONTROL_ACTION_DOWNLOAD_FILE, ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS)) {
-            if (teamId) {
-                teamChannelIds.forEach((channelId) => doDispatch(refreshPostsAfterPolicyChange(channelId)));
-            } else {
-                doDispatch(refreshPostsAfterPolicyChange());
-            }
+            doDispatch(refreshPostsAfterPolicyChange());
         }
 
         // Only a channel_read_access change can hide or reveal a channel, in any team.
