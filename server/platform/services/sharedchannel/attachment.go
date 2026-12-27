@@ -14,6 +14,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/platform/services/remotecluster"
 )
 
@@ -201,7 +202,8 @@ func (scs *Service) onReceiveUploadCreate(msg model.RemoteClusterMsg, rc *model.
 
 	rctx := request.EmptyContext(scs.server.Log())
 
-	user, err := scs.server.GetStore().User().Get(rctx, us.UserId)
+	// Read from the primary: the author may have synced moments ago and a lagging replica would reject their attachments.
+	user, err := scs.server.GetStore().User().Get(store.RequestContextWithMaster(rctx), us.UserId)
 	if err != nil {
 		return fmt.Errorf("could not fetch user for upload session: %w", err)
 	}
