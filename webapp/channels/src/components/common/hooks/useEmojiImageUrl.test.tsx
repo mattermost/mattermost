@@ -137,6 +137,16 @@ describe('useEmojiImageUrl', () => {
         expect(loadStillImageUrl).not.toHaveBeenCalled();
     });
 
+    test('should use a failure that another component cached between the render and the effect', () => {
+        // The render sees an empty cache. The effect then finds the failure.
+        jest.mocked(getCachedStillImageUrl).mockReturnValueOnce(undefined).mockReturnValue(null);
+
+        const {result} = renderHookWithContext(() => useEmojiImageUrl(customEmojiUrl), getState('false'));
+
+        expect(result.current).toBe(customEmojiUrl);
+        expect(loadStillImageUrl).not.toHaveBeenCalled();
+    });
+
     test('should keep a cached failure until the retry runs, even when the cache drops it before that', () => {
         jest.mocked(getCachedStillImageUrl).mockReturnValue(null);
 
