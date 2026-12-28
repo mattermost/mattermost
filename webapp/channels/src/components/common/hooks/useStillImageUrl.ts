@@ -26,8 +26,11 @@ export default function useStillImageUrl(src: string, enabled: boolean): StillIm
             return undefined;
         }
 
+        // Another component can fill the cache between the render and this effect, so store what the cache
+        // has now. Without that, this component would show loading until something else renders it again.
         const cached = getCachedStillImageUrl(src);
         if (typeof cached === 'string') {
+            setLoaded({src, url: cached});
             return undefined;
         }
 
@@ -39,6 +42,7 @@ export default function useStillImageUrl(src: string, enabled: boolean): StillIm
         };
 
         if (cached === null) {
+            setLoaded({src, url: null});
             retryLater();
         } else {
             loadStillImageUrl(src).then((url) => {
@@ -63,8 +67,9 @@ export default function useStillImageUrl(src: string, enabled: boolean): StillIm
         return {status: 'off'};
     }
 
-    // A still image made for this component wins, so that it stays when the cache drops it later. A failure
-    // made here doesn't win, so that a still image that another component made later is used.
+    // A still image stored here wins, so that it stays when the cache drops it later. A failure stored here
+    // doesn't win, so that a still image that another component made later is used. A failure stays until
+    // the retry runs, even when it expires from the cache before that.
     const local = loaded?.src === src ? loaded.url : undefined;
     let url = typeof local === 'string' ? local : getCachedStillImageUrl(src);
     if (url === undefined && local === null) {
@@ -72,7 +77,7 @@ export default function useStillImageUrl(src: string, enabled: boolean): StillIm
         url = null;
     }
 
-    if (typeof url === 'string' && local !== url) {
+    if (url !== undefined && local !== url) {
         setLoaded({src, url});
     }
 

@@ -127,6 +127,30 @@ describe('useEmojiImageUrl', () => {
         expect(result.current).toBe(STILL_IMAGE_URL);
     });
 
+    test('should use a still image that another component cached between the render and the effect', () => {
+        // The render sees an empty cache. The effect then finds the still image.
+        jest.mocked(getCachedStillImageUrl).mockReturnValueOnce(undefined).mockReturnValue(STILL_IMAGE_URL);
+
+        const {result} = renderHookWithContext(() => useEmojiImageUrl(customEmojiUrl), getState('false'));
+
+        expect(result.current).toBe(STILL_IMAGE_URL);
+        expect(loadStillImageUrl).not.toHaveBeenCalled();
+    });
+
+    test('should keep a cached failure until the retry runs, even when the cache drops it before that', () => {
+        jest.mocked(getCachedStillImageUrl).mockReturnValue(null);
+
+        const {result, rerender} = renderHookWithContext(() => useEmojiImageUrl(customEmojiUrl), getState('false'));
+        expect(result.current).toBe(customEmojiUrl);
+
+        jest.mocked(getCachedStillImageUrl).mockReturnValue(undefined);
+        rerender();
+
+        // The fallback stays instead of the empty placeholder, and no request starts before the retry.
+        expect(result.current).toBe(customEmojiUrl);
+        expect(loadStillImageUrl).not.toHaveBeenCalled();
+    });
+
     test('should return the original image when no still image can be made', async () => {
         jest.mocked(loadStillImageUrl).mockResolvedValue(null);
 
