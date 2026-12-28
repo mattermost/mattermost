@@ -61,6 +61,46 @@ describe('MediaGallery', () => {
         expect(container.firstChild).toBeNull();
     });
 
+    it('shows a play button on an animated GIF tile when autoplay is off, without opening the preview', async () => {
+        const onClick = jest.fn();
+        const state = {
+            entities: {
+                ...baseState.entities,
+                preferences: {
+                    myPreferences: {
+                        'display_settings--autoplay_gifs_and_emojis': {
+                            category: 'display_settings',
+                            name: 'autoplay_gifs_and_emojis',
+                            user_id: 'u1',
+                            value: 'false',
+                        },
+                    },
+                },
+            },
+        };
+        const files = [
+            fileInfo({id: 'a', name: 'animated.gif', extension: 'gif', mime_type: 'image/gif', has_preview_image: false}),
+            fileInfo({id: 'b', name: 'still.gif', extension: 'gif', mime_type: 'image/gif', has_preview_image: true}),
+        ];
+
+        renderWithContext(
+            <MediaGallery
+                fileInfos={files}
+                postId='p1'
+                onItemClick={onClick}
+            />,
+            state,
+        );
+
+        const tiles = await screen.findAllByTestId('media-gallery-tile');
+        expect(within(tiles[1]).queryByRole('button', {name: 'Play GIF'})).not.toBeInTheDocument();
+
+        await userEvent.click(within(tiles[0]).getByRole('button', {name: 'Play GIF'}));
+
+        expect(within(tiles[0]).getByRole('button', {name: 'Pause GIF'})).toBeInTheDocument();
+        expect(onClick).not.toHaveBeenCalled();
+    });
+
     it('renders an image tile and forwards the original fileInfos index on click', async () => {
         const onClick = jest.fn();
         const files = [

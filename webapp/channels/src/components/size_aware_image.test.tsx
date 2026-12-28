@@ -379,4 +379,88 @@ describe('components/SizeAwareImage', () => {
         const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
         expect(container.querySelector('button.size-aware-image__copy_link')).toBeNull();
     });
+
+    describe('animated GIFs', () => {
+        const autoplayOffState = {
+            ...state,
+            entities: {
+                ...state.entities,
+                preferences: {
+                    myPreferences: {
+                        'display_settings--autoplay_gifs_and_emojis': {
+                            category: 'display_settings',
+                            name: 'autoplay_gifs_and_emojis',
+                            user_id: 'currentUserId',
+                            value: 'false',
+                        },
+                    },
+                },
+            },
+        };
+
+        // The GIF buttons show once the image has loaded.
+        function loadGif(container: HTMLElement) {
+            const image = container.querySelector('img[data-gif-playing]') as HTMLImageElement;
+            return simulateImageLoad(image, 300, 200);
+        }
+
+        test('should show a play button on an uploaded animated GIF when autoplay is off', async () => {
+            const props = {
+                ...baseProps,
+                src: 'https://example.com/animated.gif',
+                fileInfo: TestHelper.getFileInfoMock({extension: 'gif', has_preview_image: false}),
+            };
+
+            const {container} = renderWithContext(<SizeAwareImage {...props}/>, autoplayOffState);
+            await loadGif(container);
+
+            expect(screen.getByRole('button', {name: 'Play GIF'})).toBeVisible();
+        });
+
+        test('should show a pause button on an uploaded animated GIF when autoplay is on', async () => {
+            const props = {
+                ...baseProps,
+                src: 'https://example.com/animated.gif',
+                fileInfo: TestHelper.getFileInfoMock({extension: 'gif', has_preview_image: false}),
+            };
+
+            const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
+            await loadGif(container);
+
+            expect(screen.getByRole('button', {name: 'Pause GIF'})).toBeInTheDocument();
+        });
+
+        test('should show a play button on a linked GIF when autoplay is off', async () => {
+            const props = {
+                ...baseProps,
+                src: 'https://media.giphy.com/media/abc/giphy.gif?cid=123',
+                fileInfo: undefined,
+                dimensions: {height: 200, width: 300, format: 'gif'},
+            };
+
+            const {container} = renderWithContext(<SizeAwareImage {...props}/>, autoplayOffState);
+            await loadGif(container);
+
+            expect(screen.getByRole('button', {name: 'Play GIF'})).toBeVisible();
+        });
+
+        test('should not show GIF buttons on a GIF with a single frame or on other images', () => {
+            const {rerender} = renderWithContext(
+                <SizeAwareImage
+                    {...baseProps}
+                    src='https://example.com/still.gif'
+                    fileInfo={TestHelper.getFileInfoMock({extension: 'gif', has_preview_image: true})}
+                />,
+                autoplayOffState,
+            );
+
+            expect(screen.queryByRole('button', {name: 'Play GIF', hidden: true})).not.toBeInTheDocument();
+
+            rerender(<SizeAwareImage {...baseProps}/>);
+
+            expect(screen.queryByRole('button', {name: 'Play GIF', hidden: true})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Pause GIF', hidden: true})).not.toBeInTheDocument();
+        });
+    });
 });
+

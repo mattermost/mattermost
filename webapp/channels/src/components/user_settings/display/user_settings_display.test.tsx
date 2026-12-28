@@ -116,6 +116,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         lastActiveDisplay: true,
         oneClickReactionsOnPosts: '',
         renderEmoticonsAsEmoji: '',
+        autoplayGifsAndEmojis: 'true',
         emojiPickerEnabled: true,
         clickToReply: '',
         lastActiveTimeEnabled: true,
@@ -324,5 +325,18 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
             name: 'collapse_category_with_unreads',
             value: 'true',
         }]));
+    });
+
+    test('should show the autoplay GIFs and animated emojis setting with its current value', () => {
+        renderWithContext(
+            <UserSettingsDisplay
+                {...requiredProps}
+                autoplayGifsAndEmojis='false'
+            />,
+        );
+
+        const section = screen.getByText('Autoplay GIFs and animated emojis').closest('.section-min') as HTMLElement;
+        expect(section).toBeVisible();
+        expect(section).toHaveTextContent('Off');
     });
 });

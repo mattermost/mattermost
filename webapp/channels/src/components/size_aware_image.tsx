@@ -17,11 +17,12 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 import {getFileMiniPreviewUrl} from 'mattermost-redux/utils/file_utils';
 
 import LoadingImagePreview from 'components/loading_image_preview';
+import PausableGifImage from 'components/pausable_gif';
 
 import {FileTypes} from 'utils/constants';
 import {injectIntl} from 'utils/inject_intl';
 import type {WrappedComponentProps} from 'utils/inject_intl';
-import {copyToClipboard, getFileType} from 'utils/utils';
+import {copyToClipboard, getFileType, isGIFImage} from 'utils/utils';
 
 const MIN_IMAGE_SIZE = 48;
 const MIN_IMAGE_SIZE_FOR_INTERNAL_BUTTONS = 100;
@@ -151,6 +152,16 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
         return dimensions && dimensions.width && dimensions.height;
     };
 
+    // An uploaded GIF only gets a preview image from the server when it has a single frame.
+    isAnimatedGif = () => {
+        const {fileInfo, dimensions, src} = this.props;
+        if (fileInfo) {
+            return isGIFImage(fileInfo.extension ?? '') && !fileInfo.has_preview_image;
+        }
+
+        return dimensions?.format === 'gif' || (/\.gif$/i).test(src.split(/[?#]/)[0]);
+    };
+
     isSmallImage = (width: number, height: number) => {
         return width < MIN_IMAGE_SIZE || height < MIN_IMAGE_SIZE;
     };
@@ -260,8 +271,9 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
             mergedImgStyle = {...conditionalSVGStyleAttribute, ...this.props.style};
         }
 
+        const ImageComponent = this.isAnimatedGif() ? PausableGifImage : 'img';
         const image = (
-            <img
+            <ImageComponent
                 {...props}
                 aria-label={ariaLabelImage}
                 tabIndex={0}
@@ -483,7 +495,7 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
                 style={hidden ? {display: 'none'} : undefined}
             >
                 <figure
-                    className={containerClass}
+                    className={classNames(containerClass, {GifPlayPauseButton__container: this.isAnimatedGif()})}
                     style={containerStyle}
                 >
                     {children}

@@ -6,6 +6,8 @@ import React from 'react';
 import type {Post} from '@mattermost/types/posts';
 import type {Reaction as ReactionType} from '@mattermost/types/reactions';
 
+import EmojiImage from 'components/emoji/emoji_image';
+
 import {injectIntl} from 'utils/inject_intl';
 import type {WrappedComponentProps} from 'utils/inject_intl';
 
@@ -297,7 +299,7 @@ export class Reaction extends React.PureComponent<Props, State> {
         }
 
         const emojiIcon = (
-            <img
+            <EmojiImage
                 className='Reaction__emoji emoticon'
                 src={this.props.emojiImageUrl}
                 alt=''

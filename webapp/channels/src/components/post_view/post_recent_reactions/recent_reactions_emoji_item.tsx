@@ -10,6 +10,8 @@ import type {Emoji} from '@mattermost/types/emojis';
 
 import {getEmojiImageUrl, getEmojiName} from 'mattermost-redux/utils/emoji_utils';
 
+import useEmojiImageUrl from 'components/common/hooks/useEmojiImageUrl';
+
 type Props = {
     emoji: Emoji;
     onItemClick: (emoji: Emoji) => void;
@@ -17,6 +19,7 @@ type Props = {
 };
 const EmojiItem = ({emoji, onItemClick, order}: Props) => {
     const {formatMessage} = useIntl();
+    const emojiImageUrl = useEmojiImageUrl(getEmojiImageUrl(emoji));
 
     const handleClick = (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -44,7 +47,7 @@ const EmojiItem = ({emoji, onItemClick, order}: Props) => {
             icon={
                 <span
                     className='emoticon--post-menu'
-                    style={{backgroundImage: `url(${getEmojiImageUrl(emoji)})`, backgroundColor: 'transparent'}}
+                    style={{backgroundImage: `url(${emojiImageUrl})`, backgroundColor: 'transparent'}}
                     aria-hidden={true}
                 />
             }

@@ -2,11 +2,12 @@
 // See LICENSE.txt for license information.
 
 import type {GifsResult} from '@giphy/js-fetch-api';
-import type {EmojiVariationsListProps} from '@giphy/react-components';
+import type {EmojiVariationsListProps, GifOverlayProps} from '@giphy/react-components';
 import {Grid} from '@giphy/react-components';
 import React, {memo, useCallback} from 'react';
 import {useSelector} from 'react-redux';
 
+import {isAutoplayGifsAndEmojisEnabled} from 'selectors/preferences';
 import {
     getGiphyFetchInstance,
     getGiphyLanguageCode,
@@ -28,9 +29,27 @@ interface Props {
     onClick: EmojiVariationsListProps['onGifClick'];
 }
 
+// Covers a GIF with its still image when the user turned off autoplay. The GIF plays while the user hovers over it.
+function StillGifOverlay({gif, isHovered}: GifOverlayProps) {
+    const stillImageUrl = gif.images.fixed_width_still?.url;
+    if (isHovered || !stillImageUrl) {
+        return null;
+    }
+
+    return (
+        <img
+            className='gif-picker__still-image'
+            src={stillImageUrl}
+            alt=''
+            aria-hidden={true}
+        />
+    );
+}
+
 function GifPickerItems(props: Props) {
     const giphyFetch = useSelector(getGiphyFetchInstance);
     const giphyLanguageCode = useSelector(getGiphyLanguageCode);
+    const autoplay = useSelector(isAutoplayGifsAndEmojisEnabled);
 
     const fetchGifs = useCallback(
         async (offset: number) => {
@@ -81,6 +100,7 @@ function GifPickerItems(props: Props) {
                 }
                 fetchGifs={fetchGifs}
                 onGifClick={props.onClick}
+                overlay={autoplay ? undefined : StillGifOverlay}
             />
         </div>
     );

@@ -12,6 +12,7 @@ export type DisplaySettingsSection =
     | 'lastActiveTime'
     | 'timezone'
     | 'showLinkPreviews'
+    | 'autoplayGifsAndEmojis'
     | 'collapseImagePreviews'
     | 'messageDisplay'
     | 'wysiwygEditor'
@@ -30,6 +31,7 @@ const sectionTitles: Record<DisplaySettingsSection, string> = {
     lastActiveTime: 'Share last active time',
     timezone: 'Timezone',
     showLinkPreviews: 'Website Link Previews',
+    autoplayGifsAndEmojis: 'Autoplay GIFs and animated emojis',
     collapseImagePreviews: 'Default Appearance of Image Previews',
     messageDisplay: 'Message Display',
     wysiwygEditor: 'Rich text editing',
@@ -56,6 +58,7 @@ export default class DisplaySettings {
     readonly lastActiveTimeEditButton;
     readonly timezoneEditButton;
     readonly showLinkPreviewsEditButton;
+    readonly autoplayGifsAndEmojisEditButton;
     readonly collapseImagePreviewsEditButton;
     readonly messageDisplayEditButton;
     readonly wysiwygEditorEditButton;
@@ -80,6 +83,7 @@ export default class DisplaySettings {
         this.lastActiveTimeEditButton = container.locator('#lastactiveEdit');
         this.timezoneEditButton = container.locator('#timezoneEdit');
         this.showLinkPreviewsEditButton = container.locator('#linkpreviewEdit');
+        this.autoplayGifsAndEmojisEditButton = container.locator('#autoplayGifsAndEmojisEdit');
         this.collapseImagePreviewsEditButton = container.locator('#collapseEdit');
         this.messageDisplayEditButton = container.locator('#message_displayEdit');
         this.wysiwygEditorEditButton = container.locator('#wysiwygEditorEdit');

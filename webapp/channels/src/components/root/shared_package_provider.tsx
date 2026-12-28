@@ -11,6 +11,8 @@ import {getEmojiImageUrl} from 'mattermost-redux/utils/emoji_utils';
 
 import {getEmojiMap} from 'selectors/emojis';
 
+import useEmojiImageUrl from 'components/common/hooks/useEmojiImageUrl';
+
 import type {GlobalState} from 'types/store';
 
 export interface SharedPackageProviderProps {
@@ -40,9 +42,11 @@ function useEmojiByName(name: string) {
 }
 
 function useEmojiUrl(emoji?: Emoji) {
+    const emojiImageUrl = useEmojiImageUrl(emoji ? getEmojiImageUrl(emoji) : '');
+
     if (!emoji) {
         return '';
     }
 
-    return getEmojiImageUrl(emoji);
+    return emojiImageUrl;
 }
