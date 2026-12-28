@@ -115,6 +115,13 @@ function formatLogFilterDate(time: number) {
     return new Date(time).toISOString().replace('T', ' ').replace('Z', ' +00:00');
 }
 
+// A full date and time to the second, such as "Monday, December 21, 2026 at 9:30:15 AM CET", in whatever
+// timezone and clock format the admin has set. Timezone offsets are whole minutes, so the seconds match `time`.
+function exactTimePattern(time: number) {
+    const seconds = String(new Date(time).getUTCSeconds()).padStart(2, '0');
+    return `[A-Z][a-z]+day, [A-Z][a-z]+ \\d{1,2}, \\d{4} at \\d{1,2}:\\d{2}:${seconds}(?!\\d)`;
+}
+
 async function getStoredFinding(adminClient: Client4, code: string) {
     const {findings} = await adminClient.getHealthFindings({muted: 'included'});
     return findings.find((finding) => finding.code === code);
@@ -367,9 +374,7 @@ test('moves a fixed finding to Recently resolved', {tag: '@system_console'}, asy
     const refiredRow = siteHealth.finding(SESSION_EXTEND_OFF.title);
     await refiredRow.expand();
     const firstDetected = refiredRow.detail('First detected');
-    await expect(firstDetected).toHaveText(
-        new RegExp(`^[A-Z][a-z]+ \\d{1,2}, ${new Date(firstSeenAt).getFullYear()}$`),
-    );
+    await expect(firstDetected).toHaveText(new RegExp(`^${exactTimePattern(firstSeenAt)}`));
 
     // The datetime is local time without an offset, so it is parsed in the browser that wrote it.
     const shownAt = await firstDetected
@@ -578,6 +583,59 @@ test('updates Last checked after another run', {tag: '@system_console'}, async (
     // * Verify Last checked is later than before
     const after = await siteHealth.lastEvaluatedTime.getAttribute('datetime');
     expect(Date.parse(after!)).toBeGreaterThan(Date.parse(before!));
+});
+
+/**
+ * @objective Verify the exact date and time behind Last checked and a finding's duration are shown on hover
+ * and keyboard focus, and listed in the finding's expanded detail, while the page still shows rounded times.
+ */
+test('shows the exact time behind relative times', {tag: '@system_console'}, async ({pw}) => {
+    await skipUnlessLicensed(pw, ENTERPRISE_TIER);
+
+    const {adminUser, adminClient} = await pw.initSetup();
+    await adminClient.patchConfig(SESSION_EXTEND_OFF.fire);
+    await runHealthCheck(adminClient);
+    const {evaluated_at: evaluatedAt} = await adminClient.getHealthFindings();
+    const {state_since: openedAt} = (await getStoredFinding(adminClient, SESSION_EXTEND_OFF.code))!;
+
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+    const siteHealth = systemConsolePage.siteHealth;
+    const tooltip = systemConsolePage.page.getByRole('tooltip');
+    await systemConsolePage.gotoSiteHealth();
+    const row = siteHealth.finding(SESSION_EXTEND_OFF.title);
+
+    // * Verify the page still shows rounded times
+    await expect(siteHealth.lastEvaluated).toHaveText(/^Last checked (just now|\d+ minutes? ago)$/);
+    await expect(row.trend).toHaveText(/^Open for \d+ (minute|hour|day)s?$/);
+
+    // # Hover over Last checked
+    await siteHealth.lastEvaluatedTime.hover();
+
+    // * Verify the tooltip shows the exact date and time of the last run
+    await expect(tooltip).toHaveText(new RegExp(`^${exactTimePattern(evaluatedAt)}`));
+
+    // # Hover over how long the finding has been open
+    await systemConsolePage.page.mouse.move(0, 0);
+    await expect(tooltip).not.toBeVisible();
+    await row.trend.hover();
+
+    // * Verify the tooltip shows the exact date and time the finding opened
+    await expect(tooltip).toHaveText(new RegExp(`^Open since ${exactTimePattern(openedAt)}`));
+    const openedText = (await tooltip.textContent())!.replace(/^Open since /, '');
+
+    // # Move the pointer away, then focus Last checked from the keyboard
+    await systemConsolePage.page.mouse.move(0, 0);
+    await expect(tooltip).not.toBeVisible();
+    await siteHealth.lastEvaluatedTime.locator('xpath=..').focus();
+
+    // * Verify the tooltip opens on focus too
+    await expect(tooltip).toHaveText(new RegExp(`^${exactTimePattern(evaluatedAt)}`));
+
+    // # Expand the finding
+    await row.expand();
+
+    // * Verify its detail lists the same exact time it opened, for keyboard and screen reader users
+    await expect(row.detail('Open since')).toHaveText(openedText);
 });
 
 /**

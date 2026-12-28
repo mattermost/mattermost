@@ -416,7 +416,14 @@ const HealthDashboard = ({
                         <FormattedMessage
                             id='admin.health_dashboard.last_evaluated'
                             defaultMessage='Last checked {time}'
-                            values={{time: <RelativeTime value={lastEvaluatedAt}/>}}
+                            values={{
+                                time: (
+                                    <RelativeTime
+                                        value={lastEvaluatedAt}
+                                        focusable={true}
+                                    />
+                                ),
+                            }}
                         />
                     </p>
                     <div className='HealthDashboard__actions'>

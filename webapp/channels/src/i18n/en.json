@@ -7867,13 +7867,25 @@
     "defaultMessage": "Details",
     "description": "Heading of the key/value details list in an expanded finding on the System Console Site health page."
   },
+  "admin.health_dashboard.detail.firing_since": {
+    "defaultMessage": "Open since",
+    "description": "Label in the details list of an expanded open finding on the System Console Site health page; followed by the exact date and time it opened, such as \"Monday, December 21, 2026 at 9:30:15 AM CET\"."
+  },
   "admin.health_dashboard.detail.first_seen": {
     "defaultMessage": "First detected",
-    "description": "Label in an expanded firing finding on the System Console Site health page, shown only when the finding was first seen in an earlier state; followed by the date it was first seen, such as \"November 4, 2026\"."
+    "description": "Label in an expanded firing finding on the System Console Site health page, shown only when the finding was first seen in an earlier state; followed by the exact date and time it was first seen, such as \"Wednesday, November 4, 2026 at 12:00:00 PM CET\"."
   },
   "admin.health_dashboard.detail.go_to_setting": {
     "defaultMessage": "Go to setting",
     "description": "Primary button in an expanded finding on the System Console Site health page that opens the System Console setting that resolves the finding."
+  },
+  "admin.health_dashboard.detail.last_seen": {
+    "defaultMessage": "Last seen",
+    "description": "Label in the details list of an expanded finding on the System Console Site health page whose server no longer reports; followed by the exact date and time that server last reported, such as \"Monday, December 21, 2026 at 9:30:15 AM CET\"."
+  },
+  "admin.health_dashboard.detail.muted_at": {
+    "defaultMessage": "Muted",
+    "description": "Label in the details list of an expanded muted finding on the System Console Site health page; followed by the exact date and time it was muted, such as \"Monday, December 21, 2026 at 9:30:15 AM CET\"."
   },
   "admin.health_dashboard.detail.node": {
     "defaultMessage": "Node",
@@ -7899,9 +7911,17 @@
     "defaultMessage": "Resolve here",
     "description": "Heading above the setting and documentation links in an expanded finding on the System Console Site health page."
   },
+  "admin.health_dashboard.detail.resolved_at": {
+    "defaultMessage": "Resolved",
+    "description": "Label in the details list of an expanded resolved finding on the System Console Site health page; followed by the exact date and time it resolved, such as \"Monday, December 21, 2026 at 9:30:15 AM CET\"."
+  },
   "admin.health_dashboard.detail.severity": {
     "defaultMessage": "Severity",
     "description": "Label in the details list of an expanded unknown or resolved finding on the System Console Site health page; the value is the severity the check has when firing (Critical, Warning or Info)."
+  },
+  "admin.health_dashboard.detail.unknown_since": {
+    "defaultMessage": "Couldn't run since",
+    "description": "Label in the details list of an expanded finding on the System Console Site health page for a check that couldn't run; followed by the exact date and time it stopped running, such as \"Monday, December 21, 2026 at 9:30:15 AM CET\"."
   },
   "admin.health_dashboard.duration.whole_days": {
     "defaultMessage": "{days, plural, one {# day} other {# days}}",
@@ -8135,6 +8155,10 @@
     "defaultMessage": "Open for {duration}",
     "description": "Meta line on a finding row of the System Console Site health page for a finding that is still open; {duration} is how long it has been open, such as \"2 days\"."
   },
+  "admin.health_dashboard.trend.firing_since": {
+    "defaultMessage": "Open since {time}",
+    "description": "Tooltip on how long a finding has been open (\"Open for {duration}\") on the System Console Site health page; {time} is the exact date and time it opened, such as \"Monday, December 21, 2026 at 9:30:15 AM CET\"."
+  },
   "admin.health_dashboard.trend.node_left": {
     "defaultMessage": "Last seen {time}",
     "description": "Meta line on a finding row of the System Console Site health page, in place of 'Resolved {time}', when no running Mattermost server reports the finding's hostname any more; {time} is when that server last reported, as a relative time such as \"2 hours ago\"."
@@ -8146,6 +8170,10 @@
   "admin.health_dashboard.trend.unknown": {
     "defaultMessage": "Couldn't run for {duration}",
     "description": "Meta line on a finding row of the System Console Site health page for a check that couldn't run; {duration} is how long it has been unable to run, such as \"22 hours\"."
+  },
+  "admin.health_dashboard.trend.unknown_since": {
+    "defaultMessage": "Couldn't run since {time}",
+    "description": "Tooltip on how long a check couldn't run (\"Couldn't run for {duration}\") on the System Console Site health page; {time} is the exact date and time it stopped running, such as \"Monday, December 21, 2026 at 9:30:15 AM CET\"."
   },
   "admin.health_dashboard.unknown.explanation": {
     "defaultMessage": "These checks couldn't run, so problems may be hidden.",

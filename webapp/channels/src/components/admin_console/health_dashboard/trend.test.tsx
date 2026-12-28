@@ -6,7 +6,7 @@ import {createIntl} from 'react-intl';
 
 import type {HealthFinding} from '@mattermost/types/health';
 
-import {act, renderWithContext} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import Trend, {formatDuration} from './trend';
 
@@ -148,6 +148,54 @@ describe('components/admin_console/health_dashboard/trend', () => {
             );
 
             expect(container.textContent).toBe('Open for 5 hours');
+        });
+
+        async function hover(element: Element) {
+            await userEvent.setup({advanceTimers: jest.advanceTimersByTime}).hover(element);
+            return screen.findByRole('tooltip');
+        }
+
+        test.each([
+            ['firing' as const, 'Open for 2 hours', 'Open since Sunday, May 3, 2026 at 10:00:15 AM UTC'],
+            ['unknown' as const, "Couldn't run for 2 hours", "Couldn't run since Sunday, May 3, 2026 at 10:00:15 AM UTC"],
+        ])('hovering a %s duration shows the exact time it started, which stays put as the duration counts', async (state, shown, tooltip) => {
+            const loadedAt = Date.now();
+            renderWithContext(
+                <Trend
+                    finding={finding({state, state_since: (loadedAt - (2 * hour)) + 15000})}
+                    now={loadedAt}
+                />,
+            );
+
+            expect(await hover(screen.getByText(shown))).toHaveTextContent(tooltip);
+
+            advance(hour, 5 * minute);
+
+            expect(screen.getByText(shown.replace('2 hours', '3 hours'))).toBeInTheDocument();
+            expect(screen.getByRole('tooltip')).toHaveTextContent(tooltip);
+        });
+
+        test.each([
+            [
+                'Resolved 2 hours ago',
+                {state: 'resolved' as const},
+                'Sunday, May 3, 2026 at 10:00:00 AM UTC',
+            ],
+            [
+                'Last seen 3 hours ago',
+                {state: 'resolved' as const, resolved_reason: 'node_left' as const, last_seen_at: Date.parse('2026-05-03T09:00:00Z')},
+                'Sunday, May 3, 2026 at 9:00:00 AM UTC',
+            ],
+        ])('hovering the time in "%s" shows its exact time', async (shown, overrides, tooltip) => {
+            const {container} = renderWithContext(
+                <Trend
+                    finding={finding({state_since: Date.parse('2026-05-03T10:00:00Z'), ...overrides})}
+                    now={Date.now()}
+                />,
+            );
+
+            expect(container.textContent).toBe(shown);
+            expect(await hover(container.querySelector('time')!)).toHaveTextContent(tooltip);
         });
     });
 });

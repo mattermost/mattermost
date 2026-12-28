@@ -4,7 +4,7 @@
 import React from 'react';
 import {createIntl} from 'react-intl';
 
-import {act, renderWithContext} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import RelativeTime from './relative_time';
 import {formatDuration} from './trend';
@@ -58,5 +58,75 @@ describe('components/admin_console/health_dashboard/relative_time', () => {
 
         expect(container.textContent).toEqual(expected);
         expect(`${formatDuration(ago, formatMessage)} ago`).toEqual(expected);
+    });
+
+    describe('exact time', () => {
+        const value = new Date('2026-05-01T13:30:15Z').getTime();
+
+        function viewer({timezone = 'America/New_York', militaryTime = false} = {}) {
+            return {
+                entities: {
+                    users: {
+                        currentUserId: 'viewer',
+                        profiles: {viewer: {id: 'viewer', timezone: {useAutomaticTimezone: 'false', automaticTimezone: '', manualTimezone: timezone}}},
+                    },
+                    preferences: {
+                        myPreferences: {'display_settings--use_military_time': {category: 'display_settings', name: 'use_military_time', value: String(militaryTime)}},
+                    },
+                },
+            };
+        }
+
+        function user() {
+            return userEvent.setup({advanceTimers: jest.advanceTimersByTime});
+        }
+
+        async function hover(element: Element) {
+            await user().hover(element);
+            return screen.findByRole('tooltip');
+        }
+
+        test.each([
+            ['12-hour', false, 'Friday, May 1, 2026 at 9:30:15 AM EDT'],
+            ['24-hour', true, 'Friday, May 1, 2026 at 09:30:15 EDT'],
+        ])('hovering shows the full date and time with seconds in the viewer\'s timezone and %s clock', async (_, militaryTime, expected) => {
+            const {container} = renderWithContext(<RelativeTime value={value}/>, viewer({militaryTime}));
+
+            expect(container.textContent).toEqual('2 days ago');
+            expect(await hover(container.querySelector('time')!)).toHaveTextContent(expected);
+            expect(container.textContent).toEqual('2 days ago');
+        });
+
+        test('a time ahead of a browser clock that runs behind reads as just now, but the tooltip has the server time', async () => {
+            const ahead = Date.now() + (5 * minute);
+            const {container} = renderWithContext(<RelativeTime value={ahead}/>, viewer({timezone: 'UTC'}));
+
+            expect(container.textContent).toEqual('just now');
+            expect(await hover(container.querySelector('time')!)).toHaveTextContent('Sunday, May 3, 2026 at 12:05:00 PM UTC');
+        });
+
+        test('a focusable time opens its tooltip from the keyboard', async () => {
+            renderWithContext(
+                <RelativeTime
+                    value={value}
+                    focusable={true}
+                />,
+                viewer(),
+            );
+
+            await user().tab();
+
+            expect(screen.getByText('2 days ago').closest('[tabindex="0"]')).toHaveFocus();
+            expect(await screen.findByRole('tooltip')).toHaveTextContent('Friday, May 1, 2026 at 9:30:15 AM EDT');
+        });
+
+        test('a time is not a tab stop unless it is focusable', async () => {
+            renderWithContext(<RelativeTime value={value}/>, viewer());
+
+            await user().tab();
+
+            expect(document.body).toHaveFocus();
+            expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        });
     });
 });

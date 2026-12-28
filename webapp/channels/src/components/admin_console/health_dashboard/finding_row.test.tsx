@@ -146,7 +146,7 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
         expect(toggle).toHaveAccessibleName(/Last seen 3 hours ago/);
         expect(toggle).not.toHaveAccessibleName(/Resolved/);
 
-        expect(detailTerms(expandedDetail())).toEqual(['Severity', 'Node', 'url']);
+        expect(detailTerms(expandedDetail())).toEqual(['Severity', 'Last seen', 'Node', 'url']);
     });
 
     test('a resolved finding with no resolved reason is not shown as a node that left', () => {
@@ -209,56 +209,115 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
         return Array.from(detail.querySelectorAll('dt')).map((term) => term.textContent);
     }
 
-    test('the expanded detail shows the remediation, node and details without repeating the severity, state or times', () => {
+    test('the expanded detail shows the remediation, when the finding opened, its node and details, without repeating the severity or state', () => {
         renderRow(makeFinding({scope: 'node-3'}), {expanded: true});
 
         const detail = expandedDetail();
         expect(within(detail).getByRole('heading', {name: 'How to fix it'})).toBeInTheDocument();
         expect(within(detail).getByText('Set Push Notification Server to an https:// URL.')).toBeInTheDocument();
         expect(within(detail).getByRole('heading', {name: 'Details'})).toBeInTheDocument();
-        expect(detailTerms(detail)).toEqual(['Node', 'url']);
+        expect(detailTerms(detail)).toEqual(['Open since', 'Node', 'url']);
         expect(within(detail).queryByText('Critical')).not.toBeInTheDocument();
         expect(within(detail).getByText('node-3')).toBeInTheDocument();
         expect(within(detail).getByText('http://push.example.com')).toBeInTheDocument();
         expect(within(detail).queryByText('Open for 1 minute')).not.toBeInTheDocument();
     });
 
-    test('a firing finding first seen in an earlier state shows the date it was first detected, even without other details', () => {
-        const firstSeenAt = new Date(2026, 10, 4, 12).getTime();
+    test('a firing finding first seen in an earlier state shows the date and time it was first detected', () => {
+        const firstSeenAt = Date.parse('2026-11-04T12:00:00Z');
         renderRow(makeFinding({details: {}, first_seen_at: firstSeenAt, state_since: now - 60000}), {expanded: true});
 
         const detail = expandedDetail();
-        expect(within(detail).getByRole('heading', {name: 'Details'})).toBeInTheDocument();
-        expect(detailTerms(detail)).toEqual(['First detected']);
-        expect(within(detail).getByText('First detected').nextElementSibling).toHaveTextContent('November 4, 2026');
+        expect(detailTerms(detail)).toEqual(['First detected', 'Open since']);
+        expect(within(detail).getByText('First detected').nextElementSibling).toHaveTextContent(/^Wednesday, November 4, 2026 at 12:00:00 PM UTC$/);
     });
 
     test('a node-scoped finding shows its node, even without other details', () => {
         renderRow(makeFinding({details: {}, scope: 'node-3'}), {expanded: true});
 
         const detail = expandedDetail();
-        expect(detailTerms(detail)).toEqual(['Node']);
+        expect(detailTerms(detail)).toEqual(['Open since', 'Node']);
         expect(within(detail).getByText('Node').nextElementSibling).toHaveTextContent('node-3');
     });
 
     test.each([
-        ['resolved' as const],
-        ['unknown' as const],
-    ])('a %s finding shows its severity but not when it was first detected', (state) => {
+        ['resolved' as const, 'Resolved'],
+        ['unknown' as const, "Couldn't run since"],
+    ])('a %s finding shows its severity and when it entered its state, but not when it was first detected', (state, since) => {
         renderRow(makeFinding({state, first_seen_at: now - (3 * 24 * 60 * 60000), state_since: now - 60000}), {expanded: true});
 
         const detail = expandedDetail();
-        expect(detailTerms(detail)).toEqual(['Severity', 'url']);
+        expect(detailTerms(detail)).toEqual(['Severity', since, 'url']);
         expect(within(detail).getByText('Severity').nextElementSibling).toHaveTextContent('Critical');
     });
 
-    test('the details section is hidden when a firing finding was first seen in its current state, has no node and no details', () => {
-        renderRow(makeFinding({details: {}}), {expanded: true});
+    describe('exact times', () => {
+        const at = (iso: string) => Date.parse(iso);
+        const muter = {state: {entities: {users: {profiles: {user1: {id: 'user1', username: 'alice', first_name: '', last_name: '', nickname: ''}}}}}};
 
-        const detail = expandedDetail();
-        expect(within(detail).getByRole('heading', {name: 'How to fix it'})).toBeInTheDocument();
-        expect(within(detail).queryByRole('heading', {name: 'Details'})).not.toBeInTheDocument();
-        expect(detail.querySelector('dl')).not.toBeInTheDocument();
+        beforeEach(() => {
+            jest.useFakeTimers();
+            jest.setSystemTime(at('2026-05-03T12:00:00Z'));
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        function detailValue(term: string) {
+            return within(expandedDetail()).getByText(term, {selector: 'dt'}).nextElementSibling;
+        }
+
+        test.each([
+            ['firing', {state: 'firing' as const}, 'Open since', 'Sunday, May 3, 2026 at 9:15:30 AM UTC'],
+            ['unknown', {state: 'unknown' as const}, "Couldn't run since", 'Sunday, May 3, 2026 at 9:15:30 AM UTC'],
+            ['resolved', {state: 'resolved' as const}, 'Resolved', 'Sunday, May 3, 2026 at 9:15:30 AM UTC'],
+            ['node-left', {state: 'resolved' as const, resolved_reason: 'node_left' as const, last_seen_at: at('2026-05-02T23:59:59Z')}, 'Last seen', 'Saturday, May 2, 2026 at 11:59:59 PM UTC'],
+        ])('an expanded %s finding lists the exact time behind its row, even without other details', (_, overrides, term, expected) => {
+            renderRow(makeFinding({details: {}, first_seen_at: at('2026-05-03T09:15:30Z'), state_since: at('2026-05-03T09:15:30Z'), ...overrides}), {expanded: true});
+
+            expect(detailValue(term)).toHaveTextContent(new RegExp(`^${expected}$`));
+        });
+
+        test('an expanded muted finding also lists when it was muted', () => {
+            renderRow(makeFinding({muted_at: at('2026-05-03T08:59:00Z'), muted_by: 'user1'}), {expanded: true, ...muter});
+
+            expect(detailTerms(expandedDetail())).toEqual(['Open since', 'Muted', 'url']);
+            expect(detailValue('Muted')).toHaveTextContent(/^Sunday, May 3, 2026 at 8:59:00 AM UTC$/);
+        });
+
+        const mutedFinding = () => makeFinding({state_since: at('2026-05-03T09:15:30Z'), muted_at: at('2026-05-03T08:59:00Z'), muted_by: 'user1'});
+
+        test('hovering the duration shows when the finding opened', async () => {
+            const user = userEvent.setup({advanceTimers: jest.advanceTimersByTime});
+            renderRow(mutedFinding(), muter);
+
+            await user.hover(header().getByText(/^Open for /));
+
+            expect(await screen.findByRole('tooltip')).toHaveTextContent(/^Open since Sunday, May 3, 2026 at 9:15:30 AM UTC$/);
+        });
+
+        test('hovering the muted time shows when the finding was muted', async () => {
+            const user = userEvent.setup({advanceTimers: jest.advanceTimersByTime});
+            renderRow(mutedFinding(), muter);
+
+            await user.hover(screen.getByTestId('healthFindingMutedBy').querySelector('time')!);
+
+            expect(await screen.findByRole('tooltip')).toHaveTextContent(/^Sunday, May 3, 2026 at 8:59:00 AM UTC$/);
+        });
+
+        test('the times on a row are not tab stops, as its expanded detail lists them', async () => {
+            const user = userEvent.setup({advanceTimers: jest.advanceTimersByTime});
+            renderRow(mutedFinding(), muter);
+
+            await user.tab();
+            expect(screen.getByRole('button', {name: /Push notification server is not HTTPS/})).toHaveFocus();
+            await user.tab();
+            expect(screen.getByRole('button', {name: 'Unmute'})).toHaveFocus();
+            await user.tab();
+            expect(document.body).toHaveFocus();
+            expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        });
     });
 
     describe('finding text', () => {
