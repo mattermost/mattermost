@@ -251,9 +251,13 @@ test('MM-T2514 Multiselect accessibility check', {tag: '@interactive_dialog'}, a
     const options = selectField(modal, OPTIONS);
 
     // * Verify the label, the control and the help text are visible
-    await expect(options.group.locator('label').first()).toContainText('Multi Option Selector');
+    const label = options.group.locator('label').first();
+    const helpText = options.group.locator('.help-text');
+    await expect(label).toBeVisible();
+    await expect(label).toContainText('Multi Option Selector');
     await expect(options.container).toBeVisible();
-    await expect(options.group.locator('.help-text')).toContainText('You can select multiple options');
+    await expect(helpText).toBeVisible();
+    await expect(helpText).toContainText('You can select multiple options');
 
     // # Open the menu
     await options.container.click();
