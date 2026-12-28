@@ -83,12 +83,16 @@ test('An uploaded GIF plays by default and can be paused', {tag: '@display_setti
     // * Verify the GIF plays and the pause button is hidden until hover
     await expect(gif).toHaveAttribute('data-gif-playing', 'true');
     await expect(gif).not.toHaveAttribute('src', STILL_IMAGE_SRC);
+    // The pause button stays in the tab order, so it is hidden with opacity instead of display: none.
     const pauseButton = post.container.getByRole('button', {name: 'Pause GIF'});
-    await expect(pauseButton).toBeHidden();
+    await expect(pauseButton).toHaveCSS('opacity', '0');
 
-    // # Hover over the GIF and pause it
-    await gif.hover();
-    await expect(pauseButton).toBeVisible();
+    // # Hover over the GIF and pause it. The pause button shows in the middle and the image header at the top,
+    // # so hover near the bottom left corner.
+    const box = await gif.boundingBox();
+    expect(box).not.toBeNull();
+    await gif.hover({position: {x: 5, y: box!.height - 5}});
+    await expect(pauseButton).toHaveCSS('opacity', '1');
     await pauseButton.click();
 
     // * Verify the GIF shows a still image with a play button

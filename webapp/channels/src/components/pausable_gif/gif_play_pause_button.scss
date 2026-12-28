@@ -29,10 +29,13 @@
         outline: none;
     }
 
+    // The pause button is hidden with opacity instead of display: none. It stays in the tab order, so that
+    // keyboard focus can move from the GIF to the button without being lost.
     &--pause {
-        display: none;
         width: 40px;
         padding: 0;
+        opacity: 0;
+        pointer-events: none;
     }
 }
 
@@ -43,7 +46,8 @@
     &:focus-visible .GifPlayPauseButton--pause,
     &:has(:focus-visible) .GifPlayPauseButton--pause,
     .GifPlayPauseButton--visible {
-        display: flex;
+        opacity: 1;
+        pointer-events: auto;
     }
 }
 
@@ -51,6 +55,7 @@
 // tap. See isTouchScreen. Keyboard focus still shows it, because a tap doesn't match focus-visible.
 @media (hover: none) {
     .GifPlayPauseButton__container:hover:not(:focus-visible, :has(:focus-visible)) .GifPlayPauseButton--pause:not(.GifPlayPauseButton--visible) {
-        display: none;
+        opacity: 0;
+        pointer-events: none;
     }
 }
