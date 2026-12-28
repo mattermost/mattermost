@@ -86,7 +86,11 @@ func (r *registry) registerEvent(pluginID string, event model.EventDescriptor, i
 	if event.Group != "" && !r.hasGroup(pluginID, event.Group) {
 		return model.ErrEventGroupNotRegistered.Wrapf("event %q names group %q", event.Name, event.Group)
 	}
-	r.entry(pluginID).events[event.Name] = event
+	events := r.entry(pluginID).events
+	if _, exists := events[event.Name]; !exists && len(events) >= model.MaxEventsPerPlugin {
+		return model.ErrEventRegistrationLimit.Wrapf("%s already registered %d events, the most a plugin may register; event names must be fixed, not built from data", pluginID, len(events))
+	}
+	events[event.Name] = event
 	return nil
 }
 
@@ -105,7 +109,11 @@ func (r *registry) registerAction(pluginID string, action model.ActionDescriptor
 	if action.Group != "" && !r.hasGroup(pluginID, action.Group) {
 		return model.ErrEventGroupNotRegistered.Wrapf("action %q names group %q", action.Type, action.Group)
 	}
-	r.entry(pluginID).actions[action.Type] = action
+	actions := r.entry(pluginID).actions
+	if _, exists := actions[action.Type]; !exists && len(actions) >= model.MaxActionsPerPlugin {
+		return model.ErrEventRegistrationLimit.Wrapf("%s already registered %d actions, the most a plugin may register; action types must be fixed, not built from data", pluginID, len(actions))
+	}
+	actions[action.Type] = action
 	return nil
 }
 

@@ -4,6 +4,7 @@
 package eventbus
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -289,6 +290,20 @@ func TestIncludeOwnDeliversOwnAllowlistedEvents(t *testing.T) {
 	assert.Equal(t, []string{publisherID + "/secret"}, receivedEvents(tb.hooks.delivered(publisherID)))
 }
 
+func TestEmitDeliversTextareaBeyondTheTextCap(t *testing.T) {
+	tb := newTestBus(t, 0)
+	tb.registerItemEvents(t)
+	require.NoError(t, tb.SetSubscriptions(subscriberID, []model.EventSubscription{{ID: "s", Event: "*"}}, model.SubscriptionOptions{}))
+
+	description := model.EventTextareaValue(strings.Repeat("d", 64*1024))
+	payload := itemPayload("i1")
+	payload["description"] = description
+	require.NoError(t, tb.Emit(publisherID, "item_created", payload, "", nil))
+
+	delivered := waitForDeliveries(t, tb.hooks, subscriberID, 1)
+	assert.Equal(t, description, delivered[0].Payload["description"])
+}
+
 func TestEmitContinuesTheCauseChain(t *testing.T) {
 	chainOriginID := model.NewId()
 	tb := newTestBus(t, 0)
@@ -391,6 +406,12 @@ func TestSetSubscriptionsValidation(t *testing.T) {
 			{ID: "s", Event: publisherID + "/item_created", Filters: map[string]model.EventValue{"count": model.EventTextValue("3")}},
 		}, model.SubscriptionOptions{})
 		require.ErrorIs(t, err, model.ErrEventSubscriptionInvalid)
+
+		err = tb.SetSubscriptions(subscriberID, []model.EventSubscription{
+			{ID: "s", Event: publisherID + "/item_created", Filters: map[string]model.EventValue{"description": model.EventTextValue("x")}},
+		}, model.SubscriptionOptions{})
+		require.ErrorIs(t, err, model.ErrEventSubscriptionInvalid)
+		require.ErrorContains(t, err, "cannot be used as filters")
 	})
 
 	t.Run("filters on an unknown event are accepted", func(t *testing.T) {

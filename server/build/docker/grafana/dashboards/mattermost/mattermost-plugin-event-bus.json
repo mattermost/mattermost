@@ -552,7 +552,7 @@
     {
       "type": "stat",
       "title": "Delivery latency p95",
-      "description": "From emit until OnEvent returns or times out.",
+      "description": "From emit until OnEvent returns or times out. Latency is tracked per subscriber, so the Event filter does not apply.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -610,7 +610,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(mattermost_plugin_event_delivery_latency_seconds_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(mattermost_plugin_event_delivery_latency_seconds_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\"}[$__rate_interval])))",
           "legendFormat": "__auto",
           "refId": "A",
           "range": true
@@ -1129,7 +1129,7 @@
     {
       "type": "timeseries",
       "title": "Delivery latency (all subscribers)",
-      "description": "From emit until OnEvent returns or times out.",
+      "description": "From emit until OnEvent returns or times out. Latency is tracked per subscriber, so the Event filter does not apply.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1185,7 +1185,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(mattermost_plugin_event_delivery_latency_seconds_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(mattermost_plugin_event_delivery_latency_seconds_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\"}[$__rate_interval])))",
           "legendFormat": "p50",
           "refId": "A",
           "range": true
@@ -1196,7 +1196,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(mattermost_plugin_event_delivery_latency_seconds_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(mattermost_plugin_event_delivery_latency_seconds_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\"}[$__rate_interval])))",
           "legendFormat": "p95",
           "refId": "B",
           "range": true
@@ -1207,7 +1207,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(mattermost_plugin_event_delivery_latency_seconds_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(mattermost_plugin_event_delivery_latency_seconds_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\"}[$__rate_interval])))",
           "legendFormat": "p99",
           "refId": "C",
           "range": true
@@ -1273,7 +1273,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le, plugin_id) (rate(mattermost_plugin_event_delivery_latency_seconds_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, plugin_id) (rate(mattermost_plugin_event_delivery_latency_seconds_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\"}[$__rate_interval])))",
           "legendFormat": "{{plugin_id}}",
           "refId": "A",
           "range": true
@@ -1348,8 +1348,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Delivery latency p95 by event",
-      "description": "Per event, across subscribers.",
+      "title": "Timeouts by event",
+      "description": "OnEvent calls that ran past the delivery timeout, per event across subscribers. Delivery latency is tracked per subscriber only.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1363,7 +1363,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
+          "unit": "reqps",
           "min": 0,
           "custom": {
             "drawStyle": "line",
@@ -1405,7 +1405,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le, event) (rate(mattermost_plugin_event_delivery_latency_seconds_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])))",
+          "expr": "sum by (event) (rate(mattermost_plugin_event_timeouts_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval]))",
           "legendFormat": "{{event}}",
           "refId": "A",
           "range": true
@@ -1467,7 +1467,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (le) (increase(mattermost_plugin_event_delivery_latency_seconds_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval]))",
+          "expr": "sum by (le) (increase(mattermost_plugin_event_delivery_latency_seconds_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\"}[$__rate_interval]))",
           "format": "heatmap",
           "legendFormat": "{{le}}",
           "range": true,
@@ -2850,9 +2850,9 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "definition": "label_values(mattermost_plugin_event_emits_total, instance)",
+        "definition": "label_values({__name__=~\"mattermost_plugin_event_.+\"}, instance)",
         "query": {
-          "query": "label_values(mattermost_plugin_event_emits_total, instance)",
+          "query": "label_values({__name__=~\"mattermost_plugin_event_.+\"}, instance)",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -2882,9 +2882,9 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "definition": "label_values({__name__=~\"mattermost_plugin_event_(emits|deliveries|refusals|action_calls)_total\"}, plugin_id)",
+        "definition": "query_result(group by (plugin_id) ({__name__=~\"mattermost_plugin_event_(emits|deliveries|refusals|action_calls)_total\"}) or group by (plugin_id) (label_replace({__name__=~\"mattermost_plugin_event_(action_call_duration_seconds_count|stuck_action_calls)\"}, \"plugin_id\", \"$1\", \"target_plugin_id\", \"(.+)\")))",
         "query": {
-          "query": "label_values({__name__=~\"mattermost_plugin_event_(emits|deliveries|refusals|action_calls)_total\"}, plugin_id)",
+          "query": "query_result(group by (plugin_id) ({__name__=~\"mattermost_plugin_event_(emits|deliveries|refusals|action_calls)_total\"}) or group by (plugin_id) (label_replace({__name__=~\"mattermost_plugin_event_(action_call_duration_seconds_count|stuck_action_calls)\"}, \"plugin_id\", \"$1\", \"target_plugin_id\", \"(.+)\")))",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -2901,7 +2901,7 @@
           ]
         },
         "options": [],
-        "regex": "",
+        "regex": "/plugin_id=\"([^\"]+)\"/",
         "sort": 1,
         "hide": 0,
         "skipUrlSync": false

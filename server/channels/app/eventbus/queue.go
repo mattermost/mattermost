@@ -49,6 +49,9 @@ type queue struct {
 	ch       chan *queuedDelivery
 	stop     chan struct{}
 	stopOnce sync.Once
+	// enqMu is read-locked by producers across the stop check and the send, and write-locked by
+	// close, so nothing is queued after close drains the channel.
+	enqMu sync.RWMutex
 	// workersDone closes when the workers exit; done closes once their OnEvent calls return too.
 	workersDone chan struct{}
 	done        chan struct{}
@@ -155,6 +158,8 @@ func (q *queue) isStuck() bool {
 // tryEnqueue adds the delivery without blocking. It returns "" on success, or the reason there
 // was no room. A closed queue accepts nothing.
 func (q *queue) tryEnqueue(qd *queuedDelivery) string {
+	q.enqMu.RLock()
+	defer q.enqMu.RUnlock()
 	select {
 	case <-q.stop:
 		return dropQueueFull
@@ -201,15 +206,30 @@ func (q *queue) enqueue(qd *queuedDelivery) bool {
 	return q.tryEnqueue(qd) == ""
 }
 
-// close stops the worker and discards pending deliveries. It doesn't wait for a delivery in
-// progress, which may be the subscriber's own call back into the bus; a queue created after it
-// waits instead.
+// close stops the worker and releases pending deliveries and their byte budget. It doesn't wait
+// for a delivery in progress, which may be the subscriber's own call back into the bus; a queue
+// created after it waits instead.
 func (q *queue) close() {
 	q.stopOnce.Do(func() {
+		// Same lock order as tryEnqueue, which reports the depth while holding enqMu.
+		q.enqMu.Lock()
 		q.gaugeMu.Lock()
-		defer q.gaugeMu.Unlock()
 		close(q.stop)
+		q.gaugeMu.Unlock()
+		q.enqMu.Unlock()
+		q.drain()
 	})
+}
+
+func (q *queue) drain() {
+	for {
+		select {
+		case qd := <-q.ch:
+			q.bytes.Add(-int64(qd.size))
+		default:
+			return
+		}
+	}
 }
 
 // waitUntilStarted holds the worker while the plugin's OnActivate is still running, since its
@@ -277,7 +297,7 @@ func (b *Bus) deliver(q *queue, qd *queuedDelivery) {
 	start := time.Now()
 	err := b.callOnEvent(q, &d, qd.causeID)
 	if d.EmittedAt > 0 {
-		b.metrics.ObservePluginEventDeliveryLatency(pluginID, d.Event, time.Since(time.UnixMilli(d.EmittedAt)).Seconds())
+		b.metrics.ObservePluginEventDeliveryLatency(pluginID, time.Since(time.UnixMilli(d.EmittedAt)).Seconds())
 	}
 	if err != nil {
 		b.logger.LogM(mlog.MlvlPluginEventBusWarn, "Failed to deliver event", append(logFields, mlog.Err(err))...)

@@ -1156,7 +1156,7 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 			Help:      "Time from a plugin event being emitted until the subscriber's OnEvent returns or times out, in seconds.",
 			Buckets:   pluginEventBuckets,
 		}),
-		[]string{"plugin_id", "event"},
+		[]string{"plugin_id"},
 	)
 	m.Registry.MustRegister(m.PluginEventDeliveryLatencyHistogram)
 
@@ -2430,8 +2430,8 @@ func (mi *MetricsInterfaceImpl) ObservePluginEventQueueWait(subscriber string, e
 	mi.PluginEventQueueWaitHistogram.With(prometheus.Labels{"plugin_id": subscriber}).Observe(elapsed)
 }
 
-func (mi *MetricsInterfaceImpl) ObservePluginEventDeliveryLatency(subscriber, event string, elapsed float64) {
-	mi.PluginEventDeliveryLatencyHistogram.With(prometheus.Labels{"plugin_id": subscriber, "event": event}).Observe(elapsed)
+func (mi *MetricsInterfaceImpl) ObservePluginEventDeliveryLatency(subscriber string, elapsed float64) {
+	mi.PluginEventDeliveryLatencyHistogram.With(prometheus.Labels{"plugin_id": subscriber}).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) SetPluginEventQueueDepth(subscriber string, depth float64) {

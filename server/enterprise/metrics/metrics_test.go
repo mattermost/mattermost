@@ -204,7 +204,7 @@ func TestPluginEventBusMetrics(t *testing.T) {
 	mi.IncrementPluginEventRefusal(publisher, "depth")
 	mi.IncrementPluginEventActionCall(subscriber, publisher, "create_item", "ok")
 	mi.ObservePluginEventQueueWait(subscriber, 0.25)
-	mi.ObservePluginEventDeliveryLatency(subscriber, event, 0.5)
+	mi.ObservePluginEventDeliveryLatency(subscriber, 0.5)
 	mi.SetPluginEventQueueDepth(subscriber, 3)
 	mi.SetPluginEventStuckCalls(subscriber, 2)
 	mi.ObservePluginEventActionCallDuration(publisher, "create_item", 0.1)
@@ -254,7 +254,7 @@ func TestPluginEventBusMetrics(t *testing.T) {
 	}
 	for name, labels := range map[string]string{
 		"mattermost_plugin_event_queue_wait_seconds":           "plugin_id=" + subscriber,
-		"mattermost_plugin_event_delivery_latency_seconds":     "event=" + event + ",plugin_id=" + subscriber,
+		"mattermost_plugin_event_delivery_latency_seconds":     "plugin_id=" + subscriber,
 		"mattermost_plugin_event_action_call_duration_seconds": "action=create_item,target_plugin_id=" + publisher,
 		"mattermost_plugin_event_fanout":                       "event=" + event + ",plugin_id=" + publisher,
 	} {

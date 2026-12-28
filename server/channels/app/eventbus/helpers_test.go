@@ -291,8 +291,8 @@ func (m *fakeMetrics) ObservePluginEventQueueWait(subscriber string, seconds flo
 	m.observe("queue_wait:"+subscriber, seconds)
 }
 
-func (m *fakeMetrics) ObservePluginEventDeliveryLatency(subscriber, event string, seconds float64) {
-	m.observe("latency:"+subscriber+":"+event, seconds)
+func (m *fakeMetrics) ObservePluginEventDeliveryLatency(subscriber string, seconds float64) {
+	m.observe("latency:"+subscriber, seconds)
 }
 
 func (m *fakeMetrics) SetPluginEventQueueDepth(subscriber string, depth int) {
@@ -409,6 +409,7 @@ func itemEvent(name, group string) model.EventDescriptor {
 			{Key: "item_id"},
 			{Key: "count", Type: model.EventTypeInt},
 			{Key: "urgent", Type: model.EventTypeBool},
+			{Key: "description", Type: model.EventTypeTextarea},
 		},
 	}
 }
