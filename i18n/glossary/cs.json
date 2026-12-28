@@ -104,10 +104,6 @@
     "target": "příspěvek",
     "note": "Masculine ('příspěvky', 'příspěvku'). The catalog frequently uses 'zpráva' for 'post' in user-facing strings ('Připnuté zprávy'); 'příspěvek' is used where the distinction matters (scheduled posts, moderation). Either is acceptable where English says 'post' meaning a message."
   },
-  "message": {
-    "target": "zpráva",
-    "note": "Feminine. Plural 'zprávy'; genitive plural 'zpráv'."
-  },
   "thread": {
     "target": "vlákno",
     "note": "Neuter. Plural 'vlákna'; locative 've vláknu'; genitive 'vlákna'."
@@ -195,14 +191,6 @@
     "target": "host",
     "note": "Masculine animate; plural 'hosté', genitive plural 'hostů', accusative plural 'hosty'. 'Guest access' → 'přístup hostů'. A few strings use 'návštěvník' — avoid."
   },
-  "member": {
-    "target": "člen",
-    "note": "Masculine animate; plural 'členové', genitive plural 'členů'. 'channel member' → 'člen kanálu'."
-  },
-  "user": {
-    "target": "uživatel",
-    "note": "Plural 'uživatelé'; genitive plural 'uživatelů'."
-  },
   "system admin": {
     "target": "správce systému",
     "note": "Plural 'správci systému'. Use for 'System Administrator' as well. Avoid 'systémový správce' and the loanword 'administrátor' seen sporadically."
@@ -227,14 +215,6 @@
     "target": "odhlásit se",
     "note": "Button 'Odhlásit se'. Translate 'log out' and 'sign out' identically."
   },
-  "join": {
-    "target": "připojit se",
-    "note": "Button 'Připojit se'. 'joined the channel' → 'se připojil ke kanálu'. 'Join team' → 'Připojit se k týmu'."
-  },
-  "leave": {
-    "target": "opustit",
-    "note": "Button 'Opustit'. 'left the channel' → 'opustil kanál'."
-  },
   "archive": {
     "target": "archivovat",
     "note": "Button 'Archivovat'; 'archived' → 'archivovaný' / 'archivován'."
@@ -258,10 +238,6 @@
   "favorite": {
     "target": "oblíbený",
     "note": "Sidebar category 'Oblíbené'; verb → 'přidat do oblíbených'; 'unfavorite' → 'odebrat z oblíbených'."
-  },
-  "search": {
-    "target": "vyhledávání",
-    "note": "Noun 'vyhledávání'; button/verb 'Vyhledat' (also 'Hledat')."
   },
   "integration": {
     "target": "integrace",
@@ -301,7 +277,7 @@
   },
   "permission": {
     "target": "oprávnění",
-    "note": "Neuter; same form in plural."
+    "note": "Neuter; same form in plural. An operating system or browser permission (camera, microphone, screen sharing, notifications) is also 'oprávnění', as the desktop app permission dialogs say."
   },
   "scheme": {
     "target": "schéma",
@@ -323,21 +299,9 @@
     "target": "pracovní prostor",
     "note": "Masculine; locative 'v pracovním prostoru'. One string uses 'pracovní prostředí' — avoid."
   },
-  "subscription": {
-    "target": "předplatné",
-    "note": "Neuter; genitive 'předplatného'."
-  },
   "deactivate": {
     "target": "deaktivovat",
     "note": "Button 'Deaktivovat'; 'deactivated' → 'deaktivovaný' / 'Neaktivní' as a user state label."
-  },
-  "invite": {
-    "target": "pozvat",
-    "note": "Button 'Pozvat'; noun uses 'pozvánka'."
-  },
-  "invitation": {
-    "target": "pozvánka",
-    "note": "Feminine; plural 'pozvánky', genitive plural 'pozvánek'."
   },
   "sidebar": {
     "target": "postranní panel",
@@ -346,10 +310,6 @@
   "unread": {
     "target": "nepřečtené",
     "note": "Adjective; agrees in gender/number ('nepřečtená zpráva', 'nepřečtené kanály'). Category 'Unreads' → 'Nepřečtené'."
-  },
-  "attachment": {
-    "target": "příloha",
-    "note": "Feminine; plural 'přílohy', genitive plural 'příloh'."
   },
   "public channel": {
     "target": "veřejný kanál"
@@ -411,10 +371,6 @@
   "channel banner": {
     "target": "banner kanálu"
   },
-  "keyword": {
-    "target": "klíčové slovo",
-    "note": "Plural 'klíčová slova'."
-  },
   "user group": {
     "target": "uživatelská skupina",
     "note": "Established in admin strings; 'skupina uživatelů' also appears. Plain 'group' → 'skupina'."
@@ -472,14 +428,6 @@
   "Off-Topic": {
     "target": "Mimo téma",
     "note": "Server default-channel name."
-  },
-  "read-only": {
-    "target": "pouze pro čtení",
-    "note": "One string uses 'pouze ke čtení' — prefer 'pouze pro čtení'."
-  },
-  "server": {
-    "target": "server",
-    "note": "Masculine; locative 'na serveru'; genitive 'serveru'."
   },
   "health dashboard": {
     "target": "Stav webu",
@@ -580,5 +528,29 @@
   },
   "LaTeX": {
     "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "relace s omezeným rozsahem",
+    "note": "No precedent in the catalogs: the scoped-session server strings (app.session.create_scoped.*, api.context.scoped_session_out_of_scope.app_error) have no Czech translation yet. Built from 'relace' as in api.context.session_expired.app_error and user.settings.security.logoutActiveSessions, and 'rozsah' as in model.access_policy.is_valid.scope.app_error, model.access_policy.is_valid.scope_id.app_error, app.team.access_policies.reconcile_scope.app_error and app.role.send_updated_role_event.unknown_scope. Departs from the older 'rámec (scope)' in app.import.validate_scheme_import_data.null_scope.error and app.import.validate_scheme_import_data.unknown_scheme.error, which the newer strings no longer use. Inflect only 'relace' ('relací s omezeným rozsahem'); keeps it distinct from an ordinary 'relace'."
+  },
+  "session scope": {
+    "target": "rozsah relace",
+    "note": "No precedent in the catalogs: the model.session_scope.* strings have no Czech translation yet. Built from 'rozsah' as in model.access_policy.is_valid.scope.app_error, model.access_policy.is_valid.scope_id.app_error and app.team.access_policies.reconcile_scope.app_error, and 'relace' as in api.context.session_expired.app_error; matches 'relace s omezeným rozsahem'. Departs from 'rámec (scope)' in app.import.validate_scheme_import_data.null_scope.error and app.import.validate_scheme_import_data.unknown_scheme.error for the same reason. Masculine ('rozsahu relace')."
+  },
+  "server classification level": {
+    "target": "úroveň klasifikace serveru",
+    "note": "Follows 'úroveň klasifikace' in channel_modal.classification.level_label, channel_settings.classification.level_label, admin.classification_markings.levels.title and admin.classification_markings.error.empty_name, with 'serveru' as in about.serverVersion and admin.general.localization.serverLocaleTitle. admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description still say 'globální úroveň klasifikace' / 'globální klasifikační banner': their translations predate the rename from 'Global classification level', so keep their 'úroveň klasifikace' but not 'globální'. Feminine ('úrovně klasifikace serveru')."
+  },
+  "server level": {
+    "target": "úroveň serveru",
+    "note": "No precedent in the catalogs: the System Console > Attributes strings that use it (admin.global_attributes.applies_to.value_rules.*) have no Czech translation yet. Short form of 'úroveň klasifikace serveru', following 'úroveň' in channel_modal.classification.level_label and admin.classification_markings.levels.title and 'serveru' in about.serverVersion. Feminine ('nad úroveň serveru', 'úrovně serveru')."
+  },
+  "exposure report": {
+    "target": "report o expozici",
+    "note": "As in `api.data_spillage.exposure.write.app_error`, `app.data_spillage.exposure.checksum_notification` and 3 more. Departs from 'zpráva o vystavení' in `data_spillage_report.exposure_report.button_text` and `data_spillage_report.row.exposure_report.label`: 'zpráva' is also this catalog's word for the quarantined message itself ('zprávu v karanténě' in `app.data_spillage.exposure.checksum_notification`), and the server strings call the feature's other reports 'report' too (`app.data_spillage.report.title`)."
+  },
+  "Identity Provider": {
+    "target": "poskytovatel identity",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 25 more. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.do_login.empty_response.app_error` and 1 more. Departs from 'poskytovatel služeb identity' in `admin.saml.idpCertificateFileTitle`. Other renderings, in `ent.saml.configure.not_encrypted_response.app_error`, are one-offs."
   }
 }

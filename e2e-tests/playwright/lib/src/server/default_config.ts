@@ -10,6 +10,7 @@ import type {
     ElasticsearchSettings,
     EmailSettings,
     ExperimentalSettings,
+    ImageProxySettings,
     IntuneSettings,
     LdapSettings,
     LogSettings,
@@ -36,6 +37,7 @@ type TestAdminConfig = {
     ElasticsearchSettings: Partial<ElasticsearchSettings>;
     EmailSettings: Partial<EmailSettings>;
     ExperimentalSettings: Partial<ExperimentalSettings>;
+    ImageProxySettings: Partial<ImageProxySettings>;
     LogSettings: Partial<LogSettings>;
     PasswordSettings: Partial<PasswordSettings>;
     PrivacySettings: Partial<PrivacySettings>;
@@ -84,6 +86,11 @@ const onPremServerConfig = (): Partial<TestAdminConfig> => {
             EnableSignInWithUsername: true,
             RequireEmailVerification: false,
         },
+        // Server default, listed so the image proxy specs don't leave it on: it rewrites file-server images to
+        // the internal SiteURL, which the browser can't resolve.
+        ImageProxySettings: {
+            Enable: false,
+        },
         LogSettings: {
             EnableDiagnostics: false,
         },
@@ -110,6 +117,10 @@ const onPremServerConfig = (): Partial<TestAdminConfig> => {
             SiteURL: testConfig.internalBaseURL,
             // Server defaults, listed so specs that disable them don't leak that to later specs.
             CollapsedThreads: CollapsedThreads.ALWAYS_ON,
+            // Server default, listed so the mm_blocks override specs don't leave webhook posts authored as "webhook".
+            EnablePostUsernameOverride: false,
+            // Server default, listed so the self-deleting messages specs don't leave a shorter burn-on-read timer.
+            BurnOnReadDurationSeconds: 600,
             // Specs drive the classic textarea composer; rich text specs opt in per user.
             DefaultMessageEditor: 'markdown',
             EnableTutorial: true,
@@ -128,6 +139,8 @@ const onPremServerConfig = (): Partial<TestAdminConfig> => {
             MaxUsersPerTeam: 2000,
             EnableUserCreation: true,
             RestrictCreationToDomains: '',
+            // Server default, listed so the DM restriction specs don't leave DM search scoped to the current team.
+            RestrictDirectMessage: 'any',
         },
         // Disabled by default; SSO specs enable them.
         GitLabSettings: {Enable: false},

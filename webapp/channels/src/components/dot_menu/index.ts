@@ -26,6 +26,7 @@ import {makeGetThreadOrSynthetic} from 'mattermost-redux/selectors/entities/thre
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 import {getCurrentUserId, getCurrentUserMentionKeys, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
 import {isSystemMessage} from 'mattermost-redux/utils/post_utils';
+import {allowedOptions, getPropertyFieldOptions} from 'mattermost-redux/utils/property_utils';
 
 import {burnPostNow} from 'actions/burn_on_read_deletion';
 import {
@@ -40,6 +41,7 @@ import {quoteTextFromPost} from 'actions/views/drafts';
 import {openModal, closeModal} from 'actions/views/modals';
 import {isBurnOnReadPost, isThisPostBurnOnReadPost, shouldDisplayConcealedPlaceholder} from 'selectors/burn_on_read_posts';
 import {canQuoteFromPost} from 'selectors/drafts';
+import {makeGetAbsoluteTeamURL} from 'selectors/urls';
 import {getIsMobileView} from 'selectors/views/browser';
 
 import {canEditPostAttributeValue, getCurrentUserSystemRoles, isChannelPropertyAdmin} from 'components/post_attributes/permissions';
@@ -47,10 +49,10 @@ import {hasPostAttributeContent} from 'components/post_attributes/utils';
 
 import {isArchivedChannel} from 'utils/channel_utils';
 import {Locations, Preferences} from 'utils/constants';
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 import * as PostUtils from 'utils/post_utils';
 import {matchUserMentionTriggersWithMessageMentions} from 'utils/post_utils';
 import {allAtMentions} from 'utils/text_formatting';
-import {getSiteURL} from 'utils/url';
 
 import type {GlobalState} from 'types/store';
 
@@ -61,9 +63,10 @@ type Props = {
     location?: ComponentProps<typeof DotMenu>['location'];
 };
 
-function makeMapStateToProps() {
+export function makeMapStateToProps() {
     const getThreadOrSynthetic = makeGetThreadOrSynthetic();
     const getPostAttributeFields = makeGetPostAttributeFields();
+    const getTeamUrl = makeGetAbsoluteTeamURL();
 
     return function mapStateToProps(state: GlobalState, ownProps: Props) {
         const {post} = ownProps;
@@ -74,7 +77,7 @@ function makeMapStateToProps() {
         const channel = getChannel(state, post.channel_id);
         const currentTeam = getCurrentTeam(state);
         const team = channel ? getTeam(state, channel.team_id) : undefined;
-        const teamUrl = `${getSiteURL()}/${team?.name || currentTeam?.name}`;
+        const teamUrl = getTeamUrl(state, team?.name || currentTeam?.name);
         const isMilitaryTime = getBool(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.USE_MILITARY_TIME, false);
 
         const systemMessage = isSystemMessage(post);
@@ -134,10 +137,16 @@ function makeMapStateToProps() {
             const isSysAdmin = isCurrentUserSystemAdmin(state);
             const isChanAdmin = channel ? isChannelPropertyAdmin(state, channel) : false;
             const userRoles = getCurrentUserSystemRoles(state);
+            const enforced = isMinimumEnterpriseAdvancedLicense(license);
+
+            // As the modal's add list: a field its rules lock (set_on_create with no
+            // value yet) can't be added. No parents needed: a limit always admits
+            // its parent's own option, so it never locks a field.
             hasPostAttributes = hasPostAttributeContent(
                 postAttributeFields,
                 (fieldId) => postValues?.[fieldId],
-                (field) => canEditPostAttributeValue(field, post, userId, userRoles, isSysAdmin, isChanAdmin),
+                (field) => canEditPostAttributeValue(field, post, userId, userRoles, isSysAdmin, isChanAdmin) &&
+                    !allowedOptions(field, getPropertyFieldOptions(field), {stored: postValues?.[field.id]?.value, enforced}).locked,
             );
         }
 

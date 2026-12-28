@@ -902,9 +902,24 @@ func GetPreferredTimezone(timezone StringMap) string {
 	return timezone["manualTimezone"]
 }
 
-// SanitizeUnicode will remove undesirable Unicode characters from a string.
+// SanitizeUnicode removes undesirable Unicode characters from names and labels, such as
+// usernames and channel or team names. Invisible and text direction characters there only
+// make it easier to impersonate someone. For text people write, use SanitizeMessageText.
 func SanitizeUnicode(s string) string {
 	return strings.Map(filterBlocklist, s)
+}
+
+// messageTextBlocklist lists the characters SanitizeMessageText removes. It is deliberately
+// much shorter than filterBlocklist: text direction controls, line and paragraph separators,
+// the byte order mark and similar characters are legitimate in text people write.
+var messageTextBlocklist = strings.NewReplacer(
+	"\uFFFC", "", // object replacement character, which iOS leaves where an inline object was
+)
+
+// SanitizeMessageText removes the characters in messageTextBlocklist from text people write,
+// such as post messages. Every other character and byte, including invalid UTF-8, is kept.
+func SanitizeMessageText(s string) string {
+	return messageTextBlocklist.Replace(s)
 }
 
 // filterBlocklist returns `r` if it is not in the blocklist, otherwise drop (-1).

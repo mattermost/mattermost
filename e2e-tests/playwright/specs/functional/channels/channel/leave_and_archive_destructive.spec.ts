@@ -43,7 +43,7 @@ test(
 
         // # The Move to submenu lists the category destinations
         await channelMenu.moveTo.hover();
-        await expect(channelsPage.page.getByRole('menuitem', {name: 'Favorites'})).toBeVisible();
+        await expect(channelsPage.page.getByRole('menuitemradio', {name: 'Favorites'})).toBeVisible();
         await expect(channelsPage.page.getByRole('menuitem', {name: 'New Category'})).toBeVisible();
     },
 );

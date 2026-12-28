@@ -147,7 +147,8 @@ type FeatureFlags struct {
 	// It does not gate the conversion of stored settings, which runs regardless.
 	PropertyFieldPermissionsV3 bool
 
-	// Gates only adding a bounds rule or a write_once lock to a property field.
+	// Gates only adding a bounds rule or a write_once or set_on_create lock to a
+	// property field.
 	// Adding also needs PropertyFieldPermissionsV3 on; with it off, adding is
 	// refused whatever this flag says.
 	// Reading bounds, removing them and enforcing stored ones never depend on it,
@@ -217,6 +218,9 @@ type FeatureFlags struct {
 	// WebserverMode to be "gzip".
 	EnableBrotliCompression bool
 
+	// Passkeys enables passkey (WebAuthn) enrollment and login settings.
+	Passkeys bool
+
 	// FEATURE_FLAG_REMOVAL: OpenIdAttributeSync - Remove this kill switch once
 	// OpenID Connect attribute sync is proven in production. Gates syncing user
 	// attributes from OpenID Connect claims at sign-in: when off, no claims are
@@ -245,6 +249,12 @@ type FeatureFlags struct {
 	// When on, a request whose Content-Type header exceeds 8 KiB is rejected with
 	// 431 before any handler parses it.
 	ContentTypeHeaderLimit bool
+
+	// FEATURE_FLAG_REMOVAL: PluginEventBus - Remove this when the plugin event bus is GA.
+	// Gates the plugin event bus: registering events and actions, subscriptions, emits and
+	// action calls between plugins. While off, every event bus API method returns
+	// ErrEventBusDisabled and no event bus hook is invoked.
+	PluginEventBus bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -263,7 +273,7 @@ func (f *FeatureFlags) SetDefaults() {
 	f.ResourceAttributesInPolicies = true
 	f.ChannelPermissionPolicies = true
 	f.PolicySimulation = true
-	f.ChannelPermissionActions = false
+	f.ChannelPermissionActions = true
 	f.ContentFlagging = true
 	f.EnableMattermostEntry = true
 
@@ -296,7 +306,7 @@ func (f *FeatureFlags) SetDefaults() {
 
 	f.SessionAttributes = true
 
-	f.PostAttributes = false
+	f.PostAttributes = true
 
 	f.DiscoverableChannels = false
 
@@ -328,6 +338,8 @@ func (f *FeatureFlags) SetDefaults() {
 
 	f.EnableBrotliCompression = false
 
+	f.Passkeys = false
+
 	f.OpenIdAttributeSync = true
 
 	f.SamlResponseXMLLimits = true
@@ -335,6 +347,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.WebSocketFrameLimits = true
 
 	f.ContentTypeHeaderLimit = true
+
+	f.PluginEventBus = false
 }
 
 // isValid rejects feature flag combinations that are no longer supported.

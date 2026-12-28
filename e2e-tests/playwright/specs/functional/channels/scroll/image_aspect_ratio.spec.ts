@@ -35,15 +35,15 @@ test('MM-T2369 Aspect Ratio is preserved in RHS', {tag: '@scroll'}, async ({pw})
 
         // * Verify the center image kept its aspect ratio
         const post = await channelsPage.centerView.getPostByText(image.file);
-        await expect(post.container.locator('.file-view--single')).toBeVisible();
-        await expectAspectRatio(post.container, image.width / image.height);
+        await expectAspectRatio(post.getFileAttachmentThumbnail(image.file), image.width / image.height);
 
         // # Open the same post in the right-hand sidebar
         await post.reply();
         await channelsPage.sidebarRight.toBeVisible();
 
         // * Verify the sidebar image kept its aspect ratio
-        await expectAspectRatio(channelsPage.sidebarRight.container, image.width / image.height);
+        const rhsPost = await channelsPage.sidebarRight.getFirstPost();
+        await expectAspectRatio(rhsPost.getFileAttachmentThumbnail(image.file), image.width / image.height);
 
         // # Close the sidebar before the next image
         await channelsPage.sidebarRight.close();
@@ -56,13 +56,8 @@ function fixtureFile(name: string) {
     return new File([bytes], name, {type: 'image/png'});
 }
 
-async function expectAspectRatio(scope: Locator, expectedRatio: number) {
-    const toggle = scope.locator('.single-image-view__toggle');
-    if ((await toggle.count()) > 0 && (await toggle.getAttribute('data-expanded')) === 'false') {
-        await toggle.click();
-    }
-
-    const image = scope.locator('.file-view--single .image-loaded img');
+// The thumbnail locator skips the loading placeholder, which is also an <img> with the image's box.
+async function expectAspectRatio(image: Locator, expectedRatio: number) {
     await expect(image).toBeVisible();
     await expect
         .poll(async () => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))

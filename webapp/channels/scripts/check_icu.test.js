@@ -566,7 +566,7 @@ describe('check_icu', () => {
             expect(result.stderr).toContain('no locale catalogs');
         });
 
-        // src/i18n holds i18n.ts and a CLAUDE.OPTIONAL.md beside the catalogs.
+        // src/i18n holds i18n.ts and an AGENTS.md beside the catalogs.
         test('walks only the sibling json catalogs, and never en.json', () => {
             const {code, stdout} = check(
                 {'a.b': 'Hello'},

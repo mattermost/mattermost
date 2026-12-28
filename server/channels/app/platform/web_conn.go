@@ -361,6 +361,24 @@ func (wc *WebConn) Close() {
 	<-wc.pumpFinished
 }
 
+// CloseWithGoingAway sends a WebSocket close frame with status 1001 (Going Away)
+// before closing the connection. If deadline is non-zero, the control-frame write
+// is bounded by deadline (and skipped if deadline has already elapsed).
+func (wc *WebConn) CloseWithGoingAway(deadline time.Time) {
+	now := time.Now()
+	writeDeadline := now.Add(time.Second)
+	if !deadline.IsZero() && deadline.Before(writeDeadline) {
+		writeDeadline = deadline
+	}
+	if deadline.IsZero() || writeDeadline.After(now) {
+		msg := websocket.FormatCloseMessage(websocket.CloseGoingAway, "")
+		if err := wc.WebSocket.WriteControl(websocket.CloseMessage, msg, writeDeadline); err != nil {
+			wc.logSocketErr("websocket.WriteControl", err)
+		}
+	}
+	wc.Close()
+}
+
 // GetSessionExpiresAt returns the time at which the session expires.
 func (wc *WebConn) GetSessionExpiresAt() int64 {
 	return atomic.LoadInt64(&wc.sessionExpiresAt)

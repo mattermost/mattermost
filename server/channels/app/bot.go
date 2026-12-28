@@ -68,7 +68,7 @@ func (a *App) EnsureBot(rctx request.CTX, pluginID string, bot *model.Bot) (stri
 		}
 
 		rctx.Logger().Error("Plugin attempted to use an account that already exists. Convert user to a bot "+
-			"account in the CLI by running 'mattermost user convert <username> --bot'. If the user is an "+
+			"account by running 'mmctl user convert <username> --bot'. If the user is an "+
 			"existing user account you want to preserve, change its username and restart the Mattermost server, "+
 			"after which the plugin will create a bot account with that name. For more information about bot "+
 			"accounts, see https://mattermost.com/pl/default-bot-accounts", mlog.String("username",
@@ -656,6 +656,7 @@ func (a *App) getDisableBotSysadminMessage(user *model.User, userBots model.BotL
 		map[string]any{
 			"UserName":           user.Username,
 			"NumBots":            len(userBots),
+			"Count":              len(userBots),
 			"BotNames":           botList,
 			"disableBotsSetting": disableBotsSetting,
 			"printAllBots":       printAllBots,
@@ -696,7 +697,7 @@ func (a *App) ConvertUserToBot(rctx request.CTX, user *model.User) (*model.Bot, 
 		return nil, model.NewAppError("CreateBot", "app.bot.createbot.internal_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	if err := a.RevokeAllSessions(rctx, user.Id); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 	a.InvalidateCacheForUser(user.Id)
 

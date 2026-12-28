@@ -184,7 +184,7 @@ func TestPluginAccessControlFlagOnUnlicensed(t *testing.T) {
 		mockACS.AssertExpectations(t)
 	})
 
-	t.Run("batch evaluation calls the service", func(t *testing.T) {
+	t.Run("access evaluations call the service", func(t *testing.T) {
 		mockACS := applyPluginAccessControlTierCase(t, th, unlicensed)
 		resourceID := model.NewId()
 		savePluginPolicyRow(t, th, validPluginPolicy(resourceID))
@@ -192,10 +192,14 @@ func TestPluginAccessControlFlagOnUnlicensed(t *testing.T) {
 			return req.Resource.ID == resourceID
 		})).Return(model.AccessDecision{Decision: true}, nil).Once()
 
-		decisions, err := th.App.EvaluatePluginAccessRequestBatch(th.Context, testAgentsPluginID, userID, testAgentResourceType, testAgentAction, []string{resourceID})
+		resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, &model.AccessEvaluationsRequest{
+			Subject:     model.AccessSubject{Type: model.AccessSubjectTypeUser, ID: userID},
+			Resource:    &model.AccessResource{Type: testAgentResourceType, ID: resourceID},
+			Evaluations: []model.AccessEvaluationItem{{Action: &model.AccessAction{Name: testAgentAction}}},
+		})
 		require.NoError(t, err)
-		require.Contains(t, decisions, resourceID)
-		assert.True(t, decisions[resourceID].Decision)
+		require.Len(t, resp.Evaluations, 1)
+		assert.True(t, resp.Evaluations[0].Decision)
 		mockACS.AssertExpectations(t)
 	})
 

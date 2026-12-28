@@ -2371,7 +2371,7 @@ func TestSearchAllTeams(t *testing.T) {
 func TestSearchAllTeamsPaged(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
-	commonRandom := model.NewId()
+	commonRandom := model.NewRandomTeamName()
 	teams := [3]*model.Team{}
 
 	for i := range 3 {

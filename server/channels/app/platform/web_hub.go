@@ -5,6 +5,7 @@ package platform
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"hash/maphash"
 	"iter"
@@ -123,6 +124,7 @@ type Hub struct {
 	checkConn          chan *webConnCheckMessage
 	connCount          chan *webConnCountMessage
 	hasUser            chan *webConnHasUserMessage
+	snapshotConns      chan chan []*WebConn
 	broadcastHooks     map[string]BroadcastHook
 
 	// Hub-specific semaphore for limiting concurrent goroutines
@@ -153,6 +155,7 @@ func newWebHub(ps *PlatformService) *Hub {
 		checkConn:          make(chan *webConnCheckMessage),
 		connCount:          make(chan *webConnCountMessage),
 		hasUser:            make(chan *webConnHasUserMessage),
+		snapshotConns:      make(chan chan []*WebConn),
 		hubSemaphore:       make(chan struct{}, hubSemaphoreCount),
 	}
 }
@@ -191,6 +194,118 @@ func (ps *PlatformService) HubStop() {
 
 	for _, hub := range ps.hubs {
 		hub.Stop()
+	}
+}
+
+// HubDrain closes active WebSocket connections across all hubs in equal batches
+// over duration, sending close code 1001 (Going Away). Hubs remain running so
+// other cluster nodes can still fetch dead queues for recently closed connections.
+func (ps *PlatformService) HubDrain(ctx context.Context, duration time.Duration) {
+	if len(ps.hubs) == 0 {
+		return
+	}
+
+	ps.logger.Info("draining websocket hub connections", mlog.Duration("duration", duration))
+
+	var wg sync.WaitGroup
+	for _, hub := range ps.hubs {
+		wg.Go(func() {
+			hub.Drain(ctx, duration)
+		})
+	}
+	wg.Wait()
+}
+
+// Drain closes the hub's active connections in equal batches over duration with
+// close code 1001 (Going Away), stopping early if ctx is canceled.
+func (h *Hub) Drain(ctx context.Context, duration time.Duration) {
+	reply := make(chan []*WebConn, 1)
+	select {
+	case h.snapshotConns <- reply:
+	case <-h.didStop:
+		return
+	case <-ctx.Done():
+		return
+	}
+
+	var conns []*WebConn
+	select {
+	case conns = <-reply:
+	case <-h.didStop:
+		return
+	case <-ctx.Done():
+		return
+	}
+
+	var deadline time.Time
+	if duration > 0 {
+		deadline = time.Now().Add(duration)
+	}
+	drainConnections(ctx, conns, duration, time.Now, sleepWithContext, func(wc *WebConn) {
+		wc.CloseWithGoingAway(deadline)
+	})
+}
+
+func sleepWithContext(ctx context.Context, d time.Duration) bool {
+	if d <= 0 {
+		return ctx.Err() == nil
+	}
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
+	}
+}
+
+func drainConnections[T any](
+	ctx context.Context,
+	conns []T,
+	duration time.Duration,
+	nowFn func() time.Time,
+	sleepFn func(context.Context, time.Duration) bool,
+	closeFn func(T),
+) {
+	n := len(conns)
+	if n == 0 || ctx.Err() != nil {
+		return
+	}
+
+	if duration <= 0 {
+		for _, c := range conns {
+			if ctx.Err() != nil {
+				return
+			}
+			closeFn(c)
+		}
+		return
+	}
+
+	numBatches := min(max(int(duration/time.Second), 1), n)
+	startTime := nowFn()
+	step := duration / time.Duration(numBatches)
+
+	for i := range numBatches {
+		if ctx.Err() != nil {
+			return
+		}
+		start := i * n / numBatches
+		end := (i + 1) * n / numBatches
+		for _, c := range conns[start:end] {
+			if ctx.Err() != nil {
+				return
+			}
+			closeFn(c)
+		}
+		if i < numBatches-1 {
+			nextBatchAt := startTime.Add(step * time.Duration(i+1))
+			remaining := nextBatchAt.Sub(nowFn())
+			if remaining > 0 && !sleepFn(ctx, remaining) {
+				return
+			}
+		}
 	}
 }
 
@@ -930,6 +1045,14 @@ func (h *Hub) Start() {
 				for webConn := range connIndex.All() {
 					broadcast(webConn)
 				}
+			case reply := <-h.snapshotConns:
+				var active []*WebConn
+				for webConn := range connIndex.All() {
+					if webConn.Active.Load() {
+						active = append(active, webConn)
+					}
+				}
+				reply <- active
 			case <-h.stop:
 				for webConn := range connIndex.All() {
 					webConn.Close()
@@ -1044,6 +1167,9 @@ func (i *hubConnectionIndex) Remove(wc *WebConn) {
 	// Remove from byUserId
 	if userConns, ok := i.byUserId[wc.UserId]; ok {
 		delete(userConns, wc)
+		if len(userConns) == 0 {
+			delete(i.byUserId, wc.UserId)
+		}
 	}
 
 	if i.fastIteration {

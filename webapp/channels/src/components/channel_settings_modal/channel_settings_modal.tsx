@@ -28,6 +28,7 @@ import {normalizePluginIcon} from 'components/settings_sidebar/settings_sidebar'
 import {useChannelKind} from 'hooks/useChannelKind';
 import {focusElement} from 'utils/a11y_utils';
 import type {KindMessages} from 'utils/channel_kind';
+import {lazyWithRetry} from 'utils/chunk_load';
 import Constants from 'utils/constants';
 import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
@@ -43,7 +44,7 @@ import ChannelSettingsPluginTab from './channel_settings_plugin_tab';
 import './channel_settings_modal.scss';
 
 // Lazy-loaded components
-const SettingsSidebar = React.lazy(() => import('components/settings_sidebar'));
+const SettingsSidebar = lazyWithRetry(() => import('components/settings_sidebar'));
 
 type ChannelSettingsModalProps = {
     channelId: string;

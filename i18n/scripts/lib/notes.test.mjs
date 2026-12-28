@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {formatNotes} from './notes.mjs';
+import {formatChoices, formatFollowUps, formatNotes} from './notes.mjs';
 
 test('locales share a line for the same note, and keep their own for a different one', () => {
     const {text, counts} = formatNotes({
@@ -26,4 +26,24 @@ test('locales share a line for the same note, and keep their own for a different
         '- `server:c` (ja): Kept the katakana loanword',
         '',
     ].join('\n'));
+});
+
+test('the follow-ups leave the choice notes out, and choices.md leads with what several locales noted', () => {
+    const skills = (text) => ({'webapp:tour': {kind: 'choice', text}});
+    const notes = {
+        de: {...skills('Kept "Skills" in English'), 'webapp:a': {kind: 'english', text: 'Typo: "teh"'}},
+        fr: skills('Rendered "Skills" as "Compétences"'),
+        ja: {...skills('Rendered "Skills" as スキル'), 'server:c': {kind: 'choice', text: 'Kept the katakana loanword'}},
+    };
+
+    const followUps = formatFollowUps(notes);
+    assert.deepEqual(followUps.counts, {english: 1});
+    assert.match(followUps.text, /^### Follow-ups\n/);
+    assert.doesNotMatch(followUps.text, /Skills|katakana/);
+    assert.deepEqual(formatFollowUps({ja: notes.ja}), {text: '', counts: {}});
+
+    const choices = formatChoices(notes);
+    assert.deepEqual(choices.several, ['webapp:tour']);
+    assert.match(choices.text, /^#### Strings 3 or more locales wrote a choice note on\n\n- `webapp:tour` \(3: de, fr, ja\)\n\n#### Translation choices to check\n/);
+    assert.match(choices.text, /- `server:c` \(ja\): Kept the katakana loanword/);
 });

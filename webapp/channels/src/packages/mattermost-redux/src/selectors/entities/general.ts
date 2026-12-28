@@ -78,6 +78,14 @@ export function isChannelAttributesRequiredEnabled(state: GlobalState): boolean 
         getConfig(state).FeatureFlagChannelAttributesRequired === 'true';
 }
 
+// Whether fields can be given bounds and mutability. The server needs both
+// flags to add a rule, and with PropertyFieldPermissionsV3 off it serves fields
+// without bounds or mutability to read.
+export function isPropertyValueRulesEnabled(state: GlobalState): boolean {
+    const config = getConfig(state);
+    return config.FeatureFlagPropertyFieldBounds === 'true' && config.FeatureFlagPropertyFieldPermissionsV3 === 'true';
+}
+
 export function isPermissionPoliciesEnabled(state: GlobalState): boolean {
     return getConfig(state).FeatureFlagPermissionPolicies === 'true';
 }

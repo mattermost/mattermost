@@ -149,7 +149,7 @@ func exportHealthFindings(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventExportHealthFindings, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "format", format)
+	auditRec.AddEventParameter("format", format)
 
 	var contentType string
 	var write func(*report.Report, io.Writer) error
@@ -233,14 +233,14 @@ func muteHealthFinding(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventMuteHealthFinding, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "fingerprint", fingerprint)
+	auditRec.AddEventParameter("fingerprint", fingerprint)
 
 	finding, appErr := c.App.GetHealthFinding(c.AppContext, fingerprint)
 	if appErr != nil {
 		c.Err = appErr
 		return
 	}
-	model.AddEventParameterToAuditRec(auditRec, "code", finding.Code)
+	auditRec.AddEventParameter("code", finding.Code)
 
 	if appErr = c.App.MuteHealthFinding(c.AppContext, fingerprint, c.AppContext.Session().UserId); appErr != nil {
 		c.Err = appErr
@@ -260,14 +260,14 @@ func unmuteHealthFinding(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventUnmuteHealthFinding, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "fingerprint", fingerprint)
+	auditRec.AddEventParameter("fingerprint", fingerprint)
 
 	finding, appErr := c.App.GetHealthFinding(c.AppContext, fingerprint)
 	if appErr != nil {
 		c.Err = appErr
 		return
 	}
-	model.AddEventParameterToAuditRec(auditRec, "code", finding.Code)
+	auditRec.AddEventParameter("code", finding.Code)
 
 	if appErr = c.App.UnmuteHealthFinding(c.AppContext, fingerprint); appErr != nil {
 		c.Err = appErr

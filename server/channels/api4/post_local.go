@@ -26,8 +26,8 @@ func localDeletePost(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventLocalDeletePost, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
-	model.AddEventParameterToAuditRec(auditRec, "post_id", c.Params.PostId)
-	model.AddEventParameterToAuditRec(auditRec, "permanent", permanent)
+	auditRec.AddEventParameter("post_id", c.Params.PostId)
+	auditRec.AddEventParameter("permanent", permanent)
 
 	includeDeleted := permanent
 

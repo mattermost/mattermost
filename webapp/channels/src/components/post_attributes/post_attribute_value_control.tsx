@@ -12,6 +12,7 @@ import {getPropertyFieldLabel, getPropertyFieldOptions, isPropertyValueSet} from
 import {UserSelector} from 'components/admin_console/content_flagging/user_multiselector/user_multiselector';
 import * as Menu from 'components/menu';
 
+import {chipColorStyle, getPostAttributeChipColors} from 'utils/post_attribute_chip_colors';
 import {resolveOption} from 'utils/property_options';
 
 import PostAttributeText from './post_attribute_text';
@@ -73,6 +74,10 @@ type Props = {
     // the menu's own downward placement. `UserPicker`'s menu follows the same
     // rule, see there.
     menuPlacement?: 'above';
+
+    // The options a write would accept (`allowedOptions`); `OptionMenu` lists
+    // only these. Absent lists every option.
+    allowedOptionIds?: ReadonlySet<string>;
 };
 
 // Opens above the trigger, left edges aligned.
@@ -92,7 +97,7 @@ const ABOVE_USER_MENU = {menuPlacement: 'top', menuPosition: 'fixed', menuShould
  * websocket — the row reads the store, always. The text control keeps a draft of
  * what is being typed, which is not the same thing — see `TextInput`.
  */
-export default function PostAttributeValueControl({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth, menuPlacement}: Props) {
+export default function PostAttributeValueControl({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth, menuPlacement, allowedOptionIds}: Props) {
     switch (field.type) {
     case 'select':
     case 'rank':
@@ -111,6 +116,7 @@ export default function PostAttributeValueControl({field, value, disabled, onCha
                 tooltip={tooltip}
                 menuMinWidth={menuMinWidth}
                 menuPlacement={menuPlacement}
+                allowedOptionIds={allowedOptionIds}
             />
         );
 
@@ -157,11 +163,11 @@ function sameEntries(left: string[], right: string[]): boolean {
 /**
  * A menu of the field's options with a check on each chosen one.
  */
-function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth, menuPlacement}: Props) {
+function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth, menuPlacement, allowedOptionIds}: Props) {
     const label = ariaLabel ?? getPropertyFieldLabel(field);
     const isMulti = field.type === 'multiselect';
     const opensAbove = menuPlacement === 'above';
-    const options = getPropertyFieldOptions(field);
+    const options = getPropertyFieldOptions(field).filter((option) => !allowedOptionIds || allowedOptionIds.has(option.id));
     const entries = storedEntries(value);
 
     // The centre channel and the thread sidebar each mount their own composer,
@@ -276,6 +282,11 @@ function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, a
             {options.map((option) => {
                 const checked = isSelected(option);
 
+                // The same helper the option's chip uses, so the swatch and the
+                // chip agree on what counts as a colour. An option the chip
+                // draws neutral gets no swatch, and its row is as it was.
+                const swatchStyle = chipColorStyle(getPostAttributeChipColors(option.color));
+
                 return (
                     <Menu.Item
                         key={option.id}
@@ -290,6 +301,13 @@ function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, a
                         role={isMulti ? 'menuitemcheckbox' : 'menuitemradio'}
                         aria-checked={checked}
                         forceCloseOnSelect={!isMulti}
+                        leadingElement={swatchStyle ? (
+                            <span
+                                className='PostAttributeOptionSwatch'
+                                style={swatchStyle}
+                                aria-hidden='true'
+                            />
+                        ) : undefined}
                         labels={<span>{option.name}</span>}
                         trailingElements={checked ? <CheckIcon size={16}/> : undefined}
                         onClick={() => handlePick(option)}

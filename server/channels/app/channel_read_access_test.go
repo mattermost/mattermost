@@ -826,6 +826,38 @@ func TestSearchPostsForUserDropsDeniedChannels(t *testing.T) {
 	require.NotContains(t, results.Posts, denied.Id)
 }
 
+// A ~channel mention resolves for its author when posted and again for each viewer on every
+// fetch, so a viewer whose read rules deny the mentioned channel gets the mention back
+// unresolved, without the channel's display name or link.
+func TestSanitizePostMetadataForUserDropsMentionsOfDeniedChannels(t *testing.T) {
+	h := setupChannelReadAccessTest(t)
+
+	allowedChannel := h.th.CreateChannel(t, h.th.BasicTeam)
+	deniedChannel := h.th.CreateChannel(t, h.th.BasicTeam)
+
+	// The mentions as stored when the post was made, while both channels were readable.
+	post := &model.Post{
+		ChannelId: h.th.BasicChannel.Id,
+		Message:   fmt.Sprintf("See ~%s and ~%s", allowedChannel.Name, deniedChannel.Name),
+	}
+	post.AddProp(model.PostPropsChannelMentions, map[string]any{
+		allowedChannel.Name: map[string]any{"display_name": allowedChannel.DisplayName, "team_name": h.th.BasicTeam.Name, "id": allowedChannel.Id},
+		deniedChannel.Name:  map[string]any{"display_name": deniedChannel.DisplayName, "team_name": h.th.BasicTeam.Name, "id": deniedChannel.Id},
+	})
+
+	mockACS := h.mockACS(t)
+	governed(mockACS)
+	deniesChannel(mockACS, deniedChannel.Id)
+
+	sanitized, _, appErr := h.th.App.SanitizePostMetadataForUser(h.rctx, post, h.th.BasicUser.Id)
+	require.Nil(t, appErr)
+
+	mentions, ok := sanitized.GetProp(model.PostPropsChannelMentions).(map[string]any)
+	require.True(t, ok)
+	require.Contains(t, mentions, allowedChannel.Name)
+	require.NotContains(t, mentions, deniedChannel.Name, "a denied channel's mention must not resolve to its name and link")
+}
+
 // The database search path ignores perPage and returns up to its own limit, so the
 // top-up must only ever append. Trimming the page back to perPage would silently drop
 // the remainder on a store that cannot serve page 1 at all.

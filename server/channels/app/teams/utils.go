@@ -38,7 +38,7 @@ func (ts *TeamService) DefaultChannelNames() []string {
 
 func IsEmailAddressAllowed(email string, allowedDomains []string) bool {
 	for _, restriction := range allowedDomains {
-		domains := normalizeDomains(restriction)
+		domains := NormalizeDomains(restriction)
 		if len(domains) <= 0 {
 			continue
 		}
@@ -83,9 +83,9 @@ func (ts *TeamService) GetAllowedDomains(user *model.User, team *model.Team) []s
 }
 
 func (ts *TeamService) checkValidDomains(team *model.Team) error {
-	validDomains := normalizeDomains(*ts.config().TeamSettings.RestrictCreationToDomains)
+	validDomains := NormalizeDomains(*ts.config().TeamSettings.RestrictCreationToDomains)
 	if len(validDomains) > 0 {
-		for _, domain := range normalizeDomains(team.AllowedDomains) {
+		for _, domain := range NormalizeDomains(team.AllowedDomains) {
 			matched := slices.Contains(validDomains, domain)
 			if !matched {
 				return &DomainError{Domain: domain}
@@ -96,10 +96,10 @@ func (ts *TeamService) checkValidDomains(team *model.Team) error {
 	return nil
 }
 
-func normalizeDomains(domains string) []string {
-	// commas and @ signs are optional
-	// can be in the form of "@corp.mattermost.com, mattermost.com mattermost.org" -> corp.mattermost.com mattermost.com mattermost.org
-	return strings.Fields(strings.TrimSpace(strings.ToLower(strings.Replace(strings.Replace(domains, "@", " ", -1), ",", " ", -1))))
+// NormalizeDomains splits a domain list setting into lowercase domains. Commas and @ signs are optional:
+// "@corp.mattermost.com, mattermost.com mattermost.org" -> corp.mattermost.com mattermost.com mattermost.org
+func NormalizeDomains(domains string) []string {
+	return strings.Fields(strings.ToLower(strings.ReplaceAll(strings.ReplaceAll(domains, "@", " "), ",", " ")))
 }
 
 // UserIsInAdminRoleGroup returns true at least one of the user's groups are configured to set the members as

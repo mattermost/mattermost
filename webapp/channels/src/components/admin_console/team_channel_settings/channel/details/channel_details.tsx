@@ -1621,6 +1621,10 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                                 onCheckingRequiredChange={this.handleCheckingRequiredChannelAttributesChange}
                                 onRequiredCheckFailedChange={this.handleRequiredChannelAttributesCheckFailedChange}
                                 showRequiredErrors={attributesBlockSave}
+
+                                // Mounted on an archived channel only once Unarchive is clicked, and
+                                // then Save sends the values with the restore.
+                                restoring={Boolean(channel.delete_at) && Boolean(this.props.channelAttributesRequiredEnabled)}
                             />
                         )}
                         {!isLocalArchived && nonArchivedContent}

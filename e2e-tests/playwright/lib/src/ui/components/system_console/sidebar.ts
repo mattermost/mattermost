@@ -201,7 +201,7 @@ class SystemAttributesCategory extends SidebarCategory {
 class EnvironmentCategory extends SidebarCategory {
     readonly webServer: SidebarSection;
     readonly database: SidebarSection;
-    readonly elasticsearch: SidebarSection;
+    readonly search: SidebarSection;
     readonly fileStorage: SidebarSection;
     readonly imageProxy: SidebarSection;
     readonly smtp: SidebarSection;
@@ -219,7 +219,7 @@ class EnvironmentCategory extends SidebarCategory {
         super(container);
         this.webServer = this.section('Web Server');
         this.database = this.section('Database');
-        this.elasticsearch = this.section('Elasticsearch');
+        this.search = this.section('Search');
         this.fileStorage = this.section('File Storage');
         this.imageProxy = this.section('Image Proxy');
         this.smtp = this.section('SMTP');

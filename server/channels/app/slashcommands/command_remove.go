@@ -111,7 +111,7 @@ func doCommand(a *app.App, rctx request.CTX, args *model.CommandArgs, message st
 
 	targetUsername := ""
 
-	targetUsername = strings.SplitN(message, " ", 2)[0]
+	targetUsername, _, _ = strings.Cut(message, " ")
 	targetUsername = strings.TrimPrefix(targetUsername, "@")
 
 	userProfile, nErr := a.Srv().Store().User().GetByUsername(targetUsername)

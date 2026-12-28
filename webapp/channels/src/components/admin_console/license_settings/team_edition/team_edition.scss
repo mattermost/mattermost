@@ -9,7 +9,7 @@
 
     .upgrade-title {
         margin: 10px 0;
-        color: #3f4350;
+        color: var(--center-channel-color);
         font-family: Metropolis;
         font-size: 16px;
         font-weight: 600;
@@ -30,7 +30,7 @@
         }
 
         :last-child {
-            color: rgba(63, 69, 80, 0.64);
+            color: rgba(var(--center-channel-color-rgb), 0.72);
         }
     }
 

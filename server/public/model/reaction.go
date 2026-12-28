@@ -8,6 +8,8 @@ import (
 	"regexp"
 )
 
+var validReactionEmojiName = regexp.MustCompile(`^[a-zA-Z0-9\-\+_]+$`)
+
 type Reaction struct {
 	UserId    string  `json:"user_id" xml:"UserId"`
 	PostId    string  `json:"post_id" xml:"PostId"`
@@ -28,9 +30,7 @@ func (o *Reaction) IsValid() *AppError {
 		return NewAppError("Reaction.IsValid", "model.reaction.is_valid.post_id.app_error", nil, "post_id="+o.PostId, http.StatusBadRequest)
 	}
 
-	validName := regexp.MustCompile(`^[a-zA-Z0-9\-\+_]+$`)
-
-	if o.EmojiName == "" || len(o.EmojiName) > EmojiNameMaxLength || !validName.MatchString(o.EmojiName) {
+	if o.EmojiName == "" || len(o.EmojiName) > EmojiNameMaxLength || !validReactionEmojiName.MatchString(o.EmojiName) {
 		return NewAppError("Reaction.IsValid", "model.reaction.is_valid.emoji_name.app_error", nil, "emoji_name="+o.EmojiName, http.StatusBadRequest)
 	}
 

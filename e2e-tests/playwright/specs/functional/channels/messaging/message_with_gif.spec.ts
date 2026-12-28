@@ -19,21 +19,22 @@ test('MM-T3318 Posting GIFs', {tag: '@messaging'}, async ({pw}) => {
         // # Post a Tenor GIF
         await channelsPage.postMessage('https://media.tenor.com/yCFHzEvKa9MAAAAi/hello.gif');
         const tenor = await channelsPage.getLastPost();
-        const tenorImage = tenor.container.locator('.attachment__image').first();
 
         // * Verify the Tenor image width
-        await expect(tenorImage).toBeVisible();
-        await expect(tenorImage).toHaveCSS('width', '189px');
+        await expect(tenor.embeddedImage).toBeVisible();
+        await expect(tenor.embeddedImage).toHaveCSS('width', '189px');
 
         // # Post a Giphy GIF
         await channelsPage.postMessage('https://media.giphy.com/media/XIqCQx02E1U9W/giphy.gif');
         const giphy = await channelsPage.getLastPost();
-        const giphyImage = giphy.container.locator('.attachment__image').first();
-        await expect(giphyImage).toBeVisible();
-        const width = await giphyImage.evaluate((el: HTMLElement) => el.getBoundingClientRect().width);
+        await expect(giphy.embeddedImage).toBeVisible();
 
         // * Verify the Giphy image width
-        expect(Math.abs(width - 480)).toBeLessThanOrEqual(2);
+        await expect
+            .poll(() =>
+                giphy.embeddedImage.evaluate((el: HTMLElement) => Math.abs(el.getBoundingClientRect().width - 480)),
+            )
+            .toBeLessThanOrEqual(2);
     } finally {
         await patched.restore();
     }

@@ -157,6 +157,25 @@ describe('check_changes.mjs', () => {
                 repo.write('webapp/channels/src/i18n/ru.json', catalog);
             }
         });
+
+        test('rejects a new glossary term whose target the catalogs never use', () => {
+            const files = ['en', 'ru', 'de'].map((l) => `i18n/glossary/${l}.json`);
+            const originals = files.map((f) => repo.read(f));
+            const entries = [
+                {definition: 'The modal for one channel.', partOfSpeech: 'noun', doNotTranslate: false},
+                {target: 'параметры канала'},
+                {target: 'Kanaleinstellungen'},
+            ];
+            files.forEach((f, i) => repo.write(f, json({...JSON.parse(originals[i]), 'channel settings': entries[i]})));
+            try {
+                const r = check();
+                assert.equal(r.status, 1, r.stdout + r.stderr);
+                assert.match(r.stderr, /error: i18n\/glossary\/ru\.json: "channel settings": the target "параметры канала" is in none/);
+                assert.doesNotMatch(r.stderr, /de\.json: "channel settings"/);
+            } finally {
+                files.forEach((f, i) => repo.write(f, originals[i]));
+            }
+        });
     });
 
     describe('a hand edit on a translations/* branch', () => {
@@ -257,6 +276,20 @@ describe('check_changes.mjs', () => {
             }
         });
 
+        test('fails a catalog change whose surface the branch drops from the config', () => {
+            const config = repo.read('i18n/config.json');
+            const body = JSON.parse(config);
+            delete body.surfaces.server;
+            repo.write('i18n/config.json', json(body));
+            try {
+                const r = editJSON('server/i18n/de.json', (b) => b.pop());
+                assert.equal(r.status, 1, r.stdout + r.stderr);
+                assert.match(r.stderr, /server\/i18n\/de\.json: changed outside a translation run/);
+            } finally {
+                repo.write('i18n/config.json', config);
+            }
+        });
+
         test('fails moving the baseline', () => {
             const r = editJSON('i18n/baseline.json', (b) => {
                 b.webapp.de = base;
@@ -286,6 +319,47 @@ describe('check_changes.mjs', () => {
             });
             assert.equal(s.status, 1);
             assert.match(s.stderr, /server\/i18n\/en\.json: api\.added: added with no description/);
+        });
+
+        test('fails a key whose English changed with no description, in either surface', () => {
+            const r = editJSON('webapp/channels/src/i18n/en.json', (b) => {
+                b['app.title'] = {defaultMessage: 'Channel options', description: ''};
+            });
+            assert.equal(r.status, 1, r.stdout + r.stderr);
+            assert.match(r.stderr, /webapp\/channels\/src\/i18n\/en\.json: app\.title: English changed with no description/);
+
+            const s = editJSON('server/i18n/en.json', (b) => {
+                Object.assign(b.find((e) => e.id === 'api.items'), {translation: {one: '{{.Count}} entry', other: '{{.Count}} entries'}, description: ''});
+            });
+            assert.equal(s.status, 1, s.stdout + s.stderr);
+            assert.match(s.stderr, /server\/i18n\/en\.json: api\.items: English changed with no description/);
+        });
+
+        test('fails a key whose English changed while its description was already empty', () => {
+            const r = editJSON('webapp/channels/src/i18n/en.json', (b) => {
+                b['app.plain'].defaultMessage = 'Got it';
+            });
+            assert.equal(r.status, 1, r.stdout + r.stderr);
+            assert.match(r.stderr, /app\.plain: English changed with no description/);
+        });
+
+        test('passes a key whose English changed once its description is written, even as it was', () => {
+            const rewritten = editJSON('webapp/channels/src/i18n/en.json', (b) => {
+                b['app.title'] = {defaultMessage: 'Channel options', description: 'Title of the channel options modal'};
+            });
+            assert.equal(rewritten.status, 0, rewritten.stdout + rewritten.stderr);
+
+            const reused = editJSON('server/i18n/en.json', (b) => {
+                b.find((e) => e.id === 'api.items').translation = {one: '{{.Count}} entry', other: '{{.Count}} entries'};
+            });
+            assert.equal(reused.status, 0, reused.stdout + reused.stderr);
+        });
+
+        test('passes a key whose description was emptied but whose English did not change', () => {
+            const r = editJSON('webapp/channels/src/i18n/en.json', (b) => {
+                b['app.title'].description = '';
+            });
+            assert.equal(r.status, 0, r.stdout + r.stderr);
         });
 
         test('goes by I18N_TRANSLATION_RUN over the branch name', () => {
@@ -365,6 +439,57 @@ describe('check_changes.mjs on a run that describes a renamed key', () => {
         const r = repo.run('check_changes.mjs', '--base', base);
         assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.match(r.stdout, /checked as a translation run/);
+    });
+});
+
+describe('check_changes.mjs on a renamed locale', () => {
+    let repo;
+    let base;
+
+    before(() => {
+        repo = makeRepo();
+        base = seed(repo).C;
+    });
+    after(() => {
+        fs.rmSync(repo.root, {recursive: true, force: true});
+    });
+
+    const rename = (branch, edit = () => {}) => {
+        repo.git('checkout', '-q', '-B', branch, base);
+        for (const dir of ['webapp/channels/src/i18n', 'server/i18n', 'i18n/glossary']) {
+            repo.git('mv', `${dir}/de.json`, `${dir}/de-DE.json`);
+        }
+        const baseline = JSON.parse(repo.read('i18n/baseline.json'));
+        for (const entries of Object.values(baseline)) {
+            entries['de-DE'] = entries.de;
+            delete entries.de;
+        }
+        repo.write('i18n/baseline.json', json(baseline));
+        edit();
+        repo.commit('Rename de to de-DE');
+        return repo.run('check_changes.mjs', '--base', base);
+    };
+
+    test('passes the catalogs and baseline moved to the new name, and checks it as no run', () => {
+        const r = rename('translations/rename-de');
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.doesNotMatch(r.stdout, /checked as a translation run/);
+    });
+
+    test('checks a rename that also changes a translation as a translation run', () => {
+        const r = rename('translations/rename-de-edited', () => {
+            const de = JSON.parse(repo.read('webapp/channels/src/i18n/de-DE.json'));
+            de['app.title'] = 'Kanal-Einstellungen';
+            repo.write('webapp/channels/src/i18n/de-DE.json', json(de));
+        });
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stderr, /translation run: /);
+    });
+
+    test('rejects a rename outside a translations/* branch', () => {
+        const r = rename('rename-de');
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stderr, /de-DE\.json: changed outside a translation run/);
     });
 });
 

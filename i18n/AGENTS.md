@@ -34,8 +34,9 @@ A run translates what `en.json` says, into every locale at once, so a defect in
 the English is multiplied by the number of locales. Three things come first.
 
 1. **Every key has a description.** CI fails a pull request that adds a key
-   to either `en.json` without one, and `find_empty_descriptions.mjs` lists
-   the older keys that still have none. Say where the string appears and what
+   to either `en.json` without one, or changes a key's English and leaves it
+   without one, and `find_empty_descriptions.mjs` lists the older keys that
+   still have none. Say where the string appears and what
    the variables refer to, not what the English says. Find the actual call
    site rather than paraphrasing; it is the only point in the process where
    somebody reads every new string next to the code that shows it. Two rules
@@ -48,6 +49,17 @@ the English is multiplied by the number of locales. Three things come first.
    - **When you resolve an ambiguity, put the answer in the description.** The
      description is read by every locale's translator; a question you answer
      once there is a question nobody re-derives.
+   - **Changing a string's English empties its description; write it again.**
+     `npm run i18n-extract` and `make i18n-extract` empty the description when
+     the English changes by more than case, punctuation or whitespace, since
+     it was written for the old English. Reuse the old text only if it still
+     fits the new string. On the server, extraction compares with the merge
+     base, so it empties a reused description again each time it runs: write
+     descriptions after extracting.
+   - **Renaming a page, setting or label means searching the descriptions for
+     the old name**, not only the strings. A description that names the old
+     page is wrong even on a key whose English did not change, and nothing
+     empties it.
 
    A listed key may carry a `suggested` description: that of a key `en.json`
    dropped with identical English of more than one word, probably the same
@@ -84,7 +96,8 @@ The pass, over the `strings.json` that `find_new_strings.mjs` writes before
 planning, which holds every English string the run will translate:
 
 1. Pull out the noun phrases that name a product concept: a feature, a UI
-   surface, an entity, a role, a state. Ignore ordinary English.
+   surface, an entity, a role, a state. Ignore ordinary English, by the
+   inclusion rule in the [glossary README](./glossary/README.md).
 2. Drop any term already in `glossary/en.json`, including its `aliases`.
 3. Drop any term that already appears in shipped strings and has a settled
    rendering in the catalogs. Search for it before deciding it is new. An
@@ -105,18 +118,57 @@ planning, which holds every English string the run will translate:
    code hardcodes. Its target in every locale is the term itself.
 
    Any other term's target is chosen per locale, by whoever translates that
-   locale, from how its catalog already renders the term or its parts. Write
-   a `note` where the choice needs explaining: a rendering the catalog is
-   inconsistent about, or a term with no precedent.
+   locale, from how its catalog already renders the term or its parts. Search
+   both catalogs, `webapp/channels/src/i18n/<locale>.json` and
+   `server/i18n/<locale>.json`, for every string whose English uses the term,
+   and follow what they say. Every such target has a `note` that shows the
+   evidence: the keys whose rendering it follows, such as "As in
+   `admin.cluster.nodes` and `health.rule.cluster_not_enabled.remediation`",
+   or "No precedent in the catalogs". A target that departs from the catalogs,
+   because they are wrong or inconsistent, names a key or two it departs from
+   and says why.
+
+   `node i18n/scripts/check_glossary.mjs --upstream origin/<target>` checks
+   it: for each term added since the base, where the catalogs translate
+   strings that use the term but none of those translations uses the target,
+   even inflected, it reports the term unless its note names one of those
+   keys. In a translation run that is an error; on any other branch, a
+   warning.
 5. A term is a product vocabulary decision, not a translation decision. A run
    may add terms, and lists them in its PR for the reviewer to agree; it never
-   changes or removes one. A correction to an existing term is a PR of its own.
-   A run's translations are checked against the glossary as of its base, so a
-   term it adds cannot exempt them from a rule.
+   changes or removes a term its base already has. A correction to such a term
+   is a PR of its own. The terms the run added itself are its own until it
+   merges, and it corrects them like any other of its work. A run's
+   translations are checked against the glossary as of its base, so a term it
+   adds cannot exempt them from a rule.
 
 `node i18n/scripts/check_glossary.mjs` checks the files. If a term is genuinely
 one-off, appearing in a single string that will never recur, skip it. The
 glossary is for vocabulary, not for every noun.
+
+### Writing and correcting an entry
+
+An entry is guidance for every string that will ever use the term, not a record
+of the strings that prompted it. Write it so it holds for the next string,
+which nobody has seen yet. This matters most when correcting a term after a
+run's notes, where the easy fix is to make each note go away.
+
+- **Fix a false match with the rule, not the string.** Where a run offered a
+  term for a word that is only ordinary English there, say in the definition
+  which sense is not the term: "Not the ordinary word for the state of a job,
+  sync or request." Add to `excludes` only a phrase that recurs across many
+  strings, such as `status code` or `group sync`, never one copied from the
+  single string that raised the note. The next string will word it differently.
+- **Keep keys and quoted strings out of `en.json`.** A definition describes the
+  sense and how to tell it apart. It names no message key, and quotes no
+  catalog string.
+- **Keep a locale's note short.** Its reader is a translator about to use the
+  target, not a reviewer auditing it. Give the reasoning and an example or two,
+  "As in `a`, `b` and 8 more", and for a departure, a key or two and why.
+  `check_glossary.mjs` needs only one of the keys it reports. Do not list every
+  key, or say which run or pull request wrote a translation.
+- **Test the rule with sentences you write.** A test that quotes the strings
+  an `excludes` phrase was copied from passes by construction.
 
 ## What a translator receives and returns
 
@@ -136,6 +188,7 @@ holds the locale's whole plan in the same shape, for reference:
   "base": "<commit>",
   "slice": "3 of 12",
   "answers": "translations/ru/r1-03.json",
+  "catalogs": {"webapp": "<path>/webapp/channels/src/i18n/ru.json", "server": "<path>/server/i18n/ru.json"},
   "language": {
     "direction": "ltr",
     "script": "Cyrl",
@@ -155,6 +208,15 @@ holds the locale's whole plan in the same shape, for reference:
 A field with nothing in it is left out: `terms`, `siblings` and `labels` on an item, a
 surface with no items, and `address` for a locale `style.json` has no entry for.
 
+The surfaces are this repository's `webapp` and `server`, or, in a run for
+another project, the surfaces its `i18n/config.json` names, such as desktop's
+`app`. Each is written in the format of one of these two: an `icu` surface
+like the webapp, a `go` surface like the server, and `pluralForms` gives each
+surface's forms in its format. `catalogs` is the locale's catalog for each
+surface, the one to match. On a surface whose keys are hashes, each item also
+has `source`, the file that shows it, and its `siblings` are the other strings
+of that file.
+
 Each item has a `kind`:
 
 - **`new`**: nothing to start from.
@@ -170,8 +232,9 @@ Each item has a `kind`:
   - with `sameAs`, another key's that translates the identical English. Its
     description is in `previous`: the same English can mean different things.
 - **`repair`**: an existing translation that breaks a rule, listed in
-  `problems`: a webapp plural missing a form the locale uses, or the wrong form
-  of address. It is your judgement call. A missing plural form is a real bug:
+  `problems`: a broken message, such as a dropped or invented variable, an ICU
+  plural missing a form the locale uses, or the wrong form of address. It is
+  your judgement call. A broken message or a missing plural form is a real bug:
   fix it. A pronoun inside a quotation, or a register the surrounding strings
   share, can be right: return the translation unchanged, and nothing is done.
   An unchanged repair is not checked against the rules. While you are in the
@@ -181,23 +244,28 @@ Each item has a `kind`:
 
 The hints are drawn from the locale's own catalog. `terms` lists the glossary
 entries the English uses, with the term's definition and this locale's target
-and note. A term is matched by its words alone, so check the definition: where
-the string means something else, such as an operating-system thread rather
-than a message thread, use the word the sense needs, and say so in a
-`glossary` note. `siblings` gives
-translations of the nearest keys under the same prefix. Use them to match what
-the product already says.
+and note. A term is matched by its words, less the phrases its entry
+`excludes`, so check the definition. Where the word is only ordinary English,
+as "follow" is in "the following steps", ignore the hint and write no note.
+Where the string uses another product or technical sense of the word, such as
+an operating-system thread rather than a message thread, use the word the sense
+needs, and say so in a `glossary` note, since the glossary may need that sense
+too. `siblings` gives translations of the nearest keys under the same prefix.
+Use them to match what the product already says.
 
 `labels` is for a string that points the user through the UI, as in "Settings >
 Display > Rich text editing". For each step it gives the locale's translations
 of the webapp labels with that English, such as `user.settings.modal.display`
-for "Display". The path only works if each step reads as the label the user
-sees, so use one of them, inflected if the sentence needs it, rather than
-translating the step afresh. Where a step's English is several labels, pick
-the one the description or the rest of the path points to. If the label itself
-is wrong, such as a verb where the tab names a noun, write the path with the
-right word, acknowledge the `ui-path` finding, and report the label in a
-`catalog` note.
+for "Display". In another project, such as the desktop app or a plugin, they
+are its own labels first, then the webapp's, whose keys start with
+`mattermost:`; where the project has several surfaces, its own keys start with
+their surface's name, such as `standalone:`. The path only works if each step
+reads as the label the user sees, so use one of them, inflected if the
+sentence needs it, rather than translating the step afresh. Where a step's
+English is several labels, pick the one the description or the rest of the
+path points to. If the label itself is wrong, such as a verb where the tab
+names a noun, write the path with the right word, acknowledge the `ui-path`
+finding, and report the label in a `catalog` note.
 
 The answers go in `translations/<locale>/`, one file per slice, named by the
 slice, so several translators can work on one locale side by side. Each file
@@ -212,7 +280,9 @@ answers some of the worklist:
 }
 ```
 
-A file answers only worklist items, and no item is answered in two files.
+Its top-level fields are the worklist's surfaces, plus `acknowledge` and
+`notes`. A file answers only worklist items, and no item is answered in two
+files.
 `acknowledge` refers to items the same file answers. Acknowledge only a
 finding validation reports: an acknowledgment with nothing to acknowledge is an
 error. `notes` can refer to any item in the locale's worklist, answered or not:
@@ -224,10 +294,22 @@ an item out. Each note has a `kind`, which the report groups by:
 - `description`: a description that is wrong or misleading, such as one naming
   a variable the string does not have
 - `glossary`: a glossary term whose target is wrong for this context, such as
-  a message "thread" in a string about operating-system threads
+  a message "thread" in a string about operating-system threads. Not a hint
+  for a word that is only ordinary English there: that needs no note
 - `catalog`: a wrong translation in this locale's catalog, outside the item or
   fixed in passing while repairing it
-- `choice`: a translation decision the reviewer should check
+- `choice`: a decision you could not settle and want checked, such as two
+  renderings that both fit and a catalog that uses both. Not an account of how
+  you translated: a translation that follows its description, terms and
+  siblings needs no note. A defect you found is one of the kinds above, even
+  if it shaped your choice: a name the glossary lacks is a `glossary` note, a
+  wrong translation elsewhere a `catalog` note.
+
+The `english`, `description`, `glossary` and `catalog` notes go to the pull
+request as follow-ups. The `choice` notes stay with the run: the orchestrator
+reads them across locales, since a string on which several locales noted a
+choice usually has a missing glossary term or a defect in the English behind
+it, and raises that as a follow-up instead.
 
 A file belongs in its locale's directory, which is where `validate_locale.mjs`
 takes the locale from.
@@ -251,9 +333,12 @@ renames carry their translations.
 ## The rules
 
 Every translation a run writes, and every translation any PR adds or changes,
-is checked by `i18n/scripts/lib/rules.mjs`. The webapp's per-message rules are
-`webapp/channels/scripts/icu_rules.mjs`, the code `check_icu.mjs` runs in CI.
-The server's mirror `mmgotool i18n verify` string by string.
+is checked by `i18n/scripts/lib/rules.mjs`, in this repository and in every
+other project the pipeline translates. The per-message rules for an ICU
+surface, such as the webapp, are `webapp/channels/scripts/icu_rules.mjs`, the
+code `check_icu.mjs` runs in CI. Those for a Go surface, such as the server,
+mirror `mmgotool i18n verify` string by string. Below, "webapp" and "server"
+stand for any ICU and any Go surface.
 
 **Errors** never land:
 

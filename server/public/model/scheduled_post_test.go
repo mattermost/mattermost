@@ -445,9 +445,29 @@ func TestScheduledPostPreSave(t *testing.T) {
 		assert.NotNil(t, s.GetProps())
 		assert.NotNil(t, s.FileIds)
 	})
+
+	t.Run("removes object replacement characters", func(t *testing.T) {
+		s := ScheduledPost{
+			Draft: Draft{
+				Message: "\uFFFCsched\uFFFCuled \u00e9\uFFFC\uFFFC",
+			},
+		}
+		s.PreSave()
+		assert.Equal(t, "scheduled \u00e9", s.Message)
+	})
 }
 
 func TestScheduledPostPreUpdate(t *testing.T) {
+	t.Run("removes object replacement characters", func(t *testing.T) {
+		s := ScheduledPost{
+			Draft: Draft{
+				Message: "up\uFFFCdated\uFFFC",
+			},
+		}
+		s.PreUpdate()
+		assert.Equal(t, "updated", s.Message)
+	})
+
 	t.Run("sets update_at to current time", func(t *testing.T) {
 		createAt := GetMillis() - 10000
 		s := ScheduledPost{

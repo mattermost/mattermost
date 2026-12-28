@@ -34,7 +34,7 @@ import Constants, {A11yClassNames} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
 import {compassSurfaceOriginClass, useCompassMenuPresence} from './compass_menu_motion';
-import {MenuContext, SubMenuContext, useMenuContextValue} from './menu_context';
+import {InsideMenuListContext, MenuContext, SubMenuContext, useMenuContextValue} from './menu_context';
 import {MenuItem} from './menu_item';
 import type {FirstMenuItemProps, Props as MenuItemProps} from './menu_item';
 
@@ -161,8 +161,16 @@ export function SubMenu(props: Props) {
     }
 
     function handleSubMenuKeyDown(event: KeyboardEvent<HTMLUListElement>) {
-        if (isKeyPressed(event, Constants.KeyCodes.UP) || isKeyPressed(event, Constants.KeyCodes.DOWN)) {
-            // Stop the event from propagating upwards since that causes navigation to move by 2 items at a time
+        const isTypeahead = event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey;
+        if (
+            isKeyPressed(event, Constants.KeyCodes.UP) ||
+            isKeyPressed(event, Constants.KeyCodes.DOWN) ||
+            isKeyPressed(event, Constants.KeyCodes.HOME) ||
+            isKeyPressed(event, Constants.KeyCodes.END) ||
+            isTypeahead
+        ) {
+            // The submenu renders in a portal, but React still bubbles its keys to the parent menu, which would
+            // move focus too
             event.stopPropagation();
         } else if (isKeyPressed(event, Constants.KeyCodes.ESCAPE) || isKeyPressed(event, Constants.KeyCodes.LEFT)) {
             event.preventDefault();
@@ -212,23 +220,25 @@ export function SubMenu(props: Props) {
     }
 
     const menuList = (
-        <MuiMenuList
-            id={menuId}
-            aria-label={menuAriaLabel}
-            aria-describedby={menuAriaDescribedBy}
-            component={compass ? 'div' : 'ul'}
-            className={classNames(A11yClassNames.POPUP, {
-                'menu_menuStyled__list--compass': compass,
-            })}
-            onKeyDown={handleSubMenuKeyDown}
-            autoFocusItem={isSubMenuOpen}
-            sx={{
-                py: 0,
-                pointerEvents: 'auto',
-            }}
-        >
-            {children}
-        </MuiMenuList>
+        <InsideMenuListContext.Provider value={true}>
+            <MuiMenuList
+                id={menuId}
+                aria-label={menuAriaLabel}
+                aria-describedby={menuAriaDescribedBy}
+                component={compass ? 'div' : 'ul'}
+                className={classNames(A11yClassNames.POPUP, {
+                    'menu_menuStyled__list--compass': compass,
+                })}
+                onKeyDown={handleSubMenuKeyDown}
+                autoFocusItem={isSubMenuOpen}
+                sx={{
+                    py: 0,
+                    pointerEvents: 'auto',
+                }}
+            >
+                {children}
+            </MuiMenuList>
+        </InsideMenuListContext.Provider>
     );
 
     const useHover = !(compass && isMobileScreen);
@@ -251,16 +261,18 @@ export function SubMenu(props: Props) {
                         'menu_menuStyled--compass': compass,
                     })}
                     transitionDuration={compass ? 0 : undefined}
-                    PaperProps={compass && useHover ? {
-                        onMouseEnter: clearCloseTimer,
-                        onMouseLeave: () => {
-                            clearCloseTimer();
-                            closeTimerRef.current = window.setTimeout(() => {
-                                closeTimerRef.current = null;
-                                setAnchorElement(null);
-                            }, 80);
-                        },
-                    } : undefined}
+                    slotProps={{
+                        paper: compass && useHover ? {
+                            onMouseEnter: clearCloseTimer,
+                            onMouseLeave: () => {
+                                clearCloseTimer();
+                                closeTimerRef.current = window.setTimeout(() => {
+                                    closeTimerRef.current = null;
+                                    setAnchorElement(null);
+                                }, 80);
+                            },
+                        } : undefined,
+                    }}
                 >
                     {compass ? (
                         <PopoverMenu
@@ -309,14 +321,16 @@ function SubMenuModal(props: SubMenuModalProps) {
                 backdrop={true}
                 className='menuModal'
             >
-                <MuiMenuList
-                    component={'div'}
-                    aria-hidden={true}
-                    onClick={handleModalClose}
-                >
-                    {props.subMenuHeader}
-                    {props.children}
-                </MuiMenuList>
+                <InsideMenuListContext.Provider value={true}>
+                    <MuiMenuList
+                        component={'div'}
+                        aria-hidden={true}
+                        onClick={handleModalClose}
+                    >
+                        {props.subMenuHeader}
+                        {props.children}
+                    </MuiMenuList>
+                </InsideMenuListContext.Provider>
             </GenericModal>
         </CompassDesignProvider>
     );

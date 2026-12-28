@@ -258,9 +258,9 @@ func getWebappPlugins(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	manifests, appErr := c.App.GetActivePluginManifests()
-	if appErr != nil {
-		c.Err = appErr
+	manifests, err := c.App.GetActivePluginManifests()
+	if err != nil {
+		c.SetError(err)
 		return
 	}
 

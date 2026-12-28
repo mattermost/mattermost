@@ -15,6 +15,22 @@ a {
     }
 }
 
+// The System Console doesn't get the theme's link colour from the .app__body rules. :where() keeps the same
+// specificity as the rule above.
+:where(.console__body) a {
+    color: var(--link-color);
+
+    &:hover,
+    &:focus {
+        color: var(--link-color);
+    }
+
+    // The base rule removes the focus outline, so mark keyboard focus another way
+    &:focus-visible {
+        text-decoration: underline;
+    }
+}
+
 button.style--link {
     padding: 0;
     border: none;

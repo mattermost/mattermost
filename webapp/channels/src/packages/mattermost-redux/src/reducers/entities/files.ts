@@ -66,7 +66,8 @@ export function files(state: Record<string, FileInfo> = {}, action: MMReduxActio
         return nextState;
     }
 
-    case ChannelBookmarkTypes.RECEIVED_BOOKMARKS: {
+    case ChannelBookmarkTypes.RECEIVED_BOOKMARKS:
+    case ChannelBookmarkTypes.RECEIVED_BOOKMARKS_SINCE: {
         const bookmarks: ChannelBookmark[] = action.data.bookmarks;
 
         const nextState = {...state};

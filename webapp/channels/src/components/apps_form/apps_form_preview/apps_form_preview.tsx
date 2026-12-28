@@ -17,6 +17,7 @@ import FilePreviewModal from 'components/file_preview_modal';
 import Markdown from 'components/markdown';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 
+import {lazyWithRetry} from 'utils/chunk_load';
 import {FileTypes, ModalIdentifiers} from 'utils/constants';
 import {ID_PATH_REGEX} from 'utils/path';
 import {getFileType} from 'utils/utils';
@@ -24,7 +25,7 @@ import {getFileType} from 'utils/utils';
 import './apps_form_preview.scss';
 
 // Loaded only when a preview shows a PDF, so image and file card previews don't download pdf.js.
-const PDFPreview = React.lazy(() => import('components/pdf_preview'));
+const PDFPreview = lazyWithRetry(() => import('components/pdf_preview'));
 
 // Height of the scrollable PDF viewer while its first page loads, when maxHeight is unset.
 // Once the first page renders, the viewer is sized to show that whole page.

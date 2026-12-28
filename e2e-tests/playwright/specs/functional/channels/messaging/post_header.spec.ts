@@ -60,7 +60,7 @@ test('should open dropdown menu on click of dot menu icon', {tag: '@messaging'},
 
     // # Dismiss it. Opening with the keyboard leaves the post as the active section, which keeps the
     // button on screen, so click the header to clear that and then focus the message box.
-    await page.keyboard.press('Escape');
+    await channelsPage.postDotMenu.close();
     await channelsPage.centerView.header.title.click();
     await channelsPage.centerView.postCreate.input.focus();
 

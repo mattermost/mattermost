@@ -108,6 +108,13 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
+        # A branch that takes its translations from another, such as a release
+        # branch from master, names it in i18n/sync.json, and the check needs
+        # that branch's history too.
         run: |
           git fetch --no-tags --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          SYNC_FROM=$(jq -r '.from // empty' i18n/sync.json 2>/dev/null || true)
+          if [ -n "${SYNC_FROM}" ] && [ "${SYNC_FROM}" != "${BASE_REF}" ]; then
+            git fetch --no-tags --filter=blob:none origin "+refs/heads/${SYNC_FROM}:refs/remotes/origin/${SYNC_FROM}"
+          fi
           node i18n/scripts/check_changes.mjs --upstream "origin/${BASE_REF}"

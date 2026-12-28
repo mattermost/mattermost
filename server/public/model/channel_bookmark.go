@@ -101,7 +101,7 @@ func (o *ChannelBookmark) IsValid() *AppError {
 	}
 
 	if utf8.RuneCountInString(o.DisplayName) > DisplayNameMaxRunes {
-		return NewAppError("ChannelBookmark.IsValid", "model.channel_bookmark.is_valid.display_name.too_long.app_error", map[string]any{"MaxLength": DisplayNameMaxRunes}, "", http.StatusBadRequest)
+		return NewAppError("ChannelBookmark.IsValid", "model.channel_bookmark.is_valid.display_name.too_long.app_error", map[string]any{"MaxLength": DisplayNameMaxRunes, "Count": DisplayNameMaxRunes}, "", http.StatusBadRequest)
 	}
 
 	if !(o.Type == ChannelBookmarkFile || o.Type == ChannelBookmarkLink) {

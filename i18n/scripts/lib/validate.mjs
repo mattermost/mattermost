@@ -7,8 +7,8 @@
 // of the worklist, so translators can work on slices of it side by side:
 //
 //   {
-//     "webapp": {"<key>": "<ICU message>"},
-//     "server": {"<id>": "<text>" or {"<plural form>": "<text>"}},
+//     "<icu surface>": {"<key>": "<ICU message>"},
+//     "<go surface>": {"<id>": "<text>" or {"<plural form>": "<text>"}},
 //     "acknowledge": {"webapp:<key>": "<why this soft finding is right>"},
 //     "notes": {"server:<id>": {"kind": "<kind>", "text": "<what a reviewer should know>"}}
 //   }
@@ -30,9 +30,9 @@
 import {same, SURFACES} from './catalogs.mjs';
 import {readGlossary, readStyle} from './glossary.mjs';
 import {checkTranslation} from './rules.mjs';
-import {Labels} from './ui_paths.mjs';
+import {Labels, labelAnswers} from './ui_paths.mjs';
 
-const TOP_LEVEL = new Set(['webapp', 'server', 'acknowledge', 'notes']);
+const TOP_LEVEL = new Set([...Object.keys(SURFACES), 'acknowledge', 'notes']);
 export const NOTE_KINDS = ['english', 'description', 'glossary', 'catalog', 'choice'];
 
 export function validatePayload({plan, locale, payload, tree}) {
@@ -45,7 +45,7 @@ export function validatePayload({plan, locale, payload, tree}) {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
         return {errors: ['the payload is not a JSON object'], acknowledged, stats, notes: {}};
     }
-    const labels = new Labels(tree, locale, payload.webapp);
+    const labels = new Labels(tree, locale, labelAnswers(payload));
     for (const k of Object.keys(payload)) {
         if (!TOP_LEVEL.has(k)) {
             errors.push(`unknown top-level field "${k}"; expected ${[...TOP_LEVEL].join(', ')}`);

@@ -7,7 +7,7 @@ import type {Channel} from '@mattermost/types/channels';
 import type {Post} from '@mattermost/types/posts';
 
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
-import {getChannel} from 'mattermost-redux/selectors/entities/channels';
+import {makeGetChannelIgnoringLastPostAt} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig, getLicense} from 'mattermost-redux/selectors/entities/general';
 import {
     getMyGroupMentionKeysForChannel,
@@ -62,6 +62,7 @@ export function hasPluginTooltips(linkTooltip?: unknown[]): boolean {
 
 function makeMapStateToProps() {
     const getMentionKeysForPost = makeGetMentionKeysForPost();
+    const getChannel = makeGetChannelIgnoringLastPostAt();
 
     return (state: GlobalState, ownProps: OwnProps) => {
         const channel = getChannel(state, ownProps.channelId);

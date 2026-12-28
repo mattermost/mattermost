@@ -95,7 +95,7 @@ func (a *App) DeletePublicKey(name string) error {
 	return nil
 }
 
-func (ch *Channels) verifyPlugin(logger *mlog.Logger, plugin, signature io.ReadSeeker) *model.AppError {
+func (ch *Channels) verifyPlugin(logger *mlog.Logger, plugin, signature io.ReadSeeker) error {
 	// First try verifying using the hard-coded public key.
 	if err := verifySignature(bytes.NewReader(mattermostPluginPublicKey), plugin, signature); err == nil {
 		logger.Debug("Plugin signature verified using hard-coded public key")

@@ -45,6 +45,8 @@ func newServerWithConfig(t *testing.T, f func(cfg *model.Config)) (*Server, erro
 	cfg := store.Get()
 	*cfg.AnnouncementSettings.AdminNoticesEnabled = false
 	*cfg.AnnouncementSettings.UserNoticesEnabled = false
+	*cfg.ServiceSettings.ShutdownDelaySeconds = 0
+	*cfg.ServiceSettings.WebSocketDrainSeconds = 0
 	cfg.SqlSettings = *mainHelper.GetSQLSettings()
 	f(cfg)
 
@@ -117,6 +119,8 @@ func TestStartServerNoS3Bucket(t *testing.T) {
 	*cfg.ServiceSettings.ListenAddress = "localhost:0"
 	*cfg.AnnouncementSettings.AdminNoticesEnabled = false
 	*cfg.AnnouncementSettings.UserNoticesEnabled = false
+	*cfg.ServiceSettings.ShutdownDelaySeconds = 0
+	*cfg.ServiceSettings.WebSocketDrainSeconds = 0
 	cfg.SqlSettings = *mainHelper.GetSQLSettings()
 	_, _, err := store.Set(cfg)
 	require.NoError(t, err)
@@ -183,6 +187,8 @@ func TestStartServerTLSVersion(t *testing.T) {
 
 	*cfg.AnnouncementSettings.AdminNoticesEnabled = false
 	*cfg.AnnouncementSettings.UserNoticesEnabled = false
+	*cfg.ServiceSettings.ShutdownDelaySeconds = 0
+	*cfg.ServiceSettings.WebSocketDrainSeconds = 0
 	*cfg.ServiceSettings.ListenAddress = "localhost:0"
 	*cfg.ServiceSettings.ConnectionSecurity = "TLS"
 	*cfg.ServiceSettings.TLSMinVer = "1.2"

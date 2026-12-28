@@ -19,6 +19,7 @@ const (
 	SystemAsymmetricSigningKeyKey          = "AsymmetricSigningKey"
 	SystemPostActionCookieSecretKey        = "PostActionCookieSecret"
 	SystemSamlRelayStateSigningKeyKey      = "SamlRelayStateSigningKey"
+	SystemPluginEventBusCauseKey           = "PluginEventBusCauseKey"
 	SystemInstallationDateKey              = "InstallationDate"
 	SystemOrganizationName                 = "OrganizationName"
 	SystemFirstAdminRole                   = "FirstAdminRole"
@@ -83,7 +84,7 @@ type SystemECDSAKey struct {
 	D     *big.Int `json:"d,omitempty"`
 }
 
-// ServerBusyState provides serialization for app.Busy.
+// ServerBusyState provides serialization for platform.Busy.
 type ServerBusyState struct {
 	Busy      bool   `json:"busy"`
 	Expires   int64  `json:"expires"`

@@ -519,6 +519,30 @@ func TestGenerateDevCSP(t *testing.T) {
 		assert.Equal(t, " 'unsafe-eval'", devCSP)
 	})
 
+	t.Run("unparseable dev flag", func(t *testing.T) {
+		th := Setup(t)
+
+		oldBuildNumber := model.BuildNumber
+		model.BuildNumber = "0"
+		defer func() {
+			model.BuildNumber = oldBuildNumber
+		}()
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ServiceSettings.DeveloperFlags = "unsafe-inline,unsafe-eval=true"
+		})
+
+		c := &Context{
+			App:        th.App,
+			AppContext: th.Context,
+			Logger:     th.App.Log(),
+		}
+
+		devCSP := generateDevCSP(*c)
+
+		assert.Equal(t, " 'unsafe-eval'", devCSP)
+	})
+
 	t.Run("empty dev flags", func(t *testing.T) {
 		th := Setup(t)
 

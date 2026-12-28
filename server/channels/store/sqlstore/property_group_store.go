@@ -4,6 +4,8 @@
 package sqlstore
 
 import (
+	"database/sql"
+
 	sq "github.com/mattermost/squirrel"
 	"github.com/pkg/errors"
 
@@ -102,7 +104,10 @@ func (s *SqlPropertyGroupStore) GetByID(id string) (*model.PropertyGroup, error)
 
 	var propertyGroup model.PropertyGroup
 	if err := s.GetReplica().Get(&propertyGroup, queryString, args...); err != nil {
-		return nil, store.NewErrNotFound("PropertyGroup", id)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, store.NewErrNotFound("PropertyGroup", id)
+		}
+		return nil, errors.Wrap(err, "property_group_get_by_id")
 	}
 
 	return &propertyGroup, nil

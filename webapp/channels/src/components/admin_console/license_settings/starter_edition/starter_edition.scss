@@ -12,7 +12,7 @@
 
     .upgrade-title {
         margin: 10px 0;
-        color: #3f4350;
+        color: var(--center-channel-color);
         font-family: Metropolis;
         font-size: 16px;
         font-weight: 600;
@@ -33,7 +33,7 @@
         }
 
         :last-child {
-            color: rgba(63, 69, 80, 0.64);
+            color: rgba(var(--center-channel-color-rgb), 0.72);
         }
     }
 
@@ -74,14 +74,14 @@
 
     .pre-title {
         margin-bottom: 10px;
-        color: rgba(63, 67, 80, 0.75) !important;
+        color: rgba(var(--center-channel-color-rgb), 0.72) !important;
         font-size: 12px;
         font-weight: 600;
         line-height: 16px;
     }
 
     .title {
-        color: #3f4350;
+        color: var(--center-channel-color);
         font-family: Metropolis;
         font-size: 18px;
         font-weight: 600;
@@ -89,7 +89,7 @@
     }
 
     .subtitle {
-        color: #3d3c40;
+        color: var(--center-channel-color);
         font-size: 12px;
         font-style: normal;
         font-weight: normal;

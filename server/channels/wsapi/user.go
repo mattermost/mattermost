@@ -36,9 +36,12 @@ func (api *API) userTyping(req *model.WebSocketRequest) (map[string]any, *model.
 		parentId = ""
 	}
 
-	appErr := api.App.PublishUserTyping(req.Session.UserId, channelId, parentId)
+	err := api.App.PublishUserTyping(req.Session.UserId, channelId, parentId)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
 
-	return nil, appErr
+	return nil, nil
 }
 
 func (api *API) userUpdateActiveStatus(req *model.WebSocketRequest) (map[string]any, *model.AppError) {

@@ -19,8 +19,8 @@ test('MM-T270 No matches for user autocomplete', {tag: '@messaging'}, async ({pw
     // * Verify no suggestion list is offered
     await expect(channelsPage.centerView.postCreate.suggestionList).toBeHidden();
 
-    // # Send the message
-    await channelsPage.centerView.postCreate.input.press('Enter');
+    // # Send the message with the Send button: the composer ignores Enter for 500 ms after the channel opens
+    await channelsPage.centerView.postCreate.sendMessage();
     const post = await channelsPage.getLastPost();
 
     // * Verify the name is posted and is not a mention link

@@ -16,12 +16,13 @@ import {isChannelAccessControlEnabled, isTeamMembershipAccessControlEnabled} fro
 import TeamSettings from 'components/team_settings';
 
 import {focusElement} from 'utils/a11y_utils';
+import {lazyWithRetry} from 'utils/chunk_load';
 
 import type {GlobalState} from 'types/store';
 
 import './team_settings_modal.scss';
 
-const SettingsSidebar = React.lazy(() => import('components/settings_sidebar'));
+const SettingsSidebar = lazyWithRetry(() => import('components/settings_sidebar'));
 
 const SHOW_PANEL_ERROR_STATE_TAB_SWITCH_TIMEOUT = 3000;
 

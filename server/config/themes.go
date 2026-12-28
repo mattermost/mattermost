@@ -27,8 +27,7 @@ func ValidateAllowedThemesChange(active, proposed *model.Config) *model.AppError
 	}
 	keys := themeKeys(themes)
 	for _, key := range keys {
-		switch key {
-		case "denim", "sapphire", "quartz", "indigo", "onyx":
+		if slices.Contains(model.LightThemePresets, key) || slices.Contains(model.DarkThemePresets, key) {
 			return nil
 		}
 	}

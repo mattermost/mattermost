@@ -4,6 +4,11 @@ Explicitly import subdirectory instruction files that must always be in context:
 @server/AGENTS.md
 @e2e-tests/playwright/AGENTS.md
 
+## Agent instruction files
+
+Put agent instructions in `AGENTS.md`, never `CLAUDE.md`: a `CLAUDE.md`
+stops Claude Code from loading the `AGENTS.md` beside it.
+
 ## Translations
 
 Never edit a non-English catalog (`server/i18n/*.json` or

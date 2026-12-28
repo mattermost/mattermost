@@ -1,0 +1,23 @@
+{
+    "version": "0.0.1",
+    "configurations": [
+        {
+            // Go server; `make run-server` starts the docker dependencies first.
+            "name": "server",
+            "runtimeExecutable": "make",
+            "runtimeArgs": ["run-server"],
+            "cwd": "server",
+            "port": 8065,
+            "autoPort": false
+        },
+        {
+            // Webpack dev server with live reload (`make dev` installs node_modules first); proxies /api and /plugins to the server on :8065.
+            "name": "webapp",
+            "runtimeExecutable": "make",
+            "runtimeArgs": ["dev"],
+            "cwd": "webapp",
+            "port": 9005,
+            "autoPort": false
+        }
+    ]
+}

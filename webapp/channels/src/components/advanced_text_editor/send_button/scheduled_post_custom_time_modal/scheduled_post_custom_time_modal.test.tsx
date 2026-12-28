@@ -150,6 +150,18 @@ describe('ScheduledPostCustomTimeModal', () => {
         await waitFor(() => expect(screen.queryByText('Invalid scheduled at time.')).not.toBeInTheDocument());
     });
 
+    it('should open the time menu instead of scheduling when Enter is pressed on the time button', async () => {
+        renderModal();
+
+        screen.getByRole('button', {name: /^Time/}).focus();
+        await userEvent.keyboard('{Enter}');
+
+        expect(await screen.findByRole('menu', {name: 'Choose a time'})).toBeInTheDocument();
+        expect(screen.getByRole('menuitemradio', {checked: true})).toHaveFocus();
+        expect(onConfirm).not.toHaveBeenCalled();
+        expect(onExited).not.toHaveBeenCalled();
+    });
+
     it('should ignore repeated confirmations while a request is pending', async () => {
         let resolveConfirm: (value: {error?: string}) => void = () => {};
         onConfirm.mockReturnValueOnce(new Promise((resolve) => {

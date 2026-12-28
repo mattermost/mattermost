@@ -172,3 +172,88 @@ describe('identical English', () => {
         assert.equal(l.items['app.new'].sameAs, 'app.a');
     });
 });
+
+describe('sync', () => {
+    // A release branch, at C with its baseline B, synced with master at M,
+    // whose baseline is MB. Each side is {then, now, de}: en.json at its
+    // baseline and now, and its de.json.
+    function planSynced(release, master) {
+        const common = {'server/i18n/en.json': '[]'};
+        const tree = (baseline, now, de) => memoryTree({
+            ...common,
+            'i18n/baseline.json': JSON.stringify({webapp: baseline, server: {}}),
+            [`${WEBAPP}/en.json`]: source(now),
+            ...(de ? {[`${WEBAPP}/de.json`]: JSON.stringify(de)} : {}),
+        });
+        const trees = {
+            B: tree({}, release.then),
+            M: {...tree(master.baseline ?? {de: 'MB'}, master.now, master.de), rev: 'M'},
+            MB: tree({}, master.then ?? master.now),
+        };
+        const head = tree({de: 'B'}, release.now, release.de);
+        return computePlan({tree: head, history: (rev) => trees[rev], base: 'C', sync: {from: 'master', commit: 'M'}}).surfaces.webapp.locales.de;
+    }
+
+    test('a key with the same English takes master\'s current translation, with no translator', () => {
+        const l = planSynced(
+            {then: {'app.a': 'Save'}, now: {'app.a': 'Save', 'app.b': 'Close'}, de: {'app.a': 'Sichern'}},
+            {now: {'app.a': 'Save', 'app.b': 'Close'}, de: {'app.a': 'Speichern', 'app.b': 'Schließen'}},
+        );
+        assert.deepEqual(l.sync, {'app.a': 'Speichern', 'app.b': 'Schließen'});
+        assert.deepEqual(l.items, {});
+    });
+
+    test('a key the catalog already translates as master does is neither synced nor worked on', () => {
+        const l = planSynced(
+            {then: {'app.a': 'Save'}, now: {'app.a': 'Store'}, de: {'app.a': 'Speichern'}},
+            {now: {'app.a': 'Store'}, de: {'app.a': 'Speichern'}},
+        );
+        assert.deepEqual(l.sync, {});
+        assert.deepEqual(l.items, {});
+    });
+
+    test('a key master has not translated yet, or whose English differs there, goes to a translator', () => {
+        const l = planSynced(
+            {then: {}, now: {'app.a': 'Save', 'app.b': 'Close'}, de: {}},
+            {now: {'app.a': 'Save', 'app.b': 'Close window'}, de: {'app.b': 'Fenster schließen'}},
+        );
+        assert.deepEqual(l.sync, {});
+        assert.deepEqual(kinds(l), {'app.a': 'new', 'app.b': 'new'});
+    });
+
+    test('a translation master has yet to bring up to date is not current, so it is not synced', () => {
+        const l = planSynced(
+            {then: {}, now: {'app.a': 'Store'}, de: {}},
+            {then: {'app.a': 'Save'}, now: {'app.a': 'Store'}, de: {'app.a': 'Speichern'}},
+        );
+        assert.deepEqual(l.sync, {});
+        assert.deepEqual(kinds(l), {'app.a': 'new'});
+    });
+
+    test('a locale master has no baseline for has nothing current to sync', () => {
+        const l = planSynced(
+            {then: {}, now: {'app.a': 'Save'}, de: {}},
+            {baseline: {}, now: {'app.a': 'Save'}, de: {'app.a': 'Speichern'}},
+        );
+        assert.deepEqual(l.sync, {});
+        assert.deepEqual(kinds(l), {'app.a': 'new'});
+    });
+
+    test('master\'s translation replaces a repair and a carried rename', () => {
+        const l = planSynced(
+            {
+                then: {'app.count': '{count} files', 'app.old': ['Remove member', 'Button']},
+                now: {'app.count': '{count} files', 'app.remove_member': ['Remove member', 'Button']},
+                de: {'app.count': '{n} Dateien', 'app.old': 'Mitglied entfernen'},
+            },
+            {
+                now: {'app.count': '{count} files', 'app.remove_member': ['Remove member', 'Button']},
+                de: {'app.count': '{count} Dateien', 'app.remove_member': 'Mitglied löschen'},
+            },
+        );
+        assert.deepEqual(l.sync, {'app.count': '{count} Dateien', 'app.remove_member': 'Mitglied löschen'});
+        assert.deepEqual(l.items, {});
+        assert.deepEqual(l.carry, {});
+        assert.ok('app.old' in l.prune);
+    });
+});

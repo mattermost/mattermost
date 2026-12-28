@@ -24,7 +24,7 @@ import nbNO from './nb-NO.json';
 import nl from './nl.json';
 import pl from './pl.json';
 import ptBR from './pt-BR.json';
-import pt from './pt.json';
+import ptPT from './pt-PT.json';
 import ro from './ro.json';
 import ru from './ru.json';
 import sv from './sv.json';
@@ -58,7 +58,7 @@ export const langFiles: {
     nl: nl as unknown as string,
     pl: pl as unknown as string,
     'pt-BR': ptBR as unknown as string,
-    pt: pt as unknown as string,
+    'pt-PT': ptPT as unknown as string,
     ro: ro as unknown as string,
     ru: ru as unknown as string,
     sv: sv as unknown as string,

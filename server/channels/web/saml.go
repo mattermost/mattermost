@@ -173,9 +173,9 @@ func completeSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = c.App.CheckUserAllAuthenticationCriteria(c.AppContext, user, "")
-	if err != nil {
-		handleError(err)
+	authErr := c.App.CheckUserAllAuthenticationCriteria(c.AppContext, user, "")
+	if authErr != nil {
+		handleError(model.AsAppError(authErr))
 		return
 	}
 
@@ -188,8 +188,8 @@ func completeSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 			break
 		}
 	case model.OAuthActionEmailToSSO:
-		if err = c.App.RevokeAllSessions(c.AppContext, user.Id); err != nil {
-			c.Err = err
+		if revokeErr := c.App.RevokeAllSessions(c.AppContext, user.Id); revokeErr != nil {
+			c.SetError(revokeErr)
 			return
 		}
 		auditRec.AddMeta("revoked_user_id", user.Id)

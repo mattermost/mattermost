@@ -217,6 +217,4 @@ By default, Mattermost uses full text search support included in PostgreSQL. Sel
 
 - Stop words are filtered out of search results. See [PostgreSQL](https://www.postgresql.org/docs/10/textsearch-dictionaries.html#TEXTSEARCH-STOPWORDS) database documentation for a full list of applicable stop words.
 - URLs don’t return results.
-- Hashtags or recent mentions of usernames containing a dash don't return results.
-- Terms containing a dash return incorrect results since dashes are ignored in the search engine.
 - From Mattermost v7.1, search results respect the `default_text_search_config` value instead of being hardcoded to English. We recommend that Mattermost system admins review this value to ensure it's set correctly.

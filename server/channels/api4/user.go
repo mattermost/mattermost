@@ -28,6 +28,12 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
+// loginRateLimit is shared with the passkey endpoints so they stay limited like password sign-in.
+// Each call returns fresh pointers, as RateLimitedHandler's SetDefaults writes through them.
+func loginRateLimit() model.RateLimitSettings {
+	return model.RateLimitSettings{PerSec: new(5), MaxBurst: new(10)}
+}
+
 func (api *API) InitUser() {
 	api.BaseRoutes.Users.Handle("", api.APIHandler(createUser)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("", api.APISessionRequired(getUsers)).Methods(http.MethodGet)
@@ -68,10 +74,10 @@ func (api *API) InitUser() {
 	api.BaseRoutes.User.Handle("/mfa", api.APISessionRequiredMfa(updateUserMfa)).Methods(http.MethodPut)
 	api.BaseRoutes.User.Handle("/mfa/generate", api.APISessionRequiredMfa(generateMfaSecret)).Methods(http.MethodPost)
 
-	api.BaseRoutes.Users.Handle("/login", api.RateLimitedHandler(api.APIHandler(login), model.RateLimitSettings{PerSec: new(5), MaxBurst: new(10)})).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/login", api.RateLimitedHandler(api.APIHandler(login), loginRateLimit())).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/sso/code-exchange", api.APIHandler(loginSSOCodeExchange)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/desktop_token", api.RateLimitedHandler(api.APIHandler(loginWithDesktopToken), model.RateLimitSettings{PerSec: new(2), MaxBurst: new(1)})).Methods(http.MethodPost)
-	api.BaseRoutes.Users.Handle("/login/switch", api.APIHandler(switchAccountType)).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/login/switch", api.RateLimitedHandler(api.APIHandler(switchAccountType), model.RateLimitSettings{PerSec: new(5), MaxBurst: new(10)})).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/cws", api.APIHandlerTrustRequester(loginCWS)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/type", api.APIHandler(getLoginType)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/logout", api.APIHandler(logout)).Methods(http.MethodPost)
@@ -908,6 +914,7 @@ func getUsers(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	if inactiveBool && activeBool {
 		c.SetInvalidURLParam("inactive")
+		return
 	}
 
 	roleNamesAll := []string{}
@@ -2259,7 +2266,7 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 
 		if authErr := c.App.CheckUserAllAuthenticationCriteria(c.AppContext, user, ""); authErr != nil {
 			c.LogAuditWithUserId(user.Id, "failure - guest_magic_link")
-			c.Err = authErr
+			c.SetError(authErr)
 			return
 		}
 	} else {
@@ -2275,26 +2282,8 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 	auditRec.AddEventResultState(user)
 
-	if user.IsMagicLinkEnabled() {
-		if !*c.App.Config().GuestAccountsSettings.EnableGuestMagicLink {
-			c.Err = model.NewAppError("login", "api.user.login.guest_magic_link.disabled.error", nil, "", http.StatusUnauthorized)
-			return
-		}
-	}
-
-	if user.IsGuest() {
-		if c.App.Channels().License() == nil {
-			c.Err = model.NewAppError("login", "api.user.login.guest_accounts.license.error", nil, "", http.StatusUnauthorized)
-			return
-		}
-		if !*c.App.Config().GuestAccountsSettings.Enable {
-			c.Err = model.NewAppError("login", "api.user.login.guest_accounts.disabled.error", nil, "", http.StatusUnauthorized)
-			return
-		}
-	}
-
-	if user.IsRemote() {
-		c.Err = model.NewAppError("login", "api.user.login.remote_users.login.error", nil, "", http.StatusUnauthorized)
+	if appErr := checkUserMaySignIn(c, user); appErr != nil {
+		c.Err = appErr
 		return
 	}
 
@@ -2335,6 +2324,31 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(user); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
+}
+
+// checkUserMaySignIn is the account checks password sign-in and passkey sign-in share once the
+// user is authenticated: magic-link, guest and remote users.
+func checkUserMaySignIn(c *Context, user *model.User) *model.AppError {
+	if user.IsMagicLinkEnabled() {
+		if !*c.App.Config().GuestAccountsSettings.EnableGuestMagicLink {
+			return model.NewAppError("login", "api.user.login.guest_magic_link.disabled.error", nil, "", http.StatusUnauthorized)
+		}
+	}
+
+	if user.IsGuest() {
+		if c.App.Channels().License() == nil {
+			return model.NewAppError("login", "api.user.login.guest_accounts.license.error", nil, "", http.StatusUnauthorized)
+		}
+		if !*c.App.Config().GuestAccountsSettings.Enable {
+			return model.NewAppError("login", "api.user.login.guest_accounts.disabled.error", nil, "", http.StatusUnauthorized)
+		}
+	}
+
+	if user.IsRemote() {
+		return model.NewAppError("login", "api.user.login.remote_users.login.error", nil, "", http.StatusUnauthorized)
+	}
+
+	return nil
 }
 
 func loginWithDesktopToken(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -2592,7 +2606,7 @@ func Logout(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RemoveSessionCookie(w, r)
 	if c.AppContext.Session().Id != "" {
 		if err := c.App.RevokeSessionById(c.AppContext, c.AppContext.Session().Id); err != nil {
-			c.Err = err
+			c.SetError(err)
 			return
 		}
 	}
@@ -2657,7 +2671,7 @@ func revokeSession(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	session, err := c.App.GetSessionById(c.AppContext, sessionId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2670,7 +2684,7 @@ func revokeSession(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := c.App.RevokeSession(c.AppContext, session); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2696,7 +2710,7 @@ func revokeAllSessionsForUser(c *Context, w http.ResponseWriter, r *http.Request
 	}
 
 	if err := c.App.RevokeAllSessions(c.AppContext, c.Params.UserId); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2716,7 +2730,7 @@ func revokeAllSessionsAllUsers(c *Context, w http.ResponseWriter, r *http.Reques
 	defer c.LogAuditRec(auditRec)
 
 	if err := c.App.RevokeSessionsFromAllUsers(c.AppContext); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2773,7 +2787,7 @@ func handleDeviceProps(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := c.App.SetExtraSessionProps(c.AppContext.Session(), newProps); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2799,13 +2813,13 @@ func attachDeviceIds(c *Context, w http.ResponseWriter, r *http.Request, deviceI
 	// Logout other sessions for the same device(s).
 	if deviceId != "" {
 		if err := c.App.RevokeOtherSessionsForDeviceId(c.AppContext, c.AppContext.Session().UserId, deviceId, c.AppContext.Session().Id); err != nil {
-			c.Err = err
+			c.SetError(err)
 			return
 		}
 	}
 	if voIPDeviceId != "" {
 		if err := c.App.RevokeOtherSessionsForVoIPDeviceId(c.AppContext, c.AppContext.Session().UserId, voIPDeviceId, c.AppContext.Session().Id); err != nil {
-			c.Err = err
+			c.SetError(err)
 			return
 		}
 	}
@@ -2850,7 +2864,7 @@ func attachDeviceIds(c *Context, w http.ResponseWriter, r *http.Request, deviceI
 	}
 
 	if err := c.App.AttachDeviceId(c.AppContext.Session().Id, deviceId, voIPDeviceId, c.AppContext.Session().ExpiresAt); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -2981,6 +2995,9 @@ func switchAccountType(c *Context, w http.ResponseWriter, r *http.Request) {
 		link, err = c.App.SwitchOAuthToEmail(c.AppContext, switchRequest.Email, switchRequest.NewPassword, c.AppContext.Session().UserId)
 	} else if switchRequest.EmailToLdap() {
 		link, err = c.App.SwitchEmailToLdap(c.AppContext, switchRequest.Email, switchRequest.Password, switchRequest.MfaCode, switchRequest.LdapLoginId, switchRequest.NewPassword)
+		if err != nil && err.Id == "ent.ldap.do_login.invalid_password.app_error" {
+			err = model.NewAppError("switchAccountType", "ent.ldap.do_login.invalid_password.app_error", nil, "", http.StatusUnauthorized)
+		}
 	} else if switchRequest.LdapToEmail() {
 		link, err = c.App.SwitchLdapToEmail(c.AppContext, switchRequest.Password, switchRequest.MfaCode, switchRequest.Email, switchRequest.NewPassword)
 	} else {
@@ -3252,6 +3269,7 @@ func revokeUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 	tokenId := props["token_id"]
 	if tokenId == "" {
 		c.SetInvalidParam("token_id")
+		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventRevokeUserAccessToken, model.AuditStatusFail)
@@ -3285,8 +3303,8 @@ func revokeUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err = c.App.RevokeUserAccessToken(c.AppContext, accessToken); err != nil {
-		c.Err = err
+	if revokeErr := c.App.RevokeUserAccessToken(c.AppContext, accessToken); revokeErr != nil {
+		c.SetError(revokeErr)
 		return
 	}
 
@@ -3302,6 +3320,7 @@ func disableUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) 
 
 	if tokenId == "" {
 		c.SetInvalidParam("token_id")
+		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventDisableUserAccessToken, model.AuditStatusFail)
@@ -3336,8 +3355,8 @@ func disableUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if err = c.App.DisableUserAccessToken(c.AppContext, accessToken); err != nil {
-		c.Err = err
+	if disableErr := c.App.DisableUserAccessToken(c.AppContext, accessToken); disableErr != nil {
+		c.SetError(disableErr)
 		return
 	}
 
@@ -3353,6 +3372,7 @@ func enableUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 	tokenId := props["token_id"]
 	if tokenId == "" {
 		c.SetInvalidParam("token_id")
+		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventEnableUserAccessToken, model.AuditStatusFail)
@@ -3387,8 +3407,8 @@ func enableUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err = c.App.EnableUserAccessToken(c.AppContext, accessToken); err != nil {
-		c.Err = err
+	if enableErr := c.App.EnableUserAccessToken(c.AppContext, accessToken); enableErr != nil {
+		c.SetError(enableErr)
 		return
 	}
 
@@ -3658,7 +3678,7 @@ func publishUserTyping(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := c.App.PublishUserTyping(c.Params.UserId, typingRequest.ChannelId, typingRequest.ParentId); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -3784,8 +3804,15 @@ func getChannelMembersForUser(c *Context, w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	// page=-1 selects the NDJSON stream below. ParamsFromRequest resets every
+	// negative page to 0, so the raw query value decides the mode.
+	stream := false
+	if page, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && page == -1 {
+		stream = true
+	}
+
 	// For backward compatibility purposes
-	if c.Params.Page != -1 {
+	if !stream {
 		currentUserId := c.AppContext.Session().UserId
 
 		// Filled rather than filtered after a single read: this page is client-visible,
