@@ -427,7 +427,19 @@ Releases are published to the [RTCD GitHub repository](https://github.com/matter
 
 RTCD keeps a small local store at the path set by `data_source` in the `[store]` section of the configuration file, which defaults to `/tmp/rtcd_db`. It holds the client IDs registered by Mattermost servers along with a bcrypt hash of each client's authentication key. This is the only state RTCD persists, and it has to survive the upgrade:
 
-- **Bare metal or VM.** The store lives outside the binary, so replacing the binary in place preserves it. Set `data_source` to a persistent path, such as `/var/lib/rtcd`, and don't leave it at the default `/tmp/rtcd_db`. If your deployment already uses another persistent path, such as `/opt/rtcd/data/db`, you can keep it. `/tmp` is on a temporary filesystem on many distributions and can also be emptied by periodic cleanup tools, so the store can be deleted at the next reboot or restart, and Calls stops working until it's restored (see the warning below). If you're upgrading an existing deployment that still uses `/tmp/rtcd_db`, stop the service, copy the directory to the new location, update `data_source`, and then start the service again.
+- **Bare metal or VM.** The store lives outside the binary, so replacing the binary in place preserves it. Set `data_source` to a persistent path, such as `/var/lib/rtcd`, and don't leave it at the default `/tmp/rtcd_db`. If your deployment already uses another persistent path, such as `/opt/rtcd/data/db`, you can keep it. `/tmp` is on a temporary filesystem on many distributions and can also be emptied by periodic cleanup tools, so the store can be deleted at the next reboot or restart, and Calls stops working until it's restored (see the warning below). If you're upgrading an existing deployment that still uses `/tmp/rtcd_db`, move the store to the new location while the service is stopped:
+
+  ```bash
+  sudo systemctl stop rtcd
+  sudo mkdir -p /var/lib/rtcd
+  # Copy the contents, not the directory itself, so the store doesn't end up in /var/lib/rtcd/rtcd_db
+  sudo cp -a /tmp/rtcd_db/. /var/lib/rtcd/
+  # The service user must own the copied files, or RTCD can't open the store
+  sudo chown -R mattermost:mattermost /var/lib/rtcd
+  sudo chmod 700 /var/lib/rtcd
+  ```
+
+  Then set `data_source = "/var/lib/rtcd"` in the `[store]` section of the configuration file and start the service with `sudo systemctl start rtcd`.
 - **Docker.** The store is inside the container filesystem unless it's mounted, so recreating the container discards it. Set `data_source` to a dedicated path, such as `/data/db`, and mount a persistent volume at that path to keep the store across image replacements. See [Persist the data store](#persist-the-data-store).
 
 Back the store up by copying its directory while the service is stopped.
