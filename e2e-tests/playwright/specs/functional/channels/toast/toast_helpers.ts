@@ -28,11 +28,14 @@ export async function scrollPostListToBottom(page: Page) {
         .toBeLessThanOrEqual(100);
 }
 
+// The webapp stamps when the list left the bottom only once it handles the scroll, and treats posts created before that
+// stamp as read. It has handled the scroll by the second animation frame, so these helpers return after that frame.
 export async function scrollPostListAwayFromBottom(page: Page) {
     const list = postList(page);
     await expect(list).toBeVisible();
-    await list.evaluate((element) => {
+    await list.evaluate(async (element) => {
         element.scrollTop = 0;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
     await expect
         .poll(async () => list.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop))
@@ -43,9 +46,10 @@ export async function scrollPostListAwayFromBottom(page: Page) {
 export async function scrollPostListSlightlyUp(page: Page) {
     const list = postList(page);
     await expect(list).toBeVisible();
-    await list.evaluate((element) => {
+    await list.evaluate(async (element) => {
         const max = element.scrollHeight - element.clientHeight;
         element.scrollTop = Math.max(0, max - 350);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
     await expect
         .poll(async () => list.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop))
