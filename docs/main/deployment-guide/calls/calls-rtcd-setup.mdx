@@ -157,18 +157,21 @@ Looking for an automated setup? Check out these community-maintained [Calls Inst
 4. Create the data directory and set ownership:
 
    ```bash
-   sudo mkdir -p /opt/rtcd/data/db
-   sudo chown -R mattermost:mattermost /opt/rtcd
+   sudo mkdir -p /var/lib/rtcd
+   sudo chown mattermost:mattermost /var/lib/rtcd
+   sudo chmod 700 /var/lib/rtcd
    ```
+
+   `/var/lib/rtcd` is the standard Linux location for a service's persistent state. Only this directory needs to be writable by the service user. `/opt/rtcd`, which holds the binary and configuration file, can stay owned by root.
 
    Then set `data_source` in the `[store]` section of `/opt/rtcd/rtcd.toml` to this directory:
 
    ```toml
    [store]
-   data_source = "/opt/rtcd/data/db"
+   data_source = "/var/lib/rtcd"
    ```
 
-   Alternatively, set the `RTCD_STORE_DATASOURCE` environment variable to the same path, for example with `Environment="RTCD_STORE_DATASOURCE=/opt/rtcd/data/db"` in the `[Service]` section of the systemd unit file below.
+   Alternatively, set the `RTCD_STORE_DATASOURCE` environment variable to the same path, for example with `Environment="RTCD_STORE_DATASOURCE=/var/lib/rtcd"` in the `[Service]` section of the systemd unit file below.
 
    <Warning>
 
@@ -268,15 +271,15 @@ RTCD stores client credentials at the `data_source` path, which defaults to `/tm
 
 ```bash
 # The image runs as an unprivileged user (UID/GID 65532), which must be able to write to the directory
-sudo mkdir -p /opt/rtcd/data/db
-sudo chown -R 65532:65532 /opt/rtcd/data
+sudo mkdir -p /var/lib/rtcd
+sudo chown 65532:65532 /var/lib/rtcd
 
 docker run -d --name rtcd \
   -e "RTCD_STORE_DATASOURCE=/data/db" \
   -p 8443:8443/udp \
   -p 8443:8443/tcp \
   -p 8045:8045/tcp \
-  -v /opt/rtcd/data/db:/data/db \
+  -v /var/lib/rtcd:/data/db \
   mattermost/rtcd:latest
 ```
 
@@ -424,7 +427,7 @@ Releases are published to the [RTCD GitHub repository](https://github.com/matter
 
 RTCD keeps a small local store at the path set by `data_source` in the `[store]` section of the configuration file, which defaults to `/tmp/rtcd_db`. It holds the client IDs registered by Mattermost servers along with a bcrypt hash of each client's authentication key. This is the only state RTCD persists, and it has to survive the upgrade:
 
-- **Bare metal or VM.** The store lives outside the binary, so replacing the binary in place preserves it. Set `data_source` to a persistent path, such as `/opt/rtcd/data/db`, and don't leave it at the default `/tmp/rtcd_db`. `/tmp` is on a temporary filesystem on many distributions and can also be emptied by periodic cleanup tools, so the store can be deleted at the next reboot or restart, and Calls stops working until it's restored (see the warning below). If you're upgrading an existing deployment that still uses `/tmp/rtcd_db`, stop the service, copy the directory to the new location, update `data_source`, and then start the service again.
+- **Bare metal or VM.** The store lives outside the binary, so replacing the binary in place preserves it. Set `data_source` to a persistent path, such as `/var/lib/rtcd`, and don't leave it at the default `/tmp/rtcd_db`. If your deployment already uses another persistent path, such as `/opt/rtcd/data/db`, you can keep it. `/tmp` is on a temporary filesystem on many distributions and can also be emptied by periodic cleanup tools, so the store can be deleted at the next reboot or restart, and Calls stops working until it's restored (see the warning below). If you're upgrading an existing deployment that still uses `/tmp/rtcd_db`, stop the service, copy the directory to the new location, update `data_source`, and then start the service again.
 - **Docker.** The store is inside the container filesystem unless it's mounted, so recreating the container discards it. Set `data_source` to a dedicated path, such as `/data/db`, and mount a persistent volume at that path to keep the store across image replacements. See [Persist the data store](#persist-the-data-store).
 
 Back the store up by copying its directory while the service is stopped.
