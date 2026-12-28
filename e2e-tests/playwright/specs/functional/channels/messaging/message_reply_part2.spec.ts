@@ -27,17 +27,19 @@ test('MM-T2132 - Message sends: just text', {tag: '@messaging'}, async ({pw}) =>
     const message = 'Hello';
 
     // # Open the channel and send a text message with Enter
-    const {channelsPage} = await pw.testBrowser.login(user);
+    const {channelsPage, page} = await pw.testBrowser.login(user);
+    await page.clock.install();
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
     const composer = channelsPage.centerView.postCreate;
     await composer.typeMessage(message);
     await expect(composer.input).toContainText(message);
-    const editable = composer.input.locator('[contenteditable="true"]');
-    const target = (await editable.count()) > 0 ? editable : composer.input;
-    await target.press('Enter');
 
-    // * Verify the message is in the channel. The editor can send the previous draft if Enter lands first.
+    // The composer ignores Enter for 500 ms after a channel opens, so let that pass as a user's pause would
+    await page.clock.fastForward(1000);
+    await composer.input.press('Enter');
+
+    // * Verify the message is in the channel
     await expect(channelsPage.centerView.container.getByTestId('postView').filter({hasText: message})).toBeVisible();
 });
 
