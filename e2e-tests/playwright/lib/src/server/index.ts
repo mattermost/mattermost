@@ -67,7 +67,7 @@ export {
     testWebappPluginRoute,
 } from './test_webapp_plugin';
 export type {WebappPluginBundleOptions} from './test_webapp_plugin';
-export {isWebhookTestServerReachable, setupWebhookTestServer} from './webhook_server';
+export {isWebhookTestServerReachable, requireWebhook, setupWebhookTestServer} from './webhook_server';
 export {
     generateLdapUser,
     createLdapUser,

@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Browser, Page} from '@playwright/test';
+import type {APIRequestContext, Browser, Page} from '@playwright/test';
 import {test as base} from '@playwright/test';
 import type {AxeResults} from 'axe-core';
 import {AxeBuilder} from '@axe-core/playwright';
@@ -82,6 +82,7 @@ import {
     rewriteCompletion,
     runMmctl,
     samlServerConfig,
+    requireWebhook,
     saveUpgradePhaseLogs,
     setDefaultOnboardingPreferences,
     setKeycloakUserAttributes,
@@ -145,8 +146,8 @@ export const test = base.extend<ExtendedFixtures>({
         const ab = new AxeBuilderExtended();
         await use(ab);
     },
-    pw: async ({browser, page, isMobile}, use) => {
-        const pw = new PlaywrightExtended(browser, page, isMobile);
+    pw: async ({browser, page, isMobile, request}, use) => {
+        const pw = new PlaywrightExtended(browser, page, isMobile, request);
         await use(pw);
         await pw.testBrowser.close();
     },
@@ -198,6 +199,9 @@ export class PlaywrightExtended {
     readonly ensureLicense;
     readonly ensureServerDeployment;
     readonly skipIfNoLicense;
+
+    // ./server/webhook_server
+    readonly requireWebhook: () => Promise<void>;
 
     // ./file
     readonly getBlobFromAsset;
@@ -321,7 +325,7 @@ export class PlaywrightExtended {
 
     readonly hasSeenLandingPage;
 
-    constructor(browser: Browser, page: Page, isMobile: boolean) {
+    constructor(browser: Browser, page: Page, isMobile: boolean, request: APIRequestContext) {
         // ./browser_context
         this.testBrowser = new TestBrowser(browser);
 
@@ -332,6 +336,9 @@ export class PlaywrightExtended {
         this.ensureLicense = ensureLicense;
         this.ensureServerDeployment = ensureServerDeployment;
         this.skipIfNoLicense = skipIfNoLicense;
+
+        // ./server/webhook_server
+        this.requireWebhook = () => requireWebhook(request);
 
         // ./file
         this.getBlobFromAsset = getBlobFromAsset;

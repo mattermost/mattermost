@@ -1,17 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {APIRequestContext, Locator, Page} from '@playwright/test';
+import type {Locator, Page} from '@playwright/test';
 import {CollapsedThreads} from '@mattermost/types/config';
 import type {UserProfile} from '@mattermost/types/users';
 
-import {
-    expect,
-    isWebhookTestServerReachable,
-    setupWebhookTestServer,
-    test,
-    testConfig,
-} from '@mattermost/playwright-lib';
+import {expect, testConfig} from '@mattermost/playwright-lib';
 import type {ChannelsPage, PlaywrightClient4, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 export type MenuOption = {text: string; value: string};
@@ -32,19 +26,6 @@ export const distinctOptions: MenuOption[] = [
     {text: 'Mango Raw', value: 'mangoraw'},
     {text: 'Avocado', value: 'avocado'},
 ];
-
-export async function requireWebhook(request: APIRequestContext) {
-    const reachable = await isWebhookTestServerReachable(request);
-    test.skip(
-        !reachable,
-        `Webhook test server is not reachable at ${testConfig.webhookBaseUrl}. Start it with: cd e2e-tests/cypress && npm run start:webhook`,
-    );
-    await setupWebhookTestServer(request, {
-        mattermostBaseUrl: testConfig.internalBaseURL,
-        adminUsername: testConfig.adminUsername,
-        adminPassword: testConfig.adminPassword,
-    });
-}
 
 export async function postIncomingWebhook(webhookId: string, payload: Record<string, unknown>) {
     const response = await fetch(`${testConfig.baseURL}/hooks/${webhookId}`, {

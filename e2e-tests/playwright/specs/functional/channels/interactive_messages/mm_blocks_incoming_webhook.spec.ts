@@ -1,13 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {
-    expect,
-    isWebhookTestServerReachable,
-    setupWebhookTestServer,
-    test,
-    testConfig,
-} from '@mattermost/playwright-lib';
+import {expect, test, testConfig} from '@mattermost/playwright-lib';
 
 async function postIncomingWebhook(webhookId: string, payload: Record<string, unknown>) {
     const hookUrl = `${testConfig.baseURL}/hooks/${webhookId}`;
@@ -226,21 +220,8 @@ test.describe('Interactive mm_blocks (incoming webhook)', () => {
     test(
         'external mm_blocks button reaches webhook sidecar and shows ephemeral response',
         {tag: ['@interactive_messages', '@mm_blocks', '@incoming_webhook', '@external_service']},
-        async ({pw, request}) => {
-            test.skip(
-                !(await isWebhookTestServerReachable(request)),
-                [
-                    `Webhook test server is not reachable at ${testConfig.webhookBaseUrl}.`,
-                    'Start it from the repo: cd e2e-tests/cypress && npm run start:webhook',
-                    'Or set PW_WEBHOOK_BASE_URL when it runs elsewhere.',
-                ].join('\n'),
-            );
-
-            await setupWebhookTestServer(request, {
-                mattermostBaseUrl: testConfig.internalBaseURL,
-                adminUsername: testConfig.adminUsername,
-                adminPassword: testConfig.adminPassword,
-            });
+        async ({pw}) => {
+            await pw.requireWebhook();
 
             const {team, user, adminClient} = await pw.initSetup();
 
@@ -306,21 +287,8 @@ test.describe('Interactive mm_blocks (incoming webhook)', () => {
     test(
         'external mm_blocks button applies integration update to webhook post',
         {tag: ['@interactive_messages', '@mm_blocks', '@incoming_webhook', '@external_service']},
-        async ({pw, request}) => {
-            test.skip(
-                !(await isWebhookTestServerReachable(request)),
-                [
-                    `Webhook test server is not reachable at ${testConfig.webhookBaseUrl}.`,
-                    'Start it from the repo: cd e2e-tests/cypress && npm run start:webhook',
-                    'Or set PW_WEBHOOK_BASE_URL when it runs elsewhere.',
-                ].join('\n'),
-            );
-
-            await setupWebhookTestServer(request, {
-                mattermostBaseUrl: testConfig.internalBaseURL,
-                adminUsername: testConfig.adminUsername,
-                adminPassword: testConfig.adminPassword,
-            });
+        async ({pw}) => {
+            await pw.requireWebhook();
 
             const {team, user, adminClient} = await pw.initSetup();
 
@@ -374,21 +342,8 @@ test.describe('Interactive mm_blocks (incoming webhook)', () => {
     test(
         'incoming webhook mm_blocks username override persists after integration update',
         {tag: ['@interactive_messages', '@mm_blocks', '@incoming_webhook', '@external_service']},
-        async ({pw, request}) => {
-            test.skip(
-                !(await isWebhookTestServerReachable(request)),
-                [
-                    `Webhook test server is not reachable at ${testConfig.webhookBaseUrl}.`,
-                    'Start it from the repo: cd e2e-tests/cypress && npm run start:webhook',
-                    'Or set PW_WEBHOOK_BASE_URL when it runs elsewhere.',
-                ].join('\n'),
-            );
-
-            await setupWebhookTestServer(request, {
-                mattermostBaseUrl: testConfig.internalBaseURL,
-                adminUsername: testConfig.adminUsername,
-                adminPassword: testConfig.adminPassword,
-            });
+        async ({pw}) => {
+            await pw.requireWebhook();
 
             const {team, user, adminClient} = await pw.initSetup();
             await adminClient.patchConfig({ServiceSettings: {EnablePostUsernameOverride: true}});
@@ -455,21 +410,8 @@ test.describe('Interactive mm_blocks (incoming webhook)', () => {
     test(
         'external mm_blocks static_select sends selected_option to integration',
         {tag: ['@interactive_messages', '@mm_blocks', '@incoming_webhook', '@external_service']},
-        async ({pw, request}) => {
-            test.skip(
-                !(await isWebhookTestServerReachable(request)),
-                [
-                    `Webhook test server is not reachable at ${testConfig.webhookBaseUrl}.`,
-                    'Start it from the repo: cd e2e-tests/cypress && npm run start:webhook',
-                    'Or set PW_WEBHOOK_BASE_URL when it runs elsewhere.',
-                ].join('\n'),
-            );
-
-            await setupWebhookTestServer(request, {
-                mattermostBaseUrl: testConfig.internalBaseURL,
-                adminUsername: testConfig.adminUsername,
-                adminPassword: testConfig.adminPassword,
-            });
+        async ({pw}) => {
+            await pw.requireWebhook();
 
             const {team, user, adminClient} = await pw.initSetup();
 
@@ -550,21 +492,8 @@ test.describe('Interactive mm_blocks (incoming webhook)', () => {
     test(
         'external mm_blocks static_select data_source users sends selected user id to integration',
         {tag: ['@interactive_messages', '@mm_blocks', '@incoming_webhook', '@external_service']},
-        async ({pw, request}) => {
-            test.skip(
-                !(await isWebhookTestServerReachable(request)),
-                [
-                    `Webhook test server is not reachable at ${testConfig.webhookBaseUrl}.`,
-                    'Start it from the repo: cd e2e-tests/cypress && npm run start:webhook',
-                    'Or set PW_WEBHOOK_BASE_URL when it runs elsewhere.',
-                ].join('\n'),
-            );
-
-            await setupWebhookTestServer(request, {
-                mattermostBaseUrl: testConfig.internalBaseURL,
-                adminUsername: testConfig.adminUsername,
-                adminPassword: testConfig.adminPassword,
-            });
+        async ({pw}) => {
+            await pw.requireWebhook();
 
             const {team, user, adminClient} = await pw.initSetup();
 
@@ -644,21 +573,8 @@ test.describe('Interactive mm_blocks (incoming webhook)', () => {
     test(
         'external mm_blocks static_select data_source channels sends selected channel id to integration',
         {tag: ['@interactive_messages', '@mm_blocks', '@incoming_webhook', '@external_service']},
-        async ({pw, request}) => {
-            test.skip(
-                !(await isWebhookTestServerReachable(request)),
-                [
-                    `Webhook test server is not reachable at ${testConfig.webhookBaseUrl}.`,
-                    'Start it from the repo: cd e2e-tests/cypress && npm run start:webhook',
-                    'Or set PW_WEBHOOK_BASE_URL when it runs elsewhere.',
-                ].join('\n'),
-            );
-
-            await setupWebhookTestServer(request, {
-                mattermostBaseUrl: testConfig.internalBaseURL,
-                adminUsername: testConfig.adminUsername,
-                adminPassword: testConfig.adminPassword,
-            });
+        async ({pw}) => {
+            await pw.requireWebhook();
 
             const {adminClient, team, user} = await pw.initSetup();
 
@@ -737,21 +653,8 @@ test.describe('Interactive mm_blocks (incoming webhook)', () => {
     test(
         'external mm_blocks button sends mm_blocks_actions context to integration',
         {tag: ['@interactive_messages', '@mm_blocks', '@incoming_webhook', '@external_service']},
-        async ({pw, request}) => {
-            test.skip(
-                !(await isWebhookTestServerReachable(request)),
-                [
-                    `Webhook test server is not reachable at ${testConfig.webhookBaseUrl}.`,
-                    'Start it from the repo: cd e2e-tests/cypress && npm run start:webhook',
-                    'Or set PW_WEBHOOK_BASE_URL when it runs elsewhere.',
-                ].join('\n'),
-            );
-
-            await setupWebhookTestServer(request, {
-                mattermostBaseUrl: testConfig.internalBaseURL,
-                adminUsername: testConfig.adminUsername,
-                adminPassword: testConfig.adminPassword,
-            });
+        async ({pw}) => {
+            await pw.requireWebhook();
 
             const {team, user, adminClient} = await pw.initSetup();
 
@@ -877,21 +780,8 @@ test.describe('Interactive mm_blocks (incoming webhook)', () => {
     test(
         'external mm_blocks button merges mm_blocks_actions query with block query on integration URL',
         {tag: ['@interactive_messages', '@mm_blocks', '@incoming_webhook', '@external_service']},
-        async ({pw, request}) => {
-            test.skip(
-                !(await isWebhookTestServerReachable(request)),
-                [
-                    `Webhook test server is not reachable at ${testConfig.webhookBaseUrl}.`,
-                    'Start it from the repo: cd e2e-tests/cypress && npm run start:webhook',
-                    'Or set PW_WEBHOOK_BASE_URL when it runs elsewhere.',
-                ].join('\n'),
-            );
-
-            await setupWebhookTestServer(request, {
-                mattermostBaseUrl: testConfig.internalBaseURL,
-                adminUsername: testConfig.adminUsername,
-                adminPassword: testConfig.adminPassword,
-            });
+        async ({pw}) => {
+            await pw.requireWebhook();
 
             const {team, user, adminClient} = await pw.initSetup();
 
@@ -963,21 +853,8 @@ test.describe('Interactive mm_blocks (incoming webhook)', () => {
     test(
         'external mm_blocks button block query overrides duplicate mm_blocks_actions query keys',
         {tag: ['@interactive_messages', '@mm_blocks', '@incoming_webhook', '@external_service']},
-        async ({pw, request}) => {
-            test.skip(
-                !(await isWebhookTestServerReachable(request)),
-                [
-                    `Webhook test server is not reachable at ${testConfig.webhookBaseUrl}.`,
-                    'Start it from the repo: cd e2e-tests/cypress && npm run start:webhook',
-                    'Or set PW_WEBHOOK_BASE_URL when it runs elsewhere.',
-                ].join('\n'),
-            );
-
-            await setupWebhookTestServer(request, {
-                mattermostBaseUrl: testConfig.internalBaseURL,
-                adminUsername: testConfig.adminUsername,
-                adminPassword: testConfig.adminPassword,
-            });
+        async ({pw}) => {
+            await pw.requireWebhook();
 
             const {team, user, adminClient} = await pw.initSetup();
 
@@ -1038,21 +915,8 @@ test.describe('Interactive mm_blocks (incoming webhook)', () => {
     test(
         'external mm_blocks static_select merges action and element query on integration URL',
         {tag: ['@interactive_messages', '@mm_blocks', '@incoming_webhook', '@external_service']},
-        async ({pw, request}) => {
-            test.skip(
-                !(await isWebhookTestServerReachable(request)),
-                [
-                    `Webhook test server is not reachable at ${testConfig.webhookBaseUrl}.`,
-                    'Start it from the repo: cd e2e-tests/cypress && npm run start:webhook',
-                    'Or set PW_WEBHOOK_BASE_URL when it runs elsewhere.',
-                ].join('\n'),
-            );
-
-            await setupWebhookTestServer(request, {
-                mattermostBaseUrl: testConfig.internalBaseURL,
-                adminUsername: testConfig.adminUsername,
-                adminPassword: testConfig.adminPassword,
-            });
+        async ({pw}) => {
+            await pw.requireWebhook();
 
             const {team, user, adminClient} = await pw.initSetup();
 

@@ -11,10 +11,16 @@ test('MM-T3309 Posts do not change order when being sent quickly', {tag: '@messa
     const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
-    await channelsPage.postMessage('hello');
+
+    // # Send a first message with Enter, retrying until the composer takes it: it ignores Enter for 500 ms after a channel opens
+    const box = channelsPage.centerView.postCreate.input;
+    await expect(async () => {
+        await box.fill('hello');
+        await box.press('Enter');
+        await expect(box).toHaveValue('', {timeout: 1000});
+    }).toPass();
 
     // # Send 9 down through 0 as fast as the composer will take them
-    const box = channelsPage.centerView.postCreate.input;
     for (let i = 9; i >= 0; i--) {
         await box.pressSequentially(String(i), {delay: 0});
         await box.press('Enter');
