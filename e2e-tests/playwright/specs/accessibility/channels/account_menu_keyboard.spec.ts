@@ -55,13 +55,13 @@ async function testMenuWithKeyboard(user: UserProfile, page: Page, channelsPage:
     await page.keyboard.press('ArrowDown');
     await expect(page.getByRole('menuitem', {name: 'Set custom status'})).toBeFocused();
     await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('menuitem', {name: 'Online'})).toBeFocused();
+    await expect(page.getByRole('menuitemradio', {name: 'Online'})).toBeFocused();
     await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('menuitem', {name: 'Away'})).toBeFocused();
+    await expect(page.getByRole('menuitemradio', {name: 'Away'})).toBeFocused();
     await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('menuitem', {name: 'Do not disturb Disables all notifications'})).toBeFocused();
+    await expect(page.getByRole('menuitemradio', {name: 'Do not disturb Disables all notifications'})).toBeFocused();
     await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('menuitem', {name: 'Offline'})).toBeFocused();
+    await expect(page.getByRole('menuitemradio', {name: 'Offline'})).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(page.getByRole('menuitem', {name: 'Profile'})).toBeFocused();
     await page.keyboard.press('ArrowDown');
@@ -71,9 +71,9 @@ async function testMenuWithKeyboard(user: UserProfile, page: Page, channelsPage:
     await page.keyboard.press('ArrowUp');
     await expect(page.getByRole('menuitem', {name: 'Profile'})).toBeFocused();
     await page.keyboard.press('ArrowUp');
-    await expect(page.getByRole('menuitem', {name: 'Offline'})).toBeFocused();
+    await expect(page.getByRole('menuitemradio', {name: 'Offline'})).toBeFocused();
     await page.keyboard.press('ArrowUp');
-    await expect(page.getByRole('menuitem', {name: 'Do not disturb Disables all notifications'})).toBeFocused();
+    await expect(page.getByRole('menuitemradio', {name: 'Do not disturb Disables all notifications'})).toBeFocused();
 
     // * Should be able to move into the submenu by pressing the right arrow
     await page.keyboard.press('ArrowRight');
@@ -99,7 +99,7 @@ async function testMenuWithKeyboard(user: UserProfile, page: Page, channelsPage:
 
     // * Should be able to close the submenu by pressing the left arrow
     await page.keyboard.press('ArrowLeft');
-    await expect(page.getByRole('menuitem', {name: 'Do not disturb Disables all notifications'})).toBeFocused();
+    await expect(page.getByRole('menuitemradio', {name: 'Do not disturb Disables all notifications'})).toBeFocused();
 
     // * Should be able to close the menu by pressing escape
     await page.keyboard.press('Escape');

@@ -255,6 +255,10 @@ func (a *App) NotifyNewChannelAdminOfMissingRequiredAttributes(rctx request.CTX,
 			if !channelAttributeHasEditor(field) {
 				continue
 			}
+			// Only channel creation or restore can fill a set_on_create value, so Add values would be refused.
+			if field.Mutability == model.PropertyFieldMutabilitySetOnCreate {
+				continue
+			}
 			canRead := a.decidePropertyFieldPermission(rctx, userID, field, model.PropertyActionValueRead, channel.Id).Allowed
 			write := a.decidePropertyFieldPermission(rctx, userID, field, model.PropertyActionValueWrite, channel.Id)
 			if canRead && write.Allowed && channelAttributeWriteTierShownInUI(write) {

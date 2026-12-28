@@ -61,6 +61,12 @@ export type Props = Attrs & {
     /** When set, the list shows replies only. The root post stays selected so the thread still loads. */
     hideRoot?: boolean;
     lastUpdateAt: number;
+
+    /** When false, hides the reply composer. Defaults to true. */
+    canReply?: boolean;
+
+    /** Text shown in place of the composer when canReply is false. */
+    replyDisabledPlaceholder?: string;
 };
 
 type State = {
@@ -263,6 +269,8 @@ export default class ThreadViewer extends React.PureComponent<Props, State> {
                                     highlightedPostId={this.props.highlightedPostId}
                                     selectedPostFocusedAt={this.props.selectedPostFocusedAt}
                                     isThreadView={Boolean(this.props.isCollapsedThreadsEnabled && this.props.isThreadView)}
+                                    canReply={this.props.canReply}
+                                    replyDisabledPlaceholder={this.props.replyDisabledPlaceholder}
                                 />
                             )}
                         </>

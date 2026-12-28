@@ -1,0 +1,26 @@
+{
+  "core": true,
+  "upstream": "origin/master",
+  "surfaces": {
+    "webapp": {
+      "dir": "webapp/channels/src/i18n",
+      "format": "icu"
+    },
+    "server": {
+      "dir": "server/i18n",
+      "format": "go"
+    }
+  },
+  "checks": [
+    {
+      "name": "check_icu.mjs",
+      "command": ["node", "scripts/check_icu.mjs", "src/i18n", "--warn-missing-keys"],
+      "cwd": "webapp/channels"
+    },
+    {
+      "name": "mmgotool i18n verify",
+      "command": ["go", "run", ".", "i18n", "verify", "--warn-missing-ids", "--server-dir=../../server"],
+      "cwd": "tools/mmgotool"
+    }
+  ]
+}

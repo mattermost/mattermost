@@ -6,6 +6,7 @@ package model
 import (
 	"cmp"
 	"crypto/x509"
+	"encoding/json"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/utils/timeutils"
@@ -20,20 +21,21 @@ const (
 	SupportPacketStatsFileName       = "stats.yaml"
 	SupportPacketJobsFileName        = "jobs.yaml"
 	SupportPacketPluginsFileName     = "plugins.json"
+	// SupportPacketConfigHistoryFileName is only included when the configuration is stored in the database.
+	SupportPacketConfigHistoryFileName = "config_history.json"
 )
 
 type SupportPacketLicense struct {
-	Company         string `yaml:"company"`
-	Users           int    `yaml:"users"`
-	SkuShortName    string `yaml:"sku_short_name"`
-	IsTrial         bool   `yaml:"is_trial,omitempty"`
-	IsGovSKU        bool   `yaml:"is_gov_sku,omitempty"`
-	IsNonProduction bool   `yaml:"is_non_production,omitempty"`
-	IsCloud         bool   `yaml:"is_cloud,omitempty"`
-	// ExpiresAt is in epoch milliseconds.
-	ExpiresAt           int64 `yaml:"expires_at,omitempty"`
-	IsSeatCountEnforced bool  `yaml:"is_seat_count_enforced,omitempty"`
-	ExtraUsers          *int  `yaml:"extra_users,omitempty"`
+	Company             string            `yaml:"company"`
+	Users               int               `yaml:"users"`
+	SkuShortName        string            `yaml:"sku_short_name"`
+	IsTrial             bool              `yaml:"is_trial,omitempty"`
+	IsGovSKU            bool              `yaml:"is_gov_sku,omitempty"`
+	IsNonProduction     bool              `yaml:"is_non_production,omitempty"`
+	IsCloud             bool              `yaml:"is_cloud,omitempty"`
+	ExpiresAt           SupportPacketTime `yaml:"expires_at,omitempty"`
+	IsSeatCountEnforced bool              `yaml:"is_seat_count_enforced,omitempty"`
+	ExtraUsers          *int              `yaml:"extra_users,omitempty"`
 	// Features is nil in packets from servers that predate it.
 	Features *Features `yaml:"features,omitempty"`
 }
@@ -239,6 +241,51 @@ type OAuthProviders struct {
 	OpenID    OAuthProviderStatus `yaml:"openid,omitempty"`
 }
 
+// SupportPacketTime is a time written to a Support Packet as a timestamp. Reading also accepts the
+// epoch milliseconds that older packets wrote. In JSON, which cluster nodes exchange, it stays in epoch
+// milliseconds, so nodes of older versions can still read it.
+type SupportPacketTime struct {
+	time.Time
+}
+
+// SupportPacketTimeFromMillis returns the time at millis, or the zero time for 0.
+func SupportPacketTimeFromMillis(millis int64) SupportPacketTime {
+	if millis == 0 {
+		return SupportPacketTime{}
+	}
+	return SupportPacketTime{Time: time.UnixMilli(millis)}
+}
+
+func (t SupportPacketTime) MarshalJSON() ([]byte, error) {
+	if t.IsZero() {
+		return []byte("0"), nil
+	}
+	return json.Marshal(t.UnixMilli())
+}
+
+func (t *SupportPacketTime) UnmarshalJSON(data []byte) error {
+	var millis int64
+	if err := json.Unmarshal(data, &millis); err != nil {
+		return err
+	}
+	*t = SupportPacketTimeFromMillis(millis)
+	return nil
+}
+
+func (t SupportPacketTime) MarshalYAML() (any, error) {
+	return t.Time, nil
+}
+
+func (t *SupportPacketTime) UnmarshalYAML(unmarshal func(any) error) error {
+	var millis int64
+	if err := unmarshal(&millis); err == nil {
+		*t = SupportPacketTimeFromMillis(millis)
+		return nil
+	}
+
+	return unmarshal(&t.Time)
+}
+
 // SupportPacketCertificate identifies a certificate and its expiry, for a chain its leaf, without
 // the certificate itself. Error is set instead when the certificate couldn't be read or parsed.
 type SupportPacketCertificate struct {
@@ -399,6 +446,17 @@ type SupportPacketConfig struct {
 type SupportPacketPluginList struct {
 	Enabled  []Manifest `json:"enabled"`
 	Disabled []Manifest `json:"disabled"`
+}
+
+// SupportPacketConfigHistory lists the recently saved configurations, newest first, as
+// GET /api/v4/config/history does. It is included in the Support Packet.
+type SupportPacketConfigHistory []*SupportPacketConfigHistoryEntry
+
+// SupportPacketConfigHistoryEntry is a saved configuration with the time it was saved, in the
+// server's time zone, as the Support Packet formats times.
+type SupportPacketConfigHistoryEntry struct {
+	SavedAt string `json:"saved_at"`
+	*ConfigHistoryEntry
 }
 
 // SupportPacketDatabaseSchema contains the database schema information.

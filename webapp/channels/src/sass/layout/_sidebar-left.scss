@@ -418,12 +418,6 @@ $sidebarOpacityAnimationDuration: 0.15s;
                 }
             }
 
-            .SubMenuItemContainer:not(.hasDivider) {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-            }
-
             .selected {
                 width: 60%;
                 margin-top: 1px;
@@ -911,15 +905,18 @@ $sidebarOpacityAnimationDuration: 0.15s;
 
         .SidebarChannel__children {
             width: 100%;
-
-            /* @hello-pangea/dnd only treats HTML elements as interactive, so an icon inside a button must not be the target of a drag */
-            button svg {
-                pointer-events: none;
-            }
         }
 
         &.noFloat {
             transform: none !important;
+        }
+
+        .SidebarChannel__dragHandle {
+            display: flex;
+            width: 100%;
+            min-width: 0;
+            flex: 0 0 auto;
+            align-items: center;
         }
 
         &.selectedDragging {
@@ -1104,6 +1101,7 @@ $sidebarOpacityAnimationDuration: 0.15s;
     }
 
     .SidebarChannel > .active.SidebarLink,
+    .SidebarChannel__dragHandle > .active.SidebarLink,
     .SidebarChannel.active .SidebarLink {
         --status-badge-bg: color-mix(in srgb, var(--sidebar-text) 8%, var(--sidebar-bg));
 

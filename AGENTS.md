@@ -4,6 +4,11 @@ Explicitly import subdirectory instruction files that must always be in context:
 @server/AGENTS.md
 @e2e-tests/playwright/AGENTS.md
 
+## Agent instruction files
+
+Put agent instructions in `AGENTS.md`, never `CLAUDE.md`: a `CLAUDE.md`
+stops Claude Code from loading the `AGENTS.md` beside it.
+
 ## Translations
 
 Never edit a non-English catalog (`server/i18n/*.json` or
@@ -36,6 +41,9 @@ These rules apply only to issues filed on GitHub (github.com/mattermost/mattermo
   code changes or links to the lines you think are responsible.
 - Do not open a pull request for a GitHub issue until a maintainer has
   commented on the issue that a fix is welcome.
+- Outside a translation run (the `translate-i18n` skill), do not open a pull
+  request that rewrites translations in a non-English catalog or changes a
+  glossary term without saying, for each term, why the current one is wrong. See `i18n/README.md#contributing-translations`.
 
 ## Responding to review bots (CodeRabbit, Bugbot)
 

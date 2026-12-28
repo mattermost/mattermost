@@ -1729,12 +1729,12 @@ test(
 );
 
 /**
- * @objective Verify every kind of composer chip is the height of a chip under a post, 22px:
+ * @objective Verify every kind of composer chip is the height of a chip under a post, 18px:
  * an empty one, an option with a value, a text value at rest and a multiuser.
  *
  * @precondition The PostAttributes feature flag is enabled.
  */
-test('draws every composer chip 22px tall', {tag: '@post_attributes'}, async ({pw}) => {
+test('draws every composer chip 18px tall', {tag: '@post_attributes'}, async ({pw}) => {
     await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
@@ -1784,10 +1784,10 @@ test('draws every composer chip 22px tall', {tag: '@post_attributes'}, async ({p
         // # An option chip with no value, its menu left open
         await stageField(page, scope, empty);
 
-        // * Verify every chip is 22px tall
+        // * Verify every chip is 18px tall
         for (const field of [level, note, reviewers, empty]) {
             const box = await composerChip(scope, field).boundingBox();
-            expect(Math.abs(box!.height - 22), `${field.name} is ${box!.height}px tall`).toBeLessThanOrEqual(0.5);
+            expect(Math.abs(box!.height - 18), `${field.name} is ${box!.height}px tall`).toBeLessThanOrEqual(0.5);
         }
     } finally {
         await deleteFields(adminClient, created);
@@ -2262,7 +2262,8 @@ test(
         await skipIfNoPostAttributesLicense();
         await pw.ensureFeatureFlag('PostAttributes', true);
 
-        // # Provision fields of each kind, two people for the multiuser, and switch the user to Onyx
+        // # Provision fields of each kind, two people for the multiuser, and switch the user to Onyx,
+        // # turning off the OS appearance sync new users get so the saved theme is shown
         const {adminClient, user, userClient, team} = await pw.initSetup();
         const suffix = pw.random.id();
         const created: PropertyField[] = [];
@@ -2289,6 +2290,7 @@ test(
 
             await userClient.savePreferences(user.id, [
                 {user_id: user.id, category: 'theme', name: '', value: JSON.stringify(ONYX)},
+                {user_id: user.id, category: 'display_settings', name: 'sync_theme_with_os', value: 'false'},
             ]);
 
             const {page, channelsPage} = await pw.testBrowser.login(user);

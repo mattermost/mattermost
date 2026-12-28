@@ -16,6 +16,7 @@ import {type UserPropertyField} from '@mattermost/types/properties_user';
 
 import {getPluginDisplayName} from 'selectors/plugins';
 
+import {getThemedSelectStyles} from 'components/admin_console/themed_select_styles';
 import {useIsFieldOrphaned} from 'components/common/hooks/use_field_orphaned';
 
 import Constants from 'utils/constants';
@@ -350,6 +351,7 @@ const customComponents: SelectProps['components'] = {
 };
 
 const styles: SelectProps['styles'] = {
+    ...getThemedSelectStyles<Option, true>(),
     multiValue: (base) => ({
         ...base,
         borderRadius: '12px',
@@ -383,6 +385,7 @@ const styles: SelectProps['styles'] = {
         overflowY: 'auto',
         border: 'none',
         borderRadius: '0',
+        backgroundColor: props.isDisabled ? 'rgba(var(--center-channel-color-rgb), 0.04)' : 'transparent',
         ...props.isFocused && {
             border: 'none',
             boxShadow: 'none',

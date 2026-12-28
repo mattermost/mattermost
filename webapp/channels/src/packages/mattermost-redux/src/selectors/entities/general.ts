@@ -16,6 +16,11 @@ export function getConfig(state: GlobalState): Partial<ClientConfig> {
     return state.entities.general.config;
 }
 
+// This window's color scheme, independent of whether the account syncs its theme.
+export function getSystemDarkMode(state: GlobalState): boolean {
+    return state.entities.general.systemDarkMode === true;
+}
+
 /**
  * Safely get value of a specific or known FeatureFlag
  */
@@ -71,6 +76,14 @@ export function isChannelAttributesEnabled(state: GlobalState): boolean {
 export function isChannelAttributesRequiredEnabled(state: GlobalState): boolean {
     return isChannelAttributesEnabled(state) &&
         getConfig(state).FeatureFlagChannelAttributesRequired === 'true';
+}
+
+// Whether fields can be given bounds and mutability. The server needs both
+// flags to add a rule, and with PropertyFieldPermissionsV3 off it serves fields
+// without bounds or mutability to read.
+export function isPropertyValueRulesEnabled(state: GlobalState): boolean {
+    const config = getConfig(state);
+    return config.FeatureFlagPropertyFieldBounds === 'true' && config.FeatureFlagPropertyFieldPermissionsV3 === 'true';
 }
 
 export function isPermissionPoliciesEnabled(state: GlobalState): boolean {

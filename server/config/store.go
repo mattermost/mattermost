@@ -113,12 +113,18 @@ func NewStoreFromDSN(dsn string, readOnly bool, customDefaults *model.Config, cr
 	return store, nil
 }
 
-// TestCustomDefaults points SMTP at the Inbucket test mail server.
+// TestCustomDefaults points SMTP at the Inbucket test mail server and disables
+// shutdown delays so test servers tear down immediately.
 func TestCustomDefaults() *model.Config {
 	return &model.Config{
 		EmailSettings: model.EmailSettings{
 			SMTPServer: new("localhost"),
 			SMTPPort:   new("10025"),
+		},
+		ServiceSettings: model.ServiceSettings{
+			ShutdownDelaySeconds:   new(0),
+			WebSocketDrainSeconds:  new(0),
+			ShutdownTimeoutSeconds: new(1),
 		},
 	}
 }

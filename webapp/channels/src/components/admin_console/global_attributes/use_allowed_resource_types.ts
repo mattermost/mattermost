@@ -11,7 +11,7 @@ import {getLicense, isChannelAttributesEnabled, isPostAttributesEnabled} from 'm
 import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import {ALL_RESOURCE_TYPES} from './attribute_details/attribute_applies_to_constants';
-import type {ResourceObjectType} from './attribute_details/attribute_applies_to_constants';
+import type {LinkedResourceType} from './attribute_details/attribute_applies_to_constants';
 
 // The Applies-to resources this server offers, in the fixed Users -> Channels ->
 // Posts order. Shared by the listing table and the details page so both pages
@@ -21,7 +21,7 @@ import type {ResourceObjectType} from './attribute_details/attribute_applies_to_
 // below Enterprise Advanced (the server 501s a channel- or post-scoped
 // access_control request), so Channels needs the licence as well as its flag,
 // and Posts is gated by isPostAttributesEnabled, which checks both.
-export default function useAllowedResourceTypes(): ResourceObjectType[] {
+export default function useAllowedResourceTypes(): LinkedResourceType[] {
     const channelAttributesEnabled = useSelector((state: GlobalState) =>
         isChannelAttributesEnabled(state) && isMinimumEnterpriseAdvancedLicense(getLicense(state)));
     const postAttributesEnabled = useSelector(isPostAttributesEnabled);

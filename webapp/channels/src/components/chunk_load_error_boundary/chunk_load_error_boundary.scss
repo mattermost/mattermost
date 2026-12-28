@@ -1,0 +1,24 @@
+.ChunkLoadErrorBoundary {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    align-items: center;
+    justify-content: center;
+    padding: var(--spacing-xxl);
+    background: var(--center-channel-bg);
+    grid-area: 1 / 1 / -1 / -1;
+}
+
+.ChunkLoadErrorBoundary__plain {
+    font-family: sans-serif;
+    text-align: center;
+
+    h1 {
+        font-size: 24px;
+    }
+
+    button {
+        padding: 8px 16px;
+        font-size: 14px;
+    }
+}

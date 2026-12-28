@@ -380,56 +380,112 @@ export default class PluginRegistry {
     });
 
     /**
-     * Add a "call button" to the channel header. If there is more than one button registered by any
-     * plugin, a dropdown menu is created to contain all the call plugin buttons.
+     * Add a calling service to the channel header and profile popover. All registrations share the call button's
+     * Call options menu.
      * Accepts the following:
-     * - button - A React element to use as the main button to be displayed in case of a single registration.
-     * - dropdownButton -A React element to use as the dropdown button to be displayed in case of multiple registrations.
-     * - action - A function called when the button is clicked, passed the channel and channel member as arguments.
-     * - phoneAction - Optional. A function that places an outbound phone call, passed the number, the user it
-     *   belongs to, and the label and ID of the profile attribute it came from. When given, and the other person
-     *   in a DM or profile popover has a phone number, the call button opens a menu offering a call through
-     *   action or a phone call to each number.
-     * Returns an unique identifier
-     * Minimum required version: 6.5
+     * - icon - A React element that Mattermost takes the plugin's icon from. Formerly `button`.
+     * - labels - A React element that Mattermost takes the plugin's label and secondary label from. Formerly
+     *   `dropdownButton`.
+     * - startCallAction - A function that starts a call, passed the channel and channel member as arguments.
+     *   Formerly `action`, which is still accepted.
+     * - mobileIcon, mobileLabel - Ignored. The fourth and fifth positions, once an icon and label shown only on mobile,
+     *   are kept so later positions don't shift.
+     *
+     * Mattermost shows neither element. For any plugin but Mattermost Calls, it draws the plugin's row itself, under
+     * "Others": the first icon (svg, img, or Compass icon) in icon, else in labels, or a phone icon; and the first two
+     * visible texts in labels, else in icon, as its label and secondary label, or else the aria-label or title. The
+     * row is disabled when the element is (disabled, aria-disabled, or a `disabled` class). A plugin with no
+     * startCallAction, or with no label in either element, gets no row.
+     *
+     * The fields below are read only from Mattermost Calls (com.mattermost.calls), which fills the menu's
+     * "Mattermost Calls" group, and are ignored for any other plugin:
+     * - startPhoneCallAction - Optional. A function that places an outbound phone call. It is passed one object with
+     *   `number`, `userId` (the user the number belongs to), `label`, and `fieldId` (the profile attribute it came from).
+     *   When given, Calls' EnableSIPOutbound setting is on, and the other person in a DM or profile popover has a
+     *   phone number, the menu offers a phone call to each number. Formerly `phoneAction`, which is still accepted.
+     * - getCallLink - Optional. Returns the link to join a call in the given channel, including DMs and GMs.
+     *   When provided, the Call options menu offers Copy call link without starting a call.
+     * - callSettingsAction - Optional. A function that opens the user's call settings.
+     *
+     * Mattermost also reads Mattermost Calls' own state, which isn't part of this API, so a change to it in Calls
+     * needs a matching change here (selectors/calls.ts). From the plugin's Redux state (`plugins-<plugin id>`):
+     * `callsConfig` (DefaultEnabled, GroupCallsAllowed, MaxCallParticipants, EnableSIPOutbound, EnableRinging),
+     * `calls` and `sessions` by channel, `channels` (whether calls are turned on or off in each), `clientConnecting`,
+     * `connectingChannelID` and `clientStateReducer.channelID`; and from `window.callsClient`, its `channelID` and
+     * `getSessionID()`. With them it shows whether this client is starting, joining or in a call, whether a channel
+     * has a call and whether it is full, and whether calls can run in a channel. Calls versions without
+     * `connectingChannelID` still work: until the call connects, Mattermost doesn't know the channel on Desktop.
+     * Returns a unique identifier
+     * Minimum required version: 6.5. getCallLink, callSettingsAction, and the icon, labels, startCallAction and
+     * startPhoneCallAction names need 12.4. To support servers before 12.4, pass the arguments positionally: those
+     * servers read an object with keys they don't know as positional arguments.
      */
     registerCallButtonAction = reArg([
+        'icon',
+        'labels',
+        'startCallAction',
+
+        // Once an icon and label shown only on mobile. Ignored, but they keep their positions, so the arguments after
+        // them don't shift.
+        'mobileIcon',
+        'mobileLabel',
+
+        'startPhoneCallAction',
+        'getCallLink',
+        'callSettingsAction',
+
+        // Deprecated names, still accepted from plugins that pass an object. They go last so they never take a
+        // position, and they must stay listed or such an object would be read as positional arguments.
+        'action',
+        'phoneAction',
         'button',
         'dropdownButton',
-        'action',
-        'icon',
         'dropdownText',
-        'phoneAction',
     ], ({
+        icon,
+        labels,
+        startCallAction,
+        startPhoneCallAction,
+        getCallLink,
+        callSettingsAction,
+        action,
+        phoneAction,
         button,
         dropdownButton,
-        action,
-        icon,
-        dropdownText,
-        phoneAction,
     }: {
-        button: ReactResolvable;
-        dropdownButton: ReactResolvable;
-        action: CallButtonAction['action'];
-        icon: ReactResolvable;
-        dropdownText: ReactResolvable;
-        phoneAction?: CallButtonAction['phoneAction'];
+        icon?: ReactResolvable;
+        labels?: ReactResolvable;
+        startCallAction?: CallButtonAction['startCallAction'];
+        mobileIcon?: unknown;
+        mobileLabel?: unknown;
+        startPhoneCallAction?: CallButtonAction['startPhoneCallAction'];
+        getCallLink?: CallButtonAction['getCallLink'];
+        callSettingsAction?: CallButtonAction['callSettingsAction'];
+        action?: CallButtonAction['startCallAction'];
+        phoneAction?: CallButtonAction['startPhoneCallAction'];
+        button?: ReactResolvable;
+        dropdownButton?: ReactResolvable;
+        dropdownText?: unknown;
     }) => {
         const id = generateId();
+
+        // An object in the old form names its header button and menu row as button and dropdownButton, and its icon
+        // was only for mobile. Read them as a positional call in the old order is read: button as the icon,
+        // dropdownButton as the label. dropdownText has no place in the menu and is ignored.
+        const legacyObject = button !== undefined || dropdownButton !== undefined;
 
         const data = {
             id,
             pluginId: this.id,
-            button: resolveReactElement(button),
-            dropdownButton: resolveReactElement(dropdownButton),
-            icon: resolveReactElement(icon),
-            dropdownText: resolveReactElement(dropdownText),
-            action,
-            phoneAction,
+            icon: resolveReactElement(legacyObject ? button : icon),
+            labels: resolveReactElement(labels ?? dropdownButton),
+            startCallAction: startCallAction ?? action,
+            startPhoneCallAction: startPhoneCallAction ?? phoneAction,
+            getCallLink,
+            callSettingsAction,
         };
 
         this.dispatchPluginComponentWithData('CallButton', data);
-        this.dispatchPluginComponentWithData('MobileChannelHeaderButton', data);
 
         return id;
     });
@@ -1500,11 +1556,10 @@ export default class PluginRegistry {
      * every registration whose matcher returns exactly `true` renders, ordered by plugin id and then registration order.
      *
      * `component` receives {channel, currentTeamName, isCurrentChannel}. A component that throws
-     * is hidden, and only the first error per plugin is logged. The item is also the drag handle
-     * for moving the channel between categories, and drags that start on interactive elements
-     * such as buttons and inputs don't move it. A drag that starts on a link, or on other text,
-     * does, so keep links to clicks. Children of a channel in a collapsed category are
-     * hidden with it unless the channel is the current or an unread channel.
+     * is hidden, and only the first error per plugin is logged. The children sit outside the
+     * channel's drag handle, so interacting with them never starts a drag of the channel.
+     * Children of a channel in a collapsed category are hidden with it unless the channel is the
+     * current or an unread channel.
      *
      * Registrations are cleaned up automatically when the plugin is removed.
      *
@@ -1682,11 +1737,16 @@ export default class PluginRegistry {
      * the channel or the registrations change, so it should decide from the channel. `kind` must be one the
      * webapp knows: 'board'. Registrations are cleaned up automatically when the plugin is removed.
      *
+     * `fetchBrowsable` is optional. The webapp calls it with the team id each time it opens its browse
+     * list for that kind, and it should load the kind's joinable channels into the store so the matcher
+     * lists them. The webapp waits for the returned promise, up to a time limit, and ignores rejections.
+     *
      * @returns Auto-generated unique id for this registration.
      */
-    registerChannelKind = reArg(['matcher', 'kind'], ({matcher, kind}: {
+    registerChannelKind = reArg(['matcher', 'kind', 'fetchBrowsable'], ({matcher, kind, fetchBrowsable}: {
         matcher: ChannelKindRegistration['matcher'];
         kind: ChannelKindRegistration['kind'];
+        fetchBrowsable?: ChannelKindRegistration['fetchBrowsable'];
     }) => {
         if (!(CHANNEL_KINDS as readonly string[]).includes(kind)) {
             // eslint-disable-next-line no-console
@@ -1702,6 +1762,7 @@ export default class PluginRegistry {
             pluginId: this.id,
             matcher,
             kind,
+            ...(typeof fetchBrowsable === 'function' ? {fetchBrowsable} : {}),
         });
         return id;
     });
@@ -1748,7 +1809,7 @@ export default class PluginRegistry {
      * Matcher throws are caught and treated as no-match. The first registration whose matcher
      * returns exactly `true` wins (alphabetical pluginId, then insertion order).
      *
-     * `component` receives {channel, channelId, teamId, focusedPostId}, where teamId is the current
+     * `component` receives {channel, channelId, teamId, focusedPostId, subpath}, where teamId is the current
      * team's id. Core marks the channel as read when the component mounts and whenever the channel
      * changes, as the post list would, and skips that on a permalink.
      *
@@ -1756,13 +1817,25 @@ export default class PluginRegistry {
      * linked post id as `focusedPostId` and is responsible for showing that post. `focusedPostId`
      * stays set after the post id is removed from the URL, until the user switches channels.
      *
+     * Sub-paths (`/:team/channels/:channel/<subpath>`): pass `handlesSubpaths: true` to receive the
+     * URL remainder as `subpath` (e.g. `'pages/abc123'`), so the plugin can deep link into its view.
+     * At the channel root `subpath` is `''`; it is only `undefined` without `handlesSubpaths`, so a
+     * string value means the server supports sub-paths.
+     * A 26-character id after the channel is always treated as a permalink. Otherwise, core
+     * redirects a sub-path URL to the channel root, but only after the channel has loaded and
+     * plugin loading has finished for the session (including plugins loaded after login, enabled
+     * or upgraded while the app is open), so registering during `initialize` is always in time.
+     * The matcher must return true by then, so don't make it depend on data fetched after
+     * `initialize` resolves; load that state in `initialize` first.
+     *
      * Registrations are cleaned up automatically when the plugin is removed.
      *
      * @returns Auto-generated unique id for this registration, usable with `unregisterComponent`.
      */
-    registerChannelViewComponent = reArg(['matcher', 'component'], ({matcher, component}: {
+    registerChannelViewComponent = reArg(['matcher', 'component', 'handlesSubpaths'], ({matcher, component, handlesSubpaths = false}: {
         matcher: ChannelViewRegistration['matcher'];
         component: ChannelViewRegistration['component'];
+        handlesSubpaths?: ChannelViewRegistration['handlesSubpaths'];
     }) => {
         if (this.isActive()) {
             clearLoggedChannelViewErrors(this.id);
@@ -1773,6 +1846,7 @@ export default class PluginRegistry {
             pluginId: this.id,
             matcher,
             component,
+            handlesSubpaths: handlesSubpaths === true,
         });
         return id;
     });

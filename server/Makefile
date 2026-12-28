@@ -166,15 +166,15 @@ PLUGIN_PACKAGES += mattermost-plugin-github-v3.0.0
 PLUGIN_PACKAGES += mattermost-plugin-gitlab-v2.0.0
 PLUGIN_PACKAGES += mattermost-plugin-jira-v5.1.1
 PLUGIN_PACKAGES += mattermost-plugin-playbooks-v2.13.0
-PLUGIN_PACKAGES += mattermost-plugin-zoom-v2.0.0
+PLUGIN_PACKAGES += mattermost-plugin-zoom-v2.1.0
 PLUGIN_PACKAGES += mattermost-plugin-agents-v2.13.0
-PLUGIN_PACKAGES += mattermost-plugin-boards-v10.2.0
+PLUGIN_PACKAGES += mattermost-plugin-boards-v10.2.1
 PLUGIN_PACKAGES += mattermost-plugin-mscalendar-v2.1.0
 PLUGIN_PACKAGES += mattermost-plugin-msteams-meetings-v3.0.0
 PLUGIN_PACKAGES += mattermost-plugin-metrics-v0.7.0
 PLUGIN_PACKAGES += mattermost-plugin-channel-export-v1.3.0
 PLUGIN_PACKAGES += mattermost-plugin-dataminr-v3.0.0
-PLUGIN_PACKAGES += mattermost-plugin-legal-hold-v1.1.6
+PLUGIN_PACKAGES += mattermost-plugin-legal-hold-v1.2.0
 
 # Overwrite the definition of PLUGIN_PACKAGES with the list of FIPS-ready plugins
 # Note that the '+' in the file name is encoded as %2B for the URL we use to
@@ -183,7 +183,7 @@ PLUGIN_PACKAGES += mattermost-plugin-legal-hold-v1.1.6
 ifeq ($(FIPS_ENABLED),true)
 	PLUGIN_PACKAGES  = mattermost-plugin-playbooks-v2.13.0%2Bb06e204-fips
 	PLUGIN_PACKAGES += mattermost-plugin-agents-v2.13.0%2B219c776-fips
-	PLUGIN_PACKAGES += mattermost-plugin-boards-v10.2.0%2Bd046f7c-fips
+	PLUGIN_PACKAGES += mattermost-plugin-boards-v10.2.1%2B74a282f-fips
 endif
 
 EE_PACKAGES=$(shell $(GO) list $(BUILD_ENTERPRISE_DIR)/...)
@@ -465,6 +465,10 @@ default-roles-permissions: setup-go-work start-docker ## Generates the Cypress a
 	$(GO) run $(GOFLAGS) ./scripts/default_permissions_generator \
 		-out ../e2e-tests/cypress/tests/support/api/default_roles_permissions.js \
 		-out ../e2e-tests/playwright/lib/src/server/default_roles_permissions.ts
+
+.PHONY: release-lifecycle
+release-lifecycle: setup-go-work ## Adds the release lifecycle entry for VERSION (e.g. 12.4.0) on the release cadence.
+	$(GO) run $(GOFLAGS) ./scripts/release_lifecycle_generator -version "$(VERSION)"
 
 .PHONY: default-feature-flags
 default-feature-flags: setup-go-work ## Generates the Playwright default_feature_flags file from the model defaults.
@@ -1013,13 +1017,14 @@ vet: setup-go-work install-govet ## Run mattermost go vet specific checks
 		-concurrentIndex.path=./channels/db/migrations/ \
 		-concurrentIndex.minMigration=166 \
 		-sortSlices \
+		-constantRegexp \
 		-appErrorReturn \
 		-appErrorReturn.baseline=$(APP_ERROR_BASELINE) \
 		-appErrorReturn.baselineDigest=$$( (sha256sum $(APP_ERROR_BASELINE) 2>/dev/null || shasum -a 256 $(APP_ERROR_BASELINE)) | cut -d' ' -f1) \
 		./...
 ifeq ($(BUILD_ENTERPRISE_READY),true)
   ifneq ($(MM_NO_ENTERPRISE_LINT),true)
-	$(GO) vet -vettool=$(GOBIN)/mattermost-govet -structuredLogging -mlogFieldNaming -inconsistentReceiverName -emptyStrCmp -tFatal -configtelemetry -errorAssertions -requestCtxNaming -sortSlices -enterpriseLicense $(BUILD_ENTERPRISE_DIR)/...
+	$(GO) vet -vettool=$(GOBIN)/mattermost-govet -structuredLogging -mlogFieldNaming -inconsistentReceiverName -emptyStrCmp -tFatal -configtelemetry -errorAssertions -requestCtxNaming -sortSlices -constantRegexp -enterpriseLicense $(BUILD_ENTERPRISE_DIR)/...
   endif
 endif
 

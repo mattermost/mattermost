@@ -14,7 +14,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
-func (a *App) GetDraft(userID, channelID, rootID string) (*model.Draft, *model.AppError) {
+func (a *App) GetDraft(userID, channelID, rootID string) (*model.Draft, error) {
 	if !*a.Config().ServiceSettings.AllowSyncedDrafts {
 		return nil, model.NewAppError("GetDraft", "app.draft.feature_disabled", nil, "", http.StatusNotImplemented)
 	}
@@ -96,7 +96,7 @@ func (a *App) UpsertDraft(rctx request.CTX, draft *model.Draft, connectionID str
 	return dt, nil
 }
 
-func (a *App) GetDraftsForUser(rctx request.CTX, userID, teamID string) ([]*model.Draft, *model.AppError) {
+func (a *App) GetDraftsForUser(rctx request.CTX, userID, teamID string) ([]*model.Draft, error) {
 	if !*a.Config().ServiceSettings.AllowSyncedDrafts {
 		return nil, model.NewAppError("GetDraftsForUser", "app.draft.feature_disabled", nil, "", http.StatusNotImplemented)
 	}
@@ -124,7 +124,7 @@ func (a *App) prepareDraftWithFileInfos(rctx request.CTX, userID string, draft *
 	return draft
 }
 
-func (a *App) getFileInfosForDraft(rctx request.CTX, draft *model.Draft) ([]*model.FileInfo, *model.AppError) {
+func (a *App) getFileInfosForDraft(rctx request.CTX, draft *model.Draft) ([]*model.FileInfo, error) {
 	if len(draft.FileIds) == 0 {
 		return nil, nil
 	}
@@ -167,7 +167,7 @@ func (a *App) getFileInfosForDraft(rctx request.CTX, draft *model.Draft) ([]*mod
 	return fileInfos, nil
 }
 
-func (a *App) DeleteDraft(rctx request.CTX, draft *model.Draft, connectionID string) *model.AppError {
+func (a *App) DeleteDraft(rctx request.CTX, draft *model.Draft, connectionID string) error {
 	if !*a.Config().ServiceSettings.AllowSyncedDrafts {
 		return model.NewAppError("DeleteDraft", "app.draft.feature_disabled", nil, "", http.StatusNotImplemented)
 	}

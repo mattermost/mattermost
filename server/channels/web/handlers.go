@@ -89,6 +89,10 @@ type Handler struct {
 	DisableWhenBusy           bool
 	BodyLimit                 BodyLimit
 
+	// AllowScopedSession lets scoped sessions reach this handler. Every other
+	// handler rejects them.
+	AllowScopedSession bool
+
 	cspShaDirective string
 }
 
@@ -97,19 +101,15 @@ type BodyLimit int
 const (
 	BodyLimitDefault      BodyLimit = iota // ServiceSettings.MaximumPayloadSizeBytes
 	BodyLimitFile                          // FileSettings.MaxFileSize
-	BodyLimitPluginUpload                  // max(1 GiB, FileSettings.MaxFileSize)
+	BodyLimitPluginUpload                  // app.MaxPluginBundleSize
 )
-
-// minPluginUploadBodySize keeps typical plugin bundles installable when
-// FileSettings.MaxFileSize is set low to restrict post attachments.
-const minPluginUploadBodySize = 1024 * 1024 * 1024
 
 func (l BodyLimit) maxBytes(cfg *model.Config) int64 {
 	switch l {
 	case BodyLimitFile:
 		return *cfg.FileSettings.MaxFileSize
 	case BodyLimitPluginUpload:
-		return max(*cfg.FileSettings.MaxFileSize, minPluginUploadBodySize)
+		return app.MaxPluginBundleSize(cfg)
 	default:
 		return *cfg.ServiceSettings.MaximumPayloadSizeBytes
 	}
@@ -132,13 +132,11 @@ func generateDevCSP(c Context) string {
 	// Add supported flags for debugging during development, even if not on a dev build.
 	if *c.App.Config().ServiceSettings.DeveloperFlags != "" {
 		for devFlagKVStr := range strings.SplitSeq(*c.App.Config().ServiceSettings.DeveloperFlags, ",") {
-			devFlagKVSplit := strings.SplitN(devFlagKVStr, "=", 2)
-			if len(devFlagKVSplit) != 2 {
+			devFlagKey, devFlagValue, found := strings.Cut(devFlagKVStr, "=")
+			if !found {
 				c.Logger.Warn("Unable to parse developer flag", mlog.String("developer_flag", devFlagKVStr))
 				continue
 			}
-			devFlagKey := devFlagKVSplit[0]
-			devFlagValue := devFlagKVSplit[1]
 
 			// Ignore disabled keys
 			if devFlagValue != "true" {
@@ -192,6 +190,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if c.AppContext.Session().IsUserAccessToken() {
 				responseLogFields = append(responseLogFields, mlog.String("user_access_token_id", c.AppContext.Session().Props[model.SessionPropUserAccessTokenId]))
 			}
+			responseLogFields = append(responseLogFields, scopedSessionLogFields(c.AppContext.Session())...)
 		}
 
 		statusCode := strconv.Itoa(w.(*responseWriterWrapper).StatusCode())
@@ -309,7 +308,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		session, err := c.App.GetCloudSession(token)
 		if err != nil {
 			c.Logger.Warn("Invalid CWS token", mlog.String("error", strings.ReplaceAll(err.Error(), token, tokenDigest(token))))
-			c.Err = err
+			c.SetError(err)
 		} else {
 			c.AppContext = c.AppContext.WithSession(session)
 		}
@@ -323,7 +322,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			session, err := c.App.GetRemoteClusterSession(token, remoteId)
 			if err != nil {
 				c.Logger.Warn("Invalid remote cluster token", mlog.String("error", strings.ReplaceAll(err.Error(), token, tokenDigest(token))))
-				c.Err = err
+				c.SetError(err)
 			} else {
 				c.AppContext = c.AppContext.WithSession(session)
 			}
@@ -340,6 +339,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if c.AppContext.Session().IsUserAccessToken() {
 		loggerFields = append(loggerFields, mlog.String("user_access_token_id", c.AppContext.Session().Props[model.SessionPropUserAccessTokenId]))
 	}
+	loggerFields = append(loggerFields, scopedSessionLogFields(c.AppContext.Session())...)
 	c.Logger = c.App.Log().With(loggerFields...)
 	c.AppContext = c.AppContext.WithLogger(c.Logger)
 	// Nothing reads the memo while the gates are inert, so don't allocate it.
@@ -347,6 +347,11 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		c.AppContext = app.WithChannelAccessMemo(c.AppContext)
 	}
 	c.AppContext = c.App.ProcessSessionAttributesRequest(c.AppContext, r)
+
+	if c.Err == nil && c.AppContext.Session().IsScoped() && !h.AllowScopedSession {
+		c.Err = NewScopedSessionOutOfScopeError("ServeHTTP")
+		c.Err.DetailedError = ScopedSessionRouteDeniedDetail
+	}
 
 	if c.Err == nil && h.RequireSession {
 		c.SessionRequired()
@@ -393,6 +398,12 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.HandleFunc(c, w, r)
 	}
 
+	// A scoped session gets the same error for a missing object as for one out of
+	// its scope, so it can't learn which out-of-scope IDs exist.
+	if c.Err != nil && (c.Err.Id == "api.context.permissions.app_error" || c.Err.StatusCode == http.StatusNotFound) && c.AppContext.Session().IsScoped() {
+		c.Err = NewScopedSessionOutOfScopeError(c.Err.Where).Wrap(c.Err)
+	}
+
 	// Handle errors that have occurred
 	if c.Err != nil {
 		h.handleContextError(c, w, r)
@@ -429,6 +440,10 @@ func (h Handler) handleContextError(c *Context, w http.ResponseWriter, r *http.R
 		// replace the context error with this error if so,
 		newErr := model.NewAppError(c.Err.Where, "api.context.request_body_too_large.app_error", nil, "Use the setting `MaximumPayloadSizeBytes` in Mattermost config to configure allowed payload limit. Learn more about this setting in Mattermost docs at https://docs.mattermost.com/configure/environment-configuration-settings.html#maximum-payload-size", http.StatusRequestEntityTooLarge)
 		c.Err = newErr
+	}
+
+	if errors.Is(c.Err, utils.ErrJSONTooComplex) {
+		c.Err = model.NewAppError(c.Err.Where, "api.context.request_body_too_complex.app_error", nil, "", http.StatusRequestEntityTooLarge)
 	}
 
 	// Detect and fix AppError with missing StatusCode to prevent panics

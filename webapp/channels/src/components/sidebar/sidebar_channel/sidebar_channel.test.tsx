@@ -299,32 +299,43 @@ describe('components/sidebar/sidebar_channel', () => {
                 fireEvent.mouseMove(window, {button: 0, clientX: 40, clientY: 40});
             };
 
-            test('should render the children inside the draggable item', () => {
+            test('should render the children inside the item but outside the drag handle', () => {
                 renderDraggable(jest.fn(), jest.fn());
 
-                expect(screen.getByRole('listitem')).toContainElement(screen.getByRole('button', {name: 'Show more'}));
+                const button = screen.getByRole('button', {name: 'Show more'});
+                expect(screen.getByRole('listitem')).toContainElement(button);
+                expect(button.closest('.SidebarChannel__dragHandle')).toBeNull();
             });
 
-            test('should not start a drag from an interactive element of the children', async () => {
-                const onDragStart = jest.fn();
-                const onClick = jest.fn();
-                renderDraggable(onDragStart, onClick);
-
-                dragFrom(screen.getByRole('button', {name: 'Show more'}));
-                await new Promise((resolve) => setTimeout(resolve, 100));
-                expect(onDragStart).not.toHaveBeenCalled();
-
-                await userEvent.click(screen.getByRole('button', {name: 'Show more'}));
-                expect(onClick).toHaveBeenCalledTimes(1);
-            });
-
-            test('should still drag the item from the rest of its children', async () => {
+            test('should start a drag from the channel link', async () => {
                 const onDragStart = jest.fn();
                 renderDraggable(onDragStart, jest.fn());
 
-                dragFrom(screen.getByText('Plain text'));
+                dragFrom(document.querySelector('.SidebarChannel__dragHandle') as HTMLElement);
 
                 await waitFor(() => expect(onDragStart).toHaveBeenCalledTimes(1));
+            });
+
+            test.each([
+                ['an interactive element', () => screen.getByRole('button', {name: 'Show more'})],
+                ['plain text', () => screen.getByText('Plain text')],
+            ])('should not start a drag from %s of the children', async (_, getElement) => {
+                const onDragStart = jest.fn();
+                renderDraggable(onDragStart, jest.fn());
+
+                dragFrom(getElement());
+                await new Promise((resolve) => setTimeout(resolve, 100));
+
+                expect(onDragStart).not.toHaveBeenCalled();
+            });
+
+            test('should keep clicks on the children working', async () => {
+                const onClick = jest.fn();
+                renderDraggable(jest.fn(), onClick);
+
+                await userEvent.click(screen.getByRole('button', {name: 'Show more'}));
+
+                expect(onClick).toHaveBeenCalledTimes(1);
             });
         });
     });

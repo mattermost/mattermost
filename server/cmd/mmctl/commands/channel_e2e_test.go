@@ -320,14 +320,14 @@ func (s *MmctlE2ETestSuite) TestDeleteChannelsCmd() {
 	s.th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableAPIChannelDeletion = true })
 	defer s.th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableAPIChannelDeletion = *previousConfig })
 
-	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 	s.Require().Nil(appErr)
 
 	team, appErr := s.th.App.CreateTeam(s.th.Context, &model.Team{
 		DisplayName: "Best Team",
 		Name:        "best-team",
 		Type:        model.TeamOpen,
-		Email:       s.th.GenerateTestEmail(),
+		Email:       model.NewTestEmail(),
 	})
 	s.Require().Nil(appErr)
 
@@ -712,7 +712,7 @@ func (s *MmctlE2ETestSuite) TestMoveChannelCmd() {
 		s.Require().Nil(appErr)
 
 		// A channel member that belongs to the source team but not the destination team.
-		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		s.Require().Nil(appErr)
 		_, _, appErr = s.th.App.AddUserToTeam(s.th.Context, s.th.BasicTeam.Id, user.Id, "")
 		s.Require().Nil(appErr)

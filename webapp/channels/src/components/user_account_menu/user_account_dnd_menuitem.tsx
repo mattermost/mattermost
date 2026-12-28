@@ -203,6 +203,8 @@ export default function UserAccountDndMenuItem(props: Props) {
                     </span>
                 </>
             }
+            role='menuitemradio'
+            forceCloseOnSelect={true}
             aria-checked={props.isStatusDnd}
             trailingElements={trailingElement}
             subMenuHeader={

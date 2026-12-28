@@ -80,6 +80,8 @@ export default function UserAccountAwayMenuItem(props: Props) {
                 />
             }
             trailingElements={trailingElement}
+            role='menuitemradio'
+            forceCloseOnSelect={true}
             aria-checked={props.isStatusAway}
             onClick={handleClick}
         />

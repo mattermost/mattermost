@@ -600,6 +600,8 @@ function PostComponent(props: Props) {
     // orphaned, so suppress it — it stays paired with the timestamp anchor in
     // `badges-wrapper`.
     const showPostHeaderBadge = showTimestamp && (!props.isConsecutivePost || props.compactDisplay);
+    const timestampStyle = props.isConsecutivePost && !props.compactDisplay ? 'narrow' as const : undefined;
+    const timestampProps = useMemo(() => ({...props.timestampProps, style: timestampStyle}), [props.timestampProps, timestampStyle]);
     if (!hideProfilePicture && hideProfileCase) {
         profilePic = (
             <PostProfilePicture
@@ -703,7 +705,14 @@ function PostComponent(props: Props) {
 
     let priority;
     if (post.metadata?.priority && props.isPostPriorityEnabled && post.state !== Posts.POST_DELETED) {
-        priority = <span className='d-flex'><PriorityLabel priority={post.metadata.priority.priority}/></span>;
+        priority = (
+            <span className='d-flex'>
+                <PriorityLabel
+                    priority={post.metadata.priority.priority}
+                    size='xs-plus'
+                />
+            </span>
+        );
     }
 
     // Burn-on-Read badge logic
@@ -840,7 +849,7 @@ function PostComponent(props: Props) {
                                 {...props}
                                 isSystemMessage={isSystemMessage}
                             />
-                            <div className='badges-wrapper col d-flex align-items-center'>
+                            <div className='badges-wrapper'>
                                 {showTimestamp &&
                                     <PostTime
                                         isPermalink={!(Posts.POST_DELETED === post.state || isPostPendingOrFailed(post))}
@@ -848,7 +857,7 @@ function PostComponent(props: Props) {
                                         eventTime={post.create_at}
                                         postId={post.id}
                                         location={props.location}
-                                        timestampProps={{...props.timestampProps, style: props.isConsecutivePost && !props.compactDisplay ? 'narrow' : undefined}}
+                                        timestampProps={timestampProps}
                                     />
                                 }
                                 {showPostHeaderBadge && (
@@ -900,6 +909,12 @@ function PostComponent(props: Props) {
                                 }
                                 {visibleMessage}
                             </div>
+                            {props.isPostAttributesEnabled && !props.isBoardCard && !isSystemMessage && !props.shouldDisplayBurnOnReadConcealed && post.state !== Posts.POST_DELETED && (
+                                <PostAttributesChips
+                                    post={post}
+                                    channel={props.channel}
+                                />
+                            )}
                             {!isModal && !props.isPostBeingEdited &&
                             <PostOptions
                                 {...props}
@@ -913,12 +928,6 @@ function PostComponent(props: Props) {
                             />
                             }
                         </div>
-                        {props.isPostAttributesEnabled && !props.isBoardCard && !isSystemMessage && !props.shouldDisplayBurnOnReadConcealed && post.state !== Posts.POST_DELETED && (
-                            <PostAttributesChips
-                                post={post}
-                                channel={props.channel}
-                            />
-                        )}
                         {comment}
                         <div
                             className={postClass}

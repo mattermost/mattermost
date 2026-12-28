@@ -2,10 +2,12 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessages, injectIntl} from 'react-intl';
+import {FormattedMessage, defineMessages} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import FlagIconFilled from 'components/widgets/icons/flag_icon_filled';
+
+import {injectIntl} from 'utils/inject_intl';
 
 export type Props = {
     intl: IntlShape;

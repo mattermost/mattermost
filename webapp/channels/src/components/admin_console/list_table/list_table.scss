@@ -9,9 +9,8 @@
 }
 
 table.adminConsoleListTable {
-    // This is rgba(var(--sys-center-channel-color-rgb), 0.08) but since we cannot use opacity
-    // due to sticky row which shows the background thus a defined color is used
-    $sysCenterChannelColorWith8Alpha: #f0f0f0;
+    // This is rgba(var(--center-channel-color-rgb), 0.08) mixed into the background, since sticky rows need an opaque colour
+    $centerChannelColorWith8Alpha: color-mix(in srgb, var(--center-channel-color) 8%, var(--center-channel-bg));
 
     width: 100%;
 
@@ -19,7 +18,7 @@ table.adminConsoleListTable {
         border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
 
         tr {
-            color: rgba(var(--sys-center-channel-color-rgb), 0.64);
+            color: rgba(var(--center-channel-color-rgb), 0.64);
             font-size: 12px;
             font-weight: 600;
             line-height: 16px;
@@ -27,7 +26,7 @@ table.adminConsoleListTable {
             white-space: nowrap;
 
             th {
-                background-color: var(--sys-center-channel-bg);
+                background-color: var(--center-channel-bg);
                 padding-block-end: 12px;
                 padding-block-start: 12px;
                 vertical-align: middle;
@@ -52,7 +51,7 @@ table.adminConsoleListTable {
                     z-index: 1;
                     right: 0;
                     left: 0;
-                    background-color: var(--sys-center-channel-bg);
+                    background-color: var(--center-channel-bg);
 
                     &:first-child {
                         left: 0;
@@ -91,7 +90,7 @@ table.adminConsoleListTable {
 
                 &.sortable {
                     &:hover {
-                        background-color: $sysCenterChannelColorWith8Alpha;
+                        background-color: $centerChannelColorWith8Alpha;
                         cursor: pointer;
 
                         & > span.hoverSortingIcon {
@@ -105,7 +104,7 @@ table.adminConsoleListTable {
                         line-height: 14px;
 
                         &.hoverSortingIcon {
-                            color: rgba(var(--sys-center-channel-color-rgb), 0.32);
+                            color: rgba(var(--center-channel-color-rgb), 0.32);
                             visibility: hidden;
                         }
                     }
@@ -117,24 +116,24 @@ table.adminConsoleListTable {
     tbody {
         tr {
             border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
-            background-color: var(--sys-center-channel-bg);
-            color: var(--sys-center-channel-color);
+            background-color: var(--center-channel-bg);
+            color: var(--center-channel-color);
             font-size: 14px;
             font-weight: 400;
             line-height: 20px;
 
             &.clickable:hover {
-                background-color: $sysCenterChannelColorWith8Alpha;
+                background-color: $centerChannelColorWith8Alpha;
                 cursor: pointer;
 
                 // Since the sticky element creates a new stacking context and doesnt automatically inherit the background color
                 // set the background color of the sticky element to the same as the on hover
                 td.pinned {
-                    background-color: $sysCenterChannelColorWith8Alpha;
+                    background-color: $centerChannelColorWith8Alpha;
                 }
 
                 td.noRows {
-                    background-color: var(--sys-center-channel-bg);
+                    background-color: var(--center-channel-bg);
                     cursor: default;
                 }
             }
@@ -166,7 +165,7 @@ table.adminConsoleListTable {
                     position: sticky;
                     z-index: 1;
                     overflow: visible;
-                    background-color: var(--sys-center-channel-bg);
+                    background-color: var(--center-channel-bg);
 
                     &:first-child {
                         left: 0;
@@ -253,7 +252,7 @@ table.adminConsoleListTable {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    color: rgba(var(--sys-center-channel-color-rgb), 0.6);
+    color: rgba(var(--center-channel-color-rgb), 0.6);
     font-size: 14px;
     font-weight: 400;
     line-height: normal;
@@ -276,11 +275,11 @@ table.adminConsoleListTable {
             margin: 0 6px;
 
             .react-select__value-container {
-                color: rgba(var(--sys-center-channel-color-rgb), 1);
+                color: rgba(var(--center-channel-color-rgb), 1);
             }
 
             .react-select__menu-list {
-                color: rgba(var(--sys-center-channel-color-rgb), 1);
+                color: rgba(var(--center-channel-color-rgb), 1);
             }
         }
     }

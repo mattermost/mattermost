@@ -101,7 +101,7 @@ func TestBulkIndexSkipsDeletesForEmptyIndexes(t *testing.T) {
 	now := time.Now()
 
 	newWorker := func(t *testing.T, rec *bulkOpRecorder, isIndexEmpty func(string) (bool, error)) *IndexerWorker {
-		return NewIndexerWorker("test", model.ElasticsearchSettingsOSBackend, jobServer, mlog.CreateConsoleTestLogger(t), nil, nil, nil, rec.add, nil, isIndexEmpty)
+		return NewIndexerWorker("test", model.ElasticsearchSettingsOSBackend, jobServer, mlog.CreateConsoleTestLogger(t), nil, nil, nil, nil, rec.add, nil, isIndexEmpty)
 	}
 
 	livePost := &model.PostForIndexing{Post: model.Post{Id: model.NewId(), CreateAt: now.UnixMilli()}}

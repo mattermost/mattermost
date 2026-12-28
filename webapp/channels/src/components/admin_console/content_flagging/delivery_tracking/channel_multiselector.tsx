@@ -12,6 +12,7 @@ import type {Channel, ChannelWithTeamData} from '@mattermost/types/channels';
 import {debounce} from 'mattermost-redux/actions/helpers';
 import {Client4} from 'mattermost-redux/client';
 
+import {getThemedSelectStyles} from 'components/admin_console/themed_select_styles';
 import ChannelIcon from 'components/channel_type_icon/channel_icon';
 import CloseCircleSolidIcon from 'components/widgets/icons/close_circle_solid_icon';
 
@@ -26,6 +27,8 @@ type ChannelOption = {
     // onChange so saving never silently drops it.
     unresolved?: boolean;
 };
+
+const selectStyles = getThemedSelectStyles<ChannelOption, true>();
 
 type Props = {
     id: string;
@@ -229,6 +232,7 @@ export default function ChannelMultiSelector({id, channelIds, onChange, disabled
                 isDisabled={disabled}
                 menuPlacement='top'
                 menuPortalTarget={document.body}
+                styles={selectStyles}
                 components={{
                     DropdownIndicator: () => null,
                     IndicatorSeparator: () => null,

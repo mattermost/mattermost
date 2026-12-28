@@ -54,7 +54,7 @@ const messages = defineMessages({
     },
     depthError: {
         id: 'admin.global_attributes.attribute_details.options.graph.parent_edge.depth_limit',
-        defaultMessage: 'Adding this parent pushes "{name}" to depth {n}; the limit is {max, number}.',
+        defaultMessage: 'Adding this parent pushes "{name}" to depth {n, number}; the limit is {max, number}.',
     },
     maxParentsError: {
         id: 'admin.global_attributes.attribute_details.options.graph.parent_edge.parent_limit',

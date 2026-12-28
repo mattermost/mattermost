@@ -56,7 +56,7 @@ func (a *App) CanSetChannelAttributeOnPendingChannel(rctx request.CTX, field *mo
 
 // validateChannelAttributeValues refuses, with the error the write would give,
 // values the write onto channel would refuse for their content, the field's
-// change policy against what channel already holds, or masking hiding part of
+// bounds and mutability against what channel already holds, or masking hiding part of
 // that from userID. It is for callers that can only write after another change
 // and want those refusals before it; the permission tier and the
 // direct-channel refusal are still left to the write.
@@ -217,8 +217,8 @@ func (a *App) resolveRequiredChannelAttributes(rctx request.CTX, userID string, 
 }
 
 // withoutUnchangedChannelAttributeValues drops the values channel already holds.
-// Rewriting one is a no-op at best, and a change policy refuses it outright, so a
-// retry after an action that stored its values but then failed would never pass.
+// Rewriting one changes nothing, so a retry after an action that stored its values
+// but then failed writes only the values still missing.
 func (a *App) withoutUnchangedChannelAttributeValues(rctx request.CTX, groupID string, fields []*model.PropertyField, channel *model.Channel, values []*model.PropertyValue) ([]*model.PropertyValue, error) {
 	if len(values) == 0 {
 		return values, nil

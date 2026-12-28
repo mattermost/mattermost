@@ -37,11 +37,12 @@ func TestDraftJobStoreErrorClassification(t *testing.T) {
 			{plain, http.StatusInternalServerError},
 		} {
 			draftMock.On("Get", mock.Anything, mock.Anything, mock.Anything, false).Return(nil, tc.err).Once()
-			_, appErr := th.App.GetDraft(model.NewId(), model.NewId(), "")
-			require.NotNil(t, appErr)
+			_, err := th.App.GetDraft(model.NewId(), model.NewId(), "")
+			var appErr *model.AppError
+			require.ErrorAs(t, err, &appErr)
 			assert.Equal(t, "app.draft.get.app_error", appErr.Id)
 			assert.Equal(t, tc.status, appErr.StatusCode)
-			assert.ErrorIs(t, appErr, tc.err)
+			assert.ErrorIs(t, err, tc.err)
 		}
 	})
 

@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
-import type {IntlShape, MessageDescriptor, WrappedComponentProps} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+import type {IntlShape, MessageDescriptor} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import {AlertOutlineIcon, CheckIcon, CloseCircleIcon, InformationOutlineIcon} from '@mattermost/compass-icons/components';
@@ -45,6 +45,8 @@ import BetaTag from 'components/widgets/tag/beta_tag';
 import * as I18n from 'i18n/i18n';
 import {isUnlicensedAddOn} from 'utils/addons';
 import Constants from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import {mappingValueFromRoles, rolesFromMapping} from 'utils/policy_roles_adapter';
 
 import PluginMetadataPanel from './plugin_metadata_panel/plugin_metadata_panel';
@@ -972,7 +974,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
         return (
             <div
                 className={'banner ' + setting.banner_type}
-                key={this.props.schema.id + '_bool_' + setting.key}
+                key={this.props.schema.id + '_banner_' + (setting.key ?? (typeof setting.label === 'string' ? setting.label : setting.label.id))}
             >
                 <div className='banner__content'>
                     <span>

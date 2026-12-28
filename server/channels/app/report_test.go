@@ -4,12 +4,14 @@
 package app
 
 import (
+	"bytes"
 	"fmt"
 	"strconv"
 	"testing"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/stretchr/testify/require"
 )
 
@@ -319,5 +321,76 @@ func TestStartUsersBatchExport(t *testing.T) {
 		appErr := startExport("term-repeated")
 		require.NotNil(t, appErr)
 		require.Equal(t, "app.report.start_users_batch_export.job_exists", appErr.Id)
+	})
+}
+
+func TestPasskeyCoverageExportMessages(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	rctx := th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id})
+	T := i18n.GetUserTranslations(th.BasicUser.Locale)
+
+	systemBot, appErr := th.App.GetSystemBot(rctx)
+	require.Nil(t, appErr)
+	dm, appErr := th.App.GetOrCreateDirectChannel(rctx, th.BasicUser.Id, systemBot.UserId)
+	require.Nil(t, appErr)
+
+	dmMessages := func() []string {
+		list, appErr := th.App.GetPosts(rctx, dm.Id, 0, 50)
+		require.Nil(t, appErr)
+		var messages []string
+		for _, post := range list.Posts {
+			messages = append(messages, post.Message)
+		}
+		return messages
+	}
+
+	readyToSend := func(t *testing.T, job *model.Job) {
+		t.Helper()
+		_, appErr := th.App.WriteFile(bytes.NewReader([]byte("Username\n")), makeCompiledFilePath(job.Id, "csv"))
+		require.Nil(t, appErr)
+	}
+
+	t.Run("the started message names the passkey coverage export, and the job has no date range", func(t *testing.T) {
+		require.NoError(t, th.App.StartPasskeyCoverageExport(rctx))
+
+		jobs, appErr := th.App.Srv().Jobs.GetJobsByTypeAndStatus(rctx, model.JobTypeExportPasskeyCoverage, model.JobStatusPending)
+		require.Nil(t, appErr)
+		var mine []*model.Job
+		for _, job := range jobs {
+			if job.Data["requesting_user_id"] == th.BasicUser.Id {
+				mine = append(mine, job)
+			}
+		}
+		require.Len(t, mine, 1)
+		require.NotContains(t, mine[0].Data, "date_range")
+
+		require.Eventually(t, func() bool {
+			for _, message := range dmMessages() {
+				if message == T("app.report.start_passkey_coverage_export.started_export") {
+					return true
+				}
+			}
+			return false
+		}, 5*time.Second, 50*time.Millisecond)
+	})
+
+	t.Run("the finished message names the passkey coverage export", func(t *testing.T) {
+		job := &model.Job{Id: model.NewId(), Type: model.JobTypeExportPasskeyCoverage, Data: model.StringMap{"requesting_user_id": th.BasicUser.Id}}
+		readyToSend(t, job)
+
+		require.Nil(t, th.App.SendReportToUser(rctx, job, "csv"))
+
+		require.Contains(t, dmMessages(), T("app.report.send_report_to_user.passkey_coverage_export_finished"))
+	})
+
+	t.Run("a Users export without a date range is still refused", func(t *testing.T) {
+		job := &model.Job{Id: model.NewId(), Type: model.JobTypeExportUsersToCSV, Data: model.StringMap{"requesting_user_id": th.BasicUser.Id}}
+		readyToSend(t, job)
+
+		appErr := th.App.SendReportToUser(rctx, job, "csv")
+		require.NotNil(t, appErr)
+		require.Equal(t, "app.report.send_report_to_user.missing_date_range", appErr.Id)
 	})
 }

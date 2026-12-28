@@ -282,7 +282,7 @@ func TestLicenseExpiresAt(t *testing.T) {
 
 	t.Run("millisecond expiry", func(t *testing.T) {
 		want := time.Date(2026, time.October, 15, 10, 30, 0, 123_000_000, time.UTC)
-		expiresAt, ok := licensedSnapshot(model.SupportPacketLicense{ExpiresAt: want.UnixMilli()}).LicenseExpiresAt()
+		expiresAt, ok := licensedSnapshot(model.SupportPacketLicense{ExpiresAt: model.SupportPacketTime{Time: want}}).LicenseExpiresAt()
 		require.True(t, ok)
 		assert.Equal(t, want, expiresAt)
 	})

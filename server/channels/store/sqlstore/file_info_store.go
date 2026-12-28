@@ -8,7 +8,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 
@@ -569,11 +568,21 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 	if err := model.IsSearchParamsListValid(paramsList); err != nil {
 		return nil, err
 	}
+	scopedChannels := paramsList[0].ScopedChannels
 	query := fs.getQueryBuilder().
 		Select(fs.queryFields...).
-		From("FileInfo").
-		LeftJoin("Channels as C ON C.Id=FileInfo.ChannelId").
-		LeftJoin("ChannelMembers as CM ON C.Id=CM.ChannelId").
+		From("FileInfo")
+	if scopedChannels == nil {
+		query = query.
+			LeftJoin("Channels as C ON C.Id=FileInfo.ChannelId").
+			LeftJoin("ChannelMembers as CM ON C.Id=CM.ChannelId")
+	} else {
+		query = query.
+			Join("Channels as C ON C.Id=FileInfo.ChannelId").
+			Join("Teams as scope_team ON scope_team.Id=C.TeamId")
+		query = applySessionScopeChannelFilter(query, "C", "scope_team", teamId, scopedChannels)
+	}
+	query = query.
 		Where(sq.Eq{"FileInfo.DeleteAt": 0}).
 		Where(sq.Or{
 			sq.Eq{"FileInfo.CreatorId": model.BookmarkFileOwner},
@@ -588,13 +597,15 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 	}
 
 	for _, params := range paramsList {
+		params.Terms = trimMentionPrefixes(params.Terms)
+		params.ExcludedTerms = trimMentionPrefixes(params.ExcludedTerms)
 		params.Terms = removeNonAlphaNumericUnquotedTerms(params.Terms, " ")
 
 		if !params.IncludeDeletedChannels {
 			query = query.Where(sq.Eq{"C.DeleteAt": 0})
 		}
 
-		if !params.SearchWithoutUserId {
+		if scopedChannels == nil && !params.SearchWithoutUserId {
 			query = query.Where(sq.Eq{"CM.UserId": userId})
 		}
 
@@ -674,10 +685,8 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 			// we've already confirmed that we have a channel or user to search for
 		} else {
 			// Parse text for wildcards
-			if wildcard, err := regexp.Compile(`\*($| )`); err == nil {
-				terms = wildcard.ReplaceAllLiteralString(terms, ":* ")
-				excludedTerms = wildcard.ReplaceAllLiteralString(excludedTerms, ":* ")
-			}
+			terms = wildCardRegex.ReplaceAllLiteralString(terms, ":* ")
+			excludedTerms = wildCardRegex.ReplaceAllLiteralString(excludedTerms, ":* ")
 
 			excludeClause := ""
 			if excludedTerms != "" {

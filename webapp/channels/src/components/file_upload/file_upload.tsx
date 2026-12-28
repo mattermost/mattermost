@@ -3,7 +3,7 @@
 
 import React, {PureComponent} from 'react';
 import type {ChangeEvent, DragEvent, MouseEvent, RefObject} from 'react';
-import {defineMessages, injectIntl} from 'react-intl';
+import {defineMessages} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import type {ServerError} from '@mattermost/types/errors';
@@ -22,6 +22,7 @@ import {
 import Constants from 'utils/constants';
 import DelayedAction from 'utils/delayed_action';
 import dragster from 'utils/dragster';
+import {injectIntl} from 'utils/inject_intl';
 import {cmdOrCtrlPressed, isKeyPressed} from 'utils/keyboard';
 import {hasPlainText, createFileFromClipboardDataItem} from 'utils/paste';
 import {

@@ -1,10 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {AnyAction} from 'redux';
 import {batchActions} from 'redux-batched-actions';
 
-import type {Command, CommandArgs, DialogSubmission, IncomingWebhook, IncomingWebhooksWithCount, OAuthApp, OutgoingOAuthConnection, OutgoingWebhook, SubmitDialogResponse} from '@mattermost/types/integrations';
+import type {Command, CommandArgs, DialogSubmission, IncomingWebhook, OAuthApp, OutgoingOAuthConnection, OutgoingWebhook, SubmitDialogResponse} from '@mattermost/types/integrations';
 
 import {IntegrationTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
@@ -38,41 +37,25 @@ export function getIncomingHook(hookId: string) {
     });
 }
 
-export function getIncomingHooks(teamId = '', page = 0, perPage: number = General.PAGE_SIZE_DEFAULT, includeTotalCount = false): ActionFuncAsync<IncomingWebhook[] | IncomingWebhooksWithCount> {
+export function getIncomingHooks(teamId = '', page = 0, perPage: number = General.PAGE_SIZE_DEFAULT): ActionFuncAsync<IncomingWebhook[]> {
     return async (dispatch, getState) => {
         let data;
 
         try {
-            data = await Client4.getIncomingWebhooks(teamId, page, perPage, includeTotalCount);
+            // Without includeTotalCount, the server returns a plain list.
+            data = await Client4.getIncomingWebhooks(teamId, page, perPage) as IncomingWebhook[];
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
             dispatch(logError(error));
             return {error};
         }
 
-        const isWebhooksWithCount = isIncomingWebhooksWithCount(data);
-
-        const actions: AnyAction[] = [{
+        dispatch({
             type: IntegrationTypes.RECEIVED_INCOMING_HOOKS,
-            data: isWebhooksWithCount ? (data as IncomingWebhooksWithCount).incoming_webhooks : data,
-        }];
-
-        if (isWebhooksWithCount) {
-            actions.push({
-                type: IntegrationTypes.RECEIVED_INCOMING_HOOKS_TOTAL_COUNT,
-                data: (data as IncomingWebhooksWithCount).total_count,
-            });
-        }
-
-        dispatch(batchActions(actions));
+            data,
+        });
         return {data};
     };
-}
-
-export function isIncomingWebhooksWithCount(data: any): data is IncomingWebhooksWithCount {
-    return typeof data.incoming_webhooks !== 'undefined' &&
-        Array.isArray(data.incoming_webhooks) &&
-        typeof data.total_count === 'number';
 }
 
 export function removeIncomingHook(hookId: string): ActionFuncAsync {
@@ -323,14 +306,14 @@ export function getOAuthApps(page = 0, perPage: number = General.PAGE_SIZE_DEFAU
     });
 }
 
-export function getOutgoingOAuthConnections(teamId: string, page = 0, perPage: number = General.PAGE_SIZE_DEFAULT) {
+export function getOutgoingOAuthConnections(teamId: string, fromId = '', limit: number = General.PAGE_SIZE_DEFAULT) {
     return bindClientFunc({
         clientFunc: Client4.getOutgoingOAuthConnections,
         onSuccess: [IntegrationTypes.RECEIVED_OUTGOING_OAUTH_CONNECTIONS],
         params: [
             teamId,
-            page,
-            perPage,
+            fromId,
+            limit,
         ],
     });
 }

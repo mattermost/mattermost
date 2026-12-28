@@ -7,6 +7,10 @@ import {expect} from '@playwright/test';
 export default class PostDotMenu {
     readonly container: Locator;
 
+    // Also matches the menu while it closes: MUI hides it from the accessibility tree but keeps it,
+    // and its backdrop, mounted until the close animation ends.
+    private readonly mountedContainer: Locator;
+
     readonly replyMenuItem;
     readonly quoteMenuItem;
     readonly forwardMenuItem;
@@ -17,7 +21,6 @@ export default class PostDotMenu {
     readonly removeFromSavedMenuItem;
     readonly pinToChannelMenuItem;
     readonly unpinFromChannelMenuItem;
-    readonly moveThreadMenuItem;
     readonly copyLinkMenuItem;
     readonly editMenuItem;
     readonly copyTextMenuItem;
@@ -25,8 +28,9 @@ export default class PostDotMenu {
     readonly flagMessageMenuItem;
     readonly showTranslationMenuItem;
 
-    constructor(container: Locator) {
+    constructor(container: Locator, mountedContainer: Locator) {
         this.container = container;
+        this.mountedContainer = mountedContainer;
 
         const getMenuItem = (hasText: string) => container.getByRole('menuitem').filter({hasText});
 
@@ -40,7 +44,6 @@ export default class PostDotMenu {
         this.removeFromSavedMenuItem = getMenuItem('Remove from Saved');
         this.pinToChannelMenuItem = getMenuItem('Pin to Channel');
         this.unpinFromChannelMenuItem = getMenuItem('Unpin from Channel');
-        this.moveThreadMenuItem = getMenuItem('Move Thread');
         this.copyLinkMenuItem = getMenuItem('Copy Link');
         this.editMenuItem = getMenuItem('Edit');
         this.copyTextMenuItem = getMenuItem('Copy Text');
@@ -51,6 +54,16 @@ export default class PostDotMenu {
 
     async toBeVisible() {
         await expect(this.container).toBeVisible();
+    }
+
+    /**
+     * Closes the menu with Escape and waits for the close animation to end. A pointer move during the
+     * animation lands on the menu's backdrop, so the post never gets mouseleave and keeps showing its
+     * hover controls.
+     */
+    async close() {
+        await this.container.press('Escape');
+        await expect(this.mountedContainer).toHaveCount(0);
     }
 
     async flagMessageMenuItemNotToBeVisible() {

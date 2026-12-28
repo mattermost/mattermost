@@ -767,7 +767,7 @@ func TestRevokeAllSessionsInvalidatesSessionAttributes(t *testing.T) {
 		require.NotEmpty(t, sessionAttributeValuesByFieldName(t, th, session.Id))
 	}
 
-	require.Nil(t, th.App.RevokeAllSessions(th.Context, th.BasicUser.Id))
+	require.NoError(t, th.App.RevokeAllSessions(th.Context, th.BasicUser.Id))
 
 	assert.Empty(t, sessionAttributeRawValues(t, th, session1.Id))
 	assert.Empty(t, sessionAttributeRawValues(t, th, session2.Id))

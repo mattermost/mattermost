@@ -82,6 +82,21 @@ func (h *BoundsHook) boundsBreak(rctx request.CTX, groupID string, e ValueAuditE
 	return boundsRefusal(err)
 }
 
+// singleOptionRank resolves the rank of the one option a rank value carries. A
+// rank field is select-shaped, so anything other than exactly one known option
+// is unresolvable.
+func singleOptionRank(fieldType model.PropertyFieldType, raw json.RawMessage, ranks map[string]int) (int, bool) {
+	optionIDs, err := extractOptionIDsFromValue(fieldType, raw)
+	if err != nil || len(optionIDs) != 1 {
+		return 0, false
+	}
+	for optionID := range optionIDs {
+		rank, ok := ranks[optionID]
+		return rank, ok
+	}
+	return 0, false
+}
+
 // compareByRank checks next against ref by option rank under op. Which value
 // ref is (the parent's or the object's own) is the caller's to resolve, and
 // empty values are the caller's to handle: an empty one fails the check.
@@ -226,7 +241,7 @@ func (h *BoundsHook) refuseMisaddressedUpdate(rctx request.CTX, groupID string, 
 // a write can't skip the checks by naming one. An update's IDs are checked against the stated
 // field and target first, since the checks read the stated field's rules.
 func (h *BoundsHook) checkValueWrite(rctx request.CTX, groupID string, values []*model.PropertyValue, isUpdate bool) error {
-	v3, err := h.isGroupV3(groupID)
+	_, v3, err := h.isGroupV3(groupID)
 	if err != nil {
 		return err
 	}
@@ -308,12 +323,27 @@ func (h *BoundsHook) PreUpdatePropertyValues(rctx request.CTX, groupID string, v
 	return values, nil
 }
 
+// ValidateValueWrite runs the checks an upsert of values would, without writing, so a write that
+// has to follow another step (a group message becoming a channel) is refused before that step. It
+// returns what the write would: a refusal with Enterprise Advanced, nil during a lapse. Nothing is
+// audited, since no write follows; the write audits its own breaks. The write conditions it
+// records are discarded, and the write records its own.
+func (h *BoundsHook) ValidateValueWrite(rctx request.CTX, values []*model.PropertyValue) error {
+	if len(values) == 0 {
+		return nil
+	}
+	rctx, _ = withValueWriteConditions(rctx)
+	unaudited := *h
+	unaudited.valueAudit = nil
+	return unaudited.checkValueWrite(rctx, values[0].GroupID, values, false)
+}
+
 // A delete is a clear, so on a v3 group the delete hooks refuse what the write path refuses to
 // clear. A group that doesn't resolve is an error, as in checkValueWrite.
 
 // PreDeletePropertyValue refuses a by-ID delete of a row of a field that refuses clears.
 func (h *BoundsHook) PreDeletePropertyValue(rctx request.CTX, groupID string, id string) error {
-	v3, err := h.isGroupV3(groupID)
+	_, v3, err := h.isGroupV3(groupID)
 	if err != nil || !v3 {
 		return err
 	}
@@ -338,7 +368,7 @@ func (h *BoundsHook) PreDeletePropertyValue(rctx request.CTX, groupID string, id
 // is a bulk clear that can't be made conditional on each value, so it is refused whether or not
 // any value is set.
 func (h *BoundsHook) PreDeletePropertyValuesForField(rctx request.CTX, groupID string, fieldID string) error {
-	v3, err := h.isGroupV3(groupID)
+	_, v3, err := h.isGroupV3(groupID)
 	if err != nil || !v3 {
 		return err
 	}
@@ -346,7 +376,7 @@ func (h *BoundsHook) PreDeletePropertyValuesForField(rctx request.CTX, groupID s
 }
 
 func (h *BoundsHook) PreDeletePropertyValuesForTarget(rctx request.CTX, groupID string, targetType string, targetID string) error {
-	v3, err := h.isGroupV3(groupID)
+	_, v3, err := h.isGroupV3(groupID)
 	if err != nil || !v3 {
 		return err
 	}
@@ -368,8 +398,8 @@ func storedValueMatters(field *model.PropertyField) bool {
 
 // storedRow reads the object's own live row, or nil when it has none. It reads the master so a
 // write committed a moment ago isn't hidden by a lagging replica.
-func (h *BoundsHook) storedRow(rctx request.CTX, field *model.PropertyField, targetID string) (*model.PropertyValue, error) {
-	rows, err := h.propertyService.searchPropertyValues(store.RequestContextWithMaster(rctx), field.GroupID, model.PropertyValueSearchOpts{
+func (ps *PropertyService) storedRow(rctx request.CTX, field *model.PropertyField, targetID string) (*model.PropertyValue, error) {
+	rows, err := ps.searchPropertyValues(store.RequestContextWithMaster(rctx), field.GroupID, model.PropertyValueSearchOpts{
 		FieldID:   field.ID,
 		TargetIDs: []string{targetID},
 		PerPage:   1,
@@ -427,6 +457,7 @@ func (h *BoundsHook) enforceBounds(rctx request.CTX, values []*model.PropertyVal
 		}
 	}
 
+	marker := WriteMarkerFromContext(rctx)
 	stored := make(map[store.PropertyValueKey]*model.PropertyValue)
 	for fieldID, targetIDs := range targetsByField {
 		field := fieldMap[fieldID]
@@ -452,7 +483,9 @@ func (h *BoundsHook) enforceBounds(rctx request.CTX, values []*model.PropertyVal
 	for _, v := range governed {
 		row := stored[store.PropertyValueKey{FieldID: v.FieldID, TargetID: v.TargetID}]
 		var storedValue json.RawMessage
-		if row != nil && !model.IsEmptyPropertyValue(row.Value) {
+		// Sanitized as the required-attribute resolver reads it, so a legacy whitespace-only value it
+		// asks to be filled counts as missing here too.
+		if row != nil && !model.IsEmptyPropertyValue(model.SanitizePropertyValue(row.Value)) {
 			storedValue = row.Value
 		}
 		// A soft delete is a clear.
@@ -471,13 +504,13 @@ func (h *BoundsHook) enforceBounds(rctx request.CTX, values []*model.PropertyVal
 			if !rowRead {
 				rowRead = true
 				var err error
-				if row, err = h.storedRow(rctx, field, v.TargetID); err != nil {
+				if row, err = h.propertyService.storedRow(rctx, field, v.TargetID); err != nil {
 					rctx.Logger().Warn("Failed to read the stored value for the bounds audit record", mlog.String("field_id", field.ID), mlog.String("target_id", v.TargetID), mlog.Err(err))
 				}
 			}
 			return row
 		}
-		if err := checkMutability(field, storedValue, next); err != nil {
+		if err := checkMutability(field, h.writeKind(marker, field, v), storedValue, next); err != nil {
 			if refusal := h.boundsBreak(rctx, field.GroupID, boundsEvent(&checked, row, string(field.Mutability.OrMutable()), 0), err); refusal != nil {
 				return refusal
 			}
@@ -554,115 +587,130 @@ func refuseChildWrittenWithAncestor(values []*model.PropertyValue, fieldMap map[
 func (h *BoundsHook) refuseContainedValuesOutOfBounds(rctx request.CTX, values []*model.PropertyValue, fieldMap map[string]*model.PropertyField) error {
 	// Per call only: a child field gaining a parent rule must be seen by the next write.
 	childrenOf := map[string][]*model.PropertyField{}
-nextValue:
 	for _, v := range values {
 		field, ok := fieldMap[v.FieldID]
-		if !ok || (field.ObjectType != model.PropertyFieldObjectTypeChannel && field.ObjectType != model.PropertyFieldObjectTypeSystem) ||
-			field.LinkSourceID() == "" || v.DeleteAt != 0 || model.IsEmptyPropertyValue(v.Value) {
+		if !ok {
 			continue
 		}
-		children, seen := childrenOf[field.ID]
-		if !seen {
-			var err error
-			children, err = h.propertyService.childFieldsWithParentRule(rctx, field)
-			if err != nil {
-				return boundsRefusal(fmt.Errorf("field %s: failed to look up the child fields: %w", field.ID, err))
-			}
-			childrenOf[field.ID] = children
+		children, storedRow, err := h.propertyService.containedValueChildren(rctx, field, v, childrenOf)
+		if err != nil {
+			return err
 		}
 		if len(children) == 0 {
 			continue
 		}
 
-		storedRow, err := h.storedRow(rctx, field, v.TargetID)
+		// A value beneath written between this read and the container's write can still land out of
+		// bounds; no lock spans the two objects.
+		queries, ranks, err := h.propertyService.containedValueQueries(rctx, field, v, children)
 		if err != nil {
-			return err
-		}
-		if storedRow != nil && samePropertyValue(storedRow.Value, v.Value) {
+			if !isBoundsRefusal(err) {
+				return err
+			}
+			if refusal := h.boundsBreak(rctx, field.GroupID, boundsEvent(v, storedRow, boundsRuleContainedValues, 0), err); refusal != nil {
+				return refusal
+			}
 			continue
 		}
-
-		ranks := buildOptionRankMap(field)
-		newRank, ok := singleOptionRank(field.Type, v.Value, ranks)
-		if !ok {
-			if err := h.boundsBreak(rctx, field.GroupID, boundsEvent(v, storedRow, boundsRuleContainedValues, 0), fmt.Errorf("field %s: target %s: the new value can't be ranked: %w", field.ID, v.TargetID, errBoundsCheckFailed)); err != nil {
-				return err
-			}
-			continue nextValue
+		page, err := h.propertyService.listBreaches(queries, ranks, "", 0, storedValueExamples)
+		if err != nil {
+			return fmt.Errorf("field %s: %w", field.ID, err)
 		}
-		// A value beneath written between these counts and the container's write can still land out of
-		// bounds; no lock spans the two objects.
-		var breaches storedValueBreaches
-		var breachedFieldID string
-		for _, child := range children {
-			allowed, limited, err := allowedByEveryRule(child.Bounds, func(rule model.PropertyBoundsRule) bool {
-				return rule.Reference == model.PropertyBoundsReferenceParent
-			}, func(rule model.PropertyBoundsRule) ([]string, error) {
-				return allowedByRule(ranks, rule.Operator, newRank)
-			})
-			if err != nil {
-				if !isBoundsRefusal(err) {
-					return err
-				}
-				if refusal := h.boundsBreak(rctx, field.GroupID, boundsEvent(v, storedRow, boundsRuleContainedValues, 0), fmt.Errorf("field %s: %w", child.ID, err)); refusal != nil {
-					return refusal
-				}
-				continue nextValue
-			}
-			if limited {
-				// A channel's posts are those in the channel; every channel and user is held to the server.
-				var scope *store.PostValueScope
-				if field.ObjectType == model.PropertyFieldObjectTypeChannel {
-					scope = &store.PostValueScope{ChannelID: v.TargetID}
-				}
-				n, examples, countErr := h.propertyService.valueStore.CountValuesOutsideOptions(child.GroupID, child.ID, allowed, scope, storedValueExamples)
-				if countErr != nil {
-					return fmt.Errorf("field %s: failed to count the values of field %s: %w", field.ID, child.ID, countErr)
-				}
-				if n > 0 && breachedFieldID == "" {
-					breachedFieldID = child.ID
-				}
-				breaches.add(n, examples)
-			}
-			if field.ObjectType != model.PropertyFieldObjectTypeSystem || child.ObjectType != model.PropertyFieldObjectTypeChannel {
-				continue
-			}
-			// Posts in channels with no value fall back to the server, but only through a channel
-			// field that carries the same rule as the post field.
-			found, firstID, err := h.propertyService.fallbackPostBreaches(rctx, child, child.Bounds, nil, func(rule model.PropertyBoundsRule) ([]string, error) {
-				return allowedByRule(ranks, rule.Operator, newRank)
-			}, nil)
-			if err != nil {
-				if !isBoundsRefusal(err) {
-					return err
-				}
-				if refusal := h.boundsBreak(rctx, field.GroupID, boundsEvent(v, storedRow, boundsRuleContainedValues, 0), err); refusal != nil {
-					return refusal
-				}
-				continue nextValue
-			}
-			if found.Count > 0 && breachedFieldID == "" {
-				breachedFieldID = firstID
-			}
-			breaches.add(found.Count, found.Examples)
+		if page.Total == 0 {
+			continue
 		}
-		if breaches.Count > 0 {
-			examples := strings.Join(breaches.Examples, ", ")
-			details := fmt.Sprintf("field %s: target %s: %d contained values of field %s out of bounds, e.g. %s", field.ID, v.TargetID, breaches.Count, breachedFieldID, examples)
-			// Writing a channel's value doesn't mean the writer may read its posts' values, so the
-			// count and post IDs stay in the details, which clients don't get. Writing the server's
-			// value takes manage_system.
-			err := model.NewAppError("UpsertPropertyValues", "app.property_value.bounds_contained_values.app_error",
-				map[string]any{"Count": breaches.Count, "Examples": examples}, details, http.StatusConflict)
-			if field.ObjectType == model.PropertyFieldObjectTypeChannel {
-				err = model.NewAppError("UpsertPropertyValues", "app.property_value.bounds_contained_values_channel.app_error", nil, details, http.StatusConflict)
-			}
-			if err := h.boundsBreak(rctx, field.GroupID, boundsEvent(v, storedRow, boundsRuleContainedValues, breaches.Count), err); err != nil {
-				return err
-			}
+		examples := page.examples()
+		details := fmt.Sprintf("field %s: target %s: %d contained values of field %s out of bounds, e.g. %s", field.ID, v.TargetID, page.Total, page.firstFieldID(), examples)
+		// Writing a channel's value doesn't mean the writer may read its posts' values, so the
+		// count and post IDs stay in the details, which clients don't get. Writing the server's
+		// value takes manage_system.
+		appErr := model.NewAppError("UpsertPropertyValues", "app.property_value.bounds_contained_values.app_error",
+			map[string]any{"Count": page.Total, "Examples": examples}, details, http.StatusConflict)
+		if field.ObjectType == model.PropertyFieldObjectTypeChannel {
+			appErr = model.NewAppError("UpsertPropertyValues", "app.property_value.bounds_contained_values_channel.app_error", nil, details, http.StatusConflict)
+		}
+		if err := h.boundsBreak(rctx, field.GroupID, boundsEvent(v, storedRow, boundsRuleContainedValues, page.Total), appErr); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+// containedValueChildren returns the child fields whose parent rule reads field's values, and the
+// stored row of v's target, when writing v needs the contained-values check: field is a linked
+// channel or system field, v sets a value that differs from the stored one, and some child field's
+// parent rule reads field. Otherwise it returns no children. childrenOf caches the child lookup by
+// field ID for one request, and may be nil.
+func (ps *PropertyService) containedValueChildren(rctx request.CTX, field *model.PropertyField, v *model.PropertyValue, childrenOf map[string][]*model.PropertyField) ([]*model.PropertyField, *model.PropertyValue, error) {
+	if (field.ObjectType != model.PropertyFieldObjectTypeChannel && field.ObjectType != model.PropertyFieldObjectTypeSystem) ||
+		field.LinkSourceID() == "" || v.DeleteAt != 0 || model.IsEmptyPropertyValue(v.Value) {
+		return nil, nil, nil
+	}
+	children, seen := childrenOf[field.ID]
+	if !seen {
+		var err error
+		if children, err = ps.childFieldsWithParentRule(rctx, field); err != nil {
+			return nil, nil, fmt.Errorf("field %s: failed to look up the child fields: %w", field.ID, err)
+		}
+		if childrenOf != nil {
+			childrenOf[field.ID] = children
+		}
+	}
+	if len(children) == 0 {
+		return nil, nil, nil
+	}
+
+	storedRow, err := ps.storedRow(rctx, field, v.TargetID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if storedRow != nil && samePropertyValue(storedRow.Value, v.Value) {
+		return nil, nil, nil
+	}
+	return children, storedRow, nil
+}
+
+// containedValueQueries returns the queries for the values beneath v's target that writing v to the
+// container field would leave out of bounds under children's parent rules, and the ranks to order
+// them by. Under the server, posts in channels with no value fall back to it, but only through a
+// channel field that carries the same rule as the post field. A new value that can't be ranked, or a
+// rule that can't be evaluated, wraps errBoundsCheckFailed.
+func (ps *PropertyService) containedValueQueries(rctx request.CTX, field *model.PropertyField, v *model.PropertyValue, children []*model.PropertyField) ([]store.OutsideOptionsQuery, map[string]int, error) {
+	ranks := buildOptionRankMap(field)
+	newRank, ok := singleOptionRank(field.Type, v.Value, ranks)
+	if !ok {
+		return nil, nil, fmt.Errorf("field %s: target %s: the new value can't be ranked: %w", field.ID, v.TargetID, errBoundsCheckFailed)
+	}
+	allowedFor := func(rule model.PropertyBoundsRule) ([]string, error) {
+		return allowedByRule(ranks, rule.Operator, newRank)
+	}
+
+	var queries []store.OutsideOptionsQuery
+	for _, child := range children {
+		allowed, limited, err := allowedByEveryRule(child.Bounds, func(rule model.PropertyBoundsRule) bool {
+			return rule.Reference == model.PropertyBoundsReferenceParent
+		}, allowedFor)
+		if err != nil {
+			return nil, nil, fmt.Errorf("field %s: %w", child.ID, err)
+		}
+		if limited {
+			// A channel's posts are those in the channel; every channel and user is held to the server.
+			var scope *store.PostValueScope
+			if field.ObjectType == model.PropertyFieldObjectTypeChannel {
+				scope = &store.PostValueScope{ChannelID: v.TargetID}
+			}
+			queries = append(queries, store.OutsideOptionsQuery{GroupID: child.GroupID, FieldID: child.ID, OptionIDs: allowed, Scope: scope})
+		}
+		if field.ObjectType != model.PropertyFieldObjectTypeSystem || child.ObjectType != model.PropertyFieldObjectTypeChannel {
+			continue
+		}
+		fallback, err := ps.fallbackPostQueries(rctx, child, child.Bounds, nil, allowedFor, nil)
+		if err != nil {
+			return nil, nil, err
+		}
+		queries = append(queries, fallback...)
+	}
+	return queries, ranks, nil
 }
 
 // checkSelfRule decides whether next, replacing stored, satisfies a rule that compares an object with
@@ -694,9 +742,23 @@ func boundsRefusal(err error) error {
 	return err
 }
 
-// checkMutability decides whether field's mutability permits replacing stored with next. stored is
-// nil when the object has no value; next is empty for a clear.
-func checkMutability(field *model.PropertyField, stored, next json.RawMessage) error {
+// writeKind returns the kind of the write of v: the marker's kind when the marker is about v's own
+// target, standard otherwise, so a marked request can't unlock a value of another object it also
+// writes. fill_missing counts only for a field that must have a value; anything else it writes is a
+// standard write.
+func (h *BoundsHook) writeKind(m WriteMarker, field *model.PropertyField, v *model.PropertyValue) WriteKind {
+	if m.ObjectID == "" || m.ObjectID != v.TargetID {
+		return WriteStandard
+	}
+	if m.Kind == WriteFillMissing && !(model.IsPropertyFieldRequired(field) && h.requiredEnabled != nil && h.requiredEnabled()) {
+		return WriteStandard
+	}
+	return m.Kind
+}
+
+// checkMutability decides whether field's mutability permits replacing stored with next in a write
+// of kind. stored is nil when the object has no value; next is empty for a clear.
+func checkMutability(field *model.PropertyField, kind WriteKind, stored, next json.RawMessage) error {
 	// Writing the stored value again changes nothing, so re-saving an unchanged form never fails.
 	if samePropertyValue(stored, next) {
 		return nil
@@ -706,6 +768,12 @@ func checkMutability(field *model.PropertyField, stored, next json.RawMessage) e
 		return nil
 	case model.PropertyFieldMutabilityWriteOnce:
 		if stored == nil {
+			return nil
+		}
+	case model.PropertyFieldMutabilitySetOnCreate:
+		// Never looser than write_once: a creation write sets a value, it doesn't replace one. A kind
+		// this server doesn't recognise falls through to the refusal, as a standard write.
+		if (kind == WriteCreate || kind == WriteFillMissing) && stored == nil {
 			return nil
 		}
 	}
@@ -746,8 +814,9 @@ func sortedElements(arr []any) []string {
 	return out
 }
 
-// newMutabilityError returns the refusal for a write a field's mutability forbids, written like
-// newChangePolicyError. Details name the field only, never a value or option.
+// newMutabilityError returns the refusal for a write a field's mutability forbids. Details name the
+// field only, never a value or option. The set_on_create refusal names the field, by its display
+// name when it has one, so the writer knows which value only creating the object can set.
 //
 // Each key is written inline: i18n-extract only sees IDs passed literally to NewAppError.
 func newMutabilityError(field *model.PropertyField) error {
@@ -756,7 +825,21 @@ func newMutabilityError(field *model.PropertyField) error {
 	if mutability == model.PropertyFieldMutabilityWriteOnce {
 		return model.NewAppError("UpsertPropertyValues", "app.property_value.write_once.app_error", nil, details, http.StatusForbidden)
 	}
-	return model.NewAppError("UpsertPropertyValues", "app.property_value.set_on_create.app_error", nil, details, http.StatusForbidden)
+	dn, _ := field.Attrs[model.PropertyFieldAttrDisplayName].(string)
+	name := strings.TrimSpace(dn)
+	if name == "" {
+		name = field.Name
+	}
+	params := map[string]any{"FieldName": name}
+	if mutability != model.PropertyFieldMutabilitySetOnCreate {
+		// A mutability this server doesn't recognise, such as one a newer server stored, says nothing
+		// about when a value may be set.
+		return model.NewAppError("UpsertPropertyValues", "app.property_value.mutability_unknown.app_error", params, details, http.StatusForbidden)
+	}
+	if field.ObjectType == model.PropertyFieldObjectTypeChannel {
+		return model.NewAppError("UpsertPropertyValues", "app.property_value.set_on_create_channel.app_error", params, details, http.StatusForbidden)
+	}
+	return model.NewAppError("UpsertPropertyValues", "app.property_value.set_on_create.app_error", params, details, http.StatusForbidden)
 }
 
 // clearRefusal returns the refusal for clearing a set value of field and the audited rule that

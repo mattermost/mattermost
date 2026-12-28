@@ -1366,6 +1366,29 @@ func (a *App) getAddAIRecapsPermissionsMigration() (permissionsMap, error) {
 	}, nil
 }
 
+// No role held the Passkeys permissions before this migration, so there is no earlier access to
+// carry over: only the built-in admin roles get them. Passkey login bypasses the identity provider,
+// so custom roles get them only when an admin grants them.
+func (a *App) getAddSysconsolePasskeysPermissionsMigration() (permissionsMap, error) {
+	return permissionsMap{
+		permissionTransformation{
+			On: isExactRole(model.SystemAdminRoleId),
+			Add: []string{
+				model.PermissionSysconsoleReadAuthenticationPasskeys.Id,
+				model.PermissionSysconsoleWriteAuthenticationPasskeys.Id,
+			},
+		},
+		permissionTransformation{
+			On: permissionOr(
+				isExactRole(model.SystemReadOnlyAdminRoleId),
+				isExactRole(model.SystemManagerRoleId),
+				isExactRole(model.SystemUserManagerRoleId),
+			),
+			Add: []string{model.PermissionSysconsoleReadAuthenticationPasskeys.Id},
+		},
+	}, nil
+}
+
 // DoPermissionsMigrations execute all the permissions migrations need by the current version.
 func (a *App) DoPermissionsMigrations() error {
 	return a.Srv().doPermissionsMigrations()
@@ -1431,6 +1454,7 @@ func (s *Server) doPermissionsMigrations() error {
 		{Key: model.MigrationKeyAddDiscoverableChannelPermissions, Migration: a.getAddDiscoverableChannelPermissionsMigration},
 		{Key: model.MigrationRemoveImportTeamPermission, Migration: a.removeImportTeamPermissionMigration},
 		{Key: model.MigrationKeyAddAIRecapsPermissions, Migration: a.getAddAIRecapsPermissionsMigration},
+		{Key: model.MigrationKeyAddSysconsolePasskeysPermissions, Migration: a.getAddSysconsolePasskeysPermissionsMigration},
 	}
 
 	roles, err := s.Store().Role().GetAll()

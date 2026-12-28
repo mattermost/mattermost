@@ -72,4 +72,20 @@ describe('FileAttachment', () => {
         await userEvent.click(link);
         expect(blur).toHaveBeenCalled();
     });
+
+    test('should show the file name in compact display when downloads are disabled', () => {
+        const props = {...baseProps, compactDisplay: true, canDownloadFiles: false};
+        renderWithContext(<FileAttachment {...props}/>);
+
+        expect(screen.getByText(baseProps.fileInfo.name)).toBeInTheDocument();
+        expect(screen.queryByRole('link', {name: 'download'})).not.toBeInTheDocument();
+    });
+
+    test('should show the file name as text in compact display when preview is disabled', () => {
+        const props = {...baseProps, compactDisplay: true, canDownloadFiles: false, disablePreview: true};
+        renderWithContext(<FileAttachment {...props}/>);
+
+        expect(screen.getByText(baseProps.fileInfo.name)).toBeInTheDocument();
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
 });

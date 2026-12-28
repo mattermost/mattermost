@@ -10,6 +10,9 @@ export const POST_OBJECT_TYPE = 'post';
 export const SYSTEM_TARGET_TYPE = 'system';
 export const SYSTEM_TARGET_ID = '';
 
+// The server's own values are stored under this target id, unlike its fields' empty one.
+export const SYSTEM_VALUE_TARGET_ID = 'system';
+
 // Values of a field's attrs.actions. The server allow-lists these; anything else
 // is rejected at write time, so an unknown value here means the contract moved.
 export const DISPLAY_BANNER_TOP = 'display_banner_top';

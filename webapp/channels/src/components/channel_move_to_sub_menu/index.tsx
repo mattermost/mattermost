@@ -101,8 +101,9 @@ const ChannelMoveToSubMenu = (props: Props) => {
                 );
             }
 
+            const isSelected = currentCategory?.id === category.id;
             let selectedCategory = null;
-            if (currentCategory && currentCategory.display_name === category.display_name) {
+            if (isSelected) {
                 selectedCategory = (
                     <CheckIcon
                         color='var(--button-bg)'
@@ -115,6 +116,9 @@ const ChannelMoveToSubMenu = (props: Props) => {
                 <Menu.Item
                     id={`moveToCategory-${props.channel.id}-${category.id}`}
                     key={`moveToCategory-${props.channel.id}-${category.id}`}
+                    role='menuitemradio'
+                    forceCloseOnSelect={true}
+                    aria-checked={isSelected}
                     leadingElement={category.type === CategoryTypes.FAVORITES ? (<StarOutlineIcon size={18}/>) : (<FolderOutlineIcon size={18}/>)}
                     labels={text}
                     trailingElements={selectedCategory}

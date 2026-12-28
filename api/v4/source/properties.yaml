@@ -16,6 +16,8 @@
         Depends on the field's `target_type`: `create_post` on the channel for
         `channel`, `manage_team` on the team for `team`, and `manage_system`
         for `system`. A `template` field always requires `manage_system`.
+        From server version 12.2, including `permissions` requires
+        `manage_system`.
       operationId: CreatePropertyField
       parameters:
         - name: group_name
@@ -62,7 +64,7 @@
                   description: The ID of the target
                 permission_field:
                   type: string
-                  enum: [none, sysadmin, member, admin, creator]
+                  enum: [none, sysadmin, member, admin, creator, everyone]
                   description: >
                     Permission level for editing (and deleting) the field
                     definition. `creator` grants the user recorded in the
@@ -71,10 +73,12 @@
                     `post` or `channel`; any other object type is rejected
                     with 400.
                     Only system admins can set this; ignored for non-admin users.
+                    From server version 12.2, converted into `permissions`
+                    when `permissions` isn't sent.
                   default: member
                 permission_values:
                   type: string
-                  enum: [none, sysadmin, member, admin, creator]
+                  enum: [none, sysadmin, member, admin, creator, everyone]
                   description: >
                     Permission level for setting values on objects.
                     `creator` grants the creator of the object the value is
@@ -84,10 +88,12 @@
                     object type is `post` or `channel`; any other object type
                     is rejected with 400.
                     Only system admins can set this; ignored for non-admin users.
+                    From server version 12.2, converted into `permissions`
+                    when `permissions` isn't sent.
                   default: member
                 permission_options:
                   type: string
-                  enum: [none, sysadmin, member, admin, creator]
+                  enum: [none, sysadmin, member, admin, creator, everyone]
                   description: >
                     Permission level for managing options on select/multiselect fields.
                     `creator` grants the user recorded in the field's
@@ -95,6 +101,8 @@
                     only valid on fields whose object type is `post` or
                     `channel`; any other object type is rejected with 400.
                     Only system admins can set this; ignored for non-admin users.
+                    From server version 12.2, converted into `permissions`
+                    when `permissions` isn't sent.
                   default: member
                 linked_field_id:
                   type: string
@@ -105,6 +113,27 @@
                     options, and security attributes; the `type` field in the request body
                     is ignored. Can only be set at creation time. To unlink the
                     field later, patch `linked_field_id` to an empty string.
+                permissions:
+                  allOf:
+                    - $ref: "#/components/schemas/PropertyFieldPermissions"
+                  description: >
+                    Who can change the field, who can read and change its
+                    options, and who can read and change its values.
+
+
+                    Only accepted for fields in version 3 property groups,
+                    such as `access_control` (400 otherwise), and only from system admins (403
+                    otherwise). `restrictions.field.write` can't be `none`
+                    (400). The caller must have `field.write` on the new field
+                    (403).
+
+
+                    When left out, the field's permissions are worked out from
+                    `permission_field`, `permission_values` and
+                    `permission_options`.
+
+
+                    __Minimum server version__: 12.2
         description: Property field object to create
         required: true
       responses:
@@ -630,6 +659,9 @@
 
 
         **Propagation:** When a template field's options are updated, the changes propagate atomically to all fields that link to it.
+
+
+        **Permissions object:** From server version 12.2, you can patch `permissions` on fields in version 3 property groups, such as `access_control` (400 otherwise). Changing it requires `field.write` on the field, and you must still have `field.write` after the change (403 otherwise). A partial `restrictions`, `"restrictions": null`, or `restrictions.field.write` set to `none` returns 400. Sending back the `permissions` object exactly as you read it isn't a change, and needs no extra permission, unless it has `filtered: true`; leave out a filtered object. To change only the options, send only `attrs.options`, which needs `option.write` rather than `field.write`.
 
 
         __Minimum server version__: 11.7
@@ -1186,6 +1218,83 @@
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/values/count":
+    get:
+      tags:
+        - properties
+      summary: Count stored values for a property field
+      description: >
+        Returns how many live, non-empty property values are stored for the
+        field across every target. Empty values (null, `""`, and `[]`) and
+        soft-deleted rows are not counted. The count is advisory: values can
+        change between this call and a later delete.
+
+
+        Template fields never store values. Request `object_type` `template`
+        and the endpoint returns 400. Count each linked resource field
+        (`user`, `channel`, or `post`) instead.
+
+
+        __Minimum server version__: 12.2
+
+
+        ##### Permissions
+
+
+        Same permission required to delete the field (field write). A caller
+        who cannot delete the field cannot read this count. A channel-scoped
+        field also requires permission to manage that channel. `access_control`
+        channel and post fields require an Enterprise Advanced license.
+      operationId: GetPropertyFieldValueCount
+      parameters:
+        - name: group_name
+          in: path
+          description: The name of the property group
+          required: true
+          schema:
+            type: string
+        - name: object_type
+          in: path
+          description: >
+            The object type of the property field. `template` is rejected.
+            `system` is allowed for system fields.
+          required: true
+          schema:
+            type: string
+        - name: field_id
+          in: path
+          description: Property field ID
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Count retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyFieldValueCount"
+        "400":
+          description: >
+            `object_type` is `template`. Template fields cannot have values.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: >
+            The field does not exist in the group, is soft-deleted, or its
+            object type does not match `object_type`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
         "501":
           $ref: "#/components/responses/NotImplemented"
   "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/missing_values":

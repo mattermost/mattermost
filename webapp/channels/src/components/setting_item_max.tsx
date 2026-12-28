@@ -46,6 +46,7 @@ type Props = {
     extraContentBeforeSettingList?: ReactNode;
     isFullWidth?: boolean;
     cancelButtonText?: ReactNode;
+    disableCancel?: boolean;
     shiftEnter?: boolean;
     saveButtonText?: string;
     saveButtonVariant?: ButtonVariant;
@@ -72,6 +73,7 @@ const SettingItemMax = ({
     title: titleFromProps,
     inputs: inputsFromProps,
     cancelButtonText: cancelButtonTextFromProps,
+    disableCancel,
     extraContentBeforeSettingList,
 }: Props) => {
     const settingList = useRef<HTMLDivElement>(null);
@@ -155,6 +157,19 @@ const SettingItemMax = ({
         /* eslint-disable-next-line react-hooks/exhaustive-deps --
          * This 'useEffect' should only run once during mount.
          **/
+    }, []);
+
+    // The hosting modal closes on any Escape and this section submits on Enter, so while the focused
+    // control's popup is open (e.g. a react-select menu) those keys must stay with that control.
+    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+        const target = e.target as HTMLElement;
+        const popupId = target.getAttribute('aria-controls');
+
+        // react-select still reports expanded when its Menu renders nothing, as in the keyword inputs.
+        const isPopupOpen = target.getAttribute('aria-expanded') === 'true' && (!popupId || Boolean(document.getElementById(popupId)));
+        if (isPopupOpen && (isKeyPressed(e, Constants.KeyCodes.ESCAPE) || isKeyPressed(e, Constants.KeyCodes.ENTER))) {
+            e.stopPropagation();
+        }
     }, []);
 
     const handleUpdateSection = useCallback(
@@ -265,9 +280,11 @@ const SettingItemMax = ({
     }
 
     return (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- only filters keys bubbling from the section's own controls
         <section
             className={`section-max form-horizontal ${containerStyle}`}
             ref={settingList}
+            onKeyDown={handleKeyDown}
         >
             {title}
             {extraContentBeforeSettingList}
@@ -295,6 +312,7 @@ const SettingItemMax = ({
                             <Button
                                 id='cancelSetting'
                                 data-testid='cancelButton'
+                                disabled={disableCancel}
                                 emphasis='tertiary'
                                 onClick={handleUpdateSection}
                             >

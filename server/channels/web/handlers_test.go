@@ -519,6 +519,30 @@ func TestGenerateDevCSP(t *testing.T) {
 		assert.Equal(t, " 'unsafe-eval'", devCSP)
 	})
 
+	t.Run("unparseable dev flag", func(t *testing.T) {
+		th := Setup(t)
+
+		oldBuildNumber := model.BuildNumber
+		model.BuildNumber = "0"
+		defer func() {
+			model.BuildNumber = oldBuildNumber
+		}()
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ServiceSettings.DeveloperFlags = "unsafe-inline,unsafe-eval=true"
+		})
+
+		c := &Context{
+			App:        th.App,
+			AppContext: th.Context,
+			Logger:     th.App.Log(),
+		}
+
+		devCSP := generateDevCSP(*c)
+
+		assert.Equal(t, " 'unsafe-eval'", devCSP)
+	})
+
 	t.Run("empty dev flags", func(t *testing.T) {
 		th := Setup(t)
 
@@ -911,6 +935,7 @@ func TestCheckCSRFToken(t *testing.T) {
 
 func TestBodyLimitMaxBytes(t *testing.T) {
 	const mib = 1024 * 1024
+	const gib = 1024 * mib
 	newConfig := func(maxFileSize int64) *model.Config {
 		return &model.Config{
 			FileSettings:    model.FileSettings{MaxFileSize: model.NewPointer(maxFileSize)},
@@ -925,8 +950,8 @@ func TestBodyLimitMaxBytes(t *testing.T) {
 	}{
 		"default uses MaximumPayloadSizeBytes":                  {limit: BodyLimitDefault, maxFileSize: 10 * mib, expected: 5 * mib},
 		"file uses MaxFileSize":                                 {limit: BodyLimitFile, maxFileSize: 10 * mib, expected: 10 * mib},
-		"plugin upload with MaxFileSize below 1 GiB uses 1 GiB": {limit: BodyLimitPluginUpload, maxFileSize: 10 * mib, expected: minPluginUploadBodySize},
-		"plugin upload with MaxFileSize above 1 GiB uses it":    {limit: BodyLimitPluginUpload, maxFileSize: 2 * minPluginUploadBodySize, expected: 2 * minPluginUploadBodySize},
+		"plugin upload with MaxFileSize below 1 GiB uses 1 GiB": {limit: BodyLimitPluginUpload, maxFileSize: 10 * mib, expected: gib},
+		"plugin upload with MaxFileSize above 1 GiB uses it":    {limit: BodyLimitPluginUpload, maxFileSize: 2 * gib, expected: 2 * gib},
 	} {
 		t.Run(name, func(t *testing.T) {
 			assert.Equal(t, tc.expected, tc.limit.maxBytes(newConfig(tc.maxFileSize)))

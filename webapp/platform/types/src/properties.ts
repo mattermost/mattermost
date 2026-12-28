@@ -109,6 +109,11 @@ export type PropertyField = {
     permission_values?: PropertyPermissionLevel;
     permission_options?: PropertyPermissionLevel;
     permissions?: PropertyPermissions;
+
+    // Served only in the v3 field format. Absent bounds means no rules and
+    // absent mutability means mutable.
+    bounds?: PropertyBoundsRule[];
+    mutability?: PropertyFieldMutability;
     create_at: number;
     update_at: number;
     delete_at: number;
@@ -271,6 +276,21 @@ export function isOrderedChangePolicy(policy: PropertyChangePolicy): boolean {
     return ORDERED_PROPERTY_CHANGE_POLICIES.includes(policy);
 }
 
+// One rule a value must satisfy, mirroring model.PropertyBoundsRule. Operator
+// and reference are open-ended lists on the server, so they are plain strings
+// here: a rule this client doesn't know must still round-trip unchanged.
+export type PropertyBoundsRule = {
+    operator: string;
+    reference: string;
+};
+
+export const PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW = 'at_or_below';
+export const PROPERTY_BOUNDS_OPERATOR_AT_OR_ABOVE = 'at_or_above';
+export const PROPERTY_BOUNDS_REFERENCE_PARENT = 'parent';
+export const PROPERTY_BOUNDS_REFERENCE_SELF = 'self';
+
+export type PropertyFieldMutability = 'mutable' | 'write_once' | 'set_on_create';
+
 // PSA v2 state types
 
 export type PropertiesState = {
@@ -350,6 +370,40 @@ export type ChannelMissingAttributeValue = {
 export type ChannelsMissingAttributeValueList = {
     channels: ChannelMissingAttributeValue[];
     total_count: number;
+};
+
+// One proposed change whose stored-value breaches to list: exactly one of a
+// field's new bounds and mutability (keys left out keep the stored ones) or a
+// container's new value.
+export type PropertyBoundsBreachesRequest = {
+    field?: Pick<PropertyField, 'id' | 'bounds' | 'mutability'>;
+    value?: Pick<PropertyValue<unknown>, 'field_id' | 'target_type' | 'target_id' | 'value'>;
+};
+
+export type PropertyBoundsBreach = {
+    field_id: string;
+    target_type: string;
+    target_id: string;
+    value: unknown;
+};
+
+// What a client can't look up itself, such as a private channel on another team.
+export type PropertyBoundsBreachTarget = {
+    name: string;
+    display_name: string;
+    type: string;
+    team_id: string;
+    team_display_name: string;
+};
+
+// One page of breaches, highest value first. The counts cover every row, the
+// ones left out of the page because the caller can't read them included, and
+// target_type_counts has no key for a type with none.
+export type PropertyBoundsBreaches = {
+    total_count: number;
+    target_type_counts: Record<string, number> | null;
+    breaches: PropertyBoundsBreach[];
+    targets: Record<string, PropertyBoundsBreachTarget> | null;
 };
 
 // The count-only view behind the Required toggle's banner. field_id is

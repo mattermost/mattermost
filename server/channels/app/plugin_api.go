@@ -361,17 +361,34 @@ func (api *PluginAPI) DeletePreferencesForUser(userID string, preferences []mode
 }
 
 func (api *PluginAPI) GetSession(sessionID string) (*model.Session, *model.AppError) {
-	return api.app.GetSessionById(api.ctx, sessionID)
+	session, err := api.app.GetSessionById(api.ctx, sessionID)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+
+	return session, nil
 }
 
 func (api *PluginAPI) CreateSession(session *model.Session) (*model.Session, *model.AppError) {
 	return api.app.CreateSession(api.ctx, session)
 }
 
+func (api *PluginAPI) CreateScopedSession(req *model.CreateScopedSessionRequest) (*model.Session, *model.AppError) {
+	session, err := api.app.CreateScopedSession(api.ctx, api.id, req)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return session, nil
+}
+
 func (api *PluginAPI) ExtendSessionExpiry(sessionID string, expiresAt int64) *model.AppError {
 	session, err := api.app.ch.srv.platform.GetSessionByID(api.ctx, sessionID)
 	if err != nil {
 		return model.NewAppError("extendSessionExpiry", "app.session.get_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	if session.IsScoped() && (expiresAt <= 0 || expiresAt > session.CreateAt+model.SessionScopeMaxLifetimeMillis) {
+		return model.NewAppError("extendSessionExpiry", "app.session.create_scoped.expires_at.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	if err := api.app.ch.srv.platform.ExtendSessionExpiry(session, expiresAt); err != nil {
@@ -382,7 +399,11 @@ func (api *PluginAPI) ExtendSessionExpiry(sessionID string, expiresAt int64) *mo
 }
 
 func (api *PluginAPI) RevokeSession(sessionID string) *model.AppError {
-	return api.app.RevokeSessionById(api.ctx, sessionID)
+	if err := api.app.RevokeSessionById(api.ctx, sessionID); err != nil {
+		return model.AsAppError(err)
+	}
+
+	return nil
 }
 
 func (api *PluginAPI) CreateUserAccessToken(token *model.UserAccessToken) (*model.UserAccessToken, *model.AppError) {
@@ -395,7 +416,11 @@ func (api *PluginAPI) RevokeUserAccessToken(tokenID string) *model.AppError {
 		return err
 	}
 
-	return api.app.RevokeUserAccessToken(api.ctx, accessToken)
+	if err := api.app.RevokeUserAccessToken(api.ctx, accessToken); err != nil {
+		return model.AsAppError(err)
+	}
+
+	return nil
 }
 
 func (api *PluginAPI) UpdateUser(user *model.User) (*model.User, *model.AppError) {
@@ -1291,8 +1316,8 @@ func (api *PluginAPI) resolveValidSession(sessionID string) *model.Session {
 		return nil
 	}
 
-	session, appErr := api.app.GetSessionById(api.ctx, sessionID)
-	if appErr != nil || session == nil || session.Id != sessionID || session.IsValid() != nil || session.IsExpired() || session.Token == "" {
+	session, err := api.app.GetSessionById(api.ctx, sessionID)
+	if err != nil || session == nil || session.Id != sessionID || session.IsValid() != nil || session.IsExpired() || session.Token == "" {
 		return nil
 	}
 
@@ -1503,7 +1528,11 @@ func (api *PluginAPI) KVSetWithExpiry(key string, value []byte, expireInSeconds 
 }
 
 func (api *PluginAPI) KVGet(key string) ([]byte, *model.AppError) {
-	return api.app.GetPluginKey(api.id, key)
+	value, err := api.app.GetPluginKey(api.id, key)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return value, nil
 }
 
 func (api *PluginAPI) KVDelete(key string) *model.AppError {
@@ -1511,7 +1540,10 @@ func (api *PluginAPI) KVDelete(key string) *model.AppError {
 }
 
 func (api *PluginAPI) KVDeleteAll() *model.AppError {
-	return api.app.DeleteAllKeysForPlugin(api.id)
+	if err := api.app.DeleteAllKeysForPlugin(api.id); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) KVList(page, perPage int) ([]string, *model.AppError) {
@@ -1529,7 +1561,10 @@ func (api *PluginAPI) PublishWebSocketEvent(event string, payload map[string]any
 }
 
 func (api *PluginAPI) SendToastMessage(userID, connectionID, message string, options model.SendToastMessageOptions) *model.AppError {
-	return api.app.SendToastMessage(userID, connectionID, message, options)
+	if err := api.app.SendToastMessage(userID, connectionID, message, options); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) HasPermissionTo(userID string, permission *model.Permission) bool {
@@ -1613,7 +1648,10 @@ func (api *PluginAPI) EnsureBotUser(bot *model.Bot) (string, error) {
 }
 
 func (api *PluginAPI) PublishUserTyping(userID, channelID, parentId string) *model.AppError {
-	return api.app.PublishUserTyping(userID, channelID, parentId)
+	if err := api.app.PublishUserTyping(userID, channelID, parentId); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) PluginHTTP(request *http.Request) *http.Response {
@@ -2089,11 +2127,19 @@ func (api *PluginAPI) GetPropertyFields(groupID string, ids []string) ([]*model.
 }
 
 func (api *PluginAPI) UpdatePropertyField(groupID string, field *model.PropertyField) (*model.PropertyField, error) {
-	updatedField, _, appErr := api.app.UpdatePropertyField(api.psaPluginContext(), groupID, field, false, "")
+	rctx := api.psaPluginContext()
+	updatedField, _, appErr := api.app.UpdatePropertyField(rctx, groupID, field, false, "")
 	if appErr != nil {
 		return nil, appErr
 	}
-	return updatedField, nil
+	// The plugin gets its own view of the field, as a read would give it, so
+	// a masked plugin is not shown the options the update was applied over.
+	// The read is pinned to the primary: a replica may not have the update yet.
+	callerView, appErr := api.app.GetPropertyField(RequestContextWithMaster(rctx), groupID, updatedField.ID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return callerView, nil
 }
 
 func (api *PluginAPI) DeletePropertyField(groupID, fieldID string) error {
@@ -2265,11 +2311,31 @@ func (api *PluginAPI) GetPropertyFieldByName(groupID, targetID, name string) (*m
 }
 
 func (api *PluginAPI) UpdatePropertyFields(groupID string, fields []*model.PropertyField) ([]*model.PropertyField, error) {
-	updatedFields, _, appErr := api.app.UpdatePropertyFields(api.psaPluginContext(), groupID, fields, false, "")
+	rctx := api.psaPluginContext()
+	updatedFields, _, appErr := api.app.UpdatePropertyFields(rctx, groupID, fields, false, "")
 	if appErr != nil {
 		return nil, appErr
 	}
-	return updatedFields, nil
+
+	// Same as UpdatePropertyField: return the plugin's view of each field. The
+	// read comes back in storage order, so put it back in the update's order.
+	ids := make([]string, len(updatedFields))
+	for i, field := range updatedFields {
+		ids[i] = field.ID
+	}
+	callerViews, appErr := api.app.GetPropertyFields(RequestContextWithMaster(rctx), groupID, ids)
+	if appErr != nil {
+		return nil, appErr
+	}
+	viewByID := make(map[string]*model.PropertyField, len(callerViews))
+	for _, view := range callerViews {
+		viewByID[view.ID] = view
+	}
+	result := make([]*model.PropertyField, len(updatedFields))
+	for i, field := range updatedFields {
+		result[i] = viewByID[field.ID]
+	}
+	return result, nil
 }
 
 func (api *PluginAPI) UpdatePropertyValues(groupID string, values []*model.PropertyValue) ([]*model.PropertyValue, error) {
@@ -2309,11 +2375,11 @@ func (api *PluginAPI) EvaluateAccessControl(userID, resourceType, resourceID, ac
 	return api.app.EvaluatePluginAccessRequest(api.psaPluginContext(), api.id, userID, resourceType, resourceID, action)
 }
 
-func (api *PluginAPI) EvaluateAccessControlBatch(userID, resourceType, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError) {
+func (api *PluginAPI) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
 	// Same attribution as EvaluateAccessControl: the subject build reads
 	// properties on the plugin's behalf.
-	decisions, err := api.app.EvaluatePluginAccessRequestBatch(api.psaPluginContext(), api.id, userID, resourceType, action, resourceIDs)
-	return decisions, model.AsAppError(err)
+	resp, err := api.app.EvaluatePluginAccessEvaluations(api.psaPluginContext(), api.id, req)
+	return resp, model.AsAppError(err)
 }
 
 func (api *PluginAPI) SaveAccessControlPolicy(actingUserID string, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {

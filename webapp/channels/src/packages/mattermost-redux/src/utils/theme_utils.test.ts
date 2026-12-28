@@ -171,3 +171,14 @@ describe('getContrastingSimpleColor', () => {
         expect(getContrastingSimpleColor('#f4f4f6')).toBe('#000000');
     });
 });
+
+describe('isDarkTheme', () => {
+    it.each(Object.entries(Preferences.THEMES))('classifies the %s preset', (key, theme) => {
+        expect(ThemeUtils.isDarkTheme(theme)).toBe(key === 'indigo' || key === 'onyx');
+    });
+
+    it('reads short hex and rgb backgrounds', () => {
+        expect(ThemeUtils.isDarkTheme({...Preferences.THEMES.denim, centerChannelBg: '#222'})).toBe(true);
+        expect(ThemeUtils.isDarkTheme({...Preferences.THEMES.denim, centerChannelBg: 'rgb(250,250,250)'})).toBe(false);
+    });
+});

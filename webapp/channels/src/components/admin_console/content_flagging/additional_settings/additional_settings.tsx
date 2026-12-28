@@ -10,6 +10,7 @@ import {Radio} from '@mattermost/compass-ui/components/radio';
 import type {ContentFlaggingAdditionalSettings} from '@mattermost/types/config';
 
 import type {SystemConsoleCustomSettingChangeHandler} from 'components/admin_console/schema_admin_settings';
+import {getThemedSelectStyles} from 'components/admin_console/themed_select_styles';
 import {CreatableReactSelectInput} from 'components/user_settings/notifications/user_settings_notifications';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
@@ -17,6 +18,8 @@ import {ReasonOption} from './reason_option';
 
 import '../content_flagging_section_base.scss';
 import './additional_settings.scss';
+
+const reasonsSelectStyles = getThemedSelectStyles<{label: string; value: string}, true>();
 
 const messages = defineMessages({
     title: {
@@ -129,6 +132,7 @@ export default function ContentFlaggingAdditionalSettingsSection({
                             placeholder={'Type and press Tab to add a reason'}
                             onChange={handleReasonsChange}
                             isDisabled={disabled}
+                            styles={reasonsSelectStyles}
                             components={{
                                 DropdownIndicator: () => null,
                                 Menu: () => null,

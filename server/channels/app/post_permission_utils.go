@@ -22,8 +22,9 @@ func PostPriorityCheckWithApp(where string, a *App, rctx request.CTX, userId str
 	allowPersistentNotificationsForGuests := *a.Config().ServiceSettings.AllowPersistentNotificationsForGuests
 	license := a.License()
 
-	appErr = postPriorityCheck(user, priority, rootId, isPostPriorityEnabled, IsPersistentNotificationsEnabled, allowPersistentNotificationsForGuests, license)
-	if appErr != nil {
+	err := postPriorityCheck(user, priority, rootId, isPostPriorityEnabled, IsPersistentNotificationsEnabled, allowPersistentNotificationsForGuests, license)
+	if err != nil {
+		appErr = model.AsAppError(err)
 		appErr.Where = where
 		return appErr
 	}
@@ -39,7 +40,7 @@ func postPriorityCheck(
 	isPersistentNotificationsEnabled,
 	allowPersistentNotificationsForGuests bool,
 	license *model.License,
-) *model.AppError {
+) error {
 	if priority == nil {
 		return nil
 	}
@@ -82,12 +83,12 @@ func postPriorityCheck(
 	return nil
 }
 
-func PostHardenedModeCheckWithApp(a *App, isIntegration bool, props model.StringInterface) *model.AppError {
+func PostHardenedModeCheckWithApp(a *App, isIntegration bool, props model.StringInterface) error {
 	hardenedModeEnabled := *a.Config().ServiceSettings.EnableHardenedMode
 	return postHardenedModeCheck(hardenedModeEnabled, isIntegration, props)
 }
 
-func postHardenedModeCheck(hardenedModeEnabled, isIntegration bool, props model.StringInterface) *model.AppError {
+func postHardenedModeCheck(hardenedModeEnabled, isIntegration bool, props model.StringInterface) error {
 	if hardenedModeEnabled {
 		if reservedProps := model.ContainsIntegrationsReservedProps(props); len(reservedProps) > 0 && !isIntegration {
 			return model.NewAppError("", "api.context.invalid_body_param.app_error", map[string]any{"Name": "props"}, fmt.Sprintf("Cannot use props reserved for integrations. props: %v", reservedProps), http.StatusBadRequest)

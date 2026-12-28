@@ -1,11 +1,13 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useContext, useEffect} from 'react';
+import React, {useContext, useEffect, useLayoutEffect} from 'react';
 
 export const ThemeContext = React.createContext({
     startUsingUserTheme: () => {},
     stopUsingUserTheme: () => {},
+    startUsingGlobalTheme: () => {},
+    stopUsingGlobalTheme: () => {},
 });
 
 /**
@@ -15,11 +17,27 @@ export const ThemeContext = React.createContext({
 export function useUserTheme() {
     const context = useContext(ThemeContext);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         context.startUsingUserTheme();
 
         return () => {
             context.stopUsingUserTheme();
+        };
+    }, [context]);
+}
+
+/**
+ * useGlobalUserTheme makes it so that the app will apply the user's global theme, ignoring any team theme, for as long
+ * as the calling component remains mounted. It's for pages that don't belong to a team, such as the System Console.
+ */
+export function useGlobalUserTheme() {
+    const context = useContext(ThemeContext);
+
+    useLayoutEffect(() => {
+        context.startUsingGlobalTheme();
+
+        return () => {
+            context.stopUsingGlobalTheme();
         };
     }, [context]);
 }

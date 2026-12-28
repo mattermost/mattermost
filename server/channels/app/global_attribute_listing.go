@@ -17,7 +17,10 @@ import (
 // useClassificationMarkingsReachable: user attributes always, channel attributes
 // with the ChannelAttributes flag on Enterprise Advanced, post attributes with
 // the PostAttributes flag on Enterprise Advanced, and the Classification
-// template only with the ClassificationMarkings flag on Enterprise Advanced.
+// template only with the ClassificationMarkings flag on Enterprise Advanced. A
+// template's System resource is listed, as Attribute Details shows its System
+// row, only with both the PropertyFieldBounds and PropertyFieldPermissionsV3
+// flags on.
 func (a *App) globalAttributeListingPolicy() properties.GlobalAttributeListingPolicy {
 	flags := a.Config().FeatureFlags
 	enterpriseAdvanced := model.MinimumEnterpriseAdvancedLicense(a.License())
@@ -33,6 +36,7 @@ func (a *App) globalAttributeListingPolicy() properties.GlobalAttributeListingPo
 	return properties.GlobalAttributeListingPolicy{
 		AllowedResourceTypes:    allowed,
 		ClassificationReachable: flags.ClassificationMarkings && enterpriseAdvanced,
+		ListSystemResource:      flags.PropertyFieldBounds && flags.PropertyFieldPermissionsV3,
 	}
 }
 

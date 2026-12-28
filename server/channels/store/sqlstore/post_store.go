@@ -2203,8 +2203,8 @@ func (s *SqlPostStore) buildSearchTeamFilterClause(teamId string, builder sq.Sel
 	}
 
 	return builder.Where(sq.Or{
-		sq.Eq{"TeamId": teamId},
-		sq.Eq{"TeamId": ""},
+		sq.Eq{"Channels.TeamId": teamId},
+		sq.Eq{"Channels.TeamId": ""},
 	})
 }
 
@@ -2215,15 +2215,15 @@ func (s *SqlPostStore) buildSearchChannelFilterClause(channels []string, exclusi
 
 	if byName {
 		if exclusion {
-			return builder.Where(sq.NotEq{"Name": channels})
+			return builder.Where(sq.NotEq{"Channels.Name": channels})
 		}
-		return builder.Where(sq.Eq{"Name": channels})
+		return builder.Where(sq.Eq{"Channels.Name": channels})
 	}
 
 	if exclusion {
-		return builder.Where(sq.NotEq{"Id": channels})
+		return builder.Where(sq.NotEq{"Channels.Id": channels})
 	}
-	return builder.Where(sq.Eq{"Id": channels})
+	return builder.Where(sq.Eq{"Channels.Id": channels})
 }
 
 func (s *SqlPostStore) buildSearchUserFilterClause(users []string, exclusion bool, byUsername bool, builder sq.SelectBuilder) sq.SelectBuilder {
@@ -2449,28 +2449,45 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		baseQuery = baseQuery.Where(searchClause, tsQueryClause)
 	}
 
-	inQuery := s.getSubQueryBuilder().Select("Id").
-		From("Channels, ChannelMembers").
-		Where("Id = ChannelId")
+	if params.ScopedChannels != nil {
+		if !sessionScopeHasResources(params.ScopedChannels) {
+			list.MakeNonNil()
+			return list, nil
+		}
+		inQuery := sessionScopeChannelInQuery(s.getSubQueryBuilder(), teamId, params.ScopedChannels)
+		inQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, inQuery)
+		inQuery = s.buildSearchChannelFilterClause(params.ExcludedChannels, true, channelsByName, inQuery)
 
-	if !params.IncludeDeletedChannels {
-		inQuery = inQuery.Where("Channels.DeleteAt = 0")
+		inQueryClause, inQueryClauseArgs, err := inQuery.ToSql()
+		if err != nil {
+			return nil, err
+		}
+
+		baseQuery = baseQuery.Where(fmt.Sprintf("ChannelId IN (%s)", inQueryClause), inQueryClauseArgs...)
+	} else {
+		inQuery := s.getSubQueryBuilder().Select("Id").
+			From("Channels, ChannelMembers").
+			Where("Id = ChannelId")
+
+		if !params.IncludeDeletedChannels {
+			inQuery = inQuery.Where("Channels.DeleteAt = 0")
+		}
+
+		if !params.SearchWithoutUserId {
+			inQuery = inQuery.Where("ChannelMembers.UserId = ?", userId)
+		}
+
+		inQuery = s.buildSearchTeamFilterClause(teamId, inQuery)
+		inQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, inQuery)
+		inQuery = s.buildSearchChannelFilterClause(params.ExcludedChannels, true, channelsByName, inQuery)
+
+		inQueryClause, inQueryClauseArgs, err := inQuery.ToSql()
+		if err != nil {
+			return nil, err
+		}
+
+		baseQuery = baseQuery.Where(fmt.Sprintf("ChannelId IN (%s)", inQueryClause), inQueryClauseArgs...)
 	}
-
-	if !params.SearchWithoutUserId {
-		inQuery = inQuery.Where("ChannelMembers.UserId = ?", userId)
-	}
-
-	inQuery = s.buildSearchTeamFilterClause(teamId, inQuery)
-	inQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, inQuery)
-	inQuery = s.buildSearchChannelFilterClause(params.ExcludedChannels, true, channelsByName, inQuery)
-
-	inQueryClause, inQueryClauseArgs, err := inQuery.ToSql()
-	if err != nil {
-		return nil, err
-	}
-
-	baseQuery = baseQuery.Where(fmt.Sprintf("ChannelId IN (%s)", inQueryClause), inQueryClauseArgs...)
 
 	var posts []*model.Post
 
@@ -3195,6 +3212,9 @@ func (s *SqlPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*model.
 	pchan := make(chan store.StoreResult[*model.PostList], len(paramsList))
 
 	for _, params := range paramsList {
+		params.Terms = trimMentionPrefixes(params.Terms)
+		params.ExcludedTerms = trimMentionPrefixes(params.ExcludedTerms)
+
 		// remove any unquoted term that contains only non-alphanumeric chars
 		// ex: abcd "**" && abc     >>     abcd "**" abc
 		params.Terms = removeNonAlphaNumericUnquotedTerms(params.Terms, " ")

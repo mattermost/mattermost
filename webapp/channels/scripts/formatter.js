@@ -13,10 +13,12 @@
  * Descriptions are rarely written in source and the curated ones are the point
  * of the file, so the existing catalog is merged in rather than overwritten: a
  * description written in source wins, otherwise the recorded one is carried
- * forward, and a key with neither lands with an empty string to fill in. The
- * merge always reads the canonical catalog, never --out-file, so that
- * i18n-extract:check can extract to a temporary file and still compare like
- * for like.
+ * forward, and a key with neither lands with an empty string to fill in. A
+ * recorded description is dropped when the English it was written for changes
+ * by more than case, punctuation or whitespace, since it may no longer fit; CI
+ * then fails until someone writes it again. The merge always reads the
+ * canonical catalog, never --out-file, so that i18n-extract:check can extract
+ * to a temporary file and still compare like for like.
  *
  * Sorting is case-insensitive with underscore before dot, matching mmjstool's
  * sortJson({ignoreCase: true}).
@@ -36,6 +38,19 @@ function readCatalog() {
         }
         throw e;
     }
+}
+
+const wording = (message) => message.toLowerCase().replace(/[\p{P}\s]/gu, '');
+
+/** The description en.json records in entry, unless the English has since been reworded. */
+function recordedDescription(entry, defaultMessage) {
+    if (!entry || !entry.description) {
+        return '';
+    }
+    if (typeof entry.defaultMessage === 'string' && wording(entry.defaultMessage) !== wording(defaultMessage)) {
+        return '';
+    }
+    return entry.description;
 }
 
 module.exports.format = (msgs) => {
@@ -59,7 +74,7 @@ module.exports.format = (msgs) => {
 
         all[k] = {
             defaultMessage: msgs[k].defaultMessage,
-            description: msgs[k].description || (existing[k] && existing[k].description) || '',
+            description: msgs[k].description || recordedDescription(existing[k], msgs[k].defaultMessage),
         };
         return all;
     }, {});

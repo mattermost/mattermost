@@ -20,7 +20,7 @@ import (
 func (s *MmctlE2ETestSuite) TestUserActivateCmd() {
 	s.SetupTestHelper().InitBasic(s.T())
 
-	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 	s.Require().Nil(appErr)
 
 	s.RunForSystemAdminAndLocal("Activate user", func(c client.Client) {
@@ -70,7 +70,7 @@ func (s *MmctlE2ETestSuite) TestUserActivateCmd() {
 func (s *MmctlE2ETestSuite) TestUserDeactivateCmd() {
 	s.SetupTestHelper().InitBasic(s.T())
 
-	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 	s.Require().Nil(appErr)
 
 	s.RunForSystemAdminAndLocal("Deactivate user", func(c client.Client) {
@@ -139,7 +139,7 @@ func (s *MmctlE2ETestSuite) TestSearchUserCmd() {
 
 		// Create a disabled user
 		disabledUser, appErr := s.th.App.CreateUser(s.th.Context, &model.User{
-			Email:    s.th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			Username: model.NewUsername(),
 			Password: model.NewId(),
 			DeleteAt: model.GetMillis(), // Set DeleteAt to disable the user
@@ -159,7 +159,7 @@ func (s *MmctlE2ETestSuite) TestSearchUserCmd() {
 
 	// Create a LDAP user
 	ldapUser, appErr := s.th.App.CreateUser(s.th.Context, &model.User{
-		Email:       s.th.GenerateTestEmail(),
+		Email:       model.NewTestEmail(),
 		Username:    model.NewUsername(),
 		AuthData:    new("1234"),
 		AuthService: model.UserAuthServiceLdap,
@@ -220,7 +220,7 @@ func (s *MmctlE2ETestSuite) TestListUserCmd() {
 		userData := model.User{
 			Username: "fakeuser" + model.NewRandomString(10),
 			Password: model.NewTestPassword(),
-			Email:    s.th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 		}
 		usr, err := s.th.App.CreateUser(s.th.Context, &userData)
 		s.Require().Nil(err)
@@ -233,7 +233,7 @@ func (s *MmctlE2ETestSuite) TestListUserCmd() {
 		userData := model.User{
 			Username: "fakeuser" + model.NewRandomString(10),
 			Password: model.NewTestPassword(),
-			Email:    s.th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			DeleteAt: model.GetMillis(),
 		}
 		usr, err := s.th.App.CreateUser(s.th.Context, &userData)
@@ -319,7 +319,7 @@ func (s *MmctlE2ETestSuite) TestListUserCmd() {
 		userData := model.User{
 			Username: "teamuser" + model.NewRandomString(10),
 			Password: model.NewTestPassword(),
-			Email:    s.th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 		}
 		usr, err := s.th.App.CreateUser(s.th.Context, &userData)
 		s.Require().Nil(err)
@@ -352,7 +352,7 @@ func (s *MmctlE2ETestSuite) TestListUserCmd() {
 		userData := model.User{
 			Username: "inactiveteamuser" + model.NewRandomString(10),
 			Password: model.NewTestPassword(),
-			Email:    s.th.GenerateTestEmail(),
+			Email:    model.NewTestEmail(),
 			DeleteAt: model.GetMillis(),
 		}
 		usr, err := s.th.App.CreateUser(s.th.Context, &userData)
@@ -471,7 +471,7 @@ func (s *MmctlE2ETestSuite) TestUserInviteCmdf() {
 func (s *MmctlE2ETestSuite) TestResetUserMfaCmd() {
 	s.SetupTestHelper().InitBasic(s.T())
 
-	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId(), MfaActive: true, MfaSecret: "secret"})
+	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId(), MfaActive: true, MfaSecret: "secret"})
 	s.Require().Nil(appErr)
 
 	s.RunForSystemAdminAndLocal("Reset user mfa", func(c client.Client) {
@@ -501,7 +501,7 @@ func (s *MmctlE2ETestSuite) TestResetUserMfaCmd() {
 			s.th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableMultifactorAuthentication = *previousVal })
 		}()
 
-		userMfaInactive, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId(), MfaActive: false})
+		userMfaInactive, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId(), MfaActive: false})
 		s.Require().Nil(appErr)
 
 		err := resetUserMfaCmdF(c, &cobra.Command{}, []string{userMfaInactive.Email})
@@ -537,7 +537,7 @@ func (s *MmctlE2ETestSuite) TestResetUserMfaCmd() {
 func (s *MmctlE2ETestSuite) TestVerifyUserEmailWithoutTokenCmd() {
 	s.SetupTestHelper().InitBasic(s.T())
 
-	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 	s.Require().Nil(appErr)
 
 	s.RunForSystemAdminAndLocal("Verify user email without token", func(c client.Client) {
@@ -586,7 +586,7 @@ func (s *MmctlE2ETestSuite) TestCreateUserCmd() {
 
 	s.RunForAllClients("Should not create a user w/o username", func(c client.Client) {
 		printer.Clean()
-		email := s.th.GenerateTestEmail()
+		email := model.NewTestEmail()
 		cmd := &cobra.Command{}
 		cmd.Flags().String("password", "somepass", "")
 		cmd.Flags().String("email", email, "")
@@ -616,7 +616,7 @@ func (s *MmctlE2ETestSuite) TestCreateUserCmd() {
 
 	s.RunForAllClients("Should not create a user w/o password", func(c client.Client) {
 		printer.Clean()
-		email := s.th.GenerateTestEmail()
+		email := model.NewTestEmail()
 		cmd := &cobra.Command{}
 		cmd.Flags().String("username", model.NewId(), "")
 		cmd.Flags().String("email", email, "")
@@ -631,7 +631,7 @@ func (s *MmctlE2ETestSuite) TestCreateUserCmd() {
 
 	s.Run("Should create a user but w/o system-admin privileges", func() {
 		printer.Clean()
-		email := s.th.GenerateTestEmail()
+		email := model.NewTestEmail()
 		username := model.NewUsername()
 		cmd := &cobra.Command{}
 		cmd.Flags().String("username", username, "")
@@ -650,7 +650,7 @@ func (s *MmctlE2ETestSuite) TestCreateUserCmd() {
 
 	s.RunForSystemAdminAndLocal("Should create new system-admin user given required params", func(c client.Client) {
 		printer.Clean()
-		email := s.th.GenerateTestEmail()
+		email := model.NewTestEmail()
 		username := model.NewUsername()
 		cmd := &cobra.Command{}
 		cmd.Flags().String("username", username, "")
@@ -669,7 +669,7 @@ func (s *MmctlE2ETestSuite) TestCreateUserCmd() {
 
 	s.RunForAllClients("Should create new user given required params", func(c client.Client) {
 		printer.Clean()
-		email := s.th.GenerateTestEmail()
+		email := model.NewTestEmail()
 		username := model.NewUsername()
 		cmd := &cobra.Command{}
 		cmd.Flags().String("username", username, "")
@@ -687,7 +687,7 @@ func (s *MmctlE2ETestSuite) TestCreateUserCmd() {
 
 	s.RunForSystemAdminAndLocal("Should create new user with the email already verified only for admin or local mode", func(c client.Client) {
 		printer.Clean()
-		email := s.th.GenerateTestEmail()
+		email := model.NewTestEmail()
 		username := model.NewUsername()
 		cmd := &cobra.Command{}
 		cmd.Flags().String("username", username, "")
@@ -875,7 +875,7 @@ func (s *MmctlE2ETestSuite) TestUserConvertCmdF() {
 	s.RunForSystemAdminAndLocal("Valid user to bot convert", func(c client.Client) {
 		printer.Clean()
 
-		user, _ := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		user, _ := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 
 		email := user.Email
 		cmd := &cobra.Command{}
@@ -943,7 +943,7 @@ func (s *MmctlE2ETestSuite) TestUserConvertCmdF() {
 func (s *MmctlE2ETestSuite) TestPromoteGuestToUserCmd() {
 	s.SetupEnterpriseTestHelper().InitBasic(s.T())
 
-	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 	s.Require().Nil(appErr)
 
 	s.th.App.UpdateConfig(func(c *model.Config) { *c.GuestAccountsSettings.Enable = true })
@@ -975,7 +975,7 @@ func (s *MmctlE2ETestSuite) TestPromoteGuestToUserCmd() {
 func (s *MmctlE2ETestSuite) TestDemoteUserToGuestCmd() {
 	s.SetupEnterpriseTestHelper().InitBasic(s.T())
 
-	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 	s.Require().Nil(appErr)
 
 	s.th.App.UpdateConfig(func(c *model.Config) { *c.GuestAccountsSettings.Enable = true })
@@ -1009,7 +1009,7 @@ func (s *MmctlE2ETestSuite) TestMigrateAuthCmd() {
 	s.Require().NoError(s.th.App.Srv().Jobs.StartWorkers()) // we need to start workers do actual sync
 
 	ldapUser, appErr := s.th.App.CreateUser(s.th.Context, &model.User{
-		Email:       s.th.GenerateTestEmail(),
+		Email:       model.NewTestEmail(),
 		Username:    model.NewId(),
 		AuthData:    new("test.user.1"),
 		AuthService: model.UserAuthServiceLdap,
@@ -1017,7 +1017,7 @@ func (s *MmctlE2ETestSuite) TestMigrateAuthCmd() {
 	s.Require().Nil(appErr)
 
 	samlUser, appErr := s.th.App.CreateUser(s.th.Context, &model.User{
-		Email:       "success+devone@simulator.amazonses.com",
+		Email:       "success+devone@simulator.amazonses.com", // must match dev.one's mail in tests/test-data.ldif
 		Username:    "dev.one",
 		AuthData:    new("dev.one"),
 		AuthService: model.UserAuthServiceSaml,
@@ -1587,7 +1587,7 @@ func (s *MmctlE2ETestSuite) TestUserEditUsernameCmd() {
 	s.SetupTestHelper().InitBasic(s.T())
 
 	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{
-		Email:    s.th.GenerateTestEmail(),
+		Email:    model.NewTestEmail(),
 		Username: model.NewUsername(),
 		Password: model.NewId(),
 	})
@@ -1666,7 +1666,7 @@ func (s *MmctlE2ETestSuite) TestUserEditEmailCmd() {
 	s.SetupTestHelper().InitBasic(s.T())
 
 	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{
-		Email:    s.th.GenerateTestEmail(),
+		Email:    model.NewTestEmail(),
 		Username: model.NewUsername(),
 		Password: model.NewId(),
 	})
@@ -1745,7 +1745,7 @@ func (s *MmctlE2ETestSuite) TestUserEditAuthdataCmd() {
 	s.SetupTestHelper().InitBasic(s.T())
 
 	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{
-		Email:       s.th.GenerateTestEmail(),
+		Email:       model.NewTestEmail(),
 		Username:    model.NewUsername(),
 		AuthData:    new("existingauthdata"),
 		AuthService: model.UserAuthServiceLdap,

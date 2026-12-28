@@ -39,8 +39,9 @@ function makeGetChannelNamesMap() {
     );
 }
 
-function makeMapStateToProps() {
+export function makeMapStateToProps() {
     const getChannelNamesMap = makeGetChannelNamesMap();
+    const siteURL = getSiteURL();
 
     return function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
         const config = getConfig(state);
@@ -55,7 +56,7 @@ function makeMapStateToProps() {
             enableFormatting: getBool(state, Preferences.CATEGORY_ADVANCED_SETTINGS, 'formatting', true),
             managedResourcePaths: getManagedResourcePaths(state),
             mentionKeys: ownProps.mentionKeys || getAllUserMentionKeys(state),
-            siteURL: getSiteURL(),
+            siteURL,
             team: getCurrentTeam(state),
             minimumHashtagLength: parseInt(config.MinimumHashtagLength || '', 10),
             emojiMap: getEmojiMap(state),

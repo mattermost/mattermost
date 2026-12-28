@@ -567,7 +567,13 @@
     margin: 4px 0;
 }
 
-.bot-disabled {
+.bot-list__summary {
+    padding-top: var(--spacing-s);
+    color: rgba(var(--center-channel-color-rgb), 0.72);
+    font-size: var(--font-size-100);
+}
+
+.bot-list__heading {
     width: 100%;
     height: 11px;
     border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.16);

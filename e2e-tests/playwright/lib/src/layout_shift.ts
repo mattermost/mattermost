@@ -7,7 +7,10 @@ export type SizeObservation = {width: number; height: number; at: number};
 export type SizeWatcher = {
     /** Callback to clean up and remove the SizeWatcher */
     cleanup: () => Promise<void>;
-    /** Returns an array of all height observations made since the last time the page loaded. */
+    /**
+     * Returns an array of all height observations made since the last time the page loaded, including any for DOM
+     * changes made before this was called.
+     */
     getObservations: () => Promise<SizeObservation[]>;
     /** Callback that returns true if the watched element has been found. */
     isWatchingElement: () => Promise<boolean>;
@@ -90,7 +93,11 @@ export async function watchElementSize(page: Page, elementId: string): Promise<S
     };
 
     const getObservations = async () => {
-        return page.evaluate((watcherKey) => {
+        return page.evaluate(async (watcherKey) => {
+            // ResizeObserver reports a DOM change in the next rendering step, after that frame's rAF callbacks, so the
+            // second rAF runs only once every change made before this call has been observed.
+            await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+
             const sizeWatcher: SizeWatcherInternal = (window as any)[watcherKey];
 
             return sizeWatcher.observations;

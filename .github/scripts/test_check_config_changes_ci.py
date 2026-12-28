@@ -119,6 +119,21 @@ class UniqueCommitFilterTest(unittest.TestCase):
         self.assertTrue(result.has_findings())
         self.assertTrue(any("/api/v4/foo" in item for item in result.additions))
 
+    def test_new_and_removed_api_test_files_are_not_reported(self):
+        _write(self.tmpdir, "server/channels/api4/old_test.go", "package api4\n")
+        base = self._commit("base")
+
+        _git(self.tmpdir, "checkout", "-b", "feature")
+        _git(self.tmpdir, "rm", "-q", "server/channels/api4/old_test.go")
+        _write(self.tmpdir, "server/channels/api4/new_test.go", _HANDLE)
+        _write(self.tmpdir, "server/channels/api4/new.go", _HANDLE)
+        head = self._commit("add and remove API files")
+
+        self._point_checker(base, head)
+        result = checker.check_api(checker.split_patch_by_file(checker.get_full_patch()))
+
+        self.assertEqual(result.changes, ["🆕 New API file: `new.go`"])
+
     def test_cherry_pick_onto_release_branch_is_still_reported(self):
         _write(self.tmpdir, "server/channels/api4/post.go", "package api4\n")
         _write(self.tmpdir, "README", "start\n")
@@ -486,6 +501,75 @@ class NoteCleanupTest(unittest.TestCase):
             ], cwd=cwd, env=env, check=True, capture_output=True)
 
 
+class NothingToCleanUpTest(unittest.TestCase):
+    """When a run without findings may skip the GitHub API entirely."""
+
+    def setUp(self):
+        self.tmpdir = tempfile.mkdtemp()
+        self.old_cwd = os.getcwd()
+        os.chdir(self.tmpdir)
+        _git(self.tmpdir, "init", "-b", "master")
+        _git(self.tmpdir, "config", "user.email", "test@example.com")
+        _git(self.tmpdir, "config", "user.name", "Test")
+        _write(self.tmpdir, "server/channels/api4/foo.go", _HANDLE)
+        self.base = self._commit("base")
+        _git(self.tmpdir, "checkout", "-b", "feature")
+
+    def tearDown(self):
+        os.chdir(self.old_cwd)
+        shutil.rmtree(self.tmpdir)
+        checker.reset_git_caches()
+
+    def _commit(self, message: str) -> str:
+        _git(self.tmpdir, "add", "-A")
+        _git(self.tmpdir, "commit", "-m", message)
+        return _git(self.tmpdir, "rev-parse", "HEAD")
+
+    def _check(self, body: str, **event) -> bool:
+        checker.BASE_SHA = self.base
+        checker.HEAD_SHA = _git(self.tmpdir, "rev-parse", "HEAD")
+        checker.reset_git_caches()
+        return checker.nothing_to_clean_up({"pull_request": {"body": body}, **event})
+
+    def test_unwatched_change_with_a_clean_description_skips_the_api(self):
+        _write(self.tmpdir, "README.md", "docs\n")
+        self._commit("docs only")
+        for body in ["```release-note\nNONE\n```", "```release-note\r\nhuman\r\n```", "", None]:
+            with self.subTest(body=body):
+                self.assertTrue(self._check(body))
+
+    def test_a_description_with_earlier_entries_needs_the_api(self):
+        _write(self.tmpdir, "README.md", "docs\n")
+        self._commit("docs only")
+        body = checker.inject_note("```release-note\nNONE\n```", "Added ``X`` configuration setting.")
+        self.assertFalse(self._check(body))
+
+    def test_a_watched_path_touched_and_reverted_needs_the_api(self):
+        """An earlier run may have written lines the event's description doesn't show yet."""
+        _write(self.tmpdir, "server/channels/api4/foo.go", _HANDLE_BAR)
+        self._commit("add bar")
+        _write(self.tmpdir, "server/channels/api4/foo.go", _HANDLE)
+        self._commit("revert bar")
+        self.assertFalse(self._check("```release-note\nNONE\n```"))
+
+    def test_a_base_change_needs_the_api(self):
+        _write(self.tmpdir, "README.md", "docs\n")
+        self._commit("docs only")
+        self.assertFalse(self._check("```release-note\nNONE\n```", changes={"base": {"ref": {"from": "release-12.0"}}}))
+
+    def test_an_unknown_event_needs_the_api(self):
+        self.assertFalse(checker.nothing_to_clean_up({}))
+
+    def test_load_event_reads_the_actions_event_file(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+            fh.write('{"pull_request": {"body": "b"}}')
+        self.addCleanup(os.remove, fh.name)
+        with patch.dict(os.environ, {"GITHUB_EVENT_PATH": fh.name}):
+            self.assertEqual(checker.load_event(), {"pull_request": {"body": "b"}})
+        with patch.dict(os.environ, {"GITHUB_EVENT_PATH": fh.name + ".missing"}):
+            self.assertEqual(checker.load_event(), {})
+
+
 _API_ROUTES = (
     'package api4\n\n'
     'func Init(api *API) {\n'
@@ -504,6 +588,17 @@ _OPTIONS_ROUTES = (
     '\tapi.BaseRoutes.Properties.Handle("/ping", api.APISessionRequired(pingProperties)).Methods(http.MethodGet)\n'
     '}\n'
 )
+
+
+class HandlerOptionsTest(unittest.TestCase):
+    def test_a_route_with_handler_options_is_the_same_endpoint(self):
+        plain = 'api.BaseRoutes.Channel.Handle("", api.APISessionRequired(getChannel)).Methods(http.MethodGet)'
+        flagged = 'api.BaseRoutes.Channel.Handle("", api.APISessionRequired(getChannel, handlerParamScopedSession)).Methods(http.MethodGet)'
+        two_options = 'api.BaseRoutes.Channel.Handle("", api.APISessionRequired(getChannel, handlerParamFileAPI, handlerParamScopedSession)).Methods(http.MethodGet)'
+        expected = {("/", "getChannel", "GET")}
+        self.assertEqual(checker._parse_endpoints(plain), expected)
+        self.assertEqual(checker._parse_endpoints(flagged), expected)
+        self.assertEqual(checker._parse_endpoints(two_options), expected)
 
 
 class RoutePrefixTest(unittest.TestCase):

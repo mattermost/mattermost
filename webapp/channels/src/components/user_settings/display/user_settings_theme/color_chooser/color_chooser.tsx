@@ -7,7 +7,8 @@ import ColorInput from 'components/color_input';
 
 type Props = {
     id: string;
-    label: React.ReactNode;
+    idPrefix: string;
+    label: string;
     value: string;
     onChange?: (id: string, newColor: string) => void;
 };
@@ -21,14 +22,15 @@ export default function ColorChooser(props: Props) {
         <>
             <label
                 className='custom-label'
-                htmlFor={`${props.id}-inputColorValue`}
+                htmlFor={`${props.idPrefix}${props.id}-inputColorValue`}
             >
                 {props.label}
             </label>
             <ColorInput
-                id={props.id}
+                id={props.idPrefix + props.id}
                 value={props.value}
                 onChange={handleChange}
+                label={props.label}
             />
         </>
     );

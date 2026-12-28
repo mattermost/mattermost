@@ -47,30 +47,6 @@ func (s SqlPreferenceStore) Save(preferences model.Preferences) (err error) {
 	return nil
 }
 
-func (s SqlPreferenceStore) save(transaction *sqlxTxWrapper, preference *model.Preference) error {
-	preference.PreUpdate()
-
-	if err := preference.IsValid(); err != nil {
-		return err
-	}
-
-	query := s.getQueryBuilder().
-		Insert("Preferences").
-		Columns("UserId", "Category", "Name", "Value").
-		Values(preference.UserId, preference.Category, preference.Name, preference.Value).
-		SuffixExpr(sq.Expr("ON CONFLICT (userid, category, name) DO UPDATE SET Value = ?", preference.Value))
-
-	queryString, args, err := query.ToSql()
-	if err != nil {
-		return errors.Wrap(err, "failed to generate sqlquery")
-	}
-
-	if _, err = transaction.Exec(queryString, args...); err != nil {
-		return errors.Wrap(err, "failed to save Preference")
-	}
-	return nil
-}
-
 func (s SqlPreferenceStore) saveTx(transaction *sqlxTxWrapper, preference *model.Preference) error {
 	preference.PreUpdate()
 

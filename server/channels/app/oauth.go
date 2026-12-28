@@ -566,6 +566,15 @@ func (a *App) newSessionUpdateToken(rctx request.CTX, app *model.OAuthApp, acces
 	}
 
 	if _, err := a.Srv().Store().OAuth().UpdateAccessData(accessData); err != nil {
+		// Don't leave a valid session behind without a grant row to revoke it through.
+		if rmErr := a.Srv().Store().Session().Remove(session.Id); rmErr != nil {
+			rctx.Logger().Warn("error removing session after failed access data update", mlog.Err(rmErr))
+		}
+		a.ClearSessionCacheForUser(user.Id)
+
+		if _, ok := stderrors.AsType[*store.ErrNotFound](err); ok {
+			return nil, model.NewAppError("newSessionUpdateToken", "api.oauth.get_access_token.refresh_token.app_error", nil, "", http.StatusNotFound).Wrap(err)
+		}
 		return nil, model.NewAppError("newSessionUpdateToken", "web.get_access_token.internal_saving.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	audienceStr := accessData.Audience
@@ -935,7 +944,7 @@ func (a *App) CompleteSwitchWithOAuth(rctx request.CTX, service string, userData
 	}
 
 	if err := a.RevokeAllSessions(rctx, user.Id); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	if _, nErr := a.Srv().Store().User().UpdateAuthData(user.Id, service, ssoUser.AuthData, ssoUser.Email, true); nErr != nil {
@@ -1293,7 +1302,7 @@ func (a *App) SwitchOAuthToEmail(rctx request.CTX, email, password, requesterId 
 	})
 
 	if err := a.RevokeAllSessions(rctx, requesterId); err != nil {
-		return "", err
+		return "", model.AsAppError(err)
 	}
 
 	return "/login?extra=signin_change", nil

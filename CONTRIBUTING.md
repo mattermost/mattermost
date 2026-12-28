@@ -19,3 +19,7 @@ Please describe the problem from a user's point of view rather than proposing co
 ### Pull requests for GitHub issues
 
 Before opening a pull request that fixes a GitHub issue, wait until a maintainer has commented on the issue that a fix is welcome. Pull requests for issues that haven't been accepted may be closed without review.
+
+### Translations
+
+Translations are produced by an automated pipeline, described in [i18n/README.md](i18n/README.md), so we generally don't accept pull requests that edit translations directly. If you speak a language natively, the most useful help is reviewing that language's [glossary](i18n/glossary/), the product terms every translation in that language must use. A change to a glossary term is welcome when it explains why the current term is wrong, for example by showing a string in the product where it reads incorrectly. Changes that only replace one correct word with another you prefer will be closed. See [Contributing translations](i18n/README.md#contributing-translations) for details.

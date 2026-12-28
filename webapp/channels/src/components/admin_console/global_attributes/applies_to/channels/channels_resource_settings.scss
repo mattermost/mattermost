@@ -54,91 +54,13 @@
     line-height: 16px;
 }
 
-// Compass Switch Small — 26×16 track, 12px knob, On/Off to the left.
-.ChannelsResourceSettings__switch {
+// Compass Switch defaults to width: 100%; keep the click target to the On/Off label and track.
+// Scoped under the control so it outranks Compass's own rule regardless of stylesheet order.
+.ChannelsResourceSettings__control > .ChannelsResourceSettings__switch {
     display: inline-flex;
     width: auto;
     min-height: 32px;
     align-items: center;
-    color: var(--center-channel-color);
-    cursor: pointer;
-    gap: 12px;
-    user-select: none;
-
-    &:has(.ChannelsResourceSettings__switchInput:disabled) {
-        color: rgba(var(--center-channel-color-rgb), 0.56);
-        cursor: not-allowed;
-    }
-}
-
-.ChannelsResourceSettings__switchLabel {
-    font-size: 12px;
-    line-height: 16px;
-}
-
-.ChannelsResourceSettings__switchTrack {
-    position: relative;
-    display: block;
-    width: 26px;
-    height: 16px;
-    flex-shrink: 0;
-    border-radius: 9999px;
-    background-color: rgba(var(--center-channel-color-rgb), 0.32);
-    transition: background-color 150ms ease, box-shadow 150ms ease;
-
-    &:has(.ChannelsResourceSettings__switchInput:checked) {
-        background-color: var(--button-bg);
-    }
-
-    &:has(.ChannelsResourceSettings__switchInput:focus-visible) {
-        box-shadow: 0 0 0 2px rgba(var(--button-bg-rgb), 0.56);
-    }
-
-    &:has(.ChannelsResourceSettings__switchInput:disabled) {
-        opacity: 0.32;
-    }
-
-    .ChannelsResourceSettings__switch:hover:not(:has(.ChannelsResourceSettings__switchInput:disabled)) & {
-        background-color: rgba(var(--center-channel-color-rgb), 0.4);
-    }
-
-    .ChannelsResourceSettings__switch:hover:not(:has(.ChannelsResourceSettings__switchInput:disabled)) &:has(.ChannelsResourceSettings__switchInput:checked) {
-        background-color: var(--button-bg);
-    }
-}
-
-.ChannelsResourceSettings__switchInput {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    border: 0;
-    margin: 0;
-    cursor: inherit;
-    inset: 0;
-    opacity: 0;
-
-    &:focus-visible {
-        outline: none;
-    }
-}
-
-.ChannelsResourceSettings__switchKnob {
-    position: absolute;
-    top: 50%;
-    left: 2px;
-    width: 12px;
-    height: 12px;
-    border-radius: 9999px;
-    background-color: #fff;
-    box-shadow: var(--elevation-1);
-    pointer-events: none;
-    transform: translateY(-50%) translateX(0);
-    transition: transform 150ms ease;
-
-    .ChannelsResourceSettings__switchInput:checked ~ & {
-        transform: translateY(-50%) translateX(10px);
-    }
 }
 
 .ChannelsResourceSettings__selectButton {

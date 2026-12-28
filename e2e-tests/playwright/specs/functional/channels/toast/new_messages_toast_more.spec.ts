@@ -11,7 +11,7 @@ import {
     setupToastChannel,
     toastCount,
     useWideViewport,
-    waitForUnreadPosts,
+    waitForPostsInClient,
 } from './toast_helpers';
 
 /**
@@ -118,7 +118,7 @@ test('MM-T1784_4 marking a channel as unread should reappear new message toast',
  * @objective Verify Jump to recents dismisses the unread toast, and Jump to new messages yields once the bottom is read.
  */
 test('MM-T1786 Dismissing the toast using Jump to', {tag: '@toast'}, async ({pw}) => {
-    const {user, team, channel, userClient, otherClient, token} = await setupToastChannel(pw);
+    const {user, team, channel, otherClient, token} = await setupToastChannel(pw);
 
     // # Read the channel, leave it, then receive a page of messages
     const {channelsPage, page} = await pw.testBrowser.login(user);
@@ -127,8 +127,8 @@ test('MM-T1786 Dismissing the toast using Jump to', {tag: '@toast'}, async ({pw}
     await channelsPage.toBeVisible();
     await channelsPage.sidebarLeft.goToItem('off-topic');
     await channelsPage.centerView.header.toHaveTitle('Off-Topic');
-    await seedPosts(otherClient, channel.id, 30, token, 'unread line '.repeat(6));
-    await waitForUnreadPosts(userClient, channel.id, user.id, 30);
+    const posts = await seedPosts(otherClient, channel.id, 30, token, 'unread line '.repeat(6));
+    await waitForPostsInClient(page, posts);
 
     // # Open the channel
     await channelsPage.sidebarLeft.goToItem(channel.name);

@@ -14,10 +14,6 @@ export function getIncomingHooks(state: GlobalState) {
     return state.entities.integrations.incomingHooks;
 }
 
-export function getIncomingHooksTotalCount(state: GlobalState) {
-    return state.entities.integrations.incomingHooksTotalCount;
-}
-
 export function getOutgoingHooks(state: GlobalState) {
     return state.entities.integrations.outgoingHooks;
 }
@@ -76,6 +72,15 @@ export const getOutgoingHooksInCurrentTeam: (state: GlobalState) => OutgoingWebh
     getOutgoingHooks,
     (teamId, hooks) => {
         return Object.values(hooks).filter((o) => o.team_id === teamId);
+    },
+);
+
+export const getCommandsInCurrentTeam: (state: GlobalState) => Command[] = createSelector(
+    'getCommandsInCurrentTeam',
+    getCurrentTeamId,
+    getCommands,
+    (teamId, commands) => {
+        return Object.values(commands).filter((command) => command.team_id === teamId);
     },
 );
 

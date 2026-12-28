@@ -185,11 +185,11 @@ func (s *Snapshot) LicenseSeats() (int, bool) {
 // no expiry is recorded, as in older Support Packets.
 func (s *Snapshot) LicenseExpiresAt() (time.Time, bool) {
 	license, ok := s.License()
-	if !ok || license.ExpiresAt == 0 {
+	if !ok || license.ExpiresAt.IsZero() {
 		return time.Time{}, false
 	}
 
-	return time.UnixMilli(license.ExpiresAt).UTC(), true
+	return license.ExpiresAt.UTC(), true
 }
 
 // LicenseFeature reports false for an unlicensed server, which carries no features, and unknown for a licensed packet that predates them.

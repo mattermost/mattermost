@@ -1,12 +1,16 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {AnyAction} from 'redux';
+
 import type {Channel} from '@mattermost/types/channels';
 import type {GlobalState} from '@mattermost/types/store';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
+import {ChannelTypes, PostTypes} from 'mattermost-redux/action_types';
 import {General, Permissions} from 'mattermost-redux/constants';
 import {CategoryTypes} from 'mattermost-redux/constants/channel_categories';
+import channelsReducer from 'mattermost-redux/reducers/entities/channels';
 import {sortChannelsByDisplayName, getDirectChannelName} from 'mattermost-redux/utils/channel_utils';
 import deepFreezeAndThrowOnMutation from 'mattermost-redux/utils/deep_freeze';
 
@@ -418,6 +422,61 @@ describe('getChannel', () => {
         expect(Selectors.getChannel(testState, channel1.id)).toBe(channel1);
         expect(Selectors.getChannel(testState, channel2.id)).toBe(channel2);
         expect(Selectors.getChannel(testState, channel3.id)).toBe(channel3);
+    });
+});
+
+describe('makeGetChannelIgnoringLastPostAt', () => {
+    const channel = {...TestHelper.fakeChannelWithId(TestHelper.generateId()), last_post_at: 1000, last_root_post_at: 1000};
+    const otherChannel = TestHelper.fakeChannelWithId(channel.team_id);
+
+    const initialState = {
+        entities: {
+            channels: channelsReducer(undefined, {type: ChannelTypes.RECEIVED_CHANNELS, data: [channel, otherChannel]}),
+        },
+    } as unknown as GlobalState;
+
+    const reduce = (state: GlobalState, action: AnyAction) => ({
+        ...state,
+        entities: {...state.entities, channels: channelsReducer(state.entities.channels, action)},
+    }) as GlobalState;
+
+    const receivePost = (state: GlobalState, createAt: number, channelId = channel.id) => reduce(state, {
+        type: PostTypes.RECEIVED_NEW_POST,
+        data: TestHelper.fakePostOverride({channel_id: channelId, create_at: createAt, root_id: ''}),
+    });
+
+    test('should keep returning the same channel when a post is made in it', () => {
+        const getChannel = Selectors.makeGetChannelIgnoringLastPostAt();
+        const before = getChannel(initialState, channel.id);
+
+        const state = receivePost(initialState, 2000);
+        expect(Selectors.getChannel(state, channel.id)).not.toBe(Selectors.getChannel(initialState, channel.id));
+        expect(Selectors.getChannel(state, channel.id)!.last_post_at).toBe(2000);
+
+        expect(getChannel(state, channel.id)).toBe(before);
+    });
+
+    test('should return the updated channel when anything else about it changes', () => {
+        const getChannel = Selectors.makeGetChannelIgnoringLastPostAt();
+        let state = receivePost(initialState, 2000);
+        getChannel(state, channel.id);
+
+        state = reduce(state, {type: ChannelTypes.RECEIVED_CHANNEL_DELETED, data: {id: channel.id, team_id: channel.team_id, deleteAt: 3000}});
+        const archived = getChannel(state, channel.id);
+        expect(archived).toBe(Selectors.getChannel(state, channel.id));
+        expect(archived!.delete_at).toBe(3000);
+        expect(archived!.last_post_at).toBe(2000);
+
+        state = reduce(state, {type: ChannelTypes.RECEIVED_CHANNEL, data: {...archived, display_name: 'Renamed'}});
+        expect(getChannel(state, channel.id)!.display_name).toBe('Renamed');
+    });
+
+    test('should return the requested channel when called with a different channel', () => {
+        const getChannel = Selectors.makeGetChannelIgnoringLastPostAt();
+        getChannel(initialState, channel.id);
+
+        expect(getChannel(initialState, otherChannel.id)).toBe(Selectors.getChannel(initialState, otherChannel.id));
+        expect(getChannel(initialState, 'missing')).toBeUndefined();
     });
 });
 
