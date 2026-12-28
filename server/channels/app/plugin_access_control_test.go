@@ -1795,30 +1795,36 @@ func TestPluginAccessControlAudit(t *testing.T) {
 	})
 
 	t.Run("save: invalid (nil) policy audits as fail", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
 		th.App.Srv().ch.AccessControl = &mocks.AccessControlServiceInterface{}
 		rec := assertNextRecord(t, model.AuditEventSavePluginAccessControlPolicy, model.AuditStatusFail, func() {
 			_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, actingUserID, nil)
 			require.NotNil(t, appErr)
+			assert.Equal(t, "app.access_control.plugin.invalid_id.app_error", appErr.Id)
 		})
 		assert.Equal(t, testAgentsPluginID, auditParam(t, rec, "plugin_id"))
 		assert.Equal(t, "create_or_update", auditParam(t, rec, "operation"))
 	})
 
 	t.Run("save: ownership failure audits as fail", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
 		th.App.Srv().ch.AccessControl = &mocks.AccessControlServiceInterface{}
 		rec := assertNextRecord(t, model.AuditEventSavePluginAccessControlPolicy, model.AuditStatusFail, func() {
 			_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, "other-plugin", actingUserID, validPluginPolicy(model.NewId()))
 			require.NotNil(t, appErr)
+			assert.Equal(t, "app.access_control.plugin.resource_type_forbidden.app_error", appErr.Id)
 		})
 		assert.Equal(t, "other-plugin", auditParam(t, rec, "plugin_id"))
 		assert.Equal(t, "create_or_update", auditParam(t, rec, "operation"))
 	})
 
 	t.Run("save: invalid acting user audits as fail with operation", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
 		th.App.Srv().ch.AccessControl = &mocks.AccessControlServiceInterface{}
 		rec := assertNextRecord(t, model.AuditEventSavePluginAccessControlPolicy, model.AuditStatusFail, func() {
 			_, appErr := th.App.SavePluginAccessControlPolicy(th.Context, testAgentsPluginID, "short", validPluginPolicy(model.NewId()))
 			require.NotNil(t, appErr)
+			assert.Equal(t, "app.access_control.plugin.invalid_acting_user.app_error", appErr.Id)
 		})
 		assert.Equal(t, "create_or_update", auditParam(t, rec, "operation"))
 	})
