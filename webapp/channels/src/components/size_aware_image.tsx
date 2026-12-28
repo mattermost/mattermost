@@ -13,6 +13,7 @@ import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {FileInfo} from '@mattermost/types/files';
 import type {PostImage} from '@mattermost/types/posts';
 
+import {Client4} from 'mattermost-redux/client';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 import {getFileMiniPreviewUrl} from 'mattermost-redux/utils/file_utils';
 
@@ -547,21 +548,22 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
     }
 }
 
-// Returns true when the URL points to a GIF file. The image proxy puts the original URL in its url parameter.
+// Returns true when the URL points to a GIF file. For a URL of the image proxy, the original URL in its url
+// parameter is checked. The proxy never wraps a proxy URL again (see getImageSrc), so it is unwrapped only once.
 export function isGifUrl(src: string): boolean {
-    let url;
     try {
-        url = new URL(src, window.location.origin);
+        let url = new URL(src, window.location.origin);
+
+        const imageProxyUrl = new URL(Client4.getBaseRoute() + '/image', window.location.origin);
+        const proxiedUrl = url.searchParams.get('url');
+        if (url.origin === imageProxyUrl.origin && url.pathname === imageProxyUrl.pathname && proxiedUrl) {
+            url = new URL(proxiedUrl, window.location.origin);
+        }
+
+        return (/\.gif$/i).test(url.pathname);
     } catch {
         return false;
     }
-
-    const proxiedUrl = url.searchParams.get('url');
-    if (proxiedUrl && proxiedUrl !== src) {
-        return isGifUrl(proxiedUrl);
-    }
-
-    return (/\.gif$/i).test(url.pathname);
 }
 
 // Returns a transparent SVG data URI with the given intrinsic dimensions. Used as the src of the

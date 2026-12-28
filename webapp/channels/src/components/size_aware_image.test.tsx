@@ -475,7 +475,15 @@ describe('isGifUrl', () => {
         ['/api/v4/image?url=' + encodeURIComponent('https://example.com/photo.png'), false],
         ['https://example.com/photo.png', false],
         ['https://example.com/gif', false],
+        ['https://example.com/animated.gif?url=landing.png', true],
+        ['https://example.com/page?url=' + encodeURIComponent('https://example.com/animated.gif'), false],
     ])('%s', (src, expected) => {
         expect(isGifUrl(src)).toBe(expected);
+    });
+
+    test('should unwrap a deeply nested image proxy URL only once', () => {
+        const nested = '/api/v4/image?url='.repeat(20000) + 'https://example.com/animated.gif';
+
+        expect(isGifUrl(nested)).toBe(false);
     });
 });

@@ -5,13 +5,14 @@ import type {PreferencesType} from '@mattermost/types/preferences';
 
 import {Client4} from 'mattermost-redux/client';
 
-import {renderHookWithContext, waitFor} from 'tests/react_testing_utils';
+import {act, renderHookWithContext, waitFor} from 'tests/react_testing_utils';
 import {Preferences} from 'utils/constants';
-import {getCachedStillImageUrl, loadStillImageUrl} from 'utils/still_image';
+import {FAILED_STILL_IMAGE_RETRY_DELAY, getCachedStillImageUrl, loadStillImageUrl} from 'utils/still_image';
 
 import useEmojiImageUrl, {EMPTY_EMOJI_IMAGE_URL} from './useEmojiImageUrl';
 
 jest.mock('utils/still_image', () => ({
+    FAILED_STILL_IMAGE_RETRY_DELAY: 60000,
     getCachedStillImageUrl: jest.fn(),
     loadStillImageUrl: jest.fn(),
 }));
@@ -66,7 +67,10 @@ describe('useEmojiImageUrl', () => {
         expect(result.current).toBe(EMPTY_EMOJI_IMAGE_URL);
         expect(loadStillImageUrl).toHaveBeenCalledWith(customEmojiUrl);
 
-        await waitFor(() => expect(result.current).toBe(STILL_IMAGE_URL));
+        await act(async () => {
+            await Promise.resolve();
+        });
+        expect(result.current).toBe(STILL_IMAGE_URL);
     });
 
     test('should return a cached still image right away', () => {
@@ -85,6 +89,39 @@ describe('useEmojiImageUrl', () => {
         expect(result.current).toBe(STILL_IMAGE_URL);
 
         jest.mocked(getCachedStillImageUrl).mockReturnValue(undefined);
+        rerender();
+
+        expect(result.current).toBe(STILL_IMAGE_URL);
+    });
+
+    test('should try a failed still image again while the emoji stays on screen', async () => {
+        jest.useFakeTimers();
+        jest.mocked(loadStillImageUrl).mockResolvedValueOnce(null).mockResolvedValueOnce(STILL_IMAGE_URL);
+
+        const {result} = renderHookWithContext(() => useEmojiImageUrl(customEmojiUrl), getState('false'));
+        await act(async () => {
+            await Promise.resolve();
+        });
+        expect(result.current).toBe(customEmojiUrl);
+
+        await act(async () => {
+            jest.advanceTimersByTime(FAILED_STILL_IMAGE_RETRY_DELAY);
+            await Promise.resolve();
+        });
+
+        expect(loadStillImageUrl).toHaveBeenCalledTimes(2);
+        expect(result.current).toBe(STILL_IMAGE_URL);
+
+        jest.useRealTimers();
+    });
+
+    test('should use a still image that another component made after a failure here', async () => {
+        jest.mocked(loadStillImageUrl).mockResolvedValue(null);
+
+        const {result, rerender} = renderHookWithContext(() => useEmojiImageUrl(customEmojiUrl), getState('false'));
+        await waitFor(() => expect(result.current).toBe(customEmojiUrl));
+
+        jest.mocked(getCachedStillImageUrl).mockReturnValue(STILL_IMAGE_URL);
         rerender();
 
         expect(result.current).toBe(STILL_IMAGE_URL);
