@@ -51,15 +51,12 @@ const ImageTile = ({fileInfo, index, total, enablePublicLink, onClick}: Props) =
     const isGif = isGIFImage(fileInfo.extension);
     const src = isGif ? getFileUrl(fileInfo.id) : getFilePreviewUrl(fileInfo.id) || getFileThumbnailUrl(fileInfo.id);
 
-    // The server only makes a preview image for a GIF with a single frame.
-    const isAnimatedGif = isGif && !fileInfo.has_preview_image;
-
     const label = formatMessage(
         {id: 'media_gallery.image_label', defaultMessage: 'Image {current} of {total}: {name}'},
         {current: index + 1, total, name: fileInfo.name || ''},
     );
 
-    const ImageComponent = isAnimatedGif ? PausableGifImage : 'img';
+    const ImageComponent = isGif ? PausableGifImage : 'img';
 
     const imgStyle: CSSProperties = {};
     if (fileInfo.width && fileInfo.height) {
@@ -69,7 +66,7 @@ const ImageTile = ({fileInfo, index, total, enablePublicLink, onClick}: Props) =
 
     return (
         <div
-            className={classNames('MediaGallery__tile', {GifPlayPauseButton__container: isAnimatedGif})}
+            className={classNames('MediaGallery__tile', {GifPlayPauseButton__container: isGif})}
             role='button'
             tabIndex={0}
             aria-label={label}

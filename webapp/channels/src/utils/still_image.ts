@@ -8,17 +8,35 @@
 // The still images are data URLs, so dropping one from the cache never breaks an element that still uses it.
 const MAX_CACHED_STILL_IMAGES = 200;
 
-// A null value means that no still image can be made, for example because another origin doesn't allow CORS.
-const stillImageUrls = new Map<string, string | null>();
+// A failure can be temporary, for example when the network is down, so a failed image is tried again after
+// this time. Until then, the same failure is returned without a new request.
+export const FAILED_STILL_IMAGE_RETRY_DELAY = 60 * 1000;
+
+const stillImageUrls = new Map<string, string>();
+const failedStillImages = new Map<string, number>();
 const pendingStillImageUrls = new Map<string, Promise<string | null>>();
 
+/**
+ * Returns the cached still image for src, null when making it failed recently, or undefined when it isn't
+ * known yet.
+ */
 export function getCachedStillImageUrl(src: string): string | null | undefined {
-    if (!stillImageUrls.has(src)) {
+    const failedAt = failedStillImages.get(src);
+    if (failedAt !== undefined) {
+        if (Date.now() - failedAt < FAILED_STILL_IMAGE_RETRY_DELAY) {
+            return null;
+        }
+
+        failedStillImages.delete(src);
+        return undefined;
+    }
+
+    const stillImageUrl = stillImageUrls.get(src);
+    if (stillImageUrl === undefined) {
         return undefined;
     }
 
     // Move the entry to the end so that the least recently used image is dropped first.
-    const stillImageUrl = stillImageUrls.get(src)!;
     stillImageUrls.delete(src);
     stillImageUrls.set(src, stillImageUrl);
 
@@ -46,10 +64,16 @@ export function loadStillImageUrl(src: string): Promise<string | null> {
 
 export function clearStillImageCache() {
     stillImageUrls.clear();
+    failedStillImages.clear();
     pendingStillImageUrls.clear();
 }
 
 function cacheStillImageUrl(src: string, stillImageUrl: string | null) {
+    if (stillImageUrl === null) {
+        failedStillImages.set(src, Date.now());
+        return;
+    }
+
     stillImageUrls.set(src, stillImageUrl);
 
     if (stillImageUrls.size > MAX_CACHED_STILL_IMAGES) {

@@ -39,48 +39,45 @@ export default function GifPlayPauseButton({isPlaying, isPauseButtonVisible = fa
         }
     };
 
-    if (isPlaying) {
-        return (
-            <button
-                type='button'
-                className={classNames('GifPlayPauseButton', 'GifPlayPauseButton--pause', {
-                    'GifPlayPauseButton--visible': isPauseButtonVisible,
-                })}
-                aria-label={formatMessage({
-                    id: 'gif_play_pause_button.pause',
-                    defaultMessage: 'Pause GIF',
-                    description: 'Accessible label of the button on top of a playing GIF in a message that pauses it.',
-                })}
-                data-testid='gifPauseButton'
-                onClick={handleClick}
-                onKeyDown={handleKeyDown}
-            >
-                <PauseIcon size={20}/>
-            </button>
-        );
-    }
+    const pauseLabel = formatMessage({
+        id: 'gif_play_pause_button.pause',
+        defaultMessage: 'Pause GIF',
+        description: 'Accessible label of the button on top of a playing GIF in a message that pauses it.',
+    });
+    const playLabel = formatMessage({
+        id: 'gif_play_pause_button.play',
+        defaultMessage: 'Play GIF',
+        description: 'Accessible label of the button on top of a paused GIF in a message that plays it.',
+    });
 
+    // One button element for both states, so that keyboard focus stays on it after a play or pause.
     return (
         <button
             type='button'
-            className='GifPlayPauseButton GifPlayPauseButton--play'
-            aria-label={formatMessage({
-                id: 'gif_play_pause_button.play',
-                defaultMessage: 'Play GIF',
-                description: 'Accessible label of the button on top of a paused GIF in a message that plays it.',
+            className={classNames('GifPlayPauseButton', {
+                'GifPlayPauseButton--pause': isPlaying,
+                'GifPlayPauseButton--play': !isPlaying,
+                'GifPlayPauseButton--visible': isPlaying && isPauseButtonVisible,
             })}
-            data-testid='gifPlayButton'
+            aria-label={isPlaying ? pauseLabel : playLabel}
+            data-testid={isPlaying ? 'gifPauseButton' : 'gifPlayButton'}
             onClick={handleClick}
             onKeyDown={handleKeyDown}
         >
-            <PlayIcon size={20}/>
-            <span aria-hidden={true}>
-                <FormattedMessage
-                    id='gif_play_pause_button.gif'
-                    defaultMessage='GIF'
-                    description='Short text next to the play icon on a paused GIF in a message. GIF is a file format name.'
-                />
-            </span>
+            {isPlaying ? (
+                <PauseIcon size={20}/>
+            ) : (
+                <>
+                    <PlayIcon size={20}/>
+                    <span aria-hidden={true}>
+                        <FormattedMessage
+                            id='gif_play_pause_button.gif'
+                            defaultMessage='GIF'
+                            description='Short text next to the play icon on a paused GIF in a message. GIF is a file format name.'
+                        />
+                    </span>
+                </>
+            )}
         </button>
     );
 }

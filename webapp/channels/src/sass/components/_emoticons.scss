@@ -449,6 +449,10 @@ $emoji-footer-height:  $emoji-footer-border-width + $emoji-half-height + $emoji-
             position: relative;
         }
 
+        &.gif-picker__items--paused .giphy-gif:not(:hover) .giphy-gif-img {
+            visibility: hidden;
+        }
+
         .gif-picker__still-image {
             position: absolute;
             top: 0;

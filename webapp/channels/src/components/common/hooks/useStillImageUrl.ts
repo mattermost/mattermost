@@ -40,9 +40,11 @@ export default function useStillImageUrl(src: string, enabled: boolean): StillIm
         return {status: 'off'};
     }
 
-    let url = getCachedStillImageUrl(src);
-    if (url === undefined && loaded?.src === src) {
-        url = loaded.url;
+    const url = loaded?.src === src ? loaded.url : getCachedStillImageUrl(src);
+
+    // Keep a cached still image here too, so that the image stays when the cache drops it later.
+    if (url !== undefined && loaded?.src !== src) {
+        setLoaded({src, url});
     }
 
     if (url === undefined) {

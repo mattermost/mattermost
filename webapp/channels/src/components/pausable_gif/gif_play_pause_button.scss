@@ -40,17 +40,16 @@
     position: relative;
 
     &:hover .GifPlayPauseButton--pause,
-    &:focus-within .GifPlayPauseButton--pause,
+    &:has(:focus-visible) .GifPlayPauseButton--pause,
     .GifPlayPauseButton--visible {
         display: flex;
     }
 }
 
-// Hover and focus stay on after a tap on a touch screen, so there the pause button only shows for a short
-// time after a tap. See isTouchScreen.
+// Hover stays on after a tap on a touch screen, so there the pause button only shows for a short time after a
+// tap. See isTouchScreen. Keyboard focus still shows it, because a tap doesn't match focus-visible.
 @media (hover: none) {
-    .GifPlayPauseButton__container:hover .GifPlayPauseButton--pause:not(.GifPlayPauseButton--visible),
-    .GifPlayPauseButton__container:focus-within .GifPlayPauseButton--pause:not(.GifPlayPauseButton--visible) {
+    .GifPlayPauseButton__container:hover:not(:has(:focus-visible)) .GifPlayPauseButton--pause:not(.GifPlayPauseButton--visible) {
         display: none;
     }
 }

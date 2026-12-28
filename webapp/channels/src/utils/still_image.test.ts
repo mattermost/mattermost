@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {clearStillImageCache, getCachedStillImageUrl, loadStillImageUrl} from './still_image';
+import {clearStillImageCache, FAILED_STILL_IMAGE_RETRY_DELAY, getCachedStillImageUrl, loadStillImageUrl} from './still_image';
 
 // jsdom doesn't load images, so the tests fire the load and error events themselves.
 let images: HTMLImageElement[] = [];
@@ -67,6 +67,28 @@ describe('utils/still_image', () => {
 
         expect(await promise).toBeNull();
         expect(getCachedStillImageUrl('https://example.com/no-cors.gif')).toBeNull();
+    });
+
+    test('should try a failed image again after a while', async () => {
+        const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+
+        const failed = loadStillImageUrl('https://example.com/offline.gif');
+        images[0].onerror!(new Event('error'));
+        expect(await failed).toBeNull();
+
+        // Within the retry delay, the failure is returned without a new request.
+        expect(await loadStillImageUrl('https://example.com/offline.gif')).toBeNull();
+        expect(images).toHaveLength(1);
+
+        now.mockReturnValue(1000 + FAILED_STILL_IMAGE_RETRY_DELAY);
+        expect(getCachedStillImageUrl('https://example.com/offline.gif')).toBeUndefined();
+
+        const retried = loadStillImageUrl('https://example.com/offline.gif');
+        expect(images).toHaveLength(2);
+        images[1].onload!(new Event('load'));
+        expect(await retried).toMatch(/^data:image\/png/);
+
+        now.mockRestore();
     });
 
     test('should return null when the canvas can not be read', async () => {

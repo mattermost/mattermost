@@ -204,4 +204,76 @@ describe('components/pausable_gif/PausableGifImage', () => {
         await waitFor(() => expect(screen.getByAltText('funny cat')).toHaveAttribute('src', STILL_IMAGE_URL));
         expect(screen.getByRole('button', {name: 'Play GIF'})).toBeVisible();
     });
+
+    test('should keep keyboard focus on the button after playing and pausing', async () => {
+        jest.mocked(getCachedStillImageUrl).mockReturnValue(STILL_IMAGE_URL);
+
+        renderWithContext(
+            <PausableGifImage
+                src={GIF_URL}
+                alt='funny cat'
+            />,
+            getState('false'),
+        );
+
+        const playButton = screen.getByRole('button', {name: 'Play GIF'});
+        playButton.focus();
+        await userEvent.keyboard('{Enter}');
+
+        expect(screen.getByRole('button', {name: 'Pause GIF'})).toHaveFocus();
+    });
+
+    test('should not follow a link around the GIF on the tap that shows the pause button', async () => {
+        mockTouchScreen(true);
+        const onLinkClick = jest.fn((e: React.MouseEvent) => e.defaultPrevented);
+
+        renderWithContext(
+            <a
+                href='https://example.com'
+                onClick={onLinkClick}
+            >
+                <PausableGifImage
+                    src={GIF_URL}
+                    alt='funny cat'
+                />
+            </a>,
+            getState('true'),
+        );
+
+        const link = screen.getByRole('link');
+        const clickEvent = new MouseEvent('click', {bubbles: true, cancelable: true});
+        act(() => {
+            screen.getByAltText('funny cat').dispatchEvent(clickEvent);
+        });
+
+        expect(clickEvent.defaultPrevented).toBe(true);
+        expect(onLinkClick).not.toHaveBeenCalled();
+        expect(link).toBeInTheDocument();
+    });
+
+    test('should start a new GIF from the setting when the source changes', async () => {
+        jest.mocked(getCachedStillImageUrl).mockReturnValue(STILL_IMAGE_URL);
+
+        const {rerender} = renderWithContext(
+            <PausableGifImage
+                src={GIF_URL}
+                alt='funny cat'
+            />,
+            getState('false'),
+        );
+
+        await userEvent.click(screen.getByRole('button', {name: 'Play GIF'}));
+        expect(screen.getByAltText('funny cat')).toHaveAttribute('src', GIF_URL);
+
+        rerender(
+            <PausableGifImage
+                src='https://example.com/other.gif'
+                alt='funny cat'
+            />,
+        );
+
+        expect(screen.getByRole('button', {name: 'Play GIF'})).toBeInTheDocument();
+        expect(screen.getByAltText('funny cat')).toHaveAttribute('src', STILL_IMAGE_URL);
+    });
 });
+

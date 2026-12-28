@@ -25,10 +25,10 @@ export default function usePausableGif(src: string, isGif: boolean) {
     const [isPlaying, setIsPlaying] = useState(autoplay);
     const [isPauseButtonVisible, setIsPauseButtonVisible] = useState(false);
 
-    // Follow the setting when the user changes it while the GIF is on screen.
-    const [previousAutoplay, setPreviousAutoplay] = useState(autoplay);
-    if (autoplay !== previousAutoplay) {
-        setPreviousAutoplay(autoplay);
+    // Start again from the setting when the user changes it or when another GIF is shown in this place.
+    const [previous, setPrevious] = useState({autoplay, src});
+    if (autoplay !== previous.autoplay || src !== previous.src) {
+        setPrevious({autoplay, src});
         setIsPlaying(autoplay);
         setIsPauseButtonVisible(false);
     }

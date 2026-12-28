@@ -4,6 +4,7 @@
 import type {GifsResult} from '@giphy/js-fetch-api';
 import type {EmojiVariationsListProps, GifOverlayProps} from '@giphy/react-components';
 import {Grid} from '@giphy/react-components';
+import classNames from 'classnames';
 import React, {memo, useCallback} from 'react';
 import {useSelector} from 'react-redux';
 
@@ -29,7 +30,8 @@ interface Props {
     onClick: EmojiVariationsListProps['onGifClick'];
 }
 
-// Covers a GIF with its still image when the user turned off autoplay. The GIF plays while the user hovers over it.
+// Shows the still image of a GIF when the user turned off autoplay. CSS hides the animated image until the user
+// hovers over the GIF, so it doesn't show while the still image loads or when it fails.
 function StillGifOverlay({gif, isHovered}: GifOverlayProps) {
     const stillImageUrl = gif.images.fixed_width_still?.url;
     if (isHovered || !stillImageUrl) {
@@ -83,7 +85,7 @@ function GifPickerItems(props: Props) {
 
     return (
         <div
-            className='emoji-picker__items gif-picker__items'
+            className={classNames('emoji-picker__items', 'gif-picker__items', {'gif-picker__items--paused': !autoplay})}
             data-testid='gif-picker-items'
         >
             <Grid

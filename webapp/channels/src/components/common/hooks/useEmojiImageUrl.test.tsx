@@ -78,6 +78,18 @@ describe('useEmojiImageUrl', () => {
         expect(loadStillImageUrl).not.toHaveBeenCalled();
     });
 
+    test('should keep a cached still image when the cache drops it later', () => {
+        jest.mocked(getCachedStillImageUrl).mockReturnValue(STILL_IMAGE_URL);
+
+        const {result, rerender} = renderHookWithContext(() => useEmojiImageUrl(customEmojiUrl), getState('false'));
+        expect(result.current).toBe(STILL_IMAGE_URL);
+
+        jest.mocked(getCachedStillImageUrl).mockReturnValue(undefined);
+        rerender();
+
+        expect(result.current).toBe(STILL_IMAGE_URL);
+    });
+
     test('should return the original image when no still image can be made', async () => {
         jest.mocked(loadStillImageUrl).mockResolvedValue(null);
 

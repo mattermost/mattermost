@@ -152,14 +152,14 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
         return dimensions && dimensions.width && dimensions.height;
     };
 
-    // An uploaded GIF only gets a preview image from the server when it has a single frame.
-    isAnimatedGif = () => {
+    // The client can't tell how many frames a GIF has, so every GIF gets the play and pause button.
+    isGif = () => {
         const {fileInfo, dimensions, src} = this.props;
         if (fileInfo) {
-            return isGIFImage(fileInfo.extension ?? '') && !fileInfo.has_preview_image;
+            return isGIFImage(fileInfo.extension ?? '');
         }
 
-        return dimensions?.format === 'gif' || (/\.gif$/i).test(src.split(/[?#]/)[0]);
+        return dimensions?.format === 'gif' || isGifUrl(src);
     };
 
     isSmallImage = (width: number, height: number) => {
@@ -271,7 +271,7 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
             mergedImgStyle = {...conditionalSVGStyleAttribute, ...this.props.style};
         }
 
-        const ImageComponent = this.isAnimatedGif() ? PausableGifImage : 'img';
+        const ImageComponent = this.isGif() ? PausableGifImage : 'img';
         const image = (
             <ImageComponent
                 {...props}
@@ -495,7 +495,7 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
                 style={hidden ? {display: 'none'} : undefined}
             >
                 <figure
-                    className={classNames(containerClass, {GifPlayPauseButton__container: this.isAnimatedGif()})}
+                    className={classNames(containerClass, {GifPlayPauseButton__container: this.isGif()})}
                     style={containerStyle}
                 >
                     {children}
@@ -545,6 +545,23 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
             this.renderImageOrFallback()
         );
     }
+}
+
+// Returns true when the URL points to a GIF file. The image proxy puts the original URL in its url parameter.
+export function isGifUrl(src: string): boolean {
+    let url;
+    try {
+        url = new URL(src, window.location.origin);
+    } catch {
+        return false;
+    }
+
+    const proxiedUrl = url.searchParams.get('url');
+    if (proxiedUrl && proxiedUrl !== src) {
+        return isGifUrl(proxiedUrl);
+    }
+
+    return (/\.gif$/i).test(url.pathname);
 }
 
 // Returns a transparent SVG data URI with the given intrinsic dimensions. Used as the src of the

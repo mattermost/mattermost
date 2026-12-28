@@ -27,6 +27,9 @@ export default function PausableGifImage({src, style, alt, onClick, ...props}: P
 
     const handleClick = useCallback((e: MouseEvent<HTMLImageElement>) => {
         if (showPauseButtonOnTap()) {
+            // The tap only shows the pause button, so it must not also open the preview or follow a link
+            // around the image. The next tap does that.
+            e.preventDefault();
             e.stopPropagation();
             return;
         }

@@ -61,7 +61,7 @@ describe('MediaGallery', () => {
         expect(container.firstChild).toBeNull();
     });
 
-    it('shows a play button on an animated GIF tile when autoplay is off, without opening the preview', async () => {
+    it('shows a play button on a GIF tile when autoplay is off, without opening the preview', async () => {
         const onClick = jest.fn();
         const state = {
             entities: {
@@ -80,7 +80,7 @@ describe('MediaGallery', () => {
         };
         const files = [
             fileInfo({id: 'a', name: 'animated.gif', extension: 'gif', mime_type: 'image/gif', has_preview_image: false}),
-            fileInfo({id: 'b', name: 'still.gif', extension: 'gif', mime_type: 'image/gif', has_preview_image: true}),
+            fileInfo({id: 'b', name: 'photo.png'}),
         ];
 
         renderWithContext(
