@@ -19,12 +19,22 @@ const permissionRules = (field: string) => [
 async function saveTeamPolicy(adminClient: Client4, team: Team, rules: unknown[], imports: string[] = []) {
     return (adminClient as any).doFetch(`${adminClient.getBaseRoute()}/access_control_policies`, {
         method: 'put',
-        body: JSON.stringify({id: team.id, name: team.display_name, type: 'team', version: 'v0.4', revision: 0, imports, rules}),
+        body: JSON.stringify({
+            id: team.id,
+            name: team.display_name,
+            type: 'team',
+            version: 'v0.4',
+            revision: 0,
+            imports,
+            rules,
+        }),
     });
 }
 
 async function getTeamPolicy(adminClient: Client4, teamId: string) {
-    return (adminClient as any).doFetch(`${adminClient.getBaseRoute()}/teams/${teamId}/access_control/policy`, {method: 'get'});
+    return (adminClient as any).doFetch(`${adminClient.getBaseRoute()}/teams/${teamId}/access_control/policy`, {
+        method: 'get',
+    });
 }
 
 /**
@@ -40,10 +50,16 @@ async function setupTeamWithPolicies(pw: any) {
     const field: UserPropertyField = await createUserAttributeField(adminClient, `Clearance${pw.random.id()}`);
     const team: Team = await adminClient.createTeam({...(await pw.random.team()), type: 'O', allow_open_invite: true});
 
-    const member = await createUserForABAC(adminClient, {[field.id]: field}, [{name: field.name, value: 'Public', type: 'text'}]);
+    const member = await createUserForABAC(adminClient, {[field.id]: field}, [
+        {name: field.name, value: 'Public', type: 'text'},
+    ]);
     await adminClient.addToTeam(team.id, member.id);
 
-    const membershipRule = {actions: ['membership'], expression: `user.attributes.${field.name} != ""`, metadata: {auto_add: ''}};
+    const membershipRule = {
+        actions: ['membership'],
+        expression: `user.attributes.${field.name} != ""`,
+        metadata: {auto_add: ''},
+    };
     await saveTeamPolicy(adminClient, team, [membershipRule, ...permissionRules(field.name)]);
 
     return {adminUser, adminClient, field, team, member};
@@ -60,7 +76,10 @@ async function expectPostRejected(pw: any, user: {username: string; password: st
 async function expectSectionLists(page: any) {
     const section = page.locator('#team_permission_policies');
     await expect(section.getByText('Permission Policies', {exact: true})).toBeVisible();
-    for (const [name, role] of [['Admin posting', 'Team administrators'], ['Channel posting', 'Members']]) {
+    for (const [name, role] of [
+        ['Admin posting', 'Team administrators'],
+        ['Channel posting', 'Members'],
+    ]) {
         const row = section.locator('.team-policy-list__row', {hasText: name});
         await expect(row).toContainText(role);
         await expect(row).toContainText('Channel Write Access');
@@ -102,7 +121,11 @@ test('Open Team Settings lands on the Permission Policies tab of the team', {tag
     await expect(page).toHaveURL(new RegExp(`/${team.name}/`));
     const dialog = page.getByRole('dialog', {name: 'Team Settings'});
     await expect(dialog.getByRole('tab', {name: 'permission policies'})).toHaveAttribute('aria-selected', 'true');
-    await expect(dialog.getByText(`These policies can restrict permissions across all channels in ${team.display_name}.`, {exact: false})).toBeVisible();
+    await expect(
+        dialog.getByText(`These policies can restrict permissions across all channels in ${team.display_name}.`, {
+            exact: false,
+        }),
+    ).toBeVisible();
     await expect(dialog.getByText('Channel posting')).toBeVisible();
 });
 
@@ -125,7 +148,10 @@ test('clearing the membership rule keeps the team permission policies', {tag: '@
     // * Verify the team is no longer membership-governed but keeps both permission rules
     const stored = await getTeamPolicy(adminClient, team.id);
     expect(stored.enforced).toBe(false);
-    expect(stored.policy.rules.map((r: {name?: string}) => r.name).filter(Boolean)).toEqual(['Admin posting', 'Channel posting']);
+    expect(stored.policy.rules.map((r: {name?: string}) => r.name).filter(Boolean)).toEqual([
+        'Admin posting',
+        'Channel posting',
+    ]);
 
     // * Verify the section lists both policies after reload
     await page.goto(`/admin_console/user_management/teams/${team.id}`);
@@ -138,47 +164,54 @@ test('clearing the membership rule keeps the team permission policies', {tag: '@
 /**
  * @objective Verify assigning a parent membership policy on the System Console team page keeps the team permission policies and their enforcement.
  */
-test('assigning a parent membership policy keeps the team permission policies', {tag: '@system_console'}, async ({pw}) => {
-    const {adminUser, adminClient, field, team, member} = await setupTeamWithPolicies(pw);
+test(
+    'assigning a parent membership policy keeps the team permission policies',
+    {tag: '@system_console'},
+    async ({pw}) => {
+        const {adminUser, adminClient, field, team, member} = await setupTeamWithPolicies(pw);
 
-    // # Create a parent membership policy the member passes
-    const parent = await (adminClient as any).doFetch(`${adminClient.getBaseRoute()}/access_control_policies`, {
-        method: 'put',
-        body: JSON.stringify({
-            name: `Parent ${pw.random.id()}`,
-            type: 'parent',
-            version: 'v0.3',
-            revision: 0,
-            imports: [],
-            rules: [{actions: ['membership'], expression: `user.attributes.${field.name} != ""`}],
-        }),
-    });
+        // # Create a parent membership policy the member passes
+        const parent = await (adminClient as any).doFetch(`${adminClient.getBaseRoute()}/access_control_policies`, {
+            method: 'put',
+            body: JSON.stringify({
+                name: `Parent ${pw.random.id()}`,
+                type: 'parent',
+                version: 'v0.3',
+                revision: 0,
+                imports: [],
+                rules: [{actions: ['membership'], expression: `user.attributes.${field.name} != ""`}],
+            }),
+        });
 
-    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-    const {page} = systemConsolePage;
-    await page.goto(`/admin_console/user_management/teams/${team.id}`);
-    await expectSectionLists(page);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {page} = systemConsolePage;
+        await page.goto(`/admin_console/user_management/teams/${team.id}`);
+        await expectSectionLists(page);
 
-    // # Link the parent policy and save
-    await page.getByRole('button', {name: 'Link to a policy'}).click();
-    await page.getByText(parent.name).click();
-    await page.getByTestId('saveSetting').click();
-    await expect(page.getByText('Apply membership policy')).toBeVisible();
-    await page.locator('#confirmModalButton').click();
+        // # Link the parent policy and save
+        await page.getByRole('button', {name: 'Link to a policy'}).click();
+        await page.getByText(parent.name).click();
+        await page.getByTestId('saveSetting').click();
+        await expect(page.getByText('Apply membership policy')).toBeVisible();
+        await page.locator('#confirmModalButton').click();
 
-    // * Verify the save succeeds without an error
-    await page.waitForURL(/\/admin_console\/user_management\/teams$/);
+        // * Verify the save succeeds without an error
+        await page.waitForURL(/\/admin_console\/user_management\/teams$/);
 
-    // * Verify the team imports the parent and keeps both permission rules
-    const stored = await getTeamPolicy(adminClient, team.id);
-    expect(stored.policy.imports).toEqual([parent.id]);
-    expect(stored.policy.rules.map((r: {name?: string}) => r.name).filter(Boolean)).toEqual(['Admin posting', 'Channel posting']);
+        // * Verify the team imports the parent and keeps both permission rules
+        const stored = await getTeamPolicy(adminClient, team.id);
+        expect(stored.policy.imports).toEqual([parent.id]);
+        expect(stored.policy.rules.map((r: {name?: string}) => r.name).filter(Boolean)).toEqual([
+            'Admin posting',
+            'Channel posting',
+        ]);
 
-    // * Verify the section lists both policies after reload and the parent is shown
-    await page.goto(`/admin_console/user_management/teams/${team.id}`);
-    await expect(page.locator('#team_access_control_with_policy').getByText(parent.name)).toBeVisible();
-    await expectSectionLists(page);
+        // * Verify the section lists both policies after reload and the parent is shown
+        await page.goto(`/admin_console/user_management/teams/${team.id}`);
+        await expect(page.locator('#team_access_control_with_policy').getByText(parent.name)).toBeVisible();
+        await expectSectionLists(page);
 
-    // * Verify the policies are still enforced
-    await expectPostRejected(pw, member, team.id);
-});
+        // * Verify the policies are still enforced
+        await expectPostRejected(pw, member, team.id);
+    },
+);
