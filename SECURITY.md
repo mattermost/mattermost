@@ -27,7 +27,7 @@ What a good report contains
 
 Reports are triaged by people who must reproduce the issue. Include everything below.
 
-1. **Verified on the latest release, and exploitable in Mattermost.** Test every finding against the latest available release of the affected component (Mattermost Server, Desktop, Mobile or a Mattermost plugin), as the issue may already be fixed. Confirm it is exploitable in a running, self-hosted instance. Automated tools and AI-assisted audits often flag code patterns that look concerning in isolation but are not exploitable because of runtime behavior. Findings that cannot be exploited in Mattermost are not valid vulnerabilities.
+1. **Verified on the latest release, and exploitable in Mattermost.** Test every finding against the latest available release of the affected component (Mattermost Server, Desktop, Mobile or a Mattermost plugin), as the issue may already be fixed. If the issue does not reproduce on the latest release but does reproduce on another supported release (the latest 3 releases or the current Extended Support Release, see [Security updates](#security-updates)), you may still report it. In that case, state the exact affected version and that it does not reproduce on the latest release. Confirm it is exploitable in a running, self-hosted instance. Automated tools and AI-assisted audits often flag code patterns that look concerning in isolation but are not exploitable because of runtime behavior. Findings that cannot be exploited in Mattermost are not valid vulnerabilities.
 2. **Environment setup.** Mattermost version, deployment type, relevant configuration, and the starting conditions (account roles, permissions, teams, channels, licenses, feature flags).
 3. **Exploitation steps.** Numbered, exact, and reproducible from a clean instance.
 4. **Impact demonstration.** Evidence of the security impact (what an attacker gains, and from which privilege level).
@@ -36,7 +36,7 @@ Reports are triaged by people who must reproduce the issue. Include everything b
 Report checklist:
 
 ```
-- [ ] Reproduced on the latest release of the affected component
+- [ ] Reproduced on the latest release of the affected component (or, if not reproducible there, on a supported release, stating the exact version)
 - [ ] Reproduced on a running Mattermost instance (not only code review)
 - [ ] Mattermost version and relevant configuration
 - [ ] Attacker role and starting conditions
@@ -89,6 +89,7 @@ A user removed from a private channel can still read its pinned posts through `G
 | Component | Mattermost Server (`api4`, channels) |
 | Version tested | Latest stable release on the day of testing (vX.Y.Z) |
 | Deployment | Self-hosted, Docker, single node, PostgreSQL |
+| Also tested on | Current ESR (vA.B.C): also reproduces |
 | Not tested | Mattermost Cloud, Desktop, Mobile |
 | Vulnerability type | Broken access control (CWE-285) |
 
@@ -164,7 +165,7 @@ A removed user keeps read access to pinned content of a private channel. The att
 
 ## Pre-submission checklist
 
-- [x] The issue exists in the latest release of the affected component
+- [x] The issue exists in the latest release of the affected component (or, if not, in a supported release, with the exact version stated)
 - [x] The issue is reproducible and exploitable (reproduced on a running, self-hosted instance)
 - [x] I read the [Mattermost bug bounty program page](https://bugcrowd.com/engagements/mattermost-mbb-public) and confirmed that:
   - [x] The target is in scope
