@@ -22,6 +22,7 @@ import {parseMmButtonStyle} from '../utils/button';
 
 const AUTHOR_ICON_MAX_PX = 20;
 const FOOTER_ICON_MAX_PX = 16;
+const TEXT_COLLAPSE_HEIGHT_PX = 200;
 
 /** Placeholder so the stretch column still exists when the body is otherwise empty (thumb-only attachment). */
 const COLUMN_PLACEHOLDER_TEXT = '\u200b';
@@ -71,7 +72,7 @@ export function translateAttachments(attachments: unknown[], intl: IntlShape): M
         const mainBodyItems: MmBlock[] = [];
 
         if (typeof a.text === 'string' && a.text) {
-            mainBodyItems.push({type: 'text', text: a.text});
+            mainBodyItems.push({type: 'text', text: a.text, collapse_height: TEXT_COLLAPSE_HEIGHT_PX});
         }
 
         if (typeof a.image_url === 'string' && a.image_url) {

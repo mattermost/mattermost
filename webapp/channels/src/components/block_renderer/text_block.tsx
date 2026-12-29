@@ -7,6 +7,7 @@ import React, {useContext} from 'react';
 import type {MmTextBlock} from '@mattermost/types/mm_blocks';
 
 import Markdown from 'components/markdown';
+import ShowMore from 'components/post_view/show_more';
 
 import {MmBlocksInlineMarkdownActionsContext, MmBlocksInteractionsDisabledContext} from './context';
 
@@ -25,15 +26,26 @@ export const TextBlock = ({block, postId}: TextBlockProps) => {
     if (!block.text) {
         return null;
     }
+    const markdown = (
+        <Markdown
+            message={block.text}
+            postId={postId}
+            allowInlineActions={!interactionsDisabled}
+            mmBlocksActionCookie={mmBlocksActionCookie}
+            integrationFormat={integrationFormat}
+        />
+    );
     return (
         <div className={mmTextBlockClassNames(block)}>
-            <Markdown
-                message={block.text}
-                postId={postId}
-                allowInlineActions={!interactionsDisabled}
-                mmBlocksActionCookie={mmBlocksActionCookie}
-                integrationFormat={integrationFormat}
-            />
+            {block.collapse_height ? (
+                <ShowMore
+                    isAttachmentText={true}
+                    text={block.text}
+                    maxHeight={block.collapse_height}
+                >
+                    {markdown}
+                </ShowMore>
+            ) : markdown}
         </div>
     );
 };
