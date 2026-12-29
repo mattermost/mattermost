@@ -130,21 +130,22 @@ describe('components/user_settings/display/manage_timezones/manage_timezones', (
     test('preserves a manual timezone edit when automatic timezone detection completes', async () => {
         const updateMe = jest.fn(() => Promise.resolve({data: true}));
         const detectedTimezone = 'America/New_York';
+        const detectedTimezoneLabel = '(UTC-05:00) Eastern Time (US & Canada)';
         const manualTimezone = 'Europe/London';
         const manualTimezoneLabel = '(UTC) London';
         const props = {
             ...requiredProps,
-            useAutomaticTimezone: false,
+            useAutomaticTimezone: true,
             automaticTimezone: '',
-            manualTimezone,
-            timezoneLabel: manualTimezoneLabel,
+            manualTimezone: '',
+            timezoneLabel: '',
             timezones: [
                 {
                     value: 'Eastern Standard Time',
                     abbr: 'EST',
                     offset: -5,
                     isdst: false,
-                    text: '(UTC-05:00) Eastern Time (US & Canada)',
+                    text: detectedTimezoneLabel,
                     utc: [detectedTimezone],
                 },
                 {
@@ -160,10 +161,15 @@ describe('components/user_settings/display/manage_timezones/manage_timezones', (
         };
         const {rerender} = renderWithContext(<ManageTimezones {...props}/>);
 
+        await userEvent.click(screen.getByRole('checkbox', {name: /automatic/i}));
+        await userEvent.click(screen.getByRole('combobox', {name: 'Timezone'}));
+        await userEvent.click(screen.getByText(manualTimezoneLabel));
+
         rerender(
             <ManageTimezones
                 {...props}
                 automaticTimezone={detectedTimezone}
+                timezoneLabel={detectedTimezoneLabel}
             />,
         );
 
@@ -171,7 +177,14 @@ describe('components/user_settings/display/manage_timezones/manage_timezones', (
 
         await userEvent.click(screen.getByTestId('saveSetting'));
 
-        expect(updateMe).not.toHaveBeenCalled();
+        expect(updateMe).toHaveBeenCalledWith({
+            ...props.user,
+            timezone: {
+                useAutomaticTimezone: 'false',
+                automaticTimezone: detectedTimezone,
+                manualTimezone,
+            },
+        });
     });
 
     test('keeps the local automatic timezone when the saved manual label changes', async () => {
