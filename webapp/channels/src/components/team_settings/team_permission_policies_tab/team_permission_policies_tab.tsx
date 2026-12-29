@@ -334,7 +334,7 @@ export default function TeamPermissionPoliciesTab({team, setAreThereUnsavedChang
         const ruleName = stored ? view.ruleName : undefined;
         return (
             <div
-                className='TeamPermissionPoliciesTab TeamPermissionPoliciesTab--editor user-settings'
+                className='TeamPermissionPoliciesTab TeamPermissionPoliciesTab--editor PermissionPolicySettings user-settings'
                 id='permissionPoliciesSettings'
                 aria-labelledby='permission_policiesButton'
                 role='tabpanel'

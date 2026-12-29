@@ -23,6 +23,14 @@
         line-height: 20px;
     }
 
+    // The System Console spaces the editor's panels from `.admin-console`,
+    // which the modal doesn't have.
+    &--editor .admin-console__content {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-xl);
+    }
+
     // The shared list and editor are styled for the System Console; use the
     // channels theme inside the Team Settings modal.
     .PolicyTable .DataGrid,
