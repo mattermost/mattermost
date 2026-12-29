@@ -4,6 +4,23 @@
 import {applyMarkdown} from './apply_markdown';
 
 describe('applyMarkdown', () => {
+    test.each([
+        ['ul', 'brown\nfox\n- jumps\n- over'],
+        ['ol', 'brown\nfox\n1. jumps\n2. over'],
+        ['quote', 'brown\nfox\n> jumps\n> over'],
+        ['heading', 'brown\nfox\n### jumps\n### over'],
+    ] as const)('should not repeat earlier lines when the selection for %s starts at the end of a line', (markdownMode, message) => {
+        // '\nover' is selected
+        const result = applyMarkdown({
+            message: 'brown\nfox\njumps\nover',
+            selectionStart: 15,
+            selectionEnd: 20,
+            markdownMode,
+        });
+
+        expect(result.message).toBe(message);
+    });
+
     /* ***************
      * ORDERED LIST
      * ************** */

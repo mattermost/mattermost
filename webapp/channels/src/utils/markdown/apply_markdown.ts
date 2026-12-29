@@ -118,10 +118,6 @@ const applyOlMarkdown = ({selectionEnd, selectionStart, message}: ApplySpecificM
     let multilineSelection = multilinePrefix + selection + multilineSuffix;
     const isFirstLineSelected = !multilineSelection.startsWith('\n');
 
-    if (selection.startsWith('\n')) {
-        multilineSelection = prefix + selection + multilineSuffix;
-    }
-
     const getHasCurrentMarkdown = (): boolean => {
         const linesQuantity = (multilineSelection.match(/\n/g) || []).length;
         const newLinesWithDelimitersQuantity = (multilineSelection.match(/\n\d\. /g) || []).length;
@@ -210,10 +206,6 @@ export const applyMarkdownToSelectedLines = ({
     let multilineSelection: string = multilinePrefix + selection + multilineSuffix;
 
     const isFirstLineSelected = !multilineSelection.startsWith('\n');
-
-    if (selection.startsWith('\n')) {
-        multilineSelection = prefix + selection + multilineSuffix;
-    }
 
     const getHasCurrentMarkdown = (): boolean => {
         const linesQuantity = (multilineSelection.match(/\n/g) || []).length;
