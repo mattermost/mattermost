@@ -757,6 +757,147 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
         });
     });
 
+    describe('team permission rules on the same row', () => {
+        const membershipRule = {actions: ['membership'], expression: 'user.attributes.office == "Home"'};
+        const adminPosting = {name: 'Admin posting', role: 'team_admin', actions: ['channel_write_access'], expression: 'user.attributes.clearance == "Secret"'};
+        const channelPosting = {name: 'Channel posting', role: 'team_user', actions: ['channel_write_access'], expression: 'user.attributes.clearance == "Secret"'};
+        const teamPolicyResult = (rules: unknown[], imports: string[] = [], enforced = true) => ({
+            data: {policy: {id: '123', type: 'team', imports, rules}, enforced},
+        });
+
+        const renderEnforced = (getTeamAccessControlPolicy: jest.Mock, overrides: Record<string, jest.Mock> = {}) => {
+            const actions = {
+                ...baseProps.actions,
+                getTeamAccessControlPolicy,
+                deleteAccessControlPolicy: jest.fn().mockResolvedValue({data: {}}),
+                saveTeamAccessPolicy: jest.fn().mockResolvedValue({data: {}}),
+                patchTeam: jest.fn().mockResolvedValue({data: {}}),
+                ...overrides,
+            };
+            renderWithContext(
+                <TeamDetails
+                    {...baseProps}
+                    abacSupported={true}
+                    team={{...baseProps.team, policy_enforced: true}}
+                    actions={actions}
+                />,
+            );
+            return actions;
+        };
+
+        test('clearing the membership rule keeps the row with its permission rules instead of deleting it', async () => {
+            const getTeamAccessControlPolicy = jest.fn().mockResolvedValue(teamPolicyResult([membershipRule, adminPosting, channelPosting]));
+            const actions = renderEnforced(getTeamAccessControlPolicy);
+
+            await waitFor(() => expect(screen.getByTestId('team-level-access-rules')).toBeInTheDocument());
+            await userEvent.click(screen.getByTestId('clear-rule-button'));
+            await userEvent.click(screen.getByText('Save'));
+
+            await waitFor(() => expect(actions.saveTeamAccessPolicy).toHaveBeenCalledTimes(1));
+            expect(actions.saveTeamAccessPolicy).toHaveBeenCalledWith(expect.objectContaining({
+                id: '123',
+                type: 'team',
+                imports: [],
+                rules: [{actions: ['membership'], expression: '', metadata: {auto_add: ''}}, adminPosting, channelPosting],
+            }));
+            expect(actions.deleteAccessControlPolicy).not.toHaveBeenCalled();
+            expect(screen.queryByText('Apply membership policy')).not.toBeInTheDocument();
+        });
+
+        test('clearing the membership rule keeps a permission rule added after the page loaded', async () => {
+            const getTeamAccessControlPolicy = jest.fn().
+                mockResolvedValueOnce(teamPolicyResult([membershipRule])).
+                mockResolvedValue(teamPolicyResult([membershipRule, adminPosting]));
+            const actions = renderEnforced(getTeamAccessControlPolicy);
+
+            await waitFor(() => expect(screen.getByTestId('team-level-access-rules')).toBeInTheDocument());
+            await userEvent.click(screen.getByTestId('clear-rule-button'));
+            await userEvent.click(screen.getByText('Save'));
+
+            await waitFor(() => expect(actions.saveTeamAccessPolicy).toHaveBeenCalledWith(expect.objectContaining({
+                imports: [],
+                rules: [{actions: ['membership'], expression: '', metadata: {auto_add: ''}}, adminPosting],
+            })));
+            expect(getTeamAccessControlPolicy).toHaveBeenCalledTimes(2);
+            expect(actions.deleteAccessControlPolicy).not.toHaveBeenCalled();
+        });
+
+        test('does not delete or save the row when it cannot be read again before clearing the membership rule', async () => {
+            const getTeamAccessControlPolicy = jest.fn().
+                mockResolvedValueOnce(teamPolicyResult([membershipRule])).
+                mockResolvedValue({error: {message: 'policy read failed'}});
+            const actions = renderEnforced(getTeamAccessControlPolicy);
+
+            await waitFor(() => expect(screen.getByTestId('team-level-access-rules')).toBeInTheDocument());
+            await userEvent.click(screen.getByTestId('clear-rule-button'));
+            await userEvent.click(screen.getByText('Save'));
+
+            await waitFor(() => expect(screen.getByText('policy read failed')).toBeInTheDocument());
+            expect(actions.deleteAccessControlPolicy).not.toHaveBeenCalled();
+            expect(actions.saveTeamAccessPolicy).not.toHaveBeenCalled();
+        });
+
+        test('saving an edited membership rule keeps a permission rule added after the page loaded', async () => {
+            const getTeamAccessControlPolicy = jest.fn().
+                mockResolvedValueOnce(teamPolicyResult([membershipRule])).
+                mockResolvedValue(teamPolicyResult([membershipRule, channelPosting]));
+            const actions = renderEnforced(getTeamAccessControlPolicy);
+
+            await waitFor(() => expect(screen.getByTestId('team-level-access-rules')).toBeInTheDocument());
+            await userEvent.click(screen.getByTestId('add-rule-no-autoadd-button'));
+            await userEvent.click(screen.getByText('Save'));
+            await waitFor(() => expect(screen.getByText('Apply membership policy')).toBeInTheDocument());
+            await userEvent.click(document.getElementById('confirmModalButton')!);
+
+            await waitFor(() => expect(actions.saveTeamAccessPolicy).toHaveBeenCalledWith(expect.objectContaining({
+                id: '123',
+                rules: [{actions: ['membership'], expression: 'user.attributes.Department == "Engineering"', metadata: {auto_add: ''}}, channelPosting],
+            })));
+        });
+
+        test('assigning a parent policy saves the row with the parent imported and every permission rule kept', async () => {
+            const getTeamAccessControlPolicy = jest.fn().mockResolvedValue(teamPolicyResult([adminPosting, channelPosting], [], false));
+            const searchPolicies = jest.fn().mockResolvedValue({
+                data: {policies: [{id: 'parent1', name: 'Engineering Policy', type: 'parent', rules: [], imports: []}], total: 1},
+            });
+            const assignTeamToAccessControlPolicy = jest.fn().mockResolvedValue({data: {status: 'OK'}});
+            const actions = {
+                ...baseProps.actions,
+                getTeamAccessControlPolicy,
+                searchPolicies,
+                assignTeamToAccessControlPolicy,
+                deleteAccessControlPolicy: jest.fn().mockResolvedValue({data: {}}),
+                saveTeamAccessPolicy: jest.fn().mockResolvedValue({data: {}}),
+                patchTeam: jest.fn().mockResolvedValue({data: {}}),
+            };
+            renderWithContext(
+                <TeamDetails
+                    {...baseProps}
+                    abacSupported={true}
+                    actions={actions}
+                />,
+            );
+
+            await waitFor(() => expect(getTeamAccessControlPolicy).toHaveBeenCalled());
+            await userEvent.click(screen.getByTestId('policy-enforce-toggle-button'));
+            await userEvent.click(screen.getByText('Link to a policy'));
+            await waitFor(() => expect(screen.getByText('Engineering Policy')).toBeInTheDocument());
+            await userEvent.click(screen.getByText('Engineering Policy'));
+            await userEvent.click(screen.getByText('Save'));
+            await waitFor(() => expect(screen.getByText('Apply membership policy')).toBeInTheDocument());
+            await userEvent.click(document.getElementById('confirmModalButton')!);
+
+            await waitFor(() => expect(actions.saveTeamAccessPolicy).toHaveBeenCalledTimes(1));
+            expect(assignTeamToAccessControlPolicy).toHaveBeenCalledWith('parent1', '123');
+            expect(assignTeamToAccessControlPolicy.mock.invocationCallOrder[0]).toBeLessThan(actions.saveTeamAccessPolicy.mock.invocationCallOrder[0]);
+            const saved = actions.saveTeamAccessPolicy.mock.calls[0][0];
+            expect(saved.imports).toEqual(['parent1']);
+            expect(saved.rules).toEqual(expect.arrayContaining([adminPosting, channelPosting]));
+            expect(actions.deleteAccessControlPolicy).not.toHaveBeenCalled();
+            expect(document.querySelector('.has-error, .error-text')).toBeNull();
+        });
+    });
+
     test('surfaces a policy action error on save instead of silently succeeding', async () => {
         const getTeamAccessControlPolicy = jest.fn().mockResolvedValue({
             data: {policy: {id: '123', type: 'team', imports: ['parent1'], rules: []}, enforced: true},

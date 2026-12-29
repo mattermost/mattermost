@@ -16,6 +16,7 @@ import {
     getMembershipRule,
     getPermissionRules,
     hasOverlappingPermissionRules,
+    hasPermissionRules,
     getAutoAddFromRules,
     getAutoAddModeFromRules,
     autoAddModeForToggle,
@@ -212,6 +213,22 @@ describe('autoAddModeForToggle', () => {
 
     test('a disabled toggle asks for off rather than for preserve', () => {
         expect(autoAddModeForToggle(false)).toBeNull();
+    });
+});
+
+describe('hasPermissionRules', () => {
+    test('is true when any rule has a permission action', () => {
+        expect(hasPermissionRules([
+            {actions: ['membership'], expression: 'user.attributes.team == "a"'},
+            {actions: [ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS], expression: 'true', role: 'team_user', name: 'Posting'},
+        ])).toBe(true);
+    });
+
+    test('is false for membership-only, wildcard, empty or missing rules', () => {
+        expect(hasPermissionRules([{actions: ['membership'], expression: '', metadata: {auto_add: ''}}])).toBe(false);
+        expect(hasPermissionRules([{actions: ['*'], expression: 'true'}])).toBe(false);
+        expect(hasPermissionRules([])).toBe(false);
+        expect(hasPermissionRules(undefined)).toBe(false);
     });
 });
 

@@ -6,7 +6,7 @@ import React, {type JSX} from 'react';
 import {FormattedMessage} from 'react-intl';
 
 import type {AccessControlPolicy, AccessControlPolicyRule} from '@mattermost/types/access_control';
-import {getMembershipRule, buildRulesWithMembership, combineMembershipExpressions, getAutoAddFromRules, autoAddModeForToggle} from '@mattermost/types/access_control';
+import {getMembershipRule, buildRulesWithMembership, combineMembershipExpressions, getAutoAddFromRules, autoAddModeForToggle, hasPermissionRules} from '@mattermost/types/access_control';
 import {SyncableType} from '@mattermost/types/groups';
 import type {Group, SyncablePatch} from '@mattermost/types/groups';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
@@ -294,6 +294,15 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                 });
             });
         });
+    };
+
+    private fetchLatestTeamRules = async (teamId: string): Promise<{rules: AccessControlPolicyRule[]} | {error: {message?: string}}> => {
+        const result = await this.props.actions.getTeamAccessControlPolicy(teamId);
+        if (result.error || !result.data) {
+            return {error: {message: result.error?.message || 'Failed to load the team access policy'}};
+        }
+        const {policy} = result.data as {policy: AccessControlPolicy | null};
+        return {rules: policy?.rules || []};
     };
 
     private handleTeamRulesChange = (_hasChanges: boolean, expression: string, autoSync: boolean) => {
@@ -591,7 +600,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
         }
 
         if (this.props.abacSupported) {
-            const {policyEnforced, accessControlPolicies, accessControlPoliciesToRemove, teamRulesExpression, teamRulesAutoSync, teamRulesHaveChanges, teamRulesExistingRules} = this.state;
+            const {policyEnforced, accessControlPolicies, accessControlPoliciesToRemove, teamRulesExpression, teamRulesAutoSync, teamRulesHaveChanges} = this.state;
 
             const hasTeamRules = teamRulesExpression && teamRulesExpression.trim().length > 0;
             const hasParentPolicies = accessControlPolicies.length > 0;
@@ -602,21 +611,46 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
             // it would skip teardown and orphan the child policy (and its custom rule).
             const isEmptyAbacState = (policyEnforced || this.hasPersistedAbacPolicy()) && !hasTeamRules && !hasParentPolicies;
             if (isEmptyAbacState) {
-                try {
-                    // deleteAccessControlPolicy resolves with {error} on failure rather
-                    // than throwing, so inspect the result; the catch only covers an
-                    // unexpected throw. A "not found" policy is benign (already gone).
-                    const result = await actions.deleteAccessControlPolicy(teamID);
-                    const message = (result?.error as {message?: string} | undefined)?.message ?? '';
-                    if (message && !message.includes('not found')) {
-                        serverError = <FormError error={message}/>;
+                // The row also holds the team's permission rules, which Team Settings may
+                // have changed since this page loaded: read it again, and keep the row
+                // (without the membership rule and imports) while it has any.
+                const latest = await this.fetchLatestTeamRules(teamID);
+                let keptRules: AccessControlPolicyRule[] = [];
+                if ('error' in latest) {
+                    serverError = <FormError error={latest.error.message}/>;
+                    saveNeeded = true;
+                } else if (hasPermissionRules(latest.rules)) {
+                    keptRules = buildRulesWithMembership(latest.rules, '', autoAddModeForToggle(false));
+                    const policyResult = await actions.saveTeamAccessPolicy({
+                        id: teamID,
+                        name: team.display_name || teamID,
+                        type: 'team',
+                        revision: 1,
+                        created_at: Date.now(),
+                        imports: [],
+                        rules: keptRules,
+                    });
+                    if ('error' in policyResult) {
+                        serverError = <FormError error={this.teamPolicySaveErrorMessage(policyResult.error)}/>;
                         saveNeeded = true;
                     }
-                } catch (deleteError) {
-                    const message = deleteError instanceof Error ? deleteError.message : String(deleteError);
-                    if (message && !message.includes('not found')) {
-                        serverError = <FormError error={message || 'Failed to delete team access policy'}/>;
-                        saveNeeded = true;
+                } else {
+                    try {
+                        // deleteAccessControlPolicy resolves with {error} on failure rather
+                        // than throwing, so inspect the result; the catch only covers an
+                        // unexpected throw. A "not found" policy is benign (already gone).
+                        const result = await actions.deleteAccessControlPolicy(teamID);
+                        const message = (result?.error as {message?: string} | undefined)?.message ?? '';
+                        if (message && !message.includes('not found')) {
+                            serverError = <FormError error={message}/>;
+                            saveNeeded = true;
+                        }
+                    } catch (deleteError) {
+                        const message = deleteError instanceof Error ? deleteError.message : String(deleteError);
+                        if (message && !message.includes('not found')) {
+                            serverError = <FormError error={message || 'Failed to delete team access policy'}/>;
+                            saveNeeded = true;
+                        }
                     }
                 }
                 if (!saveNeeded) {
@@ -626,6 +660,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                         teamRulesOriginalAutoSync: false,
                         teamRulesAutoSync: false,
                         teamRulesHaveChanges: false,
+                        teamRulesExistingRules: keptRules,
 
                         // Policy deleted — clear the loaded ids with the other originals
                         // so hasPersistedAbacPolicy() stays honest.
@@ -667,6 +702,13 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
 
             if (!saveNeeded && !isEmptyAbacState && policyEnforced && (teamRulesHaveChanges || hasParentPolicies || autoSyncChanged)) {
                 try {
+                    // Read the row again so permission rules added in Team Settings since
+                    // this page loaded are kept by the full-row write below.
+                    const latest = await this.fetchLatestTeamRules(teamID);
+                    if ('error' in latest) {
+                        throw new Error(latest.error.message);
+                    }
+                    const rules = buildRulesWithMembership(latest.rules, teamRulesExpression, autoAddModeForToggle(teamRulesAutoSync));
                     const teamPolicy: AccessControlPolicy = {
                         id: teamID,
                         name: team.display_name || teamID,
@@ -674,7 +716,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                         revision: 1,
                         created_at: Date.now(),
                         imports: accessControlPolicies.map((p) => p.id),
-                        rules: buildRulesWithMembership(teamRulesExistingRules, teamRulesExpression, autoAddModeForToggle(teamRulesAutoSync)),
+                        rules,
                     };
 
                     const policyResult = await actions.saveTeamAccessPolicy(teamPolicy);
@@ -695,6 +737,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                             teamRulesOriginalExpression: teamRulesExpression,
                             teamRulesOriginalAutoSync: teamRulesAutoSync,
                             teamRulesHaveChanges: false,
+                            teamRulesExistingRules: rules,
                             originalPolicyIds: accessControlPolicies.map((p) => p.id),
                         });
                     }

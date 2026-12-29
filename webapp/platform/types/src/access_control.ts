@@ -181,6 +181,10 @@ export function getPermissionRules(rules?: AccessControlPolicyRule[]): AccessCon
     return rules.filter((r) => Boolean(r.actions?.some((a) => ACCESS_CONTROL_PERMISSION_ACTIONS.includes(a))));
 }
 
+export function hasPermissionRules(rules?: AccessControlPolicyRule[]): boolean {
+    return getPermissionRules(rules).length > 0;
+}
+
 /**
  * Returns true if any pair of permission rules in the list shares the same
  * (role, action) tuple. The UI uses this to surface an "OR" hint explaining
