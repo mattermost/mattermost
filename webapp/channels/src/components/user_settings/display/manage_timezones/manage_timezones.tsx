@@ -86,9 +86,10 @@ export class ManageTimezones extends React.PureComponent<Props, State> {
         }
 
         if (state.useAutomaticTimezone && (automaticTimezoneChanged || timezoneLabelChanged)) {
+            const effectiveAutomaticTimezone = nextState.automaticTimezone ?? state.automaticTimezone;
             nextState.selectedOption = {
-                label: props.timezoneLabel,
-                value: props.automaticTimezone,
+                label: getTimezoneLabel(props.timezones, effectiveAutomaticTimezone),
+                value: effectiveAutomaticTimezone,
             };
         }
 

@@ -173,4 +173,60 @@ describe('components/user_settings/display/manage_timezones/manage_timezones', (
 
         expect(updateMe).not.toHaveBeenCalled();
     });
+
+    test('keeps the local automatic timezone when the saved manual label changes', async () => {
+        const browserTimezone = 'America/New_York';
+        const browserTimezoneLabel = '(UTC-05:00) Eastern Time (US & Canada)';
+        const savedManualTimezone = 'Europe/London';
+        const updatedManualTimezone = 'Asia/Hong_Kong';
+        const updatedManualTimezoneLabel = '(UTC+08:00) Hong Kong';
+        const props = {
+            ...requiredProps,
+            useAutomaticTimezone: false,
+            automaticTimezone: '',
+            manualTimezone: savedManualTimezone,
+            timezoneLabel: '(UTC) London',
+            timezones: [
+                {
+                    value: 'Eastern Standard Time',
+                    abbr: 'EST',
+                    offset: -5,
+                    isdst: false,
+                    text: browserTimezoneLabel,
+                    utc: [browserTimezone],
+                },
+                {
+                    value: 'GMT Standard Time',
+                    abbr: 'GMT',
+                    offset: 0,
+                    isdst: false,
+                    text: '(UTC) London',
+                    utc: [savedManualTimezone],
+                },
+                {
+                    value: 'Hong Kong Standard Time',
+                    abbr: 'HKT',
+                    offset: 8,
+                    isdst: false,
+                    text: updatedManualTimezoneLabel,
+                    utc: [updatedManualTimezone],
+                },
+            ],
+        };
+        const {rerender} = renderWithContext(<ManageTimezones {...props}/>);
+
+        await userEvent.click(screen.getByRole('checkbox', {name: /automatic/i}));
+        expect(screen.getByText(browserTimezoneLabel)).toBeVisible();
+
+        rerender(
+            <ManageTimezones
+                {...props}
+                manualTimezone={updatedManualTimezone}
+                timezoneLabel={updatedManualTimezoneLabel}
+            />,
+        );
+
+        expect(screen.getByText(browserTimezoneLabel)).toBeVisible();
+        expect(screen.queryByText(updatedManualTimezoneLabel)).not.toBeInTheDocument();
+    });
 });
