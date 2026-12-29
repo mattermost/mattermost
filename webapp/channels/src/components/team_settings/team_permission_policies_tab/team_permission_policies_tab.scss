@@ -31,6 +31,22 @@
         gap: var(--spacing-xl);
     }
 
+    // Buttons on the right as in the other settings modals; a save error
+    // takes the left side.
+    &--editor .admin-console-save {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        margin-top: var(--spacing-xl);
+        gap: 8px;
+
+        .pp-error {
+            order: -1;
+            margin-right: auto;
+            margin-left: 0;
+        }
+    }
+
     // The shared list and editor are styled for the System Console; use the
     // channels theme inside the Team Settings modal.
     .PolicyTable .DataGrid,

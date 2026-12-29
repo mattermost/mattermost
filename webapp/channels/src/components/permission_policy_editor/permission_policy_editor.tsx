@@ -578,6 +578,20 @@ function PermissionPolicyEditor({
         />
     );
 
+    const saveButton = (
+        <SaveButton
+            disabled={!saveNeeded || saving}
+            saving={saving}
+            onClick={handleSubmit}
+            defaultMessage={
+                <FormattedMessage
+                    id='admin.permission_policies.edit.save'
+                    defaultMessage='Save'
+                />
+            }
+        />
+    );
+
     return (
         <>
             <div className='admin-console__wrapper'>
@@ -972,33 +986,30 @@ function PermissionPolicyEditor({
             )}
 
             <div className='admin-console-save'>
-                <SaveButton
-                    disabled={!saveNeeded || saving}
-                    saving={saving}
-                    onClick={handleSubmit}
-                    defaultMessage={
-                        <FormattedMessage
-                            id='admin.permission_policies.edit.save'
-                            defaultMessage='Save'
-                        />
-                    }
-                />
                 {ownerScope.type === 'system' ? (
-                    <Button
-                        asChild={true}
-                        emphasis='tertiary'
-                    >
-                        <BlockableLink to={SYSTEM_PERMISSION_POLICIES_PATH}>
-                            {cancelLabel}
-                        </BlockableLink>
-                    </Button>
+                    <>
+                        {saveButton}
+                        <Button
+                            asChild={true}
+                            emphasis='tertiary'
+                        >
+                            <BlockableLink to={SYSTEM_PERMISSION_POLICIES_PATH}>
+                                {cancelLabel}
+                            </BlockableLink>
+                        </Button>
+                    </>
                 ) : (
-                    <Button
-                        emphasis='tertiary'
-                        onClick={onBack}
-                    >
-                        {cancelLabel}
-                    </Button>
+
+                    // Settings modals put Cancel before the primary action.
+                    <>
+                        <Button
+                            emphasis='tertiary'
+                            onClick={onBack}
+                        >
+                            {cancelLabel}
+                        </Button>
+                        {saveButton}
+                    </>
                 )}
                 {serverError && (
                     <span className='pp-error'>
