@@ -15,11 +15,18 @@ jest.mock('components/markdown', () => ({
         postId: string;
         mmBlocksActionCookie?: string;
         integrationFormat?: string;
+        imageProps?: {onImageLoaded?: () => void};
     }) => (
         <div data-testid='markdown-mock'>
             <span data-testid='markdown-message'>{props.message}</span>
             <span data-testid='markdown-cookie'>{props.mmBlocksActionCookie ?? ''}</span>
             <span data-testid='markdown-format'>{props.integrationFormat ?? ''}</span>
+            {props.imageProps?.onImageLoaded && (
+                <button
+                    data-testid='markdown-image-loaded'
+                    onClick={props.imageProps.onImageLoaded}
+                />
+            )}
         </div>
     )),
 }));
@@ -93,6 +100,22 @@ describe('TextBlock', () => {
             );
 
             expect(screen.queryByRole('button', {name: 'Show more'})).not.toBeInTheDocument();
+        });
+
+        it('shows the toggle when an inline image grows the text past collapse_height', async () => {
+            setScrollHeight(100);
+            renderWithContext(
+                <TextBlock
+                    block={{type: 'text', text: '![tall](https://example.com/tall.png)', collapse_height: 200}}
+                    postId='post-1'
+                />,
+            );
+            expect(screen.queryByRole('button', {name: 'Show more'})).not.toBeInTheDocument();
+
+            setScrollHeight(500);
+            await userEvent.click(screen.getByTestId('markdown-image-loaded'));
+
+            expect(screen.getByRole('button', {name: 'Show more'})).toBeInTheDocument();
         });
 
         it('does not cap or collapse text without collapse_height', () => {

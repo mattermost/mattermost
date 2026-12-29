@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import classNames from 'classnames';
-import React, {useContext} from 'react';
+import React, {useContext, useMemo, useState} from 'react';
 
 import type {MmTextBlock} from '@mattermost/types/mm_blocks';
 
@@ -23,6 +23,11 @@ function mmTextBlockClassNames(block: MmTextBlock): string {
 export const TextBlock = ({block, postId}: TextBlockProps) => {
     const {mmBlocksActionCookie, integrationFormat} = useContext(MmBlocksInlineMarkdownActionsContext);
     const interactionsDisabled = useContext(MmBlocksInteractionsDisabledContext);
+    const [checkOverflow, setCheckOverflow] = useState(0);
+    const imageProps = useMemo(() => {
+        const recheckOverflow = () => setCheckOverflow((count) => count + 1);
+        return {onImageLoaded: recheckOverflow, onImageHeightChanged: recheckOverflow};
+    }, []);
     if (!block.text) {
         return null;
     }
@@ -33,6 +38,7 @@ export const TextBlock = ({block, postId}: TextBlockProps) => {
             allowInlineActions={!interactionsDisabled}
             mmBlocksActionCookie={mmBlocksActionCookie}
             integrationFormat={integrationFormat}
+            imageProps={block.collapse_height ? imageProps : undefined}
         />
     );
     return (
@@ -42,6 +48,7 @@ export const TextBlock = ({block, postId}: TextBlockProps) => {
                     isAttachmentText={true}
                     text={block.text}
                     maxHeight={block.collapse_height}
+                    checkOverflow={checkOverflow}
                 >
                     {markdown}
                 </ShowMore>
