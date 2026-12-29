@@ -8,6 +8,7 @@ import {useSelector} from 'react-redux';
 import {GenericModal} from '@mattermost/components';
 
 import {Permissions} from 'mattermost-redux/constants';
+import {getLicense, isTeamPermissionPoliciesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {haveISystemPermission, haveITeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 
@@ -17,6 +18,7 @@ import TeamSettings from 'components/team_settings';
 
 import {focusElement} from 'utils/a11y_utils';
 import {lazyWithRetry} from 'utils/chunk_load';
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import type {GlobalState} from 'types/store';
 
@@ -54,6 +56,8 @@ const TeamSettingsModal = ({isOpen, onExited, focusOriginElement}: Props) => {
         haveITeamPermission(state, teamId, Permissions.MANAGE_TEAM_ACCESS_RULES),
     );
     const canManageTeamAccessRules = isSystemAdmin || hasTeamAccessRulesPermission;
+    const teamPermissionPoliciesEnabled = useSelector(isTeamPermissionPoliciesEnabled);
+    const licensed = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
 
     useEffect(() => {
         setShow(isOpen);
@@ -134,6 +138,21 @@ const TeamSettingsModal = ({isOpen, onExited, focusOriginElement}: Props) => {
             icon: 'icon icon-message-check-outline',
             iconTitle: formatMessage({id: 'generic_icons.access_rules', defaultMessage: 'Membership Policy Icon'}),
             display: abacEnabled && canManageTeamAccessRules,
+        },
+        {
+            name: 'permission_policies',
+            uiName: formatMessage({id: 'admin.permission_policies.title', defaultMessage: 'Permission Policies'}),
+            icon: 'icon icon-shield-outline',
+            iconTitle: formatMessage({
+                id: 'generic_icons.permission_policies',
+                defaultMessage: 'Permission Policies Icon',
+                description: 'Accessible title of the shield icon next to the Permission Policies tab in Team Settings.',
+            }),
+
+            // The team policy is read through the team membership endpoint, which returns no
+            // policy while team membership access control is off: a save from here would then
+            // drop the stored membership rule.
+            display: teamPermissionPoliciesEnabled && teamMembershipAbacEnabled && licensed && canManageTeamAccessRules,
         },
     ];
 

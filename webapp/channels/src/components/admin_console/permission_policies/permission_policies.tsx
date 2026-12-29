@@ -2,19 +2,16 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, useEffect, useMemo, type JSX} from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
-import type {IntlShape} from 'react-intl';
+import {FormattedMessage, defineMessages} from 'react-intl';
 
-import {DotsVerticalIcon, PlusIcon} from '@mattermost/compass-icons/components';
+import {PlusIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import type {AccessControlPolicy} from '@mattermost/types/access_control';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
-import type {Row, Column} from 'components/admin_console/data_grid/data_grid';
-import DataGrid from 'components/admin_console/data_grid/data_grid';
-import * as Menu from 'components/menu';
+import PermissionPolicyTable, {type PermissionPolicyListItem} from 'components/permission_policy_list/permission_policy_list';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import {getHistory} from 'utils/browser_history';
@@ -47,30 +44,13 @@ type Props = {
 
 const PAGE_SIZE = 10;
 
-const PolicyMenuTrigger = Menu.createMenuIconButtonTrigger({size: 'small'});
-
-const ACTION_LABELS: Record<string, string> = {
-    download_file_attachment: 'Download Files',
-    upload_file_attachment: 'Upload Files',
-    channel_read_access: 'Channel Read Access',
-    channel_write_access: 'Channel Write Access',
-    channel_management_access: 'Manage Channel',
-    create_burn_on_read_post: 'Create Burn on Read Message',
-};
-
-function getActionsLabel(policy: AccessControlPolicy): string {
-    const actions = policy.rules?.flatMap((r) => r.actions || []) || [];
-    const unique = [...new Set(actions)];
-    return unique.map((a) => ACTION_LABELS[a] || a).join(', ') || 'None';
-}
-
-function getRoleLabel(policy: AccessControlPolicy, formatMessage: IntlShape['formatMessage']): string {
-    const roleValue = policy.roles?.[0];
-    if (!roleValue) {
-        return 'None';
-    }
-    const role = AVAILABLE_ROLES.find((r) => r.value === roleValue);
-    return role ? formatMessage(role.label) : roleValue;
+function toListItem(policy: AccessControlPolicy): PermissionPolicyListItem {
+    return {
+        id: policy.id,
+        name: policy.name,
+        role: policy.roles?.[0],
+        actions: policy.rules?.flatMap((r) => r.actions || []) || [],
+    };
 }
 
 export default function PermissionPolicyList(props: Props): JSX.Element {
@@ -82,7 +62,6 @@ export default function PermissionPolicyList(props: Props): JSX.Element {
     const [searchErrored, setSearchErrored] = useState(false);
     const [cursorHistory, setCursorHistory] = useState<string[]>([]);
     const [total, setTotal] = useState(0);
-    const intl = useIntl();
 
     const history = useMemo(() => getHistory(), []);
 
@@ -177,124 +156,8 @@ export default function PermissionPolicyList(props: Props): JSX.Element {
         fetchPolicies(search, '', true);
     };
 
-    const getRows = (): Row[] => {
-        const policyMenuLabel = intl.formatMessage({
-            id: 'admin.permission_policies.menu.aria_label',
-            defaultMessage: 'Policy actions menu',
-        });
-
-        return policies.map((policy: AccessControlPolicy) => {
-            return {
-                cells: {
-                    name: (
-                        <div className='policy-name'>
-                            {policy.name}
-                        </div>
-                    ),
-                    role: (
-                        <div className='policy-resources'>
-                            {getRoleLabel(policy, intl.formatMessage)}
-                        </div>
-                    ),
-                    policyActions: (
-                        <div className='policy-resources'>
-                            {getActionsLabel(policy)}
-                        </div>
-                    ),
-                    actions: (
-                        <div className='policy-actions'>
-                            <Menu.Container
-                                menuButton={{
-                                    id: `policy-menu-${policy.id}`,
-                                    as: PolicyMenuTrigger,
-                                    'aria-label': policyMenuLabel,
-                                    children: <Icon glyph={<DotsVerticalIcon/>}/>,
-                                }}
-                                menuButtonTooltip={{
-                                    text: policyMenuLabel,
-                                }}
-                                menu={{
-                                    id: `policy-menu-dropdown-${policy.id}`,
-                                    'aria-label': policyMenuLabel,
-                                }}
-                            >
-                                <Menu.Item
-                                    id={`policy-menu-edit-${policy.id}`}
-                                    onClick={() => {
-                                        history.push(`/admin_console/system_attributes/permission_policies/edit_policy/${policy.id}`);
-                                    }}
-                                    leadingElement={<i className='icon icon-pencil-outline'/>}
-                                    labels={
-                                        <FormattedMessage
-                                            id='admin.permission_policies.edit'
-                                            defaultMessage='Edit'
-                                        />
-                                    }
-                                />
-                                <Menu.Item
-                                    id={`policy-menu-delete-${policy.id}`}
-                                    onClick={() => handleDelete(policy.id)}
-                                    leadingElement={<i className='icon icon-trash-can-outline'/>}
-                                    labels={
-                                        <FormattedMessage
-                                            id='admin.permission_policies.delete'
-                                            defaultMessage='Delete'
-                                        />
-                                    }
-                                    isDestructive={true}
-                                />
-                            </Menu.Container>
-                        </div>
-                    ),
-                },
-                onClick: () => {
-                    history.push(`/admin_console/system_attributes/permission_policies/edit_policy/${policy.id}`);
-                },
-            };
-        });
-    };
-
-    const getColumns = (): Column[] => {
-        return [
-            {
-                name: (
-                    <FormattedMessage
-                        id='admin.permission_policies.name'
-                        defaultMessage='Name'
-                    />
-                ),
-                field: 'name',
-                width: 4,
-            },
-            {
-                name: (
-                    <FormattedMessage
-                        id='admin.permission_policies.role'
-                        defaultMessage='Role'
-                    />
-                ),
-                field: 'role',
-                width: 2,
-            },
-            {
-                name: (
-                    <FormattedMessage
-                        id='admin.permission_policies.policy_actions'
-                        defaultMessage='Permissions'
-                    />
-                ),
-                field: 'policyActions',
-                width: 3,
-            },
-            {
-                name: (
-                    <span/>
-                ),
-                field: 'actions',
-                className: 'actions-column',
-                width: 1,
-            },
-        ];
+    const editPolicy = (policyId: string) => {
+        history.push(`/admin_console/system_attributes/permission_policies/edit_policy/${policyId}`);
     };
 
     const getPaginationProps = () => {
@@ -308,29 +171,7 @@ export default function PermissionPolicyList(props: Props): JSX.Element {
         };
     };
 
-    const rows: Row[] = getRows();
-    const columns: Column[] = getColumns();
     const {startCount, endCount} = getPaginationProps();
-
-    let placeholderEmpty: JSX.Element = (
-        <FormattedMessage
-            id='admin.permission_policies.no_policies_found'
-            defaultMessage='No permission policies found'
-        />
-    );
-
-    if (searchErrored) {
-        placeholderEmpty = (
-            <FormattedMessage
-                id='admin.permission_policies.search_errored'
-                defaultMessage='Something went wrong. Try again'
-            />
-        );
-    }
-
-    const rowsContainerStyles = {
-        minHeight: `${rows.length * 40}px`,
-    };
 
     return (
         <AdminPanel
@@ -352,19 +193,20 @@ export default function PermissionPolicyList(props: Props): JSX.Element {
                 </Button>
             }
         >
-            <DataGrid
-                columns={columns}
-                rows={rows}
+            <PermissionPolicyTable
+                items={policies.map(toListItem)}
+                roles={AVAILABLE_ROLES}
                 loading={loading}
+                term={search}
+                onSearch={onSearch}
+                searchErrored={searchErrored}
                 startCount={startCount}
                 endCount={endCount}
                 total={total}
-                onSearch={onSearch}
-                term={search}
-                placeholderEmpty={placeholderEmpty}
-                rowsContainerStyles={rowsContainerStyles}
                 nextPage={nextPage}
                 previousPage={previousPage}
+                onEdit={editPolicy}
+                onDelete={handleDelete}
             />
         </AdminPanel>
     );

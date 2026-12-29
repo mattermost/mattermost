@@ -108,6 +108,16 @@ export function isChannelPermissionPoliciesEnabled(state: GlobalState): boolean 
 }
 
 /**
+ * Whether team policies may carry permission rules, i.e. whether the Team
+ * Settings → Permission Policies tab should be exposed. Mirrors the server's
+ * `FeatureFlags.IsTeamPermissionPoliciesEnabled()`.
+ */
+export function isTeamPermissionPoliciesEnabled(state: GlobalState): boolean {
+    return isPermissionPoliciesEnabled(state) &&
+        getConfig(state).FeatureFlagTeamPermissionPolicies === 'true';
+}
+
+/**
  * Whether the "Simulate access" preview UX should be exposed
  * (System Console policy editor + Channel Settings tab).
  *

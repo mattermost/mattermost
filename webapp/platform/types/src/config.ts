@@ -132,6 +132,7 @@ export type ClientConfig = {
     FeatureFlagTeamMembershipAccessControl: string;
     FeatureFlagPermissionPolicies: string;
     FeatureFlagChannelPermissionPolicies: string;
+    FeatureFlagTeamPermissionPolicies: string;
     FeatureFlagPolicySimulation: string;
     FeatureFlagChannelPermissionActions: string;
     FeatureFlagContentFlagging: string;

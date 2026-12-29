@@ -516,4 +516,31 @@ describe('components/admin_console/permission_policies/policy_details/Permission
             expect(lastTableProps().helpText).not.toBe(BOT_HELP_TEXT);
         });
     });
+
+    describe('policy switch while a load is pending', () => {
+        test('a response for the previous policy never seeds the editor of the current one', async () => {
+            const pending: Record<string, (value: unknown) => void> = {};
+            mockFetchPolicy.mockImplementation((id: string) => new Promise((resolve) => {
+                pending[id] = resolve;
+            }));
+            const policyData = (id: string) => ({data: {id, name: `Policy ${id}`, type: 'permission', roles: ['system_user'], rules: [{actions: ['upload_file_attachment'], expression: E}]}});
+
+            const {rerender} = renderWithContext(<PermissionPolicyDetails {...baseProps}/>);
+            rerender(
+                <PermissionPolicyDetails
+                    {...baseProps}
+                    policyId='policy2'
+                />,
+            );
+            expect(mockFetchPolicy).toHaveBeenCalledWith('policy1');
+            expect(mockFetchPolicy).toHaveBeenCalledWith('policy2');
+
+            // The earlier policy answers first; the page keeps waiting for policy2.
+            await act(async () => pending.policy1(policyData('policy1')));
+            expect(screen.queryByPlaceholderText('Add a unique policy name')).not.toBeInTheDocument();
+
+            await act(async () => pending.policy2(policyData('policy2')));
+            expect(await screen.findByPlaceholderText('Add a unique policy name')).toHaveValue('Policy policy2');
+        });
+    });
 });

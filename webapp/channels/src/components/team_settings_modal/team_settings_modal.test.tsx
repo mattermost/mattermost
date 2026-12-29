@@ -232,4 +232,64 @@ describe('components/team_settings_modal', () => {
             expect(baseProps.onExited).toHaveBeenCalled();
         });
     });
+
+    describe('Permission Policies tab', () => {
+        const gatesOn = {
+            config: {FeatureFlagPermissionPolicies: 'true', FeatureFlagTeamPermissionPolicies: 'true', FeatureFlagTeamMembershipAccessControl: 'true', EnableAttributeBasedAccessControl: 'true'},
+            license: {IsLicensed: 'true', SkuShortName: 'advanced'},
+            permissions: [Permissions.INVITE_USER, Permissions.MANAGE_TEAM_ACCESS_RULES],
+        };
+
+        function stateWith({config, license, permissions}: typeof gatesOn) {
+            return {
+                entities: {
+                    ...baseState.entities,
+                    general: {config, license},
+                    roles: {roles: {team_user: {permissions}}},
+                },
+            };
+        }
+
+        test('shows the tab last, after Channel Membership, when every gate is on', () => {
+            renderWithContext(<TeamSettingsModal {...baseProps}/>, stateWith(gatesOn));
+
+            expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual([
+                'info',
+                'access',
+                'team membership',
+                'channel membership',
+                'permission policies',
+            ]);
+        });
+
+        test.each([
+            ['the TeamPermissionPolicies flag is off', {...gatesOn, config: {...gatesOn.config, FeatureFlagTeamPermissionPolicies: 'false'}}],
+            ['the PermissionPolicies flag is off', {...gatesOn, config: {...gatesOn.config, FeatureFlagPermissionPolicies: 'false'}}],
+            ['ABAC is disabled', {...gatesOn, config: {...gatesOn.config, EnableAttributeBasedAccessControl: 'false'}}],
+            ['team membership access control is off', {...gatesOn, config: {...gatesOn.config, FeatureFlagTeamMembershipAccessControl: 'false'}}],
+            ['the licence is below Enterprise Advanced', {...gatesOn, license: {IsLicensed: 'true', SkuShortName: 'enterprise'}}],
+            ['the viewer lacks manage_team_access_rules', {...gatesOn, permissions: [Permissions.INVITE_USER]}],
+        ])('hides the tab when %s', (_, gates) => {
+            renderWithContext(<TeamSettingsModal {...baseProps}/>, stateWith(gates));
+
+            expect(screen.getByRole('tab', {name: 'info'})).toBeInTheDocument();
+            expect(screen.queryByRole('tab', {name: 'permission policies'})).not.toBeInTheDocument();
+        });
+
+        test('shows the tab to a system admin without the team permission', () => {
+            const state = stateWith({...gatesOn, permissions: []});
+            state.entities.users = {
+                currentUserId: 'user-id',
+                profiles: {'user-id': {id: 'user-id', roles: 'system_admin system_user'}},
+            } as typeof state.entities.users;
+            state.entities.roles = {roles: {
+                team_user: {permissions: []},
+                system_admin: {permissions: [Permissions.MANAGE_SYSTEM]},
+            }} as unknown as typeof state.entities.roles;
+
+            renderWithContext(<TeamSettingsModal {...baseProps}/>, state);
+
+            expect(screen.getByRole('tab', {name: 'permission policies'})).toBeInTheDocument();
+        });
+    });
 });

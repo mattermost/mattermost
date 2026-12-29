@@ -1,0 +1,83 @@
+.TeamPermissionPoliciesTab {
+    &__header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 16px;
+        gap: 16px;
+    }
+
+    &__title {
+        margin: 0;
+        color: var(--center-channel-color);
+        font-family: 'Metropolis', sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 24px;
+    }
+
+    &__description {
+        margin: 4px 0 0;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 14px;
+        line-height: 20px;
+    }
+
+    // The System Console spaces the editor's panels from `.admin-console`,
+    // which the modal doesn't have.
+    &--editor .admin-console__content {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-xl);
+    }
+
+    // Buttons on the right as in the other settings modals; a save error
+    // takes the left side.
+    &--editor .admin-console-save {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        margin-top: var(--spacing-xl);
+        gap: 8px;
+
+        .pp-error {
+            order: -1;
+            margin-right: auto;
+            margin-left: 0;
+        }
+    }
+
+    // The shared list and editor are styled for the System Console; use the
+    // channels theme inside the Team Settings modal.
+    .PolicyTable .DataGrid,
+    .PolicyTable .DataGrid_search,
+    .PolicyTable .DataGrid_rows,
+    .PolicyTable .DataGrid_row,
+    .PolicyTable .DataGrid_footer {
+        background: var(--center-channel-bg);
+        color: var(--center-channel-color);
+    }
+
+    .PolicyTable .DataGrid_row:hover {
+        background-color: rgba(var(--center-channel-color-rgb), 0.08);
+    }
+
+    .PolicyTable .DataGrid_searchBar {
+        border-color: rgba(var(--center-channel-color-rgb), 0.2);
+
+        input {
+            background: var(--center-channel-bg);
+            color: var(--center-channel-color);
+        }
+    }
+}
+
+.TeamPermissionPoliciesTab__unsaved,
+.TeamPermissionPoliciesTab__error {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+    color: var(--error-text);
+    font-size: 14px;
+    gap: 4px;
+}

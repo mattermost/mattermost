@@ -129,6 +129,7 @@ jest.mock('mattermost-redux/actions/channels', () => ({
     getChannelStats: jest.fn(() => ({type: 'GET_CHANNEL_STATS'})),
     getChannelMember: jest.fn(() => ({type: 'GET_CHANNEL_MEMBER'})),
     fetchAllMyChannelMembers: jest.fn(() => ({type: 'FETCH_ALL_MY_CHANNEL_MEMBERS'})),
+    fetchChannelsAndMembers: jest.fn(() => ({type: 'FETCH_CHANNELS_AND_MEMBERS'})),
 }));
 
 // The reconciliation itself is covered by channel_read_access.test.ts; here only the
@@ -1903,6 +1904,81 @@ describe('handlePermissionPolicyUpdatedEvent', () => {
 
         expect(testStore.getActions()).toEqual([]);
     });
+
+    describe('a team\'s permission rules (team_id set)', () => {
+        function stateWithTeams(currentChannelId: string) {
+            return mergeObjects(stateWith(currentChannelId, ['a1', 'a2', 'b1']), {
+                entities: {channels: {channelsInTeam: {teamA: new Set(['a1', 'a2']), teamB: new Set(['b1'])}}},
+            });
+        }
+
+        function teamPolicyUpdated(actions: string[]) {
+            return wsMessage<WebSocketMessages.PermissionPolicyUpdated>({data: {actions, team_id: 'teamA'}});
+        }
+
+        const invalidated = (actions: AnyAction[]) => actions.
+            filter((a) => a.type === RenderPermissionTypes.INVALIDATE_RENDER_DECISIONS_FOR_CHANNEL).
+            map((a) => a.data.channelId);
+
+        test('invalidates only that team\'s channels instead of clearing every decision', () => {
+            const testStore = configureStore(stateWithTeams('b1'));
+
+            testStore.dispatch(handlePermissionPolicyUpdatedEvent(teamPolicyUpdated([ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS])));
+
+            const actions = testStore.getActions();
+            expect(invalidated(actions)).toEqual(['a1', 'a2']);
+            expect(actions.map((a) => a.type)).not.toContain(RenderPermissionTypes.CLEAR_RENDER_DECISIONS);
+            expect(actions.map((a) => a.type)).not.toContain(PostTypes.RESET_POSTS_IN_CHANNEL);
+            expect(reconcileChannelReadAccessWithJitter).not.toHaveBeenCalled();
+        });
+
+        // Leaving a channel removes it from the store and from channelsInTeam, but not from the
+        // decision cache, so a stale denial would return when the user rejoins.
+        test('also invalidates cached decisions of channels the user has left', () => {
+            const testStore = configureStore(mergeObjects(stateWithTeams('b1'), {
+                entities: {
+                    channels: {channels: {a1: {id: 'a1', team_id: 'teamA'}, b1: {id: 'b1', team_id: 'teamB'}}},
+                    renderPermissions: {byResource: {channel: {a1: {}, b1: {}, left: {}}}},
+                },
+            }));
+
+            testStore.dispatch(handlePermissionPolicyUpdatedEvent(teamPolicyUpdated([ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS])));
+
+            expect(invalidated(testStore.getActions())).toEqual(['a1', 'a2', 'left']);
+        });
+
+        // Any loaded channel, in any team, can hold a permalink preview of a team channel's post.
+        test.each(['a1', 'b1'])('resets every loaded channel and refetches the channel in view (%s)', (currentChannelId) => {
+            const testStore = configureStore(stateWithTeams(currentChannelId));
+
+            testStore.dispatch(handlePermissionPolicyUpdatedEvent(teamPolicyUpdated([ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS])));
+
+            const actions = testStore.getActions();
+            expect(actions.filter((a) => a.type === PostTypes.RESET_POSTS_IN_CHANNEL)).toEqual([
+                {type: PostTypes.RESET_POSTS_IN_CHANNEL, channelId: undefined},
+            ]);
+            expect(actions).toContainEqual({type: 'MOCK_LOAD_UNREADS', channelId: currentChannelId});
+        });
+
+        test('reconciles read access when channel_read_access changed, whatever team is in view', () => {
+            const testStore = configureStore(stateWithTeams('b1'));
+
+            testStore.dispatch(handlePermissionPolicyUpdatedEvent(teamPolicyUpdated([ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS])));
+
+            expect(testStore.getActions()).toContainEqual({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER'});
+            expect(invalidated(testStore.getActions())).toEqual(['a1', 'a2']);
+        });
+
+        test('a team the client holds no channels of invalidates no decision', () => {
+            const testStore = configureStore(mergeObjects(stateWith('b1', ['b1']), {
+                entities: {channels: {channelsInTeam: {teamB: new Set(['b1'])}}},
+            }));
+
+            testStore.dispatch(handlePermissionPolicyUpdatedEvent(teamPolicyUpdated([ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS])));
+
+            expect(testStore.getActions()).toEqual([]);
+        });
+    });
 });
 
 describe('handleCustomAttributeCRUD', () => {
@@ -2621,6 +2697,99 @@ describe('channel read access on role changes', () => {
 
             handleEvent(roleUpdated('currentUserId'));
 
+            expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('team role', () => {
+        const teamMember = {team_id: 'team', user_id: 'currentUserId', roles: 'team_user', scheme_user: true, scheme_admin: false, scheme_guest: false};
+        const stateWithTeamMember = (enabled: boolean) => mergeObjects(mockState, mergeObjects(channelPermissionActions(enabled), {
+            entities: {teams: {myMembers: {team: teamMember}}, general: {license: {}}},
+        }));
+
+        let originalState: typeof mockState;
+        beforeEach(() => {
+            originalState = mockState;
+            jest.mocked(store.dispatch).mockClear();
+        });
+        afterEach(() => {
+            mockState = originalState;
+        });
+
+        const invalidatedChannels = () => jest.mocked(store.dispatch).mock.calls.
+            map(([action]) => action as unknown as AnyAction).
+            filter((action) => action.type === RenderPermissionTypes.INVALIDATE_RENDER_DECISIONS_FOR_CHANNEL).
+            map((action) => action.data.channelId);
+
+        const roleUpdated = (changes: Record<string, unknown>) => ({
+            event: WebSocketEvents.MemberRoleUpdated,
+            data: {member: JSON.stringify({...teamMember, ...changes})},
+        } as unknown as WebSocketMessage);
+
+        test('promoting the current user invalidates that team\'s channels and reconciles read access', () => {
+            mockState = stateWithTeamMember(true);
+
+            handleEvent(roleUpdated({scheme_admin: true, roles: 'team_user team_admin'}));
+
+            expect(invalidatedChannels()).toEqual(['channel1', 'channel2']);
+            expect(store.dispatch).toHaveBeenCalledWith({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS'});
+        });
+
+        test('a role update for another user does nothing', () => {
+            mockState = stateWithTeamMember(true);
+
+            handleEvent(roleUpdated({user_id: 'user', scheme_admin: true}));
+
+            expect(invalidatedChannels()).toEqual([]);
+            expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        });
+
+        test('invalidates without reconciling while channel permission actions are off', () => {
+            mockState = stateWithTeamMember(false);
+
+            handleEvent(roleUpdated({scheme_admin: true}));
+
+            expect(invalidatedChannels()).toEqual(['channel1', 'channel2']);
+            expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        });
+
+        test('the current user leaving a team invalidates its channels and reconciles read access', () => {
+            mockState = stateWithTeamMember(true);
+
+            handleLeaveTeamEvent(wsMessage<WebSocketMessages.UserRemovedFromTeam>({data: {team_id: 'team', user_id: 'currentUserId'}}));
+
+            expect(invalidatedChannels()).toEqual(['channel1', 'channel2']);
+            expect(store.dispatch).toHaveBeenCalledWith({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS'});
+        });
+
+        test('another user leaving a team does nothing', () => {
+            mockState = stateWithTeamMember(true);
+
+            handleLeaveTeamEvent(wsMessage<WebSocketMessages.UserRemovedFromTeam>({data: {team_id: 'team', user_id: 'user'}}));
+
+            expect(invalidatedChannels()).toEqual([]);
+            expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        });
+
+        test('the current user being added to a team invalidates its channels and reconciles read access', async () => {
+            mockState = stateWithTeamMember(true);
+
+            handleEvent({event: WebSocketEvents.AddedToTeam, data: {team_id: 'team', user_id: 'currentUserId'}} as unknown as WebSocketMessage);
+
+            // Let the handler's awaited fetches finish.
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(invalidatedChannels()).toEqual(['channel1', 'channel2']);
+            expect(store.dispatch).toHaveBeenCalledWith({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS'});
+        });
+
+        test('another user being added to a team does nothing', async () => {
+            mockState = stateWithTeamMember(true);
+
+            handleEvent({event: WebSocketEvents.AddedToTeam, data: {team_id: 'team', user_id: 'user'}} as unknown as WebSocketMessage);
+
+            // Let the handler's awaited fetches finish.
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(invalidatedChannels()).toEqual([]);
             expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
         });
     });

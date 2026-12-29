@@ -1758,6 +1758,33 @@ describe('SimulateAccessModal — picker UX', () => {
         expect(mockSearchProfiles).not.toHaveBeenCalled();
     });
 
+    // The endpoint checks a team admin's candidates against the channel when one is sent, so a
+    // team simulation with a channel must list that channel's members, not the team's.
+    it('lists the channel roster for a team simulation that carries a channel', async () => {
+        const channelMember = TestHelper.getUserMock({id: 'cm1', username: 'member.one', roles: 'system_user'});
+        mockGetProfilesInChannel.mockResolvedValue({data: [channelMember]});
+        mockSearchProfiles.mockResolvedValue({data: [channelMember]});
+
+        renderWithContext(
+            <SimulateAccessModal
+                onExited={jest.fn()}
+                policy={draftPolicy}
+                actions={['upload_file_attachment']}
+                ruleName='rule1'
+                targetRole=''
+                targetScope='team'
+                teamId='team-id-1'
+                channelId='channel-id-1'
+            />,
+        );
+
+        await waitFor(() => expect(mockGetProfilesInChannel).toHaveBeenCalledWith('channel-id-1', 0, expect.any(Number)), {timeout: 5000});
+        expect(mockGetProfiles).not.toHaveBeenCalled();
+
+        fireEvent.change(await screen.findByTestId('simulate-access-search'), {target: {value: 'mem'}});
+        await waitFor(() => expect(mockSearchProfiles).toHaveBeenCalledWith('mem', expect.objectContaining({team_id: 'team-id-1', in_channel_id: 'channel-id-1'})), {timeout: 5000});
+    });
+
     it('pre-populates the table with general profiles when no channel context is available', async () => {
         const profile = TestHelper.getUserMock({id: 'p1', username: 'admin.user', roles: 'system_admin'});
         mockGetProfiles.mockResolvedValue({data: [profile]});
