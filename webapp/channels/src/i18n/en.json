@@ -17519,6 +17519,26 @@
     "defaultMessage": "No membership policy assigned. <link>Manage membership policies</link>.",
     "description": "Empty-state text in the Membership policies panel; <link> wraps a link to the membership policies admin page and must be kept around that phrase."
   },
+  "admin.team_settings.team_detail.permission_policies.empty": {
+    "defaultMessage": "No permission policies found",
+    "description": "Shown in the Permission Policies section of the System Console team page when the team has no permission policies."
+  },
+  "admin.team_settings.team_detail.permission_policies.join_team_tooltip": {
+    "defaultMessage": "Join this team to manage its permission policies.",
+    "description": "Tooltip on the disabled Open Team Settings button in the Permission Policies section of the System Console team page, shown to a system admin who is not a member of the team."
+  },
+  "admin.team_settings.team_detail.permission_policies.open_team_settings": {
+    "defaultMessage": "Open Team Settings",
+    "description": "Button in the Permission Policies section of the System Console team page. Goes to the team and opens Team Settings on its Permission Policies tab."
+  },
+  "admin.team_settings.team_detail.permission_policies.subtitle": {
+    "defaultMessage": "These policies can restrict permissions for people in {teamName}. Manage them in Team Settings.",
+    "description": "Subtitle of the Permission Policies section on the System Console team page. {teamName} is the team's display name. Team Settings is the in-product team settings dialog."
+  },
+  "admin.team_settings.team_detail.permission_policies.title": {
+    "defaultMessage": "Permission Policies",
+    "description": "Title of the read-only Permission Policies section on the System Console team page (User Management > Teams > a team)."
+  },
   "admin.team_settings.team_detail.policy_following": {
     "defaultMessage": "Manage attribute based membership policies applicable to this team",
     "description": "Subtitle of the Membership policies panel on the admin console team configuration page, shown when policies are already linked."

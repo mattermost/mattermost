@@ -31,6 +31,7 @@ import TeamLevelAccessRules from './team_level_access_rules';
 import TeamMembers from './team_members/index';
 import TeamMembershipSyncFooter from './team_membership_sync_footer';
 import {TeamModes} from './team_modes';
+import TeamPermissionPolicies from './team_permission_policies';
 import {TeamProfile} from './team_profile';
 import {teamRuleGuardErrorId} from './team_rule_guards';
 
@@ -1196,6 +1197,13 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                             }
                         />
                     </>
+                )}
+
+                {this.props.abacSupported && (
+                    <TeamPermissionPolicies
+                        team={team}
+                        rules={this.state.teamRulesExistingRules}
+                    />
                 )}
 
                 {isLicensedForLDAPGroups && !this.state.policyEnforced &&

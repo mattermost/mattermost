@@ -898,6 +898,57 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
         });
     });
 
+    describe('Permission Policies section', () => {
+        const flagsOn = {entities: {general: {config: {FeatureFlagPermissionPolicies: 'true', FeatureFlagTeamPermissionPolicies: 'true'}}}};
+        const permissionRule = {name: 'Channel posting', role: 'team_user', actions: ['channel_write_access'], expression: 'true'};
+
+        const follows = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+        test('renders after the membership sections', async () => {
+            const getTeamAccessControlPolicy = jest.fn().mockResolvedValue({
+                data: {policy: {id: '123', type: 'team', imports: [], rules: [{actions: ['membership'], expression: 'user.attributes.office == "Home"'}, permissionRule]}, enforced: true},
+            });
+            renderWithContext(
+                <TeamDetails
+                    {...baseProps}
+                    abacSupported={true}
+                    team={{...baseProps.team, policy_enforced: true}}
+                    actions={{...baseProps.actions, getTeamAccessControlPolicy}}
+                />,
+                flagsOn,
+            );
+
+            await waitFor(() => expect(screen.getByText('Channel posting')).toBeInTheDocument());
+            const section = document.getElementById('team_permission_policies')!;
+            expect(follows(screen.getByTestId('team-level-access-rules'), section)).toBe(true);
+        });
+
+        test('renders before Groups on a team that is not membership-governed', async () => {
+            const getTeamAccessControlPolicy = jest.fn().mockResolvedValue({
+                data: {policy: {id: '123', type: 'team', imports: [], rules: [permissionRule]}, enforced: false},
+            });
+            renderWithContext(
+                <TeamDetails
+                    {...baseProps}
+                    abacSupported={true}
+                    isLicensedForLDAPGroups={true}
+                    actions={{...baseProps.actions, getTeamAccessControlPolicy}}
+                />,
+                flagsOn,
+            );
+
+            await waitFor(() => expect(screen.getByText('Channel posting')).toBeInTheDocument());
+            const section = document.getElementById('team_permission_policies')!;
+            expect(follows(section, document.getElementById('team_groups')!)).toBe(true);
+        });
+
+        test('is not rendered when team ABAC is unsupported', () => {
+            renderWithContext(<TeamDetails {...baseProps}/>, flagsOn);
+
+            expect(document.getElementById('team_permission_policies')).toBeNull();
+        });
+    });
+
     test('surfaces a policy action error on save instead of silently succeeding', async () => {
         const getTeamAccessControlPolicy = jest.fn().mockResolvedValue({
             data: {policy: {id: '123', type: 'team', imports: ['parent1'], rules: []}, enforced: true},
