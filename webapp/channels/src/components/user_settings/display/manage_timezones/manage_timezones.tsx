@@ -49,6 +49,8 @@ type State = {
     serverError?: string;
     openMenu: boolean;
     selectedOption: SelectedOption;
+    prevAutomaticTimezone: string;
+    prevTimezoneLabel: string;
 };
 
 export class ManageTimezones extends React.PureComponent<Props, State> {
@@ -61,33 +63,36 @@ export class ManageTimezones extends React.PureComponent<Props, State> {
             isSaving: false,
             openMenu: false,
             selectedOption: {label: props.timezoneLabel, value: props.useAutomaticTimezone ? props.automaticTimezone : props.manualTimezone},
+            prevAutomaticTimezone: props.automaticTimezone,
+            prevTimezoneLabel: props.timezoneLabel,
         };
     }
 
-    componentDidUpdate(prevProps: Props) {
-        const automaticTimezoneChanged = this.props.automaticTimezone !== prevProps.automaticTimezone;
-        const timezoneLabelChanged = this.props.timezoneLabel !== prevProps.timezoneLabel;
+    static getDerivedStateFromProps(props: Props, state: State) {
+        const automaticTimezoneChanged = props.automaticTimezone !== state.prevAutomaticTimezone;
+        const timezoneLabelChanged = props.timezoneLabel !== state.prevTimezoneLabel;
 
         if (!automaticTimezoneChanged && !timezoneLabelChanged) {
-            return;
+            return null;
         }
 
-        this.setState((prevState) => {
-            const nextState: Partial<State> = {};
+        const nextState: Partial<State> = {
+            prevAutomaticTimezone: props.automaticTimezone,
+            prevTimezoneLabel: props.timezoneLabel,
+        };
 
-            if (automaticTimezoneChanged) {
-                nextState.automaticTimezone = this.props.automaticTimezone;
-            }
+        if (automaticTimezoneChanged) {
+            nextState.automaticTimezone = props.automaticTimezone;
+        }
 
-            if (prevState.useAutomaticTimezone && (automaticTimezoneChanged || timezoneLabelChanged)) {
-                nextState.selectedOption = {
-                    label: this.props.timezoneLabel,
-                    value: this.props.automaticTimezone,
-                };
-            }
+        if (state.useAutomaticTimezone && (automaticTimezoneChanged || timezoneLabelChanged)) {
+            nextState.selectedOption = {
+                label: props.timezoneLabel,
+                value: props.automaticTimezone,
+            };
+        }
 
-            return nextState;
-        });
+        return nextState;
     }
 
     onChange = (selectedOption: OnChangeValue<SelectedOption, boolean>) => {
