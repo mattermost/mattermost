@@ -67,6 +67,6 @@ If you're looking to improve your development skills or improve your familiarity
   * **Notes**: Comments on what to add and not to add to the test file, plus resources for contributions, asking questions, etc.
     
 If you'd like to see an example of an ideal E2E test contribution, please view these issues and their associated PRs:
-* [Write Webapp E2E with Cypress: "MM-T642 Attachment does not collapse"](https://github.com/mattermost/mattermost/issues/18184)
-* [Cypress test: "CTRL/CMD+K - Open private channel using arrow keys and Enter"](https://github.com/mattermost/mattermost/issues/14078)
+* [Write Webapp E2E: "MM-T642 Attachment does not collapse"](https://github.com/mattermost/mattermost/issues/18184)
+* [E2E test: "CTRL/CMD+K - Open private channel using arrow keys and Enter"](https://github.com/mattermost/mattermost/issues/14078)
 

@@ -3,7 +3,7 @@ name: E2E Tests - Lane Result (status, triage, webhook, gate)
 
 # What a lane reports once its workers have finished: its owned commit status, triage of a
 # red run, the cross-lane summary refresh, the report webhook, and the lane's pass/fail gate.
-# Cypress and Playwright templates call this last, under the SHA-scoped publication lock that
+# The Playwright templates call this last, under the SHA-scoped publication lock that
 # every status writer shares. The lane list lives in .github/e2e-status-lanes.json.
 #
 # Nesting: caller workflow -> lane template -> this workflow. Do not add a further level below it.

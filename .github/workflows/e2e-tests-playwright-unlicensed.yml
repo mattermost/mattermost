@@ -1,0 +1,152 @@
+---
+name: E2E Tests - Playwright Unlicensed
+# The specs in e2e-tests/specs/unlicensed run against an enterprise server that boots WITHOUT a license
+# (PW_SERVER_LICENSE=none). The licensed full suite cannot cover them: its server always carries the license.
+#
+# Pull requests run this lane only when specs/unlicensed changes (e2e-tests-ci.yml); master, release branches and
+# release cuts always run it. The manual trigger runs it on demand from the Actions UI.
+on:
+  workflow_dispatch:
+    inputs:
+      server_image_tag:
+        description: "Enterprise server image tag (e.g. master, release-11.10, or a short SHA)"
+        type: string
+        required: false
+        default: master
+      server_image_repo:
+        description: "Docker registry namespace"
+        type: choice
+        required: false
+        default: mattermostdevelopment
+        options:
+          - mattermostdevelopment
+          - mattermost
+      commit_sha:
+        description: "Commit SHA to test and report status on (defaults to the selected ref's HEAD)"
+        type: string
+        required: false
+      pr_number:
+        description: "PR number the status belongs to (optional)"
+        type: string
+        required: false
+
+  workflow_call:
+    inputs:
+      commit_sha:
+        type: string
+        required: true
+      enable_reporting:
+        type: boolean
+        required: false
+        default: false
+      server:
+        type: string
+        required: false
+        default: onprem
+      report_type:
+        type: string
+        required: false
+      pr_number:
+        type: string
+        required: false
+      server_image_tag:
+        type: string
+        required: false
+        description: "Server image tag (e.g., master or short SHA)"
+      server_image_repo:
+        type: string
+        required: false
+        default: mattermostdevelopment
+        description: "Docker registry: mattermostdevelopment (default) or mattermost"
+      server_image_aliases:
+        type: string
+        required: false
+        description: "Comma-separated alias tags for context name (e.g., 'release-11.4, release-11')"
+      ref_branch:
+        type: string
+        required: false
+        description: "Source branch name for webhook messages (e.g., 'master' or 'release-11.4')"
+    # No MM_LICENSE: this lane never receives a license. A caller that passes one gets a workflow error.
+    secrets:
+      REPORT_WEBHOOK_URL:
+        required: false
+      ANTHROPIC_API_KEY:
+        description: "Optional; enables the second judge in E2E triage"
+        required: false
+      # Declared so the manual-run fallback below is well-typed. Callers never pass this: under workflow_call it
+      # resolves to empty and REPORT_WEBHOOK_URL wins; under workflow_dispatch it resolves to the repo secret.
+      MM_E2E_REPORT_WEBHOOK_URL:
+        required: false
+
+permissions: {}
+
+jobs:
+  # Counts the specs of the folder at the tested commit. The count becomes the cap of dispatch-begin: it lists every
+  # spec file of the repo whatever the project, so only the included folder, sized to the cap, is queued.
+  plan:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      commit_sha: ${{ steps.count.outputs.commit_sha }}
+      spec_count: ${{ steps.count.outputs.spec_count }}
+    steps:
+      - name: ci/checkout-repo
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          # Callers always pass commit_sha; a manual UI run may not, so fall back to the ref it ran on.
+          ref: ${{ inputs.commit_sha || github.sha }}
+          fetch-depth: 1
+          sparse-checkout: e2e-tests/specs
+      - name: ci/count-unlicensed-specs
+        id: count
+        env:
+          COMMIT_SHA: ${{ inputs.commit_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          COUNT=0
+          # A commit that predates the folder (an older release branch) has none: the lane is skipped.
+          if [ -d e2e-tests/specs/unlicensed ]; then
+            COUNT=$(find e2e-tests/specs/unlicensed -type f -name '*.spec.ts' | wc -l | tr -d ' ')
+          fi
+          echo "commit_sha=${COMMIT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "spec_count=${COUNT}" >> "$GITHUB_OUTPUT"
+          echo "Unlicensed specs: ${COUNT}"
+          if [ "$COUNT" = "0" ]; then
+            echo "::notice::No specs under e2e-tests/specs/unlicensed at ${COMMIT_SHA}; the unlicensed lane is skipped."
+          fi
+
+  # Same wrapper as the other lanes: it derives the context (e2e-test/playwright/unlicensed-enterprise, plus the
+  # /master, /release or /release-cut suffix on those pipelines) and calls the Playwright template.
+  playwright-unlicensed:
+    needs: plan
+    if: needs.plan.outputs.spec_count != '0'
+    permissions:
+      actions: read
+      contents: read
+      statuses: write
+      id-token: write
+      pull-requests: write
+    uses: ./.github/workflows/e2e-tests-playwright.yml
+    with:
+      commit_sha: ${{ needs.plan.outputs.commit_sha }}
+      server: ${{ inputs.server || 'onprem' }}
+      server_edition: enterprise
+      server_image_tag: ${{ inputs.server_image_tag || 'master' }}
+      server_image_repo: ${{ inputs.server_image_repo || 'mattermostdevelopment' }}
+      server_image_aliases: ${{ inputs.server_image_aliases }}
+      enable_reporting: ${{ inputs.enable_reporting == true }}
+      report_type: ${{ inputs.report_type }}
+      ref_branch: ${{ inputs.ref_branch || github.ref_name }}
+      pr_number: ${{ inputs.pr_number }}
+      playwright_project: unlicensed
+      server_license: none
+      workers: 5
+      # Only specs/unlicensed is queued: every spec of the folder is included and the cap equals their number,
+      # so no other spec of the repo-wide list is picked and the main suite is not rotated.
+      include_specs: specs/unlicensed/**
+      max_specs: ${{ needs.plan.outputs.spec_count }}
+    secrets:
+      REPORT_WEBHOOK_URL: ${{ secrets.REPORT_WEBHOOK_URL || secrets.MM_E2E_REPORT_WEBHOOK_URL }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

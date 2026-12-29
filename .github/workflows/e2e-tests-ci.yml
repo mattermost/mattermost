@@ -149,6 +149,7 @@ jobs:
       should_run_fips: "${{ steps.check.outputs.should_run_fips }}"
       should_run_rolling_upgrades: "${{ steps.check.outputs.should_run_rolling_upgrades }}"
       should_run_subpath: "${{ steps.check.outputs.should_run_subpath }}"
+      unlicensed_relevant: "${{ steps.check.outputs.unlicensed_relevant }}"
     steps:
       - name: ci/checkout-repo
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -234,7 +235,7 @@ jobs:
           if [ "$INPUT_RUN_ROLLING_UPGRADES" = "true" ]; then
             echo "Manual rolling-upgrades opt-in detected"
             SHOULD_RUN_ROLLING_UPGRADES="true"
-          elif echo "$CHANGED_FILES" | grep -qE '^e2e-tests/playwright/(upgrade-specs/|script/resolve_upgrade_matrix\.mjs)'; then
+          elif echo "$CHANGED_FILES" | grep -qE '^e2e-tests/(upgrade-specs/|script/resolve_upgrade_matrix\.mjs)'; then
             echo "Found Playwright upgrade-path harness changes"
             SHOULD_RUN_ROLLING_UPGRADES="true"
           elif echo "$CHANGED_FILES" | grep -qE '^\.github/workflows/e2e-tests-playwright-rolling-upgrades'; then
@@ -263,13 +264,24 @@ jobs:
               SHOULD_RUN_SUBPATH="true"
             fi
           # Base branches without the script (older release branches) only get this narrower check.
-          elif echo "$CHANGED_FILES" | grep -qE '^(server/channels/utils/subpath\.go|e2e-tests/playwright/specs/functional/subpath/)'; then
+          elif echo "$CHANGED_FILES" | grep -qE '^(server/channels/utils/subpath\.go|e2e-tests/specs/functional/subpath/)'; then
             echo "Found subpath code or spec changes"
             SHOULD_RUN_SUBPATH="true"
           fi
 
           echo "should_run_subpath=${SHOULD_RUN_SUBPATH}" >> $GITHUB_OUTPUT
           echo "Should run subpath E2E tests: ${SHOULD_RUN_SUBPATH}"
+
+          # Unlicensed: the specs under e2e-tests/specs/unlicensed run on a server without a license, a lane of their
+          # own. Pull requests run it only when one of those specs changes (it can also be started by hand from the
+          # Actions UI: e2e-tests-playwright-unlicensed.yml). Master, release branches and release cuts always run it.
+          UNLICENSED_RELEVANT="false"
+          if echo "$CHANGED_FILES" | grep -qE '^e2e-tests/specs/unlicensed/'; then
+            echo "Found unlicensed spec changes"
+            UNLICENSED_RELEVANT="true"
+          fi
+          echo "unlicensed_relevant=${UNLICENSED_RELEVANT}" >> $GITHUB_OUTPUT
+          echo "Unlicensed specs changed: ${UNLICENSED_RELEVANT}"
 
   # Each edition's lanes start only once its server image is on Docker Hub (server-image-check.yml).
   # Skip-only PRs still run the enterprise lanes to post their skip status, so the check passes at
@@ -287,7 +299,7 @@ jobs:
       server_edition: enterprise
       server_image_tag: "${{ needs.resolve-pr.outputs.SERVER_IMAGE_TAG }}"
       report_type: "PR"
-      should_run: "${{ (needs.check-changes.outputs.should_run != 'false' || needs.check-changes.outputs.should_run_rolling_upgrades == 'true' || needs.check-changes.outputs.should_run_subpath == 'true') && 'true' || 'false' }}"
+      should_run: "${{ (needs.check-changes.outputs.should_run != 'false' || needs.check-changes.outputs.should_run_rolling_upgrades == 'true' || needs.check-changes.outputs.should_run_subpath == 'true' || needs.check-changes.outputs.unlicensed_relevant == 'true') && 'true' || 'false' }}"
 
   server-image-fips:
     needs:
@@ -302,37 +314,6 @@ jobs:
       server_edition: fips
       server_image_tag: "${{ needs.resolve-pr.outputs.SERVER_IMAGE_TAG }}"
       report_type: "PR"
-
-  e2e-cypress:
-    needs:
-      - resolve-pr
-      - check-changes
-      - server-image-enterprise
-    if: needs.resolve-pr.outputs.PR_NUMBER != ''
-    permissions:
-      actions: read
-      contents: read
-      statuses: write
-      id-token: write
-      pull-requests: write
-    uses: ./.github/workflows/e2e-tests-cypress.yml
-    with:
-      commit_sha: "${{ needs.resolve-pr.outputs.COMMIT_SHA }}"
-      server: "onprem"
-      server_image_tag: "${{ needs.resolve-pr.outputs.SERVER_IMAGE_TAG }}"
-      enable_reporting: true
-      report_type: "PR"
-      pr_number: "${{ needs.resolve-pr.outputs.PR_NUMBER }}"
-      should_run: "${{ needs.check-changes.outputs.should_run }}"
-    secrets:
-      MM_LICENSE: "${{ secrets.MM_E2E_TEST_LICENSE_ONPREM_ENT }}"
-      AUTOMATION_DASHBOARD_URL: "${{ secrets.MM_E2E_AUTOMATION_DASHBOARD_URL }}"
-      AUTOMATION_DASHBOARD_TOKEN: "${{ secrets.MM_E2E_AUTOMATION_DASHBOARD_TOKEN }}"
-      PUSH_NOTIFICATION_SERVER: "${{ secrets.MM_E2E_PUSH_NOTIFICATION_SERVER }}"
-      REPORT_WEBHOOK_URL: "${{ secrets.MM_E2E_REPORT_WEBHOOK_URL }}"
-      CWS_URL: "${{ secrets.MM_E2E_CWS_URL }}"
-      CWS_EXTRA_HTTP_HEADERS: "${{ secrets.MM_E2E_CWS_EXTRA_HTTP_HEADERS }}"
-      ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
 
   e2e-playwright:
     needs:
@@ -377,6 +358,9 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/e2e-tests-playwright.yml
     with:
+      # Not the full suite: 100 specs, rotating by PR number / commit, on a small pool.
+      workers: 10
+      max_specs: "100"
       commit_sha: "${{ needs.resolve-pr.outputs.COMMIT_SHA }}"
       server: "onprem"
       server_image_tag: "${{ needs.resolve-pr.outputs.SERVER_IMAGE_TAG }}"
@@ -390,36 +374,30 @@ jobs:
       REPORT_WEBHOOK_URL: "${{ secrets.MM_E2E_REPORT_WEBHOOK_URL }}"
       ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
 
-  # Enterprise FIPS Edition
-  e2e-cypress-fips:
+  # The specs under e2e-tests/specs/unlicensed on an enterprise server booted without a license (PW_SERVER_LICENSE=none).
+  # Only when one of those specs changed; no license secret is passed.
+  e2e-playwright-unlicensed:
     needs:
       - resolve-pr
       - check-changes
-      - server-image-fips
-    if: needs.resolve-pr.outputs.PR_NUMBER != '' && needs.check-changes.outputs.should_run_fips == 'true'
+      - server-image-enterprise
+    if: needs.resolve-pr.outputs.PR_NUMBER != '' && needs.check-changes.outputs.unlicensed_relevant == 'true'
     permissions:
       actions: read
       contents: read
       statuses: write
       id-token: write
       pull-requests: write
-    uses: ./.github/workflows/e2e-tests-cypress.yml
+    uses: ./.github/workflows/e2e-tests-playwright-unlicensed.yml
     with:
       commit_sha: "${{ needs.resolve-pr.outputs.COMMIT_SHA }}"
       server: "onprem"
-      server_edition: fips
       server_image_tag: "${{ needs.resolve-pr.outputs.SERVER_IMAGE_TAG }}"
       enable_reporting: true
       report_type: "PR"
       pr_number: "${{ needs.resolve-pr.outputs.PR_NUMBER }}"
     secrets:
-      MM_LICENSE: "${{ secrets.MM_E2E_TEST_LICENSE_ONPREM_ENT }}"
-      AUTOMATION_DASHBOARD_URL: "${{ secrets.MM_E2E_AUTOMATION_DASHBOARD_URL }}"
-      AUTOMATION_DASHBOARD_TOKEN: "${{ secrets.MM_E2E_AUTOMATION_DASHBOARD_TOKEN }}"
-      PUSH_NOTIFICATION_SERVER: "${{ secrets.MM_E2E_PUSH_NOTIFICATION_SERVER }}"
       REPORT_WEBHOOK_URL: "${{ secrets.MM_E2E_REPORT_WEBHOOK_URL }}"
-      CWS_URL: "${{ secrets.MM_E2E_CWS_URL }}"
-      CWS_EXTRA_HTTP_HEADERS: "${{ secrets.MM_E2E_CWS_EXTRA_HTTP_HEADERS }}"
       ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
 
   e2e-playwright-fips:
@@ -436,6 +414,9 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/e2e-tests-playwright.yml
     with:
+      # Not the full suite: 100 specs, rotating by PR number / commit, on a small pool.
+      workers: 10
+      max_specs: "100"
       commit_sha: "${{ needs.resolve-pr.outputs.COMMIT_SHA }}"
       server: "onprem"
       server_edition: fips

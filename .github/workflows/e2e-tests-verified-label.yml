@@ -119,8 +119,6 @@ jobs:
             TEST_TYPE="unknown"
             if [[ "$CONTEXT_NAME" == *"playwright"* ]]; then
               TEST_TYPE="playwright"
-            elif [[ "$CONTEXT_NAME" == *"cypress"* ]]; then
-              TEST_TYPE="cypress"
             fi
 
             WEBHOOK_DATA=$(echo "$WEBHOOK_DATA" | jq \

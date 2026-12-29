@@ -1,0 +1,138 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+import {expect, test, patchConfigWithRestore} from '@mattermost/playwright-lib';
+import type {RestoreConfig} from '@mattermost/playwright-lib';
+
+const PERMISSIONS_URL = '/admin_console/user_management/permissions';
+
+test.describe('System Scheme', () => {
+    let restoreConfig: RestoreConfig | undefined;
+
+    test.beforeEach(async ({pw}) => {
+        await pw.ensureLicense();
+        await pw.skipIfNoLicense();
+        await pw.ensurePhase2MigrationCompleted();
+
+        // # Enable guest accounts, since the guest permission rows only render when they are on
+        const {adminClient} = await pw.getAdminClient();
+        restoreConfig = await patchConfigWithRestore(adminClient, {GuestAccountsSettings: {Enable: true}});
+    });
+
+    test.afterEach(async () => {
+        await restoreConfig?.();
+        restoreConfig = undefined;
+    });
+
+    /**
+     * @objective Verify permission changes in the system scheme are inherited by a new team override scheme.
+     *
+     * @precondition
+     * Server has an enterprise license
+     */
+    test(
+        'MM-T2862 Default permissions set inherited from system scheme',
+        {tag: ['@system_console', '@enterprise']},
+        async ({pw}) => {
+            const {adminUser} = await pw.initSetup();
+            const {page} = await pw.testBrowser.login(adminUser!);
+            await page.goto(PERMISSIONS_URL);
+
+            // # Open the system scheme
+            await page.getByTestId('systemScheme-link').click();
+
+            // # Make a few scheme changes
+            const publicChannel = page.getByTestId('all_users-public_channel-create_public_channel-checkbox');
+            const privateChannel = page.getByTestId('all_users-private_channel-create_private_channel-checkbox');
+            const inviteGuest = page.getByTestId('all_users-teams-invite_guest-checkbox');
+            await expect(publicChannel).toHaveClass(/checked/);
+            await publicChannel.click();
+            await expect(privateChannel).toHaveClass(/checked/);
+            await privateChannel.click();
+            await expect(inviteGuest).not.toHaveClass(/checked/);
+            await inviteGuest.click();
+
+            // # Save the scheme
+            const saveButton = page.getByTestId('saveSetting');
+            await saveButton.click();
+            await expect(saveButton).toBeDisabled();
+
+            // # Go back to the permission schemes page and start a new team override scheme
+            await page.goto(PERMISSIONS_URL);
+            await page.getByTestId('team-override-schemes-link').click();
+
+            // * The modified settings are reflected in the new scheme
+            await expect(page.getByTestId('all_users-public_channel-create_public_channel-checkbox')).not.toHaveClass(
+                /checked/,
+            );
+            await expect(page.getByTestId('all_users-private_channel-create_private_channel-checkbox')).not.toHaveClass(
+                /checked/,
+            );
+            await expect(page.getByTestId('all_users-teams_team_scope-invite_guest-checkbox')).toHaveClass(/checked/);
+        },
+    );
+
+    /**
+     * @objective Verify resetting the system scheme to defaults reverts permissions to their default values.
+     *
+     * @precondition
+     * Server has an enterprise license
+     */
+    test(
+        'MM-T2863 Reset system scheme defaults will revert permissions to defaults',
+        {tag: ['@system_console', '@enterprise']},
+        async ({pw}) => {
+            const {adminUser} = await pw.initSetup();
+            const {page} = await pw.testBrowser.login(adminUser!);
+            await page.goto(PERMISSIONS_URL);
+
+            const guestPrivate = page.getByTestId('guests-guest_create_private_channel-checkbox');
+            const publicChannel = page.getByTestId('all_users-public_channel-create_public_channel-checkbox');
+            const privateChannel = page.getByTestId('all_users-private_channel-create_private_channel-checkbox');
+            const saveButton = page.getByTestId('saveSetting');
+            const resetButton = page.getByTestId('resetPermissionsToDefault');
+
+            // # Open the system scheme and reset it to defaults
+            await page.getByTestId('systemScheme-link').click();
+            await resetButton.scrollIntoViewIfNeeded();
+            await resetButton.click();
+            await page.locator('#confirmModalButton').click();
+
+            // # Make a few changes to the scheme
+            await expect(guestPrivate).not.toHaveClass(/checked/);
+            await guestPrivate.click();
+            await expect(publicChannel).toHaveClass(/checked/);
+            await publicChannel.click();
+            await expect(privateChannel).toHaveClass(/checked/);
+            await privateChannel.click();
+
+            // # Save the changes
+            await saveButton.click();
+            await expect(saveButton).toBeDisabled();
+
+            // # Go back and reopen the system scheme
+            await page.goto(PERMISSIONS_URL);
+            await page.getByTestId('systemScheme-link').click();
+
+            // * The previous changes were saved
+            await expect(guestPrivate).toHaveClass(/checked/);
+            await expect(publicChannel).not.toHaveClass(/checked/);
+            await expect(privateChannel).not.toHaveClass(/checked/);
+
+            // # Reset to defaults again and save
+            await resetButton.scrollIntoViewIfNeeded();
+            await resetButton.click();
+            await page.locator('#confirmModalButton').click();
+            await saveButton.click();
+            await expect(saveButton).toBeDisabled();
+
+            // # Reload the page
+            await page.reload();
+
+            // * The settings are back to defaults
+            await expect(guestPrivate).not.toHaveClass(/checked/);
+            await expect(publicChannel).toHaveClass(/checked/);
+            await expect(privateChannel).toHaveClass(/checked/);
+        },
+    );
+});

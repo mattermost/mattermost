@@ -45,26 +45,13 @@ jobs:
         with:
           read-only: "true"
 
-      # Cypress check
-      - name: ci/cypress/npm-install
-        working-directory: e2e-tests/cypress
-        run: npm ci
-      - name: ci/cypress/npm-check
-        working-directory: e2e-tests/cypress
-        run: npm run check
-
       # Playwright check
       - name: ci/playwright/npm-install
-        working-directory: e2e-tests/playwright
+        working-directory: e2e-tests
         run: npm ci
       - name: ci/playwright/npm-check
-        working-directory: e2e-tests/playwright
-        run: npm run check
-
-      # Shell check
-      - name: ci/shell-check
         working-directory: e2e-tests
-        run: make check-shell
+        run: npm run check
 
       # E2E-only check and trigger
       - name: ci/check-e2e-test-only

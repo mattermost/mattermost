@@ -461,10 +461,9 @@ pluginapi: setup-go-work ## Generates api and hooks glue code for plugins
 	cd ./public && $(GO) generate $(GOFLAGS) ./plugin
 
 .PHONY: default-roles-permissions
-default-roles-permissions: setup-go-work start-docker ## Generates the Cypress and Playwright default_roles_permissions files from a live database.
+default-roles-permissions: setup-go-work start-docker ## Generates the Playwright default_roles_permissions files from a live database.
 	$(GO) run $(GOFLAGS) ./scripts/default_permissions_generator \
-		-out ../e2e-tests/cypress/tests/support/api/default_roles_permissions.js \
-		-out ../e2e-tests/playwright/lib/src/server/default_roles_permissions.ts
+		-out ../e2e-tests/lib/src/server/default_roles_permissions.ts
 
 .PHONY: release-lifecycle
 release-lifecycle: setup-go-work ## Adds the release lifecycle entry for VERSION (e.g. 12.4.0) on the release cadence.
@@ -473,7 +472,7 @@ release-lifecycle: setup-go-work ## Adds the release lifecycle entry for VERSION
 .PHONY: default-feature-flags
 default-feature-flags: setup-go-work ## Generates the Playwright default_feature_flags file from the model defaults.
 	$(GO) run $(GOFLAGS) ./scripts/default_feature_flags_generator \
-		-out ../e2e-tests/playwright/lib/src/server/default_feature_flags.ts
+		-out ../e2e-tests/lib/src/server/default_feature_flags.ts
 
 .PHONY: mocks
 mocks: store-mocks filestore-mocks ldap-mocks plugin-mocks einterfaces-mocks searchengine-mocks sharedchannel-mocks misc-mocks email-mocks platform-mocks mmctl-mocks mocks-public cache-mocks

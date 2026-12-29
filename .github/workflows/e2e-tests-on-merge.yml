@@ -80,7 +80,7 @@ jobs:
               SHOULD_RUN_SUBPATH="true"
             fi
           # Release branches cut before the script existed only get this narrower check.
-          elif echo "$CHANGED_FILES" | grep -qE '^(server/channels/utils/subpath\.go|e2e-tests/playwright/specs/functional/subpath/)'; then
+          elif echo "$CHANGED_FILES" | grep -qE '^(server/channels/utils/subpath\.go|e2e-tests/specs/functional/subpath/)'; then
             echo "Found subpath code or spec changes"
             SHOULD_RUN_SUBPATH="true"
           fi
@@ -116,7 +116,7 @@ jobs:
           # server surface an upgrade has to survive (same conditions as the
           # PR pipeline's check-changes job).
           SHOULD_RUN_ROLLING_UPGRADES="false"
-          if echo "$CHANGED_FILES" | grep -qE '^e2e-tests/playwright/(upgrade-specs/|script/resolve_upgrade_matrix\.mjs)'; then
+          if echo "$CHANGED_FILES" | grep -qE '^e2e-tests/(upgrade-specs/|script/resolve_upgrade_matrix\.mjs)'; then
             echo "Found Playwright upgrade-path harness changes"
             SHOULD_RUN_ROLLING_UPGRADES="true"
           elif echo "$CHANGED_FILES" | grep -qE '^\.github/workflows/e2e-tests-playwright-rolling-upgrades'; then
@@ -161,34 +161,6 @@ jobs:
     secrets:
       REPORT_WEBHOOK_URL: "${{ secrets.MM_E2E_REPORT_WEBHOOK_URL }}"
 
-  # Enterprise Edition
-  e2e-cypress:
-    needs:
-      - generate-build-variables
-      - server-image-enterprise
-    permissions:
-      actions: read
-      contents: read
-      statuses: write
-      id-token: write
-      pull-requests: write
-    uses: ./.github/workflows/e2e-tests-cypress.yml
-    with:
-      commit_sha: ${{ inputs.commit_sha }}
-      server_image_tag: ${{ inputs.server_image_tag }}
-      server: onprem
-      enable_reporting: true
-      report_type: ${{ needs.generate-build-variables.outputs.report_type }}
-      ref_branch: ${{ needs.generate-build-variables.outputs.ref_branch }}
-    secrets:
-      MM_LICENSE: "${{ secrets.MM_E2E_TEST_LICENSE_ONPREM_ENT }}"
-      AUTOMATION_DASHBOARD_URL: "${{ secrets.MM_E2E_AUTOMATION_DASHBOARD_URL }}"
-      AUTOMATION_DASHBOARD_TOKEN: "${{ secrets.MM_E2E_AUTOMATION_DASHBOARD_TOKEN }}"
-      PUSH_NOTIFICATION_SERVER: "${{ secrets.MM_E2E_PUSH_NOTIFICATION_SERVER }}"
-      REPORT_WEBHOOK_URL: "${{ secrets.MM_E2E_REPORT_WEBHOOK_URL }}"
-      CWS_URL: "${{ secrets.MM_E2E_CWS_URL }}"
-      CWS_EXTRA_HTTP_HEADERS: "${{ secrets.MM_E2E_CWS_EXTRA_HTTP_HEADERS }}"
-
   e2e-playwright:
     needs:
       - generate-build-variables
@@ -228,6 +200,9 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/e2e-tests-playwright.yml
     with:
+      # Not the full suite: 100 specs, rotating by PR number / commit, on a small pool.
+      workers: 10
+      max_specs: "100"
       commit_sha: ${{ inputs.commit_sha }}
       server_image_tag: ${{ inputs.server_image_tag }}
       server: onprem
@@ -240,36 +215,28 @@ jobs:
       MM_LICENSE: "${{ secrets.MM_E2E_TEST_LICENSE_ONPREM_ENT }}"
       REPORT_WEBHOOK_URL: "${{ secrets.MM_E2E_REPORT_WEBHOOK_URL }}"
 
-  # Enterprise FIPS Edition
-  # FIPS builds were introduced in release-11.0; skip for older branches.
-  e2e-cypress-fips:
+  # Enterprise server booted without a license, running only e2e-tests/specs/unlicensed. Always runs on master and
+  # release branches; a commit that predates the folder skips itself. No license secret is passed.
+  e2e-playwright-unlicensed:
     needs:
       - generate-build-variables
-      - server-image-fips
-    if: needs.generate-build-variables.outputs.fips_supported == 'true'
+      - server-image-enterprise
     permissions:
       actions: read
       contents: read
       statuses: write
       id-token: write
       pull-requests: write
-    uses: ./.github/workflows/e2e-tests-cypress.yml
+    uses: ./.github/workflows/e2e-tests-playwright-unlicensed.yml
     with:
       commit_sha: ${{ inputs.commit_sha }}
       server_image_tag: ${{ inputs.server_image_tag }}
-      server_edition: fips
       server: onprem
       enable_reporting: true
       report_type: ${{ needs.generate-build-variables.outputs.report_type }}
       ref_branch: ${{ needs.generate-build-variables.outputs.ref_branch }}
     secrets:
-      MM_LICENSE: "${{ secrets.MM_E2E_TEST_LICENSE_ONPREM_ENT }}"
-      AUTOMATION_DASHBOARD_URL: "${{ secrets.MM_E2E_AUTOMATION_DASHBOARD_URL }}"
-      AUTOMATION_DASHBOARD_TOKEN: "${{ secrets.MM_E2E_AUTOMATION_DASHBOARD_TOKEN }}"
-      PUSH_NOTIFICATION_SERVER: "${{ secrets.MM_E2E_PUSH_NOTIFICATION_SERVER }}"
       REPORT_WEBHOOK_URL: "${{ secrets.MM_E2E_REPORT_WEBHOOK_URL }}"
-      CWS_URL: "${{ secrets.MM_E2E_CWS_URL }}"
-      CWS_EXTRA_HTTP_HEADERS: "${{ secrets.MM_E2E_CWS_EXTRA_HTTP_HEADERS }}"
 
   e2e-playwright-fips:
     needs:
@@ -285,6 +252,9 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/e2e-tests-playwright.yml
     with:
+      # Not the full suite: 100 specs, rotating by PR number / commit, on a small pool.
+      workers: 10
+      max_specs: "100"
       commit_sha: ${{ inputs.commit_sha }}
       server_image_tag: ${{ inputs.server_image_tag }}
       server_edition: fips

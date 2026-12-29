@@ -53,10 +53,10 @@ jobs:
           gh-run-id: ${{ github.event.workflow_run.id }}
           gh-run-attempt: ${{ github.event.workflow_run.run_attempt }}
           branch: ${{ env.TRUNK }}
-          # Playwright only: the agent's instructions reproduce Playwright specs, not Cypress.
+          # Playwright only: the agent's instructions reproduce Playwright specs.
           suites: >-
-            [{"name": "playwright-full-enterprise-master", "test_root": "e2e-tests/playwright/specs"},
-             {"name": "playwright-full-fips-master", "test_root": "e2e-tests/playwright/specs"}]
+            [{"name": "playwright-full-enterprise-master", "test_root": "e2e-tests/specs"},
+             {"name": "playwright-full-fips-master", "test_root": "e2e-tests/specs"}]
           github-token: ${{ github.token }}
           label: e2e-autofix
           extra-labels: AI/babysit,AI/ConflictsBabysit

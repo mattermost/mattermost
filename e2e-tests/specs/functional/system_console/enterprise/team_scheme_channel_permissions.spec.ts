@@ -1,0 +1,229 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+import type {Client4} from '@mattermost/client';
+import type {Channel} from '@mattermost/types/channels';
+import type {Scheme} from '@mattermost/types/schemes';
+import type {Team} from '@mattermost/types/teams';
+import type {UserProfile} from '@mattermost/types/users';
+import type {Page} from '@playwright/test';
+
+import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import {expect, test} from '@mattermost/playwright-lib';
+
+import {
+    addTeamToScheme,
+    checkChannelMentionsPermission,
+    checkCreatePostPermission,
+    deleteExistingTeamSchemes,
+    expectPermission,
+    setPermission,
+    setUserTeamAndChannelMemberships,
+} from './scheme_helpers';
+
+type Check = (
+    pw: PlaywrightExtended,
+    user: UserProfile,
+    team: Team,
+    channel: Channel,
+    enabled: boolean,
+) => Promise<void>;
+
+async function saveScheme(page: Page) {
+    await page.locator('#saveSetting').click();
+    await expect(page).toHaveURL(/\/admin_console\/user_management\/permissions$/);
+}
+
+async function checkChannelPermission(
+    pw: PlaywrightExtended,
+    adminClient: Client4,
+    adminUser: UserProfile,
+    user: UserProfile,
+    team: Team,
+    channel: Channel,
+    scheme: Scheme,
+    permissionName: string,
+    check: Check,
+) {
+    const url = `/admin_console/user_management/permissions/team_override_scheme/${scheme.id}`;
+    const usersTestId = `all_users-posts-${permissionName}-checkbox`;
+    const channelTestId = `${scheme.default_channel_admin_role}-posts-${permissionName}-checkbox`;
+    const teamTestId = `${scheme.default_team_admin_role}-posts-${permissionName}-checkbox`;
+
+    // # Set up the user as a regular channel member
+    await setUserTeamAndChannelMemberships(adminClient, user, team, channel);
+
+    // * The user has the permission by default
+    await check(pw, user, team, channel, true);
+
+    // # Open the team scheme as sysadmin
+    const {page} = await pw.testBrowser.login(adminUser);
+    await page.goto(url);
+
+    // * The permission is enabled at each scope by default
+    for (const testId of [usersTestId, channelTestId, teamTestId]) {
+        await expectPermission(page, testId, true);
+    }
+
+    // # Remove the permission from all users and save
+    await setPermission(page, usersTestId, false);
+    await saveScheme(page);
+    await page.goto(url);
+
+    // * The permission is not removed for channel admins and team admins
+    await expectPermission(page, usersTestId, false);
+    await expectPermission(page, channelTestId, true);
+    await expectPermission(page, teamTestId, true);
+
+    // # Remove the permission from channel admins and save
+    await setPermission(page, channelTestId, false);
+    await saveScheme(page);
+    await page.goto(url);
+
+    // * The permission remains only for team admins
+    await expectPermission(page, teamTestId, true);
+    await expectPermission(page, channelTestId, false);
+    await expectPermission(page, usersTestId, false);
+
+    // # Enable the permission for channel admins and save
+    await setPermission(page, channelTestId, true);
+    await saveScheme(page);
+    await page.goto(url);
+
+    // * The permission is removed only from all users
+    await expectPermission(page, teamTestId, true);
+    await expectPermission(page, channelTestId, true);
+    await expectPermission(page, usersTestId, false);
+
+    // # Set up the user as a regular channel member
+    await setUserTeamAndChannelMemberships(adminClient, user, team, channel);
+
+    // * The user no longer has the permission
+    await check(pw, user, team, channel, false);
+
+    // # Make the user a channel admin
+    await setUserTeamAndChannelMemberships(adminClient, user, team, channel, {channelAdmin: true});
+
+    // * The user has the permission as channel admin
+    await check(pw, user, team, channel, true);
+
+    // # Remove the permission from channel admins and save
+    await page.goto(url);
+    await setPermission(page, channelTestId, false);
+    await saveScheme(page);
+
+    // * The user no longer has the permission as channel admin
+    await check(pw, user, team, channel, false);
+
+    // # Make the user a team admin
+    await setUserTeamAndChannelMemberships(adminClient, user, team, channel, {channelAdmin: true, teamAdmin: true});
+
+    // * The user has the permission as team admin
+    await check(pw, user, team, channel, true);
+
+    // # Remove the permission from team admins and save
+    await page.goto(url);
+    await setPermission(page, teamTestId, false);
+    await saveScheme(page);
+
+    // * The user no longer has the permission as team admin
+    await check(pw, user, team, channel, false);
+}
+
+async function setup(pw: PlaywrightExtended, name: string) {
+    await pw.ensureLicense();
+    await pw.skipIfNoLicense();
+    await pw.ensurePhase2MigrationCompleted();
+
+    const {adminClient, adminUser, user, team} = await pw.initSetup();
+    await deleteExistingTeamSchemes(adminClient);
+    const channel = await adminClient.createChannel(
+        pw.random.channel({teamId: team.id, name, displayName: name, unique: true}),
+    );
+    await adminClient.addToChannel(user.id, channel.id);
+    return {adminClient, adminUser: adminUser!, user, team, channel};
+}
+
+async function createTeamScheme(adminClient: Client4, team: Team) {
+    const scheme = await adminClient.createScheme({display_name: 'Test Team Scheme', scope: 'team'});
+    await adminClient.updateTeamScheme(team.id, scheme.id);
+    return scheme;
+}
+
+test.describe('Team Scheme channel permissions', () => {
+    /**
+     * @objective Verify a team override scheme can be created and assigned to a team in the System Console.
+     *
+     * @precondition
+     * Server has an enterprise license
+     */
+    test('Create a team override scheme', {tag: ['@system_console', '@enterprise']}, async ({pw}) => {
+        const {adminUser, team} = await setup(pw, 'team-scheme-create');
+        const {page} = await pw.testBrowser.login(adminUser);
+
+        // # Open the new team override scheme page and name the scheme
+        await page.goto('/admin_console/user_management/permissions/team_override_scheme');
+        await page.locator('#scheme-name').fill('Test Team Scheme');
+
+        // # Assign the scheme to the test team using the add teams modal
+        await addTeamToScheme(page, team.display_name);
+
+        // # Save the scheme
+        await page.locator('#saveSetting').click();
+
+        // * The team scheme was created and assigned to the team
+        const summary = page.getByTestId('permissions-scheme-summary');
+        await expect(summary.locator('.permissions-scheme-summary--header')).toContainText('Test Team Scheme');
+        await expect(summary.locator('.permissions-scheme-summary--teams')).toContainText(team.display_name);
+    });
+
+    /**
+     * @objective Verify the Use Channel Mentions permission can be changed per role in a team override scheme and is enforced for members.
+     *
+     * @precondition
+     * Server has an enterprise license
+     */
+    test(
+        'Enable and Disable Channel Mentions for team scheme',
+        {tag: ['@system_console', '@enterprise']},
+        async ({pw}) => {
+            const {adminClient, adminUser, user, team, channel} = await setup(pw, 'team-scheme-mentions');
+            const scheme = await createTeamScheme(adminClient, team);
+
+            await checkChannelPermission(
+                pw,
+                adminClient,
+                adminUser,
+                user,
+                team,
+                channel,
+                scheme,
+                'use_channel_mentions',
+                checkChannelMentionsPermission,
+            );
+        },
+    );
+
+    /**
+     * @objective Verify the Create Post permission can be changed per role in a team override scheme and is enforced for members.
+     *
+     * @precondition
+     * Server has an enterprise license
+     */
+    test('Enable and Disable Create Post for team scheme', {tag: ['@system_console', '@enterprise']}, async ({pw}) => {
+        const {adminClient, adminUser, user, team, channel} = await setup(pw, 'team-scheme-create-post');
+        const scheme = await createTeamScheme(adminClient, team);
+
+        await checkChannelPermission(
+            pw,
+            adminClient,
+            adminUser,
+            user,
+            team,
+            channel,
+            scheme,
+            'create_post',
+            checkCreatePostPermission,
+        );
+    });
+});

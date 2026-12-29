@@ -28,7 +28,12 @@ on:
         description: "Dispatch workers"
         type: number
         required: false
-        default: 20
+        default: 10
+      max_specs:
+        description: "Cap each from-version run at this many spec files, rotating through the suite (empty runs every spec)"
+        type: string
+        required: false
+        default: "100"
 
   workflow_call:
     inputs:
@@ -73,8 +78,13 @@ on:
       workers:
         type: number
         required: false
-        default: 20
+        default: 10
         description: "Dispatch workers"
+      max_specs:
+        type: string
+        required: false
+        default: "100"
+        description: "Cap each from-version run at this many spec files, rotating through the suite. Empty runs every spec."
     secrets:
       MM_LICENSE:
         required: false
@@ -200,7 +210,7 @@ jobs:
           fetch-depth: 1
       - name: ci/resolve-upgrade-matrix
         id: upgrade-matrix
-        working-directory: e2e-tests/playwright
+        working-directory: e2e-tests
         run: |
           MATRIX=$(node script/resolve_upgrade_matrix.mjs)
           echo "matrix=${MATRIX}" >> "$GITHUB_OUTPUT"
@@ -254,6 +264,7 @@ jobs:
       upgrade_from_context_label: ${{ matrix.contextLabel }}
       context_name: "e2e-test/playwright-full/${{ inputs.server_edition || 'enterprise' }}/upgrade-from-${{ matrix.contextLabel }}${{ needs.generate-build-variables.outputs.context_suffix }}"
       workers: ${{ inputs.workers }}
+      max_specs: ${{ inputs.max_specs }}
       commit_sha: ${{ needs.generate-build-variables.outputs.commit_sha }}
       branch: ${{ needs.generate-build-variables.outputs.branch }}
       build_id: ${{ needs.generate-build-variables.outputs.build_id }}

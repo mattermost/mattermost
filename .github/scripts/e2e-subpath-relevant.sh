@@ -20,7 +20,7 @@ check() { # check <reason> <ERE>
 }
 
 check "subpath server code" '^server/channels/(utils/subpath|web/static)\.go$'
-check "subpath specs" '^e2e-tests/playwright/specs/functional/subpath/'
+check "subpath specs" '^e2e-tests/specs/functional/subpath/'
 check "webapp build" '^webapp/(package\.json|channels/(webpack\.config\.js|src/root\.html))$'
 check "server image" '^server/build/Dockerfile(\.fips)?$'
 check "subpath script" '^\.github/scripts/e2e-subpath-relevant\.sh$'

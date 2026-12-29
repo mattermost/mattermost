@@ -1,4 +1,4 @@
-# Warms the ~/.npm registry cache used by the e2e suites (cypress, playwright,
+# Warms the ~/.npm registry cache used by the e2e suites (playwright,
 # api). Runs once per day on master; all e2e/api CI jobs restore this cache
 # read-only via .github/actions/restore-e2e-npm-cache and never write back, so
 # this job is its sole writer.
@@ -44,7 +44,7 @@ jobs:
         uses: actions/cache/restore@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
         with:
           path: ~/.npm
-          key: e2e-npm-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('e2e-tests/cypress/package-lock.json', 'e2e-tests/playwright/package-lock.json', 'api/package-lock.json') }}
+          key: e2e-npm-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('e2e-tests/package-lock.json', 'api/package-lock.json') }}
           lookup-only: true
 
       - name: ci/setup-node
@@ -57,12 +57,7 @@ jobs:
       # populate it by running each suite's install, then save the single bucket.
       - name: Install playwright npm packages
         if: steps.e2e-npm-check.outputs.cache-hit != 'true'
-        working-directory: e2e-tests/playwright
-        run: npm ci
-
-      - name: Install cypress npm packages
-        if: steps.e2e-npm-check.outputs.cache-hit != 'true'
-        working-directory: e2e-tests/cypress
+        working-directory: e2e-tests
         run: npm ci
 
       - name: Install api npm packages
@@ -75,4 +70,4 @@ jobs:
         uses: actions/cache/save@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
         with:
           path: ~/.npm
-          key: e2e-npm-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('e2e-tests/cypress/package-lock.json', 'e2e-tests/playwright/package-lock.json', 'api/package-lock.json') }}
+          key: e2e-npm-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('e2e-tests/package-lock.json', 'api/package-lock.json') }}
