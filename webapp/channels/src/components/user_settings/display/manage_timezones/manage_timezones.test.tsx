@@ -86,4 +86,91 @@ describe('components/user_settings/display/manage_timezones/manage_timezones', (
         expect(updateSection).toHaveBeenCalled();
         expect(updateSection).toHaveBeenCalledWith('');
     });
+
+    test('does not overwrite a detected automatic timezone when saving without edits', async () => {
+        const updateMe = jest.fn(() => Promise.resolve({data: true}));
+        const updateSection = jest.fn();
+        const detectedTimezone = 'America/New_York';
+        const detectedTimezoneLabel = '(UTC-05:00) Eastern Time (US & Canada)';
+        const props = {
+            ...requiredProps,
+            updateSection,
+            useAutomaticTimezone: true,
+            automaticTimezone: '',
+            manualTimezone: '',
+            timezoneLabel: '',
+            timezones: [{
+                value: 'Eastern Standard Time',
+                abbr: 'EST',
+                offset: -5,
+                isdst: false,
+                text: detectedTimezoneLabel,
+                utc: [detectedTimezone],
+            }],
+            actions: {...requiredProps.actions, updateMe},
+        };
+        const {rerender} = renderWithContext(<ManageTimezones {...props}/>);
+
+        rerender(
+            <ManageTimezones
+                {...props}
+                automaticTimezone={detectedTimezone}
+                timezoneLabel={detectedTimezoneLabel}
+            />,
+        );
+
+        expect(screen.getByText(detectedTimezoneLabel)).toBeVisible();
+
+        await userEvent.click(screen.getByTestId('saveSetting'));
+
+        expect(updateMe).not.toHaveBeenCalled();
+        expect(updateSection).toHaveBeenCalledWith('');
+    });
+
+    test('preserves a manual timezone edit when automatic timezone detection completes', async () => {
+        const updateMe = jest.fn(() => Promise.resolve({data: true}));
+        const detectedTimezone = 'America/New_York';
+        const manualTimezone = 'Europe/London';
+        const manualTimezoneLabel = '(UTC) London';
+        const props = {
+            ...requiredProps,
+            useAutomaticTimezone: false,
+            automaticTimezone: '',
+            manualTimezone,
+            timezoneLabel: manualTimezoneLabel,
+            timezones: [
+                {
+                    value: 'Eastern Standard Time',
+                    abbr: 'EST',
+                    offset: -5,
+                    isdst: false,
+                    text: '(UTC-05:00) Eastern Time (US & Canada)',
+                    utc: [detectedTimezone],
+                },
+                {
+                    value: 'GMT Standard Time',
+                    abbr: 'GMT',
+                    offset: 0,
+                    isdst: false,
+                    text: manualTimezoneLabel,
+                    utc: [manualTimezone],
+                },
+            ],
+            actions: {...requiredProps.actions, updateMe},
+        };
+        const {rerender} = renderWithContext(<ManageTimezones {...props}/>);
+
+        rerender(
+            <ManageTimezones
+                {...props}
+                automaticTimezone={detectedTimezone}
+            />,
+        );
+
+        expect(screen.getByText(manualTimezoneLabel)).toBeVisible();
+
+        await userEvent.click(screen.getByTestId('saveSetting'));
+
+        expect(updateMe).not.toHaveBeenCalled();
+    });
 });

@@ -64,6 +64,32 @@ export class ManageTimezones extends React.PureComponent<Props, State> {
         };
     }
 
+    componentDidUpdate(prevProps: Props) {
+        const automaticTimezoneChanged = this.props.automaticTimezone !== prevProps.automaticTimezone;
+        const timezoneLabelChanged = this.props.timezoneLabel !== prevProps.timezoneLabel;
+
+        if (!automaticTimezoneChanged && !timezoneLabelChanged) {
+            return;
+        }
+
+        this.setState((prevState) => {
+            const nextState: Partial<State> = {};
+
+            if (automaticTimezoneChanged) {
+                nextState.automaticTimezone = this.props.automaticTimezone;
+            }
+
+            if (prevState.useAutomaticTimezone && (automaticTimezoneChanged || timezoneLabelChanged)) {
+                nextState.selectedOption = {
+                    label: this.props.timezoneLabel,
+                    value: this.props.automaticTimezone,
+                };
+            }
+
+            return nextState;
+        });
+    }
+
     onChange = (selectedOption: OnChangeValue<SelectedOption, boolean>) => {
         if (selectedOption && 'value' in selectedOption) {
             this.setState({
