@@ -276,6 +276,34 @@ describe('components/team_settings_modal', () => {
             expect(screen.queryByRole('tab', {name: 'permission policies'})).not.toBeInTheDocument();
         });
 
+        test('opens on the tab named by initialTab', () => {
+            renderWithContext(
+                <TeamSettingsModal
+                    {...baseProps}
+                    initialTab='permission_policies'
+                />,
+                stateWith(gatesOn),
+            );
+
+            expect(screen.getByRole('tab', {name: 'permission policies'})).toHaveAttribute('aria-selected', 'true');
+            expect(screen.getByRole('tab', {name: 'info'})).toHaveAttribute('aria-selected', 'false');
+        });
+
+        test.each([
+            ['an unknown tab', 'no_such_tab', gatesOn],
+            ['a hidden tab', 'permission_policies', {...gatesOn, config: {...gatesOn.config, FeatureFlagTeamPermissionPolicies: 'false'}}],
+        ])('falls back to Info when initialTab names %s', (_, initialTab, gates) => {
+            renderWithContext(
+                <TeamSettingsModal
+                    {...baseProps}
+                    initialTab={initialTab}
+                />,
+                stateWith(gates),
+            );
+
+            expect(screen.getByRole('tab', {name: 'info'})).toHaveAttribute('aria-selected', 'true');
+        });
+
         test('shows the tab to a system admin without the team permission', () => {
             const state = stateWith({...gatesOn, permissions: []});
             state.entities.users = {
