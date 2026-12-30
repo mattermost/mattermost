@@ -6,8 +6,8 @@ package model
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"sync/atomic"
 	"time"
@@ -38,9 +38,6 @@ type writeMessage struct {
 
 const avgReadMsgSizeBytes = 1024
 
-// closeWriteTimeout is how long Close waits for a write that is already in progress.
-const closeWriteTimeout = time.Second
-
 // WebSocketClient stores the necessary information required to
 // communicate with a WebSocket endpoint.
 // A client must read from PingTimeoutChannel, EventChannel and ResponseChannel to prevent
@@ -56,13 +53,13 @@ type WebSocketClient struct {
 	EventChannel       chan *WebSocketEvent    // The channel used to receive various events pushed from the server. For example: typing, posted
 	ResponseChannel    chan *WebSocketResponse // The channel used to receive responses for requests made to the server
 	ListenError        *AppError               // A field that is set if there was an abnormal closure of the WebSocket connection
+	writeChan          chan writeMessage
 
-	// writeChan and resetTimerChan are never closed, because there can be concurrent senders.
-	// Every send on them must also select on quitChan.
-	writeChan      chan writeMessage
+	pingTimeoutTimer *time.Timer
+	quitPingWatchdog chan struct{}
+
+	quitWriterChan chan struct{}
 	resetTimerChan chan struct{}
-	quitChan       chan struct{} // Closed by Close to stop the senders, the writer and the ping watchdog
-	writerDone     chan struct{} // Closed when the writer has stopped
 	closed         int32
 }
 
@@ -100,33 +97,24 @@ func makeClient(dialer *websocket.Dialer, url, connectURL, authToken string, hea
 		URL:                url,
 		APIURL:             url + APIURLSuffix,
 		ConnectURL:         connectURL,
+		Conn:               conn,
 		AuthToken:          authToken,
 		Sequence:           1,
 		PingTimeoutChannel: make(chan bool, 1),
+		EventChannel:       make(chan *WebSocketEvent, 100),
+		ResponseChannel:    make(chan *WebSocketResponse, 100),
+		writeChan:          make(chan writeMessage),
+		quitPingWatchdog:   make(chan struct{}),
+		quitWriterChan:     make(chan struct{}),
+		resetTimerChan:     make(chan struct{}),
 	}
 
-	client.start(conn)
+	client.configurePingHandling()
+	go client.writer()
 
 	client.SendMessage(string(WebsocketAuthenticationChallenge), map[string]any{"token": authToken})
 
 	return client, nil
-}
-
-// start sets up the channels and goroutines for a new connection. The goroutines get their
-// channels passed, so that they never use those of a later connection.
-func (wsc *WebSocketClient) start(conn *websocket.Conn) {
-	wsc.Conn = conn
-	wsc.EventChannel = make(chan *WebSocketEvent, 100)
-	wsc.ResponseChannel = make(chan *WebSocketResponse, 100)
-	wsc.writeChan = make(chan writeMessage)
-	wsc.resetTimerChan = make(chan struct{})
-	wsc.quitChan = make(chan struct{})
-	wsc.writerDone = make(chan struct{})
-	atomic.StoreInt32(&wsc.closed, 0)
-
-	conn.SetPingHandler(wsc.pingHandler)
-	go wsc.pingWatchdog(wsc.resetTimerChan, wsc.quitChan)
-	go wsc.writer(conn, wsc.writeChan, wsc.quitChan, wsc.writerDone)
 }
 
 // NewWebSocketClient4 constructs a new WebSocket client with convenience
@@ -150,18 +138,25 @@ func (wsc *WebSocketClient) Connect() *AppError {
 // ConnectWithDialer creates a websocket connection with the given ConnectURL using the dialer.
 // This is racy and error-prone and should not be used. Use any of the New* functions to create a websocket.
 func (wsc *WebSocketClient) ConnectWithDialer(dialer *websocket.Dialer) *AppError {
-	conn, _, err := dialer.Dial(wsc.ConnectURL, nil)
+	var err error
+	wsc.Conn, _, err = dialer.Dial(wsc.ConnectURL, nil)
 	if err != nil {
 		return NewAppError("Connect", "model.websocket_client.connect_fail.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	// Super racy and should not be done anyways.
 	// All of this needs to be redesigned for v6.
-	// If it has not been closed before, we stop the goroutines of the old connection.
-	wsc.Close()
-	if wsc.PingTimeoutChannel == nil {
-		wsc.PingTimeoutChannel = make(chan bool, 1)
+	wsc.configurePingHandling()
+	// If it has been closed before, we just restart the writer.
+	if atomic.CompareAndSwapInt32(&wsc.closed, 1, 0) {
+		wsc.writeChan = make(chan writeMessage)
+		wsc.quitWriterChan = make(chan struct{})
+		go wsc.writer()
+		wsc.resetTimerChan = make(chan struct{})
+		wsc.quitPingWatchdog = make(chan struct{})
 	}
-	wsc.start(conn)
+
+	wsc.EventChannel = make(chan *WebSocketEvent, 100)
+	wsc.ResponseChannel = make(chan *WebSocketResponse, 100)
 
 	wsc.SendMessage(string(WebsocketAuthenticationChallenge), map[string]any{"token": wsc.AuthToken})
 
@@ -170,62 +165,36 @@ func (wsc *WebSocketClient) ConnectWithDialer(dialer *websocket.Dialer) *AppErro
 
 // Close closes the websocket client. It is recommended that a closed client should not be
 // reused again. Rather a new client should be created anew.
-// It is safe to call Close more than once, and concurrently with the methods that send messages.
 func (wsc *WebSocketClient) Close() {
-	conn, quitChan, writerDone := wsc.Conn, wsc.quitChan, wsc.writerDone
-	// CAS to 1 and proceed. Return if already 1, or if there never was a connection.
-	if quitChan == nil || !atomic.CompareAndSwapInt32(&wsc.closed, 0, 1) {
+	// CAS to 1 and proceed. Return if already 1.
+	if !atomic.CompareAndSwapInt32(&wsc.closed, 0, 1) {
 		return
 	}
-	close(quitChan)
-	// Let the writer finish the message it has already taken, but do not wait
-	// forever if the network is stuck. Closing the connection aborts the write.
-	select {
-	case <-writerDone:
-	case <-time.After(closeWriteTimeout):
-	}
+	wsc.quitWriterChan <- struct{}{}
+	close(wsc.quitWriterChan)
 	// We close the connection, which breaks the reader loop.
 	// Then we let the defer block in the reader do further cleanup.
-	conn.Close()
-}
-
-// isClosed also returns true if there never was a connection.
-func (wsc *WebSocketClient) isClosed() bool {
-	return wsc.quitChan == nil || atomic.LoadInt32(&wsc.closed) == 1
+	wsc.Conn.Close()
 }
 
 // TODO: un-export the Conn so that Write methods go through the writer
-func (wsc *WebSocketClient) writer(conn *websocket.Conn, writeChan <-chan writeMessage, quitChan <-chan struct{}, done chan<- struct{}) {
-	defer close(done)
+func (wsc *WebSocketClient) writer() {
 	for {
 		select {
-		case msg := <-writeChan:
+		case msg := <-wsc.writeChan:
 			switch msg.msgType {
 			case msgTypeJSON:
-				conn.WriteJSON(msg.data)
+				wsc.Conn.WriteJSON(msg.data)
 			case msgTypeBinary:
 				if data, ok := msg.data.([]byte); ok {
-					conn.WriteMessage(websocket.BinaryMessage, data)
+					wsc.Conn.WriteMessage(websocket.BinaryMessage, data)
 				}
 			case msgTypePong:
-				conn.WriteMessage(websocket.PongMessage, []byte{})
+				wsc.Conn.WriteMessage(websocket.PongMessage, []byte{})
 			}
-		case <-quitChan:
+		case <-wsc.quitWriterChan:
 			return
 		}
-	}
-}
-
-// send hands the message over to the writer. It returns false if the client is closed.
-func (wsc *WebSocketClient) send(msg writeMessage) bool {
-	if wsc.isClosed() {
-		return false
-	}
-	select {
-	case wsc.writeChan <- msg:
-		return true
-	case <-wsc.quitChan:
-		return false
 	}
 }
 
@@ -240,21 +209,22 @@ func (wsc *WebSocketClient) Listen() {
 	// Therefore, we let the cleanup of the reader stuff rely on closing the connection
 	// and then we do the cleanup in the defer block.
 	//
-	// If (1) happens, we first close the client, and only then the channels. So the
-	// client is already closed when the caller notices that the channels are.
-	conn, quitChan := wsc.Conn, wsc.quitChan
-	eventChan, responseChan := wsc.EventChannel, wsc.ResponseChannel
+	// First, we close some channels and then CAS to 1 and proceed to stop the writer also.
+	// This is needed because then the defer clause does not double-close the writer when (2) happens.
+	// But if (1) happens, we set the closed bit, and close the rest of the stuff.
 	go func() {
 		defer func() {
-			conn.Close() // Aborts a write in progress, so that wsc.Close does not wait for it.
-			select {
-			case <-quitChan:
-				// Already closed. The client may even have a new connection by now.
-			default:
-				wsc.Close()
+			close(wsc.EventChannel)
+			close(wsc.ResponseChannel)
+			close(wsc.quitPingWatchdog)
+			close(wsc.resetTimerChan)
+			// We CAS to 1 and proceed.
+			if !atomic.CompareAndSwapInt32(&wsc.closed, 0, 1) {
+				return
 			}
-			close(eventChan)
-			close(responseChan)
+			wsc.quitWriterChan <- struct{}{}
+			close(wsc.quitWriterChan)
+			wsc.Conn.Close() // This can most likely be removed. Needs to be checked.
 		}()
 
 		var buf bytes.Buffer
@@ -263,7 +233,7 @@ func (wsc *WebSocketClient) Listen() {
 		for {
 			// Reset buffer.
 			buf.Reset()
-			_, r, err := conn.NextReader()
+			_, r, err := wsc.Conn.NextReader()
 			if err != nil {
 				if !websocket.IsCloseError(err, websocket.CloseNormalClosure, websocket.CloseNoStatusReceived) {
 					wsc.ListenError = NewAppError("NewWebSocketClient", "model.websocket_client.connect_fail.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -286,22 +256,31 @@ func (wsc *WebSocketClient) Listen() {
 				continue
 			}
 			if event.IsValid() {
-				eventChan <- event
+				wsc.EventChannel <- event
 				continue
 			}
 
 			var response WebSocketResponse
 			if err := json.Unmarshal(buf.Bytes(), &response); err == nil && response.IsValid() {
-				responseChan <- &response
+				wsc.ResponseChannel <- &response
 				continue
 			}
 		}
 	}()
 }
 
-// SendMessage sends a message to the server. The message is dropped silently if the client
-// is closed, either by Close or because Listen noticed that the connection is lost. In both
-// cases Listen closes EventChannel and ResponseChannel.
+// send passes a message to the writer. The writeChan is never closed, because there can be
+// concurrent senders. Instead, they stop when quitWriterChan is closed.
+func (wsc *WebSocketClient) send(msg writeMessage) error {
+	select {
+	case wsc.writeChan <- msg:
+		return nil
+	case <-wsc.quitWriterChan:
+		return errors.New("websocket client is closed")
+	}
+}
+
+// SendMessage sends a message to the server. The message is dropped if the client is closed.
 func (wsc *WebSocketClient) SendMessage(action string, data map[string]any) {
 	req := &WebSocketRequest{}
 	req.Seq = wsc.Sequence
@@ -309,15 +288,12 @@ func (wsc *WebSocketClient) SendMessage(action string, data map[string]any) {
 	req.Data = data
 
 	wsc.Sequence++
-	wsc.send(writeMessage{
+	_ = wsc.send(writeMessage{
 		msgType: msgTypeJSON,
 		data:    req,
 	})
 }
 
-// SendBinaryMessage sends a message to the server in binary format. It returns an error that
-// wraps net.ErrClosed if the client is closed. A nil error does not mean that the message has
-// reached the server.
 func (wsc *WebSocketClient) SendBinaryMessage(action string, data map[string]any) error {
 	req := &WebSocketRequest{}
 	req.Seq = wsc.Sequence
@@ -330,14 +306,10 @@ func (wsc *WebSocketClient) SendBinaryMessage(action string, data map[string]any
 	}
 
 	wsc.Sequence++
-	if !wsc.send(writeMessage{
+	return wsc.send(writeMessage{
 		msgType: msgTypeBinary,
 		data:    binaryData,
-	}) {
-		return fmt.Errorf("failed to send message, websocket client is closed: %w", net.ErrClosed)
-	}
-
-	return nil
+	})
 }
 
 // UserTyping will push a user_typing event out to all connected users
@@ -390,16 +362,18 @@ func (wsc *WebSocketClient) UpdateActiveThread(isThreadView bool, channelID stri
 	wsc.SendMessage(string(WebsocketPresenceIndicator), data)
 }
 
+func (wsc *WebSocketClient) configurePingHandling() {
+	wsc.Conn.SetPingHandler(wsc.pingHandler)
+	wsc.pingTimeoutTimer = time.NewTimer(time.Second * (60 + PingTimeoutBufferSeconds))
+	go wsc.pingWatchdog()
+}
+
 func (wsc *WebSocketClient) pingHandler(appData string) error {
-	if wsc.isClosed() {
+	if atomic.LoadInt32(&wsc.closed) == 1 {
 		return nil
 	}
-	select {
-	case wsc.resetTimerChan <- struct{}{}:
-	case <-wsc.quitChan:
-		return nil
-	}
-	wsc.send(writeMessage{
+	wsc.resetTimerChan <- struct{}{}
+	_ = wsc.send(writeMessage{
 		msgType: msgTypePong,
 	})
 	return nil
@@ -410,24 +384,19 @@ func (wsc *WebSocketClient) pingHandler(appData string) error {
 // after draining it. And if the timer naturally expires, we also extend it to prevent it from
 // being deadlocked when the resetTimerChan case runs. Because timer.Stop would return false,
 // and the code would be forever stuck trying to read from C.
-func (wsc *WebSocketClient) pingWatchdog(resetTimerChan, quitChan <-chan struct{}) {
-	timer := time.NewTimer(time.Second * (60 + PingTimeoutBufferSeconds))
+func (wsc *WebSocketClient) pingWatchdog() {
 	for {
 		select {
-		case <-resetTimerChan:
-			if !timer.Stop() {
-				<-timer.C
+		case <-wsc.resetTimerChan:
+			if !wsc.pingTimeoutTimer.Stop() {
+				<-wsc.pingTimeoutTimer.C
 			}
-			timer.Reset(time.Second * (60 + PingTimeoutBufferSeconds))
+			wsc.pingTimeoutTimer.Reset(time.Second * (60 + PingTimeoutBufferSeconds))
 
-		case <-timer.C:
-			select {
-			case wsc.PingTimeoutChannel <- true:
-			case <-quitChan:
-				return
-			}
-			timer.Reset(time.Second * (60 + PingTimeoutBufferSeconds))
-		case <-quitChan:
+		case <-wsc.pingTimeoutTimer.C:
+			wsc.PingTimeoutChannel <- true
+			wsc.pingTimeoutTimer.Reset(time.Second * (60 + PingTimeoutBufferSeconds))
+		case <-wsc.quitPingWatchdog:
 			return
 		}
 	}
