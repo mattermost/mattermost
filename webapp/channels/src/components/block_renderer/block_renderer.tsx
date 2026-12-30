@@ -15,7 +15,9 @@ import React, {useMemo} from 'react';
 import type {MmBlock} from '@mattermost/types/mm_blocks';
 import type {PostImage} from '@mattermost/types/posts';
 
-import {MmBlocksImagesMetadataContext, MmBlocksInlineMarkdownActionsContext, MmBlocksInteractionsDisabledContext} from './context';
+import type {TextFormattingOptions} from 'utils/text_formatting';
+
+import {MmBlocksImagesMetadataContext, MmBlocksInlineMarkdownActionsContext, MmBlocksInteractionsDisabledContext, MmBlocksTextFormattingOptionsContext} from './context';
 import type {MmBlocksInlineMarkdownActions} from './context';
 import {ContainerBlock} from './layout_blocks';
 import type {ActionHandler} from './types';
@@ -35,9 +37,12 @@ type BlockRendererProps = {
 
     /** Preview/read-only surfaces: show controls but block all action dispatch. */
     interactionsDisabled?: boolean;
+
+    /** Formatting options for text and fields blocks, e.g. `searchTerm`/`searchMatches` in search results. */
+    textFormattingOptions?: Partial<TextFormattingOptions>;
 };
 
-export const BlockRenderer = ({blocks, postId, onAction, imagesMetadata, inlineMarkdownActions, interactionsDisabled = false}: BlockRendererProps) => {
+export const BlockRenderer = ({blocks, postId, onAction, imagesMetadata, inlineMarkdownActions, interactionsDisabled = false, textFormattingOptions}: BlockRendererProps) => {
     const metadataValue = useMemo(() => imagesMetadata, [imagesMetadata]);
     const inlineMarkdownActionsValue = useMemo(
         () => inlineMarkdownActions ?? {},
@@ -47,19 +52,21 @@ export const BlockRenderer = ({blocks, postId, onAction, imagesMetadata, inlineM
         <MmBlocksImagesMetadataContext.Provider value={metadataValue}>
             <MmBlocksInlineMarkdownActionsContext.Provider value={inlineMarkdownActionsValue}>
                 <MmBlocksInteractionsDisabledContext.Provider value={interactionsDisabled}>
-                    <div
-                        className='mm-blocks'
-                        role='group'
-                    >
-                        <ContainerBlock
-                            block={{
-                                type: 'container',
-                                content: blocks,
-                            }}
-                            postId={postId}
-                            onAction={onAction}
-                        />
-                    </div>
+                    <MmBlocksTextFormattingOptionsContext.Provider value={textFormattingOptions}>
+                        <div
+                            className='mm-blocks'
+                            role='group'
+                        >
+                            <ContainerBlock
+                                block={{
+                                    type: 'container',
+                                    content: blocks,
+                                }}
+                                postId={postId}
+                                onAction={onAction}
+                            />
+                        </div>
+                    </MmBlocksTextFormattingOptionsContext.Provider>
                 </MmBlocksInteractionsDisabledContext.Provider>
             </MmBlocksInlineMarkdownActionsContext.Provider>
         </MmBlocksImagesMetadataContext.Provider>

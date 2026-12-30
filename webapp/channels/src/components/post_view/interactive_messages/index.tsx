@@ -19,15 +19,18 @@ import {BlockRenderer} from 'components/block_renderer';
 import {getPostInteractiveIntegrationFormat, translatePostProps} from 'components/block_renderer/translation';
 
 import {applyIntegrationGotoLocation} from 'utils/integration_navigation';
+import type {TextFormattingOptions} from 'utils/text_formatting';
 
 type Props = {
     post: Post;
 
     /** Preview/read-only surfaces: render blocks but do not dispatch actions. */
     interactionsDisabled?: boolean;
+
+    options?: Partial<TextFormattingOptions>;
 };
 
-const InteractiveMessages = ({post, interactionsDisabled = false}: Props) => {
+const InteractiveMessages = ({post, interactionsDisabled = false, options}: Props) => {
     const dispatch = useDispatch();
     const intl = useIntl();
     const [actionError, setActionError] = useState<string | null>(null);
@@ -87,6 +90,7 @@ const InteractiveMessages = ({post, interactionsDisabled = false}: Props) => {
                     integrationFormat,
                 }}
                 interactionsDisabled={interactionsDisabled}
+                textFormattingOptions={options}
             />
             {actionError && (
                 <div className='has-error'>

@@ -170,7 +170,10 @@ class PostBodyAdditionalContent extends React.PureComponent<Props & WrappedCompo
                 return (
                     <>
                         {this.props.children}
-                        <InteractiveMessages post={this.props.post}/>
+                        <InteractiveMessages
+                            post={this.props.post}
+                            options={this.props.options}
+                        />
                     </>
                 );
             }
