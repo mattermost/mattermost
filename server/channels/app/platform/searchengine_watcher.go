@@ -129,7 +129,8 @@ func (w *searchEngineWatcher) reevaluate() {
 
 // requestRestart sets a flag that tells the watcher to Stop() the engine
 // before its next evaluation cycle, then wakes it for immediate re-evaluation.
-// Used when connection settings change or the license is removed.
+// Used when connection or index template settings change or the license is
+// removed.
 // Safe to call on a nil receiver.
 func (w *searchEngineWatcher) requestRestart() {
 	if w == nil {
