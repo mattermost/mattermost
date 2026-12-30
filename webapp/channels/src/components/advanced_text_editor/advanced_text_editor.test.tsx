@@ -361,6 +361,71 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         expect(textbox).toHaveValue('');
     });
 
+    it('should announce Message Sent after each successful submit without a literal &nbsp;', async () => {
+        const {container} = renderWithContext(
+            <AdvancedTextEditor
+                {...baseProps}
+            />,
+            mergeObjects(initialState, {
+                entities: {
+                    roles: {
+                        roles: {
+                            user_roles: {permissions: [Permissions.CREATE_POST]},
+                        },
+                    },
+                },
+            }),
+        );
+        const textbox = screen.getByTestId('post_textbox');
+        const status = () => container.querySelector('[aria-live="assertive"]') as HTMLElement;
+
+        fireEvent.input(textbox, {target: {value: 'first message'}});
+        await act(async () => {
+            fireEvent.click(screen.getByTestId('SendMessageButton'));
+        });
+        expect(status().textContent).toBe('Message Sent');
+
+        fireEvent.input(textbox, {target: {value: 'second message'}});
+        await act(async () => {
+            fireEvent.click(screen.getByTestId('SendMessageButton'));
+        });
+        expect(status().textContent).not.toContain('&nbsp;');
+        expect(status().textContent).toBe('Message Sent\u00a0');
+
+        fireEvent.input(textbox, {target: {value: 'third message'}});
+        await act(async () => {
+            fireEvent.click(screen.getByTestId('SendMessageButton'));
+        });
+        expect(status().textContent).toBe('Message Sent');
+    });
+
+    it('should not announce Message Sent when submit fails', async () => {
+        mockedOnSubmit.mockImplementationOnce((() => () => Promise.resolve({error: {message: 'failed', server_error_id: 'api.error'}})) as unknown as typeof onSubmit);
+
+        const {container} = renderWithContext(
+            <AdvancedTextEditor
+                {...baseProps}
+            />,
+            mergeObjects(initialState, {
+                entities: {
+                    roles: {
+                        roles: {
+                            user_roles: {permissions: [Permissions.CREATE_POST]},
+                        },
+                    },
+                },
+            }),
+        );
+        const textbox = screen.getByTestId('post_textbox');
+        fireEvent.input(textbox, {target: {value: 'message that fails'}});
+        await act(async () => {
+            fireEvent.click(screen.getByTestId('SendMessageButton'));
+        });
+
+        const status = container.querySelector('[aria-live="assertive"]') as HTMLElement;
+        expect(status.textContent).not.toContain('Message Sent');
+    });
+
     it('should submit a destination-owned draft while the textbox still holds the previous channel value', async () => {
         const sourceDraft = 'stale draft from the source channel';
         const destinationMessage = 'new message composed for the destination channel';

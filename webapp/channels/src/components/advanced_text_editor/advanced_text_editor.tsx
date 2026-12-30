@@ -876,7 +876,8 @@ const AdvancedTextEditor = ({
                 return;
             }
             if (messageStatusElement.textContent === 'Message Sent') {
-                messageStatusElement.textContent = 'Message Sent &nbsp;';
+                // Toggle with a real non-breaking space so screen readers announce the repeated status.
+                messageStatusElement.textContent = 'Message Sent\u00a0';
             } else {
                 messageStatusElement.textContent = 'Message Sent';
             }
@@ -885,11 +886,6 @@ const AdvancedTextEditor = ({
         const sanitizedSubmittingDraft = submittingDraft ? sanitizeDraftForSubmit(submittingDraft) : undefined;
         const result = handleSubmit(sanitizedSubmittingDraft, schedulingInfo, options);
         if (errorClass) {
-            return result;
-        }
-
-        if (!schedulingInfo) {
-            announceMessageSent();
             return result;
         }
 
