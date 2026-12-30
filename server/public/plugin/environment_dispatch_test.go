@@ -124,15 +124,3 @@ func TestUpdateRegisteredPluginAfterRemove(t *testing.T) {
 	_, ok := env.registeredPlugins.Load("plugin0")
 	assert.False(t, ok, "an update must not re-register a removed plugin")
 }
-
-func BenchmarkRunMultiPluginHook(b *testing.B) {
-	for _, count := range []int{10, 50} {
-		b.Run(fmt.Sprintf("plugins=%d", count), func(b *testing.B) {
-			env := newDispatchTestEnvironment(b, count)
-			b.ReportAllocs()
-			for b.Loop() {
-				env.RunMultiPluginHook(func(Hooks, *model.Manifest) bool { return true }, MessageHasBeenPostedID)
-			}
-		})
-	}
-}
