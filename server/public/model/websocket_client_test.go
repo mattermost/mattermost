@@ -74,7 +74,6 @@ func TestWebSocketRace(t *testing.T) {
 
 func TestWebSocketClose(t *testing.T) {
 	var wg sync.WaitGroup
-	wg.Add(2) // One connection for each subtest.
 	s := httptest.NewServer(dummyWebsocketHandler(t, &wg))
 	defer func() {
 		s.Close()
@@ -116,6 +115,7 @@ func TestWebSocketClose(t *testing.T) {
 	}
 
 	t.Run("SuddenClose", func(t *testing.T) {
+		wg.Add(1)
 		cli, err := NewWebSocketClient4(url, "authToken")
 		require.NoError(t, err)
 
@@ -138,6 +138,7 @@ func TestWebSocketClose(t *testing.T) {
 	})
 
 	t.Run("ExplicitClose", func(t *testing.T) {
+		wg.Add(1)
 		cli, err := NewWebSocketClient4(url, "authToken")
 		require.NoError(t, err)
 
