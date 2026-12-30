@@ -91,7 +91,7 @@ export function translatePostProps(props: Record<string, unknown>, intl: IntlSha
         const truncatedNotice = intl.formatMessage({
             id: 'interactive_messages.truncated',
             defaultMessage: 'Part of this message is too long to display.',
-            description: 'Subtle note shown at the end of a post\'s interactive message content (such as an integration attachment) when some of its text was cut because it is too long to render.',
+            description: 'Subtle note shown at the end of a post\'s interactive message content (such as an integration attachment) when part of it was left out because it exceeds a display limit: text cut for length, or blocks such as buttons and fields dropped because there are too many or they are nested too deeply.',
         });
         return applyBlockTranslationLimits(blocks, truncatedNotice, limits);
     } catch (error) {
