@@ -504,11 +504,13 @@ function receiveChannelMember(state: RelationOneToOne<Channel, ChannelMembership
         };
     } else if (existingChannelMember &&
                updatedChannelMember.last_viewed_at === existingChannelMember.last_viewed_at &&
+               updatedChannelMember.last_update_at <= existingChannelMember.last_update_at &&
                updatedChannelMember.mention_count < existingChannelMember.mention_count) {
         // A WS event (e.g. channel_member_updated after IncrementMentionCount) may have set
         // mention_count to 1 before this REST response arrived with mention_count=0. Since
-        // last_viewed_at hasn't changed (the user hasn't read the channel), the server cannot
-        // have legitimately decremented mention_count — preserve the higher value.
+        // last_viewed_at hasn't changed (the user hasn't read the channel) and the response isn't
+        // newer, preserve the higher value. The server does decrement mention_count without the
+        // channel being read when a post is deleted, but that also increases last_update_at.
         updatedChannelMember = {
             ...received,
             mention_count: existingChannelMember.mention_count,

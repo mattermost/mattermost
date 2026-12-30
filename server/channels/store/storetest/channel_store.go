@@ -170,6 +170,7 @@ func TestChannelStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore
 	t.Run("CountUrgentPostsAfter", func(t *testing.T) { testCountUrgentPostsAfter(t, rctx, ss) })
 	t.Run("UpdateLastViewedAt", func(t *testing.T) { testChannelStoreUpdateLastViewedAt(t, rctx, ss) })
 	t.Run("IncrementMentionCount", func(t *testing.T) { testChannelStoreIncrementMentionCount(t, rctx, ss) })
+	t.Run("MarkDeletedPostAsRead", func(t *testing.T) { testChannelStoreMarkDeletedPostAsRead(t, rctx, ss) })
 	t.Run("UpdateChannelMember", func(t *testing.T) { testUpdateChannelMember(t, rctx, ss) })
 	t.Run("GetMember", func(t *testing.T) { testGetMember(t, rctx, ss) })
 	t.Run("GetChannelMemberRoles", func(t *testing.T) { testGetChannelMemberRoles(t, rctx, ss) })
@@ -5370,6 +5371,105 @@ func testChannelStoreIncrementMentionCount(t *testing.T, rctx request.CTX, ss st
 
 	err = ss.Channel().IncrementMentionCount("missing id", []string{"missing id"}, false, false)
 	require.NoError(t, err, "failed to update")
+}
+
+func testChannelStoreMarkDeletedPostAsRead(t *testing.T, rctx request.CTX, ss store.Store) {
+	const postCreateAt = int64(1000)
+
+	// Every case has 10 messages (6 of them root posts) in the channel.
+	setup := func(t *testing.T, member model.ChannelMember) (*model.Channel, *model.ChannelMember) {
+		channel, err := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:            model.NewId(),
+			DisplayName:       "Channel",
+			Name:              NewTestID(),
+			Type:              model.ChannelTypeOpen,
+			TotalMsgCount:     10,
+			TotalMsgCountRoot: 6,
+		}, -1)
+		require.NoError(t, err)
+
+		member.ChannelId = channel.Id
+		member.UserId = model.NewId()
+		member.NotifyProps = model.GetDefaultChannelNotifyProps()
+		saved, err := ss.Channel().SaveMember(rctx, &member)
+		require.NoError(t, err)
+		return channel, saved
+	}
+
+	requireCounts := func(t *testing.T, member *model.ChannelMember, msgs, msgsRoot, mentions, mentionsRoot, urgent int64) {
+		t.Helper()
+		got, err := ss.Channel().GetMember(rctx, member.ChannelId, member.UserId)
+		require.NoError(t, err)
+		require.Equal(t, []int64{msgs, msgsRoot, mentions, mentionsRoot, urgent},
+			[]int64{got.MsgCount, got.MsgCountRoot, got.MentionCount, got.MentionCountRoot, got.UrgentMentionCount})
+	}
+
+	oneUnread := model.ChannelMember{MsgCount: 9, MsgCountRoot: 5, MentionCount: 1, MentionCountRoot: 1, UrgentMentionCount: 1, LastViewedAt: postCreateAt - 1}
+
+	t.Run("root post that mentioned the member", func(t *testing.T) {
+		channel, member := setup(t, oneUnread)
+		time.Sleep(2 * time.Millisecond) // So that LastUpdateAt has to change
+		updated, err := ss.Channel().MarkDeletedPostAsRead(rctx, &model.Post{ChannelId: channel.Id, CreateAt: postCreateAt}, []string{member.UserId}, true)
+		require.NoError(t, err)
+		requireCounts(t, member, 10, 6, 0, 0, 0)
+
+		require.Len(t, updated, 1)
+		require.Equal(t, member.UserId, updated[0].UserId)
+		require.Equal(t, int64(10), updated[0].MsgCount)
+		require.Equal(t, int64(0), updated[0].MentionCount)
+		require.Greater(t, updated[0].LastUpdateAt, member.LastUpdateAt)
+	})
+
+	t.Run("reply leaves the root counts alone", func(t *testing.T) {
+		channel, member := setup(t, oneUnread)
+		_, err := ss.Channel().MarkDeletedPostAsRead(rctx, &model.Post{ChannelId: channel.Id, RootId: model.NewId(), CreateAt: postCreateAt}, []string{member.UserId}, false)
+		require.NoError(t, err)
+		requireCounts(t, member, 10, 5, 0, 1, 1)
+	})
+
+	t.Run("member who already read the post", func(t *testing.T) {
+		read := oneUnread
+		read.LastViewedAt = postCreateAt
+		channel, member := setup(t, read)
+		updated, err := ss.Channel().MarkDeletedPostAsRead(rctx, &model.Post{ChannelId: channel.Id, CreateAt: postCreateAt}, []string{member.UserId}, true)
+		require.NoError(t, err)
+		require.Empty(t, updated)
+		requireCounts(t, member, 9, 5, 1, 1, 1)
+	})
+
+	t.Run("member who wasn't mentioned and still has unread messages", func(t *testing.T) {
+		unread := oneUnread
+		unread.MsgCount, unread.MsgCountRoot = 5, 3
+		channel, member := setup(t, unread)
+		updated, err := ss.Channel().MarkDeletedPostAsRead(rctx, &model.Post{ChannelId: channel.Id, CreateAt: postCreateAt}, nil, false)
+		require.NoError(t, err)
+		require.Empty(t, updated, "nothing changed in the member's sidebar")
+		requireCounts(t, member, 6, 4, 1, 1, 1)
+	})
+
+	t.Run("counts stay within bounds", func(t *testing.T) {
+		channel, member := setup(t, model.ChannelMember{MsgCount: 10, MsgCountRoot: 6, LastViewedAt: postCreateAt - 1})
+		_, err := ss.Channel().MarkDeletedPostAsRead(rctx, &model.Post{ChannelId: channel.Id, CreateAt: postCreateAt}, []string{member.UserId}, true)
+		require.NoError(t, err)
+		requireCounts(t, member, 10, 6, 0, 0, 0)
+	})
+
+	t.Run("posts that were never counted as unread", func(t *testing.T) {
+		for _, postType := range []string{model.PostTypeJoinChannel, model.PostTypeBurnOnRead} {
+			channel, member := setup(t, oneUnread)
+			_, err := ss.Channel().MarkDeletedPostAsRead(rctx, &model.Post{ChannelId: channel.Id, Type: postType, CreateAt: postCreateAt}, nil, false)
+			require.NoError(t, err)
+			requireCounts(t, member, 9, 5, 1, 1, 1)
+		}
+	})
+
+	t.Run("member who joined after the post keeps their mentions", func(t *testing.T) {
+		channel, member := setup(t, model.ChannelMember{MentionCount: 1, MentionCountRoot: 1})
+		require.NoError(t, ss.ChannelMemberHistory().LogJoinEvent(member.UserId, channel.Id, postCreateAt+1))
+		_, err := ss.Channel().MarkDeletedPostAsRead(rctx, &model.Post{ChannelId: channel.Id, CreateAt: postCreateAt}, []string{member.UserId}, false)
+		require.NoError(t, err)
+		requireCounts(t, member, 1, 1, 1, 1, 0)
+	})
 }
 
 func testUpdateChannelMember(t *testing.T, rctx request.CTX, ss store.Store) {

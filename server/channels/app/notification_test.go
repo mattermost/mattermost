@@ -3883,6 +3883,147 @@ func TestSendNotificationsStripsActionIntegrations(t *testing.T) {
 	}
 }
 
+func TestDeletePostUpdatesChannelUnread(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	author := th.BasicUser
+	reader := th.BasicUser2
+
+	createPost := func(t *testing.T, channel *model.Channel, message, rootID string) *model.Post {
+		t.Helper()
+		post, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+			ChannelId: channel.Id,
+			UserId:    author.Id,
+			Message:   message,
+			RootId:    rootID,
+		}, channel, model.CreatePostFlags{SetOnline: true})
+		require.Nil(t, appErr)
+		return post
+	}
+
+	viewChannel := func(t *testing.T, channel *model.Channel) {
+		t.Helper()
+		_, appErr := th.App.MarkChannelsAsViewed(th.Context, []string{channel.Id}, reader.Id, "", true, false)
+		require.Nil(t, appErr)
+	}
+
+	requireUnread := func(t *testing.T, channel *model.Channel, msgs, mentions, mentionsRoot int64) {
+		t.Helper()
+		require.EventuallyWithT(t, func(c *assert.CollectT) {
+			unread, err := th.App.Srv().Store().Channel().GetChannelUnread(channel.Id, reader.Id)
+			if !assert.NoError(c, err) {
+				return
+			}
+			assert.Equal(c, []int64{msgs, mentions, mentionsRoot}, []int64{unread.MsgCount, unread.MentionCount, unread.MentionCountRoot})
+		}, 5*time.Second, 50*time.Millisecond)
+	}
+
+	newChannel := func(t *testing.T) *model.Channel {
+		t.Helper()
+		channel := th.CreateChannel(t, th.BasicTeam)
+		th.AddUserToChannel(t, reader, channel)
+		viewChannel(t, channel)
+		return channel
+	}
+
+	t.Run("mention in a channel", func(t *testing.T) {
+		channel := newChannel(t)
+		post := createPost(t, channel, "@"+reader.Username+" can you check the mockups?", "")
+		requireUnread(t, channel, 1, 1, 1)
+
+		messages, closeWS := connectFakeWebSocket(t, th, reader.Id, "", []model.WebsocketEventType{model.WebsocketEventChannelMemberUpdated})
+		defer closeWS()
+
+		_, appErr := th.App.DeletePost(th.Context, post.Id, author.Id)
+		require.Nil(t, appErr)
+		requireUnread(t, channel, 0, 0, 0)
+
+		select {
+		case msg := <-messages:
+			var member model.ChannelMember
+			require.NoError(t, json.Unmarshal([]byte(msg.GetData()["channelMember"].(string)), &member))
+			require.Equal(t, channel.Id, member.ChannelId)
+			require.Equal(t, int64(0), member.MentionCount)
+		case <-time.After(5 * time.Second):
+			require.Fail(t, "the mentioned user wasn't sent their updated channel member")
+		}
+	})
+
+	t.Run("direct message", func(t *testing.T) {
+		channel := th.CreateDmChannel(t, reader)
+		viewChannel(t, channel)
+		post := createPost(t, channel, "Sorry, wrong person", "")
+		requireUnread(t, channel, 1, 1, 1)
+
+		_, appErr := th.App.DeletePost(th.Context, post.Id, author.Id)
+		require.Nil(t, appErr)
+		requireUnread(t, channel, 0, 0, 0)
+	})
+
+	t.Run("only the deleted post is taken out", func(t *testing.T) {
+		channel := newChannel(t)
+		post := createPost(t, channel, "@"+reader.Username+" one", "")
+		createPost(t, channel, "@"+reader.Username+" two", "")
+		requireUnread(t, channel, 2, 2, 2)
+
+		_, appErr := th.App.DeletePost(th.Context, post.Id, author.Id)
+		require.Nil(t, appErr)
+		requireUnread(t, channel, 1, 1, 1)
+	})
+
+	t.Run("post that was already read", func(t *testing.T) {
+		channel := newChannel(t)
+		readPost := createPost(t, channel, "@"+reader.Username+" one", "")
+		requireUnread(t, channel, 1, 1, 1)
+		viewChannel(t, channel)
+		createPost(t, channel, "@"+reader.Username+" two", "")
+		requireUnread(t, channel, 1, 1, 1)
+
+		// Call RemoveNotifications directly since DeletePost runs it in the background, and nothing should change.
+		require.NoError(t, th.App.RemoveNotifications(th.Context, readPost, channel))
+		requireUnread(t, channel, 1, 1, 1)
+	})
+
+	t.Run("reply", func(t *testing.T) {
+		channel := newChannel(t)
+		root := createPost(t, channel, "root", "")
+		reply := createPost(t, channel, "@"+reader.Username+" reply", root.Id)
+		requireUnread(t, channel, 2, 1, 0)
+
+		_, appErr := th.App.DeletePost(th.Context, reply.Id, author.Id)
+		require.Nil(t, appErr)
+		requireUnread(t, channel, 1, 0, 0)
+	})
+
+	t.Run("permanently deleting a deleted post doesn't count it twice", func(t *testing.T) {
+		channel := newChannel(t)
+		post := createPost(t, channel, "@"+reader.Username+" one", "")
+		createPost(t, channel, "@"+reader.Username+" two", "")
+		requireUnread(t, channel, 2, 2, 2)
+
+		_, appErr := th.App.DeletePost(th.Context, post.Id, author.Id)
+		require.Nil(t, appErr)
+		requireUnread(t, channel, 1, 1, 1)
+
+		deleted, err := th.App.Srv().Store().Post().GetSingle(th.Context, post.Id, true)
+		require.NoError(t, err)
+		require.NoError(t, th.App.RemoveNotifications(th.Context, deleted, channel))
+		requireUnread(t, channel, 1, 1, 1)
+	})
+
+	t.Run("@here is left alone", func(t *testing.T) {
+		channel := newChannel(t)
+		th.App.SetStatusOnline(reader.Id, true)
+		post := createPost(t, channel, "@here hello", "")
+		requireUnread(t, channel, 1, 1, 1)
+
+		_, appErr := th.App.DeletePost(th.Context, post.Id, author.Id)
+		require.Nil(t, appErr)
+		requireUnread(t, channel, 0, 1, 1)
+	})
+}
+
 func TestRemoveNotificationsStripsActionIntegrations(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)

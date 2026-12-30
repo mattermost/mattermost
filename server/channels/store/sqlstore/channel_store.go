@@ -12,6 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/lib/pq"
 	sq "github.com/mattermost/squirrel"
 	"github.com/pkg/errors"
 
@@ -3191,6 +3192,65 @@ func (s SqlChannelStore) IncrementMentionCount(channelId string, userIDs []strin
 		return errors.Wrapf(err, "failed to Update ChannelMembers with channelId=%s and userId=%v", channelId, userIDs)
 	}
 	return nil
+}
+
+func (s SqlChannelStore) MarkDeletedPostAsRead(rctx request.CTX, post *model.Post, mentionedUserIDs []string, isUrgent bool) (model.ChannelMembers, error) {
+	// Only undo what saving the post added. See SaveMultiple in SqlPostStore.
+	msgInc := 1
+	if post.ExcludesFromChannelMessageCount() || post.Type == model.PostTypeBurnOnRead {
+		msgInc = 0
+	}
+	msgIncRoot := msgInc
+	mentionDecRoot := 1
+	if post.RootId != "" {
+		msgIncRoot = 0
+		mentionDecRoot = 0
+	}
+	urgentDec := 0
+	if isUrgent {
+		urgentDec = 1
+	}
+
+	// Someone who joined after the post was created was never mentioned by it, so leave their mentions alone.
+	mentioned := sq.Expr(`(cm.UserId = ANY(?) AND NOT EXISTS (
+		SELECT 1 FROM ChannelMemberHistory cmh
+		WHERE cmh.ChannelId = cm.ChannelId AND cmh.UserId = cm.UserId AND cmh.JoinTime > ?
+	))`, pq.Array(mentionedUserIDs), post.CreateAt)
+
+	// TotalMsgCount never goes down, so the post is taken out of the unread count by counting it as read.
+	query := s.getQueryBuilder().
+		Update("ChannelMembers cm").
+		Set("MsgCount", sq.Expr("GREATEST(cm.MsgCount, LEAST(cm.MsgCount + ?, c.TotalMsgCount))", msgInc)).
+		Set("MsgCountRoot", sq.Expr("GREATEST(cm.MsgCountRoot, LEAST(cm.MsgCountRoot + ?, c.TotalMsgCountRoot))", msgIncRoot)).
+		Set("MentionCount", sq.Expr("CASE WHEN ? THEN GREATEST(cm.MentionCount - 1, 0) ELSE cm.MentionCount END", mentioned)).
+		Set("MentionCountRoot", sq.Expr("CASE WHEN ? THEN GREATEST(cm.MentionCountRoot - ?, 0) ELSE cm.MentionCountRoot END", mentioned, mentionDecRoot)).
+		Set("UrgentMentionCount", sq.Expr("CASE WHEN ? THEN GREATEST(cm.UrgentMentionCount - ?, 0) ELSE cm.UrgentMentionCount END", mentioned, urgentDec)).
+		Set("LastUpdateAt", model.GetMillis()).
+		From("Channels c").
+		Where("c.Id = cm.ChannelId").
+		Where(sq.Eq{"cm.ChannelId": post.ChannelId}).
+		Where(sq.Lt{"cm.LastViewedAt": post.CreateAt}).
+		Prefix("WITH updated AS (").
+		SuffixExpr(sq.Expr(`RETURNING cm.UserId,
+			(? OR cm.MsgCount >= c.TotalMsgCount OR cm.MsgCountRoot >= c.TotalMsgCountRoot) AS Changed
+		) SELECT UserId FROM updated WHERE Changed`, mentioned))
+
+	userIDs := []string{}
+	if err := s.GetMaster().SelectBuilderCtx(rctx.Context(), &userIDs, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to update ChannelMembers with channelId=%s for deleted postId=%s", post.ChannelId, post.Id)
+	}
+	if len(userIDs) == 0 {
+		return model.ChannelMembers{}, nil
+	}
+
+	dbMembers := channelMemberWithSchemeRolesList{}
+	if err := s.GetMaster().SelectBuilderCtx(rctx.Context(), &dbMembers, s.channelMembersForTeamWithSchemeSelectQuery.
+		Where(sq.Eq{"ChannelMembers.ChannelId": post.ChannelId}).
+		Where("ChannelMembers.UserId = ANY(?)", pq.Array(userIDs))); err != nil {
+		return nil, errors.Wrapf(err, "failed to find ChannelMembers with channelId=%s", post.ChannelId)
+	}
+
+	return dbMembers.ToModel(), nil
 }
 
 func (s SqlChannelStore) GetAll(teamId string) ([]*model.Channel, error) {
