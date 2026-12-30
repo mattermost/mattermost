@@ -449,7 +449,7 @@ func (env *Environment) Activate(id string) (manifest *model.Manifest, activated
 		return nil, false, fmt.Errorf("unable to start plugin: must at least have a web app or server component")
 	}
 
-	mlog.Debug("Plugin activated", mlog.String("plugin_id", pluginInfo.Manifest.Id), mlog.String("version", pluginInfo.Manifest.Version))
+	env.logger.Debug("Plugin activated", mlog.String("plugin_id", pluginInfo.Manifest.Id), mlog.String("version", pluginInfo.Manifest.Version))
 
 	return pluginInfo.Manifest, true, nil
 }
@@ -510,7 +510,7 @@ func (env *Environment) Reattach(manifest *model.Manifest, pluginReattachConfig 
 		return err
 	}
 
-	mlog.Debug("Plugin reattached", mlog.String("plugin_id", pluginInfo.Manifest.Id), mlog.String("version", pluginInfo.Manifest.Version))
+	env.logger.Debug("Plugin reattached", mlog.String("plugin_id", pluginInfo.Manifest.Id), mlog.String("version", pluginInfo.Manifest.Version))
 
 	return nil
 }
@@ -841,7 +841,7 @@ func newRegisteredPlugin(bundle *model.BundleInfo) registeredPlugin {
 func (env *Environment) TogglePluginHealthCheckJob(enable bool) {
 	// Config is set to enable. No job exists, start a new job.
 	if enable && env.pluginHealthCheckJob == nil {
-		mlog.Debug("Enabling plugin health check job", mlog.Duration("interval_s", HealthCheckInterval))
+		env.logger.Debug("Enabling plugin health check job", mlog.Duration("interval_s", HealthCheckInterval))
 
 		job := newPluginHealthCheckJob(env)
 		env.pluginHealthCheckJob = job
@@ -850,7 +850,7 @@ func (env *Environment) TogglePluginHealthCheckJob(enable bool) {
 
 	// Config is set to disable. Job exists, kill existing job.
 	if !enable && env.pluginHealthCheckJob != nil {
-		mlog.Debug("Disabling plugin health check job")
+		env.logger.Debug("Disabling plugin health check job")
 
 		env.pluginHealthCheckJob.Cancel()
 		env.pluginHealthCheckJob = nil
