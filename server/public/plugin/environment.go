@@ -723,7 +723,7 @@ func (env *Environment) RunMultiPluginHook(hookRunnerFunc func(hooks Hooks, mani
 		result := hookRunnerFunc(rp.supervisor.Hooks(), rp.BundleInfo.Manifest)
 
 		if env.metrics != nil {
-			elapsedTime := float64(time.Since(hookStartTime)) / float64(time.Second)
+			elapsedTime := time.Since(hookStartTime).Seconds()
 			env.metrics.ObservePluginMultiHookIterationDuration(rp.BundleInfo.Manifest.Id, elapsedTime)
 		}
 
@@ -731,7 +731,7 @@ func (env *Environment) RunMultiPluginHook(hookRunnerFunc func(hooks Hooks, mani
 	})
 
 	if env.metrics != nil {
-		elapsedTime := float64(time.Since(startTime)) / float64(time.Second)
+		elapsedTime := time.Since(startTime).Seconds()
 		env.metrics.ObservePluginMultiHookDuration(elapsedTime)
 	}
 }
@@ -761,7 +761,7 @@ func (env *Environment) RunMultiPluginHookExcluding(
 		cont := hookRunnerFunc(rp.supervisor.Hooks(), rp.BundleInfo.Manifest)
 
 		if env.metrics != nil {
-			elapsedTime := float64(time.Since(hookStartTime)) / float64(time.Second)
+			elapsedTime := time.Since(hookStartTime).Seconds()
 			env.metrics.ObservePluginMultiHookIterationDuration(id, elapsedTime)
 		}
 
@@ -769,7 +769,7 @@ func (env *Environment) RunMultiPluginHookExcluding(
 	})
 
 	if env.metrics != nil {
-		elapsedTime := float64(time.Since(startTime)) / float64(time.Second)
+		elapsedTime := time.Since(startTime).Seconds()
 		env.metrics.ObservePluginMultiHookDuration(elapsedTime)
 	}
 }
@@ -792,7 +792,7 @@ func (env *Environment) RunMultiPluginHookWithRPCErr(hookRunnerFunc func(hooks H
 		cont, err := hookRunnerFunc(rp.supervisor.HooksWithRPCErr(), rp.BundleInfo.Manifest)
 
 		if env.metrics != nil {
-			elapsedTime := float64(time.Since(hookStartTime)) / float64(time.Second)
+			elapsedTime := time.Since(hookStartTime).Seconds()
 			env.metrics.ObservePluginMultiHookIterationDuration(rp.BundleInfo.Manifest.Id, elapsedTime)
 		}
 
@@ -804,7 +804,7 @@ func (env *Environment) RunMultiPluginHookWithRPCErr(hookRunnerFunc func(hooks H
 	})
 
 	if env.metrics != nil {
-		elapsedTime := float64(time.Since(startTime)) / float64(time.Second)
+		elapsedTime := time.Since(startTime).Seconds()
 		env.metrics.ObservePluginMultiHookDuration(elapsedTime)
 	}
 	return retErr
