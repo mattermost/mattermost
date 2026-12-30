@@ -1,20 +1,22 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {Button} from '@mattermost/compass-ui/components/button';
-import {WithTooltip} from '@mattermost/shared/components/tooltip';
-import type {AccessControlPolicyRule} from '@mattermost/types/access_control';
-import {getPermissionRules} from '@mattermost/types/access_control';
+import type {AccessControlPolicy, AccessControlPolicyRule} from '@mattermost/types/access_control';
+import {combineMembershipExpressions, getMembershipRule, getPermissionRules} from '@mattermost/types/access_control';
 import type {Team} from '@mattermost/types/teams';
 
+import {getTeamAccessControlPolicy, validateExpressionAgainstRequester} from 'mattermost-redux/actions/access_control';
 import {isTeamPermissionPoliciesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getMyTeamMember} from 'mattermost-redux/selectors/entities/teams';
+import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import {openModal} from 'actions/views/modals';
+import {isTeamMembershipAccessControlEnabled} from 'selectors/general';
 
 import {TEAM_ROLES} from 'components/admin_console/permission_policies/roles';
 import {getActionsLabel, getRoleLabel} from 'components/permission_policy_list/permission_policy_list';
@@ -42,12 +44,12 @@ const messages = defineMessages({
     openTeamSettings: {
         id: 'admin.team_settings.team_detail.permission_policies.open_team_settings',
         defaultMessage: 'Open Team Settings',
-        description: 'Button in the Permission Policies section of the System Console team page. Goes to the team and opens Team Settings on its Permission Policies tab.',
+        description: 'Button in the Permission Policies section of the System Console team page. Goes to the team, adding a system admin who is not a member, and opens Team Settings on its Permission Policies tab.',
     },
-    joinTeamTooltip: {
-        id: 'admin.team_settings.team_detail.permission_policies.join_team_tooltip',
-        defaultMessage: 'Join this team to manage its permission policies.',
-        description: 'Tooltip on the disabled Open Team Settings button in the Permission Policies section of the System Console team page, shown to a system admin who is not a member of the team.',
+    editPolicy: {
+        id: 'admin.team_settings.team_detail.permission_policies.edit_policy',
+        defaultMessage: 'Edit {policyName}',
+        description: 'Accessible label of the pencil button on a policy row in the Permission Policies section of the System Console team page. Goes to the team and opens that policy in Team Settings. {policyName} is the policy\'s name.',
     },
     empty: {
         id: 'admin.team_settings.team_detail.permission_policies.empty',
@@ -55,6 +57,59 @@ const messages = defineMessages({
         description: 'Shown in the Permission Policies section of the System Console team page when the team has no permission policies.',
     },
 });
+
+type TeamPolicyResponse = {policy: AccessControlPolicy | null; parent_policies?: AccessControlPolicy[]};
+
+// Whether opening the team would let the admin in. A member already is in, and a
+// public team admits anyone; a private team admits only who meets its membership
+// policy, its own rule ANDed with the policies it imports, so the admin is checked
+// against that. Until the answer is known, or if it can't be had, it is no.
+function useCanOpenTeam(team: Team, rules: AccessControlPolicyRule[], shown: boolean): boolean {
+    const dispatch = useDispatch();
+    const isMember = useSelector((state: GlobalState) => Boolean(getMyTeamMember(state, team.id)?.team_id));
+    const admitsAnyone = isMember || team.allow_open_invite;
+    const [meetsPolicy, setMeetsPolicy] = useState(false);
+
+    useEffect(() => {
+        if (!shown || !team.id || admitsAnyone) {
+            return undefined;
+        }
+        let current = true;
+        setMeetsPolicy(false);
+        (async () => {
+            const result = await dispatch(getTeamAccessControlPolicy(team.id)) as ActionResult<TeamPolicyResponse>;
+            if (result.error) {
+                return;
+            }
+            const policy = result.data?.policy;
+            const parents = result.data?.parent_policies ?? [];
+            if ((policy?.imports?.length ?? 0) !== parents.length) {
+                return;
+            }
+            const expression = combineMembershipExpressions([
+                getMembershipRule(policy?.rules)?.expression,
+                ...parents.map((parent) => getMembershipRule(parent.rules)?.expression),
+            ]);
+            if (!expression) {
+                if (current) {
+                    setMeetsPolicy(true);
+                }
+                return;
+            }
+            const check = await dispatch(validateExpressionAgainstRequester(expression, undefined, team.id));
+            if (current && check.data?.requester_matches) {
+                setMeetsPolicy(true);
+            }
+        })();
+        return () => {
+            current = false;
+        };
+
+    // The rules prop changes when the page saves the membership rule.
+    }, [dispatch, team.id, admitsAnyone, rules, shown]);
+
+    return admitsAnyone || meetsPolicy;
+}
 
 type Props = {
     team: Team;
@@ -68,34 +123,33 @@ export default function TeamPermissionPolicies({team, rules}: Props) {
     const dispatch = useDispatch();
     const enabled = useSelector(isTeamPermissionPoliciesEnabled);
 
-    // Opening the team joins a non-member, and a membership rule the admin fails sends
-    // them to an error page instead, so the button needs a membership first.
-    const isMember = useSelector((state: GlobalState) => Boolean(getMyTeamMember(state, team.id)?.team_id));
+    // Team Settings shows the Permission Policies tab only while this is on.
+    const membershipEnabled = useSelector(isTeamMembershipAccessControlEnabled);
 
-    const openTeamSettings = useCallback(() => {
+    // Opening the team adds a system admin who isn't a member, as it does anywhere in
+    // the product; one the team wouldn't admit gets an error page, so they see nothing.
+    const canOpenTeam = useCanOpenTeam(team, rules, enabled && membershipEnabled);
+
+    const openTeamSettings = useCallback((policyName?: string) => {
         getHistory().push(`/${team.name}`);
         dispatch(openModal({
             modalId: ModalIdentifiers.TEAM_SETTINGS,
             dialogType: TeamSettingsModal,
-            dialogProps: {isOpen: true, initialTab: 'permission_policies'},
+            dialogProps: {
+                isOpen: true,
+                initialTab: 'permission_policies',
+                initialPermissionPolicy: policyName,
+                forTeamId: team.id,
+            },
         }));
-    }, [dispatch, team.name]);
+    }, [dispatch, team.id, team.name]);
 
-    if (!enabled) {
+    // The page's placeholder team (no id) stands in until the team loads.
+    if (!enabled || !membershipEnabled || !team.id || !canOpenTeam) {
         return null;
     }
 
     const permissionRules = getPermissionRules(rules);
-
-    const openButton = (
-        <Button
-            emphasis='primary'
-            onClick={openTeamSettings}
-            disabled={!isMember}
-        >
-            <FormattedMessage {...messages.openTeamSettings}/>
-        </Button>
-    );
 
     return (
         <AdminPanel
@@ -103,11 +157,14 @@ export default function TeamPermissionPolicies({team, rules}: Props) {
             title={messages.title}
             subtitle={messages.subtitle}
             subtitleValues={{teamName: team.display_name}}
-            button={isMember ? openButton : (
-                <WithTooltip title={messages.joinTeamTooltip}>
-                    {openButton}
-                </WithTooltip>
-            )}
+            button={
+                <Button
+                    emphasis='primary'
+                    onClick={() => openTeamSettings()}
+                >
+                    <FormattedMessage {...messages.openTeamSettings}/>
+                </Button>
+            }
         >
             <div className='team-policy-list'>
                 <div className='team-policy-list__header'>
@@ -129,6 +186,7 @@ export default function TeamPermissionPolicies({team, rules}: Props) {
                             defaultMessage='Permissions'
                         />
                     </span>
+                    <span className='team-policy-list__col-actions team-policy-list__col-edit'/>
                 </div>
                 {permissionRules.length === 0 ? (
                     <div className='team-policy-list__row'>
@@ -147,6 +205,16 @@ export default function TeamPermissionPolicies({team, rules}: Props) {
                         </span>
                         <span className='team-policy-list__col-name'>
                             {getActionsLabel({actions: rule.actions || []})}
+                        </span>
+                        <span className='team-policy-list__col-actions team-policy-list__col-edit'>
+                            <button
+                                type='button'
+                                className='team-policy-list__action-btn'
+                                aria-label={intl.formatMessage(messages.editPolicy, {policyName: rule.name})}
+                                onClick={() => openTeamSettings(rule.name)}
+                            >
+                                <i className='icon icon-pencil-outline'/>
+                            </button>
                         </span>
                     </div>
                 ))}

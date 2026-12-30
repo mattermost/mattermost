@@ -3,9 +3,9 @@
 
 import React from 'react';
 
-import type {AccessControlPolicyRule} from '@mattermost/types/access_control';
+import type {AccessControlPolicy, AccessControlPolicyRule} from '@mattermost/types/access_control';
 
-import {renderWithContext, screen, userEvent, within} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 import {ModalIdentifiers} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 
@@ -20,31 +20,63 @@ jest.mock('actions/views/modals', () => ({
     openModal: jest.fn(() => ({type: 'MOCK_OPEN_MODAL'})),
 }));
 
+jest.mock('mattermost-redux/actions/access_control', () => ({
+    getTeamAccessControlPolicy: jest.fn(),
+    validateExpressionAgainstRequester: jest.fn(),
+}));
+
 const {openModal: mockOpenModal} = jest.requireMock('actions/views/modals');
+const {
+    getTeamAccessControlPolicy: mockGetTeamPolicy,
+    validateExpressionAgainstRequester: mockValidate,
+} = jest.requireMock('mattermost-redux/actions/access_control');
 
 describe('TeamPermissionPolicies', () => {
-    const team = TestHelper.getTeamMock({id: 'team1', name: 'program-alpha', display_name: 'Program ALPHA'});
+    const team = TestHelper.getTeamMock({id: 'team1', name: 'program-alpha', display_name: 'Program ALPHA', allow_open_invite: false});
 
+    const membershipRule: AccessControlPolicyRule = {actions: ['membership'], expression: 'user.attributes.clearance == "Secret"', metadata: {auto_add: ''}};
     const rules: AccessControlPolicyRule[] = [
-        {actions: ['membership'], expression: 'user.attributes.clearance in ["Secret", "Public"]', metadata: {auto_add: ''}},
+        membershipRule,
         {name: 'Admin posting', role: 'team_admin', actions: ['channel_write_access'], expression: 'true'},
         {name: 'Channel files', role: 'team_user', actions: ['upload_file_attachment', 'download_file_attachment'], expression: 'true'},
     ];
 
-    const enabledState = {
-        entities: {
-            general: {
-                config: {FeatureFlagPermissionPolicies: 'true', FeatureFlagTeamPermissionPolicies: 'true'},
-            },
-            teams: {
-                myMembers: {team1: {team_id: 'team1', user_id: 'admin', roles: 'team_user'}},
-            },
-        },
+    const parent = {id: 'parent1', type: 'parent', rules: [{actions: ['membership'], expression: 'user.attributes.program == "Alpha"'}]} as AccessControlPolicy;
+
+    const config = {
+        FeatureFlagPermissionPolicies: 'true',
+        FeatureFlagTeamPermissionPolicies: 'true',
+        FeatureFlagTeamMembershipAccessControl: 'true',
     };
+
+    const member = {team1: {team_id: 'team1', user_id: 'admin', roles: 'team_user'}};
+
+    function state(myMembers: Record<string, unknown> = member, generalConfig: Record<string, string> = config) {
+        return {
+            entities: {
+                admin: {config: {AccessControlSettings: {EnableAttributeBasedAccessControl: true}}},
+                general: {config: generalConfig},
+                teams: {myMembers},
+            },
+        } as unknown as Parameters<typeof renderWithContext>[1];
+    }
+
+    function mockTeamPolicy(policy: Partial<AccessControlPolicy> | null, parentPolicies: AccessControlPolicy[] = []) {
+        mockGetTeamPolicy.mockReturnValue(() => Promise.resolve({data: {policy, parent_policies: parentPolicies}}));
+    }
+
+    function mockRequesterMatches(matches: boolean) {
+        mockValidate.mockReturnValue(() => Promise.resolve({data: {requester_matches: matches}}));
+    }
+
+    // Lets the pending policy check finish, so a hidden section is not just not shown yet.
+    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
     beforeEach(() => {
         mockPush.mockClear();
         mockOpenModal.mockClear();
+        mockGetTeamPolicy.mockReset();
+        mockValidate.mockReset();
     });
 
     test('lists only the permission rules, with role and permission labels', () => {
@@ -53,7 +85,7 @@ describe('TeamPermissionPolicies', () => {
                 team={team}
                 rules={rules}
             />,
-            enabledState,
+            state(),
         );
 
         expect(screen.getByText('Permission Policies')).toBeInTheDocument();
@@ -76,52 +108,50 @@ describe('TeamPermissionPolicies', () => {
         renderWithContext(
             <TeamPermissionPolicies
                 team={team}
-                rules={[rules[0]]}
+                rules={[membershipRule]}
             />,
-            enabledState,
+            state(),
         );
 
         expect(screen.getByText('No permission policies found')).toBeInTheDocument();
     });
 
     test.each([
-        ['the TeamPermissionPolicies flag is off', {FeatureFlagPermissionPolicies: 'true', FeatureFlagTeamPermissionPolicies: 'false'}],
-        ['the PermissionPolicies flag is off', {FeatureFlagPermissionPolicies: 'false', FeatureFlagTeamPermissionPolicies: 'true'}],
-    ])('renders nothing when %s', (_, config) => {
+        ['the TeamPermissionPolicies flag is off', {...config, FeatureFlagTeamPermissionPolicies: 'false'}],
+        ['the PermissionPolicies flag is off', {...config, FeatureFlagPermissionPolicies: 'false'}],
+        ['team membership access control is off', {...config, FeatureFlagTeamMembershipAccessControl: 'false'}],
+    ])('renders nothing when %s', (_, generalConfig) => {
         const {container} = renderWithContext(
             <TeamPermissionPolicies
                 team={team}
                 rules={rules}
             />,
-            {entities: {general: {config}}},
+            state(member, generalConfig),
         );
 
         expect(container).toBeEmptyDOMElement();
     });
 
-    test('renders no editing controls', () => {
-        renderWithContext(
+    test('renders nothing, and asks nothing, until the team has loaded', () => {
+        const {container} = renderWithContext(
             <TeamPermissionPolicies
-                team={team}
-                rules={rules}
+                team={{display_name: '', id: ''} as typeof team}
+                rules={[]}
             />,
-            enabledState,
+            state({}),
         );
 
-        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-        expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-        expect(screen.queryByLabelText('Policy actions menu')).not.toBeInTheDocument();
-        expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Open Team Settings']);
+        expect(container).toBeEmptyDOMElement();
+        expect(mockGetTeamPolicy).not.toHaveBeenCalled();
     });
 
-    test('Open Team Settings goes to the team and opens Team Settings on the Permission Policies tab', async () => {
+    test('Open Team Settings goes to the team and opens Team Settings on the Permission Policies tab for that team', async () => {
         renderWithContext(
             <TeamPermissionPolicies
                 team={team}
                 rules={rules}
             />,
-            enabledState,
+            state(),
         );
 
         await userEvent.click(screen.getByRole('button', {name: 'Open Team Settings'}));
@@ -129,27 +159,133 @@ describe('TeamPermissionPolicies', () => {
         expect(mockPush).toHaveBeenCalledWith('/program-alpha');
         expect(mockOpenModal).toHaveBeenCalledWith(expect.objectContaining({
             modalId: ModalIdentifiers.TEAM_SETTINGS,
-            dialogProps: expect.objectContaining({isOpen: true, initialTab: 'permission_policies'}),
+            dialogProps: {isOpen: true, initialTab: 'permission_policies', initialPermissionPolicy: undefined, forTeamId: 'team1'},
         }));
     });
 
-    test('disables Open Team Settings with a tooltip for a system admin who is not a team member', async () => {
+    test('a policy row\'s edit button opens that policy in Team Settings', async () => {
         renderWithContext(
             <TeamPermissionPolicies
                 team={team}
                 rules={rules}
             />,
-            {entities: {...enabledState.entities, teams: {myMembers: {}}}},
+            state(),
         );
 
-        const button = screen.getByRole('button', {name: 'Open Team Settings'});
-        expect(button).toBeDisabled();
+        await userEvent.click(screen.getByRole('button', {name: 'Edit Channel files'}));
 
-        await userEvent.hover(button);
-        expect(await screen.findByText('Join this team to manage its permission policies.')).toBeInTheDocument();
+        expect(mockPush).toHaveBeenCalledWith('/program-alpha');
+        expect(mockOpenModal).toHaveBeenCalledWith(expect.objectContaining({
+            dialogProps: expect.objectContaining({initialTab: 'permission_policies', initialPermissionPolicy: 'Channel files', forTeamId: 'team1'}),
+        }));
+    });
 
-        await userEvent.click(button);
-        expect(mockPush).not.toHaveBeenCalled();
-        expect(mockOpenModal).not.toHaveBeenCalled();
+    test('a team member sees the section without a membership policy check', () => {
+        renderWithContext(
+            <TeamPermissionPolicies
+                team={team}
+                rules={rules}
+            />,
+            state(),
+        );
+
+        expect(screen.getByRole('button', {name: 'Open Team Settings'})).toBeEnabled();
+        expect(mockGetTeamPolicy).not.toHaveBeenCalled();
+    });
+
+    test('a non-member sees the section of a public team, which admits anyone', () => {
+        renderWithContext(
+            <TeamPermissionPolicies
+                team={{...team, allow_open_invite: true}}
+                rules={rules}
+            />,
+            state({}),
+        );
+
+        expect(screen.getByRole('button', {name: 'Open Team Settings'})).toBeEnabled();
+        expect(mockGetTeamPolicy).not.toHaveBeenCalled();
+    });
+
+    test('a non-member sees the section of a private team without a membership policy', async () => {
+        mockTeamPolicy({id: 'team1', rules: rules.slice(1), imports: []});
+
+        renderWithContext(
+            <TeamPermissionPolicies
+                team={team}
+                rules={rules.slice(1)}
+            />,
+            state({}),
+        );
+
+        expect(await screen.findByRole('button', {name: 'Open Team Settings'})).toBeEnabled();
+        expect(mockValidate).not.toHaveBeenCalled();
+    });
+
+    test('a non-member who meets the private team\'s membership policy, with its imports, sees the section', async () => {
+        mockTeamPolicy({id: 'team1', rules, imports: ['parent1']}, [parent]);
+        mockRequesterMatches(true);
+
+        renderWithContext(
+            <TeamPermissionPolicies
+                team={team}
+                rules={rules}
+            />,
+            state({}),
+        );
+
+        expect(await screen.findByRole('button', {name: 'Open Team Settings'})).toBeEnabled();
+        expect(mockValidate).toHaveBeenCalledWith(expect.stringContaining('user.attributes.clearance == "Secret"'), undefined, 'team1');
+        expect(mockValidate).toHaveBeenCalledWith(expect.stringContaining('user.attributes.program == "Alpha"'), undefined, 'team1');
+    });
+
+    test('a non-member who fails the private team\'s membership policy sees nothing', async () => {
+        mockTeamPolicy({id: 'team1', rules, imports: []});
+        mockRequesterMatches(false);
+
+        const {container} = renderWithContext(
+            <TeamPermissionPolicies
+                team={team}
+                rules={rules}
+            />,
+            state({}),
+        );
+
+        await waitFor(() => expect(mockValidate).toHaveBeenCalled());
+        await settle();
+        expect(container).toBeEmptyDOMElement();
+    });
+
+    test('a non-member sees nothing when an imported policy can\'t be read', async () => {
+        mockTeamPolicy({id: 'team1', rules, imports: ['parent1']}, []);
+
+        const {container} = renderWithContext(
+            <TeamPermissionPolicies
+                team={team}
+                rules={rules}
+            />,
+            state({}),
+        );
+
+        await waitFor(() => expect(mockGetTeamPolicy).toHaveBeenCalled());
+        await settle();
+        expect(mockValidate).not.toHaveBeenCalled();
+        expect(container).toBeEmptyDOMElement();
+    });
+
+    test('a non-member sees nothing when the membership policy check fails', async () => {
+        mockTeamPolicy({id: 'team1', rules, imports: []});
+        mockValidate.mockReturnValue(() => Promise.resolve({error: {message: 'boom'}}));
+
+        const {container} = renderWithContext(
+            <TeamPermissionPolicies
+                team={team}
+                rules={rules}
+            />,
+            state({}),
+        );
+
+        await waitFor(() => expect(mockValidate).toHaveBeenCalled());
+        await settle();
+        expect(container).toBeEmptyDOMElement();
     });
 });

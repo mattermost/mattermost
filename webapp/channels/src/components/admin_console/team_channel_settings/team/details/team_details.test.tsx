@@ -899,7 +899,14 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
     });
 
     describe('Permission Policies section', () => {
-        const flagsOn = {entities: {general: {config: {FeatureFlagPermissionPolicies: 'true', FeatureFlagTeamPermissionPolicies: 'true'}}}};
+        // The admin is on the team, so the section needs no membership policy check.
+        const flagsOn = {
+            entities: {
+                admin: {config: {AccessControlSettings: {EnableAttributeBasedAccessControl: true}}},
+                general: {config: {FeatureFlagPermissionPolicies: 'true', FeatureFlagTeamPermissionPolicies: 'true', FeatureFlagTeamMembershipAccessControl: 'true'}},
+                teams: {myMembers: {[baseProps.team.id]: {team_id: baseProps.team.id, user_id: 'admin', roles: 'team_user'}}},
+            },
+        };
         const permissionRule = {name: 'Channel posting', role: 'team_user', actions: ['channel_write_access'], expression: 'true'};
 
         const follows = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);

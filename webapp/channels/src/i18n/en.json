@@ -17519,13 +17519,13 @@
     "defaultMessage": "No membership policy assigned. <link>Manage membership policies</link>.",
     "description": "Empty-state text in the Membership policies panel; <link> wraps a link to the membership policies admin page and must be kept around that phrase."
   },
+  "admin.team_settings.team_detail.permission_policies.edit_policy": {
+    "defaultMessage": "Edit {policyName}",
+    "description": "Accessible label of the pencil button on a policy row in the Permission Policies section of the System Console team page. Goes to the team and opens that policy in Team Settings. {policyName} is the policy's name."
+  },
   "admin.team_settings.team_detail.permission_policies.empty": {
     "defaultMessage": "No permission policies found",
     "description": "Shown in the Permission Policies section of the System Console team page when the team has no permission policies."
-  },
-  "admin.team_settings.team_detail.permission_policies.join_team_tooltip": {
-    "defaultMessage": "Join this team to manage its permission policies.",
-    "description": "Tooltip on the disabled Open Team Settings button in the Permission Policies section of the System Console team page, shown to a system admin who is not a member of the team."
   },
   "admin.team_settings.team_detail.permission_policies.open_team_settings": {
     "defaultMessage": "Open Team Settings",
